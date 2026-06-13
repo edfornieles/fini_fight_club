@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useUIStore } from "../state/uiStore";
 import { useLivePrices } from "../hooks/useLivePrices";
+import { useWalletRoster } from "../hooks/useWalletRoster";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { api } from "../lib/api";
 import { useCoinStore } from "../state/coinStore";
@@ -13,20 +14,6 @@ const BASE_CLAIM = 0;
 const PER_FINI   = 10_000;
 const MAX_CLAIM  = Infinity;
 
-// Mock snapshot data — in production this comes from the server snapshot
-const MOCK_SNAPSHOT_FINIS = [
-  { tokenId: 1062, family: "BTC",  clan: "Townspeople",       eligible: true },
-  { tokenId: 2847, family: "ETH",  clan: "Artists",           eligible: true },
-  { tokenId: 4103, family: "SOL",  clan: "Soldiers",          eligible: true },
-  { tokenId: 7291, family: "DOGE", clan: "Miners",            eligible: true },
-  { tokenId: 6010, family: "LINK", clan: "Twice Daily",       eligible: true },
-  { tokenId: 6212, family: "UNI",  clan: "Artists",           eligible: true },
-  { tokenId: 6420, family: "AVAX", clan: "Soldiers",          eligible: true },
-  { tokenId: 6818, family: "BNB",  clan: "Hourly",            eligible: true },
-  { tokenId: 7001, family: "MATIC",clan: "Arms of the State", eligible: true },
-  { tokenId: 9100, family: "XTZ",  clan: "Farmers",           eligible: true },
-];
-
 type Step = "connect" | "check" | "sign" | "done";
 
 export function ClaimPage() {
@@ -36,12 +23,12 @@ export function ClaimPage() {
   const [loading, setLoading] = useState(false);
   const { prices } = useLivePrices();
 
-  const finiCount = MOCK_SNAPSHOT_FINIS.length;
-  const totalClaim = finiCount * PER_FINI;
+  // Real on-chain holdings (snapshot/live provider) — no fabricated eligibility.
+  const { roster, loading: rosterLoading } = useWalletRoster(walletAddress);
+  const finis = roster ?? [];
+  const finiCount = finis.length;
+  const totalClaim = finiCount * PER_FINI; // estimate; the server is authoritative on claim
   const short = walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : "";
-  const nonce = "8f3a92c1-d4e7-4b91-a2f3-9c8d6e2a1b47";
-  const issuedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + 300_000).toISOString();
 
   async function handleConnect() {
     openConnectModal?.();
@@ -77,7 +64,7 @@ export function ClaimPage() {
   }
 
   const STEPS: Step[] = ["connect", "check", "sign", "done"];
-  const STEP_LABELS = ["Connect Wallet", "Check Holdings", "Sign & Claim", "Done!"];
+  const STEP_LABELS = ["Connect Wallet", "Check Holdings", "Claim", "Done!"];
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
@@ -121,8 +108,8 @@ export function ClaimPage() {
                 </div>
                 <div style={{ height: 1, background: "#e5e7eb", margin: "8px 0" }} />
                 <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 900, color: "#111", fontSize: 15 }}>
-                  <span>Your claim</span>
-                  <span style={{ color: "#f472b6" }}>{totalClaim.toLocaleString()} CUTE$</span>
+                  <span>Estimated claim</span>
+                  <span style={{ color: "#f472b6" }}>~{totalClaim.toLocaleString()} CUTE$</span>
                 </div>
               </div>
             </InfoCard>
@@ -144,24 +131,23 @@ export function ClaimPage() {
                 <li>Each wallet can claim <strong>once per campaign</strong></li>
                 <li>Each NFT token ID can only be used <strong>once per campaign</strong></li>
                 <li>Claim calculation happens <strong>server-side only</strong> — the client never decides your allocation</li>
-                <li>Wallet signature is <strong>single-use with a 5-minute expiry</strong></li>
-                <li>Signature is <strong>domain-bound</strong> — cannot be replayed on another site</li>
+                <li>Your wallet is <strong>authenticated at sign-in</strong> (SIWE) — the claim is authorized by that session</li>
                 <li>All claims are written to an <strong>append-only ledger</strong> with idempotency keys</li>
                 <li>No gas cost. No token approvals. No asset transfers of any kind.</li>
               </ul>
             </InfoCard>
 
             {/* Live prices context */}
-            {Object.keys(prices).length > 0 && (
+            {Object.keys(prices).length > 0 && finiCount > 0 && (
               <InfoCard title="Your Finis vs Today's Market">
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
-                  {MOCK_SNAPSHOT_FINIS.map(f => {
-                    const p = prices[f.family];
+                  {finis.slice(0, 12).map(f => {
+                    const p = prices[f.traits.family];
                     return (
                       <div key={f.tokenId} style={{ textAlign: "center", background: "#f9fafb", borderRadius: 12, padding: "10px 8px" }}>
                         <div style={{ fontSize: 18 }}>🐾</div>
                         <div style={{ fontSize: 11, fontWeight: 800, color: "#333", marginTop: 4 }}>#{f.tokenId}</div>
-                        <div style={{ fontSize: 10, color: "#888" }}>{f.family} · {f.clan}</div>
+                        <div style={{ fontSize: 10, color: "#888" }}>{f.traits.family} · {f.traits.clan}</div>
                         {p && <div style={{ fontSize: 10, fontWeight: 700, color: p.usd_24h_change >= 0 ? "#16a34a" : "#dc2626", marginTop: 2 }}>
                           {p.usd_24h_change >= 0 ? "▲" : "▼"} {Math.abs(p.usd_24h_change).toFixed(1)}% today
                         </div>}
@@ -219,26 +205,32 @@ export function ClaimPage() {
                     <WalletRow address={short} />
                     <div>
                       <div style={{ fontSize: 11, fontWeight: 700, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
-                        Finis in snapshot ({finiCount})
+                        {rosterLoading ? "Reading your wallet…" : `Your Finis (${finiCount})`}
                       </div>
-                      {MOCK_SNAPSHOT_FINIS.map(f => (
+                      {rosterLoading ? (
+                        <div style={{ padding: "20px 8px", textAlign: "center", color: "#aaa", fontSize: 13 }}>Loading your holdings…</div>
+                      ) : finiCount === 0 ? (
+                        <div style={{ padding: "16px", borderRadius: 10, background: "#fef9c3", border: "1.5px solid #fde047", fontSize: 12, color: "#854d0e", fontWeight: 600 }}>
+                          No Finis found in this wallet's snapshot. You can still continue — the server makes the final eligibility decision.
+                        </div>
+                      ) : finis.slice(0, 50).map(f => (
                         <div key={f.tokenId} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 10, border: "1.5px solid #f0f0f0", marginBottom: 6 }}>
                           <span>🐾</span>
                           <div style={{ flex: 1 }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: "#111" }}>Fini #{f.tokenId}</div>
-                            <div style={{ fontSize: 10, color: "#888" }}>{f.family} · {f.clan}</div>
+                            <div style={{ fontSize: 10, color: "#888" }}>{f.traits.family} · {f.traits.clan}</div>
                           </div>
                           <span style={{ fontSize: 11, fontWeight: 700, color: "#a78bfa" }}>+{PER_FINI} CUTE$</span>
                         </div>
                       ))}
                     </div>
                     <div style={{ background: "#f9fafb", borderRadius: 12, padding: "14px" }}>
-                      <Row label={`Base claim`} value={`${BASE_CLAIM.toLocaleString()} CUTE$`} />
                       <Row label={`${finiCount} Finis × ${PER_FINI} CUTE$`} value={`${(finiCount * PER_FINI).toLocaleString()} CUTE$`} />
                       <div style={{ height: 1, background: "#e5e7eb", margin: "8px 0" }} />
-                      <Row label="Total" value={`${totalClaim.toLocaleString()} CUTE$`} bold />
+                      <Row label="Estimated claim" value={`~${totalClaim.toLocaleString()} CUTE$`} bold />
+                      <div style={{ fontSize: 10, color: "#aaa", marginTop: 6 }}>Final amount is calculated server-side from the campaign snapshot when you claim.</div>
                     </div>
-                    <button onClick={() => setStep("sign")} style={pinkBtn}>Proceed to Sign →</button>
+                    <button onClick={() => setStep("sign")} style={pinkBtn}>Continue →</button>
                   </div>
                 )}
 
@@ -246,26 +238,16 @@ export function ClaimPage() {
                 {step === "sign" && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <div style={{ textAlign: "center" }}>
-                      <div style={{ fontSize: 36, marginBottom: 6 }}>✍️</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: "#111", marginBottom: 4 }}>Sign to claim</div>
-                      <div style={{ fontSize: 12, color: "#666" }}>No gas. No approvals. Proves wallet ownership.</div>
+                      <div style={{ fontSize: 36, marginBottom: 6 }}>🪙</div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#111", marginBottom: 4 }}>Confirm your claim</div>
+                      <div style={{ fontSize: 12, color: "#666" }}>Your wallet is already verified from sign-in. No gas, no approvals, no transfers.</div>
                     </div>
-                    <div style={{ fontFamily: "monospace", fontSize: 10.5, background: "#111", color: "#a0aec0", borderRadius: 12, padding: "14px", lineHeight: 1.9, overflowX: "auto" }}>
-                      <div style={{ color: "#fff", fontWeight: 700, marginBottom: 6 }}>Fini Crypto Battle Arena</div>
-                      <div>Sign this message to verify wallet ownership and</div>
-                      <div>claim non-transferable CUTE$ for gameplay.</div>
-                      <br />
-                      <div>Domain: fini.xyz</div>
-                      <div>Wallet: {short}</div>
-                      <div>Nonce: {nonce.slice(0, 18)}...</div>
-                      <div>Issued At: {issuedAt.slice(0, 19)}Z</div>
-                      <div>Expires At: {expiresAt.slice(0, 19)}Z</div>
-                      <br />
-                      <div style={{ color: "#68d391" }}>This signature does not cost gas and does not</div>
-                      <div style={{ color: "#68d391" }}>give permission to move any assets.</div>
+                    <div style={{ background: "#f9fafb", border: "1.5px solid #f0f0f0", borderRadius: 12, padding: "14px 16px", fontSize: 12, color: "#555", lineHeight: 1.7 }}>
+                      <div style={{ fontWeight: 800, color: "#111", marginBottom: 4 }}>Wallet {short}</div>
+                      Claiming records your one-time CUTE$ allocation, calculated <strong>server-side</strong> from the campaign snapshot and written to an append-only ledger. Each wallet can claim once per campaign.
                     </div>
                     <button onClick={handleSign} disabled={loading} style={{ ...pinkBtn, background: loading ? "#e5e7eb" : "#f472b6", color: loading ? "#aaa" : "#fff" }}>
-                      {loading ? "Verifying..." : "Sign & Claim CUTE$"}
+                      {loading ? "Claiming..." : "Claim CUTE$"}
                     </button>
                     {claimError && (
                       <div style={{ fontSize: 13, color: "#dc2626", fontWeight: 700, padding: "10px 14px", background: "#fee2e2", border: "1.5px solid #fca5a5", borderRadius: 10 }}>
