@@ -38,9 +38,11 @@ export const MOOD_META: Record<FiniLiveMood, { emoji: string; label: string; tim
  */
 export function moodTimeScale(mood: FiniLiveMood, deltaPct: number): number {
   const base = MOOD_META[mood].timeScale;
-  const mag = Math.min(Math.abs(deltaPct) / 20, 1); // 0 at flat → 1 at ±20%+
-  const factor = deltaPct >= 0 ? 1 + mag * 0.6 : 1 - mag * 0.5;
-  return Math.max(0.2, Math.min(2.2, base * factor));
+  const mag = Math.min(Math.abs(deltaPct) / 25, 1); // 0 at flat → 1 at ±25%+
+  const factor = deltaPct >= 0 ? 1 + mag * 0.4 : 1 - mag * 0.2;
+  // Lively floor: a down/sick Fini should still clearly animate (its mood reads
+  // from the clip + face, not from being nearly frozen). Never below ~0.7×.
+  return Math.max(0.7, Math.min(1.8, base * factor));
 }
 
 export function fmtUsd(p: number): string {

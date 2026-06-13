@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, PerspectiveCamera } from "@react-three/drei";
 import { FiniFighter } from "./FiniFighter";
-import { ForestEnvironment } from "./ForestEnvironment";
+import { ArenaPriceBackdrop } from "../ArenaPriceBackdrop";
 import { asset } from "../../lib/assetUrl";
 import { FINI_STATE_CLIPS } from "../../lib/finiAssets";
 
@@ -118,20 +118,21 @@ export default function CryptoArenaBattle3D({ battleId, familyA, familyB, sideAP
   const bLunge = !resolved && attacker === "B" ? lerp3(POS_RIGHT, POS_LEFT, LUNGE) : null;
 
   return (
-    <Canvas shadows dpr={[1, 2]} style={{ width: "100%", height: "100%" }} gl={{ alpha: true }}>
+    <div style={{ position: "absolute", inset: 0 }}>
+      {/* Abstract cosmic backdrop with the two coins' live price lines behind the
+          fighters (tiles stay transparent). */}
+      {!compact && <ArenaPriceBackdrop familyA={familyA} familyB={familyB} />}
+      <Canvas shadows dpr={[1, 2]} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} gl={{ alpha: true }}>
       {/* Pulled back + tilted down a touch so both full bodies (feet to head)
           read in a wide hero. */}
       <PerspectiveCamera makeDefault fov={38} position={[0, 1.9, 9.5]} onUpdate={c => c.lookAt(0, 1.0, 0)} />
-      {/* Forest HDRI adds soft fill — drop ambient so the Finis don't wash out. */}
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[6, 12, 6]} intensity={1} castShadow />
-      <directionalLight position={[-6, 5, -4]} intensity={0.35} />
+      {/* No HDRI fill now (cosmic backdrop is a flat layer) — carry the fill with
+          ambient + a hemisphere so the Finis stay bright and readable. */}
+      <ambientLight intensity={0.7} />
+      <hemisphereLight args={["#dcc8ff", "#3a2168", 0.6]} />
+      <directionalLight position={[6, 12, 6]} intensity={1.1} castShadow />
+      <directionalLight position={[-6, 5, -4]} intensity={0.4} />
       <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={20} blur={2.4} far={5} />
-      {!compact && (
-        <Suspense fallback={null}>
-          <ForestEnvironment />
-        </Suspense>
-      )}
       <Suspense fallback={null}>
         <FiniFighter
           key={`a-${tokenA}`}
@@ -156,6 +157,7 @@ export default function CryptoArenaBattle3D({ battleId, familyA, familyB, sideAP
           intro={{ fromX: 9, delayMs: 200 }}
         />
       </Suspense>
-    </Canvas>
+      </Canvas>
+    </div>
   );
 }
