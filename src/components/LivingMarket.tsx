@@ -101,17 +101,19 @@ export function OddsLineGraph({ series, label, color = "#16a34a" }: {
 }
 
 // ── Pool depth — the parimutuel "order book" ─────────────────────────────────
-export function PoolDepth({ sideALabel, sideBLabel, pctA, volume }: {
+export function PoolDepth({ sideALabel, sideBLabel, pctA, volume, feePct = 0 }: {
   sideALabel: string;
   sideBLabel: string;
   pctA: number;
   volume: number;
+  feePct?: number;
 }) {
   const pctB = 100 - pctA;
   const poolA = Math.round(volume * pctA / 100);
   const poolB = Math.max(0, volume - poolA);
-  const payA = pctA > 0 ? (100 / pctA) : 0;
-  const payB = pctB > 0 ? (100 / pctB) : 0;
+  const keep = Math.max(0, 1 - feePct / 100); // winners' share after the house rake
+  const payA = pctA > 0 ? (100 / pctA) * keep : 0;
+  const payB = pctB > 0 ? (100 / pctB) * keep : 0;
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 800, marginBottom: 5 }}>

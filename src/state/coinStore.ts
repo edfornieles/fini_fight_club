@@ -34,7 +34,7 @@ interface CoinState {
   rescueTopUp: () => Promise<number>;
 
   /** Operator-tunable economy levers (from economy_config; defaults until loaded). */
-  economy: { dailyGrant: number; rescueAmount: number; rescueFloor: number };
+  economy: { dailyGrant: number; rescueAmount: number; rescueFloor: number; arenaFeePct: number };
   /** Pull the latest economy levers from the public economy_config row (online only). */
   loadEconomy: () => Promise<void>;
 }
@@ -52,17 +52,18 @@ export const useCoinStore = create<CoinState>()(
       balance: 0,
       loaded: false,
       lastDropByWallet: {},
-      economy: { dailyGrant: DAILY_DROP, rescueAmount: RESCUE_AMOUNT, rescueFloor: RESCUE_FLOOR },
+      economy: { dailyGrant: DAILY_DROP, rescueAmount: RESCUE_AMOUNT, rescueFloor: RESCUE_FLOOR, arenaFeePct: 0 },
 
       loadEconomy: async () => {
         if (!isOnline) return;
         try {
           const { data } = await supabase.from("economy_config")
-            .select("daily_grant, rescue_amount, rescue_floor").eq("id", 1).maybeSingle();
+            .select("daily_grant, rescue_amount, rescue_floor, arena_fee_pct").eq("id", 1).maybeSingle();
           if (data) set({ economy: {
             dailyGrant:   Number(data.daily_grant   ?? DAILY_DROP),
             rescueAmount: Number(data.rescue_amount ?? RESCUE_AMOUNT),
             rescueFloor:  Number(data.rescue_floor  ?? RESCUE_FLOOR),
+            arenaFeePct:  Number(data.arena_fee_pct ?? 0),
           } });
         } catch { /* keep defaults */ }
       },

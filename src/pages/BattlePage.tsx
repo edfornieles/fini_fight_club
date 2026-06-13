@@ -218,6 +218,8 @@ export function BattlePage() {
   }, []);
   const playerEntry = useMyEntries(s => s.entries.find(e => e.battleId === battle?.id));
   const walletBalance = useCoinStore(s => s.balance);
+  const arenaFeePct = useCoinStore(s => s.economy.arenaFeePct);
+  const keepFrac = Math.max(0, 1 - arenaFeePct / 100); // winners' share of the pool after the house rake
   // Live bet feed + odds history for the "living market" panels.
   const { events: liveBets } = useLiveActivity({ battleId: battle?.id, limit: 12, pollMs: 5000 });
   const simFeed = useSimFeed();
@@ -444,6 +446,26 @@ export function BattlePage() {
               />
             )}
 
+            {/* Void / under-review banner — fills the slot WinnerBanner suppresses,
+                so a void/hold reads as "fair + your money is safe", never a bad call. */}
+            {remainingMs <= 0 && instanceAudit?.resolutionStatus === "voided" && (
+              <div style={{ background: "linear-gradient(135deg,#f8fafc,#eef2f7)", border: "2px solid #94a3b8", borderRadius: 24, padding: "22px 28px", fontFamily: "'Nunito', system-ui, sans-serif" }}>
+                <div style={{ fontSize: 20, fontWeight: 900, color: "#475569" }}>↩️ Round voided — everyone refunded</div>
+                <div style={{ fontSize: 14, color: "#64748b", fontWeight: 600, marginTop: 6, lineHeight: 1.5 }}>
+                  The price feeds disagreed at close, so this round couldn't be settled fairly — it was voided and <b>every stake was returned in full</b>. This isn't a loss or a bad call; nobody won or lost.
+                  {playerEntry && <> Your <b>{playerEntry.stake.toLocaleString()} CUTE$</b> is back in your wallet.</>}
+                </div>
+              </div>
+            )}
+            {remainingMs <= 0 && instanceAudit?.resolutionStatus === "manual_review" && (
+              <div style={{ background: "linear-gradient(135deg,#fffbeb,#fef3c7)", border: "2px solid #f59e0b", borderRadius: 24, padding: "22px 28px", fontFamily: "'Nunito', system-ui, sans-serif" }}>
+                <div style={{ fontSize: 20, fontWeight: 900, color: "#b45309" }}>⚖️ Under review — your stake is safe</div>
+                <div style={{ fontSize: 14, color: "#92400e", fontWeight: 600, marginTop: 6, lineHeight: 1.5 }}>
+                  The price feeds disagreed at close, so an operator is confirming the result against the official sources before any payout. Nothing's lost — you'll be <b>paid if you won, or fully refunded if it voids</b>, shortly.
+                </div>
+              </div>
+            )}
+
             {/* Hero battle arena — shows two Finis facing off, expands after a
                 prediction is placed. Progress bar tracks time to resolution.
                 Sits above Battle Momentum so the graphic leads the page. */}
@@ -484,7 +506,7 @@ export function BattlePage() {
               </div>
               {/* Pool depth — how much CUTE$ sits on each side */}
               <div style={{ marginBottom: 16 }}>
-                <PoolDepth sideALabel={sideA.label} sideBLabel={sideB.label} pctA={sideA.pct} volume={realVolume ?? battle.volumeK * 1000} />
+                <PoolDepth sideALabel={sideA.label} sideBLabel={sideB.label} pctA={sideA.pct} volume={realVolume ?? battle.volumeK * 1000} feePct={arenaFeePct} />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginTop: 8 }}>
                 <StatBox
@@ -527,7 +549,7 @@ export function BattlePage() {
               <div style={{ fontSize: 13, color: "#555", lineHeight: 1.7, fontWeight: 500 }}>
                 <b>Price source.</b> Every price is the median of three feeds — CoinGecko, Coinbase, and Binance — so no single source can skew a result.<br />
                 <b>Winner.</b> Decided purely by the price move over the window (see the rule at the top of this page). If the feeds disagree or fail at close, the battle is voided and every stake is refunded — never guessed.<br />
-                <b>Payout.</b> Winners split the whole prize pool in proportion to their stake — so backing the underdog pays more and the favourite pays less. The "Est. payout" updates with the live odds and finalises from the pool when the battle closes.<br />
+                <b>Payout.</b> The house keeps a {arenaFeePct}% fee; winners split the rest of the pool in proportion to their stake — so backing the underdog pays more and the favourite pays less. The "Est. payout" is shown after the fee and finalises from the pool when the battle closes.<br />
                 {!isOnline && <><b>Sell anytime.</b> You can cash out a position before the battle ends at its current market value, to lock in a gain or cut a loss.<br /></>}
                 <b>Play-money beta.</b> CUTE$ is an in-game currency with no real-world value. Prices may be delayed; this is a game, not a trading tool.
               </div>
@@ -621,7 +643,7 @@ export function BattlePage() {
                   </div>
                   <div style={{ fontSize: 10, color: "#999", marginTop: 2, fontWeight: 700 }}>
                     {selectedSide
-                      ? `~${selectedSide === "A" ? sideA.pct : sideB.pct}¢ / share · final depends on the pool at close`
+                      ? `est. after ${arenaFeePct}% house fee · final depends on the pool at close`
                       : "Pick a side to see your payout"}
                   </div>
                 </div>
@@ -631,7 +653,7 @@ export function BattlePage() {
                   fontVariantNumeric: "tabular-nums",
                 }}>
                   {selectedSide
-                    ? Math.round(Number(stake) * (selectedSide === "A" ? 100 / sideA.pct : 100 / sideB.pct)).toLocaleString()
+                    ? Math.round(Number(stake) * (selectedSide === "A" ? 100 / sideA.pct : 100 / sideB.pct) * keepFrac).toLocaleString()
                     : "—"}
                   <span style={{ fontSize: 13, opacity: 0.7, marginLeft: 4 }}>CUTE$</span>
                 </div>
@@ -650,7 +672,7 @@ export function BattlePage() {
                   const sideLabel = side === "A" ? sideA.label : sideB.label;
                   const sideColor = side === "A" ? "#16a34a" : "#dc2626";
                   const curPct = side === "A" ? sideA.pct : sideB.pct;
-                  const toWin = Math.round(myEntry.stake * 100 / (myEntry.entryPct || 50));
+                  const toWin = Math.round(myEntry.stake * 100 / (myEntry.entryPct || 50) * keepFrac);
                   const value = positionValue(myEntry, curPct);
                   const delta = value - myEntry.stake;
                   return (
