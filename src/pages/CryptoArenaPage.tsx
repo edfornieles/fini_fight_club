@@ -168,7 +168,14 @@ export function CryptoArenaPage() {
                 </span>
               </div>
               <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
-                {myEntries.map(entry => {
+                {myEntries.slice().sort((a, b) => {
+                  // Open positions first, ending soonest at the top; settled ones
+                  // (resolved/lost/won) sink below, most-recent first.
+                  const ao = a.status === "open" ? 0 : 1, bo = b.status === "open" ? 0 : 1;
+                  if (ao !== bo) return ao - bo;
+                  if (ao === 0) return a.endsAt - b.endsAt;
+                  return (b.result?.settledAt ?? b.endsAt) - (a.result?.settledAt ?? a.endsAt);
+                }).map(entry => {
                   const remaining = Math.max(0, entry.endsAt - Date.now());
                   const elapsedPct = entry.durationMs > 0
                     ? Math.min(100, ((entry.durationMs - remaining) / entry.durationMs) * 100)
