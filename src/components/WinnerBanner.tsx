@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { findNextBattle } from "../lib/nextBattle";
-import { intraWindowReturn, openingFor } from "../lib/openingPrices";
+import { intraWindowReturn, openingFor, closingFor, snapBattleClosing } from "../lib/openingPrices";
 import { getCachedPrices } from "../lib/priceProviders";
 
 type BattleLite = {
@@ -34,7 +34,9 @@ function determineWinner(battle: BattleLite): { winner: "A" | "B"; reasoning: st
     // Prefer the server's official prices — they're immutable. Only fall back
     // to the live feed for battles still in progress (no official end price yet).
     const opening = battle.officialStartPrice ?? openingFor(battle.id, sym);
-    const close = battle.officialEndPrice ?? getCachedPrices()?.[sym]?.usd ?? null;
+    // Prefer the immutable official end price, then the frozen close, and only
+    // fall back to the live feed if neither exists (battle still settling).
+    const close = battle.officialEndPrice ?? closingFor(battle.id, sym) ?? getCachedPrices()?.[sym]?.usd ?? null;
     if (opening != null && close != null) {
       const movePct = ((close - opening) / opening) * 100;
       const winner: "A" | "B" = close > opening ? "A" : "B";
@@ -115,6 +117,10 @@ export function WinnerBanner({
     return () => clearTimeout(t);
   }, [nextId, paused, autoSeconds, navigate]);
 
+  // The banner only renders once the battle has ended (parent gates on
+  // remainingMs <= 0), so freeze the closing prices now — idempotent, so the
+  // first snap locks the outcome and it stops flipping on every live tick.
+  snapBattleClosing(battle.id, battle.assets);
   const { winner, reasoning } = determineWinner(battle);
   const winnerLabel = winner === "A" ? battle.sideA.label : battle.sideB.label;
   const winnerColor = winner === "A" ? "#16a34a" : "#dc2626";
