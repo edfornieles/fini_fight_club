@@ -39,17 +39,21 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
   async function load() {
     setErr(null);
     try {
-      const [{ data: bals }, { data: cfgRow }, openRes, voidRes, { data: pw }] = await Promise.all([
+      const [{ data: bals }, { data: cfgRow }, openRes, voidRes, { data: pw }, { data: botRows }] = await Promise.all([
         supabase.from("fini_balances").select("wallet_address,balance"),
         supabase.from("economy_config").select("*").eq("id", 1).maybeSingle(),
         supabase.from("battle_instances").select("total_volume", { count: "exact" }).eq("status", "open"),
         supabase.from("battle_instances").select("id", { count: "exact", head: true }).eq("resolution_status", "voided"),
         supabase.from("project_wallet").select("swept_total").eq("id", 1).maybeSingle(),
+        supabase.from("house_bots").select("wallet_address"),
       ]);
+      // Bots are identified by the house_bots table (not a 0xb07 address prefix —
+      // the +30 newer bots don't all share that prefix).
+      const botSet = new Set((botRows ?? []).map((r: { wallet_address: string }) => r.wallet_address));
       let inBots = 0, inPlayers = 0, players = 0;
       for (const b of bals ?? []) {
         const bal = Number(b.balance) || 0;
-        if (b.wallet_address.startsWith("0xb07")) inBots += bal;
+        if (botSet.has(b.wallet_address)) inBots += bal;
         else { inPlayers += bal; players += 1; }
       }
       const openPool = (openRes.data ?? []).reduce((s, r) => s + (Number((r as { total_volume: number }).total_volume) || 0), 0);

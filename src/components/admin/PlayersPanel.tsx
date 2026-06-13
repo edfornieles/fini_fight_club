@@ -43,6 +43,10 @@ export function PlayersPanel({ canWrite }: { canWrite: boolean }) {
     return bals.map(b => {
       const ps = byWallet.get(b.wallet_address) ?? [];
       const settledPs = ps.filter(p => p.status !== "open");
+      // Net P&L = returned − staked over settled bets — the SAME definition the
+      // player sees in their Profile "Net result" (was wrongly balance−earned = −spent).
+      const settledStaked = settledPs.reduce((s, p) => s + (p.stake || 0), 0);
+      const returned = settledPs.reduce((s, p) => s + (p.payout || 0), 0);
       return {
         ...b,
         isBot: botSet.has(b.wallet_address),
@@ -50,7 +54,7 @@ export function PlayersPanel({ canWrite }: { canWrite: boolean }) {
         settled: settledPs.length,
         wins: settledPs.filter(p => (p.payout ?? 0) > p.stake).length,
         staked: ps.reduce((s, p) => s + (p.stake || 0), 0),
-        net: (Number(b.balance) || 0) - (Number(b.lifetime_earned) || 0), // winnings − stakes
+        net: returned - settledStaked,
       };
     });
   }, [bals, preds, botSet]);

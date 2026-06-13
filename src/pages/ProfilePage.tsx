@@ -186,12 +186,7 @@ export function ProfilePage() {
                 <Stat label="Spent"    value={econ.spent.toLocaleString()}    sub="staked + spent" color="#dc2626" />
                 <Stat label="Balance"  value={econ.balance.toLocaleString()}  sub="now" />
               </div>
-              <div style={{ background: "#f9fafb", borderRadius: 12, padding: "12px 14px", display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 13, color: "#666" }}>Net (winnings − stakes)</span>
-                <span style={{ fontSize: 18, fontWeight: 900, color: econ.net > 0 ? "#16a34a" : econ.net < 0 ? "#dc2626" : "#111" }}>
-                  {econ.net >= 0 ? "+" : ""}{econ.net.toLocaleString()} <span style={{ fontSize: 12, color: "#854d0e" }}>CUTE$</span>
-                </span>
-              </div>
+              <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>Your win/loss P&L is in “Net result” below (settled battles).</div>
             </Card>
           )}
 

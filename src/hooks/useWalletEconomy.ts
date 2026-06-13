@@ -16,12 +16,11 @@ export interface WalletEconomy {
   balance: number;
   received: number; // lifetime_earned — total CUTE$ ever credited
   spent: number;    // lifetime_spent — total CUTE$ ever debited
-  net: number;      // balance − received = lifetime winnings − stakes
   loading: boolean;
   found: boolean;
 }
 
-const EMPTY: WalletEconomy = { balance: 0, received: 0, spent: 0, net: 0, loading: false, found: false };
+const EMPTY: WalletEconomy = { balance: 0, received: 0, spent: 0, loading: false, found: false };
 
 export function useWalletEconomy(wallet: string | null | undefined): WalletEconomy {
   const [data, setData] = useState<WalletEconomy>(EMPTY);
@@ -41,7 +40,7 @@ export function useWalletEconomy(wallet: string | null | undefined): WalletEcono
       const balance = Number(row.balance) || 0;
       const received = Number(row.lifetime_earned) || 0;
       const spent = Number(row.lifetime_spent) || 0;
-      setData({ balance, received, spent, net: balance - received, loading: false, found: true });
+      setData({ balance, received, spent, loading: false, found: true });
     })().catch(() => { if (alive) setData(d => ({ ...d, loading: false })); });
     return () => { alive = false; };
   }, [wallet]);
