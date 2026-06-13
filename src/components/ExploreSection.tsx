@@ -16,7 +16,7 @@ import { getFiniRecord, winRate, type FiniRecord } from "../game/finiRecords";
 import { Fini3DPreview } from "./Fini3DPreview";
 import { PriceSparkline } from "./PriceSparkline";
 import { FiniMedia } from "./FiniMedia";
-import { moodFromDeltaPct, MOOD_META, fmtUsd, fmtDeltaPct } from "../lib/finiMood";
+import { moodFromDeltaPct, moodTimeScale, MOOD_META, fmtUsd, fmtDeltaPct } from "../lib/finiMood";
 import { useFamilyDeltas, type TimeWindow } from "../lib/familyDeltas";
 import { usePriceSeries } from "../lib/priceSeries";
 import { finiModelUrl } from "../lib/finiAssets";
@@ -555,7 +555,9 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
     ? ((liveSeries[liveSeries.length - 1] - liveSeries[0]) / liveSeries[0]) * 100
     : undefined;
   const tabDelta = fam?.[familyCode]?.[timeTab as TimeWindow];
-  const displayDelta = (typeof tabDelta === "number" ? tabDelta : undefined) ?? seriesDelta ?? live?.latestDelta;
+  // Prefer the series delta so the mood matches the graph the user sees and
+  // reliably changes across 1H/1D/1W/1M/1Y; markets feed + metadata are fallbacks.
+  const displayDelta = seriesDelta ?? (typeof tabDelta === "number" ? tabDelta : undefined) ?? live?.latestDelta;
   const displayPrice = fam?.[familyCode]?.price ?? live?.latestPrice;
   const mood = displayDelta != null ? moodFromDeltaPct(displayDelta) : undefined;
   const deltaUp = (displayDelta ?? 0) >= 0;
@@ -611,7 +613,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
               <img src={asset(`/clan-art/${clanSlug}.gif`)} alt={clan.clan} style={{ height: "80%", width: "auto", objectFit: "contain" }} />
             </div>
           );
-          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} workout /> : media;
+          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && displayDelta != null ? moodTimeScale(mood, displayDelta) : undefined} workout /> : media;
         })()}
       </div>
       <div style={{ padding: "12px 20px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,0.6)", backdropFilter: "blur(8px)" }}>

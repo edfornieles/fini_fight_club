@@ -4,20 +4,23 @@
  * selected 1H/1D/1W/1M/1Y tab (the % chip and the graph now move together).
  *
  * Same-origin proxy (/api/market-chart, Cloudflare Pages Function) is tried
- * first because ad blockers commonly block api.coingecko.com in the browser;
- * direct CoinGecko is the fallback (e.g. `vite dev`, where /api/* isn't served).
+ * first; direct Binance klines is the fallback (e.g. `vite dev`). Binance gives
+ * distinct candles per interval and isn't aggressively rate-limited like the
+ * per-coin CoinGecko endpoint, so the graph reliably differs across timeframes.
  */
 import { useEffect, useState } from "react";
-import { COINGECKO_IDS } from "./priceProviders";
 import type { TimeWindow } from "./familyDeltas";
 
-// Historical series moves slowly; cache 5 min to stay well under CoinGecko's
-// free-tier rate limit (per-coin market_chart is the rate-limit-prone call).
 const TTL_MS = 300_000;
-const MAX_POINTS = 48;
-// window → (CoinGecko days, fraction of the series to keep from the end)
-const WINDOW_DAYS: Record<TimeWindow, [number, number]> = {
-  "1H": [1, 1 / 24], "1D": [1, 1], "1W": [7, 1], "1M": [30, 1], "1Y": [365, 1],
+const MAX_POINTS = 60;
+const BINANCE_SYMBOLS: Record<string, string> = {
+  BTC: "BTCUSDT", ETH: "ETHUSDT", SOL: "SOLUSDT", DOGE: "DOGEUSDT",
+  BNB: "BNBUSDT", LINK: "LINKUSDT", AVAX: "AVAXUSDT", UNI: "UNIUSDT",
+  MATIC: "POLUSDT", XTZ: "XTZUSDT",
+};
+// window → Binance (interval, limit) — each spans the window with a smooth series.
+const BINANCE_WINDOW: Record<TimeWindow, [string, number]> = {
+  "1H": ["1m", 60], "1D": ["15m", 96], "1W": ["2h", 84], "1M": ["8h", 90], "1Y": ["1d", 365],
 };
 
 const cache = new Map<string, { prices: number[]; at: number }>();
@@ -33,15 +36,15 @@ function downsample(arr: number[], n: number): number[] {
 }
 
 async function fetchDirect(coin: string, win: TimeWindow): Promise<number[]> {
-  const id = COINGECKO_IDS[coin as keyof typeof COINGECKO_IDS];
-  if (!id) return [];
-  const [days, frac] = WINDOW_DAYS[win];
-  const url = `https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${days}`;
+  const sym = BINANCE_SYMBOLS[coin];
+  if (!sym) return [];
+  const [interval, limit] = BINANCE_WINDOW[win];
+  const url = `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`;
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`coingecko market_chart ${r.status}`);
-  const j = await r.json() as { prices?: [number, number][] };
-  let prices = (j.prices ?? []).map(p => p[1]).filter(n => typeof n === "number");
-  if (frac < 1) prices = prices.slice(Math.floor(prices.length * (1 - frac)));
+  if (!r.ok) throw new Error(`binance klines ${r.status}`);
+  const rows = await r.json() as unknown[];
+  if (!Array.isArray(rows)) return [];
+  const prices = rows.map(c => Number((c as unknown[])[4])).filter(n => Number.isFinite(n));
   return downsample(prices, MAX_POINTS);
 }
 

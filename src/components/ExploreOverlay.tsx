@@ -11,7 +11,7 @@ import { FAMILY_COLOR } from "./familyColors";
 import CLAN_COLORS from "../clanColors.json";
 import { Fini3DPreview } from "./Fini3DPreview";
 import { fetchOwnedFini, type OwnedFini } from "../game/wallet";
-import { moodFromDeltaPct, MOOD_META, fmtUsd, fmtDeltaPct } from "../lib/finiMood";
+import { moodFromDeltaPct, moodTimeScale, MOOD_META, fmtUsd, fmtDeltaPct } from "../lib/finiMood";
 import { useFamilyDeltas, type TimeWindow } from "../lib/familyDeltas";
 import { usePriceSeries } from "../lib/priceSeries";
 import { finiModelUrl } from "../lib/finiAssets";
@@ -378,7 +378,7 @@ function FiniViewer({
     ? ((liveSeries[liveSeries.length - 1] - liveSeries[0]) / liveSeries[0]) * 100
     : undefined;
   const tabDelta = fam?.[familyCode]?.[timeTab as TimeWindow];
-  const displayDelta = (typeof tabDelta === "number" ? tabDelta : undefined) ?? seriesDelta ?? live?.latestDelta;
+  const displayDelta = seriesDelta ?? (typeof tabDelta === "number" ? tabDelta : undefined) ?? live?.latestDelta;
   const displayPrice = fam?.[familyCode]?.price ?? live?.latestPrice;
   const mood = displayDelta != null ? moodFromDeltaPct(displayDelta) : undefined;
   const deltaUp = (displayDelta ?? 0) >= 0;
@@ -447,7 +447,7 @@ function FiniViewer({
               />
             </div>
           );
-          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} workout /> : media;
+          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && displayDelta != null ? moodTimeScale(mood, displayDelta) : undefined} workout /> : media;
         })()}
       </div>
 

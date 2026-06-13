@@ -30,6 +30,19 @@ export const MOOD_META: Record<FiniLiveMood, { emoji: string; label: string; tim
   sick:    { emoji: "🤢", label: "Sick",    timeScale: 0.3 },
 };
 
+/**
+ * Playback speed that varies *within* a mood by the size of the move, so two
+ * windows in the same bucket still read differently — a +2% day is a calm happy,
+ * a +15% week is an energetic one; a −6% month limps, a −40% year barely moves.
+ * Bigger gains speed up; bigger losses slow further. Clamped to a sane range.
+ */
+export function moodTimeScale(mood: FiniLiveMood, deltaPct: number): number {
+  const base = MOOD_META[mood].timeScale;
+  const mag = Math.min(Math.abs(deltaPct) / 20, 1); // 0 at flat → 1 at ±20%+
+  const factor = deltaPct >= 0 ? 1 + mag * 0.6 : 1 - mag * 0.5;
+  return Math.max(0.2, Math.min(2.2, base * factor));
+}
+
 export function fmtUsd(p: number): string {
   if (p >= 1000) return "$" + p.toLocaleString(undefined, { maximumFractionDigits: 0 });
   if (p >= 1) return "$" + p.toFixed(2);
