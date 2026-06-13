@@ -66,7 +66,10 @@ const SVC = (env) => ({ "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization"
 // How many new bot bets to add to each open battle per tick, and the odds band
 // the book is kept inside so no battle ever shows 0%/100% (which reads as broken,
 // not Polymarket-like). Tune these to dial arena liveliness.
-const MAKERS_PER_BATTLE = 5;
+// Makers added to EACH open battle per 2-min tick. Higher = books fill faster so
+// even short (15m) battles feel deep, not like ghost towns. Capped naturally at
+// the bot count (one bet per bot per battle).
+const MAKERS_PER_BATTLE = 12;
 const MIN_PCT = 8, MAX_PCT = 92;
 
 async function runHouseBots(env) {
