@@ -1,45 +1,12 @@
-import { useState } from "react";
-import { asset } from "../lib/assetUrl";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useLivePrices, fmtChange } from "../hooks/useLivePrices";
+import { supabase } from "../lib/supabase";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
-// In production these come from server views. Today they're seeded so the page
-// has visible content; structure mirrors what the real queries will return.
-
-// 1. Crypto Arena — top players ranked by net CUTE$ won across prediction battles.
-const CRYPTO_ARENA_TOP_PLAYERS = [
-  { rank: 1, name: "samspike",     wallet: "0x18ce6cd5c283dca2f50c8347420607a4e59716a6", netFini: 84_230, totalPredictions: 412, winRate: 0.62 },
-  { rank: 2, name: "jorgelopez",   wallet: "0x6266dbb2d202d4e246ee86d76bb2fbb9a71eafcd", netFini: 61_540, totalPredictions: 328, winRate: 0.59 },
-  { rank: 3, name: "presley",      wallet: "0x28d2d8d8780ff95d94689ce59f031cf829a41d40", netFini: 47_900, totalPredictions: 286, winRate: 0.58 },
-  { rank: 4, name: "llovd",        wallet: "0xcbbea7ec33d60db283ab79bdac9ffbfa46a83134", netFini: 32_180, totalPredictions: 241, winRate: 0.55 },
-  { rank: 5, name: "dollar.monopoly", wallet: "0x5c47c9ab05716d26d6e339eb19d2be3a0b0b097e", netFini: 28_640, totalPredictions: 218, winRate: 0.54 },
-  { rank: 6, name: "market.mage",  wallet: "0x742baddef042d6d829de8d40dc04ffbe7c5a4532", netFini: 21_410, totalPredictions: 186, winRate: 0.53 },
-  { rank: 7, name: "baker.council",wallet: "0xd3ccafe9c823b04c7d10ce6b3c1fcd0ddf3ec1fb", netFini: 16_820, totalPredictions: 154, winRate: 0.52 },
-  { rank: 8, name: "jakeyewan",    wallet: "0x57a4231d7c4f4e2c69e1ea0a8e7e9e3edf2c8e12", netFini: 12_960, totalPredictions: 138, winRate: 0.51 },
-];
-
-// 2. Fight Club — best 3v3 teams by win count
-const FIGHT_CLUB_TOP_TEAMS = [
-  { rank: 1, teamName: "Volatility Cult",     owner: "samspike",       wins: 142, members: 3, family: "ETH" },
-  { rank: 2, teamName: "BTC Mountain",        owner: "dani",           wins: 118, members: 3, family: "BTC" },
-  { rank: 3, teamName: "Solar Flare Squad",   owner: "presley",        wins: 94,  members: 3, family: "SOL" },
-  { rank: 4, teamName: "Diamond Pawed Dogs",  owner: "dollar.monopoly",wins: 81,  members: 3, family: "DOGE" },
-  { rank: 5, teamName: "Oracle Whisperers",   owner: "llovd",          wins: 72,  members: 3, family: "LINK" },
-  { rank: 6, teamName: "Pastel Panic",        owner: "market.mage",    wins: 68,  members: 3, family: "MATIC" },
-];
-
-// 2b. Fight Club — individual Finis ranked by total damage dealt across battles
-const FIGHT_CLUB_TOP_DAMAGE = [
-  { rank: 1, tokenId: 4104, family: "BTC",  clan: "Arms of the State", totalDamage: 124_810, kos: 312, owner: "samspike" },
-  { rank: 2, tokenId: 2847, family: "ETH",  clan: "Artists",           totalDamage:  98_220, kos: 256, owner: "jorgelopez" },
-  { rank: 3, tokenId: 7291, family: "SOL",  clan: "Soldiers",          totalDamage:  88_410, kos: 241, owner: "llovd" },
-  { rank: 4, tokenId: 1062, family: "DOGE", clan: "Townspeople",       totalDamage:  71_530, kos: 189, owner: "edfornieles" },
-  { rank: 5, tokenId: 4103, family: "BTC",  clan: "Miners",            totalDamage:  64_280, kos: 174, owner: "dollar.monopoly" },
-  { rank: 6, tokenId: 8801, family: "LINK", clan: "Hourly",            totalDamage:  58_910, kos: 161, owner: "jakeyewan" },
-];
+type ArenaPlayer = { wallet: string; name: string; isBot: boolean; netFini: number; volume: number; totalPredictions: number; winRate: number };
+type TopFini = { tokenId: number; wins: number; losses: number; level: number };
 
 // 3. The 10 asset families — change24h is filled from live prices when available
 const FAMILY_META: Record<string, { name: string; emoji: string; color: string }> = {
@@ -55,15 +22,47 @@ const FAMILY_META: Record<string, { name: string; emoji: string; color: string }
   XTZ:   { name: "XTZ",   emoji: "🧊", color: "#a6e000" },
 };
 
-const CLAN_TINTS: Record<string, string> = {
-  "Arms of the State": "#b8c8d8", "Hourly": "#c8b4a0", "Townspeople": "#d4cfa0",
-  "Artists": "#d4a4a0", "Soldiers": "#b0b0c8", "Twice Daily": "#a8c8d8",
-  "Miners": "#b8a890", "Farmers": "#a8b8a0",
-};
-
 export function LeaderboardPage() {
   const { prices, loading: pricesLoading } = useLivePrices();
   const [arenaLadder, setArenaLadder] = useState<"profit" | "volume">("profit");
+  const [players, setPlayers] = useState<ArenaPlayer[]>([]);
+  const [topFinis, setTopFinis] = useState<TopFini[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Real ladders from live data: per-wallet arena P&L from `predictions`
+  // (bots labelled via house_bots), and most-battled Finis from `fini_records`.
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const [{ data: preds }, { data: bots }, { data: recs }] = await Promise.all([
+        supabase.from("predictions").select("wallet_address,stake,payout,status").order("created_at", { ascending: false }).limit(10000),
+        supabase.from("house_bots").select("wallet_address,handle"),
+        supabase.from("fini_records").select("token_id,wins,losses,level").order("wins", { ascending: false }).limit(8),
+      ]);
+      if (!on) return;
+      const handle = new Map((bots ?? []).map((b: { wallet_address: string; handle: string }) => [b.wallet_address, b.handle]));
+      const agg = new Map<string, { staked: number; returned: number; settled: number; wins: number }>();
+      for (const p of (preds ?? []) as { wallet_address: string; stake: number; payout: number | null; status: string }[]) {
+        const e = agg.get(p.wallet_address) ?? { staked: 0, returned: 0, settled: 0, wins: 0 };
+        e.staked += p.stake || 0;
+        if (p.status !== "open") { e.settled += 1; e.returned += p.payout || 0; if ((p.payout ?? 0) > p.stake) e.wins += 1; }
+        agg.set(p.wallet_address, e);
+      }
+      const rows: ArenaPlayer[] = Array.from(agg.entries()).map(([wallet, e]) => ({
+        wallet,
+        name: handle.get(wallet) ?? `${wallet.slice(0, 6)}…${wallet.slice(-4)}`,
+        isBot: handle.has(wallet),
+        netFini: e.returned - e.staked,
+        volume: e.staked,
+        totalPredictions: e.settled,
+        winRate: e.settled > 0 ? e.wins / e.settled : 0,
+      }));
+      setPlayers(rows);
+      setTopFinis(((recs ?? []) as { token_id: number; wins: number; losses: number; level: number }[]).map(r => ({ tokenId: r.token_id, wins: r.wins, losses: r.losses, level: r.level })));
+      setLoading(false);
+    })().catch(() => { if (on) setLoading(false); });
+    return () => { on = false; };
+  }, []);
 
   // Don't crown a $0.0000 "champion" before prices arrive (or when every
   // provider fails) — Section 3 shows a status panel instead.
@@ -71,9 +70,10 @@ export function LeaderboardPage() {
 
   // Two ladders, Polymarket-style: rank by profit (being right) OR by volume
   // (being active). Volume derived from prediction count × avg stake.
-  const arenaPlayers = CRYPTO_ARENA_TOP_PLAYERS
-    .map(p => ({ ...p, volume: p.totalPredictions * 150 }))
+  const arenaPlayers = players
+    .slice()
     .sort((a, b) => arenaLadder === "profit" ? b.netFini - a.netFini : b.volume - a.volume)
+    .slice(0, 10)
     .map((p, i) => ({ ...p, rank: i + 1 }));
 
   // Build the 24h family ranking from live prices, sorted by % change desc.
@@ -106,7 +106,7 @@ export function LeaderboardPage() {
           number={1}
           icon="🎯"
           title="Crypto Arena Champions"
-          subtitle={(arenaLadder === "profit" ? "Ranked by net CUTE$ won — being right pays" : "Ranked by total CUTE$ staked — the most active traders") + " · sample data"}
+          subtitle={arenaLadder === "profit" ? "Ranked by net CUTE$ won — being right pays" : "Ranked by total CUTE$ staked — the most active traders"}
           accent="#f472b6"
         >
           {/* Profit vs Volume ladder toggle */}
@@ -124,9 +124,9 @@ export function LeaderboardPage() {
             ))}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {arenaPlayers.map(p => (
-              <PlayerRow key={p.wallet} player={p} ladder={arenaLadder} />
-            ))}
+            {loading ? <Muted>Loading the ladder…</Muted>
+              : arenaPlayers.length === 0 ? <Muted>No predictions yet — be the first to climb the ladder.</Muted>
+              : arenaPlayers.map(p => <PlayerRow key={p.wallet} player={p} ladder={arenaLadder} />)}
           </div>
         </Section>
 
@@ -135,20 +135,15 @@ export function LeaderboardPage() {
           number={2}
           icon="⚔️"
           title="Fight Club"
-          subtitle="Top auto-battler teams and the Finis dealing the most damage · sample data"
+          subtitle="The most battle-tested Finis, ranked by wins"
           accent="#a78bfa"
         >
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-            {/* Best teams */}
-            <SubCard title="Top Teams" subtitle="3v3 lineups with the most wins">
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {FIGHT_CLUB_TOP_TEAMS.map(t => <TeamRow key={t.rank} team={t} />)}
-              </div>
-            </SubCard>
-
-            {/* Top damage dealers */}
-            {/* Single featured Fini — the #1 damage dealer overall, hero card */}
-            <TopDamageHero fini={FIGHT_CLUB_TOP_DAMAGE[0]} />
+          <div style={{ background: "#fff", borderRadius: 16, border: "1.5px solid #f0f0f0", padding: 16 }}>
+            {loading ? <Muted>Loading…</Muted>
+              : topFinis.length === 0 ? <Muted>No Fight Club battles recorded yet.</Muted>
+              : <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {topFinis.map((f, i) => <FiniWinRow key={f.tokenId} rank={i + 1} fini={f} />)}
+                </div>}
           </div>
         </Section>
 
@@ -192,7 +187,7 @@ export function LeaderboardPage() {
 
 // ─── Row components ─────────────────────────────────────────────────────────
 
-function PlayerRow({ player, ladder }: { player: typeof CRYPTO_ARENA_TOP_PLAYERS[number] & { volume: number }; ladder: "profit" | "volume" }) {
+function PlayerRow({ player, ladder }: { player: ArenaPlayer & { rank: number }; ladder: "profit" | "volume" }) {
   const short = `${player.wallet.slice(0, 6)}…${player.wallet.slice(-4)}`;
   return (
     <Link to={`/p/${player.wallet}`} style={{
@@ -203,7 +198,10 @@ function PlayerRow({ player, ladder }: { player: typeof CRYPTO_ARENA_TOP_PLAYERS
     }}>
       <RankBadge rank={player.rank} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#111" }}>{player.name}</div>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "#111", display: "flex", alignItems: "center", gap: 6 }}>
+          {player.name}
+          {player.isBot && <span style={{ fontSize: 9, fontWeight: 800, color: "#7c3aed", background: "#f3e8ff", padding: "1px 6px", borderRadius: 100 }}>BOT</span>}
+        </div>
         <div style={{ fontSize: 11, color: "#888", fontFamily: "monospace" }}>{short}</div>
       </div>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
@@ -224,98 +222,32 @@ function PlayerRow({ player, ladder }: { player: typeof CRYPTO_ARENA_TOP_PLAYERS
   );
 }
 
-function TeamRow({ team }: { team: typeof FIGHT_CLUB_TOP_TEAMS[number] }) {
-  const color = FAMILY_META[team.family]?.color ?? "#888";
+function FiniWinRow({ rank, fini }: { rank: number; fini: TopFini }) {
+  const total = fini.wins + fini.losses;
+  const wr = total > 0 ? Math.round((fini.wins / total) * 100) : 0;
   return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 12,
-      padding: "10px 12px", borderRadius: 10,
-      background: "#fff", border: "1.5px solid #f0f0f0",
-    }}>
-      <RankBadge rank={team.rank} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>{team.teamName}</div>
-        <div style={{ fontSize: 10, color: "#888" }}>by {team.owner}</div>
+    <Link to={`/fini/${fini.tokenId}`} style={{
+      display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", borderRadius: 8,
+      textDecoration: "none", color: "inherit", transition: "background 0.12s",
+    }}
+      onMouseEnter={e => (e.currentTarget.style.background = "#fafafa")}
+      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+    >
+      <RankBadge rank={rank} />
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>Fini #{fini.tokenId}</div>
+        <div style={{ fontSize: 10, color: "#888" }}>Level {fini.level} · {wr}% win rate</div>
       </div>
-      <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 8px", borderRadius: 100, background: color + "20", color }}>
-        {team.family}
-      </span>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 900, color: "#111" }}>{team.wins}</div>
+        <div style={{ fontSize: 15, fontWeight: 900, color: "#16a34a" }}>{fini.wins}</div>
         <div style={{ fontSize: 9, color: "#888", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>wins</div>
       </div>
-    </div>
+    </Link>
   );
 }
 
-function TopDamageHero({ fini }: { fini: typeof FIGHT_CLUB_TOP_DAMAGE[number] }) {
-  const familyColor = FAMILY_META[fini.family]?.color ?? "#dc2626";
-  return (
-    <div style={{ background: "#fff", borderRadius: 16, border: "1.5px solid #f0f0f0", padding: "18px 20px" }}>
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>Top Damage Dealer</div>
-        <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>The single Fini with the most damage across all battles</div>
-      </div>
-
-      <Link to={`/fini/${fini.tokenId}`} style={{ textDecoration: "none", color: "inherit", display: "block" }}>
-        {/* Hero portrait with damage-king ribbon */}
-        <div style={{
-          background: CLAN_TINTS[fini.clan] ?? "#fee2e2",
-          borderRadius: 14, height: 220,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          position: "relative", overflow: "hidden",
-        }}>
-          <img
-            src={asset(`/clan-art/${slugify(fini.clan)}.gif`)}
-            alt={fini.clan}
-            style={{ height: 180, width: "auto", objectFit: "contain" }}
-            onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
-          />
-          {/* Diagonal ribbon */}
-          <div style={{
-            position: "absolute", top: 14, right: -32,
-            transform: "rotate(28deg)",
-            background: "linear-gradient(135deg, #ef4444, #dc2626)", color: "#fff",
-            padding: "5px 40px", fontSize: 11, fontWeight: 800,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-            letterSpacing: 0.5,
-          }}>
-            💥 Damage King
-          </div>
-        </div>
-
-        {/* Identity row */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14, marginBottom: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <RankBadge rank={fini.rank} size={28} />
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 900, color: "#111", display: "flex", alignItems: "center", gap: 8 }}>
-                Fini #{fini.tokenId}
-                <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 100, background: familyColor + "22", color: familyColor }}>{fini.family}</span>
-              </div>
-              <div style={{ fontSize: 11, color: "#888" }}>{fini.clan} · owned by {fini.owner}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Headline stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 10, padding: "10px 12px", textAlign: "center" }}>
-            <div style={{ fontSize: 9, fontWeight: 800, color: "#dc2626", textTransform: "uppercase", letterSpacing: 0.5 }}>Total Damage</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: "#dc2626", marginTop: 2 }}>{fini.totalDamage.toLocaleString()}</div>
-          </div>
-          <div style={{ background: "#fff7ed", border: "1.5px solid #fed7aa", borderRadius: 10, padding: "10px 12px", textAlign: "center" }}>
-            <div style={{ fontSize: 9, fontWeight: 800, color: "#c2410c", textTransform: "uppercase", letterSpacing: 0.5 }}>KOs</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: "#c2410c", marginTop: 2 }}>{fini.kos}</div>
-          </div>
-        </div>
-
-        <div style={{ marginTop: 12, fontSize: 11, color: "#aaa", textAlign: "center" }}>
-          Tap to view full profile →
-        </div>
-      </Link>
-    </div>
-  );
+function Muted({ children }: { children: React.ReactNode }) {
+  return <div style={{ padding: "24px 8px", textAlign: "center", color: "#aaa", fontSize: 13, fontWeight: 600 }}>{children}</div>;
 }
 
 // ─── 24h family champion banner + row ──────────────────────────────────────
@@ -422,18 +354,6 @@ function Section({ number, icon, title, subtitle, accent, children }: {
   );
 }
 
-function SubCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: "#fff", borderRadius: 16, border: "1.5px solid #f0f0f0", padding: "18px 20px" }}>
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>{title}</div>
-        <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>{subtitle}</div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
 function RankBadge({ rank, size = 22 }: { rank: number; size?: number }) {
   const top3 = rank <= 3;
   const bg = rank === 1 ? "#fde047" : rank === 2 ? "#d1d5db" : rank === 3 ? "#fdba74" : "#f3f4f6";
@@ -449,8 +369,4 @@ function RankBadge({ rank, size = 22 }: { rank: number; size?: number }) {
       {rank}
     </div>
   );
-}
-
-function slugify(s: string) {
-  return s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
