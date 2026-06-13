@@ -69,6 +69,9 @@ interface MyEntriesState {
   settleServer: (battleId: string, serverStatus: string, payout: number) => MyEntry | null;
   /** Sell an open position early at the given current value. Marks it "sold". */
   sellEntry: (battleId: string, value: number) => MyEntry | null;
+  /** Add more stake to an existing open position (same side). Blends the entry
+   *  odds by stake weight so the payout math stays honest. */
+  increaseStake: (battleId: string, addStake: number, atPct: number) => MyEntry | null;
   /** Drop settled entries older than maxAgeMs (active wallet only). */
   pruneSettled: (maxAgeMs: number) => void;
 }
@@ -177,6 +180,18 @@ export const useMyEntries = create<MyEntriesState>()(
         };
         mutateActive(get, set, list => list.map(e => e.battleId === battleId ? sold : e));
         return sold;
+      },
+
+      increaseStake: (battleId, addStake, atPct) => {
+        const entry = get().entries.find(e => e.battleId === battleId);
+        if (!entry || entry.status !== "open" || addStake <= 0) return null;
+        const newStake = entry.stake + addStake;
+        // Stake-weighted blend of the entry odds (so the implied payout reflects
+        // both the original and the added stake).
+        const blended = ((entry.entryPct || 50) * entry.stake + atPct * addStake) / newStake;
+        const updated: MyEntry = { ...entry, stake: newStake, entryPct: blended };
+        mutateActive(get, set, list => list.map(e => e.battleId === battleId ? updated : e));
+        return updated;
       },
 
       pruneSettled: (maxAgeMs) => {

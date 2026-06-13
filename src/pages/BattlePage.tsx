@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 const CryptoArenaBattle3D = lazy(() => import("../components/three/CryptoArenaBattle3D"));
@@ -7,7 +7,8 @@ import { useUIStore } from "../state/uiStore";
 import { ResolutionAuditPanel } from "../components/ResolutionAuditPanel";
 import { MOCK_INSTANCES } from "../data/mockBattleInstances";
 import { useCoinStore, fmtCoin } from "../state/coinStore";
-import { useMyEntries } from "../state/myEntriesStore";
+import { useMyEntries, positionValue } from "../state/myEntriesStore";
+import { Confetti } from "../components/Confetti";
 import { api } from "../lib/api";
 import { LiveMarketCard } from "../components/PriceGraph";
 import { WinnerBanner } from "../components/WinnerBanner";
@@ -114,6 +115,10 @@ export function BattlePage() {
   const [predicting, setPredicting] = useState(false);
   const [predictResult, setPredictResult] = useState<{ ok: true; side: "A" | "B"; stake: number } | { ok: false; error: string } | null>(null);
   const { openConnectModal } = useConnectModal();
+  const [showAdd, setShowAdd] = useState(false);
+  const [addAmount, setAddAmount] = useState("100");
+  const [showConfetti, setShowConfetti] = useState(false);
+  const celebratedRef = useRef<string | null>(null);
 
   async function placePrediction() {
     if (!selectedSide || !battle) return;
@@ -208,6 +213,50 @@ export function BattlePage() {
     return () => clearInterval(t);
   }, []);
   const playerEntry = useMyEntries(s => s.entries.find(e => e.battleId === battle?.id));
+  const walletBalance = useCoinStore(s => s.balance);
+
+  // Fire confetti once when the player's entry on THIS battle settles as a win.
+  useEffect(() => {
+    if (playerEntry?.status === "won" && celebratedRef.current !== playerEntry.battleId) {
+      celebratedRef.current = playerEntry.battleId;
+      setShowConfetti(true);
+      const t = setTimeout(() => setShowConfetti(false), 4500);
+      return () => clearTimeout(t);
+    }
+  }, [playerEntry?.status, playerEntry?.battleId]);
+
+  // Add more stake to the existing open position (same side).
+  async function addToPosition() {
+    if (!battle || !playerEntry) return;
+    const amount = Math.round(Number(addAmount));
+    if (!Number.isFinite(amount) || amount < 1) return;
+    const side = playerEntry.side;
+    const pct = side === "A" ? battle.sideA.pct : battle.sideB.pct;
+    if (isOnline) {
+      try {
+        await api.predictPlace({ battleId: battle.id, side, stake: amount, lockedPct: pct, idempotencyKey: `predict:${battle.id}:${side}:add:${Date.now()}` });
+      } catch (e) { setPredictResult({ ok: false, error: friendlyPlaceError(e) }); return; }
+      useMyEntries.getState().increaseStake(battle.id, amount, pct);
+      const w = useUIStore.getState().walletAddress;
+      if (w) await useCoinStore.getState().refresh(w);
+    } else {
+      if (useCoinStore.getState().balance < amount) { setPredictResult({ ok: false, error: "Not enough CUTE$ to add to this position." }); return; }
+      useCoinStore.getState().spend(amount);
+      useMyEntries.getState().increaseStake(battle.id, amount, pct);
+    }
+    setShowAdd(false);
+    setAddAmount("100");
+  }
+
+  // Cash out the open position early at its current mark-to-market value (a
+  // practice-mode feature — there's no server early-exit endpoint).
+  function cashOut() {
+    if (!battle || !playerEntry) return;
+    const pct = playerEntry.side === "A" ? battle.sideA.pct : battle.sideB.pct;
+    const value = positionValue(playerEntry, pct);
+    const sold = useMyEntries.getState().sellEntry(battle.id, value);
+    if (sold) useCoinStore.getState().earn(value);
+  }
   // Real server audit for this battle (official prices, status, audit log).
   // Polls so the panel flips from pending → resolved as the server settles.
   const [serverAudit, setServerAudit] = useState<BattleInstance | null>(null);
@@ -291,6 +340,7 @@ export function BattlePage() {
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
+      {showConfetti && <Confetti />}
       {/* Breadcrumb */}
       <div style={{ background: "#fff", borderBottom: "1px solid #f0f0f0", padding: "12px 48px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", gap: 8, fontSize: 13, color: "#888", fontWeight: 600 }}>
@@ -358,8 +408,8 @@ export function BattlePage() {
             {remainingMs <= 0 && (
               <WinnerBanner
                 battle={battle}
-                userBetSide={predictResult && predictResult.ok ? predictResult.side : null}
-                userPayout={useMyEntries.getState().entries.find(e => e.battleId === battle.id)?.result?.payout ?? null}
+                userBetSide={playerEntry?.side ?? (predictResult && predictResult.ok ? predictResult.side : null)}
+                userPayout={playerEntry?.result?.payout ?? null}
                 resolutionStatus={instanceAudit?.resolutionStatus ?? null}
               />
             )}
@@ -376,7 +426,7 @@ export function BattlePage() {
               sideAPct={sideA.pct}
               sideBPct={sideB.pct}
               color={color}
-              userBet={predictResult && predictResult.ok ? predictResult : null}
+              userBet={playerEntry ? { side: playerEntry.side, stake: playerEntry.stake } : (predictResult && predictResult.ok ? predictResult : null)}
               resolutionStatus={instanceAudit?.resolutionStatus ?? null}
             />
 
@@ -548,40 +598,106 @@ export function BattlePage() {
 
               {/* CTA */}
               {walletAddress ? (() => {
-                // Once an entry is placed on this battle, lock the page —
-                // you can't double-up or change your pick on the same outcome.
-                const locked = !!predictResult?.ok;
-                if (locked && predictResult?.ok) {
+                // Show the player's position prominently when they have one on
+                // this battle. Driven by the PERSISTED entry, so it's obvious
+                // even after a reload — not just this session's predictResult.
+                const myEntry = playerEntry;
+
+                // ── Open position: big "you're in" card + add / cash out ──────
+                if (myEntry && myEntry.status === "open") {
+                  const side = myEntry.side;
+                  const sideLabel = side === "A" ? sideA.label : sideB.label;
+                  const sideColor = side === "A" ? "#16a34a" : "#dc2626";
+                  const curPct = side === "A" ? sideA.pct : sideB.pct;
+                  const toWin = Math.round(myEntry.stake * 100 / (myEntry.entryPct || 50));
+                  const value = positionValue(myEntry, curPct);
+                  const delta = value - myEntry.stake;
                   return (
                     <div>
-                      <button
-                        disabled
-                        style={{
-                          width: "100%", padding: "14px 0", borderRadius: 100,
-                          border: "2px solid #16a34a",
-                          fontSize: 15, fontWeight: 800,
-                          cursor: "not-allowed",
-                          background: "#dcfce7", color: "#15803d",
-                          display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                        }}
-                      >
-                        <span style={{ fontSize: 18 }}>🔒</span>
-                        Entry locked — {predictResult.stake} CUTE$ on {predictResult.side === "A" ? sideA.label : sideB.label}
-                      </button>
-                      <div style={{ marginTop: 10, padding: "10px 14px", borderRadius: 10, background: "#fff", border: "1.5px solid #f0f0f0", fontSize: 12, color: "#666", fontWeight: 600, lineHeight: 1.5, textAlign: "center" }}>
-                        Entry placed. The outcome settles when the battle's resolution timer hits zero — sit tight.
+                      <div style={{ background: "linear-gradient(135deg, #f0fdf4, #dcfce7)", border: "2px solid #16a34a", borderRadius: 16, padding: "16px 18px" }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                          <div style={{ fontSize: 13, fontWeight: 900, color: "#15803d", textTransform: "uppercase", letterSpacing: 0.6 }}>✓ You're in this battle</div>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: "#15803d", background: "#bbf7d0", padding: "3px 10px", borderRadius: 100 }}>● Open</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 12 }}>
+                          <span style={{ fontSize: 28, fontWeight: 900, color: "#111" }}>{myEntry.stake.toLocaleString()}</span>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: "#854d0e" }}>CUTE$ on</span>
+                          <span style={{ fontSize: 16, fontWeight: 900, color: sideColor }}>{sideLabel}</span>
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                          <PosStat label="Current value" value={`${value.toLocaleString()}`} sub={`${delta >= 0 ? "+" : ""}${delta.toLocaleString()} CUTE$`} subColor={delta > 0 ? "#16a34a" : delta < 0 ? "#dc2626" : "#888"} />
+                          <PosStat label="To win" value={toWin.toLocaleString()} sub={`@ ${Math.round(myEntry.entryPct)}¢ entry`} subColor="#888" />
+                        </div>
                       </div>
-                      <Link
-                        to="/crypto"
-                        style={{
-                          display: "block", marginTop: 10, padding: "10px 14px", borderRadius: 100,
-                          border: "1.5px solid #e5e7eb", background: "#fff",
-                          color: "#666", fontWeight: 700, fontSize: 13,
-                          textAlign: "center", textDecoration: "none",
-                        }}
-                      >
-                        ← Find another battle
-                      </Link>
+
+                      {/* Add to position */}
+                      {!showAdd ? (
+                        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                          <button onClick={() => setShowAdd(true)} disabled={entryClosed} style={{
+                            flex: 1, padding: "12px 0", borderRadius: 100, border: "none",
+                            background: entryClosed ? "#e5e7eb" : "#f472b6", color: entryClosed ? "#aaa" : "#fff",
+                            fontSize: 14, fontWeight: 800, cursor: entryClosed ? "not-allowed" : "pointer",
+                          }}>➕ Add to position</button>
+                          {!isOnline && (
+                            <button onClick={cashOut} style={{
+                              flex: 1, padding: "12px 0", borderRadius: 100,
+                              border: "1.5px solid #16a34a", background: "#fff", color: "#15803d",
+                              fontSize: 14, fontWeight: 800, cursor: "pointer",
+                            }}>💸 Cash out {value.toLocaleString()}</button>
+                          )}
+                        </div>
+                      ) : (
+                        <div style={{ marginTop: 10, padding: "14px", border: "1.5px solid #f0f0f0", borderRadius: 14 }}>
+                          <div style={{ fontSize: 12, fontWeight: 800, color: "#666", marginBottom: 8 }}>Add more to {sideLabel}</div>
+                          <input type="number" value={addAmount} onChange={e => setAddAmount(e.target.value)} style={{ width: "100%", padding: "8px 0", border: "none", fontSize: 30, fontWeight: 900, color: "#111", background: "transparent", outline: "none", fontFamily: "'Nunito', system-ui, sans-serif" }} />
+                          <div style={{ display: "flex", gap: 6, marginTop: 4, marginBottom: 12 }}>
+                            {[10, 50, 100, 250].map(v => (
+                              <button key={v} onClick={() => setAddAmount(String((Math.round(Number(addAmount)) || 0) + v))} style={{ flex: 1, padding: "6px 0", borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#fff", fontSize: 12, fontWeight: 800, color: "#111", cursor: "pointer" }}>+{v}</button>
+                            ))}
+                          </div>
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <button onClick={() => { setShowAdd(false); setAddAmount("100"); }} style={{ flex: 1, padding: "10px 0", borderRadius: 100, border: "1.5px solid #e5e7eb", background: "#fff", color: "#666", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Cancel</button>
+                            <button onClick={addToPosition} disabled={entryClosed} style={{ flex: 2, padding: "10px 0", borderRadius: 100, border: "none", background: "#f472b6", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer" }}>Add {Math.round(Number(addAmount)) || 0} CUTE$</button>
+                          </div>
+                        </div>
+                      )}
+                      {predictResult && !predictResult.ok && (
+                        <div style={{ marginTop: 10, padding: "10px 14px", borderRadius: 10, background: "#fee2e2", border: "1.5px solid #fca5a5", fontSize: 12, color: "#dc2626", fontWeight: 700 }}>{predictResult.error}</div>
+                      )}
+                      <Link to="/crypto" style={{ display: "block", marginTop: 10, padding: "10px 14px", borderRadius: 100, border: "1.5px solid #e5e7eb", background: "#fff", color: "#666", fontWeight: 700, fontSize: 13, textAlign: "center", textDecoration: "none" }}>← Find another battle</Link>
+                    </div>
+                  );
+                }
+
+                // ── Settled position: outcome + wallet credit, loud and clear ──
+                if (myEntry && myEntry.status !== "open") {
+                  const won = myEntry.status === "won";
+                  const sold = myEntry.status === "sold";
+                  const voided = myEntry.status === "voided";
+                  const payout = myEntry.result?.payout ?? 0;
+                  const net = myEntry.result?.netProfit ?? 0;
+                  const bg = won ? "linear-gradient(135deg, #f0fdf4, #dcfce7)" : voided || sold ? "linear-gradient(135deg, #f8fafc, #eef2f7)" : "linear-gradient(135deg, #fef2f2, #fee2e2)";
+                  const bd = won ? "#16a34a" : voided || sold ? "#94a3b8" : "#dc2626";
+                  return (
+                    <div>
+                      <div style={{ background: bg, border: `2px solid ${bd}`, borderRadius: 16, padding: "18px 20px", textAlign: "center" }}>
+                        <div style={{ fontSize: 32, marginBottom: 4 }}>{won ? "🎉" : sold ? "💸" : voided ? "↩️" : "💀"}</div>
+                        <div style={{ fontSize: 18, fontWeight: 900, color: bd }}>
+                          {won ? "You won!" : sold ? "Cashed out" : voided ? "Refunded" : "You lost this one"}
+                        </div>
+                        {(won || sold || voided) && (
+                          <div style={{ marginTop: 10, background: "rgba(255,255,255,0.7)", borderRadius: 12, padding: "10px 14px" }}>
+                            <div style={{ fontSize: 11, fontWeight: 800, color: "#15803d", textTransform: "uppercase", letterSpacing: 0.5 }}>💰 Paid to your wallet</div>
+                            <div style={{ fontSize: 24, fontWeight: 900, color: "#16a34a" }}>+{(sold ? payout : payout).toLocaleString()} <span style={{ fontSize: 13, color: "#854d0e" }}>CUTE$</span></div>
+                            {won && <div style={{ fontSize: 12, color: "#666", fontWeight: 700, marginTop: 2 }}>net +{net.toLocaleString()} on a {myEntry.stake.toLocaleString()} stake</div>}
+                            <div style={{ fontSize: 12, color: "#888", fontWeight: 700, marginTop: 4 }}>Balance now {walletBalance.toLocaleString()} CUTE$</div>
+                          </div>
+                        )}
+                        {myEntry.status === "lost" && (
+                          <div style={{ fontSize: 13, color: "#666", fontWeight: 600, marginTop: 8 }}>Staked {myEntry.stake.toLocaleString()} CUTE$ on {myEntry.sideLabel}. Better luck next round.</div>
+                        )}
+                      </div>
+                      <Link to="/crypto" style={{ display: "block", marginTop: 10, padding: "12px 14px", borderRadius: 100, background: "#111", color: "#fff", fontWeight: 800, fontSize: 14, textAlign: "center", textDecoration: "none" }}>Find your next battle →</Link>
                     </div>
                   );
                 }
@@ -651,6 +767,16 @@ export function BattlePage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function PosStat({ label, value, sub, subColor }: { label: string; value: string; sub: string; subColor: string }) {
+  return (
+    <div style={{ background: "rgba(255,255,255,0.7)", borderRadius: 10, padding: "8px 10px" }}>
+      <div style={{ fontSize: 9, fontWeight: 800, color: "#888", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
+      <div style={{ fontSize: 18, fontWeight: 900, color: "#111", marginTop: 1 }}>{value} <span style={{ fontSize: 10, color: "#854d0e" }}>CUTE$</span></div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: subColor }}>{sub}</div>
     </div>
   );
 }
