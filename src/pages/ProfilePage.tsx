@@ -11,23 +11,6 @@ import { useWalletEconomy } from "../hooks/useWalletEconomy";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
-// Mock stats — in production from server
-const MOCK_STATS = {
-  finiCoinBalance: 30_000,
-  finiCoinWon: 12_400,
-  finiCoinSpent: 8_600,
-  battlesPlayed: 47,
-  battlesWon: 28,
-  battlesLost: 19,
-  winRate: 0.596,
-  ranking: 142,
-  totalPlayers: 4820,
-  joinedDate: "2026-05-15",
-  bestStreak: 7,
-  finisOwned: 13,
-  daysActive: 23,
-};
-
 export function ProfilePage() {
   const { walletAddress } = useUIStore();
   const balance = useCoinStore(s => s.balance);
@@ -70,7 +53,9 @@ export function ProfilePage() {
     );
   }
 
-  const winRatePct = stats.won + stats.lost > 0 ? stats.winRatePct : Math.round(MOCK_STATS.winRate * 100);
+  // Real win rate; a wallet with no settled bets shows 0 (not a fabricated 60%).
+  const hasRecord = stats.won + stats.lost > 0;
+  const winRatePct = hasRecord ? stats.winRatePct : 0;
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>

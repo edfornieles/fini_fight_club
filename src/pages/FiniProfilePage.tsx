@@ -1,6 +1,9 @@
+import { useState, useEffect } from "react";
 import { asset } from "../lib/assetUrl";
 import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
+import { fetchOwnedFini } from "../game/wallet/metadata";
+import type { OwnedFini } from "../game/wallet/types";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -23,41 +26,6 @@ const FAMILY_INFO: Record<string, { name: string; color: string; emoji: string }
   XTZ:  { name: "Tezos",     color: "#a6e000", emoji: "🧊" },
 };
 
-// Mock metadata — in production from /api/fini/[id] (chain + db join)
-const MOCK_METADATA: Record<number, { family: string; clan: string; mintedAt: string }> = {
-  4104: { family: "BTC", clan: "Arms of the State", mintedAt: "2023-03-14" },
-  2847: { family: "ETH", clan: "Artists",           mintedAt: "2023-04-21" },
-  3201: { family: "SOL", clan: "Soldiers",          mintedAt: "2023-05-09" },
-  5102: { family: "DOGE",clan: "Miners",            mintedAt: "2023-06-17" },
-  6010: { family: "LINK",clan: "Twice Daily",       mintedAt: "2023-07-02" },
-  9100: { family: "XTZ", clan: "Farmers",           mintedAt: "2023-08-11" },
-};
-
-// Mock trade history (Transfer events). In production: scan ERC-721 Transfer logs.
-const MOCK_TRADES: Record<number, { date: string; from: string; to: string; price: string; tx: string }[]> = {
-  4104: [
-    { date: "2023-03-14", from: "0x0000...mint",     to: "0x84a1...4ed5", price: "0.05 ETH", tx: "0xabc1...d3" },
-    { date: "2024-01-22", from: "0x84a1...4ed5",     to: "0xbb2f...991e", price: "0.34 ETH", tx: "0xdef4...9a" },
-    { date: "2025-09-08", from: "0xbb2f...991e",     to: "0xd275...C9dD", price: "0.81 ETH", tx: "0x102f...2b" },
-  ],
-  2847: [
-    { date: "2023-04-21", from: "0x0000...mint",     to: "0xd275...C9dD", price: "0.05 ETH", tx: "0xaa7e...8c" },
-  ],
-  3201: [
-    { date: "2023-05-09", from: "0x0000...mint",     to: "0x77ee...1234", price: "0.05 ETH", tx: "0xbb01...4f" },
-    { date: "2024-11-30", from: "0x77ee...1234",     to: "0xd275...C9dD", price: "0.42 ETH", tx: "0xcc09...7a" },
-  ],
-};
-
-// Mock battle history per Fini (last N battles)
-const MOCK_BATTLE_HISTORY: { date: string; opponent: string; result: "win" | "loss" | "draw"; xp: number }[] = [
-  { date: "2026-05-31 14:02", opponent: "market_mage",  result: "win",  xp: 30 },
-  { date: "2026-05-30 21:14", opponent: "_dani_eth",    result: "win",  xp: 30 },
-  { date: "2026-05-29 18:40", opponent: "_0xpresley",   result: "loss", xp:  6 },
-  { date: "2026-05-28 12:11", opponent: "_shl0ms",      result: "win",  xp: 30 },
-  { date: "2026-05-27 09:55", opponent: "_d0unbug",     result: "draw", xp: 12 },
-];
-
 const CONTRACT_ADDR = "0x5a0121a0a21232ec0d024dab9017314509026480"; // real Finiliar contract
 
 function slugify(s: string) { return s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
@@ -71,6 +39,16 @@ export function FiniProfilePage() {
   };
   const isResting = useFiniRecords(s => s.isResting(tokenId));
   const restMs    = useFiniRecords(s => s.restingMsLeft(tokenId));
+
+  // Real metadata from the public Finiliar API (family/clan), not a mock map.
+  const [live, setLive] = useState<OwnedFini | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (Number.isInteger(tokenId) && tokenId > 0) {
+      fetchOwnedFini(tokenId).then(f => { if (on) setLive(f); }).catch(() => {});
+    }
+    return () => { on = false; };
+  }, [tokenId]);
 
   // Invalid tokenId (e.g. /fini/abc → NaN) — bail with a friendly not-found.
   // CRITICAL: this return is AFTER every hook above; moving it earlier would
@@ -86,15 +64,16 @@ export function FiniProfilePage() {
     );
   }
 
-  const meta = MOCK_METADATA[tokenId] ?? { family: "ETH", clan: "Artists", mintedAt: "2024-01-01" };
-  const family = FAMILY_INFO[meta.family] ?? FAMILY_INFO.ETH ?? { name: meta.family, color: "#888", emoji: "🪙" };
-  const clanTint = CLAN_TINTS[meta.clan] ?? "#d4d4d4";
+  // Real family/clan from the metadata API; neutral placeholders until it loads.
+  const famCode = live?.traits.family ?? "";
+  const clanName = live?.traits.clan ?? "";
+  const family = FAMILY_INFO[famCode] ?? { name: famCode || "Finiliar", color: "#888", emoji: "🪙" };
+  const clanTint = CLAN_TINTS[clanName] ?? "#d4d4d4";
   const power = computeFiniPower(record);
   const tier = tierFor(power);
   const xpInfo = xpToNextLevel(record.xp);
   const totalBattles = record.wins + record.losses + record.draws;
   const winRate = totalBattles > 0 ? Math.round((record.wins / totalBattles) * 100) : 0;
-  const trades = MOCK_TRADES[tokenId] ?? [{ date: meta.mintedAt, from: "0x0000...mint", to: "0xd275...C9dD", price: "0.05 ETH", tx: "0xaa00...01" }];
   const openseaUrl = `https://opensea.io/assets/ethereum/${CONTRACT_ADDR}/${tokenId}`;
   const etherscanUrl = `https://etherscan.io/token/${CONTRACT_ADDR}?a=${tokenId}`;
 
@@ -119,7 +98,7 @@ export function FiniProfilePage() {
               boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
               flexShrink: 0,
             }}>
-              <img src={asset(`/clan-art/${slugify(meta.clan)}.gif`)} alt={meta.clan} style={{ height: 130, width: "auto", objectFit: "contain", filter: isResting ? "grayscale(0.6)" : "none" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+              <img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ height: 130, width: "auto", objectFit: "contain", filter: isResting ? "grayscale(0.6)" : "none" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
               {/* Level badge */}
               <div style={{
                 position: "absolute", bottom: 8, left: 8,
@@ -144,11 +123,11 @@ export function FiniProfilePage() {
               <h1 style={{ fontSize: 34, fontWeight: 900, color: "#111", margin: 0, display: "flex", alignItems: "center", gap: 14 }}>
                 Fini #{tokenId}
                 <span style={{ fontSize: 14, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "22", color: family.color }}>
-                  {family.emoji} {meta.family}
+                  {family.emoji} {famCode || "…"}
                 </span>
               </h1>
               <div style={{ fontSize: 15, color: "#666", marginTop: 6, fontWeight: 600 }}>
-                {meta.clan} · {family.name} family · minted {new Date(meta.mintedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                {clanName ? `${clanName} · ` : ""}{family.name} family
               </div>
               {record.traitsEarned.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
@@ -213,56 +192,11 @@ export function FiniProfilePage() {
             </div>
           </Card>
 
-          <Card title="Battle History" subtitle="Last 5 battles">
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {MOCK_BATTLE_HISTORY.map((b, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 10, background: "#f9fafb" }}>
-                  <span style={{
-                    fontSize: 10, fontWeight: 800, padding: "3px 9px", borderRadius: 100,
-                    background: b.result === "win" ? "#dcfce7" : b.result === "loss" ? "#fee2e2" : "#f3f4f6",
-                    color:      b.result === "win" ? "#15803d" : b.result === "loss" ? "#dc2626" : "#666",
-                  }}>{b.result.toUpperCase()}</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#111" }}>vs {b.opponent}</div>
-                    <div style={{ fontSize: 11, color: "#aaa" }}>{b.date}</div>
-                  </div>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: "#854d0e" }}>+{b.xp} XP</div>
-                </div>
-              ))}
-            </div>
-          </Card>
         </div>
 
         {/* Right column */}
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <Card title="Trade History" subtitle="On-chain transfers of this Fini">
-            <div style={{ display: "flex", flexDirection: "column", gap: 0, borderLeft: "2px solid #e5e7eb", paddingLeft: 16 }}>
-              {trades.map((t, i) => (
-                <div key={i} style={{ paddingBottom: 14, position: "relative" }}>
-                  <div style={{
-                    position: "absolute", left: -22, top: 5,
-                    width: 10, height: 10, borderRadius: "50%",
-                    background: t.from.includes("mint") ? "#22c55e" : "#a78bfa",
-                    border: "2px solid #fff",
-                  }} />
-                  <div style={{ fontSize: 11, color: "#aaa", fontFamily: "monospace" }}>{t.date}</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#111", marginTop: 2 }}>
-                    {t.from.includes("mint") ? "🌱 Minted to " : "🔄 Transfer to "}
-                    <span style={{ fontFamily: "monospace", fontSize: 12 }}>{t.to}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#888", marginTop: 4 }}>
-                    <span>from <span style={{ fontFamily: "monospace" }}>{t.from}</span></span>
-                    <span style={{ fontWeight: 700, color: "#16a34a" }}>{t.price}</span>
-                  </div>
-                  <a href={`https://etherscan.io/tx/${t.tx}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10, color: "#a78bfa", textDecoration: "none", fontFamily: "monospace" }}>
-                    {t.tx} ↗
-                  </a>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card title="External Links" subtitle="View this Fini on-chain">
+          <Card title="External Links" subtitle="Full transfer history & traits live on-chain">
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <ExtLink href={openseaUrl}  icon="🌊" label="View on OpenSea"        sub="Marketplace listing & traits" />
               <ExtLink href={etherscanUrl} icon="⛓" label="View on Etherscan"      sub="Transaction history" />
