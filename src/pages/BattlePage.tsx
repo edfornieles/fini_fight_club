@@ -16,6 +16,7 @@ import { RelatedMarkets } from "../components/RelatedMarkets";
 import { PastResolutions } from "../components/PastResolutions";
 import { useLiveActivity, getBattleVolume } from "../hooks/useLiveActivity";
 import { oddsSeries, recordOdds } from "../lib/oddsHistory";
+import { findNextBattle } from "../lib/nextBattle";
 import { OddsLineGraph, PoolDepth, LiveBetTicker, FlashNum } from "../components/LivingMarket";
 import { useLivePrices } from "../hooks/useLivePrices";
 import { useCryptoSim, useSimBattles, useSimFeed, battleEndsAtMs } from "../data/cryptoSim";
@@ -229,6 +230,20 @@ export function BattlePage() {
   useEffect(() => {
     if (battle) recordOdds(battle.id, battle.sideA.pct);
   }, [battle?.id, battle?.sideA.pct, nowMs]);
+  // Resolve (and in sim, spawn) the next round once this battle settles, so the
+  // page always has a concrete battle to jump to. Self-contained settlement check
+  // (must live up here with the other hooks, above the !battle guard).
+  const [nextBattleId, setNextBattleId] = useState<string | null>(null);
+  useEffect(() => { setNextBattleId(null); }, [battle?.id]); // reset on navigation
+  useEffect(() => {
+    if (!battle || nextBattleId) return;
+    const endsAtMs = battleEndsAtMs(battle.id, battle.endsInMs);
+    const isSettled = (!!playerEntry && playerEntry.status !== "open") || endsAtMs - Date.now() <= 0;
+    if (!isSettled) return;
+    let alive = true;
+    findNextBattle(battle.id).then(id => { if (alive) setNextBattleId(id); }).catch(() => {});
+    return () => { alive = false; };
+  }, [battle?.id, nowMs, nextBattleId, playerEntry?.status]);
 
   // Fire confetti once when the player's entry on THIS battle settles as a win.
   useEffect(() => {
@@ -723,7 +738,9 @@ export function BattlePage() {
                           <div style={{ fontSize: 13, color: "#666", fontWeight: 600, marginTop: 8 }}>Staked {myEntry.stake.toLocaleString()} CUTE$ on {myEntry.sideLabel}. Better luck next round.</div>
                         )}
                       </div>
-                      <Link to="/crypto" style={{ display: "block", marginTop: 10, padding: "12px 14px", borderRadius: 100, background: "#111", color: "#fff", fontWeight: 800, fontSize: 14, textAlign: "center", textDecoration: "none" }}>Find your next battle →</Link>
+                      <Link to={nextBattleId ? `/battle/${nextBattleId}` : "/crypto"} style={{ display: "block", marginTop: 10, padding: "12px 14px", borderRadius: 100, background: "linear-gradient(135deg, #f472b6, #ec4899)", color: "#fff", fontWeight: 900, fontSize: 15, textAlign: "center", textDecoration: "none" }}>
+                        {nextBattleId ? "▶ Go to the next round →" : "Find your next battle →"}
+                      </Link>
                     </div>
                   );
                 }

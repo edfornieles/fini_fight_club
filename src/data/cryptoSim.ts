@@ -134,6 +134,17 @@ interface SimState {
   started: boolean;
   start: () => void;
   stop: () => void;
+  /** Spawn (or reuse) a fresh next round of the same matchup so the series is
+   *  continuous — returns the new battle id. Offline/sim only; online the
+   *  server battle-factory does this. */
+  spawnNextRound: (battleId: string) => string | null;
+}
+
+/** durationLabel ("15m" / "1h" / "2h") → ms. */
+function durationMs(label: string): number {
+  const m = /^(\d+)(m|h)$/.exec((label || "").trim());
+  if (!m) return 60 * 60 * 1000;
+  return Number(m[1]) * (m[2] === "h" ? 3_600_000 : 60_000);
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -301,6 +312,37 @@ export const useCryptoSim = create<SimState>((set, get) => ({
   stop: () => {
     if (timer) { clearInterval(timer); timer = null; }
     set({ started: false });
+  },
+
+  spawnNextRound: (battleId) => {
+    const battles = get().battles;
+    const base = battles.find(b => b.id === battleId);
+    if (!base) return null;
+    const template = battleId.includes(":") ? battleId.slice(0, battleId.indexOf(":")) : battleId;
+    // Reuse an already-fresh round of this matchup if one's live (avoids piling
+    // up duplicates when the banner + page both ask).
+    const existing = battles.find(b =>
+      b.id !== battleId &&
+      (b.id === template || b.id.startsWith(template + ":")) &&
+      b.status === "live" &&
+      (battleEndsAt.get(b.id) ?? 0) > Date.now(),
+    );
+    if (existing) return existing.id;
+    const dur = durationMs(base.durationLabel);
+    const newId = `${template}:${Date.now().toString(36)}`;
+    const fresh: Battle = {
+      ...base,
+      id: newId,
+      status: "live",
+      sideA: { ...base.sideA, pct: 50 },
+      sideB: { ...base.sideB, pct: 50 },
+      volumeK: 0,
+      endsInMs: dur,
+    };
+    battleEndsAt.set(newId, Date.now() + dur);
+    snapBattleOpening(newId, fresh.assets);
+    set(state => ({ battles: [fresh, ...state.battles] }));
+    return newId;
   },
 }));
 

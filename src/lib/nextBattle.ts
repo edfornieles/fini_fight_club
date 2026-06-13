@@ -50,7 +50,15 @@ export async function findNextBattle(currentBattleId: string): Promise<string | 
   });
   if (candidate) return candidate.id;
 
-  // Tertiary: the template id itself, in case the page resolves it (mock list)
+  // Tertiary: in the sim there's no battle-factory, so spawn a fresh next round
+  // of the same matchup — the series stays continuous and there's always a
+  // round to jump to. (Online, the server factory provides it above.)
+  if (!isOnline) {
+    const spawned = useCryptoSim.getState().spawnNextRound(currentBattleId);
+    if (spawned) return spawned;
+  }
+
+  // Last resort: the template id itself, in case the page resolves it (mock list)
   if (template !== currentBattleId) return template;
   return null;
 }
