@@ -2,7 +2,8 @@
  *  concentration, abnormal win-rate flags, and a money-conservation check. */
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { Card, Stat, fmtCompact } from "./shared";
+import { downloadCsv } from "../../lib/csv";
+import { Card, Btn, Stat, fmtCompact } from "./shared";
 
 type Bal = { wallet_address: string; balance: number; lifetime_earned: number; lifetime_spent: number };
 type Pred = { wallet_address: string; battle_id: string; side: string; stake: number; payout: number | null; status: string };
@@ -86,7 +87,15 @@ export function RiskPanel() {
         </div>
       </Card>
 
-      <Card title="Open-battle exposure" right={<span style={{ fontSize: 12, fontWeight: 800, color: "#f59e0b" }}>{fmtCompact(totalOpenExposure)} CUTE$ at risk</span>}>
+      <Card title="Open-battle exposure" right={
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <span style={{ fontSize: 12, fontWeight: 800, color: "#f59e0b" }}>{fmtCompact(totalOpenExposure)} CUTE$ at risk</span>
+          <Btn small onClick={() => downloadCsv("exposure", exposure.map(e => ({
+            battle: e.battleId, pool_total: e.total, pool_a: e.a, pool_b: e.b,
+            positions: e.n, top_stake: e.top, top_wallet: e.topWallet, concentration_pct: Math.round(e.concentration * 100),
+          })))} disabled={!exposure.length}>⬇ CSV</Btn>
+        </div>
+      }>
         {exposure.length === 0 ? <div style={{ color: "#999", fontSize: 13 }}>No open positions right now.</div> : (
           <div style={{ border: "1px solid #f0f0f0", borderRadius: 12, overflow: "hidden" }}>
             <div style={{ display: "flex", padding: "8px 14px", background: "#fafafa", fontSize: 10, fontWeight: 800, color: "#888", textTransform: "uppercase", letterSpacing: 0.5 }}>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { api } from "../../lib/api";
+import { downloadCsv } from "../../lib/csv";
 import { Card, Btn, Stat, fmtPl } from "./shared";
 
 type Bal = { wallet_address: string; balance: number; lifetime_earned: number; lifetime_spent: number };
@@ -82,6 +83,15 @@ export function PlayersPanel({ canWrite }: { canWrite: boolean }) {
           <label style={{ fontSize: 12, fontWeight: 700, color: "#666", display: "flex", gap: 6, alignItems: "center" }}>
             <input type="checkbox" checked={showBots} onChange={e => setShowBots(e.target.checked)} /> include bots
           </label>
+          <Btn small onClick={() => downloadCsv("players", filtered.map(r => ({
+            wallet: r.wallet_address, is_bot: r.isBot, balance: r.balance,
+            received: r.lifetime_earned, spent: r.lifetime_spent, net: r.net,
+            bets: r.bets, settled: r.settled, wins: r.wins, staked: r.staked,
+          })))} disabled={!filtered.length}>⬇ Players CSV</Btn>
+          <Btn small onClick={() => downloadCsv("bets", preds.map(p => ({
+            wallet: p.wallet_address, battle: p.battle_id, side: p.side,
+            stake: p.stake, payout: p.payout ?? "", status: p.status, placed_at: p.created_at,
+          })))} disabled={!preds.length}>⬇ Bets CSV</Btn>
           <Btn small onClick={load} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</Btn>
         </div>
       }>
