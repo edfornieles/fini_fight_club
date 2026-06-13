@@ -7,6 +7,7 @@ import { ConnectWalletButton } from "../components/ConnectWalletButton";
 import { ActivityHub } from "../components/ActivityHub";
 import { BetHistoryList } from "../components/BetHistory";
 import { useBetHistory } from "../hooks/useBetHistory";
+import { useWalletEconomy } from "../hooks/useWalletEconomy";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -33,6 +34,8 @@ export function ProfilePage() {
   const entries = useMyEntries(s => s.entries);
   // Real server-backed bet history + record for this wallet.
   const { bets, stats, loading: histLoading } = useBetHistory(walletAddress);
+  // Lifetime CUTE$ economy (all-time received vs spent) from the public ledger.
+  const econ = useWalletEconomy(walletAddress);
   // Economy figures: prefer the real settled totals; fall back to local entries
   // (offline/dev) when the server history is empty.
   const finiCoinSpent = stats.staked || entries.reduce((sum, e) => sum + e.stake, 0);
@@ -189,6 +192,23 @@ export function ProfilePage() {
               <Stat label="Spent" value={`${finiCoinSpent.toLocaleString()}`} sub="CUTE$ on predictions" color="#dc2626" />
             </div>
           </Card>
+
+          {/* Lifetime economy — all-time received vs spent, straight from the ledger */}
+          {econ.found && (
+            <Card title="💰 Lifetime" subtitle="All-time CUTE$ in vs out — what you started with and where it went">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 12 }}>
+                <Stat label="Received" value={econ.received.toLocaleString()} sub="granted + won" color="#16a34a" />
+                <Stat label="Spent"    value={econ.spent.toLocaleString()}    sub="staked + spent" color="#dc2626" />
+                <Stat label="Balance"  value={econ.balance.toLocaleString()}  sub="now" />
+              </div>
+              <div style={{ background: "#f9fafb", borderRadius: 12, padding: "12px 14px", display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 13, color: "#666" }}>Net (winnings − stakes)</span>
+                <span style={{ fontSize: 18, fontWeight: 900, color: econ.net > 0 ? "#16a34a" : econ.net < 0 ? "#dc2626" : "#111" }}>
+                  {econ.net >= 0 ? "+" : ""}{econ.net.toLocaleString()} <span style={{ fontSize: 12, color: "#854d0e" }}>CUTE$</span>
+                </span>
+              </div>
+            </Card>
+          )}
 
           {/* Battle stats */}
           <Card title="⚔️ Battle Record" subtitle="Your win/loss tally">

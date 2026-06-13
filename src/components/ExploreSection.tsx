@@ -18,6 +18,7 @@ import { PriceSparkline } from "./PriceSparkline";
 import { FiniMedia } from "./FiniMedia";
 import { moodFromDeltaPct, MOOD_META, fmtUsd, fmtDeltaPct } from "../lib/finiMood";
 import { useFamilyDeltas, type TimeWindow } from "../lib/familyDeltas";
+import { usePriceSeries } from "../lib/priceSeries";
 import { finiModelUrl } from "../lib/finiAssets";
 import type { FiniMood } from "./FiniAvatar";
 
@@ -538,6 +539,10 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
   // Falls back to the metadata API's own frequency-window delta until the
   // per-timeframe markets feed loads.
   const fam = useFamilyDeltas();
+  // Live price series for the backdrop graph, tracking the selected timeframe so
+  // the chart and the % chip move together. Falls back to the Fini metadata
+  // history if the live feed is unavailable.
+  const liveSeries = usePriceSeries(familyCode, timeTab as TimeWindow);
   const tabDelta = fam?.[familyCode]?.[timeTab as TimeWindow];
   const displayDelta = (typeof tabDelta === "number" ? tabDelta : undefined) ?? live?.latestDelta;
   const displayPrice = fam?.[familyCode]?.price ?? live?.latestPrice;
@@ -576,9 +581,12 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
       <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
         {/* Market graph backdrop — the linked coin's recent performance, behind
             the Fini so its mood and its chart read together. */}
-        {live?.priceHistory && live.priceHistory.length > 1 && (
-          <PriceSparkline prices={live.priceHistory.map(p => p.price)} up={deltaUp} />
-        )}
+        {(() => {
+          const series = liveSeries && liveSeries.length > 1
+            ? liveSeries
+            : (live?.priceHistory && live.priceHistory.length > 1 ? live.priceHistory.map(p => p.price) : null);
+          return series ? <PriceSparkline prices={series} up={deltaUp} /> : null;
+        })()}
         {(() => {
           // Old media kept as the progressive fallback: it plays while the GLB
           // streams in and stays if WebGL/the model fails.
