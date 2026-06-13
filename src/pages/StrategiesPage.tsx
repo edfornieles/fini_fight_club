@@ -16,6 +16,8 @@ import {
 } from "../state/strategiesStore";
 import { useCoinStore } from "../state/coinStore";
 import { useNotifications } from "../state/notificationsStore";
+import { useMyEntries, type MyEntry } from "../state/myEntriesStore";
+import { Link } from "react-router-dom";
 
 const S: React.CSSProperties = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -135,6 +137,11 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
   const earn = useCoinStore(s => s.earn);
   const pushNotif = useNotifications(s => s.push);
   const [editing, setEditing] = useState(false);
+  const [showForecasts, setShowForecasts] = useState(false);
+  // This strategy's own forecasts (entries tagged with its id), newest first.
+  const forecasts = useMyEntries(s => s.entries)
+    .filter(e => e.strategyId === strategy.id)
+    .sort((a, b) => b.placedAt - a.placedAt);
 
   const { wins, losses, voided, totalForecasts, netProfit, forecastsToday } = strategy.stats;
   const settled = wins + losses + voided;
@@ -288,8 +295,61 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
         }}>🗑</button>
       </div>
 
+      {/* Forecasts made by this strategy */}
+      <div style={{ marginTop: 12, borderTop: "1px solid #f0f0f0", paddingTop: 10 }}>
+        <button
+          onClick={() => setShowForecasts(v => !v)}
+          disabled={forecasts.length === 0}
+          style={{
+            width: "100%", background: "transparent", border: "none",
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            fontSize: 11, fontWeight: 800, color: forecasts.length ? "#666" : "#bbb",
+            textTransform: "uppercase", letterSpacing: 0.5,
+            cursor: forecasts.length ? "pointer" : "default", padding: 0,
+          }}>
+          <span>{forecasts.length === 0 ? "No forecasts yet" : `Forecasts (${forecasts.length})`}</span>
+          {forecasts.length > 0 && <span style={{ fontSize: 10 }}>{showForecasts ? "▲ hide" : "▼ show"}</span>}
+        </button>
+        {showForecasts && forecasts.length > 0 && (
+          <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" }}>
+            {forecasts.map(e => <ForecastRow key={`${e.battleId}-${e.placedAt}`} entry={e} />)}
+          </div>
+        )}
+      </div>
+
       {editing && <EditStrategyModal strategy={strategy} onClose={() => setEditing(false)} />}
     </div>
+  );
+}
+
+function ForecastRow({ entry }: { entry: MyEntry }) {
+  const tone = entry.status === "won" ? { bg: "#f0fdf4", bd: "#bbf7d0", fg: "#16a34a", label: "WON" }
+    : entry.status === "lost" ? { bg: "#fef2f2", bd: "#fecaca", fg: "#dc2626", label: "LOST" }
+    : entry.status === "voided" ? { bg: "#f8fafc", bd: "#e8edf2", fg: "#64748b", label: "VOID" }
+    : entry.status === "sold" ? { bg: "#eff6ff", bd: "#bfdbfe", fg: "#2563eb", label: "SOLD" }
+    : { bg: "#fffbeb", bd: "#fcd34d", fg: "#b45309", label: "OPEN" };
+  const net = entry.result?.netProfit;
+  const when = new Date(entry.placedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return (
+    <Link to={`/battle/${entry.battleId}`} style={{ textDecoration: "none" }}>
+      <div style={{
+        display: "flex", alignItems: "center", gap: 8,
+        background: tone.bg, border: `1px solid ${tone.bd}`, borderRadius: 8, padding: "7px 10px",
+      }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.battleTitle}</div>
+          <div style={{ fontSize: 10, color: "#888", fontWeight: 600 }}>{entry.sideLabel} · {entry.stake} CUTE$ · {when}</div>
+        </div>
+        <div style={{ textAlign: "right", flexShrink: 0 }}>
+          <div style={{ fontSize: 9, fontWeight: 800, color: tone.fg, letterSpacing: 0.4 }}>{tone.label}</div>
+          {net != null && entry.status !== "open" && (
+            <div style={{ fontSize: 12, fontWeight: 900, color: net > 0 ? "#16a34a" : net < 0 ? "#dc2626" : "#888" }}>
+              {net >= 0 ? "+" : ""}{net.toLocaleString()}
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
   );
 }
 
