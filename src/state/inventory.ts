@@ -41,8 +41,8 @@ export const POTIONS: Record<PotionId, Potion> = {
     id: "full_revive",
     name: "Full Revive",
     icon: "💖",
-    effect: "Restores rest + heals to max HP next battle",
-    description: "A rare elixir. Wakes the Fini up AND grants +20% HP for their next battle.",
+    effect: "Instantly wakes the Fini and clears all fatigue",
+    description: "A rare elixir — instantly wakes the Fini up and fully clears all fatigue, ready to battle right now.",
     price: 40,
     color: "#ef4444",
   },
@@ -62,15 +62,20 @@ interface InventoryState {
   add:     (id: PotionId, qty?: number) => void;
   consume: (id: PotionId) => boolean;        // returns true if consumed
   count:   (id: PotionId) => number;
+  /** Reset to the starter loadout — used by the Fight Club bust/restart. */
+  resetRun: () => void;
   /** Buy a potion: debits CUTE$ on the server, then adds to inventory. */
   buyPotion: (id: PotionId) => Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
+const STARTER_ITEMS: Partial<Record<PotionId, number>> = { quick_snack: 2, energy_potion: 1 };
+
 export const useInventory = create<InventoryState>()(
   persist(
     (set, getState) => ({
-      items: { quick_snack: 2, energy_potion: 1 },
+      items: { ...STARTER_ITEMS },
       add: (id, qty = 1) => set(s => ({ items: { ...s.items, [id]: (s.items[id] ?? 0) + qty } })),
+      resetRun: () => set({ items: { ...STARTER_ITEMS } }),
       consume: (id) => {
         const have = getState().items[id] ?? 0;
         if (have <= 0) return false;

@@ -167,9 +167,11 @@ export function FightClubPage() {
   }, [balance, walletAddress, runStatus]);
 
   function restartRun() {
-    resetRecords(); // wipe all XP, levels, rest cooldowns, items
+    resetRecords();                              // XP, levels, rest cooldowns
+    setTeam(STARTING_TEAM); setBench(STARTING_BENCH); // drop equipped item buffs
+    useInventory.getState().resetRun();          // potion inventory back to starter
     setBalance(RUN_STARTING_BANK);
-    useCrumbStore.getState().resetRun(); // crumbs reset too — fresh tactical wallet
+    useCrumbStore.getState().resetRun();         // crumbs reset too
     setRunStatus("playing");
   }
 
@@ -232,6 +234,7 @@ export function FightClubPage() {
   const [shop, setShop] = useState<Item[]>(ITEMS.slice(0, 3));
   const [stake] = useState(100);
   const [winner, setWinner] = useState<"you" | "them" | "draw" | null>(null);
+  const [lastPayout, setLastPayout] = useState(0); // actual CUTE$ credited (post daily-cap)
 
   if (!walletAddress) {
     return (
@@ -308,6 +311,7 @@ export function FightClubPage() {
       wallet, intendedPayout, stake
     );
     if (actualPayout > 0) earn(actualPayout);
+    setLastPayout(actualPayout);
     if (cappedAt) {
       console.warn(`[treasury] daily cap hit (${cappedAt} CUTE$/day). Payout capped from ${intendedPayout} to ${actualPayout}.`);
     }
@@ -423,7 +427,7 @@ export function FightClubPage() {
       )}
       {view === "result" && winner && (
         <ResultView
-          winner={winner} stake={stake}
+          winner={winner} stake={stake} payout={lastPayout}
           opponentName={opponentName}
           opponentTeamIds={opponent.map(f => f.id)}
           onReturn={() => { setView("workshop"); setOpponent([]); setOpponentName(""); }}
@@ -1461,8 +1465,8 @@ function BattleFiniCard({ fini, hp, maxHp, attacking, defending, ko, bgColor }: 
 
 // ── Result view ───────────────────────────────────────────────────────────────
 
-function ResultView({ winner, stake, opponentName, opponentTeamIds, onReturn }: {
-  winner: "you" | "them" | "draw"; stake: number;
+function ResultView({ winner, stake, payout, opponentName, opponentTeamIds, onReturn }: {
+  winner: "you" | "them" | "draw"; stake: number; payout: number;
   opponentName: string; opponentTeamIds: number[];
   onReturn: () => void;
 }) {
@@ -1500,8 +1504,9 @@ function ResultView({ winner, stake, opponentName, opponentTeamIds, onReturn }: 
         {isWin && (
           <>
             <div style={{ height: 1, background: "#f0f0f0", margin: "8px 0" }} />
-            <Row label="Prize pot won"   value={`+${stake * 2} CUTE$`}           color="#16a34a" bold />
-            <Row label="Net profit"      value={`+${stake} CUTE$`}               color="#16a34a" />
+            <Row label="Prize pot won"   value={`+${payout.toLocaleString()} CUTE$`}        color="#16a34a" bold />
+            <Row label="Net profit"      value={`${payout - stake >= 0 ? "+" : ""}${(payout - stake).toLocaleString()} CUTE$`} color={payout - stake >= 0 ? "#16a34a" : "#dc2626"} />
+            {payout < stake * 2 && <Row label="(daily cap applied)" value="" color="#f59e0b" />}
           </>
         )}
         {isDraw && (
