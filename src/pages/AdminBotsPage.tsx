@@ -12,22 +12,28 @@
 import { useState } from "react";
 import { useAdminGate } from "../hooks/useAdminGate";
 import { S } from "../components/admin/shared";
+import { DashboardPanel } from "../components/admin/DashboardPanel";
 import { BotsPanel } from "../components/admin/BotsPanel";
+import { PlayersPanel } from "../components/admin/PlayersPanel";
+import { RiskPanel } from "../components/admin/RiskPanel";
 import { EconomyPanel } from "../components/admin/EconomyPanel";
 import { ResolutionQueuePanel } from "../components/admin/ResolutionQueuePanel";
 import { AuditPanel } from "../components/admin/AuditPanel";
 
-type Tab = "bots" | "economy" | "resolution" | "audit";
+type Tab = "dashboard" | "players" | "bots" | "economy" | "risk" | "resolution" | "audit";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "dashboard", label: "📊 Dashboard" },
+  { id: "players", label: "👤 Players" },
   { id: "bots", label: "🤖 Bots" },
   { id: "economy", label: "💰 Economy" },
+  { id: "risk", label: "🛡️ Risk" },
   { id: "resolution", label: "⚖️ Resolution queue" },
   { id: "audit", label: "📜 Audit" },
 ];
 
 export function AdminBotsPage() {
   const { ready, canView, canWrite, wallet, devReadOnly, allowlistEmpty } = useAdminGate();
-  const [tab, setTab] = useState<Tab>("bots");
+  const [tab, setTab] = useState<Tab>("dashboard");
 
   if (!ready) return <div style={{ ...S, padding: "80px 48px", textAlign: "center", color: "#999" }}>Checking access…</div>;
 
@@ -79,8 +85,11 @@ export function AdminBotsPage() {
             Read-only view. Connect an admin wallet to enable controls — every write is enforced server-side.
           </div>
         )}
+        {tab === "dashboard" && <DashboardPanel />}
+        {tab === "players" && <PlayersPanel canWrite={canWrite} />}
         {tab === "bots" && <BotsPanel canWrite={canWrite} />}
         {tab === "economy" && <EconomyPanel canWrite={canWrite} />}
+        {tab === "risk" && <RiskPanel />}
         {tab === "resolution" && <ResolutionQueuePanel canWrite={canWrite} />}
         {tab === "audit" && <AuditPanel canWrite={canWrite} />}
       </div>
