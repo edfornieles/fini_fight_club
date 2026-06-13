@@ -11,7 +11,9 @@ import { useEffect, useState } from "react";
 import { COINGECKO_IDS } from "./priceProviders";
 import type { TimeWindow } from "./familyDeltas";
 
-const TTL_MS = 60_000;
+// Historical series moves slowly; cache 5 min to stay well under CoinGecko's
+// free-tier rate limit (per-coin market_chart is the rate-limit-prone call).
+const TTL_MS = 300_000;
 const MAX_POINTS = 48;
 // window → (CoinGecko days, fraction of the series to keep from the end)
 const WINDOW_DAYS: Record<TimeWindow, [number, number]> = {
