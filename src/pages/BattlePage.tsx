@@ -15,8 +15,11 @@ import { WinnerBanner } from "../components/WinnerBanner";
 import { RelatedMarkets } from "../components/RelatedMarkets";
 import { PastResolutions } from "../components/PastResolutions";
 import { useLiveActivity, getBattleVolume } from "../hooks/useLiveActivity";
+import { oddsSeries, recordOdds } from "../lib/oddsHistory";
+import { OddsLineGraph, PoolDepth, LiveBetTicker, FlashNum } from "../components/LivingMarket";
 import { useLivePrices } from "../hooks/useLivePrices";
-import { useCryptoSim, useSimBattles, battleEndsAtMs } from "../data/cryptoSim";
+import { useCryptoSim, useSimBattles, useSimFeed, battleEndsAtMs } from "../data/cryptoSim";
+import type { TickerEvent } from "../components/LivingMarket";
 import { openingFor, intraWindowReturn } from "../lib/openingPrices";
 import { getCachedPrices } from "../lib/priceProviders";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
@@ -214,6 +217,18 @@ export function BattlePage() {
   }, []);
   const playerEntry = useMyEntries(s => s.entries.find(e => e.battleId === battle?.id));
   const walletBalance = useCoinStore(s => s.balance);
+  // Live bet feed + odds history for the "living market" panels.
+  const { events: liveBets } = useLiveActivity({ battleId: battle?.id, limit: 12, pollMs: 5000 });
+  const simFeed = useSimFeed();
+  // Prefer the real server feed; fall back to the sim feed (offline/dev) so the
+  // ticker is alive in both modes.
+  const tickerEvents: TickerEvent[] = liveBets.length
+    ? liveBets
+    : simFeed.filter(e => e.battleId === battle?.id).slice(0, 12)
+        .map(e => ({ id: e.id, handle: e.shortWallet, isBot: false, side: e.side, stake: e.amount, at: e.at }));
+  useEffect(() => {
+    if (battle) recordOdds(battle.id, battle.sideA.pct);
+  }, [battle?.id, battle?.sideA.pct, nowMs]);
 
   // Fire confetti once when the player's entry on THIS battle settles as a win.
   useEffect(() => {
@@ -443,12 +458,18 @@ export function BattlePage() {
             {/* Probability panel */}
             <div style={{ background: "#fff", borderRadius: 20, padding: "24px", border: "1.5px solid #f0f0f0" }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 16 }}>Battle Momentum</div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 20, fontWeight: 900, marginBottom: 10 }}>
-                <span style={{ color: "#16a34a" }}>{sideA.label} {sideA.pct}%</span>
-                <span style={{ color: "#dc2626" }}>{sideB.label} {sideB.pct}%</span>
+              {/* Live odds — animated numbers that flash as the crowd moves */}
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 20, fontWeight: 900, marginBottom: 12 }}>
+                <span style={{ color: "#16a34a" }}>{sideA.label} <FlashNum value={sideA.pct} format={n => `${n}%`} style={{ color: "#16a34a" }} /></span>
+                <span style={{ color: "#dc2626" }}>{sideB.label} <FlashNum value={sideB.pct} format={n => `${n}%`} style={{ color: "#dc2626" }} /></span>
               </div>
-              <div style={{ height: 12, borderRadius: 100, background: "#f3f4f6", overflow: "hidden", marginBottom: 16 }}>
-                <div style={{ height: "100%", width: `${sideA.pct}%`, background: "linear-gradient(90deg, #22c55e, #16a34a)", borderRadius: 100 }} />
+              {/* The signature: crowd-probability line snaking over time */}
+              <div style={{ marginBottom: 16 }}>
+                <OddsLineGraph series={oddsSeries(battle.id)} label={sideA.label} />
+              </div>
+              {/* Pool depth — how much CUTE$ sits on each side */}
+              <div style={{ marginBottom: 16 }}>
+                <PoolDepth sideALabel={sideA.label} sideBLabel={sideB.label} pctA={sideA.pct} volume={realVolume ?? battle.volumeK * 1000} />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginTop: 8 }}>
                 <StatBox
@@ -474,6 +495,11 @@ export function BattlePage() {
                 />
                 <StatBox label="Arena Mood" value={battle.volumeK > 100 ? "Volatile" : "Calm"} sub="intensity" />
               </div>
+            </div>
+
+            {/* Live predictions ticker — new bets slide in as they land */}
+            <div style={{ background: "#fff", borderRadius: 20, padding: "24px", border: "1.5px solid #f0f0f0" }}>
+              <LiveBetTicker events={tickerEvents} sideALabel={sideA.label} sideBLabel={sideB.label} />
             </div>
 
             {/* Battle log — real, auditable activity */}
