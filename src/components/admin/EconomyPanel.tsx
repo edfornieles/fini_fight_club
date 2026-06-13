@@ -8,6 +8,7 @@ import { Card, Stat, Btn, fmtCompact } from "./shared";
 type Agg = {
   circulation: number; inBots: number; inPlayers: number; players: number;
   openBattles: number; openPool: number; voided: number; treasurySwept: number;
+  houseRevenue: number;
 };
 
 type BoolLabels = { on: string; off: string; onTone?: "danger" | "default" };
@@ -39,14 +40,17 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
   async function load() {
     setErr(null);
     try {
-      const [{ data: bals }, { data: cfgRow }, openRes, voidRes, { data: pw }, { data: botRows }] = await Promise.all([
+      const [{ data: bals }, { data: cfgRow }, openRes, voidRes, { data: pw }, { data: botRows }, { data: rakeRows }] = await Promise.all([
         supabase.from("fini_balances").select("wallet_address,balance"),
         supabase.from("economy_config").select("*").eq("id", 1).maybeSingle(),
         supabase.from("battle_instances").select("total_volume", { count: "exact" }).eq("status", "open"),
         supabase.from("battle_instances").select("id", { count: "exact", head: true }).eq("resolution_status", "voided"),
         supabase.from("project_wallet").select("swept_total").eq("id", 1).maybeSingle(),
         supabase.from("house_bots").select("wallet_address"),
+        supabase.from("battle_instances").select("house_take").gt("house_take", 0),
       ]);
+      // Total house rake collected = sum of house_take over settled battles.
+      const houseRevenue = (rakeRows ?? []).reduce((s, r) => s + (Number((r as { house_take: number }).house_take) || 0), 0);
       // Bots are identified by the house_bots table (not a 0xb07 address prefix —
       // the +30 newer bots don't all share that prefix).
       const botSet = new Set((botRows ?? []).map((r: { wallet_address: string }) => r.wallet_address));
@@ -60,7 +64,7 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
       setAgg({
         circulation: inBots + inPlayers, inBots, inPlayers, players,
         openBattles: openRes.count ?? 0, openPool, voided: voidRes.count ?? 0,
-        treasurySwept: Number(pw?.swept_total) || 0,
+        treasurySwept: Number(pw?.swept_total) || 0, houseRevenue,
       });
       if (cfgRow) { setCfg(cfgRow as EconomyConfig); setDraft({}); }
     } catch (e) { setErr(e instanceof Error ? e.message : "load_failed"); }
@@ -86,6 +90,7 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
             <Stat label="Player wallets funded" value={agg.players.toLocaleString()} color="#7c3aed" />
             <Stat label="Open battles" value={agg.openBattles.toLocaleString()} color="#16a34a" sub={`${fmtCompact(agg.openPool)} CUTE$ at stake`} />
             <Stat label="Voided (refunded)" value={agg.voided.toLocaleString()} color="#f59e0b" />
+            <Stat label="House fee revenue" value={fmtCompact(agg.houseRevenue)} color="#16a34a" sub={`${cfg?.arena_fee_pct ?? 0}% rake`} />
             <Stat label="Treasury swept" value={fmtCompact(agg.treasurySwept)} color="#0ea5e9" />
           </div>
           {merged.bots_paused && (
