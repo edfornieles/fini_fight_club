@@ -77,7 +77,7 @@ function familyEdges(family: CoinFamily) {
 
 type VirtualClan = { clan: string; count: number; isSpecial?: boolean; isMythical?: boolean };
 const CLANS_PER_PAGE = 4;
-const TIME_TABS = ["1D", "1H", "1W", "1M", "1Y"];
+const TIME_TABS = ["1H", "1D", "1W", "1M", "1Y"];
 
 export function ExploreSection() {
   const [tab, setTab] = useState<"browse" | "lookup">("browse");
@@ -250,7 +250,10 @@ export function ExploreSection() {
                               : (() => {
                                   const gif = <img src={clanGifUrl(clan.clan)} alt={clan.clan} style={{ height: 80, width: "auto", objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />;
                                   const thumbToken = manifest?.[cSlug]?.[0];
-                                  return thumbToken ? <Fini3DPreview tokenId={thumbToken} fallback={gif} interactive={false} /> : gif;
+                                  // mood gives each thumbnail a lively upright clip (a
+                                  // deterministic dance/workout per token) instead of the
+                                  // barely-visible idle — so the clan grid reads as alive.
+                                  return thumbToken ? <Fini3DPreview tokenId={thumbToken} fallback={gif} interactive={false} mood="happy" /> : gif;
                                 })()
                             }
                           </div>
@@ -543,8 +546,16 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
   // the chart and the % chip move together. Falls back to the Fini metadata
   // history if the live feed is unavailable.
   const liveSeries = usePriceSeries(familyCode, timeTab as TimeWindow);
+  // Delta over the selected window, derived from the *same* live series the graph
+  // draws — so the % chip and the Fini's mood always match the chart, and both
+  // change when you switch 1H/1D/1W/1M/1Y. The markets feed is preferred when
+  // present (official numbers); the series guarantees it never gets stuck on the
+  // metadata's single frequency-window delta.
+  const seriesDelta = liveSeries && liveSeries.length > 1 && liveSeries[0]
+    ? ((liveSeries[liveSeries.length - 1] - liveSeries[0]) / liveSeries[0]) * 100
+    : undefined;
   const tabDelta = fam?.[familyCode]?.[timeTab as TimeWindow];
-  const displayDelta = (typeof tabDelta === "number" ? tabDelta : undefined) ?? live?.latestDelta;
+  const displayDelta = (typeof tabDelta === "number" ? tabDelta : undefined) ?? seriesDelta ?? live?.latestDelta;
   const displayPrice = fam?.[familyCode]?.price ?? live?.latestPrice;
   const mood = displayDelta != null ? moodFromDeltaPct(displayDelta) : undefined;
   const deltaUp = (displayDelta ?? 0) >= 0;
