@@ -111,9 +111,10 @@ export function PoolDepth({ sideALabel, sideBLabel, pctA, volume, feePct = 0 }: 
   const pctB = 100 - pctA;
   const poolA = Math.round(volume * pctA / 100);
   const poolB = Math.max(0, volume - poolA);
-  const keep = Math.max(0, 1 - feePct / 100); // winners' share after the house rake
-  const payA = pctA > 0 ? (100 / pctA) * keep : 0;
-  const payB = pctB > 0 ? (100 / pctB) * keep : 0;
+  const keep = Math.max(0, 1 - feePct / 100); // house keeps (1−keep) of the PROFIT only
+  // Profit-only vig → stake back + keep×profit, so a favourite always pays > 1×.
+  const payA = pctA > 0 ? 1 + (100 / pctA - 1) * keep : 0;
+  const payB = pctB > 0 ? 1 + (100 / pctB - 1) * keep : 0;
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 800, marginBottom: 5 }}>

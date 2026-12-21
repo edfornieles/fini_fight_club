@@ -127,6 +127,13 @@ export function BattleScreen() {
     <div className="space-y-3">
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-3">
         <div className="space-y-3 min-w-0">
+          {/* Top HP HUD — your team (left) vs the opponent (right), clearly
+              labelled + colour-coded so it's obvious whose bars are whose. */}
+          <div className="kcard p-3" style={{ display: "flex", gap: 14, alignItems: "stretch" }}>
+            <TeamHpHud team={showTeamA} label="Your Team" side="you" />
+            <div style={{ alignSelf: "center", fontSize: 13, fontWeight: 900, color: "#9333ea" }}>VS</div>
+            <TeamHpHud team={showTeamB} label={enemyTeam?.name ?? "Opponent"} side="them" />
+          </div>
           {showTeamA && showTeamB && (
             <ThreeBattleStage
               teamA={showTeamA}
@@ -214,6 +221,38 @@ export function BattleScreen() {
           startError={startError}
         />
       )}
+    </div>
+  );
+}
+
+function TeamHpHud({ team, label, side }: {
+  team: { finis: { id: number | string; family: string; currentHealth: number; maxHealth: number; fainted?: boolean }[] } | null | undefined;
+  label: string;
+  side: "you" | "them";
+}) {
+  if (!team) return null;
+  const isYou = side === "you";
+  const accent = isYou ? "#16a34a" : "#dc2626";
+  return (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ fontSize: 12, fontWeight: 900, color: accent, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6, textAlign: isYou ? "left" : "right" }}>
+        {isYou ? "🛡 " : ""}{label}{!isYou ? " ⚔️" : ""}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {team.finis.map((f) => {
+          const pct = Math.max(0, Math.min(100, (f.currentHealth / (f.maxHealth || 1)) * 100));
+          const ko = !!f.fainted || f.currentHealth <= 0;
+          return (
+            <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 6, flexDirection: isYou ? "row" : "row-reverse" }}>
+              <span style={{ fontSize: 10, fontWeight: 800, color: "#777", width: 42, flexShrink: 0, textAlign: isYou ? "left" : "right", whiteSpace: "nowrap", overflow: "hidden" }}>{f.family}</span>
+              <div style={{ flex: 1, height: 10, background: "#e9e7ef", borderRadius: 100, overflow: "hidden", direction: isYou ? "ltr" : "rtl" }}>
+                <div style={{ height: "100%", width: `${ko ? 0 : pct}%`, background: isYou ? "linear-gradient(90deg,#22c55e,#16a34a)" : "linear-gradient(90deg,#f87171,#dc2626)", borderRadius: 100, transition: "width 0.4s" }} />
+              </div>
+              <span style={{ fontSize: 9, fontWeight: 800, color: ko ? "#9ca3af" : accent, width: 26, flexShrink: 0, textAlign: isYou ? "right" : "left" }}>{ko ? "KO" : Math.round(pct)}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

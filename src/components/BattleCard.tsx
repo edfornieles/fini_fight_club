@@ -125,8 +125,9 @@ export function BattleCard({ battle }: { battle: Battle }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      {/* Thumbnail strip — two Finis squaring off; springs to a live 3D duel on hover. */}
-      <div style={{ height: hover ? 170 : 68, background: "#fce8e8", overflow: "hidden", position: "relative", transition: "height 0.22s ease" }}>
+      {/* Battle strip — always tall enough to see the two Finis squaring off (no
+          hover-grow); hover just swaps the static face-off for the live 3D duel. */}
+      <div style={{ height: 170, background: "#fce8e8", overflow: "hidden", position: "relative" }}>
         {hover ? (
           <Suspense fallback={<FaceOff famA={famA} famB={famB ?? famA} />}>
             <ArenaErrorBoundary>

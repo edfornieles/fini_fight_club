@@ -4,6 +4,9 @@ import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
 import { fetchOwnedFini } from "../game/wallet/metadata";
 import type { OwnedFini } from "../game/wallet/types";
+import { useUIStore } from "../state/uiStore";
+import { useWalletRoster } from "../hooks/useWalletRoster";
+import { useFiniNames } from "../state/finiNamesStore";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -39,6 +42,32 @@ export function FiniProfilePage() {
   };
   const isResting = useFiniRecords(s => s.isResting(tokenId));
   const restMs    = useFiniRecords(s => s.restingMsLeft(tokenId));
+
+  // Nickname — only the owner can set one; it replaces the number in Fight Club.
+  // Ownership is checked against the SAME canonical source Fight Club uses
+  // (/data/ownership.json → tokenOwners), so any Fini in your Fight Club roster
+  // is nameable here. Falls back to the on-chain roster provider.
+  const { walletAddress } = useUIStore();
+  const { roster } = useWalletRoster(walletAddress);
+  const [ownsSnapshot, setOwnsSnapshot] = useState(false);
+  useEffect(() => {
+    if (!walletAddress) { setOwnsSnapshot(false); return; }
+    let on = true;
+    fetch("/data/ownership.json")
+      .then(r => r.json())
+      .then((own: { tokenOwners?: Record<string, string> }) => {
+        if (!on) return;
+        const owner = own.tokenOwners?.[String(tokenId)];
+        setOwnsSnapshot(!!owner && owner.toLowerCase() === walletAddress.toLowerCase());
+      })
+      .catch(() => { if (on) setOwnsSnapshot(false); });
+    return () => { on = false; };
+  }, [walletAddress, tokenId]);
+  const owns = ownsSnapshot || !!roster?.some(f => Number(f.tokenId) === tokenId);
+  const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
+  const setName  = useFiniNames(s => s.setName);
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState("");
 
   // Real metadata from the public Finiliar API (family/clan), not a mock map.
   const [live, setLive] = useState<OwnedFini | null>(null);
@@ -86,8 +115,8 @@ export function FiniProfilePage() {
         padding: "32px 48px 28px",
       }}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <Link to="/account" style={{ fontSize: 13, color: "#888", textDecoration: "none", fontWeight: 600 }}>
-            ← My Stable
+          <Link to="/fight-club" style={{ fontSize: 13, color: "#888", textDecoration: "none", fontWeight: 600 }}>
+            ← Back to your Fight Club team
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 24, marginTop: 14 }}>
             {/* Artwork */}
@@ -121,14 +150,44 @@ export function FiniProfilePage() {
             {/* Name + meta */}
             <div style={{ flex: 1 }}>
               <h1 style={{ fontSize: 34, fontWeight: 900, color: "#111", margin: 0, display: "flex", alignItems: "center", gap: 14 }}>
-                Fini #{tokenId}
+                {nickname || `Fini #${tokenId}`}
                 <span style={{ fontSize: 14, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "22", color: family.color }}>
                   {family.emoji} {famCode || "…"}
                 </span>
               </h1>
               <div style={{ fontSize: 15, color: "#666", marginTop: 6, fontWeight: 600 }}>
-                {clanName ? `${clanName} · ` : ""}{family.name} family
+                {nickname ? `#${tokenId} · ` : ""}{clanName ? `${clanName} · ` : ""}{family.name} family
               </div>
+
+              {/* Nickname editor — owner only. The nickname replaces the Fini's
+                  number in Fight Club; leave blank to go back to the number. */}
+              {owns && (
+                editingName ? (
+                  <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}>
+                    <input
+                      autoFocus
+                      value={draftName}
+                      maxLength={24}
+                      onChange={e => setDraftName(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === "Enter") { setName(tokenId, draftName); setEditingName(false); }
+                        if (e.key === "Escape") setEditingName(false);
+                      }}
+                      placeholder={`Fini #${tokenId}`}
+                      style={{ padding: "8px 12px", borderRadius: 10, border: "1.5px solid #f0c8dc", fontSize: 14, fontWeight: 700, fontFamily: "inherit", outline: "none", width: 220 }}
+                    />
+                    <button onClick={() => { setName(tokenId, draftName); setEditingName(false); }}
+                      style={{ padding: "8px 16px", borderRadius: 10, border: "none", background: "#f472b6", color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Save</button>
+                    <button onClick={() => setEditingName(false)}
+                      style={{ padding: "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", background: "#fff", color: "#888", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Cancel</button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => { setDraftName(nickname); setEditingName(true); }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 12, padding: "6px 14px", borderRadius: 100, border: "1.5px solid #f0c8dc", background: "#fdf2f8", color: "#be185d", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
+                  >✏️ {nickname ? "Rename" : "Give a nickname"}</button>
+                )
+              )}
               {record.traitsEarned.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
                   {record.traitsEarned.map(t => (
@@ -188,7 +247,7 @@ export function FiniProfilePage() {
               </div>
             </div>
             <div style={{ fontSize: 11, color: "#888", lineHeight: 1.6, marginTop: 10 }}>
-              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. Stats scale with level. <strong>XP follows the NFT</strong> through every sale.
+              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns. <strong>XP follows the NFT</strong> through every sale.
             </div>
           </Card>
 

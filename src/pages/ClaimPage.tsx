@@ -5,14 +5,19 @@ import { useWalletRoster } from "../hooks/useWalletRoster";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { api } from "../lib/api";
 import { useCoinStore } from "../state/coinStore";
+import { supabase, isOnline } from "../lib/supabase";
 
 const GENESIS_CAMPAIGN_ID = "00000000-0000-0000-0000-000000000001";
 
 const S: React.CSSProperties = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
 const BASE_CLAIM = 0;
-const PER_FINI   = 10_000;
+const PER_FINI   = 10_000;   // one-time, attached to each Fini token (survives sale)
 const MAX_CLAIM  = Infinity;
+
+// Daily play allowance — a flat per-WALLET grant, NOT scaled by Fini count.
+const DAILY_HOLDER    = 500;  // wallet holding ≥1 Fini
+const DAILY_NONHOLDER = 200;  // registered wallet with no Fini (intro period)
 
 type Step = "connect" | "check" | "sign" | "done";
 
@@ -41,6 +46,38 @@ export function ClaimPage() {
 
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimResult, setClaimResult] = useState<{ amount: number; tokenIds: number[] } | null>(null);
+
+  // ── Fini one-time-claim lookup ────────────────────────────────────────────
+  // Enter any Fini token id to check whether its one-time 10,000 CUTE$ has
+  // already been redeemed (the grant is attached to the TOKEN and survives a
+  // sale, so a new owner can't claim it again).
+  const [lookupId, setLookupId] = useState("");
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupResult, setLookupResult] = useState<{ tokenId: number; claimed: boolean } | { error: string } | null>(null);
+  async function checkFiniClaim() {
+    const id = Math.trunc(Number(lookupId.trim()));
+    if (!Number.isFinite(id) || id < 0 || lookupId.trim() === "") {
+      setLookupResult({ error: "Enter a valid Fini number." });
+      return;
+    }
+    if (!isOnline) { setLookupResult({ error: "Lookup needs the live backend (offline in dev)." }); return; }
+    setLookupBusy(true);
+    setLookupResult(null);
+    try {
+      const { data, error } = await supabase
+        .from("claimed_token_ids")
+        .select("token_id")
+        .eq("campaign_id", GENESIS_CAMPAIGN_ID)
+        .eq("token_id", id)
+        .maybeSingle();
+      if (error) { setLookupResult({ error: "Couldn't check right now — try again." }); return; }
+      setLookupResult({ tokenId: id, claimed: !!data });
+    } catch {
+      setLookupResult({ error: "Couldn't check right now — try again." });
+    } finally {
+      setLookupBusy(false);
+    }
+  }
 
   async function handleSign() {
     setLoading(true);
@@ -114,15 +151,62 @@ export function ClaimPage() {
               </div>
             </InfoCard>
 
-            {/* Daily holder rewards */}
-            <InfoCard title="Daily Holder Play Allowance">
-              <p style={P}>After your initial claim, Fini holders receive a daily CUTE$ grant to keep playing. This is not yield or income — it is battle energy to keep you in the arena.</p>
+            {/* Daily play allowance — flat per WALLET, not per Fini. The 10,000
+                per-Fini sum is a separate ONE-TIME claim (the flow to the right),
+                attached to each token and redeemable only once, ever. */}
+            <InfoCard title="Daily Play Allowance">
+              <p style={P}>A daily CUTE$ grant to keep playing — one flat amount <strong>per wallet</strong>, not per Fini. This is not yield or income; it is battle energy to keep you in the arena. Separately, each Fini carries a <strong>one-time {PER_FINI.toLocaleString()} CUTE$</strong> claim (see the panel on the right).</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
-                <AllocRow label="Non-holder daily grant" value="100 CUTE$ / day" color="#9ca3af" />
-                <AllocRow label="Holder base grant" value="250 CUTE$ / day" color="#f472b6" />
-                <AllocRow label="Per Fini bonus" value="50 CUTE$ / day" color="#a78bfa" />
-                <AllocRow label="Your daily grant" value={`${250 + finiCount * 50} CUTE$ / day`} color="#22c55e" />
+                <AllocRow label="Registered (no Fini)" value={`${DAILY_NONHOLDER} CUTE$ / day`} color="#9ca3af" />
+                <AllocRow label="Fini holder" value={`${DAILY_HOLDER} CUTE$ / day`} color="#f472b6" />
+                <AllocRow label="One-time per Fini" value={`${PER_FINI.toLocaleString()} CUTE$ once`} color="#a78bfa" />
+                <AllocRow
+                  label="Your daily grant"
+                  value={`${finiCount > 0 ? DAILY_HOLDER : DAILY_NONHOLDER} CUTE$ / day`}
+                  color="#22c55e"
+                />
               </div>
+            </InfoCard>
+
+            {/* Fini claim lookup — has this token already redeemed its one-time grant? */}
+            <InfoCard title="Check a Fini's Claim Status">
+              <p style={P}>Each Fini's one-time {PER_FINI.toLocaleString()} CUTE$ can be claimed only once, ever — it stays with the token through a sale. Enter a Fini number to see whether it's still available.</p>
+              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <input
+                  value={lookupId}
+                  onChange={e => { setLookupId(e.target.value.replace(/[^0-9]/g, "")); setLookupResult(null); }}
+                  onKeyDown={e => { if (e.key === "Enter") checkFiniClaim(); }}
+                  inputMode="numeric"
+                  placeholder="Fini number, e.g. 1062"
+                  style={{
+                    flex: 1, padding: "10px 14px", borderRadius: 10, border: "1.5px solid #e5e7eb",
+                    fontSize: 14, fontWeight: 700, fontFamily: "inherit", outline: "none",
+                  }}
+                />
+                <button
+                  onClick={checkFiniClaim}
+                  disabled={lookupBusy}
+                  style={{
+                    padding: "10px 20px", borderRadius: 10, border: "none",
+                    background: lookupBusy ? "#e5e7eb" : "#f472b6", color: "#fff",
+                    fontWeight: 800, fontSize: 14, cursor: lookupBusy ? "default" : "pointer",
+                  }}
+                >{lookupBusy ? "Checking…" : "Check"}</button>
+              </div>
+              {lookupResult && (
+                <div style={{
+                  marginTop: 10, padding: "10px 14px", borderRadius: 10, fontSize: 13, fontWeight: 700,
+                  background: "error" in lookupResult ? "#fff7ed" : lookupResult.claimed ? "#fee2e2" : "#dcfce7",
+                  color: "error" in lookupResult ? "#9a3412" : lookupResult.claimed ? "#b91c1c" : "#15803d",
+                  border: `1.5px solid ${"error" in lookupResult ? "#fed7aa" : lookupResult.claimed ? "#fca5a5" : "#86efac"}`,
+                }}>
+                  {"error" in lookupResult
+                    ? lookupResult.error
+                    : lookupResult.claimed
+                      ? `✗ Fini #${lookupResult.tokenId} has already claimed its ${PER_FINI.toLocaleString()} CUTE$.`
+                      : `✓ Fini #${lookupResult.tokenId} has NOT claimed yet — its ${PER_FINI.toLocaleString()} CUTE$ is still available.`}
+                </div>
+              )}
             </InfoCard>
 
             {/* Security */}

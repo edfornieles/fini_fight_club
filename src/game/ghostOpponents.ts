@@ -27,7 +27,16 @@ export interface GhostFini {
   def: number;
   speed: number;
   trait: string;
+  /** Rarity tier — rare Finis carry a small stat boost (see synthFini). */
+  rarity?: "special" | "mythical";
 }
+
+// Rarity is rolled deterministically per token (same rates as the game-Fini
+// roller) and grants a SMALL stat boost — special Finis are a touch stronger,
+// mythicals a touch more so.
+const SYNTH_SPECIAL_RATE = 0.03;    // ~3% of tokens
+const SYNTH_MYTHICAL_RATE = 0.004;  // ~0.4% of tokens (rarer)
+const RARITY_BOOST = { special: 1.06, mythical: 1.10 } as const; // +6% / +10%
 
 export interface GhostTeam {
   wallet: string;
@@ -139,16 +148,27 @@ export function synthFini(tokenId: number, powerScale = 1): GhostFini {
 
   // Per-Fini noise so siblings differ
   const jitter = 0.85 + rng() * 0.3;
-  const hp = Math.max(20, Math.round(b.hp * powerScale * jitter));
+
+  // Deterministic rarity roll (mythical checked first, rarer). Rare Finis get a
+  // small all-round stat boost so they're a touch stronger in battle.
+  const roll = rng();
+  const rarity: "special" | "mythical" | undefined =
+    roll < SYNTH_MYTHICAL_RATE ? "mythical"
+    : roll < SYNTH_MYTHICAL_RATE + SYNTH_SPECIAL_RATE ? "special"
+    : undefined;
+  const rb = rarity ? RARITY_BOOST[rarity] : 1;
+
+  const hp = Math.max(20, Math.round(b.hp * powerScale * jitter * rb));
   return {
     id: tokenId,
     family,
     clan,
     hp, maxHp: hp,
-    atk: Math.max(4, Math.round(b.atk * powerScale * jitter)),
-    def: Math.max(2, Math.round(b.def * powerScale * jitter)),
-    speed: Math.max(2, Math.round(b.spd * (0.9 + rng() * 0.2))),
+    atk: Math.max(4, Math.round(b.atk * powerScale * jitter * rb)),
+    def: Math.max(2, Math.round(b.def * powerScale * jitter * rb)),
+    speed: Math.max(2, Math.round(b.spd * (0.9 + rng() * 0.2) * rb)),
     trait,
+    ...(rarity && { rarity }),
   };
 }
 

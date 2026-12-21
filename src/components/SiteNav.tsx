@@ -44,7 +44,8 @@ export function SiteNav() {
 
       {/* Nav links */}
       <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 14, fontWeight: 600, color: "#111", whiteSpace: "nowrap" }}>
-        <NavLink to="/crypto" dot="#60a5fa" label="Crypto Arena" />
+        {/* Crypto Arena is hidden for the Fight Club-first launch — the route
+            still works at /crypto for continued development. */}
         <NavLink to="/fight-club" dot="#4ade80" label="Fight Club" />
         <NavLink to="/leaderboard" dot="#f97316" label="Leaderboard" />
         <NavLink to="/claim" dot="#a78bfa" label="Claim CUTE$" />

@@ -13,8 +13,11 @@
  * warm up after a couple of price polls before firing.
  */
 
-const HISTORY_MAX = 240;   // 240 samples × 30s = 2 hours of history
+const HISTORY_MAX = 1200;  // enough for a per-second live tail (~20min) + seeded history
 const STALE_AFTER_MS = 3 * 60 * 1000; // a sample older than 3min is considered stale
+// Minimum gap between stored samples. The fast spot feed (useLiveSpot) pushes
+// ~1/s, so this must stay below 1s to keep per-second resolution on the graph.
+const MIN_SAMPLE_GAP_MS = 800;
 
 type Sample = { price: number; ts: number };
 
@@ -27,7 +30,7 @@ export function recordPrice(symbol: string, price: number): void {
   // De-dupe consecutive identical-timestamp samples (shouldn't happen but safe)
   const last = list[list.length - 1];
   const now = Date.now();
-  if (last && now - last.ts < 5_000) return; // skip if <5s since last write
+  if (last && now - last.ts < MIN_SAMPLE_GAP_MS) return; // keep per-second resolution
   list.push({ price, ts: now });
   if (list.length > HISTORY_MAX) list.shift();
   histories.set(symbol, list);

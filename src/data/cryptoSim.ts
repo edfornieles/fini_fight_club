@@ -18,6 +18,7 @@ import { MOCK_BATTLES, type Battle } from "./mockBattles";
 import { getCachedPrices } from "../lib/priceProviders";
 import { snapBattleOpening, intraWindowReturn } from "../lib/openingPrices";
 import { personaFor, personaPickSide } from "../lib/ghostPersonas";
+import { visibilityPoll } from "../lib/visibilityPoll";
 import { isOnline } from "../lib/supabase";
 import { fetchArenaState } from "./arenaServer";
 
@@ -138,6 +139,9 @@ interface SimState {
    *  continuous — returns the new battle id. Offline/sim only; online the
    *  server battle-factory does this. */
   spawnNextRound: (battleId: string) => string | null;
+  /** Spawn (or reuse) a fresh round of the same matchup but at a DIFFERENT
+   *  window (e.g. a 5-minute round of the pair you're watching). */
+  spawnRoundForWindow: (battleId: string, windowLabel: string) => string | null;
 }
 
 /** durationLabel ("15m" / "1h" / "2h") → ms. */
@@ -147,7 +151,46 @@ function durationMs(label: string): number {
   return Number(m[1]) * (m[2] === "h" ? 3_600_000 : 60_000);
 }
 
+/**
+ * Rewrite a template id's trailing window token to a new one, keeping the
+ * matchup: "eth-vs-sol-15m" + "5m" → "eth-vs-sol-5m". Appends if absent.
+ */
+export function withWindowLabel(template: string, win: string): string {
+  if (/-(\d+)(m|h)$/.test(template)) return template.replace(/-(\d+)(m|h)$/, `-${win}`);
+  return `${template}-${win}`;
+}
+
+/** A duration label as a natural window clause for question copy. */
+function windowClause(label: string): string {
+  const m = /^(\d+)(m|h)$/.exec((label || "").trim());
+  if (!m) return "in this window";
+  const n = Number(m[1]);
+  if (m[2] === "m") return `in this ${n}-minute window`;
+  if (n === 1) return "this hour";
+  if (n === 24) return "over the next 24 hours";
+  return `over the next ${n} hours`;
+}
+
+/** Rewrite the window phrasing in a battle question to match a new window. */
+function rephraseQuestion(question: string, label: string): string {
+  const clause = windowClause(label);
+  return question
+    .replace(/in this \d+-minute window/gi, clause)
+    .replace(/over the next \d+ hours?/gi, clause)
+    .replace(/over \d+ hours?/gi, clause)
+    .replace(/\bthis hour\b/gi, clause);
+}
+
+/** Swap a trailing window token in a title ("…15m"/"…Hourly") to the new window. */
+function retitleWindow(title: string, label: string): string {
+  const tok = label === "1h" ? "Hourly" : label === "24h" ? "Daily" : label;
+  return /(\d+[mh]|Hourly|Daily)$/.test(title)
+    ? title.replace(/(\d+[mh]|Hourly|Daily)$/, tok)
+    : title; // no window token (e.g. "ETH vs SOL") — leave as-is
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
+let pollStop: (() => void) | null = null;
 let lastTickId = 0;
 // Each battle's "endsAt" snapped at sim start. Lets us compute time-remaining
 // for fair-odds calculations without re-anchoring every tick.
@@ -191,8 +234,10 @@ export const useCryptoSim = create<SimState>((set, get) => ({
           set({ battles, feed });
         } catch { /* keep last good state */ }
       };
-      void poll();
-      timer = setInterval(poll, 5000);
+      // Visibility-aware + slower cadence (5s→15s). Backgrounded tabs stop
+      // polling Supabase entirely; returning refreshes immediately. This is the
+      // single biggest steady-state cost lever (egress + Disk IO per open tab).
+      pollStop = visibilityPoll(() => { void poll(); }, 15_000);
       return;
     }
 
@@ -311,6 +356,7 @@ export const useCryptoSim = create<SimState>((set, get) => ({
   },
   stop: () => {
     if (timer) { clearInterval(timer); timer = null; }
+    if (pollStop) { pollStop(); pollStop = null; }
     set({ started: false });
   },
 
@@ -334,6 +380,47 @@ export const useCryptoSim = create<SimState>((set, get) => ({
       ...base,
       id: newId,
       status: "live",
+      sideA: { ...base.sideA, pct: 50 },
+      sideB: { ...base.sideB, pct: 50 },
+      volumeK: 0,
+      endsInMs: dur,
+    };
+    battleEndsAt.set(newId, Date.now() + dur);
+    snapBattleOpening(newId, fresh.assets);
+    set(state => ({ battles: [fresh, ...state.battles] }));
+    return newId;
+  },
+
+  spawnRoundForWindow: (battleId, windowLabel) => {
+    const battles = get().battles;
+    const baseTemplate = battleId.includes(":") ? battleId.slice(0, battleId.indexOf(":")) : battleId;
+    // Find a battle to clone the matchup from — the exact one, or any round of
+    // the same matchup at any window.
+    const matchupRoot = baseTemplate.replace(/-(\d+)(m|h)$/, "");
+    const base =
+      battles.find(b => b.id === battleId) ??
+      battles.find(b => (b.id.includes(":") ? b.id.slice(0, b.id.indexOf(":")) : b.id).replace(/-(\d+)(m|h)$/, "") === matchupRoot);
+    if (!base) return null;
+
+    const template = withWindowLabel(baseTemplate, windowLabel);
+    // Reuse a live round of this windowed matchup if one's already running.
+    const existing = battles.find(b =>
+      b.id !== battleId &&
+      (b.id === template || b.id.startsWith(template + ":")) &&
+      b.status === "live" &&
+      (battleEndsAt.get(b.id) ?? 0) > Date.now(),
+    );
+    if (existing) return existing.id;
+
+    const dur = durationMs(windowLabel);
+    const newId = `${template}:${Date.now().toString(36)}`;
+    const fresh: Battle = {
+      ...base,
+      id: newId,
+      status: "live",
+      durationLabel: windowLabel,
+      title: retitleWindow(base.title, windowLabel),
+      question: rephraseQuestion(base.question, windowLabel),
       sideA: { ...base.sideA, pct: 50 },
       sideB: { ...base.sideB, pct: 50 },
       volumeK: 0,

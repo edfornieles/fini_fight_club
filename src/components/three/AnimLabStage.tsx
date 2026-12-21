@@ -1,12 +1,22 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
+import type { MutableRefObject } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Group } from "three";
+import { Group, type Object3D } from "three";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { finiModelUrl } from "../../lib/finiAssets";
 import { applyMoodFace } from "../../lib/finiFaceMood";
 import type { FiniLiveMood } from "../../lib/finiMood";
+import { FiniProp, FiniClipScene, type FiniPropKind } from "./FiniProps";
+import { FiniRain } from "./FiniRain";
+import { FiniFireworks } from "./FiniFireworks";
+import { FiniSunbeams } from "./FiniSunbeams";
+import { FiniCold } from "./FiniCold";
+import { FiniStorm } from "./FiniStorm";
+import { FiniMoneyRain } from "./FiniMoneyRain";
+import { FiniVomit } from "./FiniVomit";
+import { surfaceTone } from "../../hooks/useFiniBackground";
 
 const LOOK_AT: [number, number, number] = [0, 0.85, 0];
 
@@ -15,7 +25,7 @@ const LOOK_AT: [number, number, number] = [0, 0.85, 0];
  * one character + one experimental clip GLB and plays it. The whole point is
  * that a broken clip is contained here.
  */
-function LabModel({ tokenId, clipUrl, clipName, mood }: { tokenId: string; clipUrl: string; clipName: string; mood: FiniLiveMood }) {
+function LabModel({ tokenId, clipUrl, clipName, mood, rigRef }: { tokenId: string; clipUrl: string; clipName: string; mood: FiniLiveMood; rigRef?: MutableRefObject<Object3D | null> }) {
   const groupRef = useRef<Group>(null);
   const char = useGLTF(finiModelUrl(tokenId), true);
   const extra = useGLTF(clipUrl);
@@ -24,6 +34,11 @@ function LabModel({ tokenId, clipUrl, clipName, mood }: { tokenId: string; clipU
 
   // Coordinate the face with the body: a moping Fini gets a sad mouth, etc.
   useEffect(() => { applyMoodFace(sceneClone, mood); }, [sceneClone, mood]);
+
+  // Expose the cloned rig root so bone-attached props / VFX can follow any bone.
+  useEffect(() => {
+    if (rigRef) rigRef.current = sceneClone;
+  }, [sceneClone, rigRef]);
 
   const clips = useMemo(
     () => [...char.animations, ...extra.animations],
@@ -47,18 +62,29 @@ function LabModel({ tokenId, clipUrl, clipName, mood }: { tokenId: string; clipU
   );
 }
 
-export default function AnimLabStage({ tokenId, clipUrl, clipName, mood }: { tokenId: string; clipUrl: string; clipName: string; mood: FiniLiveMood }) {
+export default function AnimLabStage({ tokenId, clipUrl, clipName, mood, prop, rain, background, fireworks, sunny, cold, storm, money, vomit }: { tokenId: string; clipUrl: string; clipName: string; mood: FiniLiveMood; prop?: FiniPropKind | null; rain?: boolean; background?: string | null; fireworks?: boolean; sunny?: boolean; cold?: boolean; storm?: boolean; money?: boolean; vomit?: boolean }) {
+  const rigRef = useRef<Object3D | null>(null);
   return (
     <Canvas camera={{ fov: 40, position: [0, 1.0, 4.2] }} dpr={[1, 1.5]} style={{ width: "100%", height: "100%" }}
       onCreated={({ camera }) => camera.lookAt(...LOOK_AT)}>
+      {background && <color attach="background" args={[background]} />}
       <ambientLight intensity={0.7} />
       <directionalLight position={[3, 5, 4]} intensity={1.1} />
       <directionalLight position={[-4, 2, -3]} intensity={0.6} />
       <Suspense fallback={null}>
         {/* key remounts the whole rig when token or clip changes, so no stale
             mixer state leaks between experiments. */}
-        <LabModel key={`${tokenId}:${clipName}`} tokenId={tokenId} clipUrl={clipUrl} clipName={clipName} mood={mood} />
+        <LabModel key={`${tokenId}:${clipName}`} tokenId={tokenId} clipUrl={clipUrl} clipName={clipName} mood={mood} rigRef={rigRef} />
       </Suspense>
+      <FiniProp kind={prop} />
+      <FiniClipScene clip={clipName} rigRef={rigRef} />
+      {rain && <FiniRain surface={surfaceTone(background)} />}
+      {fireworks && <FiniFireworks />}
+      {sunny && <FiniSunbeams />}
+      {cold && <FiniCold />}
+      {storm && <FiniStorm />}
+      {money && <FiniMoneyRain />}
+      {vomit && <FiniVomit rigRef={rigRef} />}
       <OrbitControls makeDefault enablePan={false} enableZoom target={LOOK_AT} />
     </Canvas>
   );

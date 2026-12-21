@@ -27,10 +27,16 @@ export const FINI_MOOD_IDLE_URL: Record<"happy" | "neutral" | "sad" | "sick", { 
 type MoodClip = { clip: string; upright: boolean };
 const m = (name: string, upright = true): MoodClip => ({ clip: name, upright });
 export const MOOD_CLIP_SETS: Record<"happy" | "neutral" | "sad" | "sick", MoodClip[]> = {
-  happy:   [m("fin_happy_workout"), m("fin_dance"), m("fin_dancingwithstars"), m("fin_hugesurprise")],
-  neutral: [m("fin_neutral_workout"), m("fin_neutral_idle"), m("fin_bored"), m("fin_hungrystomach")],
-  sad:     [m("fin_mope"), m("fin_angry"), m("fin_cough"), m("fin_distresssway")],
-  sick:    [m("fin_neardead", false), m("fin_raincrying", false), m("fin_raindesperate", false), m("fin_rollingaroundtherain", false), m("fin_banginghead", false)],
+  // Scene clips (watchingtv → crypto-TV, butterfly → forest, walk → texting)
+  // auto-attach their props via FiniClipScene; VFX clips (shiver/cloud/throwstorm)
+  // auto-attach cold/storm in FiniStage. Reclining/dramatic clips are upright:false
+  // so thumbnails skip them.
+  // fin_*_flying made in-place (pelvis translation flattened in flyfix) so it
+  //  stays framed — see [[project_discovery_emotes]].
+  happy:   [m("fin_happy_workout"), m("fin_dance"), m("fin_dancingwithstars"), m("fin_happy_dancesequence"), m("fin_hugesurprise"), m("fin_happy_watchingtv", false), m("fin_happy_butterfly"), m("fin_happy_walk"), m("fin_happy_flying"), m("fin_happy_jumpwave"), m("fin_superhappy_jumpwave")],
+  neutral: [m("fin_neutral_workout"), m("fin_neutral_idle"), m("fin_neutral_idle2"), m("fin_bored"), m("fin_hungrystomach"), m("fin_neutral_watchingtv", false), m("fin_neutral_walk"), m("fin_neutral_flying"), m("fin_neutral_wave"), m("fin_neutral_yawn"), m("fin_neutral_sleepyeyes"), m("fin_neutral_butterfly")],
+  sad:     [m("fin_mope"), m("fin_angry"), m("fin_cough"), m("fin_distresssway"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle"), m("fin_supersad_laying", false)],
+  sick:    [m("fin_neardead", false), m("fin_raincrying", false), m("fin_raindesperate", false), m("fin_rollingaroundtherain", false), m("fin_banginghead", false), m("fin_throwstorm", false), m("fin_vomit_badly_floor", false), m("fin_vomit_little_floor", false), m("fin_vomit_badly", false), m("fin_dying", false)],
 };
 
 // Workout-themed mood: the coin's performance "over a time period" reads as a

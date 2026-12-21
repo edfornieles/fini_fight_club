@@ -88,13 +88,25 @@ export function setOpening(battleId: string, asset: string, price: number): void
  * Fractional intra-window return = (current - opening) / opening for an
  * asset. Positive = up since battle start, negative = down.
  * Returns null when either price is unavailable.
+ *
+ * `liveCurrent` lets the caller pass the same live price it's displaying
+ * (e.g. the velocity tick buffer) so the % readout never drifts away from
+ * the headline price. A closed battle still uses its frozen close.
  */
-export function intraWindowReturn(battleId: string, asset: string): number | null {
+export function intraWindowReturn(
+  battleId: string,
+  asset: string,
+  liveCurrent?: number,
+): number | null {
   const opening = openingFor(battleId, asset);
   if (opening == null) return null;
   // Once the battle has closed, use the FROZEN close so the result is stable;
-  // while it's still live, track the current price.
-  const cur = closingFor(battleId, asset) ?? getCachedPrices()?.[asset]?.usd;
+  // while it's still live, prefer the caller's live price, else the cache.
+  const cur =
+    closingFor(battleId, asset) ??
+    (typeof liveCurrent === "number" && liveCurrent > 0
+      ? liveCurrent
+      : getCachedPrices()?.[asset]?.usd);
   if (typeof cur !== "number" || cur <= 0) return null;
   return (cur - opening) / opening;
 }

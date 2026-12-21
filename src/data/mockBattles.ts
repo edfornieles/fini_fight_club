@@ -18,6 +18,7 @@ export interface Battle {
   familyB?: string;
   durationLabel: string;
   officialStartPrice?: number | null;
+  officialStartPriceB?: number | null;
   officialEndPrice?: number | null;
 }
 

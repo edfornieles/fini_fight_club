@@ -1,7 +1,8 @@
-import { ALL_COIN_FAMILIES, type Fini, type PassiveAbility, type CoinFamily } from "./types";
+import { type Fini } from "./types";
 import { type Item, pickItemForShop, ITEM_CATALOG } from "./items";
 import type { RNG } from "./rng";
-import { SHOP_ITEM_SLOTS, SHOP_UNIT_SLOTS, UNIT_COST } from "./runConstants";
+import { SHOP_ITEM_SLOTS, SHOP_UNIT_SLOTS, UNIT_COST, ITEM_COST_SCALE } from "./runConstants";
+import { rollGameFini } from "./gameFinis";
 
 /**
  * Shop state — what the player sees in the shop phase. Locking the
@@ -14,43 +15,28 @@ export type ShopState = {
   locked: boolean;
 };
 
-const FAMILY_PASSIVE: Record<CoinFamily, PassiveAbility> = {
-  BTC: "DIAMOND_BODY",
-  ETH: "COMPOUND",
-  SOL: "HIGH_THROUGHPUT",
-  DOGE: "MEME_SPIKE",
-  LINK: "ORACLE",
-  UNI: "SWAP",
-  AVAX: "AVALANCHE",
-  BNB: "FEE_BURN",
-  MATIC: "SCALING",
-  XTZ: "SELF_AMEND",
-};
-
-/** Roll one shop unit. Mirrors the existing site's stat ranges loosely. */
+/**
+ * Roll one shop unit. Units are full off-chain GAME-FINIS — same families,
+ * clans, frequencies and (rarely) special/mythical perks as everything else —
+ * so a draft actually has synergies and standout pulls. A per-stage tier bump
+ * preserves the difficulty curve (later stages offer beefier units).
+ */
 function rollShopFini(rng: RNG, stage: number, idx: number): Fini {
-  const family = rng.pick(ALL_COIN_FAMILIES);
-  const tokenId = `${1000 + Math.floor(rng.next() * 9000)}`;
+  // Derive a deterministic-per-slot seed from the shop RNG.
+  const seed = Math.floor(rng.next() * 2_000_000_000) ^ (stage * 7919 + idx * 31);
+  const base = rollGameFini(seed >>> 0).fini;
+
   const tier = 1 + Math.floor((stage - 1) / 2);
-  const strength = Math.round(4 + rng.range(0, 5) + tier);
-  const maxHealth = Math.round(14 + rng.range(0, 12) + tier * 2);
-  const speed = Math.round(2 + rng.range(0, 6) + tier);
-  const defense = Math.round(2 + rng.range(0, 5) + tier);
+  const maxHealth = base.maxHealth + tier * 2;
   return {
+    ...base,
+    // Fresh per-roll id so identical pulls don't collide in the shop grid.
     id: `shop-${stage}-${idx}-${Math.floor(rng.next() * 1e9)}`,
-    tokenId,
-    name: `Fini #${tokenId}`,
-    family,
-    level: 1,
-    xp: 0,
-    strength,
+    strength: base.strength + tier,
     maxHealth,
     currentHealth: maxHealth,
-    speed,
-    defense,
-    volatilityAffinity: 0.3 + rng.next() * 0.6,
-    cuteness: 0.3 + rng.next() * 0.6,
-    passiveAbility: FAMILY_PASSIVE[family],
+    speed: base.speed + tier,
+    defense: base.defense + tier,
   };
 }
 
@@ -71,7 +57,8 @@ export function unitCost(): number {
 }
 
 export function itemCost(item: Item): number {
-  return item.cost;
+  // Item prices are authored at the legacy gold scale; lift to CUTE$.
+  return item.cost * ITEM_COST_SCALE;
 }
 
 export function canAfford(gold: number, cost: number): boolean {

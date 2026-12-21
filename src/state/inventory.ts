@@ -25,7 +25,7 @@ export const POTIONS: Record<PotionId, Potion> = {
     icon: "🧪",
     effect: "Fully restores rest cooldown",
     description: "A fizzy pink draught — wakes a Fini up instantly and clears all fatigue.",
-    price: 18,
+    price: 10,
     color: "#f472b6",
   },
   quick_snack: {
@@ -43,7 +43,7 @@ export const POTIONS: Record<PotionId, Potion> = {
     icon: "💖",
     effect: "Instantly wakes the Fini and clears all fatigue",
     description: "A rare elixir — instantly wakes the Fini up and fully clears all fatigue, ready to battle right now.",
-    price: 40,
+    price: 20,
     color: "#ef4444",
   },
   xp_truffle: {

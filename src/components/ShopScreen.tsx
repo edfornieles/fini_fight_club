@@ -3,6 +3,7 @@ import { useGameStore, type TeamSlotState } from "../state/gameStore";
 import { FAMILY_COLOR } from "./familyColors";
 import { describeItemDelta, type Item } from "../game/items";
 import { ROLL_COST, SELL_REFUND, UNIT_COST } from "../game/runConstants";
+import { itemCost } from "../game/shop";
 import { HealthBar } from "./HealthBar";
 import { MarketTodayPanel } from "./MarketTodayPanel";
 import { LeaderboardPanel } from "./LeaderboardPanel";
@@ -126,7 +127,7 @@ export function ShopScreen() {
                   <ShopItemCard
                     key={it.id}
                     item={it}
-                    affordable={gold >= it.cost}
+                    affordable={gold >= itemCost(it)}
                     onBuy={() => handleBuyItem(idx)}
                   />
                 ))}
@@ -389,7 +390,7 @@ function ShopItemCard(props: {
     >
       <div className="flex items-center justify-between">
         <div className="text-sm font-display font-semibold text-ink">{item.name}</div>
-        <div className="chip bg-lemon/30 text-ink text-[11px]">{item.cost}🪙</div>
+        <div className="chip bg-lemon/30 text-ink text-[11px]">{itemCost(item)}🪙</div>
       </div>
       <div className="text-[10px] text-inkSoft font-semibold mt-1">{item.description}</div>
       <div className="text-[10px] text-mintDark font-display font-semibold mt-0.5">

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { asset } from "../lib/assetUrl";
 import { ExploreSection } from "../components/ExploreSection";
 import { FooterSection } from "../components/FooterSection";
@@ -71,13 +72,17 @@ export function LandingPage() {
             <h2 style={{ fontSize: "clamp(40px, 5vw, 68px)", fontWeight: 900, color: "#0a0a0a", lineHeight: 1.1, letterSpacing: "-2px", margin: 0 }}>
               Fini{" "}
               <span style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap" }}>
-                <span style={{ position: "relative", zIndex: 1 }}>Crypto Arena</span>
+                <span style={{ position: "relative", zIndex: 1 }}>Fight Club</span>
                 <svg aria-hidden style={{ position: "absolute", top: "-22%", left: "-6%", width: "112%", height: "148%", pointerEvents: "none" }} viewBox="0 0 300 80" preserveAspectRatio="none">
-                  <ellipse cx="150" cy="40" rx="144" ry="34" fill="none" stroke="#60a5fa" strokeWidth="5" strokeLinecap="round" />
+                  <ellipse cx="150" cy="40" rx="144" ry="34" fill="none" stroke="#4ade80" strokeWidth="5" strokeLinecap="round" />
                 </svg>
               </span>
             </h2>
-            <p style={{ marginTop: 16, fontSize: 16, color: "#555", fontWeight: 600 }}>Build teams, battle, win rewards</p>
+            <p style={{ marginTop: 16, fontSize: 16, color: "#555", fontWeight: 600 }}>Build a team of Finis, battle, and win rewards.</p>
+            <Link
+              to="/fight-club"
+              style={{ display: "inline-block", marginTop: 28, background: "#0a0a0a", color: "#fff", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, textDecoration: "none" }}
+            >Enter the arena →</Link>
           </div>
           <div style={{ position: "relative", minHeight: 500 }}>
             <img src={asset("/hero/fight_club.png")} alt="Fini fight club characters" style={{ width: "110%", maxWidth: 680, objectFit: "contain", position: "absolute", bottom: 0, right: "-60px" }} />

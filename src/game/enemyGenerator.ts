@@ -6,6 +6,14 @@ import {
   type PassiveAbility,
   type Team,
 } from "./types";
+import { ITEM_CATALOG, applyItemToFini, type Item } from "./items";
+
+// Total stat weight of an item, used to pick the strongest for bosses.
+function itemWeight(it: Item): number {
+  const b = it.bonuses;
+  return (b.strength ?? 0) + (b.defense ?? 0) + (b.maxHealth ?? 0) + (b.speed ?? 0);
+}
+const STRONGEST_ITEM = ITEM_CATALOG.reduce((best, it) => itemWeight(it) > itemWeight(best) ? it : best, ITEM_CATALOG[0]);
 
 const FAMILY_PASSIVE: Record<CoinFamily, PassiveAbility> = {
   BTC: "DIAMOND_BODY",
@@ -63,7 +71,7 @@ function makeEnemyFini(args: {
 }): Fini {
   const family = args.family ?? args.rng.pick(ALL_COIN_FAMILIES);
   const s = statsForStage(args.stage, args.rng);
-  return {
+  const fini: Fini = {
     id: `enemy-${args.idTag}-${Math.floor(args.rng.next() * 1e9)}`,
     tokenId: `${1000 + Math.floor(args.rng.next() * 9000)}`,
     name: nameFor(family, args.rng),
@@ -79,6 +87,10 @@ function makeEnemyFini(args: {
     cuteness: 0.3 + args.rng.next() * 0.5,
     passiveAbility: FAMILY_PASSIVE[family],
   };
+  // Enemies come equipped too — most carry a random item (combat parity with
+  // the player's loadouts). Higher stages = better odds of a strong item.
+  const equipChance = Math.min(0.85, 0.55 + args.stage * 0.05);
+  return args.rng.next() < equipChance ? applyItemToFini(fini, args.rng.pick(ITEM_CATALOG)) : fini;
 }
 
 /**
@@ -117,6 +129,8 @@ export function generateEnemyTeam(args: {
       defense: front.defense + 2,
       level: front.level + 1,
     };
+    // Boss wields the strongest item in the game.
+    finis[0] = applyItemToFini(finis[0]!, STRONGEST_ITEM);
   }
 
   return {

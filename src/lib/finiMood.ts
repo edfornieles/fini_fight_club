@@ -13,7 +13,7 @@
  * sick Fini idles in slow motion, a happy one is bouncy.
  */
 
-export type FiniLiveMood = "happy" | "neutral" | "sad" | "sick";
+export type FiniLiveMood = "happy" | "neutral" | "sad" | "angry" | "sick";
 
 /** `deltaPct` is in percent units (0.98 → +0.98%), as served by the API. */
 export function moodFromDeltaPct(deltaPct: number): FiniLiveMood {
@@ -27,6 +27,7 @@ export const MOOD_META: Record<FiniLiveMood, { emoji: string; label: string; tim
   happy:   { emoji: "😊", label: "Happy",   timeScale: 1.25 },
   neutral: { emoji: "😐", label: "Neutral", timeScale: 1.0 },
   sad:     { emoji: "🙁", label: "Sad",     timeScale: 0.55 },
+  angry:   { emoji: "😠", label: "Angry",   timeScale: 0.7 },
   sick:    { emoji: "🤢", label: "Sick",    timeScale: 0.3 },
 };
 

@@ -13,7 +13,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { loadGhostTeams, synthFini, shortenWallet, type GhostFini } from "../game/ghostOpponents";
-import { FAMILY_ROLE, ROLE_META } from "../game/familyRoles";
+import { roleForClan, ROLE_META } from "../game/familyRoles";
 
 const S: React.CSSProperties = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -151,8 +151,8 @@ export function PlayerProfilePage() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
               {roster.map(f => {
-                const role = FAMILY_ROLE[f.family];
-                const meta = role ? ROLE_META[role] : null;
+                const role = roleForClan(f.clan);
+                const meta = ROLE_META[role];
                 return (
                   <Link key={f.id} to={`/fini/${f.id}`} style={{
                     background: "#fff", border: "1.5px solid #f0f0f0", borderRadius: 14,

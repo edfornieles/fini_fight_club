@@ -16,6 +16,7 @@ import { cloneTeam, isTeamWiped, rehydrateTeam } from "./finiFactory";
 import { createRng } from "./rng";
 import {
   applyPassiveAfterDamage,
+  applyPassiveBattleStart,
   applyPassiveBeforeAttack,
   applyPassiveEndOfRound,
   applyPassiveOnDamage,
@@ -163,6 +164,9 @@ export function runBattle(args: {
     message: `Two teams enter the Finiliar arena. The market opens its mouth.`,
   });
 
+  // Battle-start perk setup (WHALE_ECHO mirrors the strongest enemy, etc).
+  applyPassiveBattleStart({ teamA, teamB, ctx });
+
   // Announce all family signals up front (mythic preamble).
   for (const fam of battleFamilies) {
     const sig = signals[fam];
@@ -253,6 +257,7 @@ export function runBattle(args: {
       attackerB: activeB,
       signals,
       ctx,
+      roundNumber,
     });
 
     const order: ("teamA" | "teamB")[] =
@@ -292,12 +297,35 @@ export function runBattle(args: {
         message: attackLine(attacker, defender, damage),
       });
 
+      // DEFI_DRAIN: attacker permanently shaves 1 defense off whoever it hits.
+      if (attacker.specialPerk === "DEFI_DRAIN" && damage > 0) {
+        ctx.state.defenseDrain[defender.id] =
+          (ctx.state.defenseDrain[defender.id] ?? 0) + 1;
+      }
+      // RUGGED_PULL: the first hit taken springs a trap, sapping the attacker's
+      // strength (−20%) for the rest of the battle.
+      if (
+        defender.specialPerk === "RUGGED_PULL" &&
+        !ctx.state.ruggedTriggered[defender.id]
+      ) {
+        ctx.state.ruggedTriggered[defender.id] = true;
+        const sap = Math.max(1, Math.round(attacker.strength * 0.2));
+        ctx.state.strengthMod[attacker.id] =
+          (ctx.state.strengthMod[attacker.id] ?? 0) - sap;
+        events.push({
+          type: "PASSIVE_TRIGGER",
+          finiId: defender.id,
+          passive: "FEE_BURN",
+          message: `${defender.name} RUG-PULLS ${attacker.name} (−${sap} STR for the rest of the fight).`,
+        });
+      }
+
       // Apply damage to defender.
       const updatedDefender: Fini = {
         ...defender,
         currentHealth: Math.max(0, defender.currentHealth - damage),
       };
-      const remaining = updatedDefender.currentHealth;
+      let remaining = updatedDefender.currentHealth;
 
       events.push({
         type: "DAMAGE",
@@ -307,7 +335,24 @@ export function runBattle(args: {
         message: damageLine(defender, damage, remaining),
       });
 
-      // Self-Amend hook (heal after damage, once per battle).
+      // GENESIS_BLOCK: survive one killing blow, clinging to 1 HP.
+      if (
+        remaining <= 0 &&
+        updatedDefender.mythicalPerk === "GENESIS_BLOCK" &&
+        !ctx.state.genesisUsed[updatedDefender.id]
+      ) {
+        ctx.state.genesisUsed[updatedDefender.id] = true;
+        updatedDefender.currentHealth = 1;
+        remaining = 1;
+        events.push({
+          type: "PASSIVE_TRIGGER",
+          finiId: updatedDefender.id,
+          passive: "DIAMOND_BODY",
+          message: `${updatedDefender.name}'s GENESIS BLOCK refuses to die — clings to 1 HP!`,
+        });
+      }
+
+      // Self-Amend / regen hook (heal after damage).
       if (remaining > 0) {
         const { heal } = applyPassiveAfterDamage({
           defender: updatedDefender,
@@ -328,6 +373,30 @@ export function runBattle(args: {
           message: faintLine(updatedDefender),
         });
         applyPassiveOnFaint({ attacker, defender: updatedDefender, ctx });
+        // PUMP_SIGNAL: as it falls, it rallies its surviving teammates (+5 STR).
+        if (updatedDefender.specialPerk === "PUMP_SIGNAL") {
+          const allyTeam = side === "teamA" ? teamB : teamA;
+          let rallied = false;
+          for (const ally of allyTeam.finis) {
+            if (
+              ally.id !== updatedDefender.id &&
+              !ally.fainted &&
+              ally.currentHealth > 0
+            ) {
+              ctx.state.strengthMod[ally.id] =
+                (ctx.state.strengthMod[ally.id] ?? 0) + 5;
+              rallied = true;
+            }
+          }
+          if (rallied) {
+            events.push({
+              type: "PASSIVE_TRIGGER",
+              finiId: updatedDefender.id,
+              passive: "AVALANCHE",
+              message: `${updatedDefender.name} fires a PUMP SIGNAL as it falls — allies +5 STR!`,
+            });
+          }
+        }
       }
 
       // Substitute updated defender back into its team.
@@ -335,6 +404,75 @@ export function runBattle(args: {
         teamB = substituteFini(teamB, updatedDefender);
       } else {
         teamA = substituteFini(teamA, updatedDefender);
+      }
+
+      // BEAR_TRAP: reflect 40% of the damage taken straight back at the attacker.
+      if (defender.specialPerk === "BEAR_TRAP" && damage > 0) {
+        const reflect = Math.max(1, Math.round(damage * 0.4));
+        const hurtAttacker: Fini = {
+          ...attacker,
+          currentHealth: Math.max(0, attacker.currentHealth - reflect),
+        };
+        events.push({
+          type: "DAMAGE",
+          finiId: attacker.id,
+          amount: reflect,
+          remainingHealth: hurtAttacker.currentHealth,
+          message: `${defender.name}'s BEAR TRAP snaps back for ${reflect}.`,
+        });
+        if (hurtAttacker.currentHealth <= 0) {
+          hurtAttacker.fainted = true;
+          roundFaints.push(hurtAttacker.id);
+          events.push({
+            type: "FAINT",
+            finiId: hurtAttacker.id,
+            message: faintLine(hurtAttacker),
+          });
+        }
+        if (side === "teamA") teamA = substituteFini(teamA, hurtAttacker);
+        else teamB = substituteFini(teamB, hurtAttacker);
+      }
+
+      // GAS_SURGE: splash 2 damage to every OTHER living enemy.
+      if (attacker.specialPerk === "GAS_SURGE") {
+        const enemyTeam = side === "teamA" ? teamB : teamA;
+        let splashed = false;
+        for (const foe of enemyTeam.finis) {
+          if (foe.id === defender.id || foe.fainted || foe.currentHealth <= 0)
+            continue;
+          const splash = 2;
+          const hurt: Fini = {
+            ...foe,
+            currentHealth: Math.max(0, foe.currentHealth - splash),
+          };
+          splashed = true;
+          events.push({
+            type: "DAMAGE",
+            finiId: foe.id,
+            amount: splash,
+            remainingHealth: hurt.currentHealth,
+            message: `Gas surge splashes ${foe.name} for ${splash}.`,
+          });
+          if (hurt.currentHealth <= 0) {
+            hurt.fainted = true;
+            roundFaints.push(hurt.id);
+            events.push({
+              type: "FAINT",
+              finiId: hurt.id,
+              message: faintLine(hurt),
+            });
+          }
+          if (side === "teamA") teamB = substituteFini(teamB, hurt);
+          else teamA = substituteFini(teamA, hurt);
+        }
+        if (splashed) {
+          events.push({
+            type: "PASSIVE_TRIGGER",
+            finiId: attacker.id,
+            passive: "AVALANCHE",
+            message: `${attacker.name}'s GAS SURGE splashes the whole enemy line.`,
+          });
+        }
       }
     }
 
@@ -467,13 +605,32 @@ function computeDamage(args: {
     ctx,
   });
 
+  // COLD_WALLET (and any future negation) — the defence hook can null a hit.
+  if (beforeDef.damageOverride !== undefined) {
+    return Math.max(0, Math.round(beforeDef.damageOverride));
+  }
+
   const sigAtk = signals[attacker.family];
   const sigDef = signals[defender.family];
 
-  const marketAttackModifier =
+  let marketAttackModifier =
     1 +
     sigAtk.momentumScore * 0.35 +
     sigAtk.volatility * attacker.volatilityAffinity * 0.1;
+
+  // Perk reshaping of the market modifier (deviation from the 1.0 baseline):
+  //   LEVERAGE_TRADE doubles it both ways, PAPER_HANDS deepens penalties,
+  //   STABLECOIN ignores the market entirely.
+  if (attacker.specialPerk === "STABLECOIN") {
+    marketAttackModifier = 1;
+  } else {
+    if (attacker.specialPerk === "LEVERAGE_TRADE") {
+      marketAttackModifier = 1 + (marketAttackModifier - 1) * 2;
+    }
+    if (attacker.specialPerk === "PAPER_HANDS" && marketAttackModifier < 1) {
+      marketAttackModifier = 1 + (marketAttackModifier - 1) * 1.2;
+    }
+  }
 
   const effectiveAttack =
     attacker.strength *
@@ -482,7 +639,13 @@ function computeDamage(args: {
     readMultiplier;
 
   const baseDefense = getEffectiveDefense(defender, ctx);
-  const defenseDirMult = sigDef.direction === "down" ? 1.1 : 1;
+  // STABLECOIN defenders also shrug off the red-candle defence wobble.
+  const defenseDirMult =
+    defender.specialPerk === "STABLECOIN"
+      ? 1
+      : sigDef.direction === "down"
+        ? 1.1
+        : 1;
   const effectiveDefense =
     baseDefense * defenseDirMult * beforeDef.defenseMultiplier;
 

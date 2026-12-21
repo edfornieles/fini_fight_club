@@ -12,6 +12,7 @@
  */
 import { useEffect, useState } from "react";
 import { supabase, isOnline } from "../lib/supabase";
+import { visibilityPoll } from "../lib/visibilityPoll";
 
 export interface ActivityEvent {
   id: number;
@@ -59,7 +60,7 @@ async function ensureBotCache() {
   _botCacheAt = Date.now();
 }
 
-export function useLiveActivity({ battleId, limit = 30, pollMs = 8_000 }: ActivityOptions = {}): {
+export function useLiveActivity({ battleId, limit = 30, pollMs = 30_000 }: ActivityOptions = {}): {
   events: ActivityEvent[];
   loading: boolean;
 } {
@@ -107,15 +108,11 @@ export function useLiveActivity({ battleId, limit = 30, pollMs = 8_000 }: Activi
       finally { if (alive) setLoading(false); }
     }
 
-    fetchOnce();
-    const t = setInterval(fetchOnce, pollMs);
-    // Refetch when the tab returns to focus — feels alive
-    const onVis = () => { if (document.visibilityState === "visible") fetchOnce(); };
-    document.addEventListener("visibilitychange", onVis);
+    // Poll while visible, pause while hidden, refetch instantly on return.
+    const stop = visibilityPoll(fetchOnce, pollMs);
     return () => {
       alive = false;
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", onVis);
+      stop();
     };
   }, [battleId, limit, pollMs]);
 

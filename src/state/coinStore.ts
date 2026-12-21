@@ -2,9 +2,16 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api, getBalance } from "../lib/api";
 import { supabase, isOnline } from "../lib/supabase";
+import { isGuestId } from "../lib/guestSession";
+import { registerCoinOps } from "./coinBridge";
 
 // Default starting balance for a brand-new local (dev/play) account.
 const DEFAULT_SEED = 1000;
+
+// One-time welcome grant — the "equal start" every new player claims. Guests
+// are seeded at 0 and this grant becomes their opening balance, so everyone
+// begins on the same footing (SAP funnel, Phase 1).
+const WELCOME_GRANT = 500;
 
 interface CoinState {
   /** Per-wallet balances — each impersonated/connected account has its own. */
@@ -23,6 +30,13 @@ interface CoinState {
   spend: (n: number) => void;
   earn:  (n: number) => void;
   spendOnServer: (args: { amount: number; reason: string; idempotencyKey: string; battleId?: string; metadata?: Record<string, unknown> }) => Promise<{ newBalance: number } | { error: string }>;
+
+  /** One-time welcome grant claimed? (per account — the "equal start" seed). */
+  welcomeClaimedByWallet: Record<string, boolean>;
+  /** True if the active account is eligible to claim its one-time welcome grant. */
+  canClaimWelcome: () => boolean;
+  /** Claim the one-time welcome grant for the active account. Returns amount (0 if already claimed). */
+  claimWelcome: () => Promise<number>;
 
   /** Last daily-drop claim time per wallet (epoch ms). */
   lastDropByWallet: Record<string, number>;
@@ -51,6 +65,7 @@ export const useCoinStore = create<CoinState>()(
       activeWallet: null,
       balance: 0,
       loaded: false,
+      welcomeClaimedByWallet: {},
       lastDropByWallet: {},
       economy: { dailyGrant: DAILY_DROP, rescueAmount: RESCUE_AMOUNT, rescueFloor: RESCUE_FLOOR, arenaFeePct: 0 },
 
@@ -66,6 +81,27 @@ export const useCoinStore = create<CoinState>()(
             arenaFeePct:  Number(data.arena_fee_pct ?? 0),
           } });
         } catch { /* keep defaults */ }
+      },
+
+      canClaimWelcome: () => {
+        const w = get().activeWallet;
+        return !!w && !get().welcomeClaimedByWallet[w];
+      },
+      claimWelcome: async () => {
+        const w = get().activeWallet;
+        if (!w) return 0;
+        if (get().welcomeClaimedByWallet[w]) return 0;
+        // Mark claimed first so the grant is idempotent locally.
+        set(s => ({ welcomeClaimedByWallet: { ...s.welcomeClaimedByWallet, [w]: true } }));
+        if (isOnline && !isGuestId(w)) {
+          // Real wallets get their welcome grant server-side at SIWE sign-in;
+          // just adopt the authoritative balance instead of granting again.
+          await get().refresh(w);
+          return 0;
+        }
+        // Guest / offline: grant the equal-start seed as non-withdrawable play CUTE$.
+        get().earn(WELCOME_GRANT);
+        return WELCOME_GRANT;
       },
 
       dropCooldownMs: () => {
@@ -189,10 +225,17 @@ export const useCoinStore = create<CoinState>()(
     }),
     {
       name: "cute-coin-cache-v3", // v3: CUTE$ rebrand (clean slate from FINI$ v2)
-      partialize: (s) => ({ balancesByWallet: s.balancesByWallet, activeWallet: s.activeWallet, balance: s.balance, lastDropByWallet: s.lastDropByWallet }),
+      partialize: (s) => ({ balancesByWallet: s.balancesByWallet, activeWallet: s.activeWallet, balance: s.balance, lastDropByWallet: s.lastDropByWallet, welcomeClaimedByWallet: s.welcomeClaimedByWallet }),
     },
   ),
 );
+
+// Wire the run engine's buy-in / bank ops to the live wallet (see coinBridge).
+registerCoinOps({
+  spend: (n) => useCoinStore.getState().spend(n),
+  earn: (n) => useCoinStore.getState().earn(n),
+  balance: () => useCoinStore.getState().balance,
+});
 
 export const COIN_LABEL = "CUTE$";
 

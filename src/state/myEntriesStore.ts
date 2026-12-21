@@ -226,13 +226,17 @@ if (isOnline) {
 }
 
 /**
- * Current mark-to-market value of an open position, Polymarket-style.
- * You hold stake/(entryPct/100) shares; each is worth currentSidePct/100 now.
- *   value = stake × (currentSidePct / entryPct)
- * Entered at 45%, now 70% → 100 × 70/45 = 156. Now 30% → 100 × 30/45 = 67.
+ * Current mark-to-market value of an open position, Polymarket-style, with the
+ * PROFIT-ONLY vig (matches settlement): your stake comes back in full and the
+ * house keeps `1−keepFrac` of the paper gain only.
+ *   value = stake × (1 + (currentSidePct / entryPct − 1) × keepFrac)
+ * So instant exit at entry ≈ stake, selling at ~100¢ ≈ holding to a win (no
+ * fee-dodge), capped at the hold-to-win payout. Entered 45%, now 70%, 10% fee →
+ * 100 × (1 + (70/45 − 1) × 0.9) ≈ 150. Client estimate; server is authoritative.
  */
-export function positionValue(entry: MyEntry, currentSidePct: number): number {
+export function positionValue(entry: MyEntry, currentSidePct: number, keepFrac = 1): number {
   const entryPct = entry.entryPct || 50;
   if (currentSidePct <= 0) return 0;
-  return Math.round(entry.stake * (currentSidePct / entryPct));
+  const holdToWin = Math.floor(entry.stake * (1 + (100 / entryPct - 1) * keepFrac));
+  return Math.max(0, Math.min(holdToWin, Math.round(entry.stake * (1 + (currentSidePct / entryPct - 1) * keepFrac))));
 }

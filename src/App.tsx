@@ -24,10 +24,13 @@ import { TournamentOverlay } from "./components/TournamentOverlay";
 import { LeaderboardOverlay } from "./components/LeaderboardOverlay";
 import { SiteNav } from "./components/SiteNav";
 import { WalletSync } from "./components/WalletSync";
+import { GuestSync } from "./components/GuestSync";
+import { WelcomeClaimModal } from "./components/WelcomeClaimModal";
 import { DevWalletSwitcher } from "./components/DevWalletSwitcher";
 import { NotificationToasts } from "./components/NotificationToasts";
 import { useBattleResolver } from "./hooks/useBattleResolver";
 import { useStrategyExecutor } from "./hooks/useStrategyExecutor";
+import { useSharedPriceStream } from "./hooks/useSharedPriceStream";
 import { LandingPage } from "./pages/LandingPage";
 import { CryptoArenaPage } from "./pages/CryptoArenaPage";
 import { AssetPage } from "./pages/AssetPage";
@@ -54,12 +57,17 @@ export default function App() {
   // resolves.
   useBattleResolver();
   useStrategyExecutor();
+  // One shared Binance socket for all assets, feeding the velocity buffer that
+  // graphs + odds read. Stays warm across navigation; pauses when tab hidden.
+  useSharedPriceStream();
   // Pull operator-tuned economy levers (grant/rescue/floor) once on load so the
   // BalanceChip shows the configured amounts, not just the hardcoded defaults.
   useEffect(() => { useCoinStore.getState().loadEconomy(); }, []);
   return (
     <>
       <WalletSync />
+      <GuestSync />
+      <WelcomeClaimModal />
       <SiteNav />
       <DevWalletSwitcher />
       <NotificationToasts />
@@ -75,7 +83,7 @@ export default function App() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
-          <Route path="/fight-club" element={<FightClubPage />} />
+          <Route path="/fight-club/*" element={<FightClubPage />} />
           <Route path="/fini/:tokenId" element={<FiniProfilePage />} />
           <Route path="/p/:wallet" element={<PlayerProfilePage />} />
           <Route path="/challenge" element={<ChallengePage />} />

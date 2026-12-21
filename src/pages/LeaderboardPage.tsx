@@ -41,18 +41,25 @@ export function LeaderboardPage() {
       ]);
       if (!on) return;
       const handle = new Map((bots ?? []).map((b: { wallet_address: string; handle: string }) => [b.wallet_address, b.handle]));
-      const agg = new Map<string, { staked: number; returned: number; settled: number; wins: number }>();
+      const agg = new Map<string, { staked: number; returned: number; settledStaked: number; settled: number; wins: number }>();
       for (const p of (preds ?? []) as { wallet_address: string; stake: number; payout: number | null; status: string }[]) {
-        const e = agg.get(p.wallet_address) ?? { staked: 0, returned: 0, settled: 0, wins: 0 };
+        const e = agg.get(p.wallet_address) ?? { staked: 0, returned: 0, settledStaked: 0, settled: 0, wins: 0 };
         e.staked += p.stake || 0;
-        if (p.status !== "open") { e.settled += 1; e.returned += p.payout || 0; if ((p.payout ?? 0) > p.stake) e.wins += 1; }
+        // Net P&L counts SETTLED bets only — an open bet's stake isn't a loss yet
+        // (its payout hasn't landed), otherwise the drip's open bets sink everyone.
+        if (p.status !== "open") {
+          e.settled += 1;
+          e.settledStaked += p.stake || 0;
+          e.returned += p.payout || 0;
+          if ((p.payout ?? 0) > (p.stake || 0)) e.wins += 1;
+        }
         agg.set(p.wallet_address, e);
       }
       const rows: ArenaPlayer[] = Array.from(agg.entries()).map(([wallet, e]) => ({
         wallet,
         name: handle.get(wallet) ?? `${wallet.slice(0, 6)}…${wallet.slice(-4)}`,
         isBot: handle.has(wallet),
-        netFini: e.returned - e.staked,
+        netFini: e.returned - e.settledStaked,
         volume: e.staked,
         totalPredictions: e.settled,
         winRate: e.settled > 0 ? e.wins / e.settled : 0,
@@ -206,8 +213,8 @@ function PlayerRow({ player, ladder }: { player: ArenaPlayer & { rank: number };
       </div>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
         {ladder === "profit" ? (
-          <div style={{ fontSize: 15, fontWeight: 900, color: "#16a34a" }}>
-            +{player.netFini.toLocaleString()} <span style={{ fontSize: 10, color: "#888", fontWeight: 600 }}>CUTE$</span>
+          <div style={{ fontSize: 15, fontWeight: 900, color: player.netFini >= 0 ? "#16a34a" : "#dc2626" }}>
+            {player.netFini >= 0 ? "+" : ""}{player.netFini.toLocaleString()} <span style={{ fontSize: 10, color: "#888", fontWeight: 600 }}>CUTE$</span>
           </div>
         ) : (
           <div style={{ fontSize: 15, fontWeight: 900, color: "#854d0e" }}>

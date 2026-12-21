@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Group } from "three";
+import type { MutableRefObject } from "react";
+import { Group, type Object3D } from "three";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, ALL_MOOD_CLIP_URLS, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
@@ -24,9 +25,12 @@ type FiniModelProps = {
    *  training hard + happy when winning, struggling when down, floored when
    *  crashing — instead of the random dance/idle pick. */
   workout?: boolean;
+  /** Receives the cloned rig root once it mounts, so bone-attached props / VFX
+   *  (held items, the vomit gush) can look up and follow any bone by name. */
+  rigRef?: MutableRefObject<Object3D | null>;
 };
 
-export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compact = false, workout = false }: FiniModelProps) {
+export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compact = false, workout = false, rigRef }: FiniModelProps) {
   const groupRef = useRef<Group>(null);
   const char = useGLTF(finiModelUrl(tokenId), true);
   const anims = useGLTF(FINI_ANIMATIONS_URL);
@@ -46,6 +50,11 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
     applyMoodFace(sceneClone, mood ?? "happy");
   }, [sceneClone, mood]);
 
+  // Expose the cloned rig root so bone-attached props / VFX can follow any bone.
+  useEffect(() => {
+    if (rigRef) rigRef.current = sceneClone;
+  }, [sceneClone, rigRef]);
+
   const mergedClips = useMemo(
     () => [
       ...char.animations,
@@ -62,8 +71,11 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
     // Priority: explicit battle clip → mood body clip → happy idle. Mood body
     // clip is the workout interpretation (performance view) or a random pick
     // from the tier (deterministic per token, so the collection varies).
-    const moodClip = mood
-      ? (workout ? WORKOUT_MOOD_CLIP[mood] : pickMoodClip(tokenId, mood, compact))
+    // Angry has no dedicated body anim — reuse sad's body; the face still shows
+    // the real angry mood (applyMoodFace above gets the unmodified `mood`).
+    const bodyMood = mood === "angry" ? "sad" : mood;
+    const moodClip = bodyMood
+      ? (workout ? WORKOUT_MOOD_CLIP[bodyMood] : pickMoodClip(tokenId, bodyMood, compact))
       : undefined;
     const target = (clip && actions[clip] ? clip : null)
       ?? (moodClip && actions[moodClip] ? moodClip : null)

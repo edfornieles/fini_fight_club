@@ -14,7 +14,8 @@ import {
 } from "../game/attributes";
 import { getFiniRecord, winRate, type FiniRecord } from "../game/finiRecords";
 import { Fini3DPreview } from "./Fini3DPreview";
-import { PriceSparkline } from "./PriceSparkline";
+import { propForContext } from "./three/FiniProps";
+import { surfaceTone } from "../hooks/useFiniBackground";
 import { FiniMedia } from "./FiniMedia";
 import { moodFromDeltaPct, moodTimeScale, MOOD_META, fmtUsd, fmtDeltaPct } from "../lib/finiMood";
 import { useFamilyDeltas, type TimeWindow } from "../lib/familyDeltas";
@@ -477,15 +478,23 @@ function CodexStats({ fini, snapshot, record, onNav }: {
 }
 
 function CodexArtwork({ fini }: { fini: OwnedFini }) {
-  const mood = moodFromDelta(fini.latestDelta);
+  const mood = moodFromDelta(fini.latestDelta);            // 2D fallback face
+  const liveMood = moodFromDeltaPct(fini.latestDelta);     // 3D mood emote
   const color = FAMILY_COLOR[fini.traits.family];
+  const bg = fini.artwork.background ?? "#fae3eb";
+  // Flat NFT artwork is the progressive fallback; show the live 3D mood emote
+  // (same as Browse) so a looked-up Fini reacts to its coin instead of looping.
+  const media = <FiniMedia artwork={fini.artwork} family={fini.traits.family} mood={mood} animate />;
   return (
     <div style={{
-      borderRadius: 24, overflow: "hidden", background: fini.artwork.background ?? "#fae3eb",
+      borderRadius: 24, overflow: "hidden", background: bg,
       height: 520, display: "flex", alignItems: "center", justifyContent: "center",
       position: "relative",
     }}>
-      <FiniMedia artwork={fini.artwork} family={fini.traits.family} mood={mood} animate />
+      <Fini3DPreview tokenId={fini.tokenId} fallback={media} mood={liveMood}
+        timeScale={moodTimeScale(liveMood, fini.latestDelta)}
+        prop={propForContext(liveMood, new Date().getMonth())}
+        rain={liveMood === "sick"} rainSurface={surfaceTone(bg)} fireworks={liveMood === "happy"} />
       <div style={{
         position: "absolute", bottom: 0, left: 0, right: 0, padding: "16px 20px",
         background: "rgba(255,255,255,0.75)", backdropFilter: "blur(8px)",
@@ -592,14 +601,6 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
         )}
       </div>
       <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
-        {/* Market graph backdrop — the linked coin's recent performance, behind
-            the Fini so its mood and its chart read together. */}
-        {(() => {
-          const series = liveSeries && liveSeries.length > 1
-            ? liveSeries
-            : (live?.priceHistory && live.priceHistory.length > 1 ? live.priceHistory.map(p => p.price) : null);
-          return series ? <PriceSparkline prices={series} up={deltaUp} /> : null;
-        })()}
         {(() => {
           // Old media kept as the progressive fallback: it plays while the GLB
           // streams in and stays if WebGL/the model fails.
@@ -613,7 +614,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
               <img src={asset(`/clan-art/${clanSlug}.gif`)} alt={clan.clan} style={{ height: "80%", width: "auto", objectFit: "contain" }} />
             </div>
           );
-          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && displayDelta != null ? moodTimeScale(mood, displayDelta) : undefined} workout /> : media;
+          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && displayDelta != null ? moodTimeScale(mood, displayDelta) : undefined} prop={propForContext(mood, new Date().getMonth())} rain={mood === "sick"} rainSurface={surfaceTone(palette.bg)} fireworks={mood === "happy"} /> : media;
         })()}
       </div>
       <div style={{ padding: "12px 20px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,0.6)", backdropFilter: "blur(8px)" }}>
