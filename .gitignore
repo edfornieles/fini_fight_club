@@ -45,3 +45,9 @@ public/hero/
 
 # Production env (anon key is public but keep build config out of git)
 .env.production
+
+# Foundry (contracts/)
+contracts/out/
+contracts/cache/
+contracts/lib/
+contracts/broadcast/

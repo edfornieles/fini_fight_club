@@ -1,41 +1,71 @@
-# CUTE$ token (testnet)
+# CUTE$ token — `CuteToken.sol`
 
-`CuteToken.sol` is the play-only CUTE$ ERC20 for the soft-launch beta. It has
-**no cash value** — the real in-game currency is the off-chain Supabase ledger.
-This token just lets CUTE$ appear in a wallet and back optional claims/airdrops.
-Deploy it on a **testnet** (Base Sepolia recommended).
+The Finiliar Fight Club game token: a **fixed-cap ERC20** on **Base**.
 
-## Easiest: deploy via Remix (no local toolchain)
-1. Open <https://remix.ethereum.org>, create `CuteToken.sol`, paste this folder's file.
-2. In **Solidity Compiler**, pick `0.8.20+`, enable the OpenZeppelin import
-   resolver (Remix fetches `@openzeppelin/contracts` automatically), Compile.
-3. In **Deploy & Run**: set Environment to **Injected Provider** with your wallet
-   on **Base Sepolia** (add the network + get test ETH from a faucet first).
-4. Constructor arg `initialOwner` = your wallet/treasury address. Deploy.
-5. Copy the deployed contract address.
+- **Fixed cap.** The entire **1,000,000,000 CUTE** supply is minted once to the
+  treasury at deploy. There is no `mint()` — supply can never increase.
+- **Utility-only.** Spendable/transferable on-chain, but the game does **not**
+  redeem it for money. No cash on-ramp, DEX pair, or withdraw-to-fiat path lives
+  in this contract — adding one changes the legal posture (see `/terms`).
+- **18 decimals** so wallets/explorers display it normally.
 
-## Or with Foundry
+> ⚠️ **Deploy to a TESTNET (Base Sepolia) for the beta.** Mainnet only after a
+> security audit and legal sign-off. Minting is permanent and irreversible.
+
+## Toolchain (Foundry)
+
+OpenZeppelin comes from the repo's `node_modules` (`npm i @openzeppelin/contracts`);
+`forge-std` is installed into `contracts/lib` (gitignored). Config is
+`contracts/foundry.toml`.
+
 ```bash
-forge install OpenZeppelin/openzeppelin-contracts
-forge create contracts/CuteToken.sol:CuteToken \
-  --rpc-url https://sepolia.base.org \
-  --private-key $DEPLOYER_KEY \
-  --constructor-args $TREASURY_ADDRESS
+cd contracts
+forge install foundry-rs/forge-std --no-git   # first time only (lib/ is gitignored)
+forge build                                    # compile
+forge test                                     # 9 tests, all green
 ```
+
+## Deploy to Base Sepolia (testnet)
+
+1. Get a deployer wallet + Base Sepolia test ETH from a faucet.
+2. Set env vars (never commit these):
+   ```bash
+   export TREASURY_ADDRESS=0x...   # holds the 1B supply + owns airdrop()
+   export DEPLOYER_KEY=0x...       # pays gas (may equal treasury)
+   export BASESCAN_API_KEY=...     # optional, for --verify
+   ```
+3. Deploy:
+   ```bash
+   cd contracts
+   forge script script/Deploy.s.sol:Deploy --rpc-url base_sepolia --broadcast --verify
+   ```
+4. Copy the printed contract address.
+
+**Mainnet** is the same with `--rpc-url base` — but do NOT run it until audit +
+legal are cleared. That step is irreversible.
 
 ## Wire it into the app
-Add to `.env.production` (and `.env.local` for dev):
+
+Add the deployed address to `.env.production` (and `.env.local` for dev):
+
 ```
-VITE_CUTE_TOKEN_ADDRESS=0x...        # the deployed address
-VITE_CUTE_RPC_URL=https://sepolia.base.org   # optional; defaults to a public Base-Sepolia RPC
+VITE_CUTE_TOKEN_ADDRESS=0x...                    # the deployed CUTE address
+VITE_CUTE_RPC_URL=https://sepolia.base.org       # optional; defaults to public Base-Sepolia RPC
 ```
-`src/lib/cuteToken.ts` then reads on-chain balances (read-only). Until the
-address is set, the app runs entirely on the off-chain ledger — the token is
+
+`src/lib/cuteToken.ts` reads on-chain balances (read-only). Until the address is
+set, the app runs entirely on the off-chain Supabase ledger — the token is
 optional for the beta.
 
-## Notes
-- 1B CUTE$ is minted to the owner at deploy (the house treasury). Use `mint` /
-  `airdrop` for claim campaigns.
-- This stays play-only: do **not** add a cash on-ramp, DEX pair, or
-  buy/sell/withdraw path — that would change the legal/gambling posture decided
-  for launch (see `/terms`).
+## Distribution
+
+All distribution moves EXISTING tokens out of the treasury (never mints):
+
+- `airdrop(address[] recipients, uint256[] amounts)` — batch, per-recipient amount.
+- `airdropEqual(address[] recipients, uint256 amountEach)` — same amount to all.
+- Plain `transfer` from the treasury for one-offs.
+
+The **cashier bridge** (off-chain *withdrawable* CUTE$ → on-chain token) is a
+separate service that will call `transfer`/`airdrop` from the treasury when a
+player claims their earned balance on-chain. Build that only when moving past the
+off-chain beta.
