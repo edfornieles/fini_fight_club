@@ -119,6 +119,20 @@ async function verifySignature(req: Request): Promise<Response> {
     if (createErr || !created?.user) return jsonResponse({ error: createErr?.message ?? "user create failed" }, 500);
     userId = created.user.id;
     await sb.from("users").insert({ id: userId, wallet_address: wallet });
+
+    // Welcome grant: every brand-new player gets a starting CUTE$ balance so
+    // they can play immediately (no claim hunt). Idempotent per wallet — the
+    // 'welcome:<wallet>' key means it's credited at most once, ever.
+    try {
+      const { data: econ } = await sb.from("economy_config").select("new_account_seed").eq("id", 1).maybeSingle();
+      const seed = Number(econ?.new_account_seed) || 500;
+      if (seed > 0) {
+        await sb.rpc("credit_balance", {
+          p_wallet: wallet, p_amount: seed, p_reason: "admin_grant",
+          p_idempotency_key: `welcome:${wallet}`, p_metadata: { kind: "welcome_grant" },
+        });
+      }
+    } catch { /* never block sign-in on the grant */ }
   }
 
   // Generate a session for the user. We use admin-issued magic link / signInWithIdToken alternative: generateLink.

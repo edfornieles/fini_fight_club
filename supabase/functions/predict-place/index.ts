@@ -11,6 +11,7 @@
  */
 import { handleOptions, jsonResponse } from "../_shared/cors.ts";
 import { requireWallet, supabaseAdmin } from "../_shared/auth.ts";
+import { fairProbA, liveProbA, fetchSpot, elapsedFraction } from "../_shared/liveOdds.ts";
 
 Deno.serve(async (req) => {
   const optionsResponse = handleOptions(req);
@@ -46,18 +47,19 @@ Deno.serve(async (req) => {
 
   // 1. Battle must be open + not past cutoff
   const { data: battle, error: bErr } = await sb.from("battle_instances")
-    .select("id, status, entry_cutoff").eq("id", battleId).maybeSingle();
+    .select("id, status, entry_cutoff, start_time, end_time, asset_a, asset_b, official_start_price_a, official_start_price_b")
+    .eq("id", battleId).maybeSingle();
   if (bErr || !battle) return jsonResponse({ error: "battle_not_found" }, 404);
   if (battle.status !== "open") return jsonResponse({ error: "battle_closed" }, 409);
   if (new Date(battle.entry_cutoff).getTime() < Date.now()) {
     return jsonResponse({ error: "past_entry_cutoff" }, 409);
   }
 
-  // 1b. Lock the odds SERVER-SIDE from the live pool. Fixed-odds settlement
-  //     pays stake × 100/locked_pct, so this value is money — the client's
-  //     copy is ignored (a forged lockedPct would otherwise dictate the payout).
-  //     Empty pool opens at 50/50; band clamped to 10..90 so the max multiplier
-  //     is 10× (bounds the house's minted exposure on a thin pool).
+  // 1b. Lock the odds SERVER-SIDE. The price is the SAME live model the client
+  //     shows escalating (live move + time-decay, blended with pool sentiment) —
+  //     so you bet at the price on the board. Fixed-odds settlement pays
+  //     stake × 100/locked_pct, so this is money; the client's copy is ignored.
+  //     Band clamped 10..90 so the max multiplier is 10×.
   const { data: poolRows } = await sb.from("predictions")
     .select("side, stake, wallet_address").eq("battle_id", battleId).eq("status", "open");
   let poolA = 0, poolB = 0;
@@ -67,16 +69,28 @@ Deno.serve(async (req) => {
     if (p.wallet_address === wallet) mySides.add(p.side);
   }
   // No wash-betting / self-seeding: a wallet may hold only ONE side of a battle.
-  // (Betting both sides off a thin pool was the fixed-odds self-seed exploit —
-  // stake A at 50%, then B at the floor for a guaranteed high multiplier.)
   if (mySides.has(side === "A" ? "B" : "A")) {
     return jsonResponse({ error: "already_on_other_side" }, 409);
   }
   const poolTotal = poolA + poolB;
-  const sidePool = side === "A" ? poolA : poolB;
-  const lockedPct = poolTotal > 0
-    ? Math.min(90, Math.max(10, Math.round((sidePool / poolTotal) * 100)))
-    : 50;
+  const poolPctA = poolTotal > 0 ? (poolA / poolTotal) * 100 : 50;
+
+  // Live fair value from the underlying move + time left (falls back to pool-only
+  // if the price fetch fails, so a bet never breaks on a price outage).
+  const spot = await fetchSpot([battle.asset_a, battle.asset_b]);
+  const fair = fairProbA({
+    startA: Number(battle.official_start_price_a) || null,
+    spotA: spot[(battle.asset_a as string)?.toUpperCase()] ?? null,
+    startB: Number(battle.official_start_price_b) || null,
+    spotB: battle.asset_b ? (spot[(battle.asset_b as string).toUpperCase()] ?? null) : null,
+    assetA: battle.asset_a as string,
+    assetB: (battle.asset_b as string) ?? null,
+    elapsedFraction: elapsedFraction(battle.start_time as string, battle.end_time as string),
+    durationMs: new Date(battle.end_time as string).getTime() - new Date(battle.start_time as string).getTime(),
+  });
+  const liveA = liveProbA(poolPctA, fair, elapsedFraction(battle.start_time as string, battle.end_time as string));
+  const sidePctRaw = side === "A" ? liveA : 100 - liveA;
+  const lockedPct = Math.min(90, Math.max(10, Math.round(sidePctRaw)));
 
   // 2. Debit stake atomically
   const { error: dErr } = await sb.rpc("debit_balance", {
