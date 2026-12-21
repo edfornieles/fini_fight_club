@@ -35,6 +35,29 @@ export type PassiveState = {
 
   // MATIC Scaling — accumulated speed/defense bonus.
   scalingBonus: Record<string, { speed: number; defense: number }>;
+
+  // ── Special / Mythical perk runtime state ──────────────────────────────────
+  /** Flat strength delta from perks (rugged-pull debuff -, pump rally +, whale echo +). */
+  strengthMod: Record<string, number>;
+  /** Flat defense stolen FROM this fini (DEFI_DRAIN victims). */
+  defenseDrain: Record<string, number>;
+  /** MOON_SHOT latched on once HP dropped ≤40%. */
+  moonShotActive: Record<string, boolean>;
+  /** HALVENING is live this round (set each end-of-round). */
+  halveningActive: Record<string, boolean>;
+  /** BLOCK_REWARD live (last fini standing on its team). */
+  blockRewardActive: Record<string, boolean>;
+  /** COLD_WALLET hits absorbed so far (first 3 = 0 damage). */
+  coldWalletHits: Record<string, number>;
+  /** GENESIS_BLOCK already spent its one killing-blow save. */
+  genesisUsed: Record<string, boolean>;
+  /** RUGGED_PULL already sprung its first-hit debuff. */
+  ruggedTriggered: Record<string, boolean>;
+  /** WHALE_ECHO mirrored-strength bonus + rounds remaining. */
+  whaleEchoBonus: Record<string, number>;
+  whaleEchoRoundsLeft: Record<string, number>;
+  /** WHALE_ECHO setup already ran at battle start. */
+  whaleEchoReady: Record<string, boolean>;
 };
 
 export function createPassiveState(): PassiveState {
@@ -46,6 +69,17 @@ export function createPassiveState(): PassiveState {
     avalancheBonus: {},
     feeBurnDefenseDebuff: {},
     scalingBonus: {},
+    strengthMod: {},
+    defenseDrain: {},
+    moonShotActive: {},
+    halveningActive: {},
+    blockRewardActive: {},
+    coldWalletHits: {},
+    genesisUsed: {},
+    ruggedTriggered: {},
+    whaleEchoBonus: {},
+    whaleEchoRoundsLeft: {},
+    whaleEchoReady: {},
   };
 }
 
@@ -132,6 +166,44 @@ export function applyPassiveBeforeAttack(args: {
       break;
   }
 
+  // ── Special / Mythical perk OFFENCE (intrinsic trait powers) ───────────────
+  // Flat strength deltas accrued by other perks (rugged debuff, pump rally,
+  // whale-echo mirror) feed straight into bonus damage.
+  bonus += ctx.state.strengthMod[attacker.id] ?? 0;
+
+  switch (attacker.specialPerk) {
+    case "MOON_SHOT": {
+      // Latches on the first time HP drops to ≤40%, stays for the rest of fight.
+      if (
+        ctx.state.moonShotActive[attacker.id] ||
+        attacker.currentHealth <= attacker.maxHealth * 0.4
+      ) {
+        if (!ctx.state.moonShotActive[attacker.id]) {
+          ctx.state.moonShotActive[attacker.id] = true;
+          pushTrigger(ctx.events, attacker, "MEME_SPIKE", `${attacker.name} MOON SHOTS — +50% power for the rest of the fight!`);
+        }
+        multiplier *= 1.5;
+      }
+      break;
+    }
+    case "HALVENING":
+      // Every other round, strength doubles (flag set at end-of-round).
+      if (ctx.state.halveningActive[attacker.id]) {
+        multiplier *= 2;
+        pushTrigger(ctx.events, attacker, "MEME_SPIKE", `${attacker.name} hits a HALVENING — strength doubles this round!`);
+      }
+      break;
+    case "BLOCK_REWARD":
+      // Last Fini standing on its team fights harder.
+      if (ctx.state.blockRewardActive[attacker.id]) bonus += 3;
+      break;
+    // GAS_SURGE splash, DEFI_DRAIN steal and the WHALE_ECHO setup are resolved
+    // in the engine's hit loop / battle-start hook, not as a flat attack bonus.
+    default: break;
+  }
+  if (attacker.mythicalPerk === "THE_MERGE") multiplier *= 1.25; // absorbed power
+  if (attacker.mythicalPerk === "NAKAMOTO") bonus += 2;          // dominant presence
+
   return { attackMultiplier: multiplier, bonusDamage: bonus };
 }
 
@@ -152,9 +224,11 @@ export function applyPassiveOnDamage(args: {
 
   switch (defender.passiveAbility) {
     case "DIAMOND_BODY": {
+      // defenseMultiplier scales effective defence: >1 = MORE defence = LESS
+      // damage. (Was 0.7/0.92 which inverted the effect — diamonds took MORE.)
       const sig = ctx.signals[defender.family];
       if (sig.direction === "down") {
-        multiplier *= 0.7;
+        multiplier *= 1.45;
         pushTrigger(
           ctx.events,
           defender,
@@ -162,14 +236,14 @@ export function applyPassiveOnDamage(args: {
           `${defender.name} turns to diamond under the red wick.`,
         );
       } else {
-        multiplier *= 0.92;
+        multiplier *= 1.1;
       }
       break;
     }
     case "ORACLE": {
       const sig = ctx.signals[defender.family];
       if (sig.direction === "down" || sig.volatility > 0.6) {
-        multiplier *= 0.85;
+        multiplier *= 1.25;
         pushTrigger(
           ctx.events,
           defender,
@@ -182,6 +256,32 @@ export function applyPassiveOnDamage(args: {
     default:
       break;
   }
+
+  // ── Special / Mythical perk DEFENCE (>1 multiplier = more effective defence,
+  //    i.e. less damage taken). Intrinsic trait powers. ──────────────────────
+  switch (defender.specialPerk) {
+    case "DIAMOND_HANDS": {
+      const sig = ctx.signals[defender.family];
+      multiplier *= sig.direction === "down" ? 1.5 : 1.2; // immune-ish to red candles
+      break;
+    }
+    case "COLD_WALLET": {
+      // Air-gapped: the first 3 hits taken deal 0 damage outright.
+      const hits = ctx.state.coldWalletHits[defender.id] ?? 0;
+      if (hits < 3) {
+        ctx.state.coldWalletHits[defender.id] = hits + 1;
+        damageOverride = 0;
+        pushTrigger(ctx.events, defender, "DIAMOND_BODY", `${defender.name}'s COLD WALLET absorbs the hit (${2 - hits} left).`);
+      } else {
+        multiplier *= 1.2; // still hardened afterwards
+      }
+      break;
+    }
+    case "BEAR_TRAP":   multiplier *= 1.15; break; // light armor; reflect is the real bite
+    case "RUGGED_PULL": multiplier *= 1.15; break;
+    default: break;
+  }
+  if (defender.mythicalPerk === "GENESIS_BLOCK") multiplier *= 1.5; // near-unkillable
 
   return { defenseMultiplier: multiplier, damageOverride };
 }
@@ -213,6 +313,11 @@ export function applyPassiveAfterDamage(args: {
         return { heal };
       }
     }
+  }
+  // Special regen perks — steady drip-heal after surviving a hit.
+  if (defender.specialPerk === "LIQUIDITY_POOL" || defender.specialPerk === "YIELD_FARM") {
+    const heal = Math.min(defender.maxHealth - defender.currentHealth, 2);
+    if (heal > 0) return { heal };
   }
   return { heal: 0 };
 }
@@ -326,7 +431,59 @@ export function applyPassiveEndOfRound(args: {
     );
   }
 
-  return { teamA: nextA, teamB: nextB };
+  // ── Special-perk ramps / flags evaluated once per round ─────────────────────
+  for (const f of [...teamA.finis, ...teamB.finis]) {
+    if (f.fainted || f.currentHealth <= 0) continue;
+    // YIELD_FARM: +1 strength per round survived, capped at +5.
+    if (f.specialPerk === "YIELD_FARM") {
+      const cur = ctx.state.strengthMod[f.id] ?? 0;
+      if (cur < 5) {
+        ctx.state.strengthMod[f.id] = cur + 1;
+        pushTrigger(ctx.events, f, "COMPOUND", `${f.name} yield-farms (+1 STR, total +${cur + 1}).`);
+      }
+    }
+    // HALVENING: doubles strength on alternate rounds (arm it for the next one).
+    if (f.specialPerk === "HALVENING") {
+      ctx.state.halveningActive[f.id] = (roundNumber + 1) % 2 === 0;
+    }
+    // WHALE_ECHO: tick the mirror down; drop the bonus when the 3 rounds lapse.
+    if (
+      f.specialPerk === "WHALE_ECHO" &&
+      (ctx.state.whaleEchoRoundsLeft[f.id] ?? 0) > 0
+    ) {
+      const left = (ctx.state.whaleEchoRoundsLeft[f.id] ?? 0) - 1;
+      ctx.state.whaleEchoRoundsLeft[f.id] = left;
+      if (left <= 0) {
+        ctx.state.strengthMod[f.id] =
+          (ctx.state.strengthMod[f.id] ?? 0) - (ctx.state.whaleEchoBonus[f.id] ?? 0);
+        ctx.state.whaleEchoBonus[f.id] = 0;
+      }
+    }
+  }
+
+  // BLOCK_REWARD: live only while its owner is the last Fini standing.
+  for (const team of [teamA, teamB]) {
+    const alive = team.finis.filter((f) => !f.fainted && f.currentHealth > 0);
+    for (const f of team.finis) {
+      if (f.specialPerk === "BLOCK_REWARD") {
+        ctx.state.blockRewardActive[f.id] =
+          alive.length === 1 && alive[0]?.id === f.id;
+      }
+    }
+  }
+
+  // Per-round regen: LIQUIDITY_POOL (+2) and NFT_ROYALTY (+1) top up HP.
+  const regen = (f: Fini): Fini => {
+    if (f.fainted || f.currentHealth <= 0) return f;
+    let hp = f.currentHealth;
+    if (f.specialPerk === "LIQUIDITY_POOL") hp = Math.min(f.maxHealth, hp + 2);
+    if (f.specialPerk === "NFT_ROYALTY") hp = Math.min(f.maxHealth, hp + 1);
+    return hp !== f.currentHealth ? { ...f, currentHealth: hp } : f;
+  };
+  const outA: Team = { ...nextA, finis: nextA.finis.map(regen) as Team["finis"] };
+  const outB: Team = { ...nextB, finis: nextB.finis.map(regen) as Team["finis"] };
+
+  return { teamA: outA, teamB: outB };
 }
 
 /**
@@ -376,11 +533,43 @@ export function getEffectiveSpeed(fini: Fini, ctx: PassiveTriggerContext): numbe
   return fini.speed + bonus;
 }
 
-/** Defense modifier including MATIC Scaling and BNB Fee Burn debuff. */
+/** Defense modifier including MATIC Scaling, BNB Fee Burn and DEFI_DRAIN theft. */
 export function getEffectiveDefense(fini: Fini, ctx: PassiveTriggerContext): number {
   const scaling = ctx.state.scalingBonus[fini.id]?.defense ?? 0;
   const debuff = ctx.state.feeBurnDefenseDebuff[fini.id] ?? 0;
-  return Math.max(0, fini.defense + scaling - debuff);
+  const drained = ctx.state.defenseDrain[fini.id] ?? 0;
+  return Math.max(0, fini.defense + scaling - debuff - drained);
+}
+
+/**
+ * Battle-start hook for perks that need both rosters once. WHALE_ECHO mirrors
+ * the single highest enemy strength for its first 3 rounds.
+ */
+export function applyPassiveBattleStart(args: {
+  teamA: Team;
+  teamB: Team;
+  ctx: PassiveTriggerContext;
+}): void {
+  const { teamA, teamB, ctx } = args;
+  if (!ctx.enable) return;
+  const sides: Array<{ own: Fini[]; foes: Fini[] }> = [
+    { own: teamA.finis, foes: teamB.finis },
+    { own: teamB.finis, foes: teamA.finis },
+  ];
+  for (const { own, foes } of sides) {
+    for (const f of own) {
+      if (f.specialPerk !== "WHALE_ECHO" || ctx.state.whaleEchoReady[f.id]) continue;
+      ctx.state.whaleEchoReady[f.id] = true;
+      const topFoe = foes.reduce((m, x) => Math.max(m, x.strength), 0);
+      const bonus = Math.max(0, topFoe - f.strength);
+      if (bonus > 0) {
+        ctx.state.whaleEchoBonus[f.id] = bonus;
+        ctx.state.whaleEchoRoundsLeft[f.id] = 3;
+        ctx.state.strengthMod[f.id] = (ctx.state.strengthMod[f.id] ?? 0) + bonus;
+        pushTrigger(ctx.events, f, "DIAMOND_BODY", `${f.name} WHALE-ECHOES the strongest enemy (+${bonus} STR for 3 rounds).`);
+      }
+    }
+  }
 }
 
 /**
@@ -392,8 +581,22 @@ export function decideFirstAttacker(args: {
   attackerB: Fini;
   signals: MarketSignalMap;
   ctx: PassiveTriggerContext;
+  roundNumber?: number;
 }): "teamA" | "teamB" {
   const { attackerA, attackerB, signals, ctx } = args;
+  const round = args.roundNumber ?? 1;
+
+  // FRONT_RUN always acts first; FLASH_LOAN jumps the queue in round 1 only.
+  // (If both sides have a first-strike claim they cancel and fall to speed.)
+  const aFirst =
+    attackerA.specialPerk === "FRONT_RUN" ||
+    (attackerA.specialPerk === "FLASH_LOAN" && round === 1);
+  const bFirst =
+    attackerB.specialPerk === "FRONT_RUN" ||
+    (attackerB.specialPerk === "FLASH_LOAN" && round === 1);
+  if (aFirst && !bFirst) return "teamA";
+  if (bFirst && !aFirst) return "teamB";
+
   let speedA = getEffectiveSpeed(attackerA, ctx);
   let speedB = getEffectiveSpeed(attackerB, ctx);
 

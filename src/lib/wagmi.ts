@@ -15,7 +15,18 @@ import { http } from "wagmi";
  */
 
 const WALLETCONNECT_PROJECT_ID =
-  import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? "demo";
+  import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || "demo";
+
+// "demo" is heavily rate-limited by WalletConnect and will make the wallet modal
+// flaky for real users — every production build must set a real projectId
+// (free at https://cloud.walletconnect.com). Surface it loudly rather than
+// shipping a silently-degraded connect experience.
+if (WALLETCONNECT_PROJECT_ID === "demo" && import.meta.env.PROD) {
+  console.error(
+    "[wagmi] VITE_WALLETCONNECT_PROJECT_ID is not set — using the rate-limited 'demo' id. " +
+    "WalletConnect / mobile wallets will be unreliable. Set it in .env.production before launch.",
+  );
+}
 
 export const wagmiConfig = getDefaultConfig({
   appName: "Fini Crypto Arena",

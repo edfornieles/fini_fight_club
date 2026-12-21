@@ -16,6 +16,8 @@ import {
 } from "../state/strategiesStore";
 import { useCoinStore } from "../state/coinStore";
 import { useNotifications } from "../state/notificationsStore";
+import { useMyEntries, type MyEntry } from "../state/myEntriesStore";
+import { Link } from "react-router-dom";
 
 const S: React.CSSProperties = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -47,10 +49,11 @@ export function StrategiesPage() {
       <div style={{ background: "#fff", borderBottom: "1px solid #f0f0f0", padding: "36px 48px 24px" }}>
         <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
           <div>
-            <h1 style={{ fontSize: 30, fontWeight: 900, color: "#111", margin: 0 }}>⚙️ Automated Attack</h1>
+            <h1 style={{ fontSize: 30, fontWeight: 900, color: "#111", margin: 0 }}>🤖 Bot Army</h1>
             <p style={{ fontSize: 14, color: "#888", marginTop: 6, marginBottom: 0, fontWeight: 500, maxWidth: 640 }}>
-              Deploy autonomous attacks that watch the Crypto Arena and place predictions automatically.
-              Allocate budget, set stop conditions, choose compound or save mode, and let them run.
+              Recruit your own trading bots. Each bot runs a strategy you design — pick its play style,
+              give it a budget, set its stop-losses and profit targets — then it predicts in the Crypto
+              Arena for you, around the clock. Its budget is its own; your main wallet stays protected.
             </p>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, flexShrink: 0 }}>
@@ -77,7 +80,7 @@ export function StrategiesPage() {
                   color: "#555", fontWeight: 700,
                   textAlign: "right", minWidth: 140,
                 }}>
-                  <div style={{ fontSize: 9, fontWeight: 800, color: "#888", textTransform: "uppercase", letterSpacing: 0.5 }}>Locked in attacks</div>
+                  <div style={{ fontSize: 9, fontWeight: 800, color: "#888", textTransform: "uppercase", letterSpacing: 0.5 }}>Locked in bots</div>
                   <div style={{ fontSize: 20, fontWeight: 900, color: "#111" }}>
                     {totalAllocated.toLocaleString()}
                     <span style={{ fontSize: 11, color: "#888", marginLeft: 4 }}>CUTE$</span>
@@ -90,7 +93,7 @@ export function StrategiesPage() {
               border: "none", borderRadius: 100, padding: "12px 22px",
               fontSize: 14, fontWeight: 800, cursor: "pointer",
               boxShadow: "0 4px 14px rgba(244,114,182,0.30)",
-            }}>+ Deploy an Attack</button>
+            }}>+ Recruit a Bot</button>
           </div>
         </div>
       </div>
@@ -111,18 +114,19 @@ export function StrategiesPage() {
 function EmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <div style={{ background: "#fff", borderRadius: 24, border: "1.5px solid #f0f0f0", padding: "60px 32px", textAlign: "center" }}>
-      <div style={{ fontSize: 64, marginBottom: 8 }}>🧪</div>
-      <div style={{ fontSize: 18, fontWeight: 900, color: "#111", marginBottom: 6 }}>No attacks deployed yet</div>
+      <div style={{ fontSize: 64, marginBottom: 8 }}>🤖</div>
+      <div style={{ fontSize: 18, fontWeight: 900, color: "#111", marginBottom: 6 }}>Your bot army is empty</div>
       <div style={{ fontSize: 13, color: "#666", marginBottom: 24, fontWeight: 500, maxWidth: 520, marginInline: "auto", lineHeight: 1.6 }}>
-        Allocate a budget, pick a strategy template, configure your stop conditions and let it run while
-        you're away. The strategy uses its OWN budget — your main wallet stays protected.
+        Recruit your first bot: give it a budget, pick its play style, set its stop-losses and profit
+        targets, and let it predict while you're away. Each bot trades from its OWN budget — your main
+        wallet stays protected.
       </div>
       <button onClick={onCreate} style={{
         background: "linear-gradient(135deg, #f472b6, #ec4899)", color: "#fff",
         border: "none", borderRadius: 100, padding: "12px 24px",
         fontSize: 14, fontWeight: 800, cursor: "pointer",
         boxShadow: "0 4px 14px rgba(244,114,182,0.30)",
-      }}>+ Deploy your first Attack</button>
+      }}>+ Recruit your first bot</button>
     </div>
   );
 }
@@ -135,6 +139,11 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
   const earn = useCoinStore(s => s.earn);
   const pushNotif = useNotifications(s => s.push);
   const [editing, setEditing] = useState(false);
+  const [showForecasts, setShowForecasts] = useState(false);
+  // This strategy's own forecasts (entries tagged with its id), newest first.
+  const forecasts = useMyEntries(s => s.entries)
+    .filter(e => e.strategyId === strategy.id)
+    .sort((a, b) => b.placedAt - a.placedAt);
 
   const { wins, losses, voided, totalForecasts, netProfit, forecastsToday } = strategy.stats;
   const settled = wins + losses + voided;
@@ -151,7 +160,7 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
       earn(r.refund);
       pushNotif({
         tone: "info", icon: "💰",
-        title: `Attack retired — ${r.refund.toLocaleString()} CUTE$ refunded`,
+        title: `Bot retired — ${r.refund.toLocaleString()} CUTE$ refunded`,
         body: `${strategy.name} returned remaining budget + saved profits to your wallet.`,
       });
     }
@@ -288,8 +297,61 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
         }}>🗑</button>
       </div>
 
+      {/* Forecasts made by this strategy */}
+      <div style={{ marginTop: 12, borderTop: "1px solid #f0f0f0", paddingTop: 10 }}>
+        <button
+          onClick={() => setShowForecasts(v => !v)}
+          disabled={forecasts.length === 0}
+          style={{
+            width: "100%", background: "transparent", border: "none",
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            fontSize: 11, fontWeight: 800, color: forecasts.length ? "#666" : "#bbb",
+            textTransform: "uppercase", letterSpacing: 0.5,
+            cursor: forecasts.length ? "pointer" : "default", padding: 0,
+          }}>
+          <span>{forecasts.length === 0 ? "No forecasts yet" : `Forecasts (${forecasts.length})`}</span>
+          {forecasts.length > 0 && <span style={{ fontSize: 10 }}>{showForecasts ? "▲ hide" : "▼ show"}</span>}
+        </button>
+        {showForecasts && forecasts.length > 0 && (
+          <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" }}>
+            {forecasts.map(e => <ForecastRow key={`${e.battleId}-${e.placedAt}`} entry={e} />)}
+          </div>
+        )}
+      </div>
+
       {editing && <EditStrategyModal strategy={strategy} onClose={() => setEditing(false)} />}
     </div>
+  );
+}
+
+function ForecastRow({ entry }: { entry: MyEntry }) {
+  const tone = entry.status === "won" ? { bg: "#f0fdf4", bd: "#bbf7d0", fg: "#16a34a", label: "WON" }
+    : entry.status === "lost" ? { bg: "#fef2f2", bd: "#fecaca", fg: "#dc2626", label: "LOST" }
+    : entry.status === "voided" ? { bg: "#f8fafc", bd: "#e8edf2", fg: "#64748b", label: "VOID" }
+    : entry.status === "sold" ? { bg: "#eff6ff", bd: "#bfdbfe", fg: "#2563eb", label: "SOLD" }
+    : { bg: "#fffbeb", bd: "#fcd34d", fg: "#b45309", label: "OPEN" };
+  const net = entry.result?.netProfit;
+  const when = new Date(entry.placedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return (
+    <Link to={`/battle/${entry.battleId}`} style={{ textDecoration: "none" }}>
+      <div style={{
+        display: "flex", alignItems: "center", gap: 8,
+        background: tone.bg, border: `1px solid ${tone.bd}`, borderRadius: 8, padding: "7px 10px",
+      }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.battleTitle}</div>
+          <div style={{ fontSize: 10, color: "#888", fontWeight: 600 }}>{entry.sideLabel} · {entry.stake} CUTE$ · {when}</div>
+        </div>
+        <div style={{ textAlign: "right", flexShrink: 0 }}>
+          <div style={{ fontSize: 9, fontWeight: 800, color: tone.fg, letterSpacing: 0.4 }}>{tone.label}</div>
+          {net != null && entry.status !== "open" && (
+            <div style={{ fontSize: 12, fontWeight: 900, color: net > 0 ? "#16a34a" : net < 0 ? "#dc2626" : "#888" }}>
+              {net >= 0 ? "+" : ""}{net.toLocaleString()}
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
   );
 }
 
@@ -371,8 +433,8 @@ function DeployModal({ onClose }: { onClose: () => void }) {
     spend(result.deductFromWallet);
     pushNotif({
       tone: "info", icon: "🚀",
-      title: `Attack deployed`,
-      body: `${finalName} is now live with ${budgetAllocated.toLocaleString()} CUTE$ allocated.`,
+      title: `Bot recruited`,
+      body: `${finalName} just joined your army with ${budgetAllocated.toLocaleString()} CUTE$ allocated.`,
       durationMs: 5000,
     });
     onClose();
@@ -392,12 +454,12 @@ function DeployModal({ onClose }: { onClose: () => void }) {
         boxShadow: "0 24px 60px rgba(0,0,0,0.35)",
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#111", margin: 0 }}>Deploy an Attack</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#111", margin: 0 }}>🤖 Recruit a Bot</h2>
           <button onClick={onClose} style={{ background: "transparent", border: "none", fontSize: 22, color: "#888", cursor: "pointer" }}>×</button>
         </div>
 
         {/* Template picker */}
-        <Field label="Strategy template">
+        <Field label="Play style — how your bot decides">
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             {(Object.keys(STRATEGY_META) as StrategyType[]).map(t => {
               const m = STRATEGY_META[t];
@@ -557,7 +619,7 @@ function DeployModal({ onClose }: { onClose: () => void }) {
           border: "none", borderRadius: 100, padding: "12px 0",
           fontSize: 14, fontWeight: 900, cursor: canAfford && validBudget ? "pointer" : "not-allowed",
           boxShadow: canAfford && validBudget ? "0 4px 14px rgba(244,114,182,0.30)" : "none",
-        }}>🚀 Deploy with {budgetAllocated.toLocaleString()} CUTE$</button>
+        }}>🤖 Recruit with {budgetAllocated.toLocaleString()} CUTE$</button>
         <div style={{ fontSize: 11, color: "#aaa", textAlign: "center", marginTop: 10, lineHeight: 1.5 }}>
           Budget is held by the strategy. Retire at any time to refund remaining budget + saved profits to your wallet.
         </div>

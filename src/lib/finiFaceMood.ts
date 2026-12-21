@@ -27,6 +27,11 @@ function drawMouth(ctx: CanvasRenderingContext2D, mood: FiniLiveMood) {
     // Frown — corners low, middle high (∩), per the x_base_sad reference.
     ctx.moveTo(208, 292);
     ctx.quadraticCurveTo(256, 246, 304, 292);
+  } else if (mood === "angry") {
+    // Hard downturned scowl — corners pulled down sharply (∨ flipped), tense.
+    ctx.moveTo(206, 258);
+    ctx.lineTo(256, 286);
+    ctx.lineTo(306, 258);
   } else if (mood === "sick") {
     // Queasy squiggle.
     ctx.moveTo(204, 278);

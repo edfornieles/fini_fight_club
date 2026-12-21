@@ -69,6 +69,9 @@ interface MyEntriesState {
   settleServer: (battleId: string, serverStatus: string, payout: number) => MyEntry | null;
   /** Sell an open position early at the given current value. Marks it "sold". */
   sellEntry: (battleId: string, value: number) => MyEntry | null;
+  /** Add more stake to an existing open position (same side). Blends the entry
+   *  odds by stake weight so the payout math stays honest. */
+  increaseStake: (battleId: string, addStake: number, atPct: number) => MyEntry | null;
   /** Drop settled entries older than maxAgeMs (active wallet only). */
   pruneSettled: (maxAgeMs: number) => void;
 }
@@ -179,6 +182,18 @@ export const useMyEntries = create<MyEntriesState>()(
         return sold;
       },
 
+      increaseStake: (battleId, addStake, atPct) => {
+        const entry = get().entries.find(e => e.battleId === battleId);
+        if (!entry || entry.status !== "open" || addStake <= 0) return null;
+        const newStake = entry.stake + addStake;
+        // Stake-weighted blend of the entry odds (so the implied payout reflects
+        // both the original and the added stake).
+        const blended = ((entry.entryPct || 50) * entry.stake + atPct * addStake) / newStake;
+        const updated: MyEntry = { ...entry, stake: newStake, entryPct: blended };
+        mutateActive(get, set, list => list.map(e => e.battleId === battleId ? updated : e));
+        return updated;
+      },
+
       pruneSettled: (maxAgeMs) => {
         const now = Date.now();
         mutateActive(get, set, list => list.filter(e =>
@@ -211,13 +226,17 @@ if (isOnline) {
 }
 
 /**
- * Current mark-to-market value of an open position, Polymarket-style.
- * You hold stake/(entryPct/100) shares; each is worth currentSidePct/100 now.
- *   value = stake × (currentSidePct / entryPct)
- * Entered at 45%, now 70% → 100 × 70/45 = 156. Now 30% → 100 × 30/45 = 67.
+ * Current mark-to-market value of an open position, Polymarket-style, with the
+ * PROFIT-ONLY vig (matches settlement): your stake comes back in full and the
+ * house keeps `1−keepFrac` of the paper gain only.
+ *   value = stake × (1 + (currentSidePct / entryPct − 1) × keepFrac)
+ * So instant exit at entry ≈ stake, selling at ~100¢ ≈ holding to a win (no
+ * fee-dodge), capped at the hold-to-win payout. Entered 45%, now 70%, 10% fee →
+ * 100 × (1 + (70/45 − 1) × 0.9) ≈ 150. Client estimate; server is authoritative.
  */
-export function positionValue(entry: MyEntry, currentSidePct: number): number {
+export function positionValue(entry: MyEntry, currentSidePct: number, keepFrac = 1): number {
   const entryPct = entry.entryPct || 50;
   if (currentSidePct <= 0) return 0;
-  return Math.round(entry.stake * (currentSidePct / entryPct));
+  const holdToWin = Math.floor(entry.stake * (1 + (100 / entryPct - 1) * keepFrac));
+  return Math.max(0, Math.min(holdToWin, Math.round(entry.stake * (1 + (currentSidePct / entryPct - 1) * keepFrac))));
 }

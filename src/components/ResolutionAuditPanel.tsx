@@ -70,7 +70,8 @@ export function ResolutionAuditPanel({ instance }: { instance: BattleInstance })
           timestamp={instance.officialEndTimestamp}
           backups={instance.endBackupPriceChecks}
           deviation={instance.endDeviationReport}
-          failed={instance.resolutionStatus !== "resolved" && instance.officialEndPrice === null}
+          failed={instance.resolutionStatus === "manual_review"}
+          pendingLabel="Recorded when the battle closes"
         />
       </div>
 
@@ -130,7 +131,7 @@ export function ResolutionAuditPanel({ instance }: { instance: BattleInstance })
   );
 }
 
-function SnapshotCard({ label, price, source, timestamp, backups, deviation, failed }: {
+function SnapshotCard({ label, price, source, timestamp, backups, deviation, failed, pendingLabel }: {
   label: string;
   price: number | null;
   source: string | null;
@@ -138,6 +139,7 @@ function SnapshotCard({ label, price, source, timestamp, backups, deviation, fai
   backups: { source: string; price: number; fetchedAt: string; latencyMs: number }[];
   deviation: { primaryPrice: number; maxDeviationBps: number; withinThreshold: boolean } | null;
   failed?: boolean;
+  pendingLabel?: string;
 }) {
   return (
     <div style={{
@@ -182,7 +184,7 @@ function SnapshotCard({ label, price, source, timestamp, backups, deviation, fai
         </>
       ) : (
         <div style={{ fontSize: 13, fontWeight: 700, color: failed ? "#dc2626" : "#aaa" }}>
-          {failed ? "⚠ Price integrity check failed — see audit log" : "Not yet recorded"}
+          {failed ? "⚠ Price integrity check failed — see audit log" : (pendingLabel ?? "Not yet recorded")}
           {backups.length > 0 && (
             <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
               <div style={{ fontSize: 9, fontWeight: 700, color: "#bbb", textTransform: "uppercase", letterSpacing: "0.06em" }}>Attempted sources</div>

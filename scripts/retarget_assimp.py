@@ -96,6 +96,16 @@ for frame in range(fmin, fmax + 1):
         pb.keyframe_insert("rotation_quaternion", frame=frame)
         pb.keyframe_insert("location", frame=frame)
 
+# Keep ONLY our baked clip and force the EXACT requested name. Imports (the
+# char idle + the assimp source action) may already hold `clip_name`, which
+# pushes our baked action to `clip_name.001` — that breaks name-based lookup in
+# the app (it falls back to the character's idle). Remove the others first so
+# the rename is collision-free.
+for a0 in list(bpy.data.actions):
+    if a0 is not act:
+        bpy.data.actions.remove(a0)
+act.name = clip_name
+
 # Strip everything but the character armature.
 for o in list(bpy.data.objects):
     if o is not char_arm:

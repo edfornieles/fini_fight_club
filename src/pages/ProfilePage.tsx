@@ -7,25 +7,9 @@ import { ConnectWalletButton } from "../components/ConnectWalletButton";
 import { ActivityHub } from "../components/ActivityHub";
 import { BetHistoryList } from "../components/BetHistory";
 import { useBetHistory } from "../hooks/useBetHistory";
+import { useWalletEconomy } from "../hooks/useWalletEconomy";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
-
-// Mock stats — in production from server
-const MOCK_STATS = {
-  finiCoinBalance: 30_000,
-  finiCoinWon: 12_400,
-  finiCoinSpent: 8_600,
-  battlesPlayed: 47,
-  battlesWon: 28,
-  battlesLost: 19,
-  winRate: 0.596,
-  ranking: 142,
-  totalPlayers: 4820,
-  joinedDate: "2026-05-15",
-  bestStreak: 7,
-  finisOwned: 13,
-  daysActive: 23,
-};
 
 export function ProfilePage() {
   const { walletAddress } = useUIStore();
@@ -33,6 +17,8 @@ export function ProfilePage() {
   const entries = useMyEntries(s => s.entries);
   // Real server-backed bet history + record for this wallet.
   const { bets, stats, loading: histLoading } = useBetHistory(walletAddress);
+  // Lifetime CUTE$ economy (all-time received vs spent) from the public ledger.
+  const econ = useWalletEconomy(walletAddress);
   // Economy figures: prefer the real settled totals; fall back to local entries
   // (offline/dev) when the server history is empty.
   const finiCoinSpent = stats.staked || entries.reduce((sum, e) => sum + e.stake, 0);
@@ -67,7 +53,9 @@ export function ProfilePage() {
     );
   }
 
-  const winRatePct = stats.won + stats.lost > 0 ? stats.winRatePct : Math.round(MOCK_STATS.winRate * 100);
+  // Real win rate; a wallet with no settled bets shows 0 (not a fabricated 60%).
+  const hasRecord = stats.won + stats.lost > 0;
+  const winRatePct = hasRecord ? stats.winRatePct : 0;
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
@@ -76,7 +64,8 @@ export function ProfilePage() {
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
           <h1 style={{ fontSize: 28, fontWeight: 900, color: "#111", margin: 0 }}>👤 Profile</h1>
           <div style={{ fontSize: 13, color: "#888", marginTop: 4, fontFamily: "monospace" }}>
-            {walletAddress.slice(0, 10)}...{walletAddress.slice(-4)} · joined {new Date(MOCK_STATS.joinedDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            {walletAddress.slice(0, 10)}...{walletAddress.slice(-4)}
+            {stats.firstAt && <span> · first played {new Date(stats.firstAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>}
           </div>
         </div>
       </div>
@@ -152,7 +141,7 @@ export function ProfilePage() {
               <span style={{ fontSize: 20 }}>👛</span>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 13, fontFamily: "monospace", fontWeight: 700, color: "#111" }}>{walletAddress}</div>
-                <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>Ethereum mainnet · {MOCK_STATS.finisOwned} Finis owned</div>
+                <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>Ethereum mainnet</div>
               </div>
               <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 100, background: "#dcfce7", color: "#15803d" }}>✓ Connected</span>
             </div>
@@ -189,6 +178,18 @@ export function ProfilePage() {
             </div>
           </Card>
 
+          {/* Lifetime economy — all-time received vs spent, straight from the ledger */}
+          {econ.found && (
+            <Card title="💰 Lifetime" subtitle="All-time CUTE$ in vs out — what you started with and where it went">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 12 }}>
+                <Stat label="Received" value={econ.received.toLocaleString()} sub="granted + won" color="#16a34a" />
+                <Stat label="Spent"    value={econ.spent.toLocaleString()}    sub="staked + spent" color="#dc2626" />
+                <Stat label="Balance"  value={econ.balance.toLocaleString()}  sub="now" />
+              </div>
+              <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>Your win/loss P&L is in “Net result” below (settled battles).</div>
+            </Card>
+          )}
+
           {/* Battle stats */}
           <Card title="⚔️ Battle Record" subtitle="Your win/loss tally">
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 12 }}>
@@ -204,24 +205,26 @@ export function ProfilePage() {
                 <div style={{ height: "100%", width: `${winRatePct}%`, background: "linear-gradient(90deg, #22c55e, #16a34a)" }} />
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#888", marginTop: 8 }}>
-                <span>Best streak</span><span style={{ fontWeight: 700, color: "#333" }}>{MOCK_STATS.bestStreak} wins</span>
+                <span>Best streak</span><span style={{ fontWeight: 700, color: "#333" }}>{stats.bestStreak} {stats.bestStreak === 1 ? "win" : "wins"}</span>
               </div>
             </div>
           </Card>
 
-          {/* Ranking */}
-          <Card title="🏅 Ranking" subtitle="Where you stand">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-              <div>
-                <div style={{ fontSize: 32, fontWeight: 900, color: "#111", lineHeight: 1 }}>#{MOCK_STATS.ranking}</div>
-                <div style={{ fontSize: 12, color: "#888", marginTop: 2 }}>of {MOCK_STATS.totalPlayers.toLocaleString()} players</div>
+          {/* Net result — real, from settled bets */}
+          <Card title="📊 Net result" subtitle="Across settled battles">
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12 }}>
+              <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1, color: stats.net > 0 ? "#16a34a" : stats.net < 0 ? "#dc2626" : "#111" }}>
+                {stats.net >= 0 ? "+" : ""}{stats.net.toLocaleString()}
+                <span style={{ fontSize: 15, color: "#854d0e", marginLeft: 6 }}>CUTE$</span>
               </div>
-              <Link to="/leaderboard" style={{ fontSize: 13, fontWeight: 700, color: "#f472b6", textDecoration: "none" }}>View leaderboard →</Link>
+              <Link to="/leaderboard" style={{ fontSize: 13, fontWeight: 700, color: "#f472b6", textDecoration: "none" }}>Leaderboard →</Link>
             </div>
-            <div style={{ height: 6, borderRadius: 100, background: "#e5e7eb", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${(1 - MOCK_STATS.ranking / MOCK_STATS.totalPlayers) * 100}%`, background: "linear-gradient(90deg, #f472b6, #ec4899)" }} />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#888" }}>
+              <span>Returned <b style={{ color: "#16a34a" }}>{stats.returned.toLocaleString()}</b></span>
+              <span>Staked <b style={{ color: "#dc2626" }}>{stats.staked.toLocaleString()}</b></span>
+              <span><b style={{ color: "#333" }}>{stats.played}</b> settled</span>
             </div>
-            <div style={{ fontSize: 11, color: "#bbb", marginTop: 6 }}>Top {Math.ceil((MOCK_STATS.ranking / MOCK_STATS.totalPlayers) * 100)}%</div>
+            {stats.open > 0 && <div style={{ fontSize: 11, color: "#bbb", marginTop: 8 }}>{stats.open} prediction{stats.open === 1 ? "" : "s"} still open (not counted)</div>}
           </Card>
 
           {/* Quick links */}

@@ -74,7 +74,10 @@ for frame in range(fmin, fmax + 1):
         sb = src_eval.pose.bones[src_name_by_char[cbone.name]]
         target = cw_inv @ sw @ sb.matrix
         loc, rot, _scale = target.decompose()
-        cbone.matrix = Matrix.LocRotScale(loc * ratio, rot, Vector((1, 1, 1)))
+        # NO height-ratio multiply: the rotations carry the motion, and scaling
+        # translations by the rig-height ratio (≈3.79 for the 2022 FiniliarRig
+        # sources) flings the body off-screen. Scale-strip alone is correct.
+        cbone.matrix = Matrix.LocRotScale(loc, rot, Vector((1, 1, 1)))
         bpy.context.view_layer.update()
     for cbone, _ in pairs:
         cbone.keyframe_insert("rotation_quaternion", frame=frame)
@@ -87,6 +90,18 @@ loc0 = cb.location.copy(); rot0 = cb.rotation_quaternion.copy()
 sc.frame_set(fmax); bpy.context.view_layer.update()
 print("CHAR_DELTA loc", (cb.location - loc0).length, "rot", (cb.rotation_quaternion - rot0).magnitude if hasattr((cb.rotation_quaternion - rot0),'magnitude') else 'n/a')
 print("ACTION frame_range", tuple(act.frame_range))
+
+# Blender 4.4+/5.x layered actions: the baked keyframes live in an action SLOT,
+# and the glTF sampler only evaluates the armature (→ real motion, not the rest
+# pose) once that slot is bound to animation_data. Without this the exported clip
+# is static/collapsed even though the keyframes exist. (Pipeline ran on an older
+# Blender on Jun 13; it broke under Blender 5.1.1.)
+try:
+    if getattr(act, "slots", None) and len(act.slots) > 0:
+        char_arm.animation_data.action_slot = act.slots[0]
+        print("SLOT_BOUND ok")
+except Exception as e:
+    print("SLOT_WARN", e)
 
 # Strip everything but the character armature.
 for o in list(bpy.data.objects):

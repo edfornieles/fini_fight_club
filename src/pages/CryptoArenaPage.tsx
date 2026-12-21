@@ -15,11 +15,17 @@ const TOPIC_TABS = ["Trending", "Live", "Ending Soon", "High Volume"];
 const ASSET_FILTERS = ["All", "BTC", "ETH", "SOL", "DOGE", "BNB", "LINK", "AVAX"];
 const TYPE_FILTERS: { label: string; value: BattleType | "all" }[] = [
   { label: "All", value: "all" },
-  { label: "Up / Down", value: "updown" },
+  // "Up / Down" (coin-vs-itself) battles are hidden for now — the arena shows
+  // only coin-vs-coin (outperform) matchups. The code + templates remain so this
+  // can be re-enabled by restoring this filter + the HIDDEN_TYPES change below.
   { label: "Outperform", value: "outperform" },
   // Clan War battles only exist in the offline sim — hide the dead filter online.
   ...(isOnline ? [] : [{ label: "Clan War", value: "clanwar" as const }]),
 ];
+
+// Battle types hidden from the arena for now (reversible — clear this set to
+// bring them back). "updown" = coin vs itself; we're showing only coin-vs-coin.
+const HIDDEN_TYPES = new Set<BattleType>(["updown"]);
 
 export function CryptoArenaPage() {
   const [topic, setTopic] = useState("Trending");
@@ -48,6 +54,7 @@ export function CryptoArenaPage() {
   const remainingMs = (b: typeof battles[number]) => battleEndsAtMs(b.id, b.endsInMs) - Date.now();
 
   const filtered = battles.filter(b => {
+    if (HIDDEN_TYPES.has(b.type)) return false;   // coin-vs-coin only for now
     if (asset !== "All" && !b.assets.includes(asset)) return false;
     if (type !== "all" && b.type !== type) return false;
     if (topic === "Live" && remainingMs(b) <= 0) return false;
@@ -81,16 +88,16 @@ export function CryptoArenaPage() {
             </span>
             <Link to="/strategies" style={{
               marginLeft: "auto",
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "8px 16px", borderRadius: 100,
+              display: "inline-flex", alignItems: "center", gap: 9,
+              padding: "14px 28px", borderRadius: 100,
               background: "linear-gradient(135deg, #06b6d4, #0891b2)",
-              color: "#fff", fontSize: 13, fontWeight: 800,
+              color: "#fff", fontSize: 17, fontWeight: 900,
               textDecoration: "none",
-              boxShadow: "0 4px 14px rgba(6,182,212,0.25)",
+              boxShadow: "0 6px 20px rgba(6,182,212,0.35)",
             }}
-              title="Deploy autonomous attacks that act on your behalf"
+              title="Build a squad of trading bots that predict on your behalf"
             >
-              ⚙️ Automated Attack →
+              🤖 Bot Army →
             </Link>
           </div>
 
@@ -168,7 +175,14 @@ export function CryptoArenaPage() {
                 </span>
               </div>
               <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
-                {myEntries.map(entry => {
+                {myEntries.slice().sort((a, b) => {
+                  // Open positions first, ending soonest at the top; settled ones
+                  // (resolved/lost/won) sink below, most-recent first.
+                  const ao = a.status === "open" ? 0 : 1, bo = b.status === "open" ? 0 : 1;
+                  if (ao !== bo) return ao - bo;
+                  if (ao === 0) return a.endsAt - b.endsAt;
+                  return (b.result?.settledAt ?? b.endsAt) - (a.result?.settledAt ?? a.endsAt);
+                }).map(entry => {
                   const remaining = Math.max(0, entry.endsAt - Date.now());
                   const elapsedPct = entry.durationMs > 0
                     ? Math.min(100, ((entry.durationMs - remaining) / entry.durationMs) * 100)

@@ -8,6 +8,7 @@ import { Card, Stat, Btn, fmtCompact } from "./shared";
 type Agg = {
   circulation: number; inBots: number; inPlayers: number; players: number;
   openBattles: number; openPool: number; voided: number; treasurySwept: number;
+  houseRevenue: number; withdrawable: number;
 };
 
 type BoolLabels = { on: string; off: string; onTone?: "danger" | "default" };
@@ -39,24 +40,31 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
   async function load() {
     setErr(null);
     try {
-      const [{ data: bals }, { data: cfgRow }, openRes, voidRes, { data: pw }] = await Promise.all([
-        supabase.from("fini_balances").select("wallet_address,balance"),
+      const [{ data: bals }, { data: cfgRow }, openRes, voidRes, { data: pw }, { data: botRows }, { data: rakeRows }] = await Promise.all([
+        supabase.from("fini_balances").select("wallet_address,balance,withdrawable_balance"),
         supabase.from("economy_config").select("*").eq("id", 1).maybeSingle(),
         supabase.from("battle_instances").select("total_volume", { count: "exact" }).eq("status", "open"),
         supabase.from("battle_instances").select("id", { count: "exact", head: true }).eq("resolution_status", "voided"),
         supabase.from("project_wallet").select("swept_total").eq("id", 1).maybeSingle(),
+        supabase.from("house_bots").select("wallet_address"),
+        supabase.from("battle_instances").select("house_take").gt("house_take", 0),
       ]);
-      let inBots = 0, inPlayers = 0, players = 0;
+      // Total house rake collected = sum of house_take over settled battles.
+      const houseRevenue = (rakeRows ?? []).reduce((s, r) => s + (Number((r as { house_take: number }).house_take) || 0), 0);
+      // Bots are identified by the house_bots table (not a 0xb07 address prefix —
+      // the +30 newer bots don't all share that prefix).
+      const botSet = new Set((botRows ?? []).map((r: { wallet_address: string }) => r.wallet_address));
+      let inBots = 0, inPlayers = 0, players = 0, withdrawable = 0;
       for (const b of bals ?? []) {
         const bal = Number(b.balance) || 0;
-        if (b.wallet_address.startsWith("0xb07")) inBots += bal;
-        else { inPlayers += bal; players += 1; }
+        if (botSet.has(b.wallet_address)) inBots += bal;
+        else { inPlayers += bal; players += 1; withdrawable += Number((b as { withdrawable_balance?: number }).withdrawable_balance) || 0; }
       }
       const openPool = (openRes.data ?? []).reduce((s, r) => s + (Number((r as { total_volume: number }).total_volume) || 0), 0);
       setAgg({
         circulation: inBots + inPlayers, inBots, inPlayers, players,
         openBattles: openRes.count ?? 0, openPool, voided: voidRes.count ?? 0,
-        treasurySwept: Number(pw?.swept_total) || 0,
+        treasurySwept: Number(pw?.swept_total) || 0, houseRevenue, withdrawable,
       });
       if (cfgRow) { setCfg(cfgRow as EconomyConfig); setDraft({}); }
     } catch (e) { setErr(e instanceof Error ? e.message : "load_failed"); }
@@ -82,7 +90,9 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
             <Stat label="Player wallets funded" value={agg.players.toLocaleString()} color="#7c3aed" />
             <Stat label="Open battles" value={agg.openBattles.toLocaleString()} color="#16a34a" sub={`${fmtCompact(agg.openPool)} CUTE$ at stake`} />
             <Stat label="Voided (refunded)" value={agg.voided.toLocaleString()} color="#f59e0b" />
+            <Stat label="House fee revenue" value={fmtCompact(agg.houseRevenue)} color="#16a34a" sub={`${cfg?.arena_fee_pct ?? 0}% rake`} />
             <Stat label="Treasury swept" value={fmtCompact(agg.treasurySwept)} color="#0ea5e9" />
+            <Stat label="Withdrawable (real liability)" value={fmtCompact(agg.withdrawable)} color="#dc2626" sub="player winnings only · ERC20 backing" />
           </div>
           {merged.bots_paused && (
             <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#dc2626", padding: 12, borderRadius: 10, marginBottom: 16, fontWeight: 800, fontSize: 13 }}>
@@ -125,6 +135,42 @@ export function EconomyPanel({ canWrite }: { canWrite: boolean }) {
         ))}
         {cfg?.updated_at && <div style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>Last edited {new Date(cfg.updated_at).toLocaleString()}{cfg.updated_by ? ` by ${cfg.updated_by.slice(0, 10)}…` : ""}</div>}
       </Card>
+
+      {canWrite && <FundWallet />}
     </div>
+  );
+}
+
+/** Top up any wallet with CUTE$ — for funding real test wallets (connect a
+ *  throwaway MetaMask, paste its address here, fund, and it plays for real). */
+function FundWallet() {
+  const [wallet, setWallet] = useState("");
+  const [amount, setAmount] = useState("10000");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const valid = /^0x[a-fA-F0-9]{40}$/.test(wallet.trim());
+  async function fund() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await api.admin.walletFund(wallet.trim().toLowerCase(), Number(amount));
+      setMsg(`✓ Funded — new balance ${r.newBalance.toLocaleString()} CUTE$`);
+    } catch (e) { setMsg(`✕ ${e instanceof Error ? e.message : "failed"}`); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Card title="Fund a test wallet">
+      <p style={{ fontSize: 12, color: "#888", margin: "0 0 12px" }}>
+        Connect a real (throwaway) wallet on the site, then paste its address here to credit CUTE$ instantly —
+        no Fini ownership or daily-grant wait needed. Credited via the audited ledger as an admin grant.
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <input placeholder="0x… wallet address" value={wallet} onChange={(e) => setWallet(e.target.value)}
+          style={{ flex: "1 1 320px", padding: "8px 10px", border: "1px solid #ddd", borderRadius: 8, fontSize: 13, fontFamily: "monospace" }} />
+        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)}
+          style={{ width: 120, padding: "8px 10px", border: "1px solid #ddd", borderRadius: 8, fontSize: 13, fontWeight: 700 }} />
+        <Btn tone="primary" disabled={!valid || busy || Number(amount) < 1} onClick={fund}>{busy ? "Funding…" : "Fund CUTE$"}</Btn>
+      </div>
+      {msg && <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: msg.startsWith("✓") ? "#16a34a" : "#dc2626" }}>{msg}</div>}
+    </Card>
   );
 }

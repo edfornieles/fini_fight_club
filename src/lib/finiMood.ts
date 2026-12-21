@@ -13,7 +13,7 @@
  * sick Fini idles in slow motion, a happy one is bouncy.
  */
 
-export type FiniLiveMood = "happy" | "neutral" | "sad" | "sick";
+export type FiniLiveMood = "happy" | "neutral" | "sad" | "angry" | "sick";
 
 /** `deltaPct` is in percent units (0.98 → +0.98%), as served by the API. */
 export function moodFromDeltaPct(deltaPct: number): FiniLiveMood {
@@ -27,8 +27,24 @@ export const MOOD_META: Record<FiniLiveMood, { emoji: string; label: string; tim
   happy:   { emoji: "😊", label: "Happy",   timeScale: 1.25 },
   neutral: { emoji: "😐", label: "Neutral", timeScale: 1.0 },
   sad:     { emoji: "🙁", label: "Sad",     timeScale: 0.55 },
+  angry:   { emoji: "😠", label: "Angry",   timeScale: 0.7 },
   sick:    { emoji: "🤢", label: "Sick",    timeScale: 0.3 },
 };
+
+/**
+ * Playback speed that varies *within* a mood by the size of the move, so two
+ * windows in the same bucket still read differently — a +2% day is a calm happy,
+ * a +15% week is an energetic one; a −6% month limps, a −40% year barely moves.
+ * Bigger gains speed up; bigger losses slow further. Clamped to a sane range.
+ */
+export function moodTimeScale(mood: FiniLiveMood, deltaPct: number): number {
+  const base = MOOD_META[mood].timeScale;
+  const mag = Math.min(Math.abs(deltaPct) / 25, 1); // 0 at flat → 1 at ±25%+
+  const factor = deltaPct >= 0 ? 1 + mag * 0.4 : 1 - mag * 0.2;
+  // Lively floor: a down/sick Fini should still clearly animate (its mood reads
+  // from the clip + face, not from being nearly frozen). Never below ~0.7×.
+  return Math.max(0.7, Math.min(1.8, base * factor));
+}
 
 export function fmtUsd(p: number): string {
   if (p >= 1000) return "$" + p.toLocaleString(undefined, { maximumFractionDigits: 0 });

@@ -1,8 +1,10 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { ContactShadows, OrbitControls, PerspectiveCamera, Billboard, Sparkles, Stars } from "@react-three/drei";
+import { Shape, ShapeGeometry, ExtrudeGeometry, DoubleSide, AdditiveBlending, type Group, type Mesh } from "three";
 import { FiniFighter } from "./FiniFighter";
 import { CombatFX, type FxEvent } from "./CombatFX";
+import { LightningBolt } from "./LightningBolt";
 import { FINI_IDLE_CLIP, FINI_STATE_CLIPS } from "../../lib/finiAssets";
 
 export type Side = "you" | "them";
@@ -38,6 +40,13 @@ const OPP_POS: Vec3[] = [
 // Your team faces +X (toward opponent), opponent faces -X.
 const TEAM_ROT: Vec3 = [0,  Math.PI / 2, 0];
 const OPP_ROT:  Vec3 = [0, -Math.PI / 2, 0];
+// At the finish everyone turns to FACE THE CAMERA (rotation 0 = facing +Z) so the
+// winner celebrates toward the viewer instead of side-on.
+const FACE_CAMERA: Vec3 = [0, 0, 0];
+function rotFor(side: Side, outcome: FightClubArena3DProps["outcome"]): Vec3 {
+  if (outcome && outcome !== "draw") return FACE_CAMERA;
+  return side === "you" ? TEAM_ROT : OPP_ROT;
+}
 
 // Fraction of the gap an attacker lunges toward its target before easing back.
 const LUNGE_FRAC = 0.4;
@@ -73,14 +82,90 @@ function clipFor(
   outcome: FightClubArena3DProps["outcome"],
 ): string {
   if (outcome && outcome !== "draw") {
-    if (hp <= 0) return FINI_STATE_CLIPS.loser;
-    return outcome === side ? FINI_STATE_CLIPS.winner : FINI_STATE_CLIPS.loser;
+    // KO'd Finis STAY DOWN (prone collapse) — they don't get up. Only the living
+    // celebrate: winners dance, surviving losers slump. Camera-facing clips.
+    if (hp <= 0) return "fin_neardead";
+    return outcome === side ? "fin_dance" : "fin_mope";
   }
-  if (hp <= 0) return FINI_STATE_CLIPS.loser;
+  if (hp <= 0) return "fin_neardead"; // fainted mid-battle → collapsed/down
   if (attacker && attacker.side === side && attacker.idx === idx) return FINI_STATE_CLIPS.attack;
   if (defender && defender.side === side && defender.idx === idx) return FINI_STATE_CLIPS.defend;
   return FINI_IDLE_CLIP;
 }
+
+// ── Cartoon "dizzy stars" that orbit a KO'd fighter's head ───────────────────
+const STAR_GEO = (() => {
+  const s = new Shape();
+  const spikes = 5, outer = 0.14, inner = 0.06;
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  s.closePath();
+  return new ShapeGeometry(s);
+})();
+
+function KoStars({ center }: { center: Vec3 }) {
+  const ring = useRef<Group>(null);
+  useFrame((_s, dt) => { if (ring.current) ring.current.rotation.y += dt * 2.8; });
+  const N = 4;
+  return (
+    <group ref={ring} position={center}>
+      {Array.from({ length: N }).map((_, i) => {
+        const a = (i / N) * Math.PI * 2;
+        return (
+          <Billboard key={i} position={[Math.cos(a) * 0.55, 0.05 * Math.sin(a * 2), Math.sin(a) * 0.55]}>
+            <mesh geometry={STAR_GEO}>
+              <meshBasicMaterial color="#ffe04a" side={DoubleSide} toneMapped={false} />
+            </mesh>
+          </Billboard>
+        );
+      })}
+    </group>
+  );
+}
+
+// ── Defence shimmer — a pulsing shield bubble around the bracing fighter ──────
+function ShieldFlash({ position }: { position: Vec3 }) {
+  const m = useRef<Mesh>(null);
+  useFrame((s) => {
+    if (!m.current) return;
+    const mat = m.current.material as unknown as { opacity: number };
+    mat.opacity = 0.22 + 0.16 * Math.sin(s.clock.elapsedTime * 14);
+    m.current.scale.setScalar(1 + 0.04 * Math.sin(s.clock.elapsedTime * 14));
+  });
+  return (
+    <mesh ref={m} position={position}>
+      <sphereGeometry args={[1.15, 22, 22]} />
+      <meshBasicMaterial color="#7cc4ff" transparent opacity={0.25} side={DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+}
+
+// ── 3D "price-line mountains" — the Crypto Arena backdrop, but as extruded
+//    geometry receding into the distance. The jagged top edge reads as a price
+//    line; layered + lit, they give real parallax depth. ──────────────────────
+function makeRidge(points: number, jag: number, seed: number, depth: number): ExtrudeGeometry {
+  const s = new Shape();
+  s.moveTo(-0.5, 0);
+  for (let i = 0; i <= points; i++) {
+    const x = -0.5 + i / points;
+    const rnd = Math.abs(Math.sin((seed + i * 1.7) * 12.9898) * 43758.5453) % 1; // deterministic
+    s.lineTo(x, 0.32 + rnd * jag);
+  }
+  s.lineTo(0.5, 0);
+  s.closePath();
+  return new ExtrudeGeometry(s, { depth, bevelEnabled: false });
+}
+
+const RIDGE_DEFS = [
+  { z: -42, y: -1.2, w: 95, h: 15, color: "#1c1338", emissive: "#3a2168", emi: 0.25, seed: 11, jag: 0.55, points: 24, depth: 2 },
+  { z: -33, y: -1.2, w: 78, h: 12, color: "#241a4e", emissive: "#5ad1ff", emi: 0.35, seed: 7,  jag: 0.7,  points: 21, depth: 2 },
+  { z: -25, y: -1.2, w: 64, h: 10, color: "#34205c", emissive: "#ff8fd0", emi: 0.42, seed: 19, jag: 0.6,  points: 18, depth: 2 },
+];
+const RIDGE_GEOS = RIDGE_DEFS.map(d => makeRidge(d.points, d.jag, d.seed, d.depth));
 
 export default function FightClubArena3D({
   team,
@@ -126,30 +211,64 @@ export default function FightClubArena3D({
     return () => clearTimeout(t);
   }, [teamHp, oppHp]);
 
+  // Fire a lightning bolt each time a new attacker→defender pairing starts.
+  const atkSig = attacker ? `${attacker.side}:${attacker.idx}` : null;
+  const defSig = defender ? `${defender.side}:${defender.idx}` : null;
+  const [fireKey, setFireKey] = useState(0);
+  useEffect(() => {
+    if (atkSig && defSig) setFireKey(k => k + 1);
+  }, [atkSig, defSig]);
+  const aSlot = attacker ? slotFor(attacker.side, attacker.idx) : null;
+  const dSlot = defender ? slotFor(defender.side, defender.idx) : null;
+  const boltFrom: Vec3 | null = aSlot ? [aSlot[0], 1.55, aSlot[2]] : null;
+  const boltTo: Vec3 | null = dSlot ? [dSlot[0], 1.7, dSlot[2]] : null;
+  const boltColor = attacker?.side === "you" ? "#19e0ff" : "#ff4d6d";
+
   return (
     <Canvas shadows dpr={[1, 2]} style={{ width: "100%", height: "100%" }}>
       {/* Low, near-frontal hero angle — wide enough that the whole reversed
           fan is on screen, close enough that fighters stay big. */}
       <PerspectiveCamera makeDefault fov={42} position={[0, 2.0, 10.4]} />
 
-      {/* Reference lighting rig from Jakub's build. */}
-      <ambientLight intensity={0.6} />
-      <directionalLight position={[8, 15, 5]} intensity={1} castShadow />
-      <directionalLight position={[-8, 5, -5]} intensity={0.4} />
-      <pointLight position={[0, 10, 0]} intensity={0.5} />
+      {/* 3D Crypto-Arena backdrop: cosmic indigo→magenta + glowing price-line
+          mountains receding behind the fighters. */}
+      <color attach="background" args={["#241b4e"]} />
+      <fog attach="fog" args={["#3a2168", 24, 64]} />
+      <Stars radius={90} depth={50} count={2200} factor={4} saturation={0} fade speed={0.4} />
 
-      {/* Soft gray floor (reference-build palette) + global contact shadow. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[40, 24]} />
-        <meshStandardMaterial color="#c9c2c6" />
+      {/* central magenta glow (mirrors the arena radial glow) */}
+      <mesh position={[0, 8, -36]}>
+        <circleGeometry args={[28, 48]} />
+        <meshBasicMaterial color="#ff9ad6" transparent opacity={0.16} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
-      <ContactShadows
-        position={[0, 0.01, 0]}
-        opacity={0.5}
-        scale={28}
-        blur={2.4}
-        far={6}
-      />
+
+      {/* layered, glowing 3D price-line ridges (parallax mountains) */}
+      {RIDGE_DEFS.map((r, i) => (
+        <mesh key={i} geometry={RIDGE_GEOS[i]} position={[0, r.y, r.z]} scale={[r.w, r.h, 1]}>
+          <meshStandardMaterial color={r.color} emissive={r.emissive} emissiveIntensity={r.emi} roughness={0.7} metalness={0.1} />
+        </mesh>
+      ))}
+
+      {/* drifting cosmic motes */}
+      <Sparkles count={45} scale={[26, 12, 18]} size={3} speed={0.18} color="#cda6ff" position={[0, 5, -6]} />
+
+      <ambientLight intensity={0.5} />
+      <hemisphereLight args={["#bda6ff", "#241b4e", 0.5]} />
+      <directionalLight position={[6, 16, 6]} intensity={0.85} color="#dfe6ff" castShadow />
+      <pointLight position={[-9, 6, -3]} intensity={0.6} color="#9b6bff" />
+      <pointLight position={[9, 6, -3]} intensity={0.6} color="#5ad1ff" />
+
+      {/* arena platform — cosmic, magenta rim */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+        <circleGeometry args={[13, 64]} />
+        <meshStandardMaterial color="#2a1f50" roughness={0.85} metalness={0.15} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <ringGeometry args={[12.2, 13, 64]} />
+        <meshBasicMaterial color="#ff8fd0" transparent opacity={0.6} toneMapped={false} />
+      </mesh>
+
+      <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={30} blur={2.6} far={6} />
 
       <Suspense fallback={null}>
         {team.map((f, i) => (
@@ -158,7 +277,7 @@ export default function FightClubArena3D({
             tokenId={f.tokenId}
             homePosition={slotFor("you", i)}
             lungeTo={lungeTargetFor("you", i, attacker, defender)}
-            rotation={TEAM_ROT}
+            rotation={rotFor("you", outcome)}
             scale={1.5}
             clip={clipFor("you", i, teamHp[i] ?? 0, attacker, defender, outcome)}
             ko={(teamHp[i] ?? 0) <= 0}
@@ -171,7 +290,7 @@ export default function FightClubArena3D({
             tokenId={f.tokenId}
             homePosition={slotFor("them", i)}
             lungeTo={lungeTargetFor("them", i, attacker, defender)}
-            rotation={OPP_ROT}
+            rotation={rotFor("them", outcome)}
             scale={1.5}
             clip={clipFor("them", i, oppHp[i] ?? 0, attacker, defender, outcome)}
             ko={(oppHp[i] ?? 0) <= 0}
@@ -179,6 +298,19 @@ export default function FightClubArena3D({
           />
         ))}
       </Suspense>
+
+      <LightningBolt from={boltFrom} to={boltTo} color={boltColor} fireKey={fireKey} />
+
+      {/* Defence shimmer on whoever's bracing this swing. */}
+      {defender && (
+        <ShieldFlash position={[slotFor(defender.side, defender.idx)[0], 1.2, slotFor(defender.side, defender.idx)[2]]} />
+      )}
+
+      {/* Cartoon dizzy stars orbiting any KO'd fighter's head. */}
+      {team.map((_, i) => (teamHp[i] ?? 0) <= 0
+        ? <KoStars key={`kos-you-${i}`} center={[slotFor("you", i)[0], 2.5, slotFor("you", i)[2]]} /> : null)}
+      {opponent.map((_, i) => (oppHp[i] ?? 0) <= 0
+        ? <KoStars key={`kos-them-${i}`} center={[slotFor("them", i)[0], 2.5, slotFor("them", i)[2]]} /> : null)}
 
       <CombatFX events={fx} />
 

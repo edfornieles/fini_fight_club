@@ -13,6 +13,7 @@ const MOOD_CLIP: Record<FiniLiveMood, string> = {
   happy: FINI_MOOD_IDLE_URL.happy.clip,
   neutral: FINI_MOOD_IDLE_URL.neutral.clip,
   sad: FINI_MOOD_IDLE_URL.sad.clip,
+  angry: FINI_MOOD_IDLE_URL.sad.clip, // no dedicated angry body anim — reuse sad's, the face carries the anger
   sick: FINI_MOOD_IDLE_URL.sick.clip,
 };
 

@@ -15,6 +15,16 @@ import { setOpening } from "./openingPrices";
 const CACHE_TTL_MS = 120_000;
 const inflight = new Map<string, Promise<void>>();
 
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+// Binance symbols for fine-grained 1-minute candles (covers the whole battle
+// window at 1m resolution — far smoother than CoinGecko's 5-min market_chart).
+const BINANCE_KLINE: Record<string, string> = {
+  BTC: "BTCUSDT", ETH: "ETHUSDT", SOL: "SOLUSDT", DOGE: "DOGEUSDT",
+  BNB: "BNBUSDT", LINK: "LINKUSDT", AVAX: "AVAXUSDT", UNI: "UNIUSDT",
+  XRP: "XRPUSDT", ADA: "ADAUSDT", MATIC: "POLUSDT", XTZ: "XTZUSDT",
+};
+
 interface CachedSeries { samples: { price: number; ts: number }[]; fetchedAt: number }
 
 function cacheKey(sym: string) { return `fini-hist-${sym}`; }
@@ -39,8 +49,9 @@ export async function seedHistoryFor(
   opts?: { battleId?: string; windowMs?: number },
 ): Promise<void> {
   const sym = symbol as Symbol;
+  const bsym = BINANCE_KLINE[symbol];
   const cgId = COINGECKO_IDS[sym];
-  if (!cgId) return;
+  if (!bsym && !cgId) return;
 
   // Serve from cache if warm
   const cached = readCache(symbol);
@@ -53,16 +64,43 @@ export async function seedHistoryFor(
   if (existing) { await existing; const c = readCache(symbol); if (c) applySeed(symbol, c.samples, opts); return; }
 
   const p = (async () => {
-    try {
-      const url = `https://api.coingecko.com/api/v3/coins/${cgId}/market_chart?vs_currency=usd&days=1`;
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const json = await res.json() as { prices?: [number, number][] };
-      const samples = (json.prices ?? []).map(([ts, price]) => ({ ts, price }));
-      if (samples.length === 0) return;
-      try { sessionStorage.setItem(cacheKey(symbol), JSON.stringify({ samples, fetchedAt: Date.now() })); } catch { /* ignore quota */ }
-      applySeed(symbol, samples, opts);
-    } catch { /* network error — graph falls back to live samples */ }
+    let samples: { price: number; ts: number }[] = [];
+    // Prefer fine 1-minute Binance candles (last ~2h → covers any battle window
+    // at 1m resolution, so the curve is detailed from the first render).
+    // Retry transient failures — a single dropped request used to leave an asset
+    // permanently flat (no curve + opening snapped to ≈now), which looked like
+    // "the price never moved" even when it had.
+    if (bsym) {
+      for (let attempt = 0; attempt < 3 && samples.length === 0; attempt++) {
+        if (attempt > 0) await sleep(300 * attempt);
+        try {
+          const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${bsym}&interval=1m&limit=120`);
+          if (res.ok) {
+            const rows = await res.json() as unknown[];
+            if (Array.isArray(rows)) {
+              samples = rows
+                .map((r) => ({ ts: Number((r as unknown[])[0]), price: Number((r as unknown[])[4]) }))
+                .filter((s) => Number.isFinite(s.price) && s.price > 0);
+            }
+          } else if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+            break; // hard client error (bad symbol etc.) — don't hammer
+          }
+        } catch { /* network blip — retry, then fall through to CoinGecko */ }
+      }
+    }
+    // Fallback: CoinGecko 5-min market_chart.
+    if (samples.length === 0 && cgId) {
+      try {
+        const res = await fetch(`https://api.coingecko.com/api/v3/coins/${cgId}/market_chart?vs_currency=usd&days=1`);
+        if (res.ok) {
+          const json = await res.json() as { prices?: [number, number][] };
+          samples = (json.prices ?? []).map(([ts, price]) => ({ ts, price }));
+        }
+      } catch { /* network error — graph falls back to live samples */ }
+    }
+    if (samples.length === 0) return;
+    try { sessionStorage.setItem(cacheKey(symbol), JSON.stringify({ samples, fetchedAt: Date.now() })); } catch { /* ignore quota */ }
+    applySeed(symbol, samples, opts);
   })();
   inflight.set(symbol, p);
   await p;

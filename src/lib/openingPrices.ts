@@ -21,6 +21,10 @@ interface Snapshot {
 }
 
 const snapshots: Map<string, Snapshot> = new Map();
+// Closing prices, snapped ONCE when a battle's window ends. Frozen so a settled
+// battle's outcome stops recomputing against the ever-moving live feed (which
+// made close races like SOL vs AVAX flip winners every tick).
+const closings: Map<string, Snapshot> = new Map();
 
 /**
  * Record opening prices for a battle if not already snapped.
@@ -45,6 +49,30 @@ export function openingFor(battleId: string, asset: string): number | null {
 }
 
 /**
+ * Snap CLOSING prices for a battle once its window has ended. Idempotent — the
+ * first snap is frozen, so the settled outcome never changes afterwards. Only
+ * call this for battles that have actually ended (the live feed at that moment
+ * is the closest client-side proxy for the window-close price).
+ */
+export function snapBattleClosing(battleId: string, assets: string[]): void {
+  if (closings.has(battleId)) return;
+  const prices = getCachedPrices();
+  if (!prices) return; // feed not warm yet — snap on a later attempt
+  const closing: Record<string, number> = {};
+  for (const sym of assets) {
+    const p = prices[sym]?.usd;
+    if (typeof p === "number" && p > 0) closing[sym] = p;
+  }
+  if (Object.keys(closing).length === 0) return;
+  closings.set(battleId, { prices: closing, takenAt: Date.now() });
+}
+
+/** Frozen closing price for a battle's asset, or null if not snapped yet. */
+export function closingFor(battleId: string, asset: string): number | null {
+  return closings.get(battleId)?.prices[asset] ?? null;
+}
+
+/**
  * Explicitly set an opening price — used when we fetch the REAL historical
  * price at the battle's window start (from CoinGecko), which is more accurate
  * than snapping "now" when the page first loads.
@@ -60,11 +88,25 @@ export function setOpening(battleId: string, asset: string, price: number): void
  * Fractional intra-window return = (current - opening) / opening for an
  * asset. Positive = up since battle start, negative = down.
  * Returns null when either price is unavailable.
+ *
+ * `liveCurrent` lets the caller pass the same live price it's displaying
+ * (e.g. the velocity tick buffer) so the % readout never drifts away from
+ * the headline price. A closed battle still uses its frozen close.
  */
-export function intraWindowReturn(battleId: string, asset: string): number | null {
+export function intraWindowReturn(
+  battleId: string,
+  asset: string,
+  liveCurrent?: number,
+): number | null {
   const opening = openingFor(battleId, asset);
   if (opening == null) return null;
-  const cur = getCachedPrices()?.[asset]?.usd;
+  // Once the battle has closed, use the FROZEN close so the result is stable;
+  // while it's still live, prefer the caller's live price, else the cache.
+  const cur =
+    closingFor(battleId, asset) ??
+    (typeof liveCurrent === "number" && liveCurrent > 0
+      ? liveCurrent
+      : getCachedPrices()?.[asset]?.usd);
   if (typeof cur !== "number" || cur <= 0) return null;
   return (cur - opening) / opening;
 }
@@ -73,4 +115,4 @@ export function intraWindowReturn(battleId: string, asset: string): number | nul
 export function snappedBattleCount(): number { return snapshots.size; }
 
 /** Reset (tests / dev tools). */
-export function clearAllOpenings(): void { snapshots.clear(); }
+export function clearAllOpenings(): void { snapshots.clear(); closings.clear(); }

@@ -19,17 +19,22 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-// Super Auto Pets-pure restraint: everyone starts with the same tiny wallet.
-// Day-one you can afford a single cheap item OR a couple of rerolls — nothing
-// more. Wins drip a little, losses drip even less. The whole tension of the
-// economy is "did I spend my crumbs on the right thing this round?"
+// Super Auto Pets-style TIGHT allowance. In SAP you get a flat 10 gold each shop
+// turn (win or lose), a pet costs 3 and a roll costs 1 — so ~3 actions a round,
+// no hoarding, and the whole tension is "did I spend it on the right thing?".
 //
-//   Start  = 10 🍪 — one common item or 3 rerolls
-//   Win    = +8 🍪 — string ~3 wins for a rare
-//   Loss   = +3 🍪 — losing streaks slowly starve you
+// Our round grant is deliberately just enough to get the team back into battle:
+// recharge one tired Fini (Energy Potion = 10 🍪) OR a couple of rerolls (2 🍪
+// each) OR one cheap item — not a shopping spree. It's near-flat by outcome so a
+// loss never locks you out (you can always afford to recharge and re-enter), but
+// it never feels generous.
+//
+//   Start  = 10 🍪 — exactly one round's allowance
+//   Win    = +12 🍪 — a slight edge for winning
+//   Loss   = +10 🍪 — still exactly enough to recharge and try again
 const STARTING_CRUMBS = 10;
-const CRUMBS_PER_WIN  = 8;
-const CRUMBS_PER_LOSS = 3;
+const CRUMBS_PER_WIN  = 12;
+const CRUMBS_PER_LOSS = 10;
 
 interface CrumbState {
   crumbs: number;

@@ -13,7 +13,7 @@
  *   4. As a last resort, return the same template id (mock-battle compat).
  */
 import { supabase, isOnline } from "./supabase";
-import { useCryptoSim } from "../data/cryptoSim";
+import { useCryptoSim, withWindowLabel } from "../data/cryptoSim";
 
 export function templateIdOf(battleId: string): string {
   const colon = battleId.indexOf(":");
@@ -50,7 +50,57 @@ export async function findNextBattle(currentBattleId: string): Promise<string | 
   });
   if (candidate) return candidate.id;
 
-  // Tertiary: the template id itself, in case the page resolves it (mock list)
+  // Tertiary: in the sim there's no battle-factory, so spawn a fresh next round
+  // of the same matchup — the series stays continuous and there's always a
+  // round to jump to. (Online, the server factory provides it above.)
+  if (!isOnline) {
+    const spawned = useCryptoSim.getState().spawnNextRound(currentBattleId);
+    if (spawned) return spawned;
+  }
+
+  // Last resort: the template id itself, in case the page resolves it (mock list)
   if (template !== currentBattleId) return template;
   return null;
+}
+
+/**
+ * Like findNextBattle, but for the SAME matchup at a different window — e.g.
+ * "give me the next 5-minute round of ETH vs SOL" from a 15m battle. Powers the
+ * one-click fast-cadence button so players can chain quick rounds.
+ */
+export async function findNextBattleAtWindow(
+  currentBattleId: string,
+  windowLabel: string,
+): Promise<string | null> {
+  const template = withWindowLabel(templateIdOf(currentBattleId), windowLabel);
+  const nowIso = new Date().toISOString();
+
+  if (isOnline) {
+    try {
+      const { data } = await supabase
+        .from("battle_instances")
+        .select("id, start_time")
+        .eq("template_id", template)
+        .eq("status", "open")
+        .gt("end_time", nowIso)
+        .neq("id", currentBattleId)
+        .order("start_time", { ascending: true })
+        .limit(1);
+      if (data && data.length > 0) return data[0].id;
+    } catch { /* fall through */ }
+  }
+
+  // Sim: reuse a live/upcoming round of this windowed matchup, else spawn one.
+  const battles = useCryptoSim.getState().battles;
+  const candidate = battles.find(b => {
+    if (b.id === currentBattleId) return false;
+    if (templateIdOf(b.id) !== template) return false;
+    return b.status === "live" || b.status === "upcoming";
+  });
+  if (candidate) return candidate.id;
+
+  const spawned = useCryptoSim.getState().spawnRoundForWindow(currentBattleId, windowLabel);
+  if (spawned) return spawned;
+
+  return template;
 }

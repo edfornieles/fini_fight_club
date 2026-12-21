@@ -51,6 +51,10 @@ export const api = {
   // and echoes the authoritative figure back in the response.
   predictPlace: (args: { battleId: string; side: "A" | "B"; stake: number; lockedPct: number; idempotencyKey: string }) =>
     call<{ success: true; battleId: string; side: "A" | "B"; stake: number; lockedPct?: number }>(`/predict-place`, { body: args }),
+  // Cash out an open position early at its live mark-to-market value. Server is
+  // authoritative on the value (it prices excluding your own stake).
+  sellPosition: (battleId: string) =>
+    call<{ success: true; value: number; soldAt: number; entryPct: number; newBalance: number }>(`/sell-position`, { body: { battleId } }),
 
   // ── Operator console (admin-ops edge fn) ───────────────────────────────────
   // Every method requires an admin SIWE session; the server enforces it.
@@ -64,6 +68,8 @@ export const api = {
       call<{ ok: true; wallet: string }>(`/admin-ops`, { body: { action: "bot.update", wallet, ...patch } }),
     botRetire: (wallet: string) =>
       call<{ ok: true; wallet: string; swept: number }>(`/admin-ops`, { body: { action: "bot.retire", wallet } }),
+    walletFund: (wallet: string, amount: number) =>
+      call<{ ok: true; wallet: string; amount: number; newBalance: number }>(`/admin-ops`, { body: { action: "wallet.fund", wallet, amount } }),
     botSpawn: (args: { handle: string; strategyType: string; params?: Record<string, unknown>; stake?: number; maxPerDay?: number; seed?: number }) =>
       call<{ ok: true; wallet: string; handle: string; balance: number }>(`/admin-ops`, { body: { action: "bot.spawn", ...args } }),
     battleResolve: (battleId: string, winningSide: "A" | "B", reason: string) =>

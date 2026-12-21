@@ -4,11 +4,10 @@ import { supabase } from "../../lib/supabase";
 import { api } from "../../lib/api";
 import { Card, Btn, Stat, KV, fmtPl, prettyStrategy, STRATEGY_TYPES, STRATEGY_BLURB } from "./shared";
 
-const STARTING_BALANCE = 200_000;
 
 type Bot = { wallet_address: string; handle: string; strategy_type: string; params: Record<string, unknown>; stake: number; max_per_day: number; active: boolean };
 type Pred = { wallet_address: string; battle_id: string; side: string; stake: number; payout: number | null; status: string; created_at: string };
-type Row = { bot: Bot; balance: number; pl: number; total: number; open: number; resolved: number; wins: number; staked: number; paidOut: number; recent: Pred[]; lastAt: string | null };
+type Row = { bot: Bot; balance: number; received: number; spent: number; pl: number; total: number; open: number; resolved: number; wins: number; staked: number; paidOut: number; recent: Pred[]; lastAt: string | null };
 
 export function BotsPanel({ canWrite }: { canWrite: boolean }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -21,24 +20,33 @@ export function BotsPanel({ canWrite }: { canWrite: boolean }) {
   async function load() {
     setLoading(true); setErr(null);
     try {
-      const [{ data: bots }, { data: bals }, { data: preds }] = await Promise.all([
-        supabase.from("house_bots").select("wallet_address,handle,strategy_type,params,stake,max_per_day,active").order("handle"),
-        supabase.from("fini_balances").select("wallet_address,balance").like("wallet_address", "0xb07%"),
-        supabase.from("predictions").select("wallet_address,battle_id,side,stake,payout,status,created_at").like("wallet_address", "0xb07%").order("created_at", { ascending: false }).limit(2000),
+      // Identify bots by the house_bots table (not a 0xb07 prefix) so the +30
+      // newer bots are included; pull balances + predictions for exactly those.
+      const { data: bots } = await supabase.from("house_bots").select("wallet_address,handle,strategy_type,params,stake,max_per_day,active").order("handle");
+      const botWallets = (bots ?? []).map((b) => b.wallet_address);
+      const [{ data: bals }, { data: preds }] = await Promise.all([
+        supabase.from("fini_balances").select("wallet_address,balance,lifetime_earned,lifetime_spent").in("wallet_address", botWallets),
+        supabase.from("predictions").select("wallet_address,battle_id,side,stake,payout,status,created_at").in("wallet_address", botWallets).order("created_at", { ascending: false }).limit(10000),
       ]);
-      const balMap = new Map((bals ?? []).map((b) => [b.wallet_address, b.balance]));
+      const balMap = new Map((bals ?? []).map((b) => [b.wallet_address, b]));
       const byBot = new Map<string, Pred[]>();
       for (const p of preds ?? []) { const a = byBot.get(p.wallet_address) ?? []; a.push(p as Pred); byBot.set(p.wallet_address, a); }
       const out: Row[] = (bots ?? []).map((b) => {
         const ps = byBot.get(b.wallet_address) ?? [];
-        const balance = balMap.get(b.wallet_address) ?? 0;
+        const bal = balMap.get(b.wallet_address);
+        const balance = Number(bal?.balance) || 0;
+        const received = Number(bal?.lifetime_earned) || 0;
+        const spent = Number(bal?.lifetime_spent) || 0;
+        const staked = ps.reduce((s, p) => s + (p.stake || 0), 0);
+        const paidOut = ps.reduce((s, p) => s + (p.payout || 0), 0);
         return {
-          bot: b as Bot, balance, pl: balance - STARTING_BALANCE, total: ps.length,
+          // Trading P&L (payout − staked), seed-independent — works for any bot
+          // regardless of its starting capital.
+          bot: b as Bot, balance, received, spent, pl: paidOut - staked, total: ps.length,
           open: ps.filter((p) => p.status === "open").length,
           resolved: ps.filter((p) => p.status !== "open").length,
           wins: ps.filter((p) => (p.payout || 0) > p.stake).length,
-          staked: ps.reduce((s, p) => s + (p.stake || 0), 0),
-          paidOut: ps.reduce((s, p) => s + (p.payout || 0), 0),
+          staked, paidOut,
           recent: ps.slice(0, 10), lastAt: ps[0]?.created_at ?? null,
         };
       });
@@ -108,6 +116,8 @@ export function BotsPanel({ canWrite }: { canWrite: boolean }) {
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, marginBottom: 12, fontSize: 11 }}>
                       <KV k="Stake / forecast" v={`${r.bot.stake} CUTE$`} />
                       <KV k="Max / day" v={String(r.bot.max_per_day)} />
+                      <KV k="Received (all-time)" v={r.received.toLocaleString()} />
+                      <KV k="Spent (all-time)" v={r.spent.toLocaleString()} />
                       <KV k="Total staked" v={r.staked.toLocaleString()} />
                       <KV k="Net / pred" v={r.resolved > 0 ? `${Math.round(r.pl / r.resolved)}` : "—"} />
                     </div>

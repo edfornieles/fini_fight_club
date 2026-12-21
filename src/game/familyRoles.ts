@@ -59,11 +59,60 @@ export function roleDamageMultiplier(attackerRole: FamilyRole, defenderRole: Fam
   return 0.7;
 }
 
-/** Convenience: takes family symbols and looks up the multiplier. */
-export function familyDamageMultiplier(attackerFamily: string, defenderFamily: string): number {
-  const a = FAMILY_ROLE[attackerFamily] ?? "striker";
-  const b = FAMILY_ROLE[defenderFamily] ?? "striker";
-  return roleDamageMultiplier(a, b);
+// ── Role by CLAN ─────────────────────────────────────────────────────────────
+// A Fini's role comes from its CLAN, not its family — so every crypto family
+// has a spread of tanks, strikers and healers across its clans. Roughly evenly
+// distributed across the 13 game clans; any clan we don't list (real-metadata
+// clans) gets a stable role from a hash, so distribution stays even.
+export const CLAN_ROLE: Record<string, FamilyRole> = {
+  // 🛡️ Tanks — sturdy, defensive clans
+  "Soldiers": "tank", "Arms of the State": "tank", "Miners": "tank", "Royals": "tank",
+  // ⚔️ Strikers — aggressive, fast clans
+  "Cavemen Cuties": "striker", "Cooks": "striker", "Hourly": "striker", "Twice Daily": "striker",
+  // 💚 Healers — support, sustain clans
+  "Mystics": "healer", "Artists": "healer", "Townspeople": "healer", "Farmers": "healer", "Scribes": "healer",
+};
+const ROLES: FamilyRole[] = ["tank", "striker", "healer"];
+function hashRole(clan: string): FamilyRole {
+  let h = 0;
+  for (let i = 0; i < clan.length; i++) h = (h * 31 + clan.charCodeAt(i)) >>> 0;
+  return ROLES[h % 3];
+}
+/** The role for a clan — explicit where known, else a stable hash. */
+export function roleForClan(clan: string | undefined | null): FamilyRole {
+  if (!clan) return "striker";
+  return CLAN_ROLE[clan] ?? hashRole(clan);
+}
+
+// ── Family advantage cycle ───────────────────────────────────────────────────
+// A SMALL (±8%) rock-paper-scissors on top of the role triangle: each family has
+// a slight edge over the next few in the cycle and a slight disadvantage to the
+// ones before it. E.g. SOL edges ETH, ETH edges DOGE, etc.
+const FAMILY_CYCLE = ["SOL", "ETH", "DOGE", "BTC", "BNB", "LINK", "AVAX", "UNI", "MATIC", "XTZ"];
+const FAMILY_EDGE = 0.08;
+export function familyCycleMultiplier(attackerFamily: string, defenderFamily: string): number {
+  const ai = FAMILY_CYCLE.indexOf(attackerFamily);
+  const di = FAMILY_CYCLE.indexOf(defenderFamily);
+  if (ai < 0 || di < 0 || ai === di) return 1;
+  const n = FAMILY_CYCLE.length;
+  const fwd = (di - ai + n) % n;         // 1..n-1
+  const half = Math.floor(n / 2);        // 5
+  if (fwd >= 1 && fwd < half) return 1 + FAMILY_EDGE;   // attacker edges the next few
+  if (fwd > half) return 1 - FAMILY_EDGE;                // beaten by the ones before
+  return 1;                                              // exact opposite → neutral
+}
+
+/**
+ * Full combat matchup multiplier: the clan-role triangle (±30%, the main lever)
+ * times the small family advantage cycle (±8%). Takes the attacker/defender
+ * Finis (needs both clan and family).
+ */
+export function matchupMultiplier(
+  attacker: { family: string; clan?: string },
+  defender: { family: string; clan?: string },
+): number {
+  const roleMult = roleDamageMultiplier(roleForClan(attacker.clan), roleForClan(defender.clan));
+  return roleMult * familyCycleMultiplier(attacker.family, defender.family);
 }
 
 /** Map each item name (canonical) to its synergy role, or null for neutral. */
@@ -105,9 +154,9 @@ export const ITEM_SYNERGY: Record<string, FamilyRole | null> = {
  *  matching role. 1.5× — meaningful but not OP. */
 export const SYNERGY_BONUS_MULTIPLIER = 1.5;
 
-/** Does this item synergize with the given family? */
-export function hasSynergy(itemName: string, family: string): boolean {
+/** Does this item synergize with a Fini of the given CLAN (role-matched)? */
+export function hasSynergy(itemName: string, clan: string): boolean {
   const itemRole = ITEM_SYNERGY[itemName];
   if (!itemRole) return false;
-  return FAMILY_ROLE[family] === itemRole;
+  return roleForClan(clan) === itemRole;
 }

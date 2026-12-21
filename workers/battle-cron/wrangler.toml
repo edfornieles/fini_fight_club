@@ -4,3 +4,12 @@ compatibility_date = "2024-11-01"
 
 [triggers]
 crons = ["*/2 * * * *"]
+
+# Continuous bet-drip loop — keeps every open battle live with constant bot flow.
+[[durable_objects.bindings]]
+name = "BATTLE_DRIPPER"
+class_name = "BattleDripper"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BattleDripper"]  # SQLite-backed (required on the free plan)

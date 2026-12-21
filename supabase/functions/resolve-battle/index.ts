@@ -83,17 +83,22 @@ Deno.serve(async (req) => {
     if (Math.abs(retA - retB) < 0.0001) winningSide = null; // tie → void
     else winningSide = retA > retB ? "A" : "B";
   } else if (battleType === "abovebelow") {
-    const threshold = tpl.threshold ?? 0;
-    formula = `endPrice ≥ ${threshold} → Yes (A) wins`;
-    calc = `${snapA.median} ${snapA.median >= threshold ? "≥" : "<"} ${threshold}`;
-    winningSide = snapA.median >= threshold ? "A" : "B";
+    // No threshold is configured on battle_templates, so we CANNOT settle this
+    // fairly. Void (full refund) rather than silently defaulting to 0 and letting
+    // side A always win. Add a real threshold column before enabling abovebelow.
+    formula = "abovebelow: no configured threshold";
+    calc = "cannot settle fairly without a threshold → void & refund";
+    winningSide = null;
   } else if (battleType === "volatility") {
-    const threshold = tpl.threshold ?? 0.02; // default 2%
-    const startA = Number(battle.official_start_price_a);
-    const move = Math.abs(snapA.median - startA) / startA;
-    formula = `abs(% change) ≥ ${threshold * 100}% → Storm (A) wins`;
-    calc = `move ${(move * 100).toFixed(3)}% ${move >= threshold ? "≥" : "<"} threshold ${(threshold * 100).toFixed(2)}%`;
-    winningSide = move >= threshold ? "A" : "B";
+    // Same — the move threshold isn't configured. Void rather than guess.
+    formula = "volatility: no configured threshold";
+    calc = "cannot settle fairly without a threshold → void & refund";
+    winningSide = null;
+  } else {
+    // Unknown / unsupported type (e.g. clanwar) — NEVER silently mis-settle.
+    formula = `unsupported battle_type: ${battleType}`;
+    calc = "no resolver for this type → void & refund";
+    winningSide = null;
   }
 
   const { data: res, error: resErr } = await sb.rpc("resolve_battle", {

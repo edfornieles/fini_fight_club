@@ -1,6 +1,6 @@
 import { asset } from "../lib/assetUrl";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 const FightClubArena3D = lazy(() => import("../components/three/FightClubArena3D"));
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
@@ -9,6 +9,7 @@ import { finiModelUrl, finiCharacterInfoUrl, type FiniCharacterInfo } from "../l
 import { useUIStore } from "../state/uiStore";
 import { useCoinStore } from "../state/coinStore";
 import { useCrumbStore } from "../state/crumbStore";
+import { useFiniNames, finiNickname } from "../state/finiNamesStore";
 import { useFiniRecords, xpToNextLevel, fmtRestTime, tierFor } from "../state/finiRecords";
 import { useInventory, POTIONS, type PotionId } from "../state/inventory";
 import { useTicker } from "../hooks/useTicker";
@@ -19,7 +20,7 @@ import { Fini3DPreview } from "../components/Fini3DPreview";
 import { useFamilyDeltas } from "../lib/familyDeltas";
 import { moodFromDeltaPct } from "../lib/finiMood";
 import { useTreasury } from "../state/treasuryStore";
-import { FAMILY_ROLE, ROLE_META, ITEM_SYNERGY, SYNERGY_BONUS_MULTIPLIER, hasSynergy, familyDamageMultiplier, type FamilyRole } from "../game/familyRoles";
+import { roleForClan, ROLE_META, ITEM_SYNERGY, SYNERGY_BONUS_MULTIPLIER, hasSynergy, matchupMultiplier, type FamilyRole } from "../game/familyRoles";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -40,6 +41,7 @@ type Fini = {
   hp: number; maxHp: number;
   atk: number; def: number; speed: number;
   trait?: string;
+  rarity?: "special" | "mythical";   // rare tiers carry a small stat boost
   item?: Item;
   // For ghost/opponent Finis whose `id` may be a synthetic/out-of-range value,
   // the explicit token id used to resolve the 3D model + character art.
@@ -57,6 +59,36 @@ function asOpponents(finis: Fini[]): Fini[] {
  *  `modelTokenId` for ghosts/opponents, otherwise the real `id`. */
 function modelTokenIdOf(f: Fini): number {
   return f.modelTokenId ?? f.id;
+}
+
+/** A team's total power — the comparison score shown next to each side in
+ *  battle. Equipped items raise a Fini's maxHp/atk/def/speed directly, so their
+ *  bonuses are already baked into this sum. */
+function teamStatPower(finis: Fini[]): number {
+  return finis.reduce((s, f) => s + f.maxHp + f.atk * 3 + f.def * 2 + f.speed * 2, 0);
+}
+
+/** Combat stats grow +6% per level, so a levelled Fini genuinely hits harder /
+ *  tanks more. L1 = ×1.00, L5 = ×1.24, L10 = ×1.54. */
+function levelStatMultiplier(level: number): number {
+  return 1 + Math.max(0, level - 1) * 0.06;
+}
+/** Return a copy of a Fini with its stats scaled to `level` (identity at L1). */
+function scaleFiniToLevel(f: Fini, level: number): Fini {
+  if (level <= 1) return f;
+  const m = levelStatMultiplier(level);
+  return {
+    ...f,
+    atk:   Math.round(f.atk   * m),
+    def:   Math.round(f.def   * m),
+    speed: Math.round(f.speed * m),
+    maxHp: Math.round(f.maxHp * m),
+    hp:    Math.round(f.hp    * m),
+  };
+}
+/** Apply level scaling to a whole team, reading each Fini's level from records. */
+function leveledTeam(finis: Fini[], records: Record<number, { level: number }>): Fini[] {
+  return finis.map(f => scaleFiniToLevel(f, records[f.id]?.level ?? 1));
 }
 
 type Item = {
@@ -101,7 +133,82 @@ const ITEMS: Item[] = [
   { name: "Lightning Sigil", icon: "⚡", effect: "+12 ATK · +6 SPD",        bonus: { atk: 12, speed: 6 },   price: 38, tier: "legendary" },
   { name: "Aurora Mantle",   icon: "🌌", effect: "+8 / +8 / +8 / +4",       bonus: { hp: 8, atk: 8, def: 8, speed: 4 }, price: 48, tier: "legendary" },
   { name: "Eternal Idol",    icon: "🏆", effect: "+25 HP · +6 DEF · +6 ATK", bonus: { hp: 25, def: 6, atk: 6 }, price: 60, tier: "legendary" },
+
+  // ── Extra common ─────────────────────────────────────────────────────────
+  { name: "Salt Pinch",      icon: "🧂", effect: "+3 ATK",                   bonus: { atk: 3 },              price: 3,  tier: "common" },
+  { name: "River Stone",     icon: "🪨", effect: "+4 DEF",                   bonus: { def: 4 },              price: 4,  tier: "common" },
+  { name: "Trail Mix",       icon: "🥜", effect: "+8 HP",                    bonus: { hp: 8 },               price: 5,  tier: "common" },
+  { name: "Feather",         icon: "🪶", effect: "+3 SPD",                   bonus: { speed: 3 },            price: 6,  tier: "common" },
+
+  // ── Extra rare ───────────────────────────────────────────────────────────
+  { name: "Turtle Shell",    icon: "🐢", effect: "+12 DEF",                  bonus: { def: 12 },             price: 13, tier: "rare" },
+  { name: "Storm Vial",      icon: "🌩", effect: "+6 ATK · +3 SPD",          bonus: { atk: 6, speed: 3 },    price: 15, tier: "rare" },
+  { name: "Vitality Root",   icon: "🌿", effect: "+18 HP",                   bonus: { hp: 18 },              price: 15, tier: "rare" },
+  { name: "Ninja Tabi",      icon: "🥷", effect: "+7 SPD",                   bonus: { speed: 7 },            price: 16, tier: "rare" },
+  { name: "War Paint",       icon: "🎨", effect: "+9 ATK · +3 DEF",          bonus: { atk: 9, def: 3 },      price: 18, tier: "rare" },
+
+  // ── Extra legendary ──────────────────────────────────────────────────────
+  { name: "Titan Core",      icon: "🛡", effect: "+18 DEF · +10 HP",         bonus: { def: 18, hp: 10 },     price: 40, tier: "legendary" },
+  { name: "Meteor Fist",     icon: "☄️", effect: "+18 ATK",                  bonus: { atk: 18 },             price: 42, tier: "legendary" },
+  { name: "Chrono Charm",    icon: "⏳", effect: "+10 SPD · +8 ATK",         bonus: { speed: 10, atk: 8 },   price: 46, tier: "legendary" },
+  { name: "Void Cloak",      icon: "🕳", effect: "+14 ATK · +8 SPD · +6 DEF", bonus: { atk: 14, speed: 8, def: 6 }, price: 54, tier: "legendary" },
+  { name: "Genesis Crystal", icon: "🔱", effect: "+12 / +12 / +12 / +6",     bonus: { hp: 12, atk: 12, def: 12, speed: 6 }, price: 64, tier: "legendary" },
 ];
+
+// Tier unlock thresholds — a team fields better gear as its Finis level up.
+// Rare gear appears once any Fini hits L3, legendary at L6.
+const TIER_UNLOCK_LEVEL: Record<Item["tier"], number> = { common: 1, rare: 3, legendary: 6 };
+/** The item pool available to a team whose highest-level Fini is `maxLevel`. */
+function shopPoolForLevel(maxLevel: number): Item[] {
+  return ITEMS.filter(it => maxLevel >= TIER_UNLOCK_LEVEL[it.tier]);
+}
+/** Pick n distinct items at random from a pool. */
+function drawItems(pool: Item[], n: number): Item[] {
+  const copy = [...pool];
+  const out: Item[] = [];
+  while (out.length < n && copy.length) out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+  return out;
+}
+
+/**
+ * Give an opponent team role-appropriate gear (so enemies also carry items) and
+ * then normalise the whole team's stats so its total power lands on `targetPower`
+ * — keeping the matchup fairly balanced (opponents never win just by out-gearing
+ * you). `maxLevel` gates which item tiers the opponent can field, mirroring the
+ * player's own unlock level.
+ */
+function outfitOpponent(finis: Fini[], targetPower: number, maxLevel: number): Fini[] {
+  const pool = shopPoolForLevel(maxLevel);
+  // 1. Equip each Fini an item that matches its role, else anything in the pool.
+  const equipped = finis.map(f => {
+    const role = roleForClan(f.clan);
+    const roleItems = pool.filter(it => ITEM_SYNERGY[it.name] === role);
+    const from = roleItems.length ? roleItems : pool;
+    const item = from[Math.floor(Math.random() * from.length)];
+    if (!item) return f;
+    return {
+      ...f, item,
+      atk:   f.atk   + (item.bonus.atk   ?? 0),
+      def:   f.def   + (item.bonus.def   ?? 0),
+      speed: f.speed + (item.bonus.speed ?? 0),
+      maxHp: f.maxHp + (item.bonus.hp    ?? 0),
+      hp:    f.hp    + (item.bonus.hp    ?? 0),
+    };
+  });
+  // 2. Scale the whole team so total power ≈ target (clamped so we don't distort
+  //    stats wildly). This is what keeps meeting teams evenly matched.
+  const p = teamStatPower(equipped);
+  if (p <= 0) return equipped;
+  const factor = Math.max(0.6, Math.min(1.6, targetPower / p));
+  return equipped.map(f => ({
+    ...f,
+    atk:   Math.max(1, Math.round(f.atk   * factor)),
+    def:   Math.max(1, Math.round(f.def   * factor)),
+    speed: Math.max(1, Math.round(f.speed * factor)),
+    maxHp: Math.max(1, Math.round(f.maxHp * factor)),
+    hp:    Math.max(1, Math.round(f.maxHp * factor)),
+  }));
+}
 
 const STARTING_TEAM: Fini[] = [
   { id: 4104, family: "BTC", clan: "Arms of the State", hp: 60, maxHp: 60, atk: 12, def: 8, speed: 4, trait: "Diamond Body" },
@@ -147,6 +254,25 @@ type View = "workshop" | "battle" | "result";
 const RUN_STARTING_BANK = 1_000;
 const RUN_STAKE = 100;
 
+// ── Team persistence ─────────────────────────────────────────────────────────
+// Save the player's exact arrangement (which Finis are in the lineup / bench /
+// collection, and the items equipped on them) per wallet, so leaving Fight Club
+// and coming back — or reloading — restores everything as they left it, instead
+// of re-deriving a fresh roster from the snapshot every time.
+const FC_ROSTER_KEY = (w: string) => `fc-roster-v1:${w.toLowerCase()}`;
+function loadFcRoster(w: string): { team: Fini[]; bench: Fini[]; collection: Fini[] } | null {
+  try {
+    const raw = localStorage.getItem(FC_ROSTER_KEY(w));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (Array.isArray(p?.team) && p.team.length) return p;
+  } catch { /* corrupt / unavailable — fall back to fresh roster */ }
+  return null;
+}
+function saveFcRoster(w: string, data: { team: Fini[]; bench: Fini[]; collection: Fini[] }) {
+  try { localStorage.setItem(FC_ROSTER_KEY(w), JSON.stringify(data)); } catch { /* quota / private mode */ }
+}
+
 export function FightClubPage() {
   const { walletAddress } = useUIStore();
   const earn = useCoinStore(s => s.earn);
@@ -156,6 +282,7 @@ export function FightClubPage() {
   const applyBatch = useFiniRecords(s => s.applyBatch);
   const isResting  = useFiniRecords(s => s.isResting);
   const resetRecords = useFiniRecords(s => s.reset);
+  const records = useFiniRecords(s => s.records); // for level-based stat scaling
   // "busted" → can't afford the entry stake → run is over until you restart
   const [runStatus, setRunStatus] = useState<"playing" | "busted">("playing");
 
@@ -167,16 +294,34 @@ export function FightClubPage() {
   }, [balance, walletAddress, runStatus]);
 
   function restartRun() {
-    resetRecords(); // wipe all XP, levels, rest cooldowns, items
+    resetRecords();                              // XP, levels, rest cooldowns
+    setTeam(STARTING_TEAM); setBench(STARTING_BENCH); // drop equipped item buffs
+    useInventory.getState().resetRun();          // potion inventory back to starter
     setBalance(RUN_STARTING_BANK);
-    useCrumbStore.getState().resetRun(); // crumbs reset too — fresh tactical wallet
+    useCrumbStore.getState().resetRun();         // crumbs reset too
+    // Drop the saved arrangement + re-derive the real roster on next mount
+    // (don't persist the hardcoded sample team).
+    if (walletAddress) { try { localStorage.removeItem(FC_ROSTER_KEY(walletAddress)); } catch { /* ignore */ } }
+    setHydrated(false);
     setRunStatus("playing");
   }
 
-  const [view, setView] = useState<View>("workshop");
+  // The stage lives in the URL (/fight-club, /fight-club/battle, /fight-club/result)
+  // so the browser back/forward arrows step through workshop → battle → result.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const view: View = location.pathname.endsWith("/battle") ? "battle"
+                   : location.pathname.endsWith("/result") ? "result"
+                   : "workshop";
+  const setView = (v: View) => navigate(v === "workshop" ? "/fight-club" : `/fight-club/${v}`);
   const [team, setTeam] = useState<Fini[]>(STARTING_TEAM);
   const [bench, setBench] = useState<Fini[]>(STARTING_BENCH);
   const [collection, setCollection] = useState<Fini[]>([]);
+  // Guards the persist effect from writing the default STARTING_TEAM before the
+  // real roster (or a saved arrangement) has hydrated. STATE (not a ref) so it
+  // batches with the setTeam(saved) update — otherwise the persist effect fires
+  // in the same commit with the stale default and clobbers the saved roster.
+  const [hydrated, setHydrated] = useState(false);
 
   // Load the connected/impersonated wallet's real roster from the snapshot.
   // First 3 owned Finis → starting team; next 3 → bench; rest → collection.
@@ -184,6 +329,16 @@ export function FightClubPage() {
   useEffect(() => {
     if (!walletAddress) return;
     const w = walletAddress.toLowerCase();
+    setHydrated(false);
+    // 1. Restore the player's saved arrangement (lineup / bench / collection +
+    //    equipped items) if we have one — so it's exactly as they left it.
+    const saved = loadFcRoster(w);
+    if (saved) {
+      setTeam(saved.team); setBench(saved.bench); setCollection(saved.collection);
+      setHydrated(true);
+      return;
+    }
+    // 2. Otherwise derive a fresh roster from the snapshot.
     loadGhostTeams().then(file => {
       // ownership.json is keyed token→owner; rebuild owner→tokens once via the
       // ghostTeams file which carries ownedCount + ownedTokenIds.
@@ -223,15 +378,32 @@ export function FightClubPage() {
         }
         if (benchTokens.length > 0) setBench(benchTokens);
         setCollection(collectionTokens);
+        setHydrated(true);   // fresh roster ready — persistence can begin
         console.info(`[FightClub] loaded ${allMine.length} Finis for ${w.slice(0,6)}…${w.slice(-4)} — 3 starters · ${benchTokens.length} bench · ${collectionTokens.length} in collection`);
       }).catch(e => console.warn("[FightClub] ownership.json load failed", e));
     }).catch(e => console.warn("[FightClub] ghost teams load failed", e));
   }, [walletAddress]);
+
+  // Persist the arrangement on every change (once hydrated), so lineup, bench,
+  // collection order, and equipped items all survive navigation + reload.
+  useEffect(() => {
+    if (!walletAddress || !hydrated) return;
+    saveFcRoster(walletAddress, { team, bench, collection });
+  }, [walletAddress, hydrated, team, bench, collection]);
+
   const [opponent, setOpponent] = useState<Fini[]>([]);
   const [opponentName, setOpponentName] = useState("");
-  const [shop, setShop] = useState<Item[]>(ITEMS.slice(0, 3));
+  const [shop, setShop] = useState<Item[]>(() => drawItems(shopPoolForLevel(1), 3));
   const [stake] = useState(100);
   const [winner, setWinner] = useState<"you" | "them" | "draw" | null>(null);
+  const [lastPayout, setLastPayout] = useState(0); // actual CUTE$ credited (post daily-cap)
+
+  // Landed on a stale stage URL (reload / back-nav into a finished battle)?
+  // Send the URL back to the workshop so it matches what's actually rendered.
+  useEffect(() => {
+    if (view === "battle" && opponent.length === 0) navigate("/fight-club", { replace: true });
+    else if (view === "result" && !winner) navigate("/fight-club", { replace: true });
+  }, [view, opponent.length, winner, navigate]);
 
   if (!walletAddress) {
     return (
@@ -261,17 +433,21 @@ export function FightClubPage() {
     // ghost matchmaking reflects how lethal the player ACTUALLY is — not
     // just their XP/level. Items add directly to f.atk/f.def/f.maxHp/f.speed,
     // so summing those properly captures equipment power too.
-    const yourBattleStats = team.reduce((s, f) =>
-      s + f.maxHp + f.atk * 3 + f.def * 2 + f.speed * 2, 0);
-    const yourPower = yourBattleStats;
+    // Power reflects LEVEL-SCALED stats + items, so matchmaking matches how
+    // lethal the player actually is once their Finis have levelled up.
+    const yourPower = teamStatPower(leveledTeam(team, records));
+    // Opponent gear scales with the player's own unlock level, and their team is
+    // power-normalised to yours (with a little variance) so meetings stay fair.
+    const recs = useFiniRecords.getState().records;
+    const myMaxLevel = Math.max(1, ...team.map(f => recs[f.id]?.level ?? 1));
+    const target = Math.round(yourPower * (0.92 + Math.random() * 0.16)); // ±8%
     pickGhostOpponent(yourPower).then(ghost => {
-      setOpponent(asOpponents(ghost.finis));
+      setOpponent(asOpponents(outfitOpponent(ghost.finis, target, myMaxLevel)));
       setOpponentName(shortenWallet(ghost.wallet));
     }).catch(err => {
       console.warn("[matchmaker] ghost pool unavailable, using synth fallback:", err);
       const seed = Math.floor(Math.random() * 9999);
-      const targetPower = Math.round(yourPower * (0.9 + Math.random() * 0.2));
-      setOpponent(asOpponents(generateOpponent(seed, targetPower)));
+      setOpponent(asOpponents(outfitOpponent(generateOpponent(seed, target), target, myMaxLevel)));
       const names = ["sam_spike", "dani_eth", "0xpresley", "shl0ms", "d0unbug", "_baker_council_", "market_mage"];
       setOpponentName(names[seed % names.length]);
     });
@@ -308,6 +484,7 @@ export function FightClubPage() {
       wallet, intendedPayout, stake
     );
     if (actualPayout > 0) earn(actualPayout);
+    setLastPayout(actualPayout);
     if (cappedAt) {
       console.warn(`[treasury] daily cap hit (${cappedAt} CUTE$/day). Payout capped from ${intendedPayout} to ${actualPayout}.`);
     }
@@ -315,18 +492,18 @@ export function FightClubPage() {
     // Drip Crumbs after every battle. Outcome-dependent: win=8, loss=3, draw=avg.
     useCrumbStore.getState().rewardBattle(outcome);
 
-    // Payout for downstream API call (server settlement when backend is live)
-    const payout = actualPayout;
-
-    // Authoritative server settlement (records battle, applies stat changes, credits payout).
-    // Stake debit happens here too — startBattle's `spend()` was the optimistic cache update only.
+    // Authoritative server settlement: debits the stake + credits the payout
+    // (capped at fc_daily_cap) and is the source of truth for the balance. We
+    // send the FULL expected payout (stake×2 win / stake draw); the server applies
+    // the cap and returns the actual amount + new balance, which we adopt.
     try {
       const { api } = await import("../lib/api");
-      await api.recordBattle({
+      const res = await api.recordBattle({
         battleId, battleType: "fight-club",
-        teamTokenIds, outcome, stake, payout,
+        teamTokenIds, outcome, stake, payout: intendedPayout,
       });
-      // Pull fresh records from server so any client/server drift is corrected
+      if (res?.newBalance != null) useCoinStore.getState().setBalance(res.newBalance);
+      if (typeof res?.payout === "number") setLastPayout(res.payout);
       const syncFromServer = useFiniRecords.getState().syncFromServer;
       if (syncFromServer) await syncFromServer(teamTokenIds);
     } catch (e) {
@@ -363,6 +540,30 @@ export function FightClubPage() {
     setCollection(newCollection);
   }
 
+  /** Swap the ENTIRE bench into the active lineup in one tap (and the current
+   *  lineup onto the bench). Fast reset after a defeat. */
+  function swapAllBench() {
+    const t = [...team];
+    setTeam([...bench]);
+    setBench(t);
+  }
+
+  /** Draft 3 random Finis from the COLLECTION into the lineup. Only fields awake
+   *  Finis (never one still recovering); displaced Finis flow back to the bench +
+   *  collection. */
+  function randomFromCollection() {
+    const awake = collection.filter(f => !isResting(f.id));
+    const source = awake.length >= 3 ? awake : collection;
+    if (source.length === 0) return;
+    const shuffled = [...source].sort(() => Math.random() - 0.5);
+    const newTeam = shuffled.slice(0, 3);
+    const all = [...team, ...bench, ...collection];
+    const leftovers = all.filter(f => !newTeam.includes(f));
+    setTeam(newTeam);
+    setBench(leftovers.slice(0, 3));
+    setCollection(leftovers.slice(3));
+  }
+
   function equipItem(target: "team" | "bench", idx: number, item: Item) {
     // Deduct the Crumb price first. Bail if the player can't afford it.
     const ok = useCrumbStore.getState().spend(item.price);
@@ -370,7 +571,7 @@ export function FightClubPage() {
     // Apply role synergy: items get +50% bonus on a same-role Fini.
     const arr = target === "team" ? team : bench;
     const target_fini = arr[idx];
-    const synergize = hasSynergy(item.name, target_fini.family);
+    const synergize = hasSynergy(item.name, target_fini.clan);
     const mult = synergize ? SYNERGY_BONUS_MULTIPLIER : 1;
     const atkB   = Math.round((item.bonus.atk ?? 0)   * mult);
     const defB   = Math.round((item.bonus.def ?? 0)   * mult);
@@ -388,11 +589,15 @@ export function FightClubPage() {
   }
 
   function rerollShop() {
-    // SAP-style: reroll is cheap (5 🍪) so it's a frequent decision.
-    const ok = useCrumbStore.getState().spend(3);
-    if (!ok) { alert("Not enough 🍪 Crumbs to reroll (3 needed)"); return; }
-    const shuffled = [...ITEMS].sort(() => Math.random() - 0.5).slice(0, 3);
-    setShop(shuffled);
+    // SAP-style: reroll is cheap (2 🍪) so it's a frequent decision within the
+    // tight per-round allowance.
+    const ok = useCrumbStore.getState().spend(2);
+    if (!ok) { alert("Not enough 🍪 Crumbs to reroll (2 needed)"); return; }
+    // Draw from the pool unlocked by the team's highest-level Fini — better gear
+    // appears as the team levels up (rare @ L3, legendary @ L6).
+    const recs = useFiniRecords.getState().records;
+    const maxLvl = Math.max(1, ...team.map(f => recs[f.id]?.level ?? 1));
+    setShop(drawItems(shopPoolForLevel(maxLvl), 3));
   }
 
   // ── Render ──
@@ -406,6 +611,8 @@ export function FightClubPage() {
           onSwap={swapWithBench}
           onSendToBench={sendToBench}
           onReturnToCollection={returnToCollection}
+          onSwapAllBench={swapAllBench}
+          onRandomFromCollection={randomFromCollection}
           onEquip={equipItem}
           onFindOpponent={findOpponent}
           onReroll={rerollShop}
@@ -413,9 +620,11 @@ export function FightClubPage() {
           walletAddress={walletAddress}
         />
       )}
-      {view === "battle" && (
+      {/* Battle needs a live opponent — if we land here on a stale URL (reload,
+          back nav after finishing) the redirect effect drops us to the workshop. */}
+      {view === "battle" && opponent.length > 0 && (
         <BattleView
-          team={team} opponent={opponent} opponentName={opponentName}
+          team={leveledTeam(team, records)} opponent={opponent} opponentName={opponentName}
           myTeamLabel={myTeamName(walletAddress)}
           oppTeamLabel={generatedTeamName(opponentName || "ghost")}
           onBattleEnd={onBattleEnd}
@@ -423,7 +632,7 @@ export function FightClubPage() {
       )}
       {view === "result" && winner && (
         <ResultView
-          winner={winner} stake={stake}
+          winner={winner} stake={stake} payout={lastPayout}
           opponentName={opponentName}
           opponentTeamIds={opponent.map(f => f.id)}
           onReturn={() => { setView("workshop"); setOpponent([]); setOpponentName(""); }}
@@ -483,7 +692,7 @@ function RunStatusModal({ balance, onRestart }: { balance: number; onRestart: ()
 
 function WorkshopView({
   team, bench, collection, shop, opponent, opponentName, stake, walletAddress,
-  onSwap, onSendToBench, onReturnToCollection, onEquip, onFindOpponent, onReroll, onStartBattle,
+  onSwap, onSendToBench, onReturnToCollection, onSwapAllBench, onRandomFromCollection, onEquip, onFindOpponent, onReroll, onStartBattle,
 }: {
   team: Fini[]; bench: Fini[]; collection: Fini[]; shop: Item[];
   opponent: Fini[]; opponentName: string; stake: number;
@@ -491,6 +700,8 @@ function WorkshopView({
   onSwap: (t: number, b: number) => void;
   onSendToBench: (collectionIdx: number, benchIdx: number) => void;
   onReturnToCollection: (benchIdx: number) => void;
+  onSwapAllBench: () => void;
+  onRandomFromCollection: () => void;
   onEquip: (target: "team" | "bench", idx: number, item: Item) => void;
   onFindOpponent: () => void;
   onReroll: () => void;
@@ -500,6 +711,8 @@ function WorkshopView({
   // "pick a bench slot" mode and the 3 bench tiles highlight as drop targets.
   const [pickBenchFor, setPickBenchFor] = useState<number | null>(null);
   useTicker(1000); // for rest-timer updates
+  // Collection role filter (null = show all): see only tanks/strikers/healers.
+  const [roleFilter, setRoleFilter] = useState<FamilyRole | null>(null);
   const [selectedItem, setSelectedItem] = useState<number | null>(null);
   const [selectedPotion, setSelectedPotion] = useState<PotionId | null>(null);
   const [equipTarget, setEquipTarget] = useState<{ target: "team" | "bench"; idx: number } | null>(null);
@@ -519,7 +732,11 @@ function WorkshopView({
   function battleStatPower(finis: Fini[]) {
     return finis.reduce((s, f) => s + f.maxHp + f.atk * 3 + f.def * 2 + f.speed * 2, 0);
   }
-  const teamPowerNum = battleStatPower(team);
+  // Level-scaled so the headline power matches battle strength. Opponents carry
+  // no records (level 1) but were already normalised to the player's levelled
+  // power at matchmaking time, so both sides stay comparable.
+  const wsRecords = useFiniRecords(s => s.records);
+  const teamPowerNum = battleStatPower(leveledTeam(team, wsRecords));
   const oppPowerNum  = battleStatPower(opponent);
   const tT = tierFor(teamPowerNum), tO = tierFor(oppPowerNum);
   const teamPower = { total: teamPowerNum, tier: tT.name, tierColor: tT.color };
@@ -654,7 +871,29 @@ function WorkshopView({
           title="Starting Lineup"
           subtitle={selectedItem !== null ? "Pick a Fini to equip" : "Click a slot to view, equip, or swap"}
           accent="#22c55e"
-          headerExtra={<TeamNameEditor wallet={walletAddress} />}
+          headerExtra={
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                onClick={onSwapAllBench}
+                title="Swap your whole bench into the lineup (and the lineup onto the bench)"
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 6,
+                  padding: "8px 14px", borderRadius: 100, border: "1.5px solid #ddd6fe",
+                  background: "#f5f3ff", color: "#6d28d9", fontWeight: 800, fontSize: 13, cursor: "pointer",
+                }}
+              >🔄 Use bench</button>
+              <button
+                onClick={onRandomFromCollection}
+                title="Draft 3 random Finis from your collection into the lineup"
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 6,
+                  padding: "8px 14px", borderRadius: 100, border: "1.5px solid #ddd6fe",
+                  background: "#f5f3ff", color: "#6d28d9", fontWeight: 800, fontSize: 13, cursor: "pointer",
+                }}
+              >🎲 Random from collection</button>
+              <TeamNameEditor wallet={walletAddress} />
+            </div>
+          }
         >
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
             {team.map((f, i) => (
@@ -680,6 +919,10 @@ function WorkshopView({
           </div>
         </Card>
 
+        {/* Shop / potions / bench / collection show while you're building your
+            team. Once an opponent is FOUND and you're about to enter the arena,
+            they're hidden so the staging view is just the matchup + Enter Arena. */}
+        {opponent.length === 0 && (<>
         {/* Item shop */}
         <Card
           title="🛒 Item Shop"
@@ -696,12 +939,12 @@ function WorkshopView({
               }}>
                 🍪 <span>{crumbs.toLocaleString()}</span>
               </span>
-              <button onClick={onReroll} disabled={crumbs < 3} style={{
-                background: crumbs < 3 ? "#e5e7eb" : "#fff", color: crumbs < 3 ? "#aaa" : "#666",
+              <button onClick={onReroll} disabled={crumbs < 2} style={{
+                background: crumbs < 2 ? "#e5e7eb" : "#fff", color: crumbs < 2 ? "#aaa" : "#666",
                 border: "1.5px solid #e5e7eb", borderRadius: 100,
-                padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: crumbs < 3 ? "not-allowed" : "pointer",
+                padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: crumbs < 2 ? "not-allowed" : "pointer",
               }}>
-                🎲 Reroll (3 🍪)
+                🎲 Reroll (2 🍪)
               </button>
             </div>
           }
@@ -942,8 +1185,10 @@ function WorkshopView({
 
         {/* Your Collection — every other Fini in the wallet, grouped by family then clan */}
         {collection.length > 0 && (() => {
+          // Apply the role filter (tank/striker/healer) before grouping.
+          const shown = roleFilter ? collection.filter(f => roleForClan(f.clan) === roleFilter) : collection;
           const byFamily: Record<string, Record<string, Fini[]>> = {};
-          for (const f of collection) {
+          for (const f of shown) {
             const fam = f.family || "Unknown";
             const clan = f.clan || "(none)";
             byFamily[fam] = byFamily[fam] || {};
@@ -962,10 +1207,27 @@ function WorkshopView({
           });
           return (
             <Card
-              title={`Your Collection (${collection.length})`}
+              title={`Your Collection (${roleFilter ? `${shown.length}/${collection.length}` : collection.length})`}
               subtitle="Grouped by family and clan. Tap a Fini to inspect."
               accent="#22c55e"
             >
+              {/* Role filter — tanks / strikers / healers, or all. */}
+              <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
+                <RoleChip label="All" icon="✨" color="#6b7280" active={roleFilter === null} onClick={() => setRoleFilter(null)} />
+                {(["tank", "striker", "healer"] as FamilyRole[]).map(r => {
+                  const m = ROLE_META[r];
+                  const count = collection.filter(f => roleForClan(f.clan) === r).length;
+                  return (
+                    <RoleChip key={r} label={`${m.name}s (${count})`} icon={m.icon} color={m.color}
+                      active={roleFilter === r} onClick={() => setRoleFilter(roleFilter === r ? null : r)} />
+                  );
+                })}
+              </div>
+              {shown.length === 0 && (
+                <div style={{ fontSize: 13, color: "#999", fontWeight: 600, padding: "8px 0" }}>
+                  No {roleFilter ? ROLE_META[roleFilter].name.toLowerCase() : ""} Finis in your collection.
+                </div>
+              )}
               <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
                 {families.map(family => {
                   const clans = byFamily[family];
@@ -1044,6 +1306,7 @@ function WorkshopView({
             </Card>
           );
         })()}
+        </>)}
       </div>
     </>
   );
@@ -1157,7 +1420,7 @@ function BattleView({ team, opponent, opponentName, myTeamLabel, oppTeamLabel, o
       const variance = Math.floor(Math.random() * 5) - 2; // -2..+2
       const base = atk.f.atk - Math.floor(def.f.def / 2);
       const crit = Math.random() < (atk.f.speed > def.f.speed ? 0.18 : 0.08);
-      const roleMult = familyDamageMultiplier(atk.f.family, def.f.family);
+      const roleMult = matchupMultiplier(atk.f, def.f);
       let dmg = Math.max(1, Math.round((base + variance) * roleMult));
       if (crit) dmg = Math.round(dmg * 1.5);
 
@@ -1181,8 +1444,8 @@ function BattleView({ team, opponent, opponentName, myTeamLabel, oppTeamLabel, o
       // Rich log entry: attacker, defender, damage, KO + item flavor + type
       // advantage if applicable (Tank > Striker > Healer > Tank).
       const item = atk.f.item ? ` ${atk.f.item.icon}` : "";
-      const atkRole = ROLE_META[FAMILY_ROLE[atk.f.family] ?? "striker"];
-      const defRole = ROLE_META[FAMILY_ROLE[def.f.family] ?? "striker"];
+      const atkRole = ROLE_META[roleForClan(atk.f.clan)];
+      const defRole = ROLE_META[roleForClan(def.f.clan)];
       const advTag = roleMult >= 1.3 ? " 💥 SUPER EFFECTIVE"
                   : roleMult <= 0.7 ? " 🛡 resisted"
                   : "";
@@ -1217,9 +1480,7 @@ function BattleView({ team, opponent, opponentName, myTeamLabel, oppTeamLabel, o
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
           <div style={{ width: 120 }} />
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: "#be185d", textTransform: "uppercase", letterSpacing: "0.08em" }}>Round {round}</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: "#111", marginTop: 4 }}>{myTeamLabel} vs {oppTeamLabel}</div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "#999", marginTop: 2 }}>you vs {opponentName}</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "#be185d", textTransform: "uppercase", letterSpacing: "0.1em" }}>Round {round}</div>
           </div>
           {/* Speed control — watch the battle 1×, 2×, or 4× speed */}
           <div style={{ display: "flex", gap: 4, background: "#fff", borderRadius: 100, padding: 4, border: "1.5px solid #f0e0ea" }}>
@@ -1277,13 +1538,16 @@ function BattleView({ team, opponent, opponentName, myTeamLabel, oppTeamLabel, o
             />
           </>
         }>
+          {/* Your team's strip docks above the arena, the opponent's below —
+              each with its team name centered as a header. */}
           <HpStrip
-            finis={opponent} hpArr={oppHp}
-            label={`${oppTeamLabel} (${opponentName})`}
-            tokenOf={modelTokenIdOf}
-            attackingIdx={attacker?.side === "them" ? attacker.idx : null}
+            finis={team} hpArr={teamHp}
+            teamName={myTeamLabel} subtitle="your team" mine
+            tokenOf={f => f.id}
+            attackingIdx={attacker?.side === "you" ? attacker.idx : null}
+            defendingIdx={defender?.side === "you" ? defender.idx : null}
           />
-          <div style={{ width: "100%", height: 520, margin: "10px 0", borderRadius: 16, overflow: "hidden", background: "#fdf2f8", border: "1.5px solid #f0e0ea" }}>
+          <div style={{ width: "100%", height: 520, margin: "12px 0", borderRadius: 16, overflow: "hidden", background: "#fdf2f8", border: "1.5px solid #f0e0ea" }}>
             <Suspense fallback={<div style={{ padding: 16, color: "#999", fontSize: 13 }}>Loading 3D arena…</div>}>
               <FightClubArena3D
                 team={team.map(f => ({ tokenId: f.id }))}
@@ -1297,10 +1561,11 @@ function BattleView({ team, opponent, opponentName, myTeamLabel, oppTeamLabel, o
             </Suspense>
           </div>
           <HpStrip
-            finis={team} hpArr={teamHp}
-            label={myTeamLabel}
-            tokenOf={f => f.id}
-            attackingIdx={attacker?.side === "you" ? attacker.idx : null}
+            finis={opponent} hpArr={oppHp}
+            teamName={oppTeamLabel} subtitle={opponentName}
+            tokenOf={modelTokenIdOf}
+            attackingIdx={attacker?.side === "them" ? attacker.idx : null}
+            defendingIdx={defender?.side === "them" ? defender.idx : null}
           />
         </ArenaErrorBoundary>
 
@@ -1341,45 +1606,144 @@ function BattleView({ team, opponent, opponentName, myTeamLabel, oppTeamLabel, o
   );
 }
 
-/** Compact per-fighter HP bars docked to the arena edge (reference design):
- *  "#7488  [████____]  45 / 53" with a family chip, three across. */
-function HpStrip({ finis, hpArr, label, tokenOf, attackingIdx }: {
-  finis: Fini[]; hpArr: number[]; label: string;
+/**
+ * A team strip: the team name CENTERED as a header, then the team's Finis laid
+ * out three-across underneath — number (or the owner's nickname if set), held
+ * item, a live HP bar, and stats. One strip docks above the arena, one below.
+ */
+function HpStrip({ finis, hpArr, teamName, subtitle, tokenOf, mine, attackingIdx, defendingIdx }: {
+  finis: Fini[]; hpArr: number[];
+  teamName: string; subtitle?: string;
   tokenOf: (f: Fini) => number;
+  mine?: boolean;
   attackingIdx: number | null;
+  defendingIdx: number | null;
+}) {
+  const records = useFiniRecords(s => s.records);
+  return (
+    <div style={{
+      background: "#fff", borderRadius: 16, border: `1.5px solid ${mine ? "#f5c6dc" : "#e5e7eb"}`,
+      padding: "14px 20px", boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+    }}>
+      {/* Team name — centered header above the lineup, with the team's total
+          POWER (includes equipped-item bonuses) so you can compare the two sides. */}
+      <div style={{ textAlign: "center", marginBottom: 12 }}>
+        <div style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+          <span style={{ fontSize: 20, fontWeight: 900, color: "#111", lineHeight: 1.15 }}>{teamName}</span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: mine ? "#be185d" : "#64748b" }}>⚡ {teamStatPower(finis).toLocaleString()}</span>
+        </div>
+        {subtitle && <div style={{ fontSize: 11, fontWeight: 700, color: "#9ca3af", marginTop: 2 }}>{subtitle}</div>}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(finis.length, 1)}, 1fr)`, gap: 28 }}>
+        {finis.map((f, i) => {
+          const hp = Math.max(0, hpArr[i] ?? 0);
+          const pct = Math.min(100, (hp / f.maxHp) * 100);
+          const barColor = pct > 50 ? "#22c55e" : pct > 25 ? "#f59e0b" : "#ef4444";
+          const ko = hp <= 0;
+          const attacking = attackingIdx === i;
+          const defending = defendingIdx === i;
+          // Number by default; the owner's nickname (set on the Fini profile)
+          // replaces it when present. Item sits right next to the number.
+          const nick = finiNickname(f.id);
+          // The role emoji stays pinned to the name for the whole battle (🛡️
+          // tank / ⚔️ striker / 💚 healer). Attacking/defending is shown by the
+          // row + HP-bar glow, not by swapping the emoji in and out.
+          const roleIcon = ROLE_META[roleForClan(f.clan)].icon;
+          const level = records[f.id]?.level ?? 1;
+          return (
+            <div key={f.id} style={{ opacity: ko ? 0.4 : 1, transition: "opacity 0.3s" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 800, color: "#111", minWidth: 0 }}>
+                  <span aria-hidden style={{ flexShrink: 0 }}>{roleIcon}</span>
+                  {/* Level badge — sits with the name so you can read each Fini's
+                      level at a glance during battle. */}
+                  <span style={{ flexShrink: 0, fontSize: 9, fontWeight: 900, padding: "1px 6px", borderRadius: 100, background: "#fef3c7", color: "#b45309" }}>L{level}</span>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nick ?? `#${tokenOf(f)}`}</span>
+                  {nick && <span style={{ fontSize: 9, fontWeight: 700, color: "#bbb" }}>#{tokenOf(f)}</span>}
+                  {f.item && <ItemPip icon={f.item.icon} name={f.item.name} active={attacking || defending} />}
+                </span>
+                <span style={{ fontSize: 9, fontWeight: 800, padding: "1px 7px", borderRadius: 100, background: (FAMILY_COLOR[f.family] ?? "#888") + "1e", color: FAMILY_COLOR[f.family] ?? "#666" }}>
+                  {f.family}
+                </span>
+              </div>
+              <div style={{
+                height: 6, borderRadius: 100, background: "#eef0f2", overflow: "hidden", marginTop: 7,
+                boxShadow: defending ? "0 0 0 2px #ef444488" : "none", transition: "box-shadow 0.2s",
+              }}>
+                <div style={{ width: `${pct}%`, height: "100%", background: barColor, borderRadius: 100, transition: "width 0.45s, background 0.45s" }} />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, marginTop: 6 }}>
+                <StatPip label="HP"  value={hp}      color="#16a34a" active={defending} />
+                <StatPip label="ATK" value={f.atk}   color="#ef4444" active={attacking} />
+                <StatPip label="DEF" value={f.def}   color="#3b82f6" active={defending} />
+                <StatPip label="SPD" value={f.speed} color="#a78bfa" active={attacking} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** A compact stat cell that lights up while the stat is doing work in battle. */
+function StatPip({ label, value, color, active }: { label: string; value: number; color: string; active: boolean }) {
+  return (
+    <div style={{
+      textAlign: "center", borderRadius: 7, padding: "3px 0",
+      background: active ? color + "22" : "#f4f5f7",
+      boxShadow: active ? `0 0 0 1.5px ${color}` : "none",
+      transform: active ? "scale(1.06)" : "scale(1)",
+      transition: "background 0.18s, box-shadow 0.18s, transform 0.18s",
+    }}>
+      <div style={{ fontSize: 8, fontWeight: 800, letterSpacing: "0.04em", color: active ? color : "#9aa0a6" }}>{label}</div>
+      <div style={{ fontSize: 12, fontWeight: 900, color: active ? color : "#333", fontVariantNumeric: "tabular-nums" }}>{value}</div>
+    </div>
+  );
+}
+
+/** Rarity badge — special/mythical Finis carry a small stat boost. */
+function RarityBadge({ rarity }: { rarity: "special" | "mythical" }) {
+  const cfg = rarity === "mythical"
+    ? { label: "✦✦ Mythical", bg: "#fef3c7", color: "#b45309", border: "#fcd34d" }
+    : { label: "✦ Special", bg: "#ede9fe", color: "#6d28d9", border: "#ddd6fe" };
+  return (
+    <span title={`${rarity === "mythical" ? "Mythical" : "Special"} — small stat boost`} style={{
+      fontSize: 9, fontWeight: 900, padding: "1px 7px", borderRadius: 100,
+      background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`, whiteSpace: "nowrap",
+    }}>{cfg.label}</span>
+  );
+}
+
+/** Collection role-filter chip (All / Tank / Striker / Healer). */
+function RoleChip({ label, icon, color, active, onClick }: {
+  label: string; icon: string; color: string; active: boolean; onClick: () => void;
 }) {
   return (
-    <div title={label} style={{
-      display: "grid", gridTemplateColumns: `repeat(${Math.max(finis.length, 1)}, 1fr)`, gap: 28,
-      background: "#fff", borderRadius: 14, border: "1.5px solid #f0e0ea",
-      padding: "12px 20px", boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+    <button onClick={onClick} style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      fontSize: 12, fontWeight: 800, padding: "7px 14px", borderRadius: 100,
+      border: `1.5px solid ${active ? color : "#e5e7eb"}`,
+      background: active ? color + "18" : "#fff",
+      color: active ? color : "#6b7280", cursor: "pointer", transition: "all 0.15s",
     }}>
-      {finis.map((f, i) => {
-        const hp = Math.max(0, hpArr[i] ?? 0);
-        const pct = Math.min(100, (hp / f.maxHp) * 100);
-        const barColor = pct > 50 ? "#22c55e" : pct > 25 ? "#f59e0b" : "#ef4444";
-        const ko = hp <= 0;
-        const attacking = attackingIdx === i;
-        return (
-          <div key={f.id} style={{ opacity: ko ? 0.4 : 1, transition: "opacity 0.3s" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: "#111" }}>
-                {attacking && "⚔️ "}#{tokenOf(f)}
-              </span>
-              <span style={{ fontSize: 9, fontWeight: 800, padding: "1px 7px", borderRadius: 100, background: (FAMILY_COLOR[f.family] ?? "#888") + "1e", color: FAMILY_COLOR[f.family] ?? "#666" }}>
-                {f.family}
-              </span>
-            </div>
-            <div style={{ height: 6, borderRadius: 100, background: "#eef0f2", overflow: "hidden", marginTop: 7 }}>
-              <div style={{ width: `${pct}%`, height: "100%", background: barColor, borderRadius: 100, transition: "width 0.45s, background 0.45s" }} />
-            </div>
-            <div style={{ textAlign: "right", fontSize: 10, color: "#9aa0a6", marginTop: 4, fontWeight: 600 }}>
-              {hp} / {f.maxHp}
-            </div>
-          </div>
-        );
-      })}
-    </div>
+      <span>{icon}</span>{label}
+    </button>
+  );
+}
+
+/** The Fini's held item, beside its name — glows gold while it's in the fight. */
+function ItemPip({ icon, name, active }: { icon: string; name: string; active: boolean }) {
+  return (
+    <span title={name} style={{
+      display: "inline-flex", alignItems: "center", justifyContent: "center",
+      width: 20, height: 20, borderRadius: "50%", fontSize: 12, flex: "0 0 auto",
+      background: active ? "rgba(255,210,74,0.30)" : "#f4f5f7",
+      boxShadow: active ? "0 0 8px 2px rgba(255,200,60,0.85)" : "inset 0 0 0 1px #eceef1",
+      transform: active ? "scale(1.15)" : "scale(1)",
+      transition: "background 0.18s, box-shadow 0.18s, transform 0.18s",
+    }}>{icon}</span>
   );
 }
 
@@ -1461,8 +1825,8 @@ function BattleFiniCard({ fini, hp, maxHp, attacking, defending, ko, bgColor }: 
 
 // ── Result view ───────────────────────────────────────────────────────────────
 
-function ResultView({ winner, stake, opponentName, opponentTeamIds, onReturn }: {
-  winner: "you" | "them" | "draw"; stake: number;
+function ResultView({ winner, stake, payout, opponentName, opponentTeamIds, onReturn }: {
+  winner: "you" | "them" | "draw"; stake: number; payout: number;
   opponentName: string; opponentTeamIds: number[];
   onReturn: () => void;
 }) {
@@ -1500,8 +1864,9 @@ function ResultView({ winner, stake, opponentName, opponentTeamIds, onReturn }: 
         {isWin && (
           <>
             <div style={{ height: 1, background: "#f0f0f0", margin: "8px 0" }} />
-            <Row label="Prize pot won"   value={`+${stake * 2} CUTE$`}           color="#16a34a" bold />
-            <Row label="Net profit"      value={`+${stake} CUTE$`}               color="#16a34a" />
+            <Row label="Prize pot won"   value={`+${payout.toLocaleString()} CUTE$`}        color="#16a34a" bold />
+            <Row label="Net profit"      value={`${payout - stake >= 0 ? "+" : ""}${(payout - stake).toLocaleString()} CUTE$`} color={payout - stake >= 0 ? "#16a34a" : "#dc2626"} />
+            {payout < stake * 2 && <Row label="(daily cap applied)" value="" color="#f59e0b" />}
           </>
         )}
         {isDraw && (
@@ -1612,6 +1977,8 @@ function FiniBattleCard({ fini, position, onClick, highlighted, active, showSwap
   const isResting = useFiniRecords(s => s.isResting(fini.id));
   const restMs    = useFiniRecords(s => s.restingMsLeft(fini.id));
   const navigate = useNavigate();
+  // Show the LEVEL-SCALED stats so the card matches how the Fini fights.
+  const lf = scaleFiniToLevel(fini, record?.level ?? 1);
   // Each Fini emotes its linked coin's live mood (24h move of its family).
   const fam = useFamilyDeltas();
   const famDelta = fam?.[fini.family]?.["1D"];
@@ -1621,6 +1988,7 @@ function FiniBattleCard({ fini, position, onClick, highlighted, active, showSwap
   const level  = record?.level ?? 1;
   const xp     = record?.xp ?? 0;
   const xpInfo = xpToNextLevel(xp);
+  const nick = useFiniNames(s => s.namesByToken[String(fini.id)]);
   return (
     <div
       onClick={showSwap && onSwap ? onSwap : onClick}
@@ -1660,8 +2028,7 @@ function FiniBattleCard({ fini, position, onClick, highlighted, active, showSwap
         <div style={{ position: "absolute", top: 8, left: 8, fontSize: 9, fontWeight: 800, color: "#fff", background: "rgba(0,0,0,0.45)", padding: "2px 7px", borderRadius: 100, textTransform: "uppercase", letterSpacing: "0.06em" }}>{position}</div>
         {/* Role chip — Tank / Striker / Healer */}
         {(() => {
-          const role = FAMILY_ROLE[fini.family];
-          if (!role) return null;
+          const role = roleForClan(fini.clan);
           const meta = ROLE_META[role];
           return (
             <div title={meta.description} style={{
@@ -1697,16 +2064,26 @@ function FiniBattleCard({ fini, position, onClick, highlighted, active, showSwap
         )}
       </div>
       <div style={{ padding: "10px 12px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>#{fini.id}</span>
-          <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 100, background: (FAMILY_COLOR[fini.family] ?? "#888") + "22", color: FAMILY_COLOR[fini.family] }}>{fini.family}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, gap: 6 }}>
+          <span style={{ fontSize: 13, fontWeight: 800, color: "#111", display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nick || `#${fini.id}`}</span>
+            <button
+              onClick={e => { e.stopPropagation(); const v = window.prompt("Name this Fini (blank to clear):", nick ?? ""); if (v != null) useFiniNames.getState().setName(fini.id, v); }}
+              title="Rename this Fini"
+              style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, padding: 0, lineHeight: 1, opacity: 0.55, flexShrink: 0 }}
+            >✏️</button>
+          </span>
+          <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 100, background: (FAMILY_COLOR[fini.family] ?? "#888") + "22", color: FAMILY_COLOR[fini.family], flexShrink: 0 }}>{fini.family}</span>
         </div>
-        <div style={{ fontSize: 10, color: "#888", marginBottom: 8 }}>{fini.clan}</div>
+        <div style={{ fontSize: 10, color: "#888", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+          <span>{nick ? `#${fini.id} · ${fini.clan}` : fini.clan}</span>
+          {fini.rarity && <RarityBadge rarity={fini.rarity} />}
+        </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 4, fontSize: 10 }}>
-          <Stat label="HP"  v={fini.maxHp} c="#22c55e" />
-          <Stat label="ATK" v={fini.atk}   c="#ef4444" />
-          <Stat label="DEF" v={fini.def}   c="#3b82f6" />
-          <Stat label="SPD" v={fini.speed} c="#a78bfa" />
+          <Stat label="HP"  v={lf.maxHp} c="#22c55e" />
+          <Stat label="ATK" v={lf.atk}   c="#ef4444" />
+          <Stat label="DEF" v={lf.def}   c="#3b82f6" />
+          <Stat label="SPD" v={lf.speed} c="#a78bfa" />
         </div>
         {fini.trait && <div style={{ fontSize: 10, color: "#be185d", fontWeight: 700, marginTop: 6, textAlign: "center" }}>✦ {fini.trait}</div>}
         {/* XP bar */}

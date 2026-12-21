@@ -65,9 +65,22 @@ export function PriceGraph({
   const allPts = lines.flatMap(l => l.pts);
   const hasData = allPts.length >= 2;
 
-  // y-domain: symmetric around 0, min span ±0.5%
-  const maxAbs = Math.max(0.5, ...allPts.map(p => Math.abs(p.pct)));
-  const yMin = -maxAbs * 1.15, yMax = maxAbs * 1.15;
+  // y-domain: AUTO-FIT to the data so the lines fill the frame and small moves
+  // read as big ones. Up/Down keeps the 0% baseline in view (it's the win line).
+  // Vs mode zooms tight to the two lines — both coins usually sit on the same
+  // side of 0, so a symmetric-around-0 frame wasted half the height and made the
+  // gap look flat; fitting to the lines makes their divergence/crossing pop.
+  const isVs = series.length > 1;
+  const pcts = allPts.map(p => p.pct);
+  let lo = pcts.length ? Math.min(...pcts) : -0.5;
+  let hi = pcts.length ? Math.max(...pcts) : 0.5;
+  if (!isVs) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); } // keep the win line visible
+  let span = hi - lo;
+  const MIN_SPAN = isVs ? 0.15 : 0.4; // % — floor so we don't over-zoom into noise
+  if (span < MIN_SPAN) { const mid = (hi + lo) / 2; lo = mid - MIN_SPAN / 2; hi = mid + MIN_SPAN / 2; span = MIN_SPAN; }
+  const pad = Math.max(span * 0.14, 0.02);
+  const yMin = lo - pad, yMax = hi + pad;
+  const labelDp = span < 1 ? 2 : span < 5 ? 1 : 0; // axis-label precision for the zoom level
 
   // x-domain: window
   const now = Date.now();
@@ -75,7 +88,9 @@ export function PriceGraph({
 
   const xOf = (ts: number) => padX + ((ts - tMin) / (tMax - tMin)) * (W - padX - padRight);
   const yOf = (pct: number) => padTop + ((yMax - pct) / (yMax - yMin)) * (H - padTop - padBottom);
-  const zeroY = yOf(0);
+  // 0% baseline clamped into view, so area fills never shoot off-canvas when the
+  // frame is zoomed away from zero (Vs mode often sits entirely above/below 0).
+  const zeroY = Math.min(H - padBottom, Math.max(padTop, yOf(0)));
 
   // CoinGecko-style % gridlines: pick a "nice" step and draw evenly.
   const niceStep = (span: number) => {
@@ -109,7 +124,7 @@ export function PriceGraph({
                 stroke={isZero ? "#d1d5db" : "#f1f3f5"} strokeWidth={isZero ? 1.5 : 1}
                 strokeDasharray={isZero ? "4 4" : undefined} />
               <text x={W - padRight + 6} y={y + 3.5} fontSize="10" fill="#aaa" fontWeight="700">
-                {v > 0 ? "+" : ""}{v.toFixed(maxAbs < 2 ? 1 : 0)}%
+                {v > 0 ? "+" : ""}{v.toFixed(labelDp)}%
               </text>
             </g>
           );
@@ -128,14 +143,27 @@ export function PriceGraph({
           </text>
         )}
 
+        {/* Vs mode: shade the gap BETWEEN the two lines in the current leader's
+            colour, so "one pulling ahead" is the loud visual. The band pinches
+            to nothing where they cross and swells as they diverge. */}
+        {hasData && isVs && lines.length === 2 && lines[0].pts.length > 1 && lines[1].pts.length > 1 && (() => {
+          const [la, lb] = lines;
+          const aLeads = la.latestPct >= lb.latestPct;
+          const top = aLeads ? la : lb, bot = aLeads ? lb : la;
+          const topD = top.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.ts).toFixed(1)} ${yOf(p.pct).toFixed(1)}`).join(" ");
+          const botRev = [...bot.pts].reverse().map(p => `L ${xOf(p.ts).toFixed(1)} ${yOf(p.pct).toFixed(1)}`).join(" ");
+          return <path d={`${topD} ${botRev} Z`} fill={top.color} opacity={0.14} />;
+        })()}
+
         {hasData && lines.map(line => {
           if (line.pts.length < 2) return null;
           const d = line.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.ts).toFixed(1)} ${yOf(p.pct).toFixed(1)}`).join(" ");
-          // Soft area fill under the line toward the zero baseline
+          // Up/Down: soft area fill toward the (clamped) zero baseline. Vs mode
+          // uses the between-lines band above instead, so skip the per-line fill.
           const areaD = `${d} L ${xOf(line.pts[line.pts.length - 1].ts).toFixed(1)} ${zeroY.toFixed(1)} L ${xOf(line.pts[0].ts).toFixed(1)} ${zeroY.toFixed(1)} Z`;
           return (
             <g key={line.asset}>
-              <path d={areaD} fill={line.color} opacity={0.08} />
+              {!isVs && <path d={areaD} fill={line.color} opacity={0.08} />}
               <path d={d} fill="none" stroke={line.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
               {/* End dot + label */}
               {(() => {
@@ -194,15 +222,23 @@ export function LiveMarketCard({
     // Fetch REAL recent history from CoinGecko so the graph shows a real curve
     // immediately and the opening price is the true window-start price (not
     // "now"). Then keep ticking for live updates.
-    for (const a of assets) {
-      seedHistoryFor(a, { battleId, windowMs }).then(() => setTick(n => n + 1));
-    }
+    // Seed each asset's history sequentially (not a parallel burst) so two
+    // simultaneous Binance requests don't collide — a dropped one used to leave
+    // the second asset permanently flat at 0%.
+    let cancelled = false;
+    (async () => {
+      for (const a of assets) {
+        if (cancelled) return;
+        await seedHistoryFor(a, { battleId, windowMs });
+        setTick(n => n + 1);
+      }
+    })();
     snapBattleOpening(battleId, assets);
     const t = setInterval(() => {
       snapBattleOpening(battleId, assets); // idempotent — only sets if not already set
       setTick(n => n + 1);
     }, 1000);
-    return () => clearInterval(t);
+    return () => { cancelled = true; clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battleId]);
 
@@ -227,8 +263,10 @@ export function LiveMarketCard({
       {/* Big per-asset % readouts */}
       <div style={{ display: "flex", gap: 24, marginBottom: 18 }}>
         {assets.map(a => {
-          const ret = intraWindowReturn(battleId, a);
           const cur = latestPrice(a);
+          // Pass the same live price the headline shows so the % can't drift
+          // away from the displayed price.
+          const ret = intraWindowReturn(battleId, a, cur ?? undefined);
           const open = openingFor(battleId, a);
           const pct = ret != null ? ret * 100 : null;
           const up = (pct ?? 0) >= 0;

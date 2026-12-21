@@ -59,7 +59,7 @@ import {
 } from "../game/wallet";
 import { mockOwnershipLedger } from "../game/ownership";
 import { cloneTeam, rehydrateTeam } from "../game/finiFactory";
-import { rollShop, type ShopState } from "../game/shop";
+import { rollShop, itemCost, type ShopState } from "../game/shop";
 import { applyItemToFini, type Item } from "../game/items";
 import {
   generateEncounterOptions,
@@ -74,12 +74,14 @@ import {
   GOLD_REWARD_PER_FIGHT_WIN,
   POST_STAGE_GOLD_REFRESH,
   ROLL_COST,
+  RUN_BUY_IN,
   SELL_REFUND,
   STARTING_GOLD,
   STARTING_LIVES,
   TROPHIES_PER_BOSS_WIN,
   UNIT_COST,
 } from "../game/runConstants";
+import { coinSpend, coinEarn, coinBalance } from "./coinBridge";
 
 /**
  * Run-based meta-loop on top of the pure battle engine.
@@ -125,6 +127,8 @@ type GameState = {
   phase: RunPhase;
   lives: number;
   gold: number;
+  /** CUTE$ staked into the current run (0 = free practice run, nothing to bank). */
+  runBuyIn: number;
   trophies: number;
   stage: number;
   stageProgress: number; // 0..ENCOUNTERS_PER_STAGE
@@ -178,6 +182,8 @@ type GameState = {
   savedOwnedTeam: SavedOwnedTeam | null;
 
   startNewRun: () => void;
+  /** Bank the surviving CUTE$ run budget back to the wallet (idempotent). */
+  bankRun: () => void;
   startRankedLadder: () => void;
   /**
    * Field wallet-owned Finis as a ranked team (skips drafting units).
@@ -320,6 +326,7 @@ function freshRunState(): Pick<
   | "phase"
   | "lives"
   | "gold"
+  | "runBuyIn"
   | "trophies"
   | "stage"
   | "stageProgress"
@@ -353,6 +360,7 @@ function freshRunState(): Pick<
     rankedDelta: null,
     lives: STARTING_LIVES,
     gold: STARTING_GOLD,
+    runBuyIn: 0,
     trophies: 0,
     stage: 1,
     stageProgress: 0,
@@ -404,8 +412,25 @@ export const useGameStore = create<GameState>((set, get) => ({
     set(() => {
       // Seed mock ownership ledger for any future Death Match.
       for (const f of []) mockOwnershipLedger.setOwner(f, "player-a");
-      return { ...freshRunState(), phase: "shop" };
+      const fresh = { ...freshRunState(), phase: "shop" as const };
+      // Stakes run: debit the equal-start CUTE$ buy-in if the player can cover
+      // it; surviving budget banks back at the end. If they can't, fall back to
+      // a free practice run (no debit, no payout) so nobody is locked out.
+      if (coinBalance() >= RUN_BUY_IN) {
+        coinSpend(RUN_BUY_IN);
+        return { ...fresh, gold: RUN_BUY_IN, runBuyIn: RUN_BUY_IN };
+      }
+      return { ...fresh, gold: STARTING_GOLD, runBuyIn: 0 };
     }),
+
+  bankRun: () => {
+    const s = get();
+    // Return whatever CUTE$ budget survives to the wallet, exactly once.
+    if (s.runBuyIn > 0 && s.gold > 0) {
+      coinEarn(s.gold);
+    }
+    if (s.runBuyIn !== 0) set({ runBuyIn: 0 });
+  },
 
   startRankedLadder: () =>
     set(() => {
@@ -467,7 +492,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       return { savedOwnedTeam: null };
     }),
 
-  exitToTitle: () => set(() => ({ ...freshRunState(), phase: "title" })),
+  exitToTitle: () => {
+    // Abandoning mid-run still returns the surviving CUTE$ budget.
+    get().bankRun();
+    set(() => ({ ...freshRunState(), phase: "title" }));
+  },
 
   // ─────────── Shop ───────────
 
@@ -508,7 +537,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get();
     const item = s.shop.items[shopIdx];
     if (!item) return "Item not available.";
-    if (s.gold < item.cost) return "Not enough gold.";
+    const price = itemCost(item);
+    if (s.gold < price) return "Not enough CUTE$.";
     const target = s.teamSlots[slotIdx];
     if (!target.fini) return "Pick a Fini to equip this item on.";
 
@@ -518,7 +548,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     newSlots[slotIdx] = { ...target, itemId: item.id };
 
     set({
-      gold: s.gold - item.cost,
+      gold: s.gold - price,
       shop: { ...s.shop, items: s.shop.items.filter((_, i) => i !== shopIdx) },
       inventory: [...s.inventory, item],
       teamSlots: newSlots,
@@ -985,6 +1015,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     if (s.lives <= 0) {
+      get().bankRun(); // bust — return whatever budget survived
       set({ phase: "gameOver" });
       return;
     }
@@ -993,6 +1024,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (nextProgress >= ENCOUNTERS_PER_STAGE) {
       const nextStage = s.stage + 1;
       if (nextStage > FINAL_STAGE) {
+        get().bankRun(); // run cleared — cash out the surviving budget
         set({ phase: "victory" });
         return;
       }
