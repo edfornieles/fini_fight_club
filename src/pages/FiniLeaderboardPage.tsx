@@ -149,7 +149,7 @@ export function FiniLeaderboardPage() {
             <dl>
               <div><dt>🎟️ Joining</dt><dd>Everyone plays in the Acorn League for now. Your first cup battle of the week puts {teamName} into a group of {GROUP} teams.</dd></div>
               <div><dt>📅 How long</dt><dd>A season lasts one week, Monday to Sunday. A new one starts every Monday.</dd></div>
-              <div><dt>⭐ Points</dt><dd>Win {WIN_PTS}, draw {DRAW_PTS}. Winning the whole cup adds {CUP_BONUS}. Sunset Cup battles count double, Moonlit triple.</dd></div>
+              <div><dt>🏆 Points</dt><dd>Win {WIN_PTS}, draw {DRAW_PTS}. Winning the whole cup adds {CUP_BONUS}. Sunset Cup battles count double, Moonlit triple.</dd></div>
               <div><dt>🧠 Skill beats time</dt><dd>Only your first {BATTLE_CAP} battles each week count. Winning harder cups with a clever team earns more than playing all day.</dd></div>
               <div><dt>🪵 The podium</dt><dd>The top three teams in your group stand on the tree stumps, all three Finis together.</dd></div>
               <div><dt>🌰 The league cup</dt><dd>The team that finishes 1st in its group holds that league’s cup for the whole next week. While you hold it, every cup run starts with {TROPHY_COINS} extra coin.</dd></div>
@@ -186,7 +186,7 @@ export function FiniLeaderboardPage() {
                       <small>{CUTE_FAMILY[f.family].name}</small>
                     </span>
                     <span className="fini-board__xp">
-                      <strong>⭐ {stars} {stars === 1 ? "star" : "stars"}</strong>
+                      <strong>🏅 {stars} MVP</strong>
                       <small>Level {careerLevel(xp)} · {xp} XP</small>
                       <progress value={xp % 100} max={100} aria-label="Progress to next level" />
                     </span>

@@ -200,7 +200,7 @@ export function FiniTile({
           <span>{dojoRankLabel(xp)}</span>
           <span>·</span>
           <span>{bondTitle(bond)}</span>
-          {mvp > 0 && <span>· ⭐ {mvp}</span>}
+          {mvp > 0 && <span>· 🏅 {mvp}</span>}
           <span>· {xp} XP</span>
         </div>
       )}

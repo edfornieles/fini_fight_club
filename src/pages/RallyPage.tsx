@@ -1,4 +1,5 @@
 import {cups,paints,prizes,settle,type Trace} from "../game/rally/career";
+import { StarsChip } from "../components/StarsChip";
 import {createScore} from "../game/rally/score";
 import {altitude} from "../components/rally/Kart";
 import { readRecord, recordKey } from "../game/rally/records";
@@ -300,6 +301,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           <Link className="race-btn exit" to="/start">
             ‹ My Guys
           </Link>
+          <div className="race-stars"><StarsChip tone="game" /></div>
           <section className="race-title">
             <div className="race-label">
               <i /> ACORNWOOD CIRCUIT
@@ -549,7 +551,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <>
                 <h2>{medal[race.place] ? medal[race.place] + " medal!" : ordinal[race.place] + " place"}</h2>
                 <p>
-                  {name} · {ordinal[race.place]} of 5 · {car.coins} ★
+                  {name} · {ordinal[race.place]} of 5 · {car.coins} track {car.coins === 1 ? "pickup" : "pickups"}
                 </p>
                 <b>
                   {clock(race.elapsed)} {record ? "· New best!" : book && "· Best " + clock(book.best)}

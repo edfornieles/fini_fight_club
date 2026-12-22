@@ -16,8 +16,10 @@
    instead of pushing the whole page wider. */
 @media (max-width: 760px) {
   .site-nav { flex-wrap: wrap; height: auto !important; padding: 10px 16px !important; row-gap: 8px; }
-  .site-nav-links { order: 3; width: 100%; justify-content: flex-start !important; gap: 18px !important;
+  .site-nav-links { order: 3; width: 100%; justify-content: space-between !important; gap: 10px !important;
     overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 6px; }
   .site-nav-links::-webkit-scrollbar { display: none; }
 }
 html, body { overflow-x: clip; max-width: 100%; }
+@media (max-width: 760px) { .site-nav-links a { font-size: 14px !important; gap: 5px !important; } }
+@media (max-width: 350px) { .site-nav-links a span { display: none; } .site-nav-links a { font-size: 13.5px !important; } }

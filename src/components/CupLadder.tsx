@@ -1,4 +1,5 @@
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
+import { StarsChip } from "./StarsChip";
 import { useEnergy } from "../state/energyStore";
 import { SnackBag } from "./SnackBag";
 const finiByToken = (id: number) => roster.find((f) => f.tokenId === id);
@@ -35,7 +36,7 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
         <span /><span /><span /><span />
       </div>
       <header className="cup-world__head">
-        <Link to="/start">← My Guys</Link>
+        <div className="cup-world__toprow"><Link to="/start">← My Guys</Link><StarsChip tone="game" /></div>
         <small>Dojo Tournament</small>
         <h1>Choose your Cup</h1>
         <p>Win five battles to lift the trophy. Each loss costs a heart.</p>

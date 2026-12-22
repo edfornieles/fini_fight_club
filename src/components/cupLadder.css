@@ -28,7 +28,8 @@
 @keyframes cupCloud { from { translate: -30vw 0; } to { translate: 130vw 0; } }
 
 .cup-world__head { position: relative; z-index: 1; display: grid; gap: 8px; justify-items: center; }
-.cup-world__head > a { color: inherit; font-weight: 600; text-decoration: none; }
+.cup-world__toprow { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.cup-world__toprow > a { color: inherit; font-weight: 600; text-decoration: none; }
 .cup-world__head small { font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #8a5a2b; }
 .cup-world__head h1 {
   margin: 0;

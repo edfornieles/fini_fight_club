@@ -923,3 +923,5 @@
 }
 @media(max-width:900px) and (min-aspect-ratio:10/11){.rally .cup-select{left:auto;right:12px;transform:none}}
 @media(max-aspect-ratio:10/11){.race-title{bottom:9%}.race-title small{display:none}}
+.rally .race-stars { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; }
+@media (max-width: 520px) { .rally .race-stars { top: calc(max(14px, env(safe-area-inset-top)) + 50px); } }

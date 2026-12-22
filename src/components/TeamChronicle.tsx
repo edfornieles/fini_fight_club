@@ -115,8 +115,8 @@ export function TeamChronicle({
             <strong>💥 {teamBest || "—"}</strong>
           </div>
           <div className="chronicle__stat">
-            <span>MVP Stars</span>
-            <strong>⭐ {totalStars}</strong>
+            <span>MVP awards</span>
+            <strong>🏅 {totalStars}</strong>
           </div>
         </div>
 
@@ -127,7 +127,7 @@ export function TeamChronicle({
             <div>
               <strong>Your dojo scroll is brand new</strong>
               <p>
-                Head out to the sunlit meadow to battle rival trios, earn XP, win MVP stars, and collect cozy
+                Head out to the sunlit meadow to battle rival trios, earn XP, win MVP awards, and collect cozy
                 souvenirs for your room.
               </p>
             </div>
@@ -188,7 +188,7 @@ export function TeamChronicle({
                   <div><dt>Knockouts</dt><dd>{recs[i].knockouts}</dd></div>
                   <div><dt>Best hit</dt><dd>{recs[i].best || "—"}</dd></div>
                   <div><dt>Megas</dt><dd>{recs[i].megas}</dd></div>
-                  <div><dt>Star player</dt><dd>⭐ {stars}</dd></div>
+                  <div><dt>Star player</dt><dd>🏅 {stars}</dd></div>
                   <div><dt>Damage</dt><dd>{recs[i].damage}</dd></div>
                 </dl>
                 <div className="dossier__xp">
@@ -222,7 +222,7 @@ export function TeamChronicle({
               <li key={h.at} className={`is-${h.outcome}`}>
                 <b>{h.outcome === "you" ? "Won" : h.outcome === "them" ? "Lost" : "Draw"}</b>
                 <span>vs {h.rival} <small>Round {h.round}</small></span>
-                <span>⭐ {nameOf(h.star)}</span>
+                <span>🏅 {nameOf(h.star)}</span>
                 <span className="battle-log__ko">
                   {Object.entries(h.ko).filter(([, n]) => n > 0).map(([id, n]) => `${nameOf(+id)} 🥋${n > 1 ? `×${n}` : ""}`).join("  ") || "No knockouts"}
                 </span>

@@ -1,4 +1,5 @@
 import { isOnline } from "../lib/supabase";
+import { StarsChip } from "../components/StarsChip";
 import { useEnergy } from "../state/energyStore";
 import { drawSnacks } from "../game/energy";
 import { applyGear } from "../game/gear";
@@ -395,9 +396,9 @@ function MatchupGuide({
               damage again.
             </p>
             <p>
-              <b>Mega attacks:</b> each attack fills one star under your Fini’s health. Fill all {MEGA_AT} and
+              <b>Mega attacks:</b> each attack fills one spark under your Fini’s health. Fill all {MEGA_AT} and
               the next attack is a Mega that hits twice as hard. A shield can still block it, and a Fizzy Pop
-              starts you with 2 stars.
+              starts you with 2 sparks.
             </p>
             <ul>
               {order.map((f) => (
@@ -713,6 +714,7 @@ function Tournament() {
           {unsaved ? "Storage unavailable · progress only in memory" : handoff || statusLine}
         </div>
         <div className="dojo-hud">
+          <StarsChip tone="game" />
           <span className="dojo-pill">
             {practice ? (week ? "Weekly" : "Friendly") : tournament.icon + " " + run.round}
           </span>
@@ -722,7 +724,7 @@ function Tournament() {
             </span>
           )}
           {!practice && <span className="dojo-pill">{"❤️".repeat(run.hearts) || "💤"}</span>}
-          {run.phase === "camp" && <span className="dojo-pill">🪙 {run.coins}</span>}
+          {run.phase === "camp" && <span className="dojo-pill" title="Cup coins: spend them in this cup's shop. They don't carry over.">🪙 {run.coins} cup coins</span>}
           {!practice && run.phase === "camp" && (
             <button
               type="button"

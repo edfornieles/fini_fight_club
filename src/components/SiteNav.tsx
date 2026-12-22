@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
+import { StarsChip } from "./StarsChip";
 import { Link, useNavigate } from "react-router-dom";
 import { useUIStore } from "../state/uiStore";
 import { BalanceChip } from "./BalanceChip";
@@ -41,10 +42,9 @@ export function SiteNav() {
         {/* Crypto Arena is hidden for the Fight Club-first launch — the route
             still works at /crypto for continued development. */}
         {CUTE_MODE && <NavLink to="/start" dot="#f472b6" label="My Guys" />}
+        {CUTE_MODE && <NavLink to="/play" dot="#4ade80" label="Play" />}
         {CUTE_MODE && <NavLink to="/collection" dot="#facc15" label="Collection" />}
-        {CUTE_MODE && <NavLink to="/pantry" dot="#fb7185" label="Pantry" />}
-        <NavLink to={CUTE_MODE ? "/run" : "/fight-club"} dot="#4ade80" label="Fight Club" />
-        {CUTE_MODE && <NavLink to="/race" dot="#e63654" label="Rally" />}
+        {!CUTE_MODE && <NavLink to="/fight-club" dot="#4ade80" label="Fight Club" />}
         <NavLink to="/leaderboard" dot="#f97316" label="Leaderboard" />
         {!CUTE_MODE && <NavLink to="/claim" dot="#a78bfa" label="Claim CUTE$" />}
       </div>
@@ -52,6 +52,7 @@ export function SiteNav() {
       {/* Wallet + balance */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
         {walletAddress && <BalanceChip compact />}
+        {CUTE_MODE && <StarsChip />}
         <div style={{ position: "relative" }} ref={dropdownRef}>
         {CUTE_MODE ? (
           <AccountButtons />

@@ -31,6 +31,7 @@ const LeaderboardOverlay = lazy(() => import("./components/LeaderboardOverlay").
 const RallyPage = lazy(() => import("./pages/RallyPage").then(m => ({ default: m.RallyPage })));
 const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
 const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default: m.PantryPage })));
+const PlayPage = lazy(() => import("./pages/PlayPage").then(m => ({ default: m.PlayPage })));
 const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
 const CryptoArenaPage = lazy(() => import("./pages/CryptoArenaPage").then(m => ({ default: m.CryptoArenaPage })));
 const AssetPage = lazy(() => import("./pages/AssetPage").then(m => ({ default: m.AssetPage })));
@@ -116,6 +117,7 @@ function MainApp() {
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<TradePage />} />
             <Route path="/pantry" element={<PantryPage />} />
+            <Route path="/play" element={<PlayPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
@@ -135,19 +137,29 @@ function MainApp() {
                 <Route path="/claim" element={<ClaimPage />} />
               </>
             )}
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            {CUTE_MODE ? (
+              <>
+                {["/account", "/profile", "/fight-club/*", "/p/:wallet", "/challenge", "/strategies", "/tournament", "/admin/bots"].map((p) => (
+                  <Route key={p} path={p} element={<Navigate to={p.startsWith("/fight-club") ? "/run" : "/start"} replace />} />
+                ))}
+              </>
+            ) : (
+              <>
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/fight-club/*" element={<FightClubPage />} />
+                <Route path="/p/:wallet" element={<PlayerProfilePage />} />
+                <Route path="/challenge" element={<ChallengePage />} />
+                <Route path="/strategies" element={<StrategiesPage />} />
+                <Route path="/tournament" element={<TournamentPage />} />
+                <Route path="/admin/bots" element={<AdminBotsPage />} />
+              </>
+            )}
             <Route path="/leaderboard" element={CUTE_MODE ? <FiniLeaderboardPage /> : <LeaderboardPage />} />
-            <Route path="/fight-club/*" element={<FightClubPage />} />
             <Route path="/fini/:tokenId" element={<FiniProfilePage />} />
             <Route path="/widget/:tokenId" element={<FiniWidgetPage />} />
             <Route path="/adopt" element={<AdoptPage />} />
             <Route path="/adopt/:code" element={<AdoptPage />} />
-            <Route path="/p/:wallet" element={<PlayerProfilePage />} />
-            <Route path="/challenge" element={<ChallengePage />} />
-            <Route path="/strategies" element={<StrategiesPage />} />
-            <Route path="/tournament" element={<TournamentPage />} />
-            <Route path="/admin/bots" element={<AdminBotsPage />} />
             <Route path="/fini-3d-test" element={<Fini3DTestPage />} />
             <Route path="/anim-lab" element={<AnimLabPage />} />
           </Routes>
