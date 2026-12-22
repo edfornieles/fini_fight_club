@@ -20,7 +20,14 @@ export const SHOPIFY_CONFIGURED = !!(DOMAIN && TOKEN);
 
 /** The Fini Shopify store. Used for product links even without a Storefront token. */
 const SHOP_HOST = DOMAIN ?? "gezk-g4dwui-ij.myshopify.com";
-const productUrl = (handle: string) => `https://${SHOP_HOST}/products/${handle}`;
+/** Stripe Payment Links (no monthly fee). When set, a tile opens its Stripe
+ *  checkout; otherwise it falls back to the Shopify product page. */
+const STRIPE: Record<string, string | undefined> = {
+  "fini-plushie": import.meta.env.VITE_STRIPE_LINK_PLUSHIE,
+  "what-is-better-tee": import.meta.env.VITE_STRIPE_LINK_TEE_BLACK,
+  "strawberry-fini-tee": import.meta.env.VITE_STRIPE_LINK_TEE_WHITE,
+};
+const productUrl = (handle: string) => STRIPE[handle] || `https://${SHOP_HOST}/products/${handle}`;
 
 export interface ShopProduct {
   id: string;
