@@ -1,9 +1,15 @@
 /** Homepage card: today's best-bud gift (7-day streak) and three daily jobs. */
 import { useState } from "react";
 import { ALL_JOBS_BONUS, JOB_STARS, JOBS, STREAK_GIFTS, useDaily } from "../state/dailyStore";
+import { BudSpeech } from "./BudSpeech";
+import { line } from "../game/budTalk";
+import { roster } from "../game/run/roster";
+import { displayFiniName } from "../state/finiNamesStore";
 import "./dailyPanel.css";
 
-export function DailyPanel() {
+export function DailyPanel({ budId }: { budId?: number | null }) {
+  const bud = budId ? roster.find((f) => f.tokenId === budId) : null;
+  const budName = bud ? displayFiniName(bud) : null;
   const { streak, lastClaim, jobs, progress, paid, claim } = useDaily();
   const [got, setGot] = useState<string | null>(null);
   const today = new Date().toISOString().slice(0, 10);
@@ -13,7 +19,7 @@ export function DailyPanel() {
   return (
     <section className="daily" aria-label="Today">
       <div className="daily__gift">
-        <h2>🎁 Daily gift</h2>
+        <h2>🎁 {budName ? `${budName}'s gift for you` : "Daily gift"}</h2>
         <ol className="daily__days">
           {STREAK_GIFTS.map((g, i) => (
             <li key={i} className={i + 1 < nextDay || (claimed && i + 1 === nextDay) ? "is-done" : i + 1 === nextDay ? "is-today" : ""} title={g.label}>
@@ -23,7 +29,10 @@ export function DailyPanel() {
           ))}
         </ol>
         {claimed ? (
-          <p className="daily__note">{got ?? "Come back tomorrow to keep your streak going!"}</p>
+          <>
+            {got && budId ? <BudSpeech tokenId={budId} text={line("gift")} /> : null}
+            <p className="daily__note">{got ?? `Come back tomorrow${budName ? `: ${budName} will find something new` : ""} to keep your streak going!`}</p>
+          </>
         ) : (
           <button
             type="button"

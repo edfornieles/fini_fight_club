@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { useDaily } from "../state/dailyStore";
+import { useFriendship } from "../state/friendshipStore";
 import { asset } from "../lib/assetUrl";
 import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
@@ -21,6 +22,11 @@ import { clipHasScene } from "../components/three/FiniProps";
 import type { FiniToyAction } from "../components/three/FiniToys";
 import { CATCH_THROW, EAT, clipActivityLabel, moodClipPool } from "../lib/finiAssets";
 import { FiniDiary } from "../components/FiniDiary";
+import { DailyPanel } from "../components/DailyPanel";
+import { BudDiary } from "../components/BudDiary";
+import { FriendMeter } from "../components/FriendMeter";
+import { TalkToBud } from "../components/TalkToBud";
+import { roster as ALL_FINIS } from "../game/run/roster";
 import type { PlayHandlers } from "../components/three/FiniPlayItems";
 const TRAY = [
   { kind: "strawberry", icon: "🍓", label: "Strawberry" },
@@ -95,6 +101,7 @@ export function FiniProfilePage() {
   useEffect(() => {
     if (!isMyBud) return;
     useDaily.getState().bump("bud");
+    useFriendship.getState().visit(tokenId);
     const got = useEnergy.getState().claimBudGift(tokenId);
     if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your best bud found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
   }, [isMyBud, tokenId]);
@@ -466,6 +473,12 @@ export function FiniProfilePage() {
         </div>
       )}
 
+      {onMyTeam && (
+        <div className="hab-talk">
+          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" />
+        </div>
+      )}
+
       {/* Identity strip directly below the habitat */}
       <div className="fini-id-band">
         <div className="fini-id-inner">
@@ -573,6 +586,13 @@ export function FiniProfilePage() {
 
         {/* Left column */}
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {isMyBud && (
+            <div className="bud-own">
+              <FriendMeter tokenId={tokenId} name={nickname || `Fini #${tokenId}`} />
+              <DailyPanel budId={tokenId} />
+              <BudDiary budId={tokenId} />
+            </div>
+          )}
           <FiniDiary name={nickname || `Fini #${tokenId}`} linked={linkedMood} />
           <Card title="Battle Record" subtitle="Lifetime stats for this Fini">
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>

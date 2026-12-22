@@ -61,6 +61,14 @@ const DEFAULT_MOVE_FOR_ROLE: Record<DojoUnit["role"], MoveId> = {
   healer: "tea_time",
 };
 
+/** A Fini that has Awakened plays one rarity higher: new stats and the special that comes with it. */
+export function awaken(u: DojoUnit, f: Fini, steps: number): DojoUnit {
+  if (!steps) return u;
+  const up = baseUnit({ ...f, tier: Math.min(6, (f.tier ?? 1) + steps) });
+  const was = baseUnit(f);
+  return { ...u, atk: u.atk + up.atk - was.atk, hp: u.hp + up.hp - was.hp, special: up.special ?? u.special };
+}
+
 export function baseUnit(f: Fini, displayName?: string): DojoUnit {
   // Rarity counts in battle, exactly as the card promises (packRarity RARITY_PERKS).
   const tier = f.tier ?? 1;
@@ -130,7 +138,8 @@ export function generateRival(
   // Ramp across the cup's rounds so coaching & order genuinely decide fights.
   // The last round is as tough as round five of the old five-battle cups.
   // Round 1 is a gentle warm-up (a couple of points weaker), then each round adds strength.
-  const bonus = (Math.min(round, TOTAL_ROUNDS) - 1) * 5 - 2 + rng.int(-1, 1);
+  // -2, +1, +5: a gentle warm-up, a fair middle, then the boss round.
+  const bonus = [-2, 1, 5][Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1);
   for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
     if (bonus < 0) u.hp = Math.max(4, u.hp - 1);
@@ -138,7 +147,7 @@ export function generateRival(
     else u.hp++;
   }
   if (round >= 2) team[0].move = rng.pick(MOVE_LIST).id;
-  if (round >= 2) team[0].held = rng.pick(["acorn", "chamomile", "lucky_charm", "fizzy_pop"] as SnackId[]);
+  if (round >= 3) team[0].held = rng.pick(["acorn", "chamomile", "lucky_charm", "fizzy_pop"] as SnackId[]);
   if (round >= 3) team[1].move = rng.pick(MOVE_LIST).id;
   return { team, label: rng.pick(RIVAL_NAMES) };
 }

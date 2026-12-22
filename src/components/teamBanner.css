@@ -1,0 +1,20 @@
+.banner-cloth { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; width: 84px; height: 112px; border: 3px solid #111; border-radius: 8px 8px 0 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); box-shadow: inset 0 6px 0 rgba(0,0,0,.12); font-family: Fredoka, sans-serif; text-align: center; animation: bannerSway 4s ease-in-out infinite; transform-origin: top center; }
+.banner-cloth::before { content: ""; position: absolute; top: -9px; left: -10px; right: -10px; height: 7px; background: #3a2416; border-radius: 4px; }
+.banner-cloth.is-sm { width: 46px; height: 62px; }
+.banner-cloth__icon { font-size: 30px; }
+.banner-cloth.is-sm .banner-cloth__icon { font-size: 18px; }
+.banner-cloth__name { font-size: 11px; font-weight: 700; padding: 0 4px; line-height: 1.1; }
+.banner-cloth.is-sm .banner-cloth__name { display: none; }
+@keyframes bannerSway { 50% { transform: rotate(1.5deg); } }
+.banner-picker { position: fixed; inset: auto 16px 16px auto; z-index: 60; width: min(420px, calc(100vw - 32px)); background: #fff8e8; border: 3px solid #111; border-radius: 22px; padding: 14px; box-shadow: 0 8px 0 #111; font-family: Fredoka, sans-serif; }
+.banner-picker__head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.banner-picker__head button { border: 0; background: none; font-size: 18px; cursor: pointer; }
+.banner-picker__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.banner-picker__item { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.banner-picker__item small { font-size: 11px; }
+.banner-picker__xp { color: #8a6a3a; }
+.banner-picker__swatch { width: 54px; height: 64px; border: 2.5px solid #111; border-radius: 8px; display: grid; place-items: center; font-size: 22px; cursor: pointer; }
+.banner-picker__item.is-on .banner-picker__swatch { outline: 3px solid #ff5fa2; outline-offset: 2px; }
+.banner-picker__item.is-locked .banner-picker__swatch { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
+.banner-picker__note { font-size: 12px; color: #6a5a3a; margin: 10px 0 8px; }
+.banner-picker__err { color: #b3322a; font-size: 13px; }

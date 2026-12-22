@@ -15,7 +15,7 @@ import { supabase, isOnline } from "../lib/supabase";
 
 export const HAND_SIZE = 10;
 export const PICKS = 3;
-export const MAX_BENCH = 6;
+export const MAX_BENCH = 57;
 export const PACK_COST_STARS = 250;
 export const BONUS_PACK_SIZE = 3;
 export const WELCOME_STARS = 100;

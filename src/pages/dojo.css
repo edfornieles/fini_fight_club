@@ -2011,3 +2011,6 @@
 @media (min-width: 721px) {
   .dojo-camp-dock:has(.snack-bag:not(.is-compact)) { left: 262px; }
 }
+.battle-bud { position: absolute; top: 150px; left: 16px; z-index: 25; }
+@media (max-width: 720px) { .battle-bud { top: auto; position: static; margin: 6px auto; } }
+.camp-tip { display: inline-block; margin: 4px auto 0; padding: 5px 12px; border-radius: 999px; background: #fffbe0; border: 2px solid #111; font: 600 13px Fredoka, sans-serif; }

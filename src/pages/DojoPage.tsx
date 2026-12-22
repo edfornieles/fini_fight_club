@@ -1,9 +1,16 @@
 import { isOnline } from "../lib/supabase";
+import { remember } from "../state/diaryStore";
 import { StarsChip } from "../components/StarsChip";
 import { useEnergy } from "../state/energyStore";
 import { drawSnacks, PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { bossFor } from "../game/dojo/bosses";
 import { useDaily } from "../state/dailyStore";
+import { useAwaken } from "../state/awakenStore";
+import { roster } from "../game/run/roster";
+import { awaken } from "../game/dojo";
+import { BudSpeech } from "../components/BudSpeech";
+import { useBestBud } from "../state/bestBud";
+import { line, type Moment } from "../game/budTalk";
 import { cupPrize } from "../game/dojo/cupPrize";
 import { GEAR } from "../game/gear";
 import { applyGear } from "../game/gear";
@@ -440,9 +447,51 @@ export function DojoPage() {
   const key = useAccount((s) => [s.id, ...(s.starters ?? [])].join("-"));
   return <Tournament key={key} />;
 }
-/** Replays the coming fight many times with the team as it stands right now, so
- *  every snack bought, item equipped or swap made shows up as a better or worse
- *  chance. The real fight still uses its own seed: this is a forecast. */
+/** Your best bud says something out loud before and after a battle, if they're on the team. */
+function BattleBud({ team, moment }: { team: DojoRun["team"]; moment: Moment }) {
+  const bud = useBestBud((s) => s.bestBud);
+  const text = useMemo(() => line(moment), [moment]);
+  if (!bud || !team.some((u) => u.tokenId === bud)) return null;
+  return <BudSpeech className="battle-bud" tokenId={bud} text={text} mood={moment === "lost" || moment === "boss" ? "calm" : "happy"} />;
+}
+
+const oddsOf = (team: DojoUnit[], rival: DojoUnit[], n = 16) => {
+  let won = 0;
+  for (let i = 0; i < n; i++) {
+    const o = resolveDojoBattle(team, rival, 7919 * (i + 1)).outcome;
+    won += o === "you" ? 1 : o === "draw" ? 0.5 : 0;
+  }
+  return (won / n) * 100;
+};
+
+/** Your best bud (or the coach) points at the single buy that helps most this round. */
+function CampTip({ run }: { run: DojoRun }) {
+  const bud = useBestBud((s) => s.bestBud);
+  const tip = useMemo(() => {
+    const now = oddsOf(run.team, run.rival);
+    let best: { gain: number; offer: number; target: number } | null = null;
+    run.shop.forEach((o, offer) => {
+      if (!o) return;
+      run.team.forEach((_, target) => {
+        const next = stepDojo(run, { type: "buy", offerIndex: offer, targetIndex: target });
+        if (next === run) return;
+        const gain = oddsOf(next.team, next.rival) - now;
+        if (!best || gain > best.gain) best = { gain, offer, target };
+      });
+    });
+    return best as { gain: number; offer: number; target: number } | null;
+  }, [run]);
+  if (!tip || tip.gain < 4) return null;
+  const item = run.shop[tip.offer]!;
+  const who = run.team[tip.target].name;
+  const budFini = bud ? run.team.find((u) => u.tokenId === bud) : null;
+  return (
+    <small className="camp-tip">
+      💡 {budFini ? `${budFini.name} thinks` : "Tip:"} {item.item.name} on {who} would help most (+{Math.round(tip.gain)}%)
+    </small>
+  );
+}
+
 function WinChance({ team, rival }: { team: DojoUnit[]; rival: DojoUnit[] }) {
   const odds = useMemo(() => {
     const N = 40;
@@ -604,6 +653,11 @@ function Tournament() {
       useDaily.getState().bump("win1");
       useDaily.getState().bump("win2");
     }
+    const ids = run.team.map((u) => u.tokenId);
+    const rival = run.matched === "boss" ? bossFor(run.tier).unit.name : run.rivalLabel;
+    if (next.phase === "won") remember("cup", "🏆", `We won the ${cupFor(run.tier).name} Cup today! I'm keeping the ribbon forever.`, ids);
+    else if (run.battle.outcome === "you") remember(run.matched === "boss" ? "boss" : "win", run.matched === "boss" ? "👑" : "⚔️", run.matched === "boss" ? `We beat ${rival}! My paws were shaking but we did it.` : `We beat ${rival} together. I think I'm getting braver.`, ids);
+    else remember("loss", "🌧️", `We lost to ${rival}. It's okay. Next time I'll try even harder.`, ids);
     if (next.phase === "won") {
       const prize = cupPrize(run.tier, run.seed);
       pantry.addSnacks(prize.snacks);
@@ -699,7 +753,9 @@ function Tournament() {
             ...(() => {
               const r = newDojoRun(Math.floor(Math.random() * 2147483647), starters, names, tier);
               // Gear from the Pantry is worn into this cup and used up.
-              const team = applyGear(r.team, useEnergy.getState().takeGearForCup(starters ?? []));
+              const steps = useAwaken.getState().steps;
+              const awoke = r.team.map((u) => { const f = roster.find((x) => x.tokenId === u.tokenId); return f ? awaken(u, f, steps[u.tokenId] ?? 0) : u; });
+              const team = applyGear(awoke, useEnergy.getState().takeGearForCup(starters ?? []));
               return { ...r, team, coins: r.coins + trophyCoins() };
             })(),
             entered: true,
@@ -877,6 +933,8 @@ function Tournament() {
       ) : (
         <section className="duel-rivals" aria-label={`Matchups against ${run.rivalLabel}`}>
           {run.phase === "camp" && <WinChance team={run.team} rival={run.rival} />}
+          {!practice && run.phase === "camp" && <CampTip run={run} />}
+          {!practice && run.phase === "camp" && <BattleBud team={run.team} moment={run.matched === "boss" ? "boss" : "preBattle"} />}
           {!practice && (
             <small className="cup-source">
               {tournament.name} · {run.matched === "boss" ? `👑 Boss: ${bossFor(run.tier).intro}` : run.matched === "player" ? "Player team" : "Practice rival"}
@@ -945,6 +1003,9 @@ function Tournament() {
             <button className="dojo-btn light" onClick={() => expand(!recap)}>
               {recap ? "Close" : "Recap"}
             </button>
+          )}
+          {!practice && battleDone && beat.settled && run.battle && (
+            <BattleBud team={run.team} moment={run.battle.outcome === "you" ? "won" : "lost"} />
           )}
           {!(battleDone && beat.settled) ? (
             <button

@@ -7,7 +7,7 @@ import { useGLTF, useAnimations } from "@react-three/drei";
 import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
 import { applyMoodFace, applyExpression, readExpression } from "../../lib/finiFaceMood";
 import { useFrame } from "@react-three/fiber";
-import { applyGhibliToon } from "../../lib/finiToon";
+import { applyGhibliToon, hideGlazeShell } from "../../lib/finiToon";
 import type { FiniLiveMood } from "../../lib/finiMood";
 
 useGLTF.preload(FINI_ANIMATIONS_URL);
@@ -63,6 +63,7 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
   const sceneClone = useMemo(() => {
     const cloned = SkeletonUtils.clone(char.scene);
     applyGhibliToon(cloned);
+    hideGlazeShell(cloned);
     return cloned;
   }, [char.scene]);
 

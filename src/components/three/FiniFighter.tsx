@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { hideGlazeShell } from "../../lib/finiToon";
 import { Group, Vector3, AnimationClip, Mesh, Material } from "three";
 import { useFrame } from "@react-three/fiber";
 import { SkeletonUtils } from "three-stdlib";
@@ -90,6 +91,7 @@ export function FiniFighter({
         ? mesh.material.map(m => m.clone())
         : mesh.material.clone();
     });
+    hideGlazeShell(c);
     return c;
   }, [char.scene]);
 

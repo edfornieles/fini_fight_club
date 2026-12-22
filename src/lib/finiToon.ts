@@ -149,3 +149,14 @@ export function applyGhibliToon(root: Object3D): void {
     }
   });
 }
+
+/** Some Finis (e.g. the Gumdrops' Cocoa) carry a see-through candy-glaze shell ("transparent_flat")
+ *  over the body. It sorts badly against itself and reads as shattered glass, so leave it out. */
+export function hideGlazeShell(root: Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    if (mats.every((m) => m.name === "transparent_flat")) mesh.visible = false;
+  });
+}

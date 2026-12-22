@@ -1,0 +1,8 @@
+.bud-diary { max-width: 1100px; margin: 0 auto 24px; padding: 16px 20px; background: repeating-linear-gradient(#fffdf4 0 27px, #e9e2c9 27px 28px); border: 3px solid #111; border-radius: 18px; box-shadow: 0 5px 0 #111; font-family: Fredoka, sans-serif; width: calc(100% - 32px); }
+.bud-diary h2 { margin: 0 0 8px; font-size: 20px; }
+.bud-diary ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bud-diary li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: baseline; }
+.bud-diary time { font-size: 12px; color: #8a6a3a; }
+.bud-diary p { margin: 0; font-size: 15px; font-style: italic; }
+.bud-diary__empty { font-size: 14px; color: #6a5a3a; }
+@media (max-width: 600px) { .bud-diary li { grid-template-columns: 1fr; gap: 0; } }

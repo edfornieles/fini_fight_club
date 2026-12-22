@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { BannerPicker } from "../components/TeamBanner";
 import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
 import { PANTRY_SNACKS, drawSnacks, type SnackKind } from "../game/energy";
@@ -369,17 +370,22 @@ function Pick({ onKept }: { onKept: () => void }) {
                   fini
                 </div>
                 <div className="pack-face pack-face--front">
-                  {isRevealed && <Tile f={f} dance={on} picked={on} />}
+                  {isRevealed && (
+                    <div className="mystery-card">
+                      <div className="mystery-card__top">
+                        <b>{f.name}</b>
+                        <span title={ROLE_META[f.role].name}>{ROLE_META[f.role].icon}</span>
+                      </div>
+                      <div className="mystery-card__art"><Tile f={f} dance={on} picked={on} /></div>
+                      <div className="mystery-card__kind">{CUTE_FAMILY[f.family].name} · {ROLE_META[f.role].name}</div>
+                      <div className="mystery-card__stats" aria-label="Stats are a surprise until you keep this card">
+                        <span>❤️ ?</span><span>⚔️ ?</span><span>✨ ???</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-              {isRevealed ? (
-                <>
-                  <strong>{f.name}</strong>
-                  <small>
-                    {CUTE_FAMILY[f.family].name} · {ROLE_META[f.role].name}
-                  </small>
-                </>
-              ) : (
+              {!isRevealed && (
                 <>
                   <strong>???</strong>
                   <small>Tap to flip</small>
@@ -698,6 +704,7 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
   const team = finis(starters);
   const budFini = team.find((f) => f.tokenId === bestBud);
   const summary = readTeamSummary(starters);
+  const [bannerOpen, setBannerOpen] = useState(false);
   const selectedFini = team.find((f) => f.tokenId === selectedId);
   const selectedName = selectedFini ? displayFiniName(selectedFini) : null;
 
@@ -707,7 +714,7 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
       {/* Full-bleed interactive 3D world IS the page */}
       <div className="room-canvas" aria-label="Your team room">
         <Suspense fallback={<div className="my-guys__room-loading">Setting up the room…</div>}>
-          <TeamRoom3D team={team} selectedId={selectedId} onSelect={setSelectedId} />
+          <TeamRoom3D team={team} selectedId={selectedId} onSelect={setSelectedId} teamName={teamName} onBanner={() => setBannerOpen(true)} />
         </Suspense>
       </div>
 
@@ -749,39 +756,17 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
               </button>
             </div>
           )}
-          <div className="room-stats-pills">
-            {budFini ? (
-              <span className="is-badge" title="Your true Fini. Can't be lost, traded or put up in a duel.">
-                💛 Best bud: {displayFiniName(budFini)}
-              </span>
-            ) : (
-              selectedFini &&
-              accountId && (
-                <button
-                  type="button"
-                  className="is-badge"
-                  onClick={() => chooseBud(accountId, selectedFini.tokenId)}
-                >
-                  💛 Make {selectedName} my best bud
-                </button>
-              )
-            )}
-            <span>{summary.wins}W–{summary.losses}L</span>
-            <span>🏆 {summary.trophies}</span>
-            <span>{summary.totalXp} XP</span>
-            {summary.badges.slice(0, 3).map((b) => (
-              <span key={b} className="is-badge">{b}</span>
-            ))}
-          </div>
+          {!budFini && selectedFini && accountId && (
+            <div className="room-stats-pills">
+              <button type="button" className="is-badge" onClick={() => chooseBud(accountId, selectedFini.tokenId)}>
+                💛 Make {selectedName} my best bud
+              </button>
+            </div>
+          )}
         </div>
 
+        {bannerOpen && <BannerPicker name={teamName} xp={summary.totalXp} onClose={() => setBannerOpen(false)} />}
         <div className="room-top-actions">
-          <Link className="room-pill-btn" to="/trade">
-            Tea Loft
-          </Link>
-          <button type="button" className="room-pill-btn" onClick={onEditLinks}>
-            Links
-          </button>
           <Link className="room-pill-btn" to="/race">Race →</Link>
           <Link className="room-pill-btn is-dark" to="/run">
             Do battle →
@@ -806,8 +791,8 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
       <div className="room-bottom">
         <div className="room-walk-hint" aria-live="polite">
           {selectedName
-            ? `Click the floor to walk ${selectedName}`
-            : "Click a guy to select them"}
+            ? `${selectedName}: tap again for a cuddle · pick a treat from the tray · tap the floor to walk`
+            : "Tap a Fini to be with them"}
         </div>
       </div>
     </div>

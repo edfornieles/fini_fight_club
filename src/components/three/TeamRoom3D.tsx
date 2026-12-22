@@ -1,4 +1,6 @@
 import { Friendship } from "./DojoRewards";
+import { BannerCloth } from "../TeamBanner";
+import { remember } from "../../state/diaryStore";
 import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, Html } from "@react-three/drei";
@@ -11,6 +13,13 @@ import type { Fini } from "../../game/run/roster";
 import { displayFiniName } from "../../state/finiNamesStore";
 import { currentPhase, type DayPhase } from "../../lib/daylight";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
+import { FlyingSnack, OfferingShrine } from "./OfferingShrine";
+import { babble } from "../../lib/finiBabble";
+import { useFriendship } from "../../state/friendshipStore";
+
+const PET_LINES = ["Hehe, that tickles!", "Again again!", "I like you lots!", "Wheee!", "Hug time?"];
+import { useEnergy } from "../../state/energyStore";
+import { energyNow, MAX_ENERGY, type SnackKind } from "../../game/energy";
 
 type Vec2 = [number, number]; // [x, z]
 
@@ -116,6 +125,7 @@ function WalkingFini({
         </mesh>
       )}
       <Friendship id={fini.tokenId} />
+      <EnergyBolts id={fini.tokenId} />
       <Suspense fallback={null}>
         <FiniModel
           tokenId={fini.tokenId}
@@ -149,6 +159,19 @@ function WalkingFini({
 }
 
 /** Invisible clickable plane over the tatami training deck. */
+/** ⚡ over each Fini: how rested they are. Tired ones get a little 💤. */
+function EnergyBolts({ id }: { id: number }) {
+  const mark = useEnergy((s) => s.energy[id]);
+  const e = Math.floor(energyNow(mark, Date.now()));
+  return (
+    <Html position={[0, 1.62, 0]} center distanceFactor={13} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
+      <span style={{ font: "700 10px Fredoka, sans-serif", whiteSpace: "nowrap", opacity: 0.9 }}>
+        {e <= 1 ? "💤 " : ""}{"⚡".repeat(e)}<span style={{ opacity: 0.25 }}>{"⚡".repeat(Math.max(0, MAX_ENERGY - e))}</span>
+      </span>
+    </Html>
+  );
+}
+
 function RoomFloor({ onWalkTo }: { onWalkTo: (p: Vec2) => void }) {
   function handleClick(e: ThreeEvent<MouseEvent>) {
     e.stopPropagation();
@@ -186,6 +209,8 @@ function RoomScene({
   onWalkTo,
   lastTarget,
   phase,
+  teamName,
+  onBanner,
 }: {
   team: Fini[];
   selectedId: number | null;
@@ -194,8 +219,43 @@ function RoomScene({
   onWalkTo: (p: Vec2) => void;
   lastTarget: Vec2 | null;
   phase: DayPhase;
+  teamName: string;
+  onBanner: () => void;
 }) {
   const isNight = phase === "night";
+  const clock = useThree((st) => st.clock);
+  const pantry = useEnergy((st) => st.pantry);
+  const energy = useEnergy((st) => st.energy);
+  const [flying, setFlying] = useState<{ kind: SnackKind; id: number; start: number; to: [number, number, number] } | null>(null);
+  const [eating, setEating] = useState<Record<number, string>>({});
+  const [hint, setHint] = useState(false);
+  /** Tapping the Fini you've already picked: a little cuddle, a happy bounce and a babbled word. */
+  function cuddle(id: number) {
+    const clips = ["fin_happy_jump", "fin_dance", "fin_hugesurprise", "fin_happy_butterfly"];
+    setEating((e) => ({ ...e, [id]: clips[Math.floor(Math.random() * clips.length)] }));
+    babble(PET_LINES[Math.floor(Math.random() * PET_LINES.length)], id);
+    useFriendship.getState().feed(id);
+    window.setTimeout(() => setEating((e) => { const n = { ...e }; delete n[id]; return n; }), 2600);
+  }
+  const tired = (id: number) => energyNow(energy[id], Date.now()) <= 1;
+  function offer(kind: SnackKind) {
+    if (flying) return;
+    const ids = team.slice(0, 3).map((f) => f.tokenId);
+    // Treats go to the Fini you've picked; with nobody picked, the tray asks you to choose.
+    const id = selectedId && ids.includes(selectedId) ? selectedId : null;
+    if (id == null) { setHint(true); window.setTimeout(() => setHint(false), 2200); return; }
+    const i = ids.indexOf(id);
+    const [x, z] = targets[id] ?? HOME_SPOTS[i] ?? HOME_SPOTS[1];
+    setFlying({ kind, id, start: clock.elapsedTime, to: [x, 0.95, z + 0.2] });
+    window.setTimeout(() => {
+      const gained = useEnergy.getState().feed(id, kind);
+      if (gained > 0) remember("fed", "🍓", `You gave me a ${kind === "honeycake" ? "honey cake" : kind} at the offering tray. Yum!`, [id]);
+      setFlying(null);
+      setEating((e) => ({ ...e, [id]: gained > 0 ? "fin_custom_eat" : "fin_neutral_wave" }));
+      window.setTimeout(() => setEating((e) => ({ ...e, [id]: gained > 0 ? "fin_superhappy_jumpwave" : "fin_neutral_idle" })), 2600);
+      window.setTimeout(() => setEating((e) => { const n = { ...e }; delete n[id]; return n; }), 4800);
+    }, 1150);
+  }
   return (
     <>
       <ResponsiveCamera />
@@ -213,10 +273,23 @@ function RoomScene({
       />
 
       <DojoHall />
+      {/* The team's banner hangs on the back wall; tap it to change it */}
+      <Html position={[1.75, 2.25, -3.5]} transform distanceFactor={4.2} zIndexRange={[5, 0]}>
+        <button type="button" className="room-banner-btn" title="Change team banner" onClick={onBanner}>
+          <BannerCloth name={teamName} />
+        </button>
+      </Html>
       {HOME_SPOTS.map((pos, i) => (
         <Zabuton key={i} position={pos} color={ZABUTON_COLORS[i % ZABUTON_COLORS.length]} />
       ))}
       <RoomFloor onWalkTo={onWalkTo} />
+      <OfferingShrine pantry={pantry} onOffer={offer} />
+      {hint && (
+        <Html position={[0, 0.75, 1.55]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
+          <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Fini first, then pick a treat 🍓</span>
+        </Html>
+      )}
+      {flying && <FlyingSnack kind={flying.kind} from={[0, 0.4, 1.55]} to={flying.to} start={flying.start} />}
       <TargetMarker pos={lastTarget} />
 
       {team.slice(0, 3).map((f, i) => {
@@ -228,9 +301,9 @@ function RoomScene({
             fini={f}
             home={home}
             target={target}
-            idleClip={IDLE_CLIPS[i % IDLE_CLIPS.length]}
+            idleClip={eating[f.tokenId] ?? (tired(f.tokenId) ? "fin_neutral_sleepyeyes" : IDLE_CLIPS[i % IDLE_CLIPS.length])}
             selected={selectedId === f.tokenId}
-            onSelect={() => onSelect(f.tokenId)}
+            onSelect={() => (selectedId === f.tokenId ? cuddle(f.tokenId) : onSelect(f.tokenId))}
             index={i}
           />
         );
@@ -255,10 +328,14 @@ export default function TeamRoom3D({
   team,
   selectedId,
   onSelect,
+  teamName = "",
+  onBanner = () => {},
 }: {
   team: Fini[];
   selectedId: number | null;
   onSelect: (id: number) => void;
+  teamName?: string;
+  onBanner?: () => void;
 }) {
   const [targets, setTargets] = useState<Record<number, Vec2>>({});
   const [lastTarget, setLastTarget] = useState<Vec2 | null>(null);
@@ -285,6 +362,8 @@ export default function TeamRoom3D({
           onWalkTo={handleWalkTo}
           lastTarget={lastTarget}
           phase={phase}
+          teamName={teamName}
+          onBanner={onBanner}
         />
       </Canvas>
     </ArenaErrorBoundary>

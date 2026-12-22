@@ -38,7 +38,7 @@ export function TeamChronicle({
   teamName,
   team,
   linksByToken,
-  onEditLinks,
+  onEditLinks: _onEditLinks,
 }: {
   teamName: string;
   team: Fini[];
@@ -49,7 +49,6 @@ export function TeamChronicle({
   const energy = useEnergy();
   const career = useDojoCareer();
   const totalMatches = career.matchesWon + career.matchesLost;
-  const winRate = totalMatches > 0 ? `${Math.round((career.matchesWon / totalMatches) * 100)}%` : "—";
   const totalStars = team.reduce((sum, f) => sum + (career.starsByToken[String(f.tokenId)] ?? 0), 0);
   const recs = team.map((f) => recordFor(career, f.tokenId));
   const teamKos = recs.reduce((n, r) => n + r.knockouts, 0);
@@ -77,30 +76,17 @@ export function TeamChronicle({
             <span className="chronicle__eyebrow">Dojo Chronicle</span>
             <h2>{teamName}’s journey</h2>
           </div>
-          <div className="chronicle__actions">
-            <Link to="/trade" className="chronicle__btn">
-              Tea Loft & Trade
-            </Link>
-            <button type="button" className="chronicle__btn" onClick={onEditLinks}>
-              Edit links
-            </button>
-            <Link to="/run" className="chronicle__btn is-vermilion">
-              Do battle →
-            </Link>
-          </div>
         </header>
 
         {/* ── Team Scroll Record ── */}
         <div className="chronicle__stats">
           <div className="chronicle__stat">
-            <span>Record</span>
-            <strong>
-              {career.matchesWon}W – {career.matchesLost}L
-            </strong>
+            <span>Wins</span>
+            <strong>🎉 {career.matchesWon}</strong>
           </div>
           <div className="chronicle__stat">
-            <span>Win Rate</span>
-            <strong>{winRate}</strong>
+            <span>Losses</span>
+            <strong>🌧️ {career.matchesLost}</strong>
           </div>
           <div className="chronicle__stat">
             <span>Cups Won</span>
