@@ -18,6 +18,10 @@ const API_VERSION = "2025-01";
 
 export const SHOPIFY_CONFIGURED = !!(DOMAIN && TOKEN);
 
+/** The Fini Shopify store. Used for product links even without a Storefront token. */
+const SHOP_HOST = DOMAIN ?? "gezk-g4dwui-ij.myshopify.com";
+const productUrl = (handle: string) => `https://${SHOP_HOST}/products/${handle}`;
+
 export interface ShopProduct {
   id: string;
   title: string;
@@ -85,7 +89,7 @@ export async function fetchShopProducts(limit = 3): Promise<ShopProduct[]> {
 
 /** The products from the Figma design — shown until Shopify is configured. */
 export const SAMPLE_PRODUCTS: ShopProduct[] = [
-  { id: "sample-plush", title: "Fini Plushie", price: "£20.00", available: true, image: "/shop/plush.jpg", hoverImage: "/shop/plush-stars.webp", url: null, bg: "#ffdfea" },
-  { id: "sample-tee-black", title: "What Is Better? Tee", price: "£20.00", available: true, image: "/shop/tee-black.webp", hoverImage: "/shop/tee-black-stars.webp", url: null, bg: "#d2c3f2" },
-  { id: "sample-tee-white", title: "Strawberry Fini Tee", price: "£20.00", available: true, image: "/shop/tee-white.webp", hoverImage: "/shop/tee-white-stars.webp", url: null, bg: "#fbe29b" },
+  { id: "sample-plush", title: "Fini Plushie", price: "£20.00", available: true, image: "/shop/plush.jpg", hoverImage: "/shop/plush-stars.webp", url: productUrl("fini-plushie"), bg: "#ffdfea" },
+  { id: "sample-tee-black", title: "What Is Better? Tee", price: "£20.00", available: true, image: "/shop/tee-black.webp", hoverImage: "/shop/tee-black-stars.webp", url: productUrl("what-is-better-tee"), bg: "#d2c3f2" },
+  { id: "sample-tee-white", title: "Strawberry Fini Tee", price: "£20.00", available: true, image: "/shop/tee-white.webp", hoverImage: "/shop/tee-white-stars.webp", url: productUrl("strawberry-fini-tee"), bg: "#fbe29b" },
 ];
