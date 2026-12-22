@@ -1982,3 +1982,18 @@
 .cup-source{display:inline-block;background:#fff9e6;color:#374537;border-radius:12px;padding:2px 9px;font-weight:600;margin-bottom:4px}
 .dojo-leave { cursor: pointer; border: 0; font: inherit; }
 .dojo-leave:hover { filter: brightness(0.95); }
+
+/* Win chance: a forecast that moves with every choice made in camp. */
+.win-chance { position: relative; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; justify-content: center;
+  padding: 8px 14px 12px; margin: 0 auto 10px; border-radius: 14px; background: rgba(255,255,255,.88); overflow: hidden;
+  font-weight: 800; color: #3b2a14; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+.win-chance span { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.win-chance b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.win-chance em { font-style: normal; font-size: 13px; animation: win-chance-pop .5s ease-out; }
+.win-chance em.up { color: #1f8a4c; }
+.win-chance em.down { color: #c0392b; }
+.win-chance i { position: absolute; left: 0; bottom: 0; height: 5px; border-radius: 0 3px 3px 0; transition: width .45s ease; }
+.win-chance--good i { background: #43c07a; }
+.win-chance--even i { background: #f2b53a; }
+.win-chance--bad i { background: #ec6a5c; }
+@keyframes win-chance-pop { from { transform: scale(1.35); opacity: 0; } to { transform: none; opacity: 1; } }

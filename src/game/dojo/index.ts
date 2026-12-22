@@ -3,7 +3,7 @@
  *
  * Core promise: your 3 official Finis are NEVER sold or churned. Between
  * matches you coach *them* with snacks, held items, move scrolls, and order,
- * then auto-battle async rival ghost trios until five wins or the last heart.
+ * then auto-battle async rival ghost trios until three wins or the last heart.
  */
 import { cupFor, type Tier } from "./ladder";
 import { signature } from "./signatures";
@@ -27,7 +27,7 @@ import type {
 export * from "./types";
 export * from "./items";
 
-export const TOTAL_ROUNDS = 5;
+export const TOTAL_ROUNDS = 3;
 export const START_HEARTS = 3;
 export const START_COINS = 6;
 /** Attack this many times without being knocked out and the next attack is a Mega. */
@@ -92,10 +92,10 @@ function rollShop(rng: RNG, old: (DojoOffer | null)[] = [], round = 1): (DojoOff
     const prev = old[i];
     if (prev?.frozen && prev.kind === "snack") out.push(prev);
     else {
-      // Never offer the same snack twice at once; Round 5 guarantees one premium treat in slot 0.
+      // Never offer the same snack twice at once; the last round guarantees one premium treat in slot 0.
       const taken = [...out, ...old.slice(i + 1).filter((o) => o?.frozen)].map((o) => o?.item.id);
       const source =
-        round >= 5 && i === 0
+        round >= TOTAL_ROUNDS && i === 0
           ? SNACK_LIST.filter((x) => PREMIUM_SNACKS.includes(x.id) && !taken.includes(x.id))
           : pool.filter((x) => !taken.includes(x.id));
       const choices = source.length ? source : pool.filter((x) => !taken.includes(x.id));
@@ -121,16 +121,17 @@ export function generateRival(
     if (!picks.some((p) => p.tokenId === f.tokenId)) picks.push(f);
   }
   const team = picks.map((f) => baseUnit(f));
-  // Gentle ramp across 5 rounds so coaching & order genuinely decide fights.
-  const bonus = Math.max(0, (Math.min(round, TOTAL_ROUNDS) - 1) * 5 + rng.int(-1, 2));
+  // Ramp across the cup's rounds so coaching & order genuinely decide fights.
+  // The last round is as tough as round five of the old five-battle cups.
+  const bonus = Math.max(0, (Math.min(round, TOTAL_ROUNDS) - 1) * 10 + rng.int(-1, 2));
   for (let i = 0; i < bonus; i++) {
     const u = rng.pick(team);
     if (rng.chance(0.45)) u.atk++;
     else u.hp++;
   }
   if (round >= 2) team[0].move = rng.pick(MOVE_LIST).id;
-  if (round >= 3) team[0].held = rng.pick(["acorn", "chamomile", "lucky_charm", "fizzy_pop"] as SnackId[]);
-  if (round >= 4) team[1].move = rng.pick(MOVE_LIST).id;
+  if (round >= 2) team[0].held = rng.pick(["acorn", "chamomile", "lucky_charm", "fizzy_pop"] as SnackId[]);
+  if (round >= 3) team[1].move = rng.pick(MOVE_LIST).id;
   return { team, label: rng.pick(RIVAL_NAMES) };
 }
 

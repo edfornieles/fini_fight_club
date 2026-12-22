@@ -40,13 +40,13 @@ describe("Cup rules", () => {
     expect(next.them[1].hp).toBe(team[1].hp);
     expect(next.them[0].hp).toBeLessThan(frames[i - 1].them[0].hp);
   });
-  it("requires five wins and allows a draw and two losses along the way", () => {
+  it("requires three wins and allows a draw and two losses along the way", () => {
     let run = newDojoRun(3);
-    for (const outcome of ["them", "you", "draw", "you", "them", "you", "you", "you"] as const) {
+    for (const outcome of ["them", "you", "draw", "them", "you", "you"] as const) {
       const f = stepDojo(run, { type: "fight" });
       run = stepDojo({ ...f, battle: { ...f.battle!, outcome } }, { type: "continue" });
     }
-    expect(run).toMatchObject({ wins: 5, hearts: 1, round: 8, phase: "won" });
+    expect(run).toMatchObject({ wins: 3, hearts: 1, round: 6, phase: "won" });
   });
   it("gives every clan a different signature and applies it once", () => {
     expect(new Set(roster.map((x) => signature(baseUnit(x)).name)).size).toBe(30);

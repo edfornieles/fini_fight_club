@@ -116,7 +116,7 @@ export interface DojoRun {
   seed: number;
   round: number; // Attempts, including draws and losses
   hearts: number; // 3, 2 or 1 depending on Cup
-  wins: number; // 5 wins = Cup!
+  wins: number; // 3 wins = Cup!
   coins: number;
   /** Where this round's extra coins came from. */
   income?: { saved: number; comeback: number };

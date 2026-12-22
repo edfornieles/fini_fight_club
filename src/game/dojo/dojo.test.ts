@@ -169,7 +169,7 @@ describe("Cozy Dojo", () => {
     expect(fought.battle!.grade?.letter).toMatch(/^[SABC]$/);
   });
 
-  it("awards a Cup and Room Souvenir at 5 wins and finishes cleanly on 3 losses", () => {
+  it("awards a Cup and Room Souvenir at 3 wins and finishes cleanly on 3 losses", () => {
     let r = newDojoRun(9);
     for (let i = 0; i < TOTAL_ROUNDS; i++) {
       const f = stepDojo(r, { type: "fight" });

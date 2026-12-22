@@ -21,6 +21,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { Link } from "react-router-dom";
 import {
   newDojoRun,
+  resolveDojoBattle,
   stepDojo,
   TOTAL_ROUNDS,
   SNACKS,
@@ -300,7 +301,7 @@ function ItemGuide({ mine }: { mine: DojoUnit["family"][] }) {
   return (
     <>
       <p>
-        Win five battles before losing three hearts. Draws cost no hearts. Select a teammate to see their
+        Win three battles before your hearts run out. Draws cost no hearts. Select a teammate to see their
         signature and tap another to swap. A ✦ predicts a matching condition against the displayed rival.
       </p>
       <p>
@@ -435,6 +436,43 @@ export function DojoPage() {
   const key = useAccount((s) => [s.id, ...(s.starters ?? [])].join("-"));
   return <Tournament key={key} />;
 }
+/** Replays the coming fight many times with the team as it stands right now, so
+ *  every snack bought, item equipped or swap made shows up as a better or worse
+ *  chance. The real fight still uses its own seed: this is a forecast. */
+function WinChance({ team, rival }: { team: DojoUnit[]; rival: DojoUnit[] }) {
+  const odds = useMemo(() => {
+    const N = 40;
+    let won = 0;
+    for (let i = 0; i < N; i++) {
+      const o = resolveDojoBattle(team, rival, 7919 * (i + 1)).outcome;
+      won += o === "you" ? 1 : o === "draw" ? 0.5 : 0;
+    }
+    return Math.round((won / N) * 100);
+  }, [team, rival]);
+  const last = useRef<{ rival: DojoUnit[]; odds: number } | null>(null);
+  const [delta, setDelta] = useState(0);
+  useEffect(() => {
+    const prev = last.current;
+    if (prev && prev.rival === rival && prev.odds !== odds) setDelta(odds - prev.odds);
+    else if (!prev || prev.rival !== rival) setDelta(0);
+    last.current = { rival, odds };
+  }, [odds, rival]);
+  const mood = odds >= 65 ? "good" : odds >= 40 ? "even" : "bad";
+  return (
+    <div className={`win-chance win-chance--${mood}`} aria-live="polite">
+      <span>Win chance</span>
+      <b>{odds}%</b>
+      {delta !== 0 && (
+        <em key={odds} className={delta > 0 ? "up" : "down"}>
+          {delta > 0 ? "▲ +" : "▼ "}
+          {delta}% from that
+        </em>
+      )}
+      <i style={{ width: `${odds}%` }} />
+    </div>
+  );
+}
+
 function Tournament() {
   const starters = useAccount((s) => s.starters);
   const names = useFiniNames((s) => s.namesByToken);
@@ -663,7 +701,7 @@ function Tournament() {
             {run.phase === "won" && <b>✦ {tournament.prize} earned</b>}
             <p style={{ maxWidth: 420, color: "#475569", fontWeight: 700, margin: 0 }}>
               {run.phase === "won"
-                ? `${teamName} earned five wins in ${run.round} rounds and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`
+                ? `${teamName} earned three wins in ${run.round} rounds and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`
                 : `Your guys kept every bit of XP they earned. Rest up, tweak your moves, and challenge the Dojo again!`}
             </p>
             <SnackBag
@@ -719,7 +757,7 @@ function Tournament() {
             {practice ? (week ? "Weekly" : "Friendly") : tournament.icon + " " + run.round}
           </span>
           {!practice && (
-            <span className="dojo-pill" title={tournament.name + " Cup · five wins"}>
+            <span className="dojo-pill" title={tournament.name + " Cup · three wins"}>
               🏆 {run.wins}/{TOTAL_ROUNDS}
             </span>
           )}
@@ -798,6 +836,7 @@ function Tournament() {
         </>
       ) : (
         <section className="duel-rivals" aria-label={`Matchups against ${run.rivalLabel}`}>
+          {run.phase === "camp" && <WinChance team={run.team} rival={run.rival} />}
           {!practice && (
             <small className="cup-source">
               {tournament.name} · {run.matched === "player" ? "Player team" : "Practice rival"}

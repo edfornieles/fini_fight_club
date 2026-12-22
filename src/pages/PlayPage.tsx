@@ -8,7 +8,7 @@ const GAMES = [
     to: "/run",
     name: "Fight Club",
     tag: "Team battles",
-    text: "Take your three into a cup of five battles. Win cups to earn Stars and XP.",
+    text: "Take your three into a cup of three battles. Win cups to earn Stars and XP.",
     art: asset("/hero/fight_club.webp"),
     tone: "#dff7e6",
   },
