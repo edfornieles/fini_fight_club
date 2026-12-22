@@ -4,3 +4,4 @@ public/clan-art
 public/clan-finis
 .env*
 supabase/.temp
+public/hero
