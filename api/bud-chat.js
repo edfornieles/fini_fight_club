@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 140, system: systemPrompt(fini), messages: history }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 140, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history }),
     });
     if (!r.ok) return res.status(502).json({ error: "friend is napping" });
     const data = await r.json();
