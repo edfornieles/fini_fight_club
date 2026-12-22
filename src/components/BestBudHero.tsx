@@ -41,7 +41,7 @@ export function BestBudHero({ tokenId }: { tokenId: number }) {
           <Fini3DPreview tokenId={tokenId} interactive={false} />
         </Link>
         <div className="bud-home__text">
-          <TalkToBud tokenId={tokenId} name={name} greeting={hello} stage=".bud-home__fini" />
+          <TalkToBud tokenId={tokenId} name={name} greeting={hello} stage=".bud-home__fini" env={{ place: "in your little habitat on the home page, peeking out to say hi" }} />
         </div>
       </div>
     </section>

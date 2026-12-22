@@ -6,6 +6,7 @@ import { speakCute } from "../lib/finiBabble";
 import { replyTo } from "../game/budChat";
 import { moodFor, personality } from "../game/budMood";
 import { useChatMemory } from "../state/chatMemoryStore";
+import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
 import { useDiary } from "../state/diaryStore";
 import { useEnergy } from "../state/energyStore";
@@ -33,7 +34,16 @@ const ago = (ms: number) => {
 };
 
 /** `stage` is a CSS selector for the 3D area the bubble floats in. */
-export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number; name: string; greeting?: string; stage: string }) {
+/** What's around the Fini right now, so they can notice it ("it's dark", "it's raining"). */
+export type BudEnv = { place?: string; weather?: string; tempC?: number | null; news?: string; holding?: string };
+
+function timeOfDayWords(d = new Date()) {
+  const h = d.getHours();
+  const part = h < 6 ? "the middle of the night (dark, everyone should be asleep)" : h < 10 ? "morning (the sun is just up)" : h < 17 ? "daytime (bright)" : h < 20 ? "evening (the sun is setting, golden light)" : "night (dark, stars and moon are out)";
+  return `${part}, ${d.toLocaleDateString(undefined, { weekday: "long" })}, ${d.toLocaleDateString(undefined, { month: "long" })}`;
+}
+
+export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenId: number; name: string; greeting?: string; stage: string; env?: BudEnv }) {
   const [bubble, setBubble] = useState<{ text: string; key: number; ms: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
@@ -78,6 +88,12 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
   const career = useDojoCareer();
   const memories = useDiary((s) => s.entries);
   const energy = useEnergy((s) => s.energy[tokenId]);
+  const linked = useLinkedMood(tokenId);
+  const pantry = useEnergy((s) => s.pantry);
+  const pantryWords = (() => {
+    const have = Object.entries(pantry).filter(([, n]) => (n ?? 0) > 0).map(([k, n]) => `${n} ${k}`);
+    return have.length ? `Snacks in your friend's bag: ${have.join(", ")}.` : "Your friend's snack bag is empty.";
+  })();
   const isBestBud = useBestBud((s) => s.bestBud === tokenId);
 
   const answer = async (text: string) => {
@@ -111,6 +127,15 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
             energy: Math.floor(energyNow(energy, Date.now())),
             memories: isBestBud ? memories.slice(0, 8).map((m) => m.text) : [],
             facts: before.facts,
+            surroundings: [
+              `It is ${timeOfDayWords()}.`,
+              env.place ? `You are ${env.place}.` : "",
+              env.weather ? `The sky in your habitat: ${env.weather}${env.tempC != null ? `, ${env.tempC}°C` : ""}.` : "",
+              linked.linked && linked.subject
+                ? `You are the Fini of ${linked.subject}: you live and feel what happens to it, like it's your own family. Latest: ${linked.headline ?? "nothing new"}. Your linked mood: ${linked.mood}.${linked.tempC != null ? ` It's ${linked.tempC}°C there.` : ""} Recent events: ${linked.diary.slice(0, 5).map((d) => `${d.when}: ${d.text}`).join("; ") || "none yet"}.`
+                : env.news ? `Your world's latest news (your mood follows it): ${env.news}.` : "",
+              pantryWords,
+            ].filter(Boolean).join(" "),
             personality: personality(tokenId),
             ...(() => {
               const recent = memories.filter((m) => Date.now() - m.at < 864e5 * 2);

@@ -433,7 +433,7 @@ export function FiniProfilePage() {
         )}
       {onMyTeam && (
         <div className="hab-talk">
-          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" />
+          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weatherKind === "clear" ? (timePeriod === "night" ? "clear night with stars" : "clear and sunny") : weatherKind, tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
         </div>
       )}
 
