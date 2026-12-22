@@ -12,3 +12,12 @@
     justify-content: center;
   }
 }
+/* Phones: six links don't fit, so the row scrolls sideways on its own
+   instead of pushing the whole page wider. */
+@media (max-width: 760px) {
+  .site-nav { flex-wrap: wrap; height: auto !important; padding: 10px 16px !important; row-gap: 8px; }
+  .site-nav-links { order: 3; width: 100%; justify-content: flex-start !important; gap: 18px !important;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 6px; }
+  .site-nav-links::-webkit-scrollbar { display: none; }
+}
+html, body { overflow-x: clip; max-width: 100%; }

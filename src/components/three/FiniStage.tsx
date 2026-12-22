@@ -102,7 +102,7 @@ export default function FiniStage({ tokenId, clip, interactive = true, timeScale
       {aura && !cold && !storm && <FiniMoodAura mood={bodyMood} />}
       {toy && <FiniToys action={toy} rigRef={rigRef} />}
       {play && <FiniPlayItems rigRef={rigRef} play={play} />}
-      {interactive && <OrbitControls makeDefault enablePan={false} enableZoom={false} target={LOOK_AT} />}
+      {interactive && <OrbitControls makeDefault enablePan={false} enableZoom={false} target={LOOK_AT} minPolarAngle={Math.PI * 0.3} maxPolarAngle={Math.PI * 0.52} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} enableDamping dampingFactor={0.12} />}
     </Canvas>
   );
 }

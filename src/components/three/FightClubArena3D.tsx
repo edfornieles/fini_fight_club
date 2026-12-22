@@ -353,8 +353,10 @@ export default function FightClubArena3D({
         makeDefault
         enablePan={false}
         target={[0, 1.05, 0]}
-        minDistance={4}
-        maxDistance={30}
+        minDistance={6}
+        maxDistance={16}
+        minPolarAngle={Math.PI * 0.2}
+        maxPolarAngle={Math.PI * 0.47}
       />}
     </Canvas>
   );
