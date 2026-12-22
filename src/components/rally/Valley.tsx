@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
+import {landmarks,builtUp,type Shape} from "./landmarks";
 import { createRng } from "../../game/rng";
-import { bend, length, nearTrack, ramp, road } from "../../game/rally/course";
+import { elevation,slope,bend, length, nearTrack, ramp, road } from "../../game/rally/course";
 
 import { paintGround, paintBackdrop, paintLeaves } from "../three/PaintedMeadow";
 
@@ -53,23 +54,29 @@ function makeRoad() {
   const pos: number[] = [],
     colors: number[] = [];
   const paint = new T.Color();
-  const strip = (s: number, a: number, b: number, h: number, color: string, end = h) => {
+  function strip(s: number, a: number, b: number, h: number, color: string, end = h) {
+    if(Math.abs(a-b)>1.6){
+      strip(s,a,(a+b)/2,h,color,end);
+      strip(s,(a+b)/2,b,h,color,end);
+      return;
+    }
     const l = road(s, a),
       r = road(s, b),
       nl = road(s + 1, a),
       nr = road(s + 1, b);
-    pos.push(l.x, h, l.z, nl.x, end, nl.z, r.x, h, r.z, r.x, h, r.z, nl.x, end, nl.z, nr.x, end, nr.z);
+    for(const p of [l,nl,r,r,nl,nr])pos.push(p.x,p.y+(p===nl||p===nr?end:h),p.z);
     paint.set(color);
     paint.multiplyScalar(0.97 + 0.03 * Math.sin(s * 0.36));
     for (let i = 0; i < 6; i++) colors.push(paint.r, paint.g, paint.b);
   };
   for (let s = 0; s < length; s++) {
-    strip(s, -6.1, 6.1, 0.01, "#f6c685");
+    const grove=s>388 && s<522;
+    strip(s, -6.1, 6.1, 0.01, grove?"#a795b7":s>226&&s<289?(s%2?"#eda967":"#da915a"):"#f6c685");
     for (const side of [-1, 1]) {
       const band = (x: number, y: number, col: string, h = 0.018) => strip(s, side * x, side * y, h, col);
-      band(4.7, 5.6, "#d49a67");
+      band(4.7, 5.6, grove?"#756b99":"#d49a67");
       band(5.55, 5.72, "#fff5cc");
-      band(5.72, 6.48, Math.floor(s / 2) % 2 ? "#fff5db" : "#ed6050");
+      band(5.72, 6.48, Math.floor(s / 2) % 2 ? "#fff5db" : grove?"#3fc2c8":"#ed6050");
       band(6.48, 6.8, "#98b151");
       if (s % 6 < 3) band(0.02, 0.12, "#ffdb9d");
     }
@@ -105,7 +112,7 @@ type Prop = {
   angle: number;
   lean: number;
 };
-type Shape = "round" | "box" | "cone" | "pole" | "leaf" | "shade" | "speck" | "sprig";
+
 function landscape() {
   const rng = createRng(371),
     rand = rng.range;
@@ -117,7 +124,7 @@ function landscape() {
     leaf: [],
     shade: [],
     speck: [],
-    sprig: [],
+    sprig: [],drum:[],light:[],roof:[],pennant:[],
   };
   function put(
     type: Shape,
@@ -168,7 +175,7 @@ function landscape() {
     const x = rand(-202, 46),
       z = rand(-139, 115);
     if (
-      nearTrack(x, z, 12) ||
+      builtUp(x,z)||nearTrack(x, z, 12) ||
       (x > 4 && z > 3 && z < 31) ||
       (x > -50 && z > 30 && z < 65) ||
       (x < -99 && z > 0 && z < 38)
@@ -182,7 +189,7 @@ function landscape() {
       put("pole", x + n * h * 0.09, h * 0.45, z, h * 0.022, h * 0.36, h * 0.022, "#885535", 0.15, n * -0.68);
       crown(x + n * h * 0.24, h * 0.535, z + 0.065 * h, h * 0.135, x < -115 ? "#ed7936" : "#67ab3c", 10);
     }
-    if (z < -48) {
+    if (z < -48 && x> -92) {
       for (let k = 0; k < 3; k++)
         put(
           "cone",
@@ -192,7 +199,7 @@ function landscape() {
           h * (0.38 - k * 0.07),
           h * 0.65,
           h * (0.38 - k * 0.07),
-          ["#226c60", "#368b68", "#60ac66"][k],
+          ["#293357", "#295277", "#41959a"][k],
         );
     } else {
       const palette =
@@ -210,6 +217,24 @@ function landscape() {
           17,
         );
       }
+    }
+  }
+  // Bluebell wood bends over the course. Keep its lowest branches clear of the camera.
+  for(let s=390;s<523;s+=6){
+    for(const side of [-1,1]){
+     const p=road(s+brush.range(-1,1),side*brush.range(10.5,13))
+     put("pole",p.x,6,p.z,1,14,1,"#49355c",p.yaw,-side*.22);
+     const top=road(s,side*6.3);
+     for(let i=0;i<5;i++){
+       const col=["#204961","#226079","#348897","#6abfaa","#9cd8a1"][i];
+       crown(top.x+brush.range(-2,2),11+i*1.25,top.z+brush.range(-3,3),4.4,col,32)
+     }
+     for(let i=0;i<6;i++){
+       const cap=road(s+brush.range(-3,3),side*brush.range(8.8,10.9));
+       const h=brush.range(.7,2.4);
+       put("pole",cap.x,h/2,cap.z,.16,h,.16,"#c4d9fc")
+       put("light",cap.x,h,cap.z,.67,.33,.67,i%2?"#77fcea":"#ffa3d4")
+     }
     }
   }
   // Grass clumps give the distant tree line a softer base.
@@ -275,7 +300,7 @@ function landscape() {
           }
         }
       }
-      if (s % 12 === 0) {
+      if (s % 24 === 0 && s>100 && s<380) {
         const p = road(s, side * 8.6);
         put("pole", p.x, 1.97, p.z, 0.065, 4, 0.065, "#b67245");
         put("round", p.x, 4, p.z, 0.14, 0.14, 0.14, "#ffc23f");
@@ -330,7 +355,7 @@ function landscape() {
       }
     }
   }
-  return scene;
+  landmarks(put);return scene;
 }
 
 function Batch({ kind, props }: { kind: Shape; props: Prop[] }) {
@@ -338,12 +363,13 @@ function Batch({ kind, props }: { kind: Shape; props: Prop[] }) {
   const leaves = useMemo(() => (kind === "sprig" ? paintLeaves() : null), [kind]);
   useEffect(() => () => leaves?.dispose(), [leaves]);
   useLayoutEffect(() => {
-    const o = new T.Object3D(),
+    const uphill=new T.Vector3(0,0,1),o = new T.Object3D(),
       color = new T.Color();
     props.forEach((p, i) => {
-      o.position.set(p.x, p.y, p.z);
+      o.position.set(p.x, p.y+elevation(p.x), p.z);
       o.scale.set(p.w, p.h, p.d);
       o.rotation.set(0, p.angle, p.lean, "YXZ");
+      if(kind==="shade" || (kind==="box" && p.y<1))o.rotateOnWorldAxis(uphill,slope(p.x));
       o.updateMatrix();
       ref.current!.setMatrixAt(i, o.matrix);
       ref.current!.setColorAt(i, color.set(p.col));
@@ -354,7 +380,7 @@ function Batch({ kind, props }: { kind: Shape; props: Prop[] }) {
     <instancedMesh ref={ref} args={[undefined, undefined, props.length]}>
       {leaves ? (
         <planeGeometry />
-      ) : kind === "box" ? (
+      ) : kind==="drum"?<cylinderGeometry args={[1,1,1,24]}/>:kind==="roof"?<cylinderGeometry args={[.63,1,1,24]}/>:kind==="pennant"?<coneGeometry args={[1,1,4]}/>:kind === "box" ? (
         <boxGeometry />
       ) : kind === "cone" ? (
         <coneGeometry args={[1, 1, 10]} />
@@ -369,7 +395,7 @@ function Batch({ kind, props }: { kind: Shape; props: Prop[] }) {
       )}
       {leaves ? (
         <meshBasicMaterial map={leaves} side={T.DoubleSide} alphaTest={0.4} toneMapped={false} />
-      ) : kind === "shade" ? (
+      ) : kind==="light"?<meshBasicMaterial toneMapped={false}/>:kind === "shade" ? (
         <meshBasicMaterial transparent opacity={0.19} depthWrite={false} />
       ) : (
         <meshLambertMaterial />
@@ -384,7 +410,7 @@ function Mill({ x, z, yaw }: { x: number; z: number; yaw: number }) {
     wheel.current!.rotation.z += dt * 0.6;
   });
   return (
-    <group position={[x, 0, z]} rotation-y={yaw}>
+    <group position={[x, elevation(x), z]} rotation-y={yaw}>
       {[1.2, 6.3, 9.7].map((y) => (
         <mesh key={y} position-y={y}>
           <cylinderGeometry args={[3.68 - y * 0.12, 3.7 - y * 0.12, 0.28, 24]} />
@@ -439,7 +465,7 @@ function Mill({ x, z, yaw }: { x: number; z: number; yaw: number }) {
 function Balloon({ x, y, z, color }: { x: number; y: number; z: number; color: string }) {
   const ref = useRef<T.Group>(null);
   useFrame(({ clock }) => {
-    ref.current!.position.y = y + Math.sin(clock.elapsedTime * 0.72 + x) * 1.3;
+    ref.current!.position.y = elevation(x)+y + Math.sin(clock.elapsedTime * 0.72 + x) * 1.3;
   });
   return (
     <group ref={ref} position={[x, y, z]}>
@@ -507,6 +533,13 @@ function Gate() {
 export function Valley() {
   const props = useMemo(landscape, []),
     track = useMemo(makeRoad, []);
+  const terrain=useMemo(()=>{
+    const mesh=new T.PlaneGeometry(640,640,640,1);
+    const v=mesh.attributes.position;
+    for(let i=0;i<v.count;i++)v.setZ(i,elevation(v.getX(i)));
+    mesh.computeVertexNormals();
+    return mesh;
+  },[]);
   const meadow = useMemo(() => {
     const map = paintGround();
     map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -523,8 +556,7 @@ export function Valley() {
       <Sky />
       <hemisphereLight args={["#fff9ee", "#ffdfbe", 1.66]} />
       <directionalLight position={[-20, 44, 20]} intensity={1.8} color="#fff7e3" />
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.012}>
-        <planeGeometry args={[640, 640]} />
+      <mesh rotation-x={-Math.PI / 2} position-y={-0.012} geometry={terrain}>
         <meshLambertMaterial map={meadow} />
       </mesh>
       <mesh geometry={track}>

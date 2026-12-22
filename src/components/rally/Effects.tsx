@@ -47,7 +47,7 @@ export function Effects({ race }: { race: Race }) {
         random = Math.random;
       b.x = p.x - p.dz * side * 0.8;
       b.z = p.z + p.dx * side * 0.8;
-      b.y = burst ? 0.6 : 0.2;
+      b.y = p.y+(burst ? 0.6 : 0.2);
       b.vx = random() * 4 - 2;
       b.vz = random() * 4 - 2;
       b.vy = burst ? random() * 7 : random() * 2;

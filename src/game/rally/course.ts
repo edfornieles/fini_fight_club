@@ -32,6 +32,15 @@ const samples = points.map((p, i) => {
     .normalize();
   return { x: p.x, z: p.z, dx: dir.x, dz: dir.z };
 });
+// The high orchard and low village share one continuous hillside. Keep the
+// race distance planar so the climb doesn't invalidate recorded times.
+export function elevation(x:number){
+ const t=Math.min(1,Math.max(0,(-x-19)/108));
+ return 14*t*t*(3-2*t);
+}
+export function slope(x:number){
+ return Math.atan((elevation(x+.5)-elevation(x-.5)));
+}
 export function road(distance: number, lane = 0) {
   const d = wrap(distance),
     i = Math.floor(d),
@@ -40,8 +49,8 @@ export function road(distance: number, lane = 0) {
     b = samples[(i + 1) % length];
   const dx = a.dx + (b.dx - a.dx) * t,
     dz = a.dz + (b.dz - a.dz) * t;
-  return {
-    x: a.x + (b.x - a.x) * t - dz * lane,
+  const x=a.x+(b.x-a.x)*t-dz*lane;
+  return {x,y:elevation(x),
     z: a.z + (b.z - a.z) * t + dx * lane,
     dx,
     dz,

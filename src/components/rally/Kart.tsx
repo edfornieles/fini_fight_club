@@ -5,7 +5,7 @@ import type { Group, Object3D } from "three";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { applyExpression } from "../../lib/finiFaceMood";
-import { ramp, road, wrap } from "../../game/rally/course";
+import { slope, ramp, road, wrap } from "../../game/rally/course";
 import { clamp, type Race } from "../../game/rally/race";
 
 const paints = ["#fb2441", "#13adc4", "#f99222", "#a46ae3", "#65c628"];
@@ -69,8 +69,8 @@ export function Kart({
       height = altitude(car),
       t = clock.elapsedTime;
 
-    base.current!.position.set(p.x, 0, p.z);
-    base.current!.rotation.y = p.yaw;
+    base.current!.position.set(p.x, p.y, p.z);
+    base.current!.rotation.set(0,p.yaw,slope(p.x),"ZXY");
     const b = body.current!,
       drift = !index && race.drifting,
       boost = index ? car.turbo > 0 : race.boost > 0;
