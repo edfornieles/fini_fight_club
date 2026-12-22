@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 /**
  * Warm washi-paper Team Chronicle sitting right beneath the 3D Japanese Dojo
  * room on `/start`. Displays real battle history, souvenirs, XP ranks, MVP
@@ -39,7 +40,10 @@ export function TeamChronicle({
   team,
   linksByToken,
   onEditLinks: _onEditLinks,
+  top,
 }: {
+  /** Shown just under the brown trim, above the chronicle (e.g. the team's energy bars). */
+  top?: ReactNode;
   teamName: string;
   team: Fini[];
   linksByToken: Record<string, MoodLink>;
@@ -70,6 +74,7 @@ export function TeamChronicle({
   return (
     <section className="chronicle" aria-label={`${teamName} dojo chronicle`}>
       <div className="chronicle__trim" aria-hidden="true" />
+      {top}
       <div className="chronicle__inner">
         <header className="chronicle__head">
           <div>

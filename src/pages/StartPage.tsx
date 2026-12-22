@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { BannerPicker } from "../components/TeamBanner";
 import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
-import { PANTRY_SNACKS, drawSnacks, type SnackKind } from "../game/energy";
+import { PANTRY_SNACKS, drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
 import { SuggestInput } from "../components/SuggestInput";
 import { FiniTile } from "./TradePage";
 import "./trade.css";
@@ -798,11 +798,33 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
     </div>
 
     <TeamChronicle
+      top={<TeamEnergyStrip team={team} selectedId={selectedId} onSelect={setSelectedId} />}
       teamName={teamName}
       team={team}
       linksByToken={linksByToken}
       onEditLinks={onEditLinks}
     />
+    </div>
+  );
+}
+
+/** Each Fini's energy as a power bar, in a row just under the room. */
+function TeamEnergyStrip({ team, selectedId, onSelect }: { team: { tokenId: number; name?: string }[]; selectedId: number | null; onSelect: (id: number) => void }) {
+  const energy = useEnergy((s) => s.energy);
+  useFiniNames((s) => s); // re-render on rename
+  if (!team.length) return null;
+  return (
+    <div className="energy-strip" aria-label="Energy">
+      {team.map((f) => {
+        const e = Math.max(0, Math.min(MAX_ENERGY, energyNow(energy[f.tokenId], Date.now())));
+        const pct = (e / MAX_ENERGY) * 100;
+        return (
+          <button key={f.tokenId} type="button" className={`energy-strip__item${selectedId === f.tokenId ? " is-on" : ""}`} onClick={() => onSelect(f.tokenId)}>
+            <span className="energy-strip__name">{displayFiniName(f)}</span>
+            <span className="energy-strip__bar"><span style={{ width: `${pct}%`, background: pct > 60 ? "#5fd38a" : pct > 30 ? "#ffc94d" : "#ff7a7a" }} /></span>
+          </button>
+        );
+      })}
     </div>
   );
 }
