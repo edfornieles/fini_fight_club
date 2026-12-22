@@ -1,0 +1,79 @@
+/** Snack bag for the Dojo: shows each team member's energy (and who's
+ *  exhausted) and lets you feed them a treat from your pantry right here. */
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext, type SnackKind } from "../game/energy";
+import { useEnergy } from "../state/energyStore";
+import "./snackBag.css";
+
+const TREATS = Object.keys(PANTRY_SNACKS) as SnackKind[];
+
+export function SnackBag({ team, title = "Snack bag", compact }: { team: { tokenId: number; name: string }[]; title?: string; compact?: boolean }) {
+  const e = useEnergy();
+  const [pick, setPick] = useState<SnackKind | null>(null);
+  const [note, setNote] = useState("");
+  const owned = TREATS.filter((k) => (e.pantry[k] ?? 0) > 0);
+  const say = (t: string) => {
+    setNote(t);
+    setTimeout(() => setNote(""), 2400);
+  };
+  function feed(id: number, name: string) {
+    if (!pick) return;
+    const t = PANTRY_SNACKS[pick];
+    if (t.team) {
+      say(e.feedTeam(team.map((m) => m.tokenId), pick) ? `${t.icon} Picnic! Everyone +${t.energy} ⚡` : "Everyone's full. Treat saved!");
+    } else {
+      const got = e.feed(id, pick);
+      say(got > 0 ? `${t.icon} ${name} +${got} ⚡` : `${name} is full. Treat saved!`);
+    }
+    if ((useEnergy.getState().pantry[pick] ?? 0) <= 0) setPick(null);
+  }
+
+  return (
+    <aside className={`snack-bag${compact ? " is-compact" : ""}`} aria-label={title}>
+      <b className="snack-bag__title">🎒 {title}</b>
+      <ul className="snack-bag__team">
+        {team.map((m) => {
+          const v = e.energyOf(m.tokenId);
+          return (
+            <li key={m.tokenId}>
+              <button
+                type="button"
+                className={`snack-bag__fini${v === 0 ? " is-tired" : ""}${pick ? " is-target" : ""}`}
+                disabled={!pick}
+                onClick={() => feed(m.tokenId, m.name)}
+                title={pick ? `Feed ${m.name}` : "Pick a treat first"}
+              >
+                <span className="snack-bag__name">{m.name}</span>
+                <span className="snack-bag__bar" aria-label={`${v} of ${MAX_ENERGY} energy`}>
+                  {"⚡".repeat(v)}<i>{"⚡".repeat(MAX_ENERGY - v)}</i>
+                </span>
+                {v === 0 && <small>💤 Exhausted · {formatWait(msToNext(e.energy[m.tokenId], Date.now()))}</small>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {owned.length ? (
+        <div className="snack-bag__treats" role="radiogroup" aria-label="Pick a treat">
+          {owned.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={pick === k}
+              className={pick === k ? "is-on" : ""}
+              onClick={() => setPick(pick === k ? null : k)}
+              title={`${PANTRY_SNACKS[k].name}: ${PANTRY_SNACKS[k].team ? `+${PANTRY_SNACKS[k].energy} ⚡ whole team` : `+${PANTRY_SNACKS[k].energy} ⚡`}`}
+            >
+              {PANTRY_SNACKS[k].icon}<small>×{e.pantry[k]}</small>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="snack-bag__empty">No treats yet. <Link to="/pantry">Visit the Pantry →</Link></p>
+      )}
+      <small className="snack-bag__hint" role="status">{note || (pick ? (PANTRY_SNACKS[pick].team ? "Tap anyone to share the picnic" : "Now tap who to feed") : owned.length ? "Pick a treat, then tap a Fini" : "")}</small>
+    </aside>
+  );
+}

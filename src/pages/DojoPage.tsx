@@ -1,6 +1,8 @@
 import { isOnline } from "../lib/supabase";
 import { useEnergy } from "../state/energyStore";
 import { drawSnacks } from "../game/energy";
+import { applyGear } from "../game/gear";
+import { SnackBag } from "../components/SnackBag";
 import { CupLadder } from "../components/CupLadder";
 import { cupFor } from "../game/dojo/ladder";
 import { useCupGhosts } from "../hooks/useCupGhosts";
@@ -450,7 +452,8 @@ function Tournament() {
     save({ cup: chosen, resting: parked });
   }, [compatible, owner, cup, chosen, resting, save]);
   const setRun = (next: DojoRun) => (practice ? practiceWith({ ...practice, run: next }) : save({ cup: next }));
-  const [invited] = useState(() => location.hash.startsWith("#v1."));
+  // A friend's invite opens the club over this screen; it must not count as entering a cup.
+  const [invited, setInvited] = useState(() => location.hash.startsWith("#v1."));
   // Dev-only: /run?cups shows the cup screen without touching a run in progress.
   const cupsPreview = import.meta.env.DEV && new URLSearchParams(location.search).has("cups");
   const ladder =
@@ -459,7 +462,6 @@ function Tournament() {
     !run.entered &&
     run.phase === "camp" &&
     run.round === 1 &&
-    run.coins === START_COINS &&
     !invited);
   useCupGhosts(run, !practice && !ladder && !!compatible);
   const [paused, pause] = useState(false);
@@ -517,6 +519,11 @@ function Tournament() {
   }
 
   function fight() {
+    // A cup battle needs a proper entry (energy paid, gear worn). Friendlies are practice runs.
+    if (!practice && !run.entered && run.round === 1) {
+      setInvited(false);
+      return;
+    }
     setSelectedOffer(null);
     setSelectedSlot(null);
     setFrameIdx(0);
@@ -622,7 +629,12 @@ function Tournament() {
       <CupLadder
         enter={(tier) =>
           setRun({
-            ...(() => { const r = newDojoRun(Math.floor(Math.random() * 2147483647), starters, names, tier); return { ...r, coins: r.coins + trophyCoins() }; })(),
+            ...(() => {
+              const r = newDojoRun(Math.floor(Math.random() * 2147483647), starters, names, tier);
+              // Gear from the Pantry is worn into this cup and used up.
+              const team = applyGear(r.team, useEnergy.getState().takeGearForCup(starters ?? []));
+              return { ...r, team, coins: r.coins + trophyCoins() };
+            })(),
             entered: true,
           })
         }
@@ -653,6 +665,11 @@ function Tournament() {
                 ? `${teamName} earned five wins in ${run.round} rounds and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`
                 : `Your guys kept every bit of XP they earned. Rest up, tweak your moves, and challenge the Dojo again!`}
             </p>
+            <SnackBag
+              compact
+              title={run.phase === "won" ? "Treat your champions" : "Your team is worn out: time for snacks"}
+              team={run.team.map((u) => ({ tokenId: u.tokenId, name: u.name }))}
+            />
             <div
               style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}
             >
@@ -863,6 +880,7 @@ function Tournament() {
         </div>
       ) : (
         <div className="dojo-camp-dock">
+          {!practice && <SnackBag team={run.team.map((u) => ({ tokenId: u.tokenId, name: u.name }))} />}
           <div className="coach-row">
             {run.team.map((u, i) => (
               <CoachCard

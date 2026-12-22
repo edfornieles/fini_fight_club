@@ -143,6 +143,8 @@ type AccountState = {
   releaseToStars: (benchId: number) => number;
   addStars: (amount: number) => void;
   buyBonusPack: () => number[];
+  /** Spend ⭐ in the Pantry shop. False if there aren't enough. */
+  spendStars: (amount: number) => boolean;
   logOut: () => Promise<void>;
   /** Dev only: wipe this account's team and best bud so sign-up can be tested again. */
   startOver: () => Promise<void>;
@@ -245,9 +247,22 @@ export const useAccount = create<AccountState>((set, get) => ({
     set({ stars: nextStars });
   },
 
+  spendStars(amount) {
+    const { id, hand, starters, bench, stars } = get();
+    if (!id || amount <= 0 || stars < amount) return false;
+    // Signed-in players: the spend travels to the server with their next sync, like earned stars do.
+    if (id !== GUEST)
+      write(creditKey(id), JSON.stringify([...pendingCredits(id), { id: crypto.randomUUID(), amount: -Math.round(amount) }]));
+    const nextStars = stars - amount;
+    write(recordKey(id), JSON.stringify({ hand, starters, bench, stars: nextStars }));
+    set({ stars: nextStars });
+    return true;
+  },
+
   buyBonusPack() {
     const { id, hand, starters, bench, stars } = get();
-    if (id !== GUEST || !starters || stars < PACK_COST_STARS) return [];
+    // Guests, and signed-in players while the online trade service is away, open packs on this device.
+    if (!id || !starters || stars < PACK_COST_STARS) return [];
     const room = MAX_BENCH - bench.length;
     if (room < BONUS_PACK_SIZE) return [];
     const owned = new Set([...starters, ...bench]);
@@ -317,6 +332,9 @@ if (isOnline) {
 
 type Credit = { id: string; amount: number };
 const creditKey = (id: string) => recordKey(id) + ".credits";
+const syncedKey = (id: string) => recordKey(id) + ".synced";
+/** True once the server has taken over this account's cards; after that, packs must open on the server. */
+export const serverOwnsCards = (id: string | null) => !!id && id !== GUEST && read(syncedKey(id)) === "1";
 export function pendingCredits(id: string): Credit[] {
   try {
     return JSON.parse(read(creditKey(id)) ?? "[]");
@@ -332,6 +350,7 @@ export function applyCollection(id: string, cards: number[], balance: number, cl
   const starters = cards.slice(0, 3),
     bench = cards.slice(3);
   write(creditKey(id), JSON.stringify(left));
+  write(syncedKey(id), "1");
   if (stars === current.stars && cards.join() === [...(current.starters ?? []), ...current.bench].join())
     return;
   write(recordKey(id), JSON.stringify({ hand: current.hand, starters, bench, stars }));

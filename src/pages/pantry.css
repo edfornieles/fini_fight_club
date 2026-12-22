@@ -1,0 +1,44 @@
+.pantry-page { min-height: 100vh; background: linear-gradient(#fff6e6, #ffeef4); font-family: "Nunito", system-ui, sans-serif; color: #3d2a1e; }
+.pantry-inner { max-width: 1120px; margin: 0 auto; padding: 32px 24px 80px; }
+.pantry-head { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: flex-end; }
+.pantry-head h1 { font-family: "Fredoka", "Nunito", sans-serif; font-size: clamp(40px, 6vw, 68px); margin: 6px 0; }
+.pantry-head p { max-width: 640px; color: #7a5a3a; font-size: 17px; margin: 0; }
+.pantry-back { color: #a0522d; font-weight: 800; text-decoration: none; }
+.pantry-wallet { display: grid; padding: 12px 22px; border-radius: 22px; background: #fff; border: 3px solid #f5d58a; text-align: center; }
+.pantry-wallet span { font-size: 12px; font-weight: 800; text-transform: uppercase; color: #a07a3a; letter-spacing: 1px; }
+.pantry-wallet strong { font-size: 28px; }
+.pantry-toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 50; background: #3b2147; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 800; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
+.pantry-section { margin-top: 40px; }
+.pantry-section h2 { font-family: "Fredoka", "Nunito", sans-serif; font-size: 30px; margin: 0 0 6px; }
+.pantry-lead { color: #7a5a3a; margin: 0 0 16px; }
+.pantry-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-top: 14px; }
+.treat { background: #fff; border-radius: 26px; padding: 18px; border: 3px solid #ffd9e8; display: grid; gap: 6px; align-content: start; box-shadow: 0 8px 0 #ffe3ee; transition: transform .2s; }
+.treat:hover { transform: translateY(-4px) rotate(-1deg); }
+.treat.is-gear { border-color: #c9d8ff; box-shadow: 0 8px 0 #dfe8ff; }
+.treat__icon { font-size: 56px; text-align: center; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); animation: treatBob 3s ease-in-out infinite; }
+.treat:nth-child(2n) .treat__icon { animation-delay: -1.5s; }
+.treat h3 { margin: 4px 0 0; font-size: 19px; }
+.treat p { margin: 0; color: #8a6a48; font-size: 14px; }
+.treat__effect { color: #c2410c; font-size: 15px; }
+.treat.is-gear .treat__effect { color: #3b5bdb; }
+.treat__row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: #8a6a48; font-weight: 700; }
+.treat__row button, .gear-slot select { border: 0; border-radius: 999px; padding: 8px 14px; font: 800 14px inherit; background: #ff8fc7; color: #fff; cursor: pointer; }
+.treat.is-gear .treat__row button { background: #6b8cff; }
+.treat__row button:disabled { background: #e6d8cc; color: #a08a78; cursor: not-allowed; }
+.feed-who { display: flex; flex-wrap: wrap; gap: 10px; }
+.feed-who__fini { display: grid; padding: 10px 16px; border-radius: 18px; border: 3px solid #f1dfc6; background: #fff; cursor: pointer; font: inherit; text-align: left; }
+.feed-who__fini.is-on { border-color: #ff8fc7; background: #fff0f6; }
+.feed-who__fini.is-tired small { color: #5a6aa0; }
+.feed-who__fini small { letter-spacing: 1px; color: #c2410c; }
+.feed-bowl { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding: 18px; border-radius: 28px; background: #fff; border: 3px dashed #f5c6db; }
+.feed-bowl__treat { display: grid; justify-items: center; width: 84px; padding: 10px 0; border-radius: 20px; border: 0; background: #fff6fa; cursor: pointer; font: inherit; }
+.feed-bowl__treat span { font-size: 40px; transition: transform .15s; }
+.feed-bowl__treat:hover:not(:disabled) span { transform: scale(1.2) rotate(-8deg); }
+.feed-bowl__treat:disabled { opacity: .35; cursor: not-allowed; }
+.gear-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 22px; }
+.gear-slot { display: grid; gap: 6px; padding: 16px; border-radius: 22px; background: #f3f6ff; border: 3px solid #c9d8ff; }
+.gear-slot.is-on { background: #eaf0ff; border-color: #6b8cff; }
+.gear-slot__worn { font-weight: 800; color: #3b5bdb; }
+.gear-slot select { background: #fff; color: #3d2a1e; border: 2px solid #c9d8ff; }
+@keyframes treatBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.treat .treat__row button:disabled, .treat.is-gear .treat__row button:disabled { background: #efe6dc; color: #6f5a48; cursor: not-allowed; }

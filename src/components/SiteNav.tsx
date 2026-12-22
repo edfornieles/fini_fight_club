@@ -42,7 +42,9 @@ export function SiteNav() {
             still works at /crypto for continued development. */}
         {CUTE_MODE && <NavLink to="/start" dot="#f472b6" label="My Guys" />}
         {CUTE_MODE && <NavLink to="/collection" dot="#facc15" label="Collection" />}
+        {CUTE_MODE && <NavLink to="/pantry" dot="#fb7185" label="Pantry" />}
         <NavLink to={CUTE_MODE ? "/run" : "/fight-club"} dot="#4ade80" label="Fight Club" />
+        {CUTE_MODE && <NavLink to="/race" dot="#e63654" label="Rally" />}
         <NavLink to="/leaderboard" dot="#f97316" label="Leaderboard" />
         {!CUTE_MODE && <NavLink to="/claim" dot="#a78bfa" label="Claim CUTE$" />}
       </div>

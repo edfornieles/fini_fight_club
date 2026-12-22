@@ -1,0 +1,38 @@
+.pack-open { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: auto;
+  background: radial-gradient(circle at 50% 45%, #fff3c8 0%, #ffd6e7 45%, #b9a4ff 100%); animation: packFade 0.3s ease; }
+.pack-open__burst { position: absolute; inset: -50%; pointer-events: none; opacity: 0.35;
+  background: repeating-conic-gradient(from 0deg, #fff 0 6deg, transparent 6deg 18deg); animation: packSpin 30s linear infinite; }
+.pack-open__stage { position: relative; display: grid; justify-items: center; gap: 20px; padding: 32px 16px; text-align: center; }
+.pack-open__stage h2 { margin: 0; font-size: clamp(28px, 4vw, 46px); font-weight: 900; color: #3b2147; }
+.pack-open__pack { animation: packWobble 1.6s ease-in-out infinite; cursor: pointer; }
+.pack-open__pack.is-torn { animation: packShake 0.12s linear infinite; }
+.pack-open__pack.is-torn .booster-pack__top { animation: packTear 0.6s ease-in forwards; }
+.pack-open__cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
+.pack-open__card { width: min(220px, 28vw); min-width: 150px; border: 0; background: none; display: grid; gap: 6px; cursor: pointer;
+  animation: cardDeal 0.5s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(var(--i) * 0.18s); font: inherit; color: #3b2147; }
+.pack-open__card strong { font-size: 18px; }
+.pack-open__card small { color: #6b4a7a; font-weight: 700; }
+.pack-open__card.is-revealed .pack-card-inner { box-shadow: 0 0 0 4px #fff, 0 18px 40px rgba(90, 40, 120, 0.35); border-radius: 18px; }
+.pack-open__actions { display: flex; gap: 12px; }
+.pack-open__skip, .pack-open__done { border: 0; border-radius: 999px; padding: 12px 26px; font: 800 16px inherit; cursor: pointer; }
+.pack-open__skip { background: rgba(255, 255, 255, 0.8); color: #3b2147; }
+.pack-open__done { background: #3b2147; color: #fff; }
+.pack-open__error { background: #fff; padding: 8px 16px; border-radius: 12px; color: #8a2a44; font-weight: 700; }
+@keyframes packFade { from { opacity: 0; } }
+@keyframes packSpin { to { transform: rotate(360deg); } }
+@keyframes packWobble { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-10px); } }
+@keyframes packShake { 0% { transform: translateX(-4px) rotate(-2deg); } 50% { transform: translateX(4px) rotate(2deg); } 100% { transform: translateX(-4px) rotate(-2deg); } }
+@keyframes packTear { to { transform: translate(60px, -120px) rotate(28deg); opacity: 0; } }
+@keyframes cardDeal { from { transform: translateY(160px) scale(0.6) rotate(-12deg); opacity: 0; } }
+
+/* Full trading cards: the whole card flips, back shows the fini pattern. */
+.pack-open__card.is-full { width: min(300px, 30vw); min-width: 240px; }
+.pack-open__card.is-full .pack-card-inner { aspect-ratio: auto; height: 560px; }
+.pack-open__card.is-full .pack-face { overflow: hidden; border-radius: 22px; }
+.pack-open__card.is-full .pack-face--front { background: none; padding: 0; text-align: left; }
+.pack-open__card.is-full .pack-face--front > * { width: 100%; height: 100%; margin: 0; }
+.pack-open__card.is-full .pack-face--front .poke-card { overflow: auto; }
+.pack-open__card.is-full .pack-face--back { font-size: 40px; }
+@media (max-width: 720px) {
+  .pack-open__card.is-full { width: 86vw; }
+}

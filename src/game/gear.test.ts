@@ -1,0 +1,13 @@
+import { expect, it } from "vitest";
+import { applyGear } from "./gear";
+import type { DojoUnit } from "./dojo/types";
+
+const unit = (tokenId: number): DojoUnit =>
+  ({ tokenId, name: "x", family: "DOGE", clan: "c", role: "tank", atk: 3, hp: 7, move: "shell_up", held: null, sparks: 0 }) as unknown as DojoUnit;
+
+it("adds stats and held items only to Finis wearing gear", () => {
+  const [a, b, c] = applyGear([unit(1), unit(2), unit(3)], { 1: "starboots", 2: "acornhelm" });
+  expect([a.atk, a.hp, a.maxHp]).toEqual([4, 8, 8]);
+  expect(b.held).toBe("acorn");
+  expect(c).toEqual(unit(3));
+});

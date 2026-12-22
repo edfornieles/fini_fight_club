@@ -1,7 +1,7 @@
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
 import { useEnergy } from "../state/energyStore";
+import { SnackBag } from "./SnackBag";
 const finiByToken = (id: number) => roster.find((f) => f.tokenId === id);
-import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
 import { useState } from "react";
@@ -42,18 +42,11 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
         <p className="cup-world__xp">
           ✨ Your team has <b>{teamXp} XP</b>. New islands rise as your three grow.
         </p>
-        <div className="cup-energy">
-          {team.map((id) => {
-            const f = finiByToken(id), e = energy.energyOf(id), wait = msToNext(energy.energy[id], Date.now());
-            return (
-              <a key={id} href={`/fini/${id}`} className={`cup-energy__fini${e === 0 ? " is-tired" : ""}`}>
-                <b>{f ? displayFiniName(f) : `#${id}`}</b>
-                <span>{"⚡".repeat(e)}<i>{"⚡".repeat(MAX_ENERGY - e)}</i></span>
-                {e === 0 ? <small>💤 napping · {formatWait(wait)}</small> : e < MAX_ENERGY ? <small>+1 in {formatWait(wait)}</small> : <small>full of beans</small>}
-              </a>
-            );
-          })}
-        </div>
+        <SnackBag
+          compact
+          title="Feed your team before you set sail"
+          team={team.map((id) => { const f = finiByToken(id); return { tokenId: id, name: f ? displayFiniName(f) : `#${id}` }; })}
+        />
         <p className="cup-energy__rule">Each cup costs every Fini 1 ⚡. Losing a cup costs 1 more. ⚡ comes back by itself, or faster with a snack.</p>
         {tiredNote && <p className="cup-energy__note" role="alert">{tiredNote} <a href="/collection">Swap in a rested Fini →</a></p>}
       </header>

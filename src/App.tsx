@@ -28,7 +28,9 @@ const LeagueOverlay = lazy(() => import("./components/LeagueOverlay").then(m => 
 const TournamentOverlay = lazy(() => import("./components/TournamentOverlay").then(m => ({ default: m.TournamentOverlay })));
 const LeaderboardOverlay = lazy(() => import("./components/LeaderboardOverlay").then(m => ({ default: m.LeaderboardOverlay })));
 
+const RallyPage = lazy(() => import("./pages/RallyPage").then(m => ({ default: m.RallyPage })));
 const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
+const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default: m.PantryPage })));
 const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
 const CryptoArenaPage = lazy(() => import("./pages/CryptoArenaPage").then(m => ({ default: m.CryptoArenaPage })));
 const AssetPage = lazy(() => import("./pages/AssetPage").then(m => ({ default: m.AssetPage })));
@@ -64,7 +66,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
 }
 
 export default function App() {
-  if (/^\/run\/?$/.test(useLocation().pathname)) {
+  const { pathname } = useLocation();
+  if (CUTE_MODE && /^\/race\/?$/.test(pathname)) {
+    return <ErrorBoundary><Suspense fallback={<p>Getting the grid ready…</p>}><RallyPage /></Suspense></ErrorBoundary>;
+  }
+  if (/^\/run\/?$/.test(pathname)) {
     return (
       <ErrorBoundary>
         <Suspense fallback={<p>Setting up the clearing…</p>}>
@@ -109,6 +115,7 @@ function MainApp() {
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<TradePage />} />
+            <Route path="/pantry" element={<PantryPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />

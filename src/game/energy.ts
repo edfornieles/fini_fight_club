@@ -10,12 +10,16 @@ export const REGEN_MS = 60 * 60 * 1000;
 export const ENTRY_COST = 1;
 export const LOSS_COST = 1;
 
-export type SnackKind = "strawberry" | "cookie";
-export const PANTRY_SNACKS: Record<SnackKind, { icon: string; name: string; energy: number }> = {
-  strawberry: { icon: "🍓", name: "Strawberry", energy: 2 },
-  cookie: { icon: "🍪", name: "Cookie", energy: 3 },
+export type SnackKind = "strawberry" | "cookie" | "honeycake" | "jelly" | "picnic";
+/** Treats refill energy. `team` treats feed all three at once; price is in ⭐ earned by playing. */
+export const PANTRY_SNACKS: Record<SnackKind, { icon: string; name: string; energy: number; price: number; blurb: string; team?: boolean }> = {
+  strawberry: { icon: "🍓", name: "Strawberry", energy: 2, price: 10, blurb: "A juicy little pick-me-up." },
+  cookie: { icon: "🍪", name: "Cookie", energy: 3, price: 15, blurb: "Crunchy, crumbly, gone in a flash." },
+  honeycake: { icon: "🍰", name: "Honey Cake", energy: 4, price: 25, blurb: "Golden, sticky and very filling." },
+  jelly: { icon: "🍮", name: "Rainbow Jelly", energy: 5, price: 40, blurb: "Wobbles you all the way back to full." },
+  picnic: { icon: "🧺", name: "Picnic Basket", energy: 2, price: 45, blurb: "+2 ⚡ for your whole team at once.", team: true },
 };
-export const START_PANTRY: Record<SnackKind, number> = { strawberry: 3, cookie: 1 };
+export const START_PANTRY: Partial<Record<SnackKind, number>> = { strawberry: 3, cookie: 1 };
 
 /** Stored energy: the value at `at`; regen is worked out when it's read. */
 export type EnergyMark = { e: number; at: number };

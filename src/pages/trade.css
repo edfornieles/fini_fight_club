@@ -591,3 +591,64 @@
   background: #ffe58a; border: 2px solid #f5c542; border-radius: 999px; padding: 4px 14px; font-weight: 900; font-size: 13px; color: #6b4a10;
   box-shadow: 0 4px 10px rgba(180, 130, 20, 0.3);
 }
+
+.loft-page.is-pack-open .portrait-layer { z-index: 210; }
+
+
+.pack-shop { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(24px, 6vw, 80px);
+  margin: 36px 0; padding: 48px clamp(20px, 5vw, 64px); border-radius: 40px;
+  background: radial-gradient(circle at 30% 50%, #fff3c8 0%, #ffd6e7 50%, #c9b8ff 100%); box-shadow: 0 20px 50px rgba(120, 60, 140, 0.18); }
+.pack-shop__rays { position: absolute; left: 30%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; opacity: 0.4; pointer-events: none;
+  background: repeating-conic-gradient(#fff 0 6deg, transparent 6deg 18deg); animation: packShopSpin 40s linear infinite; }
+.pack-shop__pack { position: relative; z-index: 1; animation: packShopBob 2.8s ease-in-out infinite; }
+.pack-shop__pack:not(:disabled):hover { animation-duration: 0.9s; }
+.pack-shop__pack.is-locked { cursor: not-allowed; filter: grayscale(0.7) brightness(0.97); animation: none; opacity: 0.8; }
+.pack-shop__text { position: relative; z-index: 1; max-width: 420px; display: grid; gap: 12px; justify-items: start; }
+.pack-shop__tag { background: #3b2147; color: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+.pack-shop__text h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; color: #3b2147; }
+.pack-shop__text p { margin: 0; color: #5a3a5e; font-size: 16px; }
+.pack-shop__text .loft-pack-bar { width: 100%; }
+.pack-shop__cta { text-decoration: none; display: inline-block; font-size: 17px; padding: 14px 28px; }
+.pantry-link { display: flex; align-items: center; gap: 18px; padding: 20px 26px; margin: 30px 0; border-radius: 28px; text-decoration: none; color: #3d2a1e;
+  background: #fff; border: 3px solid #ffd9e8; box-shadow: 0 8px 0 #ffe3ee; }
+.pantry-link span { font-size: 34px; letter-spacing: 4px; }
+.pantry-link b { font-size: 22px; display: block; }
+.pantry-link small { color: #8a6a48; font-size: 14px; }
+@keyframes packShopSpin { to { transform: rotate(360deg); } }
+@keyframes packShopBob { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-14px); } }
+
+/* Pack shop as a full-width banner at the top of the page. */
+.loft-page > .pack-shop { margin: 0; border-radius: 0; box-shadow: none; padding: 28px clamp(20px, 6vw, 96px); min-height: 360px; gap: clamp(24px, 6vw, 110px); }
+.loft-page > .pack-shop .pack-shop__pack { width: min(60vw, 210px); }
+.loft-page > .pack-shop .pack-shop__text { max-width: 520px; }
+.loft-page > .pack-shop .pack-shop__rays { left: 25%; }
+/* Room above the team row so the best-bud ribbon isn't cut off. */
+.loft-grid:has(.poke-card.is-bud) { padding-top: 20px; }
+.poke-bud { top: 6px; padding: 2px 12px; font-size: 12px; box-shadow: none; }
+.loft-grid:has(.poke-card.is-bud) { padding-top: 0; }
+/* Pack banner in the Collection page's own look: warm tatami colours, Fredoka headings. */
+.loft-page > .pack-shop { background: radial-gradient(circle at 25% 50%, #fff6dc 0%, #f8e3bd 45%, #eecf9b 100%); border-bottom: 3px solid rgba(111, 75, 50, 0.18); }
+.loft-page > .pack-shop .pack-shop__rays { background: repeating-conic-gradient(rgba(255, 255, 255, 0.85) 0 6deg, transparent 6deg 18deg); opacity: 0.45; }
+.pack-shop__tag { background: #6f4b32; font-family: Fredoka, sans-serif; font-weight: 600; letter-spacing: 0.5px; }
+.pack-shop__text h2 { font: 700 clamp(32px, 4.4vw, 48px) / 1.05 Fredoka, sans-serif; color: #332114; }
+.pack-shop__text p { color: #6f4b32; font-family: Inter, system-ui, sans-serif; }
+.pack-shop__text .loft-pack-bar__meta { color: #6f4b32; }
+
+/* Trade mat: every deal shows both real cards. */
+.mat-deals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 22px; }
+.mat-deal { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 16px; border-radius: 28px;
+  background: #fffaf0; border: 2px solid rgba(111, 75, 50, 0.16); }
+.mat-deal.is-match { border-color: #6cc48a; box-shadow: 0 0 0 4px #d8f3e0; }
+.mat-deal.is-mine { border-color: #f4a6c4; background: #fff5f9; }
+.mat-deal.is-compose { margin-bottom: 14px; }
+.mat-deal__side { display: grid; gap: 8px; min-width: 0; }
+.mat-deal__label { font: 600 15px Fredoka, sans-serif; color: #6f4b32; text-align: center; }
+.mat-deal__swap { font-size: 30px; color: #c84b43; font-weight: 900; }
+.mat-deal__empty { display: grid; place-items: center; min-height: 260px; padding: 20px; border-radius: 22px; border: 3px dashed rgba(111, 75, 50, 0.25);
+  color: #8a6a48; text-align: center; font-weight: 700; }
+.mat-deal__action { grid-column: 1 / -1; display: flex; justify-content: center; }
+.mat-deal__action .loft-mini { font-size: 15px; padding: 10px 20px; height: auto; }
+@media (max-width: 640px) { .mat-deal { grid-template-columns: 1fr; } .mat-deal__swap { justify-self: center; transform: rotate(90deg); } }
+.mat-deal { grid-template-columns: minmax(0, 320px) auto minmax(0, 320px); justify-content: center; align-items: start; }
+.mat-deal__swap { align-self: center; }
+@media (max-width: 640px) { .mat-deal { grid-template-columns: minmax(0, 340px); } }

@@ -101,10 +101,12 @@ begin
   perform 1 from public.dojo_club where player in (me,offer.seller) order by player for update;
   select * into strict mine from public.dojo_club where player=me;
   for gift in select * from jsonb_to_recordset(credits) as x(id uuid,amount int) loop
-    if gift.amount not between 1 and 95 then raise exception 'Invalid credit'; end if;
+    -- Positive: stars earned in a battle. Negative: stars spent in the Pantry.
+    if gift.amount not between -250 and 95 or gift.amount = 0 then raise exception 'Invalid credit'; end if;
     insert into public.dojo_credits values(me,gift.id) on conflict do nothing;
     if found then mine.stars:=mine.stars+gift.amount; end if;
   end loop;
+  if mine.stars < 0 then raise exception 'Not enough stars'; end if;
   i:=array_position(mine.cards,giving);
   j:=array_position(mine.cards,wanted);
   if action in ('list','accept') and (i is null or j is not null or wanted is null or not wanted=any(deck))

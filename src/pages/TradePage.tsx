@@ -12,8 +12,9 @@ import { lazy, Suspense, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useEffect } from "react";
 import { useBestBud } from "../state/bestBud";
+import { PackOpening } from "../components/PackOpening";
 import { useEnergy } from "../state/energyStore";
-import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext, type SnackKind } from "../game/energy";
+import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
 import { useTradeMat, sendTrade } from "../state/tradeMat";
 import { ROLE_META } from "../game/familyRoles";
@@ -29,6 +30,7 @@ import {
   PACK_COST_STARS,
   STARS_BY_RARITY,
   useAccount,
+  serverOwnsCards,
 } from "../state/accountStore";
 import "./trade.css";
 
@@ -242,6 +244,9 @@ export function TradePage() {
   const [pickedGive, setPickedGive] = useState<number | null>(null);
   const mat = useTradeMat();
   const locked = mat.online && (mat.busy || !mat.ready);
+  // Packs open on this device when the online service isn't reachable.
+  const packServer = mat.online && mat.ready;
+  const [opening, setOpening] = useState(false);
   const [requested, setWant] = useState<number | null>(null);
   const [limit, setLimit] = useState(4);
   const [toast, setToast] = useState<string | null>(null);
@@ -253,7 +258,9 @@ export function TradePage() {
   const give = pickedGive && owned.includes(pickedGive) ? pickedGive : null;
   const want = requested && !owned.includes(requested) ? requested : null;
   const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
-  const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !locked;
+  // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
+  const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
+  const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked && !(packServer && mat.busy);
 
   function flash(msg: string) {
     setToast(msg);
@@ -325,11 +332,16 @@ export function TradePage() {
     flash(displayFiniName(f) + " retired peacefully.");
   }
 
-  async function handlePack() {
-    const added = mat.online
-      ? (await sendTrade({ action: "pack" }))?.cards.slice(-BONUS_PACK_SIZE)
-      : buyBonusPack();
-    if (added?.length) flash("Welcome " + added.map((id) => byId.get(id)?.name).join(", ") + "!");
+  // Dev only: /collection?packdemo plays the opening with your team's cards and spends nothing.
+  const packDemo = import.meta.env.DEV && new URLSearchParams(location.search).has("packdemo");
+  useEffect(() => { if (packDemo) setOpening(true); }, [packDemo]);
+  async function openPack(): Promise<number[]> {
+    if (packDemo) return (starters ?? []).slice(0, BONUS_PACK_SIZE);
+    const added = packServer ? (await sendTrade({ action: "pack" }))?.cards.slice(-BONUS_PACK_SIZE) : buyBonusPack();
+    return added ?? [];
+  }
+  function handlePack() {
+    setOpening(true);
   }
 
   if (!starters) {
@@ -346,11 +358,76 @@ export function TradePage() {
     );
   }
 
+  // While a pack opens, only the pack screen is on the page, so no other card's 3D portrait shows through it.
+  if (opening)
+    return (
+      <main className="loft-page is-pack-open">
+        <Suspense fallback={null}>
+          <PortraitCanvas />
+        </Suspense>
+        <PackOpening
+          open={openPack}
+          label={`${BONUS_PACK_SIZE} new Finis`}
+          renderCard={(id) => <FiniTile fini={byId.get(id)!} owned dance />}
+          onClose={(added) => {
+            setOpening(false);
+            if (added.length) flash("Welcome " + added.map((id) => byId.get(id)?.name).join(", ") + "!");
+          }}
+        />
+      </main>
+    );
+
   return (
     <main className="loft-page">
       <Suspense fallback={null}>
         <PortraitCanvas />
       </Suspense>
+
+      <section className="pack-shop">
+        <div className="pack-shop__rays" aria-hidden="true" />
+        <button
+          type="button"
+          className={`booster-pack pack-shop__pack${canBuyPack ? "" : " is-locked"}`}
+          disabled={!canBuyPack}
+          onClick={handlePack}
+          aria-label={canBuyPack ? "Rip open a 3-Fini pack" : `Pack locked: needs ${PACK_COST_STARS} stars`}
+        >
+          <div className="booster-pack__top">TEAR HERE ✂</div>
+          <div className="booster-pack__body">
+            <span className="booster-pack__tag">SERIES 1</span>
+            <div className="booster-pack__emblem" aria-hidden="true">{canBuyPack ? "✨" : "🔒"}</div>
+            <div className="booster-pack__logo">fini</div>
+            <div className="booster-pack__stars">{BONUS_PACK_SIZE} random Finis</div>
+          </div>
+        </button>
+        <div className="pack-shop__text">
+          <span className="pack-shop__tag">Pack shop</span>
+          <h2>{canBuyPack ? "A pack is ready to rip!" : benchFull ? "Your binder is full" : packBlocked ? "Packs are napping" : "Save up for a pack"}</h2>
+          <p>
+            {packBlocked
+              ? "We can't reach the card keeper right now, so packs are paused to keep your new Finis safe. Try again in a moment."
+              : benchFull
+              ? "Make room in your binder (trade or retire a card) to open another pack."
+              : `Three random Finis inside, of any rarity. Earn ⭐ by battling, winning cups and getting great grades.`}
+          </p>
+          <div className="loft-pack-bar" aria-label="Progress toward next pack">
+            <div className="loft-pack-bar__meta">
+              <span>⭐ {Math.min(stars, PACK_COST_STARS)} / {PACK_COST_STARS}</span>
+              <span>{canBuyPack ? "Ready!" : `${Math.max(0, PACK_COST_STARS - stars)} to go`}</span>
+            </div>
+            <div className="loft-pack-bar__track">
+              <i style={{ width: `${Math.min(100, Math.round((stars / PACK_COST_STARS) * 100))}%` }} />
+            </div>
+          </div>
+          {canBuyPack ? (
+            <button type="button" className="loft-btn is-vermilion pack-shop__cta" onClick={handlePack}>
+              Rip it open · ⭐ {PACK_COST_STARS}
+            </button>
+          ) : (
+            <Link to="/run" className="loft-btn pack-shop__cta">Go win some stars →</Link>
+          )}
+        </div>
+      </section>
 
       <div className="loft-inner">
         <header className="loft-head">
@@ -434,31 +511,8 @@ export function TradePage() {
         <section className="loft-section">
           <div className="loft-section__head">
             <h2>
-              Card binder ({bench.length}/{MAX_BENCH}) · Pack shop
+              Card binder ({bench.length}/{MAX_BENCH})
             </h2>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-              <div className="loft-pack-bar" aria-label="Progress toward next pack">
-                <div className="loft-pack-bar__meta">
-                  <span>Earn ⭐ by battling in the Dojo</span>
-                  <span>
-                    {Math.min(stars, PACK_COST_STARS)} / {PACK_COST_STARS} ⭐
-                  </span>
-                </div>
-                <div className="loft-pack-bar__track">
-                  <i style={{ width: `${Math.min(100, Math.round((stars / PACK_COST_STARS) * 100))}%` }} />
-                </div>
-              </div>
-              <button
-                type="button"
-                className="loft-btn is-vermilion"
-                disabled={!canBuyPack}
-                onClick={handlePack}
-              >
-                {benchFull
-                  ? "Make room for 3 friends"
-                  : `Open ${BONUS_PACK_SIZE}-Fini Pack · ⭐ ${PACK_COST_STARS}`}
-              </button>
-            </div>
           </div>
 
           {benchTeam.length > 0 && (
@@ -536,29 +590,13 @@ export function TradePage() {
           )}
         </section>
 
-        <section className="loft-section">
-          <div className="loft-section__head">
-            <h2>Pantry</h2>
-            <span>Snacks come from battle wins, cups, packs and your best bud's daily find.</span>
+        <Link to="/pantry" className="pantry-link">
+          <span aria-hidden="true">🍓🍪🍰🧺⛑️</span>
+          <div>
+            <b>Visit the Pantry →</b>
+            <small>Treats to refill ⚡ and battle gear for your team. You have {Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0)} treats.</small>
           </div>
-          <div className="pantry">
-            {(Object.keys(PANTRY_SNACKS) as SnackKind[]).map((k) => (
-              <div key={k} className="pantry__snack">
-                <span aria-hidden="true">{PANTRY_SNACKS[k].icon}</span>
-                <b>×{energy.pantry[k] ?? 0}</b>
-                <small>{PANTRY_SNACKS[k].name} · +{PANTRY_SNACKS[k].energy} ⚡</small>
-              </div>
-            ))}
-            <div className="pantry__feed">
-              <b>Feed someone:</b>
-              {[...activeTeam, ...benchTeam].map((f) => (
-                <Link key={f.tokenId} to={`/fini/${f.tokenId}`} className={energy.energyOf(f.tokenId) < MAX_ENERGY ? "is-hungry" : ""}>
-                  {displayFiniName(f)} {ePill(f.tokenId)}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+        </Link>
 
         <section className="loft-section" id="trade-mat">
           <div className="loft-section__head">
@@ -575,6 +613,17 @@ export function TradePage() {
             </p>
           ) : (
             <>
+              <div className="mat-deal is-compose">
+                <div className="mat-deal__side">
+                  <span className="mat-deal__label">You give</span>
+                  {give ? <FiniTile fini={byId.get(give)!} owned /> : <div className="mat-deal__empty">Pick one of your cards below, or tap "Offer to trade" in your binder</div>}
+                </div>
+                <span className="mat-deal__swap" aria-hidden="true">⇄</span>
+                <div className="mat-deal__side">
+                  <span className="mat-deal__label">You get</span>
+                  {want ? <FiniTile fini={byId.get(want)!} /> : <div className="mat-deal__empty">Choose the Fini you'd like in return</div>}
+                </div>
+              </div>
               <div className="mat-compose">
                 <label>
                   Offer
@@ -622,17 +671,23 @@ export function TradePage() {
                 ))}
               </div>
               {mat.ready && !mat.offers.length && <p>The mat is clear. Offer one of your cards to start it off!</p>}
-              <div className="loft-grid is-4">
+              <div className="mat-deals">
                 {mat.offers
                   .filter((o) => matTab === "all" || (matTab === "mine" ? o.mine : !o.mine && owned.includes(o.want) && !owned.includes(o.give) && o.want !== bestBud))
                   .slice(0, limit).map((o) => {
                   const canSwap = owned.includes(o.want) && !owned.includes(o.give) && o.want !== bestBud;
                   return (
-                    <FiniTile
-                      key={o.id}
-                      fini={byId.get(o.give)!}
-                      badge={(o.mine ? "Your offer" : "Up for trade") + " · wants " + (byId.get(o.want)?.name ?? "#" + o.want)}
-                      actions={
+                    <div key={o.id} className={`mat-deal${o.mine ? " is-mine" : canSwap ? " is-match" : ""}`}>
+                    <div className="mat-deal__side">
+                      <span className="mat-deal__label">{o.mine ? "You're offering" : "On offer"}</span>
+                      <FiniTile fini={byId.get(o.give)!} owned={owned.includes(o.give)} />
+                    </div>
+                    <span className="mat-deal__swap" aria-hidden="true">⇄</span>
+                    <div className="mat-deal__side">
+                      <span className="mat-deal__label">{o.mine ? "You want" : canSwap ? "They want yours" : "They want"}</span>
+                      <FiniTile fini={byId.get(o.want)!} owned={owned.includes(o.want)} />
+                    </div>
+                    <div className="mat-deal__action">
                         <button
                           className="loft-mini is-trade"
                           disabled={locked || (!o.mine && !canSwap)}
@@ -643,16 +698,15 @@ export function TradePage() {
                           }
                         >
                           {o.mine
-                            ? "Cancel · seeking"
+                            ? "Cancel this offer"
                             : owned.includes(o.give)
-                              ? "Already owned · wants"
+                              ? "You already have this one"
                               : canSwap
-                                ? "Give"
-                                : "Needs"}{" "}
-                          {byId.get(o.want)?.name} #{o.want}
+                                ? `Swap your ${byId.get(o.want)?.name} for ${byId.get(o.give)?.name} →`
+                                : `You need ${byId.get(o.want)?.name} to accept`}
                         </button>
-                      }
-                    />
+                    </div>
+                    </div>
                   );
                 })}
               </div>

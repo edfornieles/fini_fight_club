@@ -832,6 +832,7 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
           <button type="button" className="room-pill-btn" onClick={onEditLinks}>
             Links
           </button>
+          <Link className="room-pill-btn" to="/race">Race →</Link>
           <Link className="room-pill-btn is-dark" to="/run">
             Do battle →
           </Link>

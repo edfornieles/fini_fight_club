@@ -1,0 +1,26 @@
+.snack-bag { position: fixed; left: 16px; bottom: 16px; z-index: 30; width: 230px; display: grid; gap: 8px; padding: 12px; border-radius: 20px;
+  background: rgba(255, 250, 238, 0.95); border: 2px solid #e8c98c; box-shadow: 0 10px 24px rgba(60, 40, 20, 0.2); font-family: "Nunito", system-ui, sans-serif; color: #3a2719; }
+.snack-bag.is-compact { position: static; width: auto; max-width: 420px; margin: 0 auto; }
+.snack-bag__title { font-family: Fredoka, sans-serif; font-size: 16px; }
+.snack-bag__team { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.snack-bag__fini { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 6px; padding: 6px 10px; border-radius: 12px;
+  border: 2px solid #f1dfc6; background: #fff; font: inherit; text-align: left; cursor: default; }
+.snack-bag__fini.is-target { cursor: pointer; border-color: #ff8fc7; animation: bagPulse 1.2s ease-in-out infinite; }
+.snack-bag__fini:disabled { color: inherit; }
+.snack-bag__fini.is-tired { background: #e8ecf8; border-color: #b9c3e3; }
+.snack-bag__fini small { grid-column: 1 / -1; color: #4a5a90; font-weight: 800; font-size: 11px; }
+.snack-bag__name { font-weight: 800; font-size: 13px; }
+.snack-bag__bar { font-size: 11px; letter-spacing: 0.5px; }
+.snack-bag__bar i { font-style: normal; filter: grayscale(1); opacity: 0.3; }
+.snack-bag__treats { display: flex; flex-wrap: wrap; gap: 6px; }
+.snack-bag__treats button { display: grid; justify-items: center; width: 46px; padding: 4px 0; border-radius: 12px; border: 2px solid #f1dfc6; background: #fff; font-size: 22px; cursor: pointer; }
+.snack-bag__treats button small { font-size: 10px; font-weight: 800; color: #8a6a48; }
+.snack-bag__treats button.is-on { border-color: #ff8fc7; background: #fff0f6; transform: translateY(-2px); }
+.snack-bag__empty { margin: 0; font-size: 13px; }
+.snack-bag__hint { min-height: 14px; color: #8a6a48; font-weight: 700; font-size: 12px; }
+@keyframes bagPulse { 50% { box-shadow: 0 0 0 3px #ffd6e7; } }
+@media (max-width: 720px) { .snack-bag:not(.is-compact) { left: 8px; bottom: auto; top: 70px; width: 190px; } }
+.cup-world .snack-bag.is-compact { margin-top: 8px; text-align: left; }
+.snack-bag.is-compact .snack-bag__team { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.cup-world .snack-bag * { text-transform: none; letter-spacing: normal; }
+.cup-world .snack-bag.is-compact { max-width: 560px; width: 100%; }

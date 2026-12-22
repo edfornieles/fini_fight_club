@@ -2,6 +2,7 @@ import { readSnapshot, snapshot } from "./challenges";
 import { baseUnit, type DojoRun } from "./index";
 import { roster } from "../run/roster";
 import { cupFor, type Tier } from "./ladder";
+import { GEAR_MAX_BONUS } from "../gear";
 
 export type GhostRow = {
   id: string;
@@ -36,5 +37,6 @@ export function opponent(units: GhostRow["units"], attempt: number) {
     bonus += u.atk - base.atk + u.hp - base.hp + 2 * ((u.moveLv ?? 1) - 1);
   }
   // Even a favourite Berry gives at most 3 points per 2 coins.
-  return bonus <= 12 * attempt - 3 ? team : null;
+  // Pantry gear can add up to GEAR_MAX_BONUS per Fini on top of what coins buy.
+  return bonus <= 12 * attempt - 3 + GEAR_MAX_BONUS * team.length ? team : null;
 }
