@@ -43,7 +43,7 @@ export function StoreSection() {
               aria-label={`${p.title}, ${p.price}${p.available ? "" : ", sold out"}`}
             >
               <div className="fini-shop__media" style={{ ["--bg" as string]: p.bg ?? PHOTO_BGS[i % PHOTO_BGS.length], ["--bg2" as string]: p.accent ?? "#cfe3f5" }}>
-                {p.image && <img className="fini-shop__photo" src={src(p.image)} alt={p.title} loading="lazy" />}
+                {p.image && <img className="fini-shop__photo" src={src(p.image)} alt={p.title} />}
                 {p.hoverImage && <img className="fini-shop__hover" src={src(p.hoverImage)} alt="" aria-hidden loading="lazy" />}
                 {!p.available && <span className="fini-shop__sold">SOLD OUT</span>}
               </div>

@@ -113,7 +113,7 @@ export function LandingPage() {
             >Enter the arena →</Link>
           </div>
           <div className="club-art" style={{ position: "relative", minHeight: 500 }}>
-            <img src={asset("/hero/fight_club.png")} alt="Fini fight club characters" style={{ width: "110%", maxWidth: 680, objectFit: "contain", position: "absolute", bottom: 0, right: "-60px" }} />
+            <img src={asset("/hero/fight_club.webp")} alt="Fini fight club characters" style={{ width: "110%", maxWidth: 680, objectFit: "contain", position: "absolute", bottom: 0, right: "-60px" }} />
           </div>
         </div>
       </section>

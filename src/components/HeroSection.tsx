@@ -232,7 +232,7 @@ export function HeroSection() {
 
           <div style={{ position: "relative", minHeight: 500 }}>
             <img
-              src={asset("/hero/fight_club.png")}
+              src={asset("/hero/fight_club.webp")}
               alt="Fini fight club characters"
               style={{
                 width: "110%", maxWidth: 680,
