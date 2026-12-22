@@ -1,0 +1,197 @@
+import { SOUVENIRS } from "../game/dojo";
+import { battleStats } from "../game/dojo/stats";
+import { completedGhosts, type GhostRow } from "../game/dojo/ghosts";
+import type { Tier } from "../game/dojo/ladder";
+import { addBattle, currentLeague, type LeagueState } from "../game/dojo/league";
+import { create } from "zustand";
+import { useAccount } from "./accountStore";
+import type { DojoCareer, DojoRun } from "../game/dojo/types";
+
+type Journal = DojoCareer & {
+  cup: DojoRun | null;
+  tierWins: Partial<Record<Tier, number>>;
+  cupsByToken: Record<number, number>;
+  pendingGhosts: GhostRow[];
+  ownGhostIds: string[];
+  resting: Record<string, DojoRun>;
+  bonds: Record<number, number>;
+  friends: { label: string; code: string }[];
+  best: Record<string, number>;
+  /** Per Fini, across every battle: fought, won, knockouts, damage, best hit, Megas, times knocked out. */
+  record: Record<number, FiniRecord>;
+  /** Newest first. */
+  history: BattleLog[];
+  /** This week's league season. */
+  league?: LeagueState;
+};
+export interface FiniRecord { fought: number; won: number; knockouts: number; damage: number; best: number; megas: number; fainted: number }
+export interface BattleLog { at: number; outcome: "you" | "them" | "draw"; rival: string; round: number; star: number; ids: number[]; ko: Record<number, number> }
+const emptyRecord = (): FiniRecord => ({ fought: 0, won: 0, knockouts: 0, damage: 0, best: 0, megas: 0, fainted: 0 });
+export const recordFor = (j: { record?: Record<number, FiniRecord> }, id: number) => ({ ...emptyRecord(), ...j.record?.[id] });
+const blank = (): Journal => ({
+  tierWins: {},
+  cupsByToken: {},
+  pendingGhosts: [],
+  ownGhostIds: [],
+  matchesWon: 0,
+  matchesLost: 0,
+  cupsWon: 0,
+  souvenirs: [],
+  xpByToken: {},
+  starsByToken: {},
+  bonds: {},
+  friends: [],
+  best: {},
+  record: {},
+  history: [],
+  cup: null,
+  resting: {},
+});
+export const squadKey = (run: DojoRun) =>
+  run.team
+    .map((x) => x.tokenId)
+    .sort((a, b) => a - b)
+    .join("-");
+const accountId = () => useAccount.getState().id ?? "guest";
+const key = (id: string) => "fini.dojo.v2." + id;
+export function readJournal(id: string): Journal {
+  try {
+    const raw = localStorage.getItem(key(id));
+    // The original save had no account identifier. Keep it on the device guest.
+    const data = raw
+      ? JSON.parse(raw)
+      : id === "guest"
+        ? JSON.parse(localStorage.getItem("fini.dojo.career.v1") ?? "null")?.state
+        : null;
+    const journal = { ...blank(), ...data };
+    if (!data?.tierWins && journal.cupsWon) journal.tierWins = { meadow: journal.cupsWon };
+    const cup = journal.cup;
+    if (
+      cup &&
+      (cup.team?.length !== 3 ||
+        cup.rival?.length !== 3 ||
+        !Array.isArray(cup.shop) ||
+        (cup.phase === "battle" && !cup.battle?.frames?.length))
+    )
+      journal.cup = null;
+    return journal;
+  } catch {
+    return blank();
+  }
+}
+export function bondTitle(n: number) {
+  return n >= 12 ? "Soulmates" : n >= 5 ? "Best friends" : n >= 2 ? "Buddies" : "New pals";
+}
+/** Pure earn-by-playing Dojo Stars rewarded after every battle. */
+export function starsForBattle(run: DojoRun): number {
+  const outcome = run.battle?.outcome;
+  let total = outcome === "you" ? 20 : outcome === "draw" ? 10 : 5;
+  const grade = run.battle?.grade?.letter;
+  if (grade === "S") total += 15;
+  else if (grade === "A") total += 8;
+  if (run.phase === "won") total += 60;
+  return total;
+}
+export function award(s: Journal, run: DojoRun): Journal {
+  const battle = run.battle!;
+  const { outcome } = battle;
+  const xpByToken = { ...s.xpByToken },
+    starsByToken = { ...s.starsByToken },
+    bonds = { ...s.bonds };
+  const cupsByToken = { ...s.cupsByToken },
+    tierWins = { ...s.tierWins };
+  const tier = run.tier ?? "meadow";
+  if (run.phase === "won") tierWins[tier] = (tierWins[tier] ?? 0) + 1;
+  for (const u of run.team) {
+    if (run.phase === "won") cupsByToken[u.tokenId] = (cupsByToken[u.tokenId] ?? 0) + 1;
+    const id = u.tokenId;
+    xpByToken[id] = (xpByToken[id] ?? 0) + (outcome === "you" ? 30 : outcome === "draw" ? 15 : 10);
+    bonds[id] = (bonds[id] ?? 0) + 1;
+  }
+  const record = { ...s.record };
+  const stats = battleStats(battle);
+  const ko: Record<number, number> = {};
+  for (const u of run.team) {
+    const b = stats[u.name];
+    if (!b) continue;
+    const r = recordFor(s, u.tokenId);
+    ko[u.tokenId] = b.knockouts;
+    record[u.tokenId] = {
+      fought: r.fought + Number(b.fought),
+      won: r.won + Number(b.fought && outcome === "you"),
+      knockouts: r.knockouts + b.knockouts,
+      damage: r.damage + b.damage,
+      best: Math.max(r.best, b.best),
+      megas: r.megas + b.megas,
+      fainted: r.fainted + Number(b.fainted),
+    };
+  }
+  const id = run.team[battle.mvpIndex].tokenId;
+  const log: BattleLog = { at: Date.now(), outcome, rival: run.rivalLabel, round: run.round, star: id, ids: run.team.map((u) => u.tokenId), ko };
+  starsByToken[id] = (starsByToken[id] ?? 0) + 1;
+  const prize = run.phase === "won" && run.rewardSouvenir?.id;
+  return {
+    ...s,
+    matchesWon: s.matchesWon + Number(outcome === "you"),
+    matchesLost: s.matchesLost + Number(outcome === "them"),
+    cupsWon: s.cupsWon + Number(run.phase === "won"),
+    tierWins,
+    cupsByToken,
+    xpByToken,
+    starsByToken,
+    bonds,
+    record,
+    history: [log, ...(s.history ?? [])].slice(0, 12),
+    league: addBattle(currentLeague(s.league), outcome, tier, run.phase === "won", Date.now(), Object.fromEntries(run.team.map((u) => [u.tokenId, stats[u.name]?.damage ?? 0]))),
+    souvenirs: prize && !s.souvenirs.includes(prize) ? [...s.souvenirs, prize] : s.souvenirs,
+  };
+}
+
+type Store = Journal & {
+  owner: string;
+  unsaved: boolean;
+  save: (patch: Partial<Journal>) => void;
+  recordBattleResult: (run: DojoRun, next?: DojoRun) => void;
+};
+export const useDojoCareer = create<Store>((set, get) => ({
+  owner: accountId(),
+  unsaved: false,
+  ...readJournal(accountId()),
+  save: (patch) => {
+    const { owner, unsaved, save, recordBattleResult, ...current } = get();
+    if (owner !== accountId()) return;
+    const data = { ...current, ...patch };
+    let failed = false;
+    try {
+      localStorage.setItem(key(owner), JSON.stringify(data));
+    } catch {
+      failed = true;
+    }
+    set({ ...data, unsaved: failed });
+  },
+  recordBattleResult: (run, next) => {
+    const { owner, unsaved, save, recordBattleResult, ...current } = get();
+    if (owner !== accountId() || !run.battle || (next && current.cup !== run)) return;
+    // The reward and the next camp share one write, so reload cannot claim twice.
+    // Award a new decoration until the shelf is full.
+    if (next?.phase === "won" && next.rewardSouvenir && current.souvenirs.includes(next.rewardSouvenir.id)) {
+      const fresh = SOUVENIRS.filter((x) => !current.souvenirs.includes(x.id));
+      if (fresh.length) next = { ...next, rewardSouvenir: fresh[next.seed % fresh.length] };
+    }
+    const scoredRun = next ? { ...run, phase: next.phase, rewardSouvenir: next.rewardSouvenir } : run;
+    const progress = award(current, scoredRun);
+    useAccount.getState().addStars(starsForBattle(scoredRun));
+    const rows = next ? completedGhosts(next, owner) : [];
+    save({
+      ...progress,
+      cup: next ?? current.cup,
+      pendingGhosts: rows.length ? [...current.pendingGhosts, ...rows] : current.pendingGhosts,
+      ownGhostIds: [...current.ownGhostIds, ...rows.map((r) => r.id)].slice(-500),
+    });
+  },
+}));
+useAccount.subscribe(() => {
+  const owner = accountId();
+  if (owner !== useDojoCareer.getState().owner)
+    useDojoCareer.setState({ ...readJournal(owner), owner, unsaved: false });
+});

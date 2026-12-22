@@ -1,7 +1,50 @@
-import { Component, useEffect, type ReactNode } from "react";
-import { Routes, Route } from "react-router-dom";
+import { lazy, Suspense, Component, useEffect, type ReactNode } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { CUTE_MODE } from "./config/cuteMode";
 import { useCoinStore } from "./state/coinStore";
-import { BattleArena } from "./components/BattleArena";
+import { SiteNav } from "./components/SiteNav";
+import { NotificationToasts } from "./components/NotificationToasts";
+import { TermsGate } from "./components/TermsGate";
+import { useBattleResolver } from "./hooks/useBattleResolver";
+import { useStrategyExecutor } from "./hooks/useStrategyExecutor";
+import { useSharedPriceStream } from "./hooks/useSharedPriceStream";
+import { LandingPage } from "./pages/LandingPage";
+import { StartPage } from "./pages/StartPage";
+import { FiniProfilePage } from "./pages/FiniProfilePage";
+import { FiniWidgetPage } from "./pages/FiniWidgetPage";
+import { AdoptPage } from "./pages/AdoptPage";
+import { TermsPage } from "./pages/TermsPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
+
+// Lazy-loaded so the initial mobile / plushie QR load stays tiny.
+const WalletSync = CUTE_MODE ? null : lazy(() => import("./components/WalletSync").then(m => ({ default: m.WalletSync })));
+const GuestSync = CUTE_MODE ? null : lazy(() => import("./components/GuestSync").then(m => ({ default: m.GuestSync })));
+const WelcomeClaimModal = lazy(() => import("./components/WelcomeClaimModal").then(m => ({ default: m.WelcomeClaimModal })));
+const DevWalletSwitcher = lazy(() => import("./components/DevWalletSwitcher").then(m => ({ default: m.DevWalletSwitcher })));
+const BattleArena = lazy(() => import("./components/BattleArena").then(m => ({ default: m.BattleArena })));
+const StableOverlay = lazy(() => import("./components/StableOverlay").then(m => ({ default: m.StableOverlay })));
+const LeagueOverlay = lazy(() => import("./components/LeagueOverlay").then(m => ({ default: m.LeagueOverlay })));
+const TournamentOverlay = lazy(() => import("./components/TournamentOverlay").then(m => ({ default: m.TournamentOverlay })));
+const LeaderboardOverlay = lazy(() => import("./components/LeaderboardOverlay").then(m => ({ default: m.LeaderboardOverlay })));
+
+const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
+const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
+const CryptoArenaPage = lazy(() => import("./pages/CryptoArenaPage").then(m => ({ default: m.CryptoArenaPage })));
+const AssetPage = lazy(() => import("./pages/AssetPage").then(m => ({ default: m.AssetPage })));
+const BattlePage = lazy(() => import("./pages/BattlePage").then(m => ({ default: m.BattlePage })));
+const ClaimPage = lazy(() => import("./pages/ClaimPage").then(m => ({ default: m.ClaimPage })));
+const AccountPage = lazy(() => import("./pages/AccountPage").then(m => ({ default: m.AccountPage })));
+const ProfilePage = lazy(() => import("./pages/ProfilePage").then(m => ({ default: m.ProfilePage })));
+const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then(m => ({ default: m.LeaderboardPage })));
+const FiniLeaderboardPage = lazy(() => import("./pages/FiniLeaderboardPage").then(m => ({ default: m.FiniLeaderboardPage })));
+const FightClubPage = lazy(() => import("./pages/FightClubPage").then(m => ({ default: m.FightClubPage })));
+const PlayerProfilePage = lazy(() => import("./pages/PlayerProfilePage").then(m => ({ default: m.PlayerProfilePage })));
+const ChallengePage = lazy(() => import("./pages/ChallengePage").then(m => ({ default: m.ChallengePage })));
+const TournamentPage = lazy(() => import("./pages/TournamentPage").then(m => ({ default: m.TournamentPage })));
+const StrategiesPage = lazy(() => import("./pages/StrategiesPage").then(m => ({ default: m.StrategiesPage })));
+const AdminBotsPage = lazy(() => import("./pages/AdminBotsPage").then(m => ({ default: m.AdminBotsPage })));
+const Fini3DTestPage = lazy(() => import("./pages/Fini3DTestPage").then(m => ({ default: m.Fini3DTestPage })));
+const AnimLabPage = lazy(() => import("./pages/AnimLabPage").then(m => ({ default: m.AnimLabPage })));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null };
@@ -18,88 +61,97 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
     return this.props.children;
   }
 }
-import { StableOverlay } from "./components/StableOverlay";
-import { LeagueOverlay } from "./components/LeagueOverlay";
-import { TournamentOverlay } from "./components/TournamentOverlay";
-import { LeaderboardOverlay } from "./components/LeaderboardOverlay";
-import { SiteNav } from "./components/SiteNav";
-import { WalletSync } from "./components/WalletSync";
-import { GuestSync } from "./components/GuestSync";
-import { WelcomeClaimModal } from "./components/WelcomeClaimModal";
-import { DevWalletSwitcher } from "./components/DevWalletSwitcher";
-import { NotificationToasts } from "./components/NotificationToasts";
-import { useBattleResolver } from "./hooks/useBattleResolver";
-import { useStrategyExecutor } from "./hooks/useStrategyExecutor";
-import { useSharedPriceStream } from "./hooks/useSharedPriceStream";
-import { LandingPage } from "./pages/LandingPage";
-import { CryptoArenaPage } from "./pages/CryptoArenaPage";
-import { AssetPage } from "./pages/AssetPage";
-import { BattlePage } from "./pages/BattlePage";
-import { ClaimPage } from "./pages/ClaimPage";
-import { AccountPage } from "./pages/AccountPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { LeaderboardPage } from "./pages/LeaderboardPage";
-import { FightClubPage } from "./pages/FightClubPage";
-import { FiniProfilePage } from "./pages/FiniProfilePage";
-import { PlayerProfilePage } from "./pages/PlayerProfilePage";
-import { ChallengePage } from "./pages/ChallengePage";
-import { TournamentPage } from "./pages/TournamentPage";
-import { StrategiesPage } from "./pages/StrategiesPage";
-import { AdminBotsPage } from "./pages/AdminBotsPage";
-import { Fini3DTestPage } from "./pages/Fini3DTestPage";
-import { AnimLabPage } from "./pages/AnimLabPage";
-import { TermsPage } from "./pages/TermsPage";
-import { TermsGate } from "./components/TermsGate";
 
 export default function App() {
-  // Battle settlement runs globally so resolutions happen no matter where
-  // the user is on the site. Toasts pop wherever the user is when an entry
-  // resolves.
+  if (/^\/run\/?$/.test(useLocation().pathname)) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<p>Setting up the clearing…</p>}>
+          <Routes><Route path="/run" element={<RunPage />} /></Routes>
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+  return <MainApp />;
+}
+
+function MainApp() {
+  // Crypto hooks no-op automatically when CUTE_MODE is true.
   useBattleResolver();
   useStrategyExecutor();
-  // One shared Binance socket for all assets, feeding the velocity buffer that
-  // graphs + odds read. Stays warm across navigation; pauses when tab hidden.
   useSharedPriceStream();
-  // Pull operator-tuned economy levers (grant/rescue/floor) once on load so the
-  // BalanceChip shows the configured amounts, not just the hardcoded defaults.
-  useEffect(() => { useCoinStore.getState().loadEconomy(); }, []);
+  useEffect(() => {
+    if (!CUTE_MODE) useCoinStore.getState().loadEconomy();
+  }, []);
+  const { pathname } = useLocation();
+  const isWidget = pathname.startsWith("/widget");
+  const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt");
   return (
     <>
-      <WalletSync />
-      <GuestSync />
-      <WelcomeClaimModal />
-      <SiteNav />
-      <DevWalletSwitcher />
-      <NotificationToasts />
-      <TermsGate />
+      <Suspense fallback={null}>
+        {WalletSync && <WalletSync />}
+        {GuestSync && <GuestSync />}
+        {!isWidget && !(CUTE_MODE && isWelcome) && <WelcomeClaimModal />}
+      </Suspense>
+      {!isWidget && <SiteNav />}
+      {!isWidget && !CUTE_MODE && (
+        <Suspense fallback={null}>
+          <DevWalletSwitcher />
+        </Suspense>
+      )}
+      {!isWidget && <NotificationToasts />}
+      {!isWidget && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/crypto" element={<CryptoArenaPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/crypto/:asset" element={<AssetPage />} />
-          <Route path="/battle/:battleId" element={<BattlePage />} />
-          <Route path="/claim" element={<ClaimPage />} />
-          <Route path="/account" element={<AccountPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
-          <Route path="/fight-club/*" element={<FightClubPage />} />
-          <Route path="/fini/:tokenId" element={<FiniProfilePage />} />
-          <Route path="/p/:wallet" element={<PlayerProfilePage />} />
-          <Route path="/challenge" element={<ChallengePage />} />
-          <Route path="/strategies" element={<StrategiesPage />} />
-          <Route path="/tournament" element={<TournamentPage />} />
-          <Route path="/admin/bots" element={<AdminBotsPage />} />
-          <Route path="/fini-3d-test" element={<Fini3DTestPage />} />
-          <Route path="/anim-lab" element={<AnimLabPage />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/start" element={<StartPage />} />
+            <Route path="/trade" element={<TradePage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            {/* Crypto surfaces — hidden in cute mode, redirected home. */}
+            {CUTE_MODE ? (
+              <>
+                <Route path="/crypto" element={<Navigate to="/" replace />} />
+                <Route path="/crypto/:asset" element={<Navigate to="/" replace />} />
+                <Route path="/battle/:battleId" element={<Navigate to="/" replace />} />
+                <Route path="/claim" element={<Navigate to="/" replace />} />
+              </>
+            ) : (
+              <>
+                <Route path="/crypto" element={<CryptoArenaPage />} />
+                <Route path="/crypto/:asset" element={<AssetPage />} />
+                <Route path="/battle/:battleId" element={<BattlePage />} />
+                <Route path="/claim" element={<ClaimPage />} />
+              </>
+            )}
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/leaderboard" element={CUTE_MODE ? <FiniLeaderboardPage /> : <LeaderboardPage />} />
+            <Route path="/fight-club/*" element={<FightClubPage />} />
+            <Route path="/fini/:tokenId" element={<FiniProfilePage />} />
+            <Route path="/widget/:tokenId" element={<FiniWidgetPage />} />
+            <Route path="/adopt" element={<AdoptPage />} />
+            <Route path="/adopt/:code" element={<AdoptPage />} />
+            <Route path="/p/:wallet" element={<PlayerProfilePage />} />
+            <Route path="/challenge" element={<ChallengePage />} />
+            <Route path="/strategies" element={<StrategiesPage />} />
+            <Route path="/tournament" element={<TournamentPage />} />
+            <Route path="/admin/bots" element={<AdminBotsPage />} />
+            <Route path="/fini-3d-test" element={<Fini3DTestPage />} />
+            <Route path="/anim-lab" element={<AnimLabPage />} />
+          </Routes>
+        </Suspense>
       </ErrorBoundary>
-      {/* Game overlays (modal layers, phase-driven) */}
-      <BattleArena />
-      <StableOverlay />
-      <LeagueOverlay />
-      <TournamentOverlay />
-      <LeaderboardOverlay />
+      {!isWidget && !CUTE_MODE && (
+        <Suspense fallback={null}>
+          <BattleArena />
+          <StableOverlay />
+          <LeagueOverlay />
+          <TournamentOverlay />
+          <LeaderboardOverlay />
+        </Suspense>
+      )}
     </>
   );
 }

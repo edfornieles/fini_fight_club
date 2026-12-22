@@ -22,6 +22,8 @@ type Vec3 = [number, number, number];
 type FiniFighterProps = {
   tokenId: number | string;
   clip?: string;
+  spring?: boolean;
+  slow?: boolean;
   scale?: number;
   homePosition?: Vec3;
   // When non-null, the fighter eases toward this point (caller picks a position
@@ -56,6 +58,7 @@ function forEachMaterial(root: Group, fn: (m: Material) => void) {
 export function FiniFighter({
   tokenId,
   clip,
+  spring = false, slow = false,
   scale = 1.5,
   homePosition = [0, 0, 0],
   lungeTo = null,
@@ -113,7 +116,9 @@ export function FiniFighter({
     if (mood) applyMoodFace(sceneClone, mood);
   }, [sceneClone, mood]);
 
-  const { actions, names } = useAnimations(mergedClips, groupRef);
+  const { actions, names, mixer } = useAnimations(mergedClips, groupRef);
+  useEffect(() => { mixer.timeScale = slow ? 0.45 : 1 }, [slow, mixer]);
+  const hop = useRef(0);
 
   useEffect(() => {
     if (!actions || names.length === 0) return;
@@ -186,7 +191,14 @@ export function FiniFighter({
     } else {
       targetVec.current.set(homePosition[0], homePosition[1], homePosition[2]);
     }
-    const alpha = 1 - Math.exp(-dt * 10);
+    if (spring && innerRef.current) {
+      hop.current = lungeTo ? Math.min(1, hop.current + dt / (slow ? .76 : .34)) : 0;
+      const lift = Math.sin(Math.PI * hop.current);
+      innerRef.current.position.y = lift * .86;
+      innerRef.current.rotation.x = lift * .36;
+      innerRef.current.scale.set(1 - lift * .1, 1 + lift * .12, 1 - lift * .1);
+    }
+    const alpha = 1 - Math.exp(-dt * (slow && lungeTo ? 4 : 10));
     g.position.lerp(targetVec.current, alpha);
   });
 

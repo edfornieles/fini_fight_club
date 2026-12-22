@@ -1,3 +1,4 @@
+import { CUTE_MODE } from "../config/cuteMode";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api, getBalance } from "../lib/api";
@@ -70,7 +71,7 @@ export const useCoinStore = create<CoinState>()(
       economy: { dailyGrant: DAILY_DROP, rescueAmount: RESCUE_AMOUNT, rescueFloor: RESCUE_FLOOR, arenaFeePct: 0 },
 
       loadEconomy: async () => {
-        if (!isOnline) return;
+        if (CUTE_MODE || !isOnline) return;
         try {
           const { data } = await supabase.from("economy_config")
             .select("daily_grant, rescue_amount, rescue_floor, arena_fee_pct").eq("id", 1).maybeSingle();
@@ -248,12 +249,12 @@ export function fmtCoin(n: number, opts: { compact?: boolean } = {}): string {
 
 // Pull operator-tuned economy levers once at startup so button labels/amounts
 // reflect config even before a wallet connects.
-if (isOnline) {
+if (isOnline && !CUTE_MODE) {
   useCoinStore.getState().loadEconomy();
 }
 
 // Auto-switch balance whenever a real wallet connects via SIWE.
-if (isOnline) {
+if (isOnline && !CUTE_MODE) {
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
       const wallet = (session?.user?.user_metadata?.wallet as string | undefined)?.toLowerCase();

@@ -1,0 +1,321 @@
+/**
+ * Player account for cute mode: Google or an email magic link (both Supabase
+ * auth, no password), or "this device only" to start right away.
+ *
+ * Each account is dealt ten random Finis once and keeps three. The hand and the
+ * choice live in localStorage; signed-in players also get the three saved to
+ * their Supabase user, so another device picks them up.
+ */
+import { create } from "zustand";
+import type { User } from "@supabase/supabase-js";
+import { roster } from "../game/run/roster";
+import { rarityForFini, type RarityId } from "../lib/packRarity";
+import { supabase, isOnline } from "../lib/supabase";
+
+export const HAND_SIZE = 10;
+export const PICKS = 3;
+export const MAX_BENCH = 6;
+export const PACK_COST_STARS = 250;
+export const BONUS_PACK_SIZE = 3;
+export const WELCOME_STARS = 100;
+export const STARS_BY_RARITY: Record<RarityId, number> = {
+  common: 40,
+  uncommon: 65,
+  rare: 90,
+  ultra: 160,
+  mythic: 260,
+};
+const GUEST = "guest";
+const ACTIVE_KEY = "fini.account.active";
+const recordKey = (id: string) => `fini.account.${id}.v1`;
+
+type SavedAccount = { hand: number[]; starters: number[] | null; bench?: number[]; stars?: number };
+
+const known = new Set(roster.map((f) => f.tokenId));
+function validIds(ids: unknown, count: number): number[] | null {
+  if (!Array.isArray(ids) || ids.length !== count || new Set(ids).size !== count) return null;
+  return ids.every((id) => known.has(id)) ? (ids as number[]) : null;
+}
+function validBench(ids: unknown, starters: number[] | null): number[] {
+  if (!Array.isArray(ids)) return [];
+  const activeSet = new Set(starters ?? []);
+  const out: number[] = [];
+  for (const id of ids) {
+    if (typeof id === "number" && known.has(id) && !activeSet.has(id) && !out.includes(id)) {
+      out.push(id);
+      if (out.length >= MAX_BENCH) break;
+    }
+  }
+  return out;
+}
+
+function shuffle<T>(items: readonly T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Ten random Finis, with at least two of each role so any team is possible. */
+export function dealHand(): number[] {
+  const deck = shuffle(roster);
+  const sure = (["tank", "striker", "healer"] as const).flatMap((role) =>
+    deck.filter((f) => f.role === role).slice(0, 2),
+  );
+  const rest = deck.filter((f) => !sure.includes(f)).slice(0, HAND_SIZE - sure.length);
+  return shuffle([...sure, ...rest]).map((f) => f.tokenId);
+}
+
+function read(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* Storage can be disabled; carry on in memory. */
+  }
+}
+function load(id: string): SavedAccount | null {
+  try {
+    const saved = JSON.parse(read(recordKey(id)) ?? "null");
+    const hand = validIds(saved?.hand, HAND_SIZE);
+    const starters = validIds(saved?.starters, PICKS);
+    return (
+      hand && {
+        hand,
+        starters,
+        bench: validBench(saved?.bench, starters),
+        stars: typeof saved?.stars === "number" && saved.stars >= 0 ? saved.stars : WELCOME_STARS,
+      }
+    );
+  } catch {
+    return null;
+  }
+}
+function openAccount(id: string): SavedAccount {
+  const account = load(id) ?? { hand: dealHand(), starters: null, bench: [], stars: WELCOME_STARS };
+  write(recordKey(id), JSON.stringify(account));
+  write(ACTIVE_KEY, id);
+  return account;
+}
+
+const DOWN = "Sign-in isn't available right now. You can still start on this device.";
+
+/** Google sign-in leaves the site, so make sure there is somewhere to go first. */
+async function googleReady(): Promise<boolean> {
+  if (!isOnline) return false;
+  try {
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+      signal: AbortSignal.timeout(6000),
+    });
+    return res.ok && (await res.json())?.external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
+type AccountState = {
+  id: string | null;
+  email: string | null;
+  hand: number[];
+  starters: number[] | null;
+  bench: number[];
+  stars: number;
+  /** Leaves for Google. Resolves to an error message only if it can't. */
+  withGoogle: () => Promise<string | null>;
+  /** Email a sign-in link. Resolves to an error message, or null when sent. */
+  sendLink: (email: string) => Promise<string | null>;
+  playOnThisDevice: () => void;
+  redealGuestPack: () => void;
+  keep: (ids: number[]) => void;
+  swapWithBench: (activeId: number, benchId: number) => void;
+
+  releaseToStars: (benchId: number) => number;
+  addStars: (amount: number) => void;
+  buyBonusPack: () => number[];
+  logOut: () => Promise<void>;
+};
+
+const activeId = read(ACTIVE_KEY);
+const active = activeId ? load(activeId) : null;
+
+export const useAccount = create<AccountState>((set, get) => ({
+  id: active ? activeId : null,
+  email: null,
+  hand: active?.hand ?? [],
+  starters: active?.starters ?? null,
+  bench: active?.bench ?? [],
+  stars: active?.stars ?? WELCOME_STARS,
+
+  async withGoogle() {
+    if (!(await googleReady())) return DOWN;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/start" },
+    });
+    return error ? DOWN : null;
+  },
+
+  async sendLink(email) {
+    if (!isOnline) return DOWN;
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + "/start" },
+      });
+      if (!error) return null;
+      if (error.status === 429) return "Too many links requested. Wait a few minutes and try again.";
+      return error.status && error.status < 500 ? error.message : DOWN;
+    } catch {
+      return DOWN;
+    }
+  },
+
+  playOnThisDevice() {
+    set({ id: GUEST, email: null, ...openAccount(GUEST) });
+  },
+
+  redealGuestPack() {
+    if (get().email) return;
+    const fresh: SavedAccount = { hand: dealHand(), starters: null };
+    write(recordKey(GUEST), JSON.stringify(fresh));
+    write(ACTIVE_KEY, GUEST);
+    set({ id: GUEST, email: null, ...fresh });
+  },
+
+  keep(ids) {
+    const { id, hand, email, bench, stars } = get();
+    const starters = validIds(ids, PICKS);
+    if (!id || !starters || get().starters || !starters.every((x) => hand.includes(x))) return;
+    write(recordKey(id), JSON.stringify({ hand, starters, bench, stars }));
+    set({ starters });
+    if (email) void saveToUser(starters);
+  },
+
+  swapWithBench(activeId, benchId) {
+    const { id, hand, starters, bench, stars, email } = get();
+    if (id !== GUEST || !starters) return;
+    const ai = starters.indexOf(activeId);
+    const bi = bench.indexOf(benchId);
+    if (ai < 0 || bi < 0) return;
+    const nextStarters = [...starters];
+    const nextBench = [...bench];
+    nextStarters[ai] = benchId;
+    nextBench[bi] = activeId;
+    write(recordKey(id), JSON.stringify({ hand, starters: nextStarters, bench: nextBench, stars }));
+    set({ starters: nextStarters, bench: nextBench });
+    if (email) void saveToUser(nextStarters);
+  },
+
+  releaseToStars(benchId) {
+    const { id, hand, starters, bench, stars } = get();
+    if (id !== GUEST || !starters || !bench.includes(benchId)) return 0;
+    const f = roster.find((x) => x.tokenId === benchId);
+    if (!f) return 0;
+    const reward = STARS_BY_RARITY[rarityForFini(f).id];
+    const nextBench = bench.filter((x) => x !== benchId);
+    const nextStars = stars + reward;
+    write(recordKey(id), JSON.stringify({ hand, starters, bench: nextBench, stars: nextStars }));
+    set({ bench: nextBench, stars: nextStars });
+    return reward;
+  },
+
+  addStars(amount) {
+    const { id, hand, starters, bench, stars } = get();
+    if (!amount || amount <= 0) return;
+    if (id && id !== GUEST)
+      write(
+        creditKey(id),
+        JSON.stringify([...pendingCredits(id), { id: crypto.randomUUID(), amount: Math.round(amount) }]),
+      );
+    const nextStars = stars + Math.round(amount);
+    if (id) write(recordKey(id), JSON.stringify({ hand, starters, bench, stars: nextStars }));
+    set({ stars: nextStars });
+  },
+
+  buyBonusPack() {
+    const { id, hand, starters, bench, stars } = get();
+    if (id !== GUEST || !starters || stars < PACK_COST_STARS) return [];
+    const room = MAX_BENCH - bench.length;
+    if (room < BONUS_PACK_SIZE) return [];
+    const owned = new Set([...starters, ...bench]);
+    const pool = shuffle(roster.filter((f) => !owned.has(f.tokenId)));
+    const count = Math.min(BONUS_PACK_SIZE, room, pool.length);
+    const added = pool.slice(0, count).map((f) => f.tokenId);
+    if (!added.length) return [];
+    const nextBench = [...bench, ...added];
+    const nextStars = stars - PACK_COST_STARS;
+    write(recordKey(id), JSON.stringify({ hand, starters, bench: nextBench, stars: nextStars }));
+    set({ bench: nextBench, stars: nextStars });
+    return added;
+  },
+
+  async logOut() {
+    if (get().email) await supabase.auth.signOut({ scope: "local" });
+    write(ACTIVE_KEY, null);
+    set({ id: null, email: null, hand: [], starters: null, bench: [], stars: WELCOME_STARS });
+  },
+}));
+
+async function saveToUser(starters: number[]) {
+  const { error } = await supabase.auth.updateUser({ data: { starters } });
+  if (error) console.warn("[account] starters not saved to the account yet:", error.message);
+}
+
+function signedIn(user: User) {
+  // Wallet sessions from the original build aren't email accounts.
+  if (!user.email || user.user_metadata?.wallet) return;
+  if (useAccount.getState().id === user.id && useAccount.getState().email) return;
+  const account = openAccount(user.id);
+  const saved = validIds(user.user_metadata?.starters, PICKS);
+  if (saved && !account.starters) {
+    account.starters = saved;
+  } else if (!saved) {
+    // First sign-in: bring along what was dealt or chosen on this device.
+    const guest = load(GUEST);
+    if (guest && !account.starters) Object.assign(account, guest);
+    if (account.starters) setTimeout(() => void saveToUser(account.starters!), 0);
+    write(recordKey(GUEST), null);
+  }
+  write(recordKey(user.id), JSON.stringify(account));
+  useAccount.setState({ id: user.id, email: user.email, ...account });
+}
+
+if (isOnline) {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) signedIn(session.user);
+  });
+}
+
+type Credit = { id: string; amount: number };
+const creditKey = (id: string) => recordKey(id) + ".credits";
+export function pendingCredits(id: string): Credit[] {
+  try {
+    return JSON.parse(read(creditKey(id)) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+export function applyCollection(id: string, cards: number[], balance: number, claimed: Credit[]) {
+  const current = useAccount.getState();
+  if (current.id !== id || !validIds(cards, cards.length) || cards.length < 3 || cards.length > 9) return;
+  const left = pendingCredits(id).filter((c) => !claimed.some((v) => v.id === c.id));
+  const stars = balance + left.reduce((n, c) => n + c.amount, 0);
+  const starters = cards.slice(0, 3),
+    bench = cards.slice(3);
+  write(creditKey(id), JSON.stringify(left));
+  if (stars === current.stars && cards.join() === [...(current.starters ?? []), ...current.bench].join())
+    return;
+  write(recordKey(id), JSON.stringify({ hand: current.hand, starters, bench, stars }));
+  useAccount.setState({ starters, bench, stars });
+  if (current.starters?.join() !== starters.join()) void saveToUser(starters);
+}

@@ -1,34 +1,27 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { WagmiProvider } from "wagmi";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
-import "@rainbow-me/rainbowkit/styles.css";
 import App from "./App";
-import { wagmiConfig } from "./lib/wagmi";
+import { CUTE_MODE } from "./config/cuteMode";
 import "./index.css";
 
-const queryClient = new QueryClient();
+// Only download wagmi / RainbowKit / wallet SDKs in the legacy crypto build.
+const Web3Providers = CUTE_MODE ? null : lazy(() => import("./components/Web3Providers"));
+
+const tree = (
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>
+);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider
-          theme={lightTheme({
-            accentColor: "#f472b6",
-            accentColorForeground: "#fff",
-            borderRadius: "large",
-            fontStack: "system",
-          })}
-          modalSize="compact"
-        >
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </RainbowKitProvider>
-      </QueryClientProvider>
-    </WagmiProvider>
+    {Web3Providers ? (
+      <Suspense fallback={null}>
+        <Web3Providers>{tree}</Web3Providers>
+      </Suspense>
+    ) : (
+      tree
+    )}
   </StrictMode>,
 );

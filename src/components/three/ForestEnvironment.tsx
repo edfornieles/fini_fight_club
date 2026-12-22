@@ -18,7 +18,7 @@ import { asset } from "../../lib/assetUrl";
 
 const ENV_FILE = "mossy_forest_2k.hdr";
 
-export function ForestEnvironment() {
+export function ForestEnvironment({ blur = 0.22 }: { blur?: number } = {}) {
   // Soft, edge-faded mossy patch so the fighters stand on the forest floor
   // (the HDRI floor is at infinity) with no visible disc rim.
   const groundTex = useMemo(() => {
@@ -40,7 +40,7 @@ export function ForestEnvironment() {
       <Environment
         files={asset(`/env/${ENV_FILE}`)}
         background
-        backgroundBlurriness={0.22}   // gentle DOF so the duel pops, forest still legible
+        backgroundBlurriness={blur}   // gentle DOF so the duel pops, forest still legible
         backgroundIntensity={1.0}
         environmentIntensity={0.55}   // soft forest fill; key lights still define the Finis
       />

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export function FooterSection() {
   return (
     <footer style={{
@@ -12,13 +14,7 @@ export function FooterSection() {
       {/* Logo + arrow */}
       <div style={{ position: "relative", display: "inline-block" }}>
         {/* Bubble "fini" logo */}
-        <div style={{ fontSize: 72, fontWeight: 900, lineHeight: 1, letterSpacing: "-2px", display: "flex", alignItems: "center", gap: 2 }}>
-          <span style={{ color: "#60a5fa" }}>f</span>
-          <span style={{ color: "#4ade80" }}>i</span>
-          <span style={{ color: "#fb923c" }}>n</span>
-          <span style={{ color: "#f87171" }}>i</span>
-          <span style={{ fontSize: 40, marginLeft: 4, marginTop: -28 }}>⭐</span>
-        </div>
+        <img src="/fini-logo.png" alt="Fini" width={164} height={78} style={{ display: "block", height: 78, width: "auto" }} />
 
         {/* Hand-drawn swooping arrow (SVG) */}
         <svg
@@ -43,27 +39,11 @@ export function FooterSection() {
       {/* Contact line */}
       <p style={{ color: "#fff", fontSize: 18, fontWeight: 700, margin: 0 }}>
         Got questions?{" "}
-        <a href="mailto:hello@finiliar.com" style={{ color: "#f9a8d4", textDecoration: "none" }}>
+        <a href="mailto:help@fini.boo" style={{ color: "#f9a8d4", textDecoration: "none" }}>
           Contact us
         </a>
       </p>
 
-      {/* Social links */}
-      <div style={{ display: "flex", gap: 48, fontSize: 18, fontWeight: 700 }}>
-        {[
-          { label: "Twitter", href: "https://twitter.com/finiliar" },
-          { label: "Discord", href: "https://discord.gg/finiliar" },
-          { label: "Blog",    href: "https://finiliar.com/blog" },
-        ].map(({ label, href }) => (
-          <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-            style={{ color: "#fff", textDecoration: "none", transition: "opacity 0.15s" }}
-            onMouseEnter={e => (e.currentTarget.style.opacity = "0.6")}
-            onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
-          >
-            {label}
-          </a>
-        ))}
-      </div>
 
       {/* Bottom bar */}
       <div style={{
@@ -72,11 +52,10 @@ export function FooterSection() {
         borderTop: "1px solid #222", paddingTop: 24,
         fontSize: 13, color: "#555",
       }}>
-        <span>© 2023 finiliar studios, ltd.</span>
+        <span>© 2026 ed fornieles studios, ltd.</span>
         <div style={{ display: "flex", gap: 24 }}>
-          {["Terms and Conditions", "Privacy Policy"].map(t => (
-            <a key={t} href="#" style={{ color: "#555", textDecoration: "underline" }}>{t}</a>
-          ))}
+          <Link to="/terms" style={{ color: "#888", textDecoration: "underline" }}>Terms and Conditions</Link>
+          <Link to="/privacy" style={{ color: "#888", textDecoration: "underline" }}>Privacy Policy</Link>
         </div>
       </div>
     </footer>

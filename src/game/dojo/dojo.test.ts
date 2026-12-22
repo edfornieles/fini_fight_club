@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import {
+  FAVE_HP, MEGA_AT, MEGA_POWER, MOVE_LIST, newDojoRun, recapItems, resolveDojoBattle, SNACK_LIST, SNACKS, START_COINS, stepDojo,
+  TOTAL_ROUNDS, TRADE_IN, type DojoOffer, type DojoUnit,
+} from "./index";
+
+const unit = (overrides: Partial<DojoUnit>): DojoUnit => ({
+  tokenId: 1,
+  name: "Pip",
+  family: "BTC",
+  clan: "Soldiers",
+  role: "tank",
+  atk: 3,
+  hp: 8,
+  move: "shell_up",
+  held: null,
+  sparks: 0,
+  ...overrides,
+});
+
+describe("Cozy Dojo", () => {
+  it("keeps your exact 3 Finis through the whole tournament with zero churning", () => {
+    const start = newDojoRun(42, [1077, 1083, 1214], { "1077": "Bob" });
+    expect(start.team.map((u) => u.tokenId)).toEqual([1077, 1083, 1214]);
+    expect(start.team[0].name).toBe("Bob");
+
+    const swapped = stepDojo(start, { type: "swap", from: 0, to: 2 });
+    expect(swapped.team.map((u) => u.tokenId)).toEqual([1214, 1083, 1077]);
+  });
+
+  it("handles deterministic battles, Lucky Charm (1 HP save), and Counter Pop", () => {
+    const a = unit({ name: "Bob", atk: 2, hp: 2, move: "counter_pop", held: "lucky_charm" });
+    const b = unit({ name: "Rival", role: "striker", atk: 9, hp: 10, move: "cheer" });
+    const r1 = resolveDojoBattle([a], [b], 7);
+    const r2 = resolveDojoBattle([a], [b], 7);
+    expect(r1).toEqual(r2);
+    expect(r1.frames.some((f) => f.hits.some((h) => h.note.includes("Lucky Charm")))).toBe(true);
+    expect(r1.frames.some((f) => f.hits.some((h) => h.note.includes("popped back")))).toBe(true);
+  });
+
+  it("is always one against one: only the two Finis in front ever act", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const { frames } = stepDojo(newDojoRun(seed), { type: "fight" }).battle!;
+      frames.slice(1).forEach((f, i) => {
+        const lead = { you: frames[i].you.find((u) => u.hp > 0)!.name, them: frames[i].them.find((u) => u.hp > 0)!.name };
+        for (const h of f.hits) {
+          expect(h.target).toBe(lead[h.targetSide]);
+          expect(h.attacker).toBe(lead[h.targetSide === "you" ? "them" : "you"]);
+        }
+        for (const e of f.entrants ?? []) expect(e.name).toBe(lead[e.side]);
+      });
+    }
+  });
+
+  it("never sends out a rival copy of one of your Finis", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      let r = newDojoRun(seed);
+      for (let i = 0; i < 2; i++) {
+        expect(r.rival.some((x) => r.team.some((y) => y.tokenId === x.tokenId))).toBe(false);
+        r = stepDojo(stepDojo(r, { type: "fight" }), { type: "continue" });
+      }
+    }
+  });
+
+  it("hits harder with the right family and softer with the wrong one", () => {
+    const hit = (mine: DojoUnit["family"], theirs: DojoUnit["family"]) =>
+      resolveDojoBattle([unit({ name: "A", family: mine, move: "tag_back" })], [unit({ name: "B", family: theirs, move: "tag_back" })], 1)
+        .frames[1].hits.map((h) => h.damage);
+    expect(hit("ETH", "SOL")).toEqual([5, 2]);
+    expect(hit("SOL", "ETH")).toEqual([2, 5]);
+    expect(hit("ETH", "DOGE")).toEqual([3, 3]);
+  });
+
+  it("turns the attack after MEGA_AT ordinary ones into a Mega, then starts again", () => {
+    const fight = (mine: Partial<DojoUnit>, theirs: Partial<DojoUnit> = {}) => {
+      const both = { atk: 2, hp: 60, move: "tag_back" as const };
+      return resolveDojoBattle([unit({ name: "A", ...both, ...mine })], [unit({ name: "B", ...both, ...theirs })], 1)
+        .frames.flatMap((f) => f.hits).filter((h) => h.attacker === "A");
+    };
+    const megas = (hits: { mega?: boolean }[]) => hits.flatMap((h, i) => (h.mega ? [i] : []));
+    const plain = fight({});
+    expect(megas(plain).slice(0, 2)).toEqual([MEGA_AT, MEGA_AT * 2 + 1]);
+    expect(plain[MEGA_AT].damage).toBe(2 * MEGA_POWER);
+    // Fizzy Pop starts with all but one star filled.
+    expect(megas(fight({ held: "fizzy_pop" }))[0]).toBe(1);
+    // Lucky Charm survives one.
+    expect(fight({ atk: 5 }, { hp: 16, held: "lucky_charm" })[MEGA_AT].damage).toBe(0);
+  });
+
+  it("lets a fresh shield block a Mega", () => {
+    const a = unit({ name: "A", atk: 2, hp: 60, move: "tag_back" });
+    const wall = unit({ name: "Wall", atk: 1, hp: 2 * MEGA_AT, move: "tag_back" });
+    const { frames } = resolveDojoBattle([a], [wall, unit({ name: "Fresh", hp: 20, atk: 1, held: "acorn", move: "tag_back" })], 1);
+    const mega = frames.flatMap((f) => f.hits).find((h) => h.mega && h.attacker === "A")!;
+    expect([mega.target, mega.damage]).toEqual(["Fresh", 0]);
+  });
+
+  const buy = (over: Partial<DojoUnit>, id: string, coins = 9) => {
+    const run = newDojoRun(1);
+    const item = [...SNACK_LIST, ...MOVE_LIST].find((x) => x.id === id)!;
+    const offer = { kind: id in SNACKS ? "snack" : "move", item, frozen: false } as DojoOffer;
+    const before = { ...run, coins, team: [unit(over), ...run.team.slice(1)], shop: [offer] };
+    return { before, after: stepDojo(before, { type: "buy", offerIndex: 0, targetIndex: 0 }) };
+  };
+
+  it("gives favourites a bonus, a coin back for swaps, and never sells you the same thing twice", () => {
+    const plain = buy({ family: "ETH" }, "berry").after;
+    expect([plain.team[0].hp, plain.coins]).toEqual([10, 7]);
+    expect(buy({ family: "DOGE" }, "berry").after.team[0].hp).toBe(10 + FAVE_HP);
+    const swap = buy({ family: "ETH", held: "acorn" }, "chamomile").after;
+    expect([swap.team[0].held, swap.coins]).toEqual(["chamomile", 9 - SNACKS.chamomile.cost + TRADE_IN]);
+    const again = buy({ held: "acorn" }, "acorn");
+    expect(again.after).toBe(again.before);
+  });
+
+  it("stacks an Acorn with Shell Up", () => {
+    const a = unit({ name: "A", held: "acorn", move: "shell_up", hp: 30 });
+    const b = unit({ name: "B", family: "BTC", hp: 30, move: "tag_back" });
+    const blocks = resolveDojoBattle([a], [b], 1).frames.flatMap((f) => f.uses ?? []);
+    expect(blocks.map((x) => x.item)).toEqual(["shell_up", "acorn"]);
+  });
+
+  it("keeps unspent coins, and never offers the same snack twice at once", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = newDojoRun(seed);
+      const next = stepDojo(stepDojo({ ...r, coins: 5 }, { type: "fight" }), { type: "continue" });
+      expect(next.coins).toBe(5 + START_COINS + next.streak);
+      const ids = next.shop.map((o) => o!.item.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("reports what every held item and move did", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = newDojoRun(seed);
+      r.team = r.team.map((u, i) => ({ ...u, held: (["acorn", "chamomile", "fizzy_pop"] as const)[i] }));
+      const { battle } = stepDojo(r, { type: "fight" });
+      for (const { rows } of recapItems(battle!)) {
+        expect(rows).toHaveLength(2);
+        expect(rows.every((x) => x.text)).toBe(true);
+      }
+    }
+  });
+
+  it("levels up matching moves from ★1 to ★3 instead of rejecting them", () => {
+    const lv2 = buy({ move: "first_bounce", moveLv: 1 }, "first_bounce");
+    expect(lv2.after.team[0].moveLv).toBe(2);
+    expect(lv2.after.coins).toBe(9 - 3);
+    const lv3 = buy({ move: "first_bounce", moveLv: 2 }, "first_bounce");
+    expect(lv3.after.team[0].moveLv).toBe(3);
+    const capped = buy({ move: "first_bounce", moveLv: 3 }, "first_bounce");
+    expect(capped.after).toBe(capped.before);
+  });
+
+  it("consumes triggered held items after battle and keeps unused ones", () => {
+    const r = newDojoRun(1);
+    const team = [
+      { ...r.team[0], held: "acorn" as const, hp: 18 },
+      r.team[1],
+      { ...r.team[2], held: "lucky_charm" as const, hp: 18 },
+    ];
+    const fought = stepDojo({ ...r, team }, { type: "fight" });
+    const next = stepDojo(fought, { type: "continue" });
+    // Front-line Acorn gets triggered and consumed.
+    expect(next.team[0].held).toBeNull();
+    // Back-line Lucky Charm never needed to trigger, so it stays equipped if unused.
+    const endCharm = fought.battle!.frames[fought.battle!.frames.length - 1].you[2];
+    expect(next.team[2].held).toBe(endCharm.spent ? null : "lucky_charm");
+    expect(fought.battle!.grade?.letter).toMatch(/^[SABC]$/);
+  });
+
+  it("awards a Cup and Room Souvenir at 5 wins and finishes cleanly on 3 losses", () => {
+    let r = newDojoRun(9);
+    for (let i = 0; i < TOTAL_ROUNDS; i++) {
+      const f = stepDojo(r, { type: "fight" });
+      r = stepDojo({ ...f, battle: { ...f.battle!, outcome: "you" } }, { type: "continue" });
+    }
+    expect(r.phase).toBe("won");
+    expect(r.rewardSouvenir).toBeDefined();
+
+    let lossRun = newDojoRun(11);
+    for (let i = 0; i < 3; i++) {
+      const f = stepDojo(lossRun, { type: "fight" });
+      lossRun = stepDojo({ ...f, battle: { ...f.battle!, outcome: "them" } }, { type: "continue" });
+    }
+    expect(lossRun.phase).toBe("lost");
+    expect(lossRun.hearts).toBe(0);
+  });
+});
+
+import { battleStats } from "./stats";
+describe("battle records", () => {
+  it("credits each knockout to the Fini who landed the last hit", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { battle } = stepDojo(newDojoRun(seed), { type: "fight" });
+      const s = Object.values(battleStats(battle!));
+      const last = battle!.frames[battle!.frames.length - 1];
+      const out = last.them.filter((u) => u.hp <= 0).length;
+      expect(s.reduce((n, x) => n + x.knockouts, 0)).toBe(out);
+      expect(s.filter((x) => x.fainted).length).toBe(last.you.filter((u) => u.hp <= 0).length);
+    }
+  });
+});

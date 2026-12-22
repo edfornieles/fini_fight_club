@@ -1,0 +1,43 @@
+/* Enchanted styling for the Meet the Finis section (cute mode). */
+.explore-section.ench {
+  background:
+    radial-gradient(1200px 500px at 85% 20%, #fde7f1 0%, transparent 60%),
+    radial-gradient(900px 500px at 5% 90%, #e6f3ff 0%, transparent 60%),
+    #fffaf3;
+}
+.ench .ench-tile { border-radius: 20px !important; background: #fff !important; box-shadow: 0 4px 0 #f0e4d6, 0 12px 24px rgba(80, 48, 20, 0.07); transition: transform .25s cubic-bezier(.3,1.6,.5,1), box-shadow .25s !important; }
+.ench .ench-tile:hover { transform: translateY(-4px) rotate(-0.6deg) !important; box-shadow: 0 6px 0 #f0e4d6, 0 18px 30px rgba(80, 48, 20, 0.12); }
+.ench .ench-tile.is-active { transform: translateY(-4px) scale(1.03) !important; }
+
+.ench-viewer { position: relative; box-shadow: 0 6px 0 rgba(60, 40, 80, 0.12), 0 30px 60px rgba(60, 40, 80, 0.16); }
+.ench-pedestal {
+  position: absolute; left: 50%; bottom: 9%; width: 46%; aspect-ratio: 4 / 1; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(ellipse at center, #ffffffd9 0%, #fff6 45%, transparent 72%);
+  animation: ench-breathe 4.5s ease-in-out infinite;
+}
+.ench-pedestal::after {
+  content: ""; position: absolute; inset: 18% 10%; border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.7); animation: ench-spin 22s linear infinite;
+}
+.ench-motes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ench-motes i {
+  position: absolute; bottom: -10px; left: calc(6% + var(--i) * 6.5%); width: 6px; height: 6px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff0 70%); box-shadow: 0 0 10px #fff;
+  animation: ench-rise calc(7s + var(--i) * 0.45s) ease-in infinite; animation-delay: calc(var(--i) * -0.9s);
+}
+.ench-caption {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85); font: 700 13px Nunito, sans-serif; color: #4b3a55; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(60, 40, 80, 0.12); animation: ench-pop .5s cubic-bezier(.3, 1.6, .5, 1);
+}
+@keyframes ench-breathe { 50% { transform: translateX(-50%) scale(1.06); opacity: .85; } }
+@keyframes ench-spin { to { transform: rotate(360deg); } }
+@keyframes ench-rise {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { opacity: .9; }
+  100% { transform: translateY(-560px) translateX(20px) scale(1.1); opacity: 0; }
+}
+@keyframes ench-pop { from { transform: translateX(-50%) translateY(8px) scale(.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ench-pedestal, .ench-pedestal::after, .ench-motes i, .ench-caption { animation: none; }
+}

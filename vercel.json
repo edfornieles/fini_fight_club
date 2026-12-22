@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
+    { "source": "/fini-assets/:path*", "destination": "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

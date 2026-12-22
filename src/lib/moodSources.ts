@@ -1,0 +1,365 @@
+/**
+ * Mood sources — the "connect your Fini to a piece of data" catalogue.
+ *
+ * Each source turns some real-world (or in-game) signal into a Fini mood:
+ *   happy  — things are good / sunny / winning
+ *   neutral— calm / ordinary
+ *   sad    — gloomy / losing / cold
+ *   sick   — rough / stormy  (rare; strongest downbeat)
+ *
+ * The mood feeds the exact same animation pipeline the crypto build used, so a
+ * linked Fini bounces when its thing is happy and mopes when it isn't. All
+ * feeds are free, no-API-key, child-friendly, and fail soft to "neutral" so a
+ * flaky network never breaks the Fini. Adding a new feed = add one entry here.
+ */
+import type { FiniLiveMood } from "./finiMood";
+
+export interface DiaryEntry {
+  when: string;   // "Sat 20 Dec"
+  emoji: string;
+  text: string;   // "Beat Manchester United 3–2"
+  mood: FiniLiveMood;
+}
+
+export interface MoodReading {
+  mood: FiniLiveMood;
+  headline: string; // short line shown under the Fini, e.g. "☀️ Sunny · 22° in Lisbon"
+  /** The thing this Fini represents, named explicitly — "Arsenal", "Lisbon". */
+  subject?: string;
+  /** Live numeric temperature (°C) when sourced from weather. */
+  tempC?: number;
+  /** Recent important events for the diary, newest first. */
+  diary?: DiaryEntry[];
+  detail?: string;
+}
+
+const fmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
+const ordinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
+export interface MoodSourceField {
+  key: string;
+  label: string;
+  placeholder: string;
+  /** Optional one-tap suggestions for kids & mobile users. */
+  presets?: string[];
+}
+
+export interface ResolveCtx {
+  tokenId: number;
+  /** Supplied by the caller for the in-game "your success" feed. */
+  gameRecord?: { wins: number; losses: number; draws: number };
+}
+
+export interface MoodSource {
+  id: string;
+  label: string;
+  emoji: string;
+  blurb: string;
+  /** User-filled config fields (empty = connect with one tap). */
+  fields: MoodSourceField[];
+  resolve: (config: Record<string, string>, ctx: ResolveCtx) => Promise<MoodReading>;
+}
+
+const neutral = (headline: string): MoodReading => ({ mood: "neutral", headline });
+
+async function getJson(url: string, signal?: AbortSignal): Promise<any> {
+  const r = await fetch(url, { signal });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+/* ------------------------------------------------------------------ Weather */
+// WMO weather codes → mood. https://open-meteo.com/en/docs
+function weatherCodeMood(code: number, tempC: number): { mood: FiniLiveMood; icon: string; word: string } {
+  if (code >= 95) return { mood: "sick", icon: "⛈️", word: "Stormy" };
+  if (code >= 71 && code <= 77) return { mood: "sad", icon: "❄️", word: "Snowy" };
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { mood: "sad", icon: "🌧️", word: "Rainy" };
+  if (code === 45 || code === 48) return { mood: "neutral", icon: "🌫️", word: "Foggy" };
+  if (code === 2 || code === 3) return { mood: "neutral", icon: "⛅", word: "Cloudy" };
+  // clear-ish
+  if (tempC <= 2) return { mood: "sad", icon: "🥶", word: "Freezing" };
+  return { mood: "happy", icon: "☀️", word: "Sunny" };
+}
+
+function currentPosition(timeoutMs = 5000): Promise<{ latitude: number; longitude: number } | null> {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 10 * 60 * 1000 },
+    );
+  });
+}
+
+async function fetchWeatherAt(latitude: number, longitude: number, placeName: string): Promise<MoodReading> {
+  const w = await getJson(
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&past_days=6&forecast_days=1&timezone=auto`,
+  );
+  const cur = w?.current ?? {};
+  const temp = Math.round(cur.temperature_2m ?? 0);
+  const { mood, icon, word } = weatherCodeMood(Number(cur.weather_code ?? 0), temp);
+  const days: string[] = w?.daily?.time ?? [];
+  const diary: DiaryEntry[] = days.map((d, i) => {
+    const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
+    const r = weatherCodeMood(Number(w.daily.weather_code?.[i] ?? 0), hi);
+    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood };
+  }).reverse();
+  return { mood, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+}
+
+const weatherSource: MoodSource = {
+  id: "weather",
+  label: "Weather",
+  emoji: "🌤️",
+  blurb: "Mirrors the sky & temperature right where you are — or pick any city.",
+  fields: [{
+    key: "city",
+    label: "Location",
+    placeholder: "Near me (leave blank) or a city",
+    presets: ["Near me", "London", "Tokyo", "Lisbon", "New York"],
+  }],
+  async resolve(config) {
+    const raw = (config.city || "").trim();
+    const wantsLocal = !raw || /^near\s*me$/i.test(raw);
+    if (wantsLocal) {
+      const coords = await currentPosition();
+      if (coords) {
+        return fetchWeatherAt(coords.latitude, coords.longitude, "your area");
+      }
+      if (!raw) return neutral("Allow location or pick a city to feel its weather");
+      return fetchWeatherAt(51.5072, -0.1276, "London");
+    }
+    const geo = await getJson(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(raw)}&count=1`,
+    );
+    const place = geo?.results?.[0];
+    if (!place) return neutral(`Couldn't find "${raw}"`);
+    return fetchWeatherAt(place.latitude, place.longitude, place.name);
+  },
+};
+
+/* --------------------------------------------------------------------- Mars */
+const marsSource: MoodSource = {
+  id: "mars",
+  label: "Weather on Mars",
+  emoji: "🔴",
+  blurb: "Your Fini lives on the real Red Planet — warm Martian days lift it, dust storms get it down.",
+  fields: [],
+  async resolve() {
+    // Community Curiosity weather API (no key). Fails soft.
+    const d = await getJson("https://api.maas2.apollorion.com/");
+    const min = Number(d?.min_temp ?? NaN);
+    const max = Number(d?.max_temp ?? NaN);
+    const sol = d?.sol;
+    const opacity = String(d?.atmo_opacity ?? "").toLowerCase();
+    let mood: FiniLiveMood = "neutral";
+    let icon = "🔴";
+    if (opacity.includes("storm") || opacity.includes("dust")) { mood = "sick"; icon = "🌪️"; }
+    else if (opacity.includes("sunny")) { mood = "happy"; icon = "🌞"; }
+    const tempTxt = Number.isFinite(max) ? `${Math.round(max)}°/${Math.round(min)}°C` : "";
+    const diary: DiaryEntry[] = [{
+      when: `Sol ${sol ?? "?"}`, emoji: icon, mood,
+      text: `${d?.atmo_opacity ?? "Clear"} skies at Gale Crater, ${tempTxt}`,
+    }];
+    return { mood, subject: "Mars (Gale Crater)", headline: `${icon} Mars sol ${sol ?? "?"} · ${tempTxt}`.trim(), diary };
+  },
+};
+
+/* ------------------------------------------------------------------- Sports */
+function pickBestTeam(teams: any[] | undefined, query: string): any | null {
+  if (!Array.isArray(teams) || teams.length === 0) return null;
+  const q = query.trim().toLowerCase();
+  const wantsSubteam = /\b(women|wfc|ladies|u\d+|reserves|youth|academy|b)\b/.test(q);
+  return [...teams].sort((a, b) => {
+    const score = (t: any) => {
+      const name = String(t?.strTeam || "").toLowerCase();
+      let s = 0;
+      if (name === q) s += 100;
+      else if (name === `${q} united` || name === `${q} fc` || name === `${q} city`) s += 80;
+      else if (name.startsWith(q)) s += 40;
+      if (!wantsSubteam && /\b(women|wfc|ladies|u\d+|reserves|youth|academy)\b/.test(name)) s -= 60;
+      if (/soccer|football/i.test(String(t?.strSport || ""))) s += 10;
+      return s;
+    };
+    return score(b) - score(a);
+  })[0];
+}
+
+const sportsSource: MoodSource = {
+  id: "sports",
+  label: "Sports team",
+  emoji: "⚽",
+  blurb: "Your Fini is a superfan — it celebrates when your team wins and sulks when they lose.",
+  fields: [{
+    key: "team",
+    label: "Team",
+    placeholder: "e.g. Arsenal",
+    presets: ["Arsenal", "Liverpool", "Chelsea", "Barcelona", "Real Madrid"],
+  }],
+  async resolve(config) {
+    const team = (config.team || "").trim();
+    if (!team) return neutral("Pick a team to cheer for");
+    // Prefer the edge-cached /api/sports proxy so fans of the same club share
+    // one upstream fetch. Fall back to direct TheSportsDB when /api/sports is
+    // unavailable (e.g. a static preview without Functions).
+    let teamRow: any = null;
+    let standing: {
+      rank: number | null;
+      points: number | null;
+      played: number | null;
+      win: number | null;
+      draw: number | null;
+      loss: number | null;
+      form: string | null;
+    } | null = null;
+    let results: any[] = [];
+    let nextEvent: any = null;
+    try {
+      const proxied = await getJson(`/api/sports?team=${encodeURIComponent(team)}`);
+      teamRow = proxied?.team ?? null;
+      standing = proxied?.standing ?? null;
+      results = proxied?.results ?? [];
+      nextEvent = proxied?.next ?? null;
+    } catch {
+      try {
+        const search = await getJson(
+          `https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(team)}`,
+        );
+        teamRow = pickBestTeam(search?.teams, team);
+        if (teamRow?.idTeam) {
+          const last = await getJson(
+            `https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id=${teamRow.idTeam}`,
+          );
+          results = last?.results ?? [];
+          try {
+            const next = await getJson(
+              `https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=${teamRow.idTeam}`,
+            );
+            nextEvent = next?.events?.[0] ?? null;
+          } catch { /* optional */ }
+        }
+      } catch {
+        return { ...neutral(`Couldn't check ${team}'s scores right now — resting`), subject: team };
+      }
+    }
+    const t = teamRow;
+    if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
+    if (!results.length) return { ...neutral(`${t.strTeam}: no recent games`), subject: t.strTeam };
+    const read = (ev: any) => {
+      const home = ev.strHomeTeam === t.strTeam;
+      const us = Number(home ? ev.intHomeScore : ev.intAwayScore);
+      const them = Number(home ? ev.intAwayScore : ev.intHomeScore);
+      const foe = home ? ev.strAwayTeam : ev.strHomeTeam;
+      let mood: FiniLiveMood = "neutral", verb = "Drew with", icon = "🤝";
+      if (Number.isFinite(us) && Number.isFinite(them)) {
+        if (us > them) { mood = "happy"; verb = "Beat"; icon = "🎉"; }
+        else if (us < them) { mood = "sad"; verb = "Lost to"; icon = "😞"; }
+      }
+      return { mood, icon, verb, us, them, margin: us - them, rest: `${foe} ${us}–${them}`, line: `${verb} ${foe} ${us}–${them}`, when: ev.dateEvent ? fmtDay(ev.dateEvent) : "" };
+    };
+    const latest = read(results[0]);
+    const diary: DiaryEntry[] = results.map((ev) => {
+      const r = read(ev);
+      return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood };
+    });
+    // Add the next fixture so the diary also has something to look forward to.
+    if (nextEvent) {
+      const foe = nextEvent.strHomeTeam === t.strTeam ? nextEvent.strAwayTeam : nextEvent.strHomeTeam;
+      diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral" });
+    }
+    // Calibrate mood so a single close 1-goal loss doesn't trigger a full
+    // torrential downpour — weigh recent results/form and heavy margins.
+    const recentParsed = results.slice(0, 5).map(read);
+    const netForm = recentParsed.reduce((s, r) => s + (r.mood === "happy" ? 1 : r.mood === "sad" ? -1 : 0), 0);
+    let mood: FiniLiveMood = latest.mood;
+    if (latest.mood === "sad" && latest.margin === -1 && netForm >= -1) {
+      mood = "neutral";
+    } else if (latest.mood === "happy" && netForm <= -2) {
+      mood = "neutral";
+    }
+    const rankTxt = standing?.rank
+      ? ` · ${ordinal(standing.rank)}${t.strLeague ? ` in ${t.strLeague}` : ""}${standing.points != null ? ` (${standing.points} pts)` : ""}`
+      : "";
+    if (standing?.rank) {
+      diary.unshift({
+        when: standing.form ? `Form: ${standing.form}` : "League table",
+        emoji: "📊",
+        text: `${ordinal(standing.rank)}${t.strLeague ? ` in ${t.strLeague}` : ""} · ${standing.win ?? 0}W–${standing.draw ?? 0}D–${standing.loss ?? 0}L`,
+        mood: mood === "happy" ? "happy" : mood === "sad" ? "sad" : "neutral",
+      });
+    }
+    return { mood, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+  },
+};
+
+/* ---------------------------------------------------------- Your game record */
+const gameSource: MoodSource = {
+  id: "game",
+  label: "Your battles",
+  emoji: "🏆",
+  blurb: "Your Fini rides your own Fight Club form — it's chuffed on a winning run, glum on a losing one.",
+  fields: [],
+  async resolve(_config, ctx) {
+    const rec = ctx.gameRecord;
+    const total = (rec?.wins ?? 0) + (rec?.losses ?? 0) + (rec?.draws ?? 0);
+    if (!rec || total === 0) return neutral("🥚 No battles yet — go fight!");
+    const rate = Math.round((rec.wins / total) * 100);
+    let mood: FiniLiveMood = "neutral";
+    let icon = "😐";
+    if (rate >= 60) { mood = "happy"; icon = "🏆"; }
+    else if (rate < 40) { mood = "sad"; icon = "🥀"; }
+    return { mood, subject: "Your Fight Club battles", headline: `${icon} ${rec.wins}W–${rec.losses}L · ${rate}% win rate` };
+  },
+};
+
+/* ------------------------------------------------------------ Cozy clock */
+/** Zero-API, always-available mood driven by local time of day — great for kids'
+ *  bedtime routines and instant offline widgets. */
+export function daycycleReading(hour = new Date().getHours()): MoodReading {
+  const diary: DiaryEntry[] = [
+    { when: "Morning", emoji: "🌅", text: "Woke up wiggly & ready to play", mood: "happy" },
+    { when: "Afternoon", emoji: "☀️", text: "Bouncy daytime hangout", mood: "happy" },
+    { when: "Evening", emoji: "🌇", text: "Golden hour loaf & cocoa", mood: "neutral" },
+    { when: "Bedtime", emoji: "🌙", text: "Sleepy plushie tuck-in", mood: "sad" },
+  ];
+  if (hour >= 7 && hour < 12) {
+    return { mood: "happy", subject: "Morning", headline: "🌅 Bright morning bounce!", diary };
+  }
+  if (hour >= 12 && hour < 17) {
+    return { mood: "happy", subject: "Daytime", headline: "☀️ Wide awake & playful", diary };
+  }
+  if (hour >= 17 && hour < 21) {
+    return { mood: "neutral", subject: "Evening", headline: "🌇 Winding down for the evening", diary };
+  }
+  return { mood: "sad", subject: "Bedtime", headline: "🌙 Sleepy time — shhh!", diary };
+}
+
+const daycycleSource: MoodSource = {
+  id: "daycycle",
+  label: "Cozy clock",
+  emoji: "🌙",
+  blurb: "Lives on your local time — bouncy in the morning, chilled at dusk, sleepy at bedtime. Works offline!",
+  fields: [],
+  async resolve() {
+    return daycycleReading();
+  },
+};
+
+export const MOOD_SOURCES: MoodSource[] = [
+  daycycleSource,
+  weatherSource,
+  sportsSource,
+  marsSource,
+  gameSource,
+];
+
+export function moodSourceById(id: string): MoodSource | undefined {
+  return MOOD_SOURCES.find((s) => s.id === id);
+}

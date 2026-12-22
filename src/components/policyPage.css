@@ -1,0 +1,12 @@
+.policy { font-family: "Nunito", system-ui, sans-serif; background: #cff5fc; min-height: 100vh; color: #111; }
+.policy > div { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+.policy h1 { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 0 0 8px; }
+.policy-date { font-size: 15px; margin: 0 0 28px; }
+.policy section { background: #fff; border-radius: 20px; padding: 22px 24px; margin-bottom: 16px; font-size: 16px; line-height: 1.6; }
+.policy h2 { font-size: 20px; font-weight: 900; margin: 0 0 8px; }
+.policy section p { margin: 0 0 12px; }
+.policy section ul { list-style: disc; margin: 0 0 12px; padding-left: 22px; }
+.policy section li { margin-bottom: 6px; }
+.policy section > :last-child { margin-bottom: 0; }
+.policy section a { color: #b8336a; font-weight: 700; }
+.policy-back { color: #111; font-weight: 800; }

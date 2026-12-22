@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { BoneAttached } from "./BoneAttached";
 import { useGLTF, useAnimations, useVideoTexture } from "@react-three/drei";
 import { Color, Mesh, MeshStandardMaterial } from "three";
+import { PaintedButterfly, PaintedFoliage } from "./ForestDressing";
 import type { Group, Object3D } from "three";
 import type { FiniLiveMood } from "../../lib/finiMood";
 import { asset } from "../../lib/assetUrl";
@@ -226,11 +227,12 @@ export function propForContext(mood: FiniLiveMood | undefined, month: number): F
 /** Plays a props GLB scene (props + their baked animation) under one group.
  *  `tint` recolours meshes whose name matches (e.g. the grey sofa cushions) —
  *  materials are cloned first so other scenes sharing the GLB are untouched. */
-function ScenePropsGlb({ url, tint }: { url: string; tint?: { match: RegExp; color: string } }) {
+function ScenePropsGlb({ url, tint, hide }: { url: string; tint?: { match: RegExp; color: string }; hide?: RegExp }) {
   const { scene, animations } = useGLTF(url);
   const ref = useRef<Group>(null);
   const cloned = useMemo(() => {
     const c = scene.clone(true) as Object3D;
+    if (hide) c.traverse((o) => { if (hide.test(o.name)) o.visible = false; });
     if (tint) {
       const col = new Color(tint.color);
       c.traverse((o) => {
@@ -244,7 +246,7 @@ function ScenePropsGlb({ url, tint }: { url: string; tint?: { match: RegExp; col
       });
     }
     return c;
-  }, [scene, tint]);
+  }, [scene, tint, hide]);
   const { actions, names } = useAnimations(animations, ref);
   useEffect(() => {
     names.forEach((n) => actions[n]?.reset().play());
@@ -306,8 +308,15 @@ function WatchTvScene({ rigRef }: SceneProps) {
 
 /** "Fini in a forest" (butterfly clip) — soil patch + plants, flowers,
  *  mushrooms, grass in their original world layout. */
+const FOREST_HIDE = /^(Plant|Plant001|Cellphone_LowPoly|Butterfly|Soil)$/;
 function ForestScene(_props: SceneProps) {
-  return <ScenePropsGlb url={asset("/anim/fin_happy_butterfly.props.glb")} />;
+  return (
+    <>
+      <ScenePropsGlb url={asset("/anim/fin_happy_butterfly.props.glb")} hide={FOREST_HIDE} />
+      <PaintedFoliage />
+      <PaintedButterfly />
+    </>
+  );
 }
 
 /** "Texting on a walk" — the cellphone is held two-handed while messaging, so

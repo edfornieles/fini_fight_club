@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArenaErrorBoundary } from "./three/ArenaErrorBoundary";
 import { MOOD_META, type FiniLiveMood } from "../lib/finiMood";
+import { CUTE_MODE } from "../config/cuteMode";
 import type { FiniPropKind } from "./three/FiniProps";
+import type { FiniToyAction } from "./three/FiniToys";
 
 // Lazy so three.js stays out of the landing/explore bundle until a Fini is viewed.
 const FiniStage = lazy(() => import("./three/FiniStage"));
@@ -18,8 +20,10 @@ const FiniStage = lazy(() => import("./three/FiniStage"));
  * (and unmounts when it leaves), so a wallet collection of hundreds of Finis
  * never spawns hundreds of live GL contexts — only the visible handful render.
  */
-export function Fini3DPreview({ tokenId, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny }: {
+export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy }: {
   tokenId: string | number;
+  /** Optional explicit clip override (lets the habitat cycle living behaviors). */
+  clip?: string;
   fallback?: ReactNode;
   interactive?: boolean;
   /** Live price mood — drives the body clip, face, and playback speed. */
@@ -39,9 +43,15 @@ export function Fini3DPreview({ tokenId, fallback, interactive = true, mood, wor
   fireworks?: boolean;
   /** Super-sunny environment — warm god-ray shafts + dust motes. */
   sunny?: boolean;
+  /** Gentle mood aura (showcase views): happy glows, sad/sick get a soft drizzle. */
+  aura?: boolean;
+  /** Triggered 3D toy / snack toss in the Fini's own room. */
+  toy?: FiniToyAction | null;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  // Cute mode is 3D only: the old GIF/MP4 shows if the model fails, not while it loads.
+  const loading = CUTE_MODE ? null : (fallback ?? null);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -58,14 +68,14 @@ export function Fini3DPreview({ tokenId, fallback, interactive = true, mood, wor
     <div ref={hostRef} style={{ position: "absolute", inset: 0, ...(interactive ? {} : { pointerEvents: "none" as const }) }}>
       {visible ? (
         <ArenaErrorBoundary fallback={fallback} resetKey={tokenId}>
-          <Suspense fallback={fallback ?? null}>
+          <Suspense fallback={loading}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <FiniStage tokenId={tokenId} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} />
+              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} />
             </div>
           </Suspense>
         </ArenaErrorBoundary>
       ) : (
-        fallback ?? null
+        loading
       )}
     </div>
   );

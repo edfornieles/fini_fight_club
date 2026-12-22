@@ -1,0 +1,61 @@
+/** /privacy: what Fini keeps, in plain words. Keep it true to the code: update it
+ *  whenever accountStore, moodSources or an outside service changes. */
+import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
+
+export function PrivacyPage() {
+  return (
+    <PolicyPage title="Privacy policy" updated="21 December 2026">
+      <PolicySection title="The short version">
+        <p>If you make an account, Fini stores your name, your email address and the three Finis you chose. We don't show adverts, use tracking tools or sell your information.</p>
+        <p>Fini is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
+      </PolicySection>
+
+      <PolicySection title="What we store in your account">
+        <ul>
+          <li><b>Your email address</b>, so you can log in.</li>
+          <li><b>Your name</b>, if you log in with Google. Google also sends us your Google account ID and a link to your profile picture. We don't show these to other players.</li>
+          <li><b>Your three chosen Finis</b>, so you can see them on another device.</li>
+          <li><b>Login records</b>, such as when you logged in and your internet (IP) address. These help keep accounts safe.</li>
+        </ul>
+        <p>We never see your Google password, and we can't read your Gmail, contacts or files. You can also log in with an email link, or play without an account.</p>
+      </PolicySection>
+
+      <PolicySection title="What stays on your device">
+        <p>Your browser keeps the names you give your Finis, how you've cared for them, your battle results, and any sports team or city you connect. It also remembers that you're logged in.</p>
+        <p>This stays in your browser after you log out. To remove it, clear the site data for fini.boo in your browser settings. If you do this without an account, your Finis will be lost.</p>
+      </PolicySection>
+
+      <PolicySection title="Your location">
+        <p>Fini only uses your location if you connect a Fini to the weather near you and your browser asks you to allow it. Your location then goes to Open-Meteo, a weather service, to get the forecast. We don't save it. You can type a city instead, or turn location off in your browser at any time.</p>
+      </PolicySection>
+
+      <PolicySection title="Who helps us run Fini">
+        <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
+        <ul>
+          <li><b>Supabase</b> stores accounts, in Ireland.</li>
+          <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
+          <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
+          <li><b>Finiliar's own server</b> provides details about each Fini.</li>
+          <li><b>Open-Meteo</b>, <b>TheSportsDB</b> and <b>MAAS2</b> (Mars weather) are only contacted if you connect a Fini to them. They receive the city, location or team you chose, but not your name or email.</li>
+          <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>
+        </ul>
+        <p>Some of these companies work outside the UK, including in the United States.</p>
+      </PolicySection>
+
+      <PolicySection title="Children">
+        <p>If you're under 13, ask a parent or guardian before you make an account. You can play without one.</p>
+        <p>Parents and guardians can email <HelpEmail /> to see or delete what we hold about their child.</p>
+      </PolicySection>
+
+      <PolicySection title="How long we keep it, and your choices">
+        <p>We keep your account until you ask us to delete it. Email <HelpEmail /> from the address you log in with and we'll delete it within one month. Shop orders may need to be kept longer for tax records.</p>
+        <p>You can also ask for a copy of your information, ask us to correct it, or object to how we use it. We use your account details to provide the account you asked for, and login records because we have a legitimate interest in keeping Fini secure.</p>
+        <p>If you're unhappy with how we've handled your information, you can complain to the UK's Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
+      </PolicySection>
+
+      <PolicySection title="Changes">
+        <p>If we change what we collect, we'll update this page and the date at the top.</p>
+      </PolicySection>
+    </PolicyPage>
+  );
+}

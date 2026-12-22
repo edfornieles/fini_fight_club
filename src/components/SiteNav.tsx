@@ -1,14 +1,15 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUIStore } from "../state/uiStore";
 import { BalanceChip } from "./BalanceChip";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { useDisconnect } from "wagmi";
+import { CUTE_MODE } from "../config/cuteMode";
+import { useAccount } from "../state/accountStore";
+import "./siteNav.css";
+
+const WalletControls = CUTE_MODE ? null : lazy(() => import("./WalletControls"));
 
 export function SiteNav() {
-  const { walletAddress, walletDropdownOpen, setWalletDropdown, disconnectWallet } = useUIStore();
-  const { disconnect } = useDisconnect();
-  const logout = () => { disconnect(); disconnectWallet(); };
+  const { walletAddress, walletDropdownOpen, setWalletDropdown } = useUIStore();
   const navigate = useNavigate();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -21,12 +22,8 @@ export function SiteNav() {
     return () => document.removeEventListener("mousedown", handler);
   }, [setWalletDropdown]);
 
-  const short = walletAddress
-    ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`
-    : null;
-
   return (
-    <nav style={{
+    <nav className="site-nav" style={{
       fontFamily: "'Nunito', system-ui, sans-serif",
       background: "#fff",
       display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -35,79 +32,60 @@ export function SiteNav() {
       position: "sticky", top: 0, zIndex: 200,
     }}>
       {/* Logo */}
-      <Link to="/" style={{ textDecoration: "none", fontSize: 26, fontWeight: 900, letterSpacing: "-1px", lineHeight: 1 }}>
-        <span style={{ color: "#4aaee8" }}>F</span>
-        <span style={{ color: "#f472b6" }}>i</span>
-        <span style={{ color: "#fbbf24" }}>n</span>
-        <span style={{ color: "#f97316" }}>i</span>
+      <Link to="/" aria-label="Fini home" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", lineHeight: 0 }}>
+        <img src="/fini-logo.png" alt="Fini" width={63} height={30} style={{ height: 30, width: "auto" }} />
       </Link>
 
       {/* Nav links */}
-      <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 14, fontWeight: 600, color: "#111", whiteSpace: "nowrap" }}>
+      <div className="site-nav-links" style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 14, fontWeight: 600, color: "#111", whiteSpace: "nowrap" }}>
         {/* Crypto Arena is hidden for the Fight Club-first launch — the route
             still works at /crypto for continued development. */}
-        <NavLink to="/fight-club" dot="#4ade80" label="Fight Club" />
+        {CUTE_MODE && <NavLink to="/start" dot="#f472b6" label="My Guys" />}
+        <NavLink to={CUTE_MODE ? "/run" : "/fight-club"} dot="#4ade80" label="Fight Club" />
         <NavLink to="/leaderboard" dot="#f97316" label="Leaderboard" />
-        <NavLink to="/claim" dot="#a78bfa" label="Claim CUTE$" />
+        {!CUTE_MODE && <NavLink to="/claim" dot="#a78bfa" label="Claim CUTE$" />}
       </div>
 
       {/* Wallet + balance */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
         {walletAddress && <BalanceChip compact />}
         <div style={{ position: "relative" }} ref={dropdownRef}>
-        {walletAddress ? (
-          <>
-            <button onClick={() => setWalletDropdown(!walletDropdownOpen)} style={{
-              background: "#fce8f3", color: "#111",
-              border: "1.5px solid #f472b6", borderRadius: 100,
-              padding: "9px 18px", fontSize: 14, fontWeight: 700,
-              cursor: "pointer", display: "flex", alignItems: "center", gap: 8,
-            }}>
-              {short}
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M2 4l4 4 4-4" stroke="#f472b6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            {walletDropdownOpen && (
-              <div style={{
-                position: "absolute", top: "calc(100% + 8px)", right: 0,
-                background: "#fff", border: "1.5px solid #f0e0ea",
-                borderRadius: 16, boxShadow: "0 8px 32px rgba(0,0,0,0.10)",
-                minWidth: 200, overflow: "hidden", zIndex: 300,
-              }}>
-                {[
-                  { icon: "👤", label: "Profile",        action: () => { setWalletDropdown(false); navigate("/profile"); } },
-                  { icon: "🐾", label: "My Stable",      action: () => { setWalletDropdown(false); navigate("/account"); } },
-                  { icon: "🪙", label: "Claim CUTE$",action: () => { setWalletDropdown(false); navigate("/claim"); } },
-                  { icon: "→",  label: "Logout",         action: logout },
-                ].map(({ icon, label, action }) => (
-                  <button key={label} onClick={action} style={{
-                    width: "100%", textAlign: "left", background: "none", border: "none",
-                    padding: "13px 20px", fontSize: 14, fontWeight: 600, color: "#111",
-                    cursor: "pointer", display: "flex", alignItems: "center", gap: 12,
-                    borderBottom: label !== "Logout" ? "1px solid #f5eaf0" : "none",
-                  }}
-                    onMouseEnter={e => (e.currentTarget.style.background = "#fdf0f7")}
-                    onMouseLeave={e => (e.currentTarget.style.background = "none")}
-                  >
-                    <span style={{ fontSize: 16 }}>{icon}</span>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        ) : (
-          <ConnectButton
-            label="Connect Wallet"
-            chainStatus="none"
-            accountStatus="address"
-            showBalance={false}
-          />
-        )}
+        {CUTE_MODE ? (
+          <AccountButtons />
+        ) : WalletControls ? (
+          <Suspense fallback={null}>
+            <WalletControls
+              walletAddress={walletAddress}
+              walletDropdownOpen={walletDropdownOpen}
+              setWalletDropdown={setWalletDropdown}
+              onNavigate={navigate}
+            />
+          </Suspense>
+        ) : null}
         </div>
       </div>
     </nav>
+  );
+}
+
+const pill = {
+  border: "none", borderRadius: 100, padding: "9px 18px", cursor: "pointer",
+  fontFamily: "inherit", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap",
+} as const;
+
+/** Cute mode has no wallet: log in with Google or email. "My Guys" is in the menu. */
+function AccountButtons() {
+  const { email, logOut } = useAccount();
+  if (email)
+    return (
+      <button onClick={() => void logOut()} title={email} style={{ ...pill, background: "none", color: "#555" }}>
+        Log out
+      </button>
+    );
+  return (
+    <Link to="/start?login=1" style={{ ...pill, display: "block", background: "#f4a6c4", color: "#111", textDecoration: "none" }}>
+      Log in / Sign up
+    </Link>
   );
 }
 

@@ -14,6 +14,7 @@
  * page the user is on. Idempotent — already-settled entries are skipped.
  */
 import { useEffect } from "react";
+import { CUTE_MODE } from "../config/cuteMode";
 import { useMyEntries } from "../state/myEntriesStore";
 import { useCryptoSim } from "../data/cryptoSim";
 import { useCoinStore } from "../state/coinStore";
@@ -99,6 +100,7 @@ function resolveBattle(battle: BattleForResolve): ResolveOutcome {
 
 export function useBattleResolver() {
   useEffect(() => {
+    if (CUTE_MODE) return;
     // Boot the arena store (server-mirror when online, sim offline). Idempotent.
     useCryptoSim.getState().start();
 

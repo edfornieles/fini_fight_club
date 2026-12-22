@@ -65,6 +65,7 @@ export function roleDamageMultiplier(attackerRole: FamilyRole, defenderRole: Fam
 // distributed across the 13 game clans; any clan we don't list (real-metadata
 // clans) gets a stable role from a hash, so distribution stays even.
 export const CLAN_ROLE: Record<string, FamilyRole> = {
+  "Inner Seers": "healer", // Give Skylings a support clan.
   // 🛡️ Tanks — sturdy, defensive clans
   "Soldiers": "tank", "Arms of the State": "tank", "Miners": "tank", "Royals": "tank",
   // ⚔️ Strikers — aggressive, fast clans

@@ -1,0 +1,99 @@
+.cup-path {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 32px 14px;
+  color: #193d37;
+  background: radial-gradient(ellipse at top, #fff9d6, transparent 70%), linear-gradient(#bce3d3, #e3efda);
+  font:
+    500 16px/1.35 Fredoka,
+    sans-serif;
+}
+.cup-path > a {
+  color: inherit;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.cup-path small {
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #346952;
+}
+.cup-path h1 {
+  font:
+    700 clamp(32px, 6vw, 54px)/1 Fredoka,
+    sans-serif;
+  margin: 0;
+}
+.cup-path p {
+  max-width: 440px;
+  margin: 0;
+}
+.cup-steps {
+  display: grid;
+  gap: 14px;
+  width: min(540px, 100%);
+  margin: 12px auto;
+}
+.cup-steps button {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 2vw, 16px);
+  padding: clamp(10px, 2vw, 18px);
+  text-align: left;
+  color: inherit;
+  background: #fdfff4;
+  border: 2px solid #fff;
+  box-shadow: 0 5px #447d652d;
+  border-radius: 22px;
+}
+.cup-art {
+  display: grid;
+  place-items: center;
+  background: #c9eda3;
+  border-radius: 50%;
+  width: clamp(44px, 10vw, 74px);
+  aspect-ratio: 1;
+  font-size: clamp(24px, 5vw, 38px);
+}
+.cup-steps button:nth-child(2) .cup-art {
+  background: #ffd8ae;
+}
+.cup-steps button:nth-child(3) .cup-art {
+  background: #51487d;
+}
+.cup-steps b {
+  display: block;
+  font-size: clamp(16px, 4vw, 24px);
+}
+.cup-steps em {
+  font-size: clamp(11px, 2.8vw, 15px);
+  font-style: normal;
+  color: #995548;
+}
+.cup-steps strong {
+  margin-left: auto;
+  max-width: 31%;
+  text-align: center;
+  padding: 9px;
+  border-radius: 15px;
+  background: #216549;
+  color: white;
+  font-size: clamp(12px, 3vw, 16px);
+}
+.cup-steps button:disabled {
+  background: #ffffff80;
+  border-color: transparent;
+}
+.cup-steps button:disabled strong {
+  color: #48555a;
+  background: #e4ece8;
+}
+.cup-steps button:enabled:hover {
+  transform: translateY(-2px);
+  border-color: #539570;
+}

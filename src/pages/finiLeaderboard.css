@@ -1,0 +1,167 @@
+.fini-board > div:not(.portrait-layer) { width: 100%; max-width: 720px; margin: 0 auto; }
+.fini-board { align-items: flex-start; }
+.fini-board__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0 16px; }
+.fini-board__stats div { background: #fff; border-radius: 20px; padding: 14px 16px; }
+.fini-board__stats dt { font-size: 14px; }
+.fini-board__stats dd { margin: 0; font: 600 26px Fredoka, sans-serif; }
+.fini-board__list { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; }
+.fini-board__list a {
+  display: grid; grid-template-columns: 28px 88px 1fr 140px; align-items: center; gap: 16px;
+  background: #fff; border-radius: 24px; padding: 12px 20px 12px 16px; color: #000; text-decoration: none;
+}
+.fini-board__list a:hover { background: #eafcff; }
+.fini-board__place { font: 600 26px Fredoka, sans-serif; text-align: center; }
+.fini-board__name, .fini-board__xp { display: grid; min-width: 0; }
+.fini-board__name strong { font: 600 20px Fredoka, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fini-board__xp { text-align: right; white-space: nowrap; }
+.fini-board small { font-size: 14px; }
+.fini-board progress { appearance: none; width: 100%; height: 8px; margin-top: 6px; border: 0; border-radius: 8px; overflow: hidden; background: #dff3f7; }
+.fini-board progress::-webkit-progress-bar { background: #dff3f7; }
+.fini-board progress::-webkit-progress-value { background: #f4a6c4; }
+.fini-board progress::-moz-progress-bar { background: #f4a6c4; }
+.fini-board__empty { background: #fff; border-radius: 24px; padding: 28px; margin-top: 24px; }
+.fini-board__empty h2 { font: 600 24px Fredoka, sans-serif; margin: 0 0 6px; }
+.fini-board__empty p { margin: 0 0 18px; }
+@media (max-width: 600px) {
+  .fini-board__stats div { padding: 12px; }
+  .fini-board__stats dd { font-size: 20px; }
+  .fini-board__list a { grid-template-columns: 18px 68px 1fr 104px; gap: 10px; padding: 10px 14px 10px 12px; }
+}
+
+/* ── League page ── */
+.league { min-height: 100vh; background: linear-gradient(180deg, #f7efe0 0%, #f3e6cf 100%); color: #3a2719; font-family: Nunito, system-ui, sans-serif; padding-top: 0; }
+.league h1, .league h2 { font-family: Fredoka, sans-serif; margin: 0; }
+.league-hero { position: relative; height: min(68vh, 600px); min-height: 440px; overflow: hidden; }
+.league-hero__stage { position: absolute; inset: 0; }
+.league-hero__card {
+  position: absolute; left: max(24px, calc(50% - 560px)); bottom: 22px; width: min(340px, calc(100% - 48px));
+  padding: 20px 22px; border-radius: 26px; background: rgba(255, 250, 240, 0.86); backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 #fff inset, 0 18px 40px rgba(80, 48, 20, 0.18); border: 2px solid var(--league-glow);
+}
+.league-hero__eyebrow { font: 700 12px Nunito, sans-serif; color: #8a6a4c; }
+.league-hero__card h1 { font-size: 34px; margin: 2px 0 6px; color: var(--league); text-shadow: 0 2px 0 #fff; }
+.league-hero__card p { margin: 0 0 12px; font-size: 15.5px; line-height: 1.35; }
+.league-hero__meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.league-hero__meter div { background: #fff; border-radius: 14px; padding: 7px 10px; text-align: center; box-shadow: 0 3px 0 #ead9bd; }
+.league-hero__meter dt { font: 800 10.5px Nunito; text-transform: uppercase; letter-spacing: .05em; color: #8a7461; }
+.league-hero__meter dd { margin: 0; font: 600 24px Fredoka, sans-serif; }
+.league-hero__meter small { font-size: 13px; color: #8a7461; }
+.league-btn {
+  display: inline-block; padding: 12px 22px; border-radius: 999px; background: var(--league, #2b2420); color: #fff;
+  font: 600 16px Fredoka, sans-serif; text-decoration: none; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22); transition: transform .12s, box-shadow .12s;
+}
+.league-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22); }
+.league-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22); }
+
+.league-body { max-width: 1120px; margin: 0 auto; padding: 28px 24px 64px; }
+.league-last { background: #fff8ec; border-radius: 18px; padding: 12px 18px; margin: 0 0 20px; box-shadow: 0 3px 0 #ead9bd; }
+
+/* Ladder of leagues as tilted gem tiles */
+.league-ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 0 0 32px; perspective: 900px; }
+.league-rung {
+  display: grid; justify-items: center; gap: 4px; padding: 16px 8px 14px; border-radius: 22px;
+  background: linear-gradient(180deg, #fff 0%, var(--g) 140%); box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 45%, #d8c3a0), 0 14px 24px rgba(80, 48, 20, 0.1);
+  transform: rotateX(14deg); transform-origin: bottom; opacity: .72; transition: transform .2s, opacity .2s;
+}
+.league-rung.is-done, .league-rung.is-here { opacity: 1; }
+.league-rung.is-here { transform: rotateX(0) translateY(-8px) scale(1.06); outline: 3px solid var(--c); }
+.league-rung__gem {
+  width: 54px; height: 54px; display: grid; place-items: center; font-size: 28px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--g) 45%, var(--c) 100%); box-shadow: inset 0 -4px 6px rgba(0, 0, 0, .15), 0 4px 8px rgba(0, 0, 0, .12);
+}
+.league-rung strong { font: 600 16px Fredoka, sans-serif; }
+.league-rung small { font: 800 11px Nunito; color: var(--c); }
+
+.league-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start; }
+.league-table, .league-rules, .league-stars { background: #fffaf0; border-radius: 26px; padding: 20px; box-shadow: 0 6px 0 #ead9bd, 0 18px 30px rgba(80, 48, 20, 0.08); }
+.league-table header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.league-table header span { font-size: 13px; color: #8a7461; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; }
+.dot.up { background: #6cc77a; } .dot.down { background: #f29a86; }
+.league-table ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.league-table li {
+  display: grid; grid-template-columns: 30px 74px 1fr 48px; align-items: center; gap: 10px; padding: 7px 12px;
+  border-radius: 14px; background: #fff; box-shadow: 0 2px 0 #efe2cb; font: 500 15px Fredoka, sans-serif;
+}
+.league-table li.up { box-shadow: inset 4px 0 0 #6cc77a, 0 2px 0 #efe2cb; }
+.league-table li.down { box-shadow: inset 4px 0 0 #f29a86, 0 2px 0 #efe2cb; }
+.league-table li.is-you { background: var(--league-glow); transform: scale(1.02); box-shadow: 0 4px 0 color-mix(in srgb, var(--league) 50%, #fff), 0 10px 18px rgba(0,0,0,.08); }
+.league-table li > b { text-align: center; color: #8a7461; }
+.league-table li > strong { text-align: right; font-weight: 600; }
+.league-table__trio { display: flex; }
+.league-table__trio i { width: 24px; height: 24px; margin-right: -4px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.league-table__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.league-table__name small { color: #8a7461; }
+.league-note { margin: 12px 0 0; font-size: 13px; color: #8a7461; }
+.league-rules h2 { font-size: 22px; margin-bottom: 10px; }
+.league-rules dl { margin: 0; display: grid; gap: 10px; }
+.league-rules dt { font: 600 16px Fredoka, sans-serif; display: flex; gap: 8px; }
+.league-rules dd { margin: 2px 0 0; font-size: 14.5px; line-height: 1.4; }
+.league-ribbons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.league-ribbons span { padding: 4px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #ead9bd; }
+.league-stars { margin-top: 24px; }
+.league-stars h2 { font-size: 22px; }
+.league-stars > p { margin: 2px 0 14px; color: #6b5a4c; }
+.league-stars .fini-board__list a { box-shadow: 0 3px 0 #efe2cb; }
+.league .fini-board__list a { display: grid; grid-template-columns: 28px 88px 1fr 140px; align-items: center; gap: 16px; background: #fff; border-radius: 22px; padding: 10px 18px 10px 14px; color: #000; text-decoration: none; }
+.league .fini-board__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+
+@media (max-width: 820px) {
+  .league-grid { grid-template-columns: 1fr; }
+  .league-ladder { grid-template-columns: repeat(5, minmax(84px, 1fr)); overflow-x: auto; padding: 10px 2px 6px; }
+  .league-hero { height: auto; min-height: 0; }
+  .league-hero__stage { position: relative; height: 340px; }
+  .league-hero__card { position: relative; left: auto; bottom: auto; margin: -40px 16px 0; width: auto; }
+  .league .fini-board__list a { grid-template-columns: 18px 68px 1fr 104px; gap: 10px; }
+}
+.league .portrait-layer { position: fixed; inset: 0; z-index: 2; max-width: none; pointer-events: none; }
+.league .portrait-layer * { pointer-events: none !important; }
+.league .portrait { position: absolute; inset: 0; }
+.podium-tag { padding: 4px 12px; border-radius: 999px; background: rgba(255, 250, 240, 0.92); font: 600 13px Fredoka, sans-serif; color: #3a2719; white-space: nowrap; box-shadow: 0 3px 8px rgba(60, 36, 16, 0.18); text-align: center; }
+.podium-tag small { display: block; font: 700 11px Nunito, sans-serif; color: #8a6a4c; }
+.podium-tag.is-you { background: var(--league); color: #fff; }
+.podium-tag.is-you small { color: #fff; }
+.league-hero__cup { background: #fff3cf; border-radius: 12px; padding: 7px 10px; font-size: 14px !important; }
+.league-hero__card h1 { display: flex; align-items: center; gap: 6px; }
+.league-cup3d { display: inline-block; width: 58px; height: 58px; margin: -8px 0 -8px -8px; flex-shrink: 0; font-size: 30px; line-height: 58px; text-align: center; }
+
+/* ── My Guys room look: cream glass HUD over the 3D, warm dojo page below ── */
+.league { background: linear-gradient(180deg, #efe0c2 0%, #f8f0df 26%, #f4e8cf 100%); color: #3a2719; }
+.league-hero { height: min(78vh, 680px); }
+.league-hero::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #7c5436 0 42px, #6b472d 42px 44px);
+  box-shadow: inset 0 -3px 0 rgba(48, 28, 14, .28), 0 6px 20px rgba(64, 38, 18, .14);
+}
+.league-body { padding-top: 40px; }
+
+.ench-frame {
+  z-index: 3; background: rgba(255, 250, 240, .88) !important; backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, .9) !important; border-radius: 26px !important; color: #263544;
+  box-shadow: 0 8px 26px rgba(58, 36, 20, .16) !important;
+}
+.ench-frame h1 { color: #0b1620 !important; font-family: Fredoka, sans-serif; letter-spacing: -.02em; }
+.ench-frame .league-hero__eyebrow { color: #b84a42; }
+.ench-frame .league-hero__meter div { background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 2px 8px rgba(58, 36, 20, .06); }
+.ench-frame .league-hero__meter dt { color: #84654a; }
+.ench-frame .league-hero__meter dd { color: #0b1620; }
+.league .league-btn { background: #0a0a0a; color: #fff; border: 1.5px solid #0a0a0a; border-radius: 999px; box-shadow: 0 6px 18px rgba(10, 45, 70, .12); font-family: Fredoka, sans-serif; }
+.league .league-btn:hover { background: #222; }
+
+.ench-panel {
+  background: #fffaf0 !important; border: 1.5px solid rgba(124, 84, 54, .16) !important;
+  border-radius: 24px !important; box-shadow: 0 10px 24px rgba(72, 46, 24, .08) !important;
+}
+.ench-panel h2 { color: #332114; font-family: Fredoka, sans-serif; }
+.ench-panel.league-table li { background: #fff; border: 1.5px solid rgba(124, 84, 54, .1); border-radius: 16px; }
+.ench-panel.league-table li.is-you { background: rgba(254, 243, 199, .92); border-color: rgba(146, 64, 14, .25); }
+.ench-panel.league-table li > b { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: rgba(232, 136, 120, .16); color: #b84a42; font-size: 13px; }
+.league .league-grid, .league .packs { margin-bottom: 26px; }
+.packs h2 { font-size: 22px; }
+.league .portrait-layer { z-index: 5; }
+.league progress { appearance: none; width: 100%; height: 8px; margin-top: 6px; border: 0; border-radius: 8px; overflow: hidden; background: #efe0c2; }
+.league progress::-webkit-progress-bar { background: #efe0c2; }
+.league progress::-webkit-progress-value { background: #c84b43; }
+.league-hero__card h1 { margin-top: 8px !important; }
+.league-cup3d { margin: -6px 2px -6px -6px; }
+@media (min-width: 821px) { .league .league-hero__card { bottom: 40px; } }

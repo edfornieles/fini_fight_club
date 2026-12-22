@@ -1,5 +1,10 @@
+// Per-token character models/animations are served from an R2 bucket that
+// sends no CORS header, so browsers can't fetch it cross-origin. We proxy it
+// through the app at same-origin `/fini-assets` (vite dev proxy + vercel
+// rewrite — see vite.config.ts and vercel.json), which adds no CORS problem.
+// Override with VITE_FINI_ASSETS_URL to point at a CORS-enabled CDN directly.
 const BASE = ((import.meta.env.VITE_FINI_ASSETS_URL as string | undefined) ??
-  "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload").replace(/\/$/, "");
+  "/fini-assets").replace(/\/$/, "");
 export const finiModelUrl = (t: number | string) => `${BASE}/characters/${t}.glb`;
 export const finiCharacterInfoUrl = (t: number | string) => `${BASE}/characters_info/${t}.json`;
 export type FiniCharacterInfo = { family?: string; frequency?: string; clan?: string; background?: string };
@@ -10,6 +15,7 @@ export const FINI_IDLE_CLIP = "fin_happy_idle";
 // and bundled locally. Same Fin_Bone_* skeleton as the characters → retarget
 // onto any token. `happy` uses the character GLB's own baked fin_happy_idle.
 import { asset } from "./assetUrl";
+import { CUTE_MODE } from "../config/cuteMode";
 // Verified clips retargeted onto the character rig (the direct-export sad/
 // supersad idles exploded — only neutral survived; sad/very-sad use the
 // expressive retargeted clips that render clean).
@@ -29,12 +35,13 @@ const m = (name: string, upright = true): MoodClip => ({ clip: name, upright });
 export const MOOD_CLIP_SETS: Record<"happy" | "neutral" | "sad" | "sick", MoodClip[]> = {
   // Scene clips (watchingtv → crypto-TV, butterfly → forest, walk → texting)
   // auto-attach their props via FiniClipScene; VFX clips (shiver/cloud/throwstorm)
-  // auto-attach cold/storm in FiniStage. Reclining/dramatic clips are upright:false
-  // so thumbnails skip them.
+  // auto-attach cold/storm in FiniStage. Reclining/dramatic clips — and walk cycles,
+  // which turn side-on and stroll out of a small frame — are upright:false so
+  // thumbnails and the home-screen widget skip them.
   // fin_*_flying made in-place (pelvis translation flattened in flyfix) so it
   //  stays framed — see [[project_discovery_emotes]].
-  happy:   [m("fin_happy_workout"), m("fin_dance"), m("fin_dancingwithstars"), m("fin_happy_dancesequence"), m("fin_hugesurprise"), m("fin_happy_watchingtv", false), m("fin_happy_butterfly"), m("fin_happy_walk"), m("fin_happy_flying"), m("fin_happy_jumpwave"), m("fin_superhappy_jumpwave")],
-  neutral: [m("fin_neutral_workout"), m("fin_neutral_idle"), m("fin_neutral_idle2"), m("fin_bored"), m("fin_hungrystomach"), m("fin_neutral_watchingtv", false), m("fin_neutral_walk"), m("fin_neutral_flying"), m("fin_neutral_wave"), m("fin_neutral_yawn"), m("fin_neutral_sleepyeyes"), m("fin_neutral_butterfly")],
+  happy:   [m("fin_happy_idle2"), m("fin_happy_jump"), m("fin_happy_workout"), m("fin_dance"), m("fin_dancingwithstars"), m("fin_happy_dancesequence"), m("fin_hugesurprise"), m("fin_happy_watchingtv", false), m("fin_happy_butterfly"), m("fin_happy_walk", false), m("fin_happy_flying"), m("fin_happy_jumpwave"), m("fin_superhappy_jumpwave")],
+  neutral: [m("fin_neutral_jump"), m("fin_wave"), m("fin_neutral_workout"), m("fin_neutral_idle"), m("fin_neutral_idle2"), m("fin_bored"), m("fin_hungrystomach"), m("fin_neutral_watchingtv", false), m("fin_neutral_walk", false), m("fin_neutral_flying"), m("fin_neutral_wave"), m("fin_neutral_yawn"), m("fin_neutral_sleepyeyes"), m("fin_neutral_butterfly")],
   sad:     [m("fin_mope"), m("fin_angry"), m("fin_cough"), m("fin_distresssway"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle"), m("fin_supersad_laying", false)],
   sick:    [m("fin_neardead", false), m("fin_raincrying", false), m("fin_raindesperate", false), m("fin_rollingaroundtherain", false), m("fin_banginghead", false), m("fin_throwstorm", false), m("fin_vomit_badly_floor", false), m("fin_vomit_little_floor", false), m("fin_vomit_badly", false), m("fin_dying", false)],
 };
@@ -57,6 +64,15 @@ export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
   ...Object.values(WORKOUT_MOOD_CLIP).map(c => asset(`/anim/${c}.glb`)),
 ]));
 
+// Cute mode keeps every Fini child-friendly: no vomiting, dying, or near-dead
+// collapse, and no angry outburst standing in for "sad". "Sick" softens to
+// gentle under-the-weather gloom. These pools are all upright and framed, so a
+// down Fini still reads as a sweet, sorry-for-itself pet — never distressing.
+const CUTE_MOOD_OVERRIDE: Partial<Record<"happy" | "neutral" | "sad" | "sick", MoodClip[]>> = {
+  sad:  [m("fin_mope"), m("fin_cough"), m("fin_distresssway"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle")],
+  sick: [m("fin_mope"), m("fin_cough"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle"), m("fin_distresssway")],
+};
+
 // Deterministic per-token pick from a mood tier. `compact` thumbnails restrict
 // to upright clips (very-sad falls back to the upright sad set).
 function moodHash(s: string): number {
@@ -64,14 +80,40 @@ function moodHash(s: string): number {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-export function pickMoodClip(tokenId: number | string, mood: "happy" | "neutral" | "sad" | "sick", compact: boolean): string {
-  let pool = MOOD_CLIP_SETS[mood];
+export function moodClipPool(mood: "happy" | "neutral" | "sad" | "sick", compact = false): string[] {
+  let pool = (CUTE_MODE && CUTE_MOOD_OVERRIDE[mood]) ? CUTE_MOOD_OVERRIDE[mood]! : MOOD_CLIP_SETS[mood];
   if (compact) {
     pool = pool.filter(c => c.upright);
-    if (!pool.length) pool = MOOD_CLIP_SETS.sad.filter(c => c.upright); // very-sad → upright mope/etc
+    if (!pool.length) pool = MOOD_CLIP_SETS.sad.filter(c => c.upright);
   }
-  if (!pool.length) return FINI_MOOD_IDLE_URL[mood].clip;
-  return pool[moodHash(String(tokenId) + mood) % pool.length].clip;
+  return pool.length ? pool.map(c => c.clip) : [FINI_MOOD_IDLE_URL[mood].clip];
+}
+
+export function pickMoodClip(tokenId: number | string, mood: "happy" | "neutral" | "sad" | "sick", compact: boolean): string {
+  const pool = moodClipPool(mood, compact);
+  return pool[moodHash(String(tokenId) + mood) % pool.length];
+}
+
+/** Quiet, poetic activity label for a clip — makes the habitat feel inhabited. */
+export function clipActivityLabel(clip: string): string {
+  if (/watchingtv/i.test(clip)) return "Watching a bit of TV";
+  if (/butterfly/i.test(clip)) return "Chasing a butterfly";
+  if (/flying/i.test(clip)) return "Floating gently";
+  if (/jumpwave/i.test(clip)) return "Waving hello";
+  if (/dance/i.test(clip)) return "Having a little dance";
+  if (/workout/i.test(clip)) return "Stretching it out";
+  if (/walk/i.test(clip)) return "Pacing about";
+  if (/yawn/i.test(clip)) return "Having a big yawn";
+  if (/sleepy/i.test(clip)) return "Getting a little sleepy";
+  if (/hungry/i.test(clip)) return "Thinking about snacks";
+  if (/wave/i.test(clip)) return "Saying hi";
+  if (/shiver|littlecold/i.test(clip)) return "Feeling a bit chilly";
+  if (/cloud/i.test(clip)) return "Under a small cloud";
+  if (/cough/i.test(clip)) return "Sniffly little mood";
+  if (/mope|supersad|distress/i.test(clip)) return "Having a quiet moment";
+  if (/bored/i.test(clip)) return "Daydreaming";
+  if (/surprise/i.test(clip)) return "Spotted something shiny";
+  return "Just hanging out";
 }
 // Battle-state → clip map (from the working reference build battles.pixelsolve.net):
 export const FINI_STATE_CLIPS = { start:"fin_battle_A1", idle:"fin_battle_C1", attack:"fin_battle_B1", defend:"fin_battle_D3", winner:"fin_battle_F2", loser:"fin_battle_F3" } as const;

@@ -1,0 +1,52 @@
+/* The home page is laid out inline, for desktop. */
+/* The clip's own blue is a shade off the section's, so fade its edges out. */
+.hero-art video {
+  -webkit-mask: radial-gradient(closest-side, #000 82%, transparent);
+  mask: radial-gradient(closest-side, #000 82%, transparent);
+}
+@media (max-width: 900px) {
+  .hero-section {
+    min-height: 0 !important;
+    padding: 48px 20px 0 !important;
+  }
+  .hero-section > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+  .hero-art {
+    min-height: 0 !important;
+  }
+  .hero-art video {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+}
+@media (max-width: 900px) {
+  .explore-section {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+  .explore-split {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 900px) {
+  .club-section,
+  .club-section > div {
+    min-height: 0 !important;
+  }
+  .club-section > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 56px 20px 0 !important;
+  }
+  .club-art {
+    min-height: 0 !important;
+    margin-top: 24px;
+  }
+  .club-art img {
+    position: static !important;
+    display: block;
+    width: 100% !important;
+  }
+}

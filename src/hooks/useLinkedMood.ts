@@ -1,0 +1,99 @@
+/**
+ * Resolve a Fini's current mood from whatever data source it's linked to.
+ *
+ * - No link  → calm default (happy), linked:false. This is the normal state and
+ *   is what keeps un-linked Finis gently idling everywhere.
+ * - Linked   → fetch the source, map to a mood, re-poll on an interval. Any
+ *   failure falls back to neutral rather than breaking the Fini.
+ */
+import { useEffect, useState } from "react";
+import { useMoodLinks } from "../state/moodLinkStore";
+import { useFiniRecords } from "../state/finiRecords";
+import { moodSourceById, type MoodReading, type DiaryEntry } from "../lib/moodSources";
+import type { FiniLiveMood } from "../lib/finiMood";
+
+const REFRESH_MS = 10 * 60 * 1000; // 10 min — these signals move slowly
+
+export interface LinkedMood {
+  mood: FiniLiveMood;
+  linked: boolean;
+  loading: boolean;
+  headline: string | null;
+  sourceId: string | null;
+  error: string | null;
+  /** The thing this Fini represents, e.g. "Arsenal". */
+  subject: string | null;
+  /** Live temperature (°C) when linked to weather. */
+  tempC: number | null;
+  diary: DiaryEntry[];
+}
+
+const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
+  mood: "happy",
+  loading: false,
+  headline: null,
+  error: null,
+  subject: null,
+  tempC: null,
+  diary: [],
+};
+
+export function useLinkedMood(tokenId: number): LinkedMood {
+  const link = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
+  const record = useFiniRecords((s) => s.records[tokenId]);
+  const [reading, setReading] = useState<MoodReading | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Stable key so we refetch when the link or its config changes.
+  const linkKey = link ? `${link.sourceId}:${JSON.stringify(link.config)}` : "";
+
+  useEffect(() => {
+    if (!link) {
+      setReading(null);
+      setError(null);
+      return;
+    }
+    const source = moodSourceById(link.sourceId);
+    if (!source) {
+      setError("Unknown source");
+      return;
+    }
+    let active = true;
+    const ctrl = new AbortController();
+    const run = async () => {
+      setLoading(true);
+      try {
+        const ctx = {
+          tokenId,
+          gameRecord: record
+            ? { wins: record.wins, losses: record.losses, draws: record.draws }
+            : { wins: 0, losses: 0, draws: 0 },
+        };
+        const r = await source.resolve(link.config, ctx);
+        if (active) { setReading(r); setError(null); }
+      } catch (e) {
+        if (active) { setReading({ mood: "neutral", headline: "Couldn't reach the data — resting" }); setError(String(e)); }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    run();
+    const id = setInterval(run, REFRESH_MS);
+    return () => { active = false; ctrl.abort(); clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkKey, tokenId, record?.wins, record?.losses, record?.draws]);
+
+  if (!link) return { ...CALM, linked: false, sourceId: null };
+  return {
+    mood: reading?.mood ?? "neutral",
+    linked: true,
+    loading,
+    headline: reading?.headline ?? null,
+    sourceId: link.sourceId,
+    error,
+    subject: reading?.subject ?? null,
+    tempC: reading?.tempC ?? null,
+    diary: reading?.diary ?? [],
+  };
+}

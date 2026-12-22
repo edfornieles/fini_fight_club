@@ -1,0 +1,24 @@
+{
+  "name": "Fini — Living Digital Companions",
+  "short_name": "Fini",
+  "description": "Cute digital companions that feel your world — weather, football, bedtime, and tiny clearing duels.",
+  "start_url": "/start",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fde7f1",
+  "theme_color": "#f4a6c4",
+  "icons": [
+    {
+      "src": "/fini-logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

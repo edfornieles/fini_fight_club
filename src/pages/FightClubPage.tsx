@@ -21,6 +21,9 @@ import { useFamilyDeltas } from "../lib/familyDeltas";
 import { moodFromDeltaPct } from "../lib/finiMood";
 import { useTreasury } from "../state/treasuryStore";
 import { roleForClan, ROLE_META, ITEM_SYNERGY, SYNERGY_BONUS_MULTIPLIER, hasSynergy, matchupMultiplier, type FamilyRole } from "../game/familyRoles";
+import { familyLabel, familyEmoji, familyColor } from "../lib/familyTheme";
+import { CUTE_MODE } from "../config/cuteMode";
+import { getGuestId } from "../lib/guestSession";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
@@ -274,7 +277,10 @@ function saveFcRoster(w: string, data: { team: Fini[]; bench: Fini[]; collection
 }
 
 export function FightClubPage() {
-  const { walletAddress } = useUIStore();
+  const { walletAddress: connectedWallet } = useUIStore();
+  // Cute mode has no wallets — guests play under a stable device guest id,
+  // which the whole page treats exactly like a wallet address downstream.
+  const walletAddress = connectedWallet ?? (CUTE_MODE ? getGuestId() : null);
   const earn = useCoinStore(s => s.earn);
   const spend = useCoinStore(s => s.spend);
   const balance = useCoinStore(s => s.balance);
@@ -1243,8 +1249,8 @@ function WorkshopView({
                           display: "inline-flex", alignItems: "center", justifyContent: "center",
                           width: 24, height: 24, borderRadius: 999, background: color, color: "#fff",
                           fontWeight: 800, fontSize: 11,
-                        }}>{family[0]}</span>
-                        <span style={{ fontSize: 15, fontWeight: 800, color: "#111" }}>{family}</span>
+                        }}>{familyEmoji(family) || family[0]}</span>
+                        <span style={{ fontSize: 15, fontWeight: 800, color: "#111" }}>{familyLabel(family)}</span>
                         <span style={{ fontSize: 12, color: "#888", fontWeight: 600 }}>({familyTotal})</span>
                       </div>
                       {Object.entries(clans).map(([clan, list]) => (
@@ -1266,7 +1272,7 @@ function WorkshopView({
                                 <div key={f.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                                   <FiniBattleCard
                                     fini={f}
-                                    position={f.family}
+                                    position={familyLabel(f.family)}
                                     media3d
                                     onClick={() => { /* card has its own Profile button */ }}
                                     highlighted={false}
@@ -2073,7 +2079,7 @@ function FiniBattleCard({ fini, position, onClick, highlighted, active, showSwap
               style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, padding: 0, lineHeight: 1, opacity: 0.55, flexShrink: 0 }}
             >✏️</button>
           </span>
-          <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 100, background: (FAMILY_COLOR[fini.family] ?? "#888") + "22", color: FAMILY_COLOR[fini.family], flexShrink: 0 }}>{fini.family}</span>
+          <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 100, background: (familyColor(fini.family, FAMILY_COLOR[fini.family] ?? "#888")) + "22", color: familyColor(fini.family, FAMILY_COLOR[fini.family] ?? "#888"), flexShrink: 0, display: "flex", alignItems: "center", gap: 3 }}>{familyEmoji(fini.family)}{familyLabel(fini.family)}</span>
         </div>
         <div style={{ fontSize: 10, color: "#888", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
           <span>{nick ? `#${fini.id} · ${fini.clan}` : fini.clan}</span>

@@ -88,7 +88,7 @@ export function ExploreOverlay() {
     if (!open || loaded) return;
     Promise.all([
       loadTaxonomy(),
-      fetch(asset("/clan-finis/manifest.json")).then(r => r.json()).catch(() => null),
+      fetch("/clan-models.json").then(r => r.json()).catch(() => null),
       fetch(asset("/data/clanTokens.json")).then(r => r.json()).catch(() => null),
     ]).then(([tax, man, ct]) => {
       setDataset(tax);

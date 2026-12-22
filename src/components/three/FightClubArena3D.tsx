@@ -2,15 +2,20 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, PerspectiveCamera, Billboard, Sparkles, Stars } from "@react-three/drei";
 import { Shape, ShapeGeometry, ExtrudeGeometry, DoubleSide, AdditiveBlending, type Group, type Mesh } from "three";
+import { RunClearing, Summon } from "./RunClearing";
+import {runSlot} from "./runLayout";
 import { FiniFighter } from "./FiniFighter";
 import { CombatFX, type FxEvent } from "./CombatFX";
 import { LightningBolt } from "./LightningBolt";
 import { FINI_IDLE_CLIP, FINI_STATE_CLIPS } from "../../lib/finiAssets";
 
 export type Side = "you" | "them";
-export type ArenaFighter = { tokenId: number | string };
+export type ArenaFighter = { tokenId: number | string; i?: number; pet?: boolean; name?: string };
 
 type FightClubArena3DProps = {
+  run?: boolean;
+  impact?: number;
+  slow?: boolean;
   team: ArenaFighter[];
   opponent: ArenaFighter[];
   teamHp: number[];
@@ -51,12 +56,13 @@ function rotFor(side: Side, outcome: FightClubArena3DProps["outcome"]): Vec3 {
 // Fraction of the gap an attacker lunges toward its target before easing back.
 const LUNGE_FRAC = 0.4;
 
-function slotFor(side: Side, idx: number): Vec3 {
+function classicSlot(side: Side, idx: number): Vec3 {
   const arr = side === "you" ? TEAM_POS : OPP_POS;
   return arr[idx] ?? arr[arr.length - 1];
 }
 
 function lungeTargetFor(
+  slotFor: typeof classicSlot,
   side: Side,
   idx: number,
   attacker: FightClubArena3DProps["attacker"],
@@ -64,6 +70,7 @@ function lungeTargetFor(
 ): Vec3 | null {
   if (!attacker || !defender) return null;
   if (attacker.side !== side || attacker.idx !== idx) return null;
+  if (slotFor === runSlot) return [side === "you" ? -1.08 : 1.08, 0.06, 1.55];
   const home = slotFor(side, idx);
   const targetHome = slotFor(defender.side, defender.idx);
   return [
@@ -168,6 +175,8 @@ const RIDGE_DEFS = [
 const RIDGE_GEOS = RIDGE_DEFS.map(d => makeRidge(d.points, d.jag, d.seed, d.depth));
 
 export default function FightClubArena3D({
+  run = false,
+  impact = 0, slow = false,
   team,
   opponent,
   teamHp,
@@ -176,12 +185,14 @@ export default function FightClubArena3D({
   defender,
   outcome = null,
 }: FightClubArena3DProps) {
+  const slotFor = run ? runSlot : classicSlot;
   // ── Floating combat text, driven by HP deltas (covers damage AND heals,
   //    including future in-battle item/heal mechanics automatically). ──
   const [fx, setFx] = useState<FxEvent[]>([]);
   const prevHp = useRef<{ you: number[]; them: number[] } | null>(null);
   const fxKey = useRef(0);
   useEffect(() => {
+    if (run) return; // Run hits are displayed from the resolver, never inferred from changing slots.
     const prev = prevHp.current;
     prevHp.current = { you: [...teamHp], them: [...oppHp] };
     if (!prev) return;
@@ -209,7 +220,7 @@ export default function FightClubArena3D({
     const keys = spawned.map(s => s.key);
     const t = setTimeout(() => setFx(f => f.filter(e => !keys.includes(e.key))), 1300);
     return () => clearTimeout(t);
-  }, [teamHp, oppHp]);
+  }, [teamHp, oppHp, slotFor, run]);
 
   // Fire a lightning bolt each time a new attacker→defender pairing starts.
   const atkSig = attacker ? `${attacker.side}:${attacker.idx}` : null;
@@ -228,8 +239,9 @@ export default function FightClubArena3D({
     <Canvas shadows dpr={[1, 2]} style={{ width: "100%", height: "100%" }}>
       {/* Low, near-frontal hero angle — wide enough that the whole reversed
           fan is on screen, close enough that fighters stay big. */}
-      <PerspectiveCamera makeDefault fov={42} position={[0, 2.0, 10.4]} />
+      {!run && <PerspectiveCamera makeDefault fov={42} position={[0, 2.0, 10.4]} />}
 
+      {run ? <RunClearing impact={impact}/> : <>
       {/* 3D Crypto-Arena backdrop: cosmic indigo→magenta + glowing price-line
           mountains receding behind the fighters. */}
       <color attach="background" args={["#241b4e"]} />
@@ -268,41 +280,64 @@ export default function FightClubArena3D({
         <meshBasicMaterial color="#ff8fd0" transparent opacity={0.6} toneMapped={false} />
       </mesh>
 
-      <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={30} blur={2.6} far={6} />
+      </>}
+      {run ? (["you", "them"] as const).map(side =>
+        (side === "you" ? team : opponent).map((_, i) => (
+          <group key={side+i} position={slotFor(side, i)}>
+          {i===0 && !outcome && <mesh rotation-x={-Math.PI/2}>
+            <ringGeometry args={[1.08,1.18,48]}/>
+            <meshBasicMaterial color={side==="you"?"#1b9f76":"#eb6155"} toneMapped={false}/>
+          </mesh>}
+          <mesh rotation-x={-Math.PI/2}>
+            <circleGeometry args={[i === 0 ? .99 : .85,32]} />
+            <meshBasicMaterial transparent opacity={.15} depthWrite={false} color="#243923" />
+          </mesh></group>
+        ))
+      ) : <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={30} blur={2.6} far={6} />}
 
       <Suspense fallback={null}>
-        {team.map((f, i) => (
+        {team.map((f, i) => run && f.pet ? (
+          teamHp[i] > 0 && <Summon key={i} star={f.name === "Star"} home={runSlot("you", i)}
+            target={lungeTargetFor(runSlot, "you", i, attacker, defender)} />
+        ) : (
           <FiniFighter
-            key={`you-${i}-${f.tokenId}`}
+            key={`you-${run ? f.i : i}-${f.tokenId}`}
             tokenId={f.tokenId}
             homePosition={slotFor("you", i)}
-            lungeTo={lungeTargetFor("you", i, attacker, defender)}
-            rotation={rotFor("you", outcome)}
-            scale={1.5}
-            clip={clipFor("you", i, teamHp[i] ?? 0, attacker, defender, outcome)}
+            lungeTo={lungeTargetFor(slotFor, "you", i, attacker, defender)}
+            rotation={run && !outcome ? [0, (i === 0 ? 1.05 : .8), 0] : rotFor("you", outcome)}
+            scale={run ? (i === 0 ? 1.64 : 1.41) : 1.5}
+            spring={run}
+            slow={slow}
+            clip={run && (teamHp[i] ?? 0) <= 0 ? FINI_IDLE_CLIP : clipFor("you", i, teamHp[i] ?? 0, attacker, defender, outcome)}
             ko={(teamHp[i] ?? 0) <= 0}
-            intro={{ fromX: -11, delayMs: i * 220 }}
+            intro={run ? null : { fromX: -11, delayMs: i * 220 }}
           />
         ))}
-        {opponent.map((f, i) => (
+        {opponent.map((f, i) => run && f.pet ? (
+          oppHp[i] > 0 && <Summon key={i} star={f.name === "Star"} home={runSlot("them", i)}
+            target={lungeTargetFor(runSlot, "them", i, defender, attacker)} />
+        ) : (
           <FiniFighter
-            key={`them-${i}-${f.tokenId}`}
+            key={`them-${run ? f.i : i}-${f.tokenId}`}
             tokenId={f.tokenId}
             homePosition={slotFor("them", i)}
-            lungeTo={lungeTargetFor("them", i, attacker, defender)}
-            rotation={rotFor("them", outcome)}
-            scale={1.5}
-            clip={clipFor("them", i, oppHp[i] ?? 0, attacker, defender, outcome)}
+            lungeTo={lungeTargetFor(slotFor, "them", i, run ? defender : attacker, run ? attacker : defender)}
+            rotation={run && !outcome ? [0, -(i === 0 ? 1.05 : .8), 0] : rotFor("them", outcome)}
+            scale={run ? (i === 0 ? 1.64 : 1.41) : 1.5}
+            spring={run}
+            slow={slow}
+            clip={run && (oppHp[i] ?? 0) <= 0 ? FINI_IDLE_CLIP : clipFor("them", i, oppHp[i] ?? 0, run ? defender : attacker, run ? attacker : defender, outcome)}
             ko={(oppHp[i] ?? 0) <= 0}
-            intro={{ fromX: 11, delayMs: i * 220 }}
+            intro={run ? null : { fromX: 11, delayMs: i * 220 }}
           />
         ))}
       </Suspense>
 
-      <LightningBolt from={boltFrom} to={boltTo} color={boltColor} fireKey={fireKey} />
+      {!run && <LightningBolt from={boltFrom} to={boltTo} color={boltColor} fireKey={fireKey} />}
 
       {/* Defence shimmer on whoever's bracing this swing. */}
-      {defender && (
+      {!run && defender && (
         <ShieldFlash position={[slotFor(defender.side, defender.idx)[0], 1.2, slotFor(defender.side, defender.idx)[2]]} />
       )}
 
@@ -314,13 +349,13 @@ export default function FightClubArena3D({
 
       <CombatFX events={fx} />
 
-      <OrbitControls
+      {!run && <OrbitControls
         makeDefault
         enablePan={false}
         target={[0, 1.05, 0]}
         minDistance={4}
         maxDistance={30}
-      />
+      />}
     </Canvas>
   );
 }

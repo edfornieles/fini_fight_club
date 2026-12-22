@@ -1,75 +1,52 @@
-/** /terms — plain-language terms for the play-only beta. Linked from the nav,
- *  the claim flow, and the first-run TermsGate modal. */
+/** /terms: the rules for the crypto-free game, written so children can read them.
+ *  Linked from the footer, sign-up and the first-visit TermsGate. */
 import { Link } from "react-router-dom";
-
-const S: React.CSSProperties = { fontFamily: "'Nunito', system-ui, sans-serif" };
+import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function TermsPage() {
   return (
-    <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
-      <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 32px 80px" }}>
-        <Link to="/" style={{ fontSize: 13, fontWeight: 700, color: "#f472b6", textDecoration: "none" }}>← Home</Link>
-        <h1 style={{ fontSize: 30, fontWeight: 900, color: "#111", margin: "12px 0 6px" }}>Terms & How CUTE$ Works</h1>
-        <p style={{ fontSize: 13, color: "#888", marginBottom: 28 }}>Beta · last updated June 2026</p>
+    <PolicyPage title="The Fini rules" updated="21 December 2026">
+      <PolicySection title="Hello!">
+        <p>These are the terms for using Fini. They say what you can expect from us, and what we ask from you. By playing, you agree to them.</p>
+        <p>If you're under 18, read them with a parent or guardian. If you're under 13, ask them before you make an account.</p>
+      </PolicySection>
 
-        <Section title="This is a game, not gambling">
-          Finiliar Crypto Arena is a free-to-play game for entertainment. You make
-          predictions about crypto price movements to earn <b>CUTE$</b>, an in-game
-          score. There is no buy-in, no wager of real money, and nothing of real
-          value is staked or won. It is not a betting, gambling, or money-gaming
-          service.
-        </Section>
+      <PolicySection title="Playing is free">
+        <p>You can choose your three Finis, look after them and battle without paying anything. You don't need an account to start.</p>
+        <p>Any points or prizes in the game are just for fun. They aren't real money, and you can't buy them, sell them or swap them for money.</p>
+      </PolicySection>
 
-        <Section title="CUTE$ has no cash value">
-          CUTE$ is an internal, non-transferable game currency. It <b>cannot</b> be
-          purchased, withdrawn, sold, transferred, or exchanged for money, crypto,
-          NFTs, or anything of monetary value. It exists only to play the game.
-          Future ecosystem rewards, if any, are discretionary and subject to legal
-          and regulatory review.
-        </Section>
+      <PolicySection title="Your Finis">
+        <p>Your Finis are digital friends that live in the game. You can name them, care for them and play with them. We own the characters and artwork, so please don't sell them or use them to make things to sell.</p>
+        <p>If you play without an account, your Finis are only saved in your browser. Clearing your browser can lose them.</p>
+      </PolicySection>
 
-        <Section title="Beta + testnet">
-          This is an early beta. Any on-chain CUTE$ token is deployed on a <b>test
-          network</b> with no monetary value. Balances, battles, bots, and odds may
-          be reset, changed, or removed at any time. Expect rough edges.
-        </Section>
+      <PolicySection title="Be kind and play fair">
+        <ul>
+          <li>Choose kind names. Don't use rude or hurtful words.</li>
+          <li>Keep private things private. Don't put your full name, address, school or phone number in a Fini's name.</li>
+          <li>Don't cheat, break the game on purpose or use someone else's account.</li>
+          <li>If something looks broken or makes you feel uncomfortable, tell a grown-up and email <HelpEmail />.</li>
+        </ul>
+        <p>If someone keeps breaking these rules, we may close their account.</p>
+      </PolicySection>
 
-        <Section title="Not financial advice">
-          Nothing here is financial, investment, or trading advice. Crypto price
-          data is sourced from third parties (e.g. CoinGecko / exchanges), may be
-          delayed or inaccurate, and must not be used as a trading tool. Predicting
-          in the arena has no bearing on real markets.
-        </Section>
+      <PolicySection title="The shop">
+        <p>Our shop sells real things, like plushies and T-shirts, for real money. You must be 18 or over to buy something, so ask a grown-up to do it for you.</p>
+        <p>You don't need to buy anything to play.</p>
+      </PolicySection>
 
-        <Section title="Fair play">
-          One account per person for the beta. Automated abuse, exploiting bugs, or
-          attempting to manipulate odds, balances, or settlements may result in
-          removal. House bots provide liquidity and opposing sides so battles can
-          resolve even with few human players.
-        </Section>
+      <PolicySection title="When things change">
+        <p>Fini is still growing. We may change, fix or remove parts of the game, and sometimes it might not work. We'll try not to lose your Finis, but we can't promise it will never happen.</p>
+        <p>Weather and sports scores come from other companies and can be late or wrong.</p>
+        <p>If we change these rules, we'll update this page and the date at the top.</p>
+      </PolicySection>
 
-        <Section title="How payouts work">
-          Odds shown are the live split of CUTE$ staked across the two sides. When
-          you place a prediction your payout multiplier is <b>locked at that moment</b>
-          (back a 40% side → 2.5×). If your side wins you receive
-          stake × the locked multiplier; if it loses you receive nothing; if a
-          battle can't be fairly resolved it is voided and your stake is returned.
-        </Section>
-
-        <p style={{ fontSize: 13, color: "#999", marginTop: 32, lineHeight: 1.6 }}>
-          By playing you acknowledge this is a no-stakes game for fun. Questions?
-          Reach the team via the project channels.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: "#fff", borderRadius: 16, border: "1px solid #f0f0f0", padding: "20px 24px", marginBottom: 14 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 800, color: "#111", margin: "0 0 8px" }}>{title}</h2>
-      <p style={{ fontSize: 14, color: "#444", lineHeight: 1.65, margin: 0 }}>{children}</p>
-    </div>
+      <PolicySection title="For parents and guardians">
+        <p>Fini is run by Ed Fornieles Studios, Ltd. in the UK. The game has no adverts, no chat between players and nothing to buy inside it. The shop is separate.</p>
+        <p>You can ask us to close your child's account at any time by emailing <HelpEmail />. Our <Link to="/privacy">privacy policy</Link> explains what we store.</p>
+        <p>Nothing here takes away the legal rights you or your child have, including your rights when you buy from us. The law of England and Wales applies to these terms. If you live somewhere else, you keep any protection your local law gives you.</p>
+      </PolicySection>
+    </PolicyPage>
   );
 }

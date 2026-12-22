@@ -1,0 +1,14 @@
+/* The nav is styled inline, for desktop. */
+@media (max-width: 600px) {
+  .site-nav {
+    flex-wrap: wrap;
+    height: auto !important;
+    padding: 10px 20px !important;
+  }
+  .site-nav-links {
+    order: 3;
+    width: 100%;
+    padding-top: 10px;
+    justify-content: center;
+  }
+}

@@ -1,0 +1,100 @@
+/**
+ * GET /api/sports?team=Arsenal
+ *
+ * Edge-cached proxy around TheSportsDB so every fan of the same club shares
+ * one cached lookup instead of calling upstream directly from every browser.
+ * Set THESPORTSDB_KEY in production env (falls back to public test key "123").
+ */
+const TIMEOUT_MS = 5_000;
+
+function json(body, status = 200, maxAge = 600) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": `public, max-age=${Math.min(maxAge, 120)}, s-maxage=${maxAge}, stale-while-revalidate=${maxAge * 3}`,
+    },
+  });
+}
+
+async function fetchJson(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function pickBestTeam(teams, query) {
+  if (!Array.isArray(teams) || teams.length === 0) return null;
+  const q = query.trim().toLowerCase();
+  const wantsSubteam = /\b(women|wfc|ladies|u\d+|reserves|youth|academy|b)\b/.test(q);
+  return [...teams].sort((a, b) => {
+    const score = (t) => {
+      const name = String(t?.strTeam || "").toLowerCase();
+      let s = 0;
+      if (name === q) s += 100;
+      else if (name === `${q} united` || name === `${q} fc` || name === `${q} city`) s += 80;
+      else if (name.startsWith(q)) s += 40;
+      if (!wantsSubteam && /\b(women|wfc|ladies|u\d+|reserves|youth|academy)\b/.test(name)) s -= 60;
+      if (/soccer|football/i.test(String(t?.strSport || ""))) s += 10;
+      return s;
+    };
+    return score(b) - score(a);
+  })[0];
+}
+
+export async function onRequest({ request, env }) {
+  const url = new URL(request.url);
+  const team = (url.searchParams.get("team") || "").trim().slice(0, 64);
+  if (!team) return json({ error: "Missing team" }, 400, 0);
+
+  const key = (env && env.THESPORTSDB_KEY) || "123";
+  const base = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(key)}`;
+
+  try {
+    const search = await fetchJson(`${base}/searchteams.php?t=${encodeURIComponent(team)}`);
+    const t = pickBestTeam(search?.teams, team);
+    if (!t?.idTeam) return json({ team: null, results: [], next: null }, 200, 3600);
+
+    const [last, next, table] = await Promise.all([
+      fetchJson(`${base}/eventslast.php?id=${encodeURIComponent(t.idTeam)}`).catch(() => ({ results: [] })),
+      fetchJson(`${base}/eventsnext.php?id=${encodeURIComponent(t.idTeam)}`).catch(() => ({ events: [] })),
+      t.idLeague
+        ? fetchJson(`${base}/lookuptable.php?l=${encodeURIComponent(t.idLeague)}`).catch(() => ({ table: [] }))
+        : Promise.resolve({ table: [] }),
+    ]);
+
+    const standing = (table?.table ?? []).find(
+      (row) => String(row?.idTeam) === String(t.idTeam),
+    ) ?? null;
+
+    return json({
+      team: {
+        idTeam: t.idTeam,
+        strTeam: t.strTeam,
+        strLeague: t.strLeague || null,
+        strBadge: t.strBadge || null,
+      },
+      standing: standing
+        ? {
+            rank: Number(standing.intRank) || null,
+            points: Number(standing.intPoints) || null,
+            played: Number(standing.intPlayed) || null,
+            win: Number(standing.intWin) || null,
+            draw: Number(standing.intDraw) || null,
+            loss: Number(standing.intLoss) || null,
+            form: standing.strForm || null,
+          }
+        : null,
+      results: last?.results ?? [],
+      next: next?.events?.[0] ?? null,
+    });
+  } catch (e) {
+    return json({ error: "Sports feed temporarily unavailable", detail: String(e) }, 502, 30);
+  }
+}

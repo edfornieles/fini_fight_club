@@ -22,6 +22,21 @@ import { useFamilyDeltas, type TimeWindow } from "../lib/familyDeltas";
 import { usePriceSeries } from "../lib/priceSeries";
 import { finiModelUrl } from "../lib/finiAssets";
 import type { FiniMood } from "./FiniAvatar";
+import { CUTE_MODE } from "../config/cuteMode";
+import "./exploreEnchanted.css";
+
+/** Happy moves the showcase cycles through, so each Fini shows off its whole range. */
+const SHOWCASE: { clip: string; label: string }[] = [
+  { clip: "fin_happy_jumpwave", label: "Saying hello" },
+  { clip: "fin_happy_butterfly", label: "Chasing a butterfly" },
+  { clip: "fin_dance", label: "Dancing" },
+  { clip: "fin_happy_workout", label: "Training" },
+  { clip: "fin_neutral_wave", label: "Waving" },
+  { clip: "fin_happy_idle2", label: "Daydreaming" },
+];
+const THUMB_CLIPS = ["fin_happy_idle2", "fin_neutral_wave", "fin_happy_butterfly", "fin_happy_jumpwave", "fin_dance", "fin_neutral_idle2"];
+const SHOW_MS = 6500;
+import { familyLabel as cuteFamilyLabel, familyEmoji as cuteFamilyEmoji } from "../lib/familyTheme";
 
 const MAX_TOKEN = 9999;
 
@@ -50,6 +65,12 @@ function moodFromDelta(delta: number): FiniMood {
   if (delta >= -0.02) return "ok";
   if (delta > -0.1) return "sad";
   return "ko";
+}
+
+/** Cute mode: the collection never looks sad or sick. Each Fini is steadily
+ *  happy or neutral, picked by its token id rather than by any price. */
+function cuteMood(token: string | number): "happy" | "neutral" {
+  return Number(token) % 2 === 0 ? "happy" : "neutral";
 }
 
 const SPECIALS_PAL = { bg: "#1a1a2e", text: "#ffd700" };
@@ -106,7 +127,7 @@ export function ExploreSection() {
     if (loaded) return;
     Promise.all([
       loadTaxonomy(),
-      fetch(asset("/clan-finis/manifest.json")).then(r => r.json()).catch(() => null),
+      fetch("/clan-models.json").then(r => r.json()).catch(() => null),
       fetch(asset("/data/clanTokens.json")).then(r => r.json()).catch(() => null),
     ]).then(([tax, man, ct]) => { setDataset(tax); setManifest(man); setClanTokens(ct); setLoaded(true); });
   }, [loaded]);
@@ -162,26 +183,24 @@ export function ExploreSection() {
   const S: React.CSSProperties = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
   return (
-    <section id="explore" style={{ ...S, background: "#fff", padding: "80px 56px 64px" }}>
+    <section id="explore" className={`explore-section${CUTE_MODE ? " ench" : ""}`} style={{ ...S, background: CUTE_MODE ? undefined : "#fff", padding: "80px 56px 64px" }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 36 }}>
         <div>
           <h2 style={{ fontSize: 42, fontWeight: 800, color: "#111", lineHeight: 1.15, letterSpacing: "-0.5px", margin: 0 }}>
-            Track your favorite{" "}
+            {CUTE_MODE ? "Meet the " : "Track your favorite "}
             <span style={{ position: "relative", display: "inline-block" }}>
-              <span style={{ position: "relative", zIndex: 1 }}>coins</span>
+              <span style={{ position: "relative", zIndex: 1 }}>{CUTE_MODE ? "Finis" : "coins"}</span>
               <svg aria-hidden style={{ position: "absolute", top: "-10px", left: "-12px", width: "calc(100% + 24px)", height: "calc(100% + 20px)", pointerEvents: "none" }} viewBox="0 0 130 50" preserveAspectRatio="none">
                 <ellipse cx="65" cy="25" rx="62" ry="22" fill="none" stroke="#f472b6" strokeWidth="3.5" strokeLinecap="round" />
               </svg>
             </span>
           </h2>
           <p style={{ fontSize: 15, color: "#777", marginTop: 10 }}>
-            Finis are emotionally connected to the performance of financial assets.
+            {CUTE_MODE
+              ? "Browse the whole collection — every clan, every Fini, in 3D."
+              : "Finis are emotionally connected to the performance of financial assets."}
           </p>
         </div>
-        <a href="https://opensea.io/collection/finiliar" target="_blank" rel="noopener noreferrer"
-          style={{ fontSize: 14, color: "#f472b6", fontWeight: 700, textDecoration: "none", paddingTop: 8 }}>
-          Get a Fini &rarr; View on Opensea
-        </a>
       </div>
 
       {/* Tab switcher */}
@@ -202,7 +221,7 @@ export function ExploreSection() {
 
       {/* Browse tab */}
       {tab === "browse" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, minHeight: 600 }}>
+        <div className="explore-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, minHeight: 600 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
             <div>
               <p style={{ fontSize: 12, fontWeight: 700, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Select a Family</p>
@@ -217,10 +236,10 @@ export function ExploreSection() {
                       fontWeight: 600, fontSize: 14, cursor: "pointer",
                       boxShadow: active ? "none" : "0 1px 3px rgba(0,0,0,0.06)", transition: "all 0.15s",
                     }}>
-                      <span style={{ width: 22, height: 22, borderRadius: "50%", background: active ? "rgba(0,0,0,0.18)" : "#111", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: "#fff", flexShrink: 0 }}>
-                        {f.slice(0, 2)}
+                      <span style={{ width: 22, height: 22, borderRadius: "50%", background: active ? "rgba(0,0,0,0.18)" : "#111", display: "flex", alignItems: "center", justifyContent: "center", fontSize: CUTE_MODE ? 12 : 9, fontWeight: 800, color: "#fff", flexShrink: 0 }}>
+                        {CUTE_MODE ? cuteFamilyEmoji(f) : f.slice(0, 2)}
                       </span>
-                      {FAMILY_LABEL[f]}
+                      {CUTE_MODE ? cuteFamilyLabel(f) : FAMILY_LABEL[f]}
                     </button>
                   );
                 })}
@@ -239,13 +258,13 @@ export function ExploreSection() {
                       const cSlug = vc.isSpecial || vc.isMythical ? "special" : slugify(clan.clan);
                       const pal = clanPalette(cSlug, vc.isSpecial, vc.isMythical);
                       return (
-                        <button key={clan.clan} onClick={() => { setSelectedClanIdx(absIdx); setFiniIdx(0); }} style={{
+                        <button key={clan.clan} className={CUTE_MODE ? `ench-tile${active ? " is-active" : ""}` : undefined} onClick={() => { setSelectedClanIdx(absIdx); setFiniIdx(0); }} style={{
                           display: "flex", flexDirection: "column", borderRadius: 16, overflow: "hidden",
                           border: "none", padding: 0, cursor: "pointer",
                           outline: active ? `3px solid ${vc.isSpecial ? "#ffd700" : vc.isMythical ? "#c0a0ff" : familyColor}` : "3px solid transparent",
                           outlineOffset: 2, transition: "all 0.12s", transform: active ? "scale(1.02)" : "scale(1)", background: "transparent",
                         }}>
-                          <div style={{ background: pal.bg, height: 100, position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", paddingBottom: 4 }}>
+                          <div style={{ background: CUTE_MODE ? `radial-gradient(circle at 50% 70%, #fff8 0%, ${pal.bg} 62%)` : pal.bg, height: CUTE_MODE ? 112 : 100, position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", paddingBottom: 4 }}>
                             {vc.isSpecial || vc.isMythical
                               ? <div style={{ fontSize: 32, paddingBottom: 8 }}>{vc.isSpecial ? "S" : "M"}</div>
                               : (() => {
@@ -254,7 +273,7 @@ export function ExploreSection() {
                                   // mood gives each thumbnail a lively upright clip (a
                                   // deterministic dance/workout per token) instead of the
                                   // barely-visible idle — so the clan grid reads as alive.
-                                  return thumbToken ? <Fini3DPreview tokenId={thumbToken} fallback={gif} interactive={false} mood="happy" /> : gif;
+                                  return thumbToken ? <Fini3DPreview tokenId={thumbToken} fallback={gif} interactive={false} clip={CUTE_MODE ? THUMB_CLIPS[absIdx % THUMB_CLIPS.length] : undefined} mood="happy" /> : gif;
                                 })()
                             }
                           </div>
@@ -281,7 +300,7 @@ export function ExploreSection() {
           <div>
             {selectedClan && loaded ? (
               <InlineFiniViewer
-                clan={selectedClan} familyLabel={FAMILY_LABEL[selectedFamily]}
+                clan={selectedClan} familyLabel={CUTE_MODE ? cuteFamilyLabel(selectedFamily) : FAMILY_LABEL[selectedFamily]}
                 familyCode={selectedFamily} familyColor={familyColor}
                 tokens={tokens} videoTokens={videoTokens}
                 finiIdx={finiIdx} setFiniIdx={setFiniIdx}
@@ -300,7 +319,7 @@ export function ExploreSection() {
 
       {/* Lookup tab */}
       {tab === "lookup" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, minHeight: 600, alignItems: "start" }}>
+        <div className="explore-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, minHeight: 600, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div>
               <p style={{ fontSize: 12, fontWeight: 700, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
@@ -337,7 +356,7 @@ export function ExploreSection() {
               <div style={{ borderRadius: 20, background: "#f9f9f9", padding: "40px 32px", textAlign: "center", color: "#bbb" }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>&#x1F5C2;&#xFE0F;</div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: "#888" }}>Search any of the 10,000 Finis</div>
-                <div style={{ fontSize: 13, marginTop: 6 }}>See stats, matchups, owner, price, and battle record.</div>
+                <div style={{ fontSize: 13, marginTop: 6 }}>{CUTE_MODE ? "See stats, matchups, owner, and battle record." : "See stats, matchups, owner, price, and battle record."}</div>
               </div>
             )}
 
@@ -411,11 +430,13 @@ function CodexStats({ fini, snapshot, record, onNav }: {
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: color.bg, color: "#fff" }}>
-          {fini.traits.family}
+          {CUTE_MODE ? `${cuteFamilyEmoji(fini.traits.family)} ${cuteFamilyLabel(fini.traits.family)}` : fini.traits.family}
         </span>
-        <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 100, background: "#f3f4f6", color: "#666" }}>
-          {fini.traits.frequency}
-        </span>
+        {!CUTE_MODE && (
+          <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 100, background: "#f3f4f6", color: "#666" }}>
+            {fini.traits.frequency}
+          </span>
+        )}
         {perk && (
           <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: perk.kind === "mythical" ? "#fef9c3" : "#f3e8ff", color: perk.kind === "mythical" ? "#854d0e" : "#7c3aed" }}
             title={perk.def.description}>
@@ -442,22 +463,24 @@ function CodexStats({ fini, snapshot, record, onNav }: {
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12 }}>
         {edges.strong.length > 0 && (
-          <span style={{ color: "#15803d", fontWeight: 700 }}>strong vs {edges.strong.join(", ")}</span>
+          <span style={{ color: "#15803d", fontWeight: 700 }}>strong vs {edges.strong.map(e => CUTE_MODE ? cuteFamilyLabel(e) : e).join(", ")}</span>
         )}
         {edges.weak.length > 0 && (
-          <span style={{ color: "#c2410c", fontWeight: 700 }}>weak vs {edges.weak.join(", ")}</span>
+          <span style={{ color: "#c2410c", fontWeight: 700 }}>weak vs {edges.weak.map(e => CUTE_MODE ? cuteFamilyLabel(e) : e).join(", ")}</span>
         )}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-        <InfoPanel label="Price">
-          <div style={{ fontWeight: 800, fontSize: 17, color: "#111" }}>
-            {fini.latestPrice ? `$${fini.latestPrice.toLocaleString()}` : "-"}
-          </div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: flat ? "#aaa" : up ? "#15803d" : "#e11d48" }}>
-            {flat ? "flat" : up ? "up" : "down"} {deltaPct}%
-          </div>
-        </InfoPanel>
+      <div style={{ display: "grid", gridTemplateColumns: CUTE_MODE ? "1fr 1fr" : "1fr 1fr 1fr", gap: 10 }}>
+        {!CUTE_MODE && (
+          <InfoPanel label="Price">
+            <div style={{ fontWeight: 800, fontSize: 17, color: "#111" }}>
+              {fini.latestPrice ? `$${fini.latestPrice.toLocaleString()}` : "-"}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: flat ? "#aaa" : up ? "#15803d" : "#e11d48" }}>
+              {flat ? "flat" : up ? "up" : "down"} {deltaPct}%
+            </div>
+          </InfoPanel>
+        )}
         <InfoPanel label="Owner">
           {owner
             ? <><div style={{ fontSize: 12, fontFamily: "monospace", color: "#333" }}>{shortAddr(owner)}</div>
@@ -478,8 +501,8 @@ function CodexStats({ fini, snapshot, record, onNav }: {
 }
 
 function CodexArtwork({ fini }: { fini: OwnedFini }) {
-  const mood = moodFromDelta(fini.latestDelta);            // 2D fallback face
-  const liveMood = moodFromDeltaPct(fini.latestDelta);     // 3D mood emote
+  const liveMood = CUTE_MODE ? cuteMood(fini.tokenId) : moodFromDeltaPct(fini.latestDelta); // 3D mood emote
+  const mood: FiniMood = CUTE_MODE ? (liveMood === "happy" ? "happy" : "ok") : moodFromDelta(fini.latestDelta); // 2D fallback face
   const color = FAMILY_COLOR[fini.traits.family];
   const bg = fini.artwork.background ?? "#fae3eb";
   // Flat NFT artwork is the progressive fallback; show the live 3D mood emote
@@ -492,7 +515,7 @@ function CodexArtwork({ fini }: { fini: OwnedFini }) {
       position: "relative",
     }}>
       <Fini3DPreview tokenId={fini.tokenId} fallback={media} mood={liveMood}
-        timeScale={moodTimeScale(liveMood, fini.latestDelta)}
+        timeScale={moodTimeScale(liveMood, CUTE_MODE ? 0 : fini.latestDelta)}
         prop={propForContext(liveMood, new Date().getMonth())}
         rain={liveMood === "sick"} rainSurface={surfaceTone(bg)} fireworks={liveMood === "happy"} />
       <div style={{
@@ -502,7 +525,7 @@ function CodexArtwork({ fini }: { fini: OwnedFini }) {
       }}>
         <span style={{ fontSize: 14, fontWeight: 700, color: "#111" }}>{fini.name}</span>
         <span style={{ fontSize: 12, fontWeight: 700, padding: "3px 12px", borderRadius: 100, background: color.bg, color: "#fff" }}>
-          {fini.traits.family}
+          {CUTE_MODE ? `${cuteFamilyEmoji(fini.traits.family)} ${cuteFamilyLabel(fini.traits.family)}` : fini.traits.family}
         </span>
       </div>
     </div>
@@ -568,15 +591,26 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
   // reliably changes across 1H/1D/1W/1M/1Y; markets feed + metadata are fallbacks.
   const displayDelta = seriesDelta ?? (typeof tabDelta === "number" ? tabDelta : undefined) ?? live?.latestDelta;
   const displayPrice = fam?.[familyCode]?.price ?? live?.latestPrice;
-  const mood = displayDelta != null ? moodFromDeltaPct(displayDelta) : undefined;
+  const mood = CUTE_MODE
+    ? (token ? cuteMood(token) : undefined)
+    : displayDelta != null ? moodFromDeltaPct(displayDelta) : undefined;
   const deltaUp = (displayDelta ?? 0) >= 0;
+  // Cute mode: cycle through the happy showcase, starting at a different move per Fini.
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    if (!CUTE_MODE || !token) return;
+    setBeat(Number(token) % SHOWCASE.length);
+    const id = setInterval(() => setBeat((b) => (b + 1) % SHOWCASE.length), SHOW_MS);
+    return () => clearInterval(id);
+  }, [token]);
+  const show = SHOWCASE[beat];
 
   return (
-    <div style={{ borderRadius: 24, overflow: "hidden", background: palette.bg, display: "flex", flexDirection: "column", height: 600 }}>
+    <div className={CUTE_MODE ? "ench-viewer" : undefined} style={{ borderRadius: 24, overflow: "hidden", background: CUTE_MODE ? `radial-gradient(ellipse at 50% 78%, #ffffffcc 0%, ${palette.bg} 55%, color-mix(in srgb, ${palette.bg} 80%, #3a2a4a) 100%)` : palette.bg, display: "flex", flexDirection: "column", height: 600, ["--clan" as string]: palette.bg }}>
       <div style={{ padding: "18px 20px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <span style={{ width: 30, height: 30, borderRadius: "50%", background: "#111", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800, color: "#fff", flexShrink: 0 }}>
-            {COIN_GLYPH[familyCode] ?? familyCode.slice(0, 1)}
+            {CUTE_MODE ? (cuteFamilyEmoji(familyCode) || "✨") : (COIN_GLYPH[familyCode] ?? familyCode.slice(0, 1))}
           </span>
           <span style={{ fontSize: 15, fontWeight: 800, color: "#222", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{familyLabel}: {displayName}</span>
         </div>
@@ -584,12 +618,12 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, background: "rgba(255,255,255,0.92)", borderRadius: 14, padding: "8px 14px" }}>
               <span style={{ fontSize: 13, fontWeight: 800, color: "#222" }}>Fini #{token}</span>
-              {displayDelta != null && (
+              {!CUTE_MODE && displayDelta != null && (
                 <span title={`${timeTab} change${mood ? ` · ${MOOD_META[mood].label}` : ""}`} style={{ fontSize: 12, fontWeight: 800, color: deltaUp ? "#16a34a" : "#dc2626" }}>
                   {deltaUp ? "↗" : "↘"} {fmtDeltaPct(displayDelta)}
                 </span>
               )}
-              {displayPrice != null && (
+              {!CUTE_MODE && displayPrice != null && (
                 <span style={{ fontSize: 12, fontWeight: 700, color: "#444" }}>{fmtUsd(displayPrice)}</span>
               )}
             </div>
@@ -614,27 +648,41 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
               <img src={asset(`/clan-art/${clanSlug}.gif`)} alt={clan.clan} style={{ height: "80%", width: "auto", objectFit: "contain" }} />
             </div>
           );
-          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && displayDelta != null ? moodTimeScale(mood, displayDelta) : undefined} prop={propForContext(mood, new Date().getMonth())} rain={mood === "sick"} rainSurface={surfaceTone(palette.bg)} fireworks={mood === "happy"} /> : media;
+          if (CUTE_MODE && token) return (
+            <>
+              <div className="ench-pedestal" aria-hidden="true" />
+              <div className="ench-motes" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</div>
+              <Fini3DPreview tokenId={token} fallback={media} clip={show.clip} mood="happy" />
+              <span key={show.clip} className="ench-caption">✨ {show.label}</span>
+            </>
+          );
+          return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && (CUTE_MODE || displayDelta != null) ? moodTimeScale(mood, CUTE_MODE ? 0 : displayDelta ?? 0) : undefined} prop={propForContext(mood, new Date().getMonth())} rain={mood === "sick"} rainSurface={surfaceTone(palette.bg)} fireworks={mood === "happy"} /> : media;
         })()}
       </div>
       <div style={{ padding: "12px 20px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,0.6)", backdropFilter: "blur(8px)" }}>
         <NavBtn dir="<" disabled={finiIdx === 0 || !tokens.length} onClick={() => setFiniIdx(Math.max(0, finiIdx - 1))} size={36} />
-        <div style={{ display: "flex", gap: 4, background: "rgba(0,0,0,0.08)", borderRadius: 100, padding: 3 }}>
-          {TIME_TABS.map(t => (
-            <button key={t} onClick={() => setTimeTab(t)} style={{
-              padding: "5px 12px", borderRadius: 100, border: "none", cursor: "pointer",
-              fontSize: 12, fontWeight: 700,
-              background: timeTab === t ? accentColor : "transparent",
-              color: timeTab === t ? "#fff" : "#666", transition: "all 0.15s",
-            }}>{t}</button>
-          ))}
-        </div>
+        {CUTE_MODE ? (
+          <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(0,0,0,0.45)" }}>
+            {tokens.length ? `Fini ${finiIdx + 1} of ${tokens.length}` : ""}
+          </span>
+        ) : (
+          <div style={{ display: "flex", gap: 4, background: "rgba(0,0,0,0.08)", borderRadius: 100, padding: 3 }}>
+            {TIME_TABS.map(t => (
+              <button key={t} onClick={() => setTimeTab(t)} style={{
+                padding: "5px 12px", borderRadius: 100, border: "none", cursor: "pointer",
+                fontSize: 12, fontWeight: 700,
+                background: timeTab === t ? accentColor : "transparent",
+                color: timeTab === t ? "#fff" : "#666", transition: "all 0.15s",
+              }}>{t}</button>
+            ))}
+          </div>
+        )}
         <NavBtn dir=">" disabled={finiIdx >= tokens.length - 1 || !tokens.length} onClick={() => setFiniIdx(Math.min(tokens.length - 1, finiIdx + 1))} size={36} />
       </div>
       {tokens.length > 0 && (
         <div style={{ textAlign: "center", paddingBottom: 8, fontSize: 11, color: "rgba(0,0,0,0.35)", fontWeight: 600 }}>
           Fini {finiIdx + 1} of {tokens.length} in clan
-          {mood && <> &middot; {MOOD_META[mood].emoji} {MOOD_META[mood].label}</>}
+          {!CUTE_MODE && mood && <> &middot; {MOOD_META[mood].emoji} {MOOD_META[mood].label}</>}
           {passiveLabel && <> &middot; {passiveLabel}</>}
         </div>
       )}

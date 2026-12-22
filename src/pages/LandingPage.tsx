@@ -2,14 +2,19 @@ import { Link } from "react-router-dom";
 import { asset } from "../lib/assetUrl";
 import { ExploreSection } from "../components/ExploreSection";
 import { FooterSection } from "../components/FooterSection";
+import { StoreSection } from "../components/StoreSection";
+import { CUTE_MODE } from "../config/cuteMode";
+import { useAccount } from "../state/accountStore";
+import "./landing.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
 export function LandingPage() {
+  const starters = useAccount((s) => s.starters);
   return (
     <div style={S}>
-      {/* ── Original Hero ── */}
-      <section style={{
+      {/* ── Hero ── */}
+      <section className="hero-section" style={{
         background: "#c7f6fb", minHeight: "calc(100vh - 64px)",
         display: "flex", alignItems: "center", padding: "0 48px",
         overflow: "hidden", position: "relative",
@@ -32,37 +37,48 @@ export function LandingPage() {
             <p style={{ marginTop: 28, fontSize: 17, color: "#444", lineHeight: 1.6, maxWidth: 420, fontWeight: 500 }}>
               Finis are digital beings that embody the emotional ties between people and the world around them.
             </p>
-            <div style={{ display: "flex", gap: 12, marginTop: 36 }}>
-              <a
-                href="https://opensea.io/collection/finiliar"
-                target="_blank"
-                rel="noopener noreferrer"
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 36 }}>
+              <Link
+                to="/start"
                 style={{ background: "#0a0a0a", color: "#fff", border: "none", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
               >
-                Get your Fini
-              </a>
+                {starters ? "My Guys" : "Open your starter pack"}
+              </Link>
+              <Link
+                to={starters ? `/widget/${starters[0]}` : "/start"}
+                style={{ background: "#fff", color: "#0a0a0a", border: "2px solid #0a0a0a", borderRadius: 100, padding: "14px 26px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
+              >
+                {starters ? "Open live widget" : "Try the pack reveal"}
+              </Link>
               <a
                 href="#explore"
                 onClick={e => {
                   e.preventDefault();
                   document.getElementById("explore")?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                style={{ background: "transparent", color: "#0a0a0a", border: "2px solid #0a0a0a", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
+                style={{ background: "transparent", color: "#0a0a0a", border: "2px solid rgba(10,10,10,0.22)", borderRadius: 100, padding: "14px 26px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
               >
                 View collection
               </a>
             </div>
+            <p style={{ marginTop: 18, fontSize: 13.5, fontWeight: 700, color: "#444" }}>
+              Got a plushie tag?{" "}
+              <Link to="/adopt/plush-001" style={{ color: "#be185d", textDecoration: "underline" }}>
+                Unbox your digital twin →
+              </Link>
+            </p>
           </div>
-          <div style={{ position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", minHeight: 480 }}>
-<video autoPlay loop muted playsInline style={{ height: "88%", maxHeight: 480, width: "auto", objectFit: "contain", position: "relative", zIndex: 1, marginRight: "5%" }}>
+          <div className="hero-art" style={{ position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", minHeight: 480 }}>
+            <video autoPlay loop muted playsInline preload="auto" style={{ height: "88%", maxHeight: 480, width: "auto", objectFit: "contain", position: "relative", zIndex: 1, marginRight: "5%" }}>
               <source src={asset("/hero/sunflower.mp4")} type="video/mp4" />
             </video>
           </div>
         </div>
       </section>
 
+
       {/* ── Fight Club Section ── */}
-      <section style={{ position: "relative", minHeight: "100vh", background: "#fce8e8", overflow: "hidden", display: "flex", alignItems: "center" }}>
+      <section className="club-section" style={{ position: "relative", minHeight: "100vh", background: "#fce8e8", overflow: "hidden", display: "flex", alignItems: "center" }}>
         <div style={{
           position: "relative", zIndex: 1, display: "grid", gridTemplateColumns: "1fr 1fr",
           width: "100%", maxWidth: 1200, margin: "0 auto", padding: "0 48px",
@@ -80,23 +96,25 @@ export function LandingPage() {
             </h2>
             <p style={{ marginTop: 16, fontSize: 16, color: "#555", fontWeight: 600 }}>Build a team of Finis, battle, and win rewards.</p>
             <Link
-              to="/fight-club"
+              to={CUTE_MODE ? "/run" : "/fight-club"}
               style={{ display: "inline-block", marginTop: 28, background: "#0a0a0a", color: "#fff", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, textDecoration: "none" }}
             >Enter the arena →</Link>
           </div>
-          <div style={{ position: "relative", minHeight: 500 }}>
+          <div className="club-art" style={{ position: "relative", minHeight: 500 }}>
             <img src={asset("/hero/fight_club.png")} alt="Fini fight club characters" style={{ width: "110%", maxWidth: 680, objectFit: "contain", position: "absolute", bottom: 0, right: "-60px" }} />
           </div>
         </div>
       </section>
 
+      <StoreSection />
       <ExploreSection />
       <FooterSection />
 
-      {/* Disclaimer */}
-      <div style={{ background: "#f9fafb", borderTop: "1px solid #e5e7eb", padding: "16px 48px", fontSize: 11, color: "#9ca3af", lineHeight: 1.6 }}>
-        CUTE$ is a non-transferable game currency. CUTE$ cannot be withdrawn or exchanged for money or crypto. This is a game, not financial advice. Crypto price data may be delayed or inaccurate. Do not use this site as a trading tool.
-      </div>
+      {!CUTE_MODE && (
+        <div style={{ background: "#f9fafb", borderTop: "1px solid #e5e7eb", padding: "16px 48px", fontSize: 11, color: "#9ca3af", lineHeight: 1.6 }}>
+          CUTE$ is a non-transferable game currency. CUTE$ cannot be withdrawn or exchanged for money or crypto. This is a game, not financial advice. Crypto price data may be delayed or inaccurate. Do not use this site as a trading tool.
+        </div>
+      )}
     </div>
   );
 }

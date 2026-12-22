@@ -1,0 +1,542 @@
+import { Friendship } from "./DojoRewards";
+/**
+ * Full-screen 3D Cozy Dojo Battle Arena.
+ *
+ * Teams walk in, bow, then take turns throwing moves across a painted meadow.
+ * Battles are one against one, like a Pokémon duel: the next Fini pops in
+ * when a teammate is knocked out, and nobody acts from off screen.
+ */
+import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Billboard, Html } from "@react-three/drei";
+import {
+  DoubleSide,
+  MathUtils,
+  Vector3,
+  type Group,
+  type Mesh,
+  type Object3D,
+  type PerspectiveCamera,
+} from "three";
+import { FiniModel } from "./FiniModel";
+import { FiniPose, FiniPoseReset, newMotion } from "./FiniPose";
+import { FiniFaces } from "./FiniFaces";
+import { MegaCharge } from "./MegaCharge";
+import { Shot, STAR, type Shooters } from "./FiniShots";
+import { FiniLighting } from "./FiniLighting";
+import { PaintedMeadow } from "./PaintedMeadow";
+import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
+import { MOVES, SNACKS, type DojoFrame, type DojoUnit } from "../../game/dojo";
+import { ATTACKS, LAND_AT, MEGA_WIND, shotAt, WALK_IN } from "../../game/dojo/beats";
+import type { DojoBeat } from "../../hooks/useDojoBeat";
+import { currentPhase } from "../../lib/daylight";
+
+type Side = "you" | "them";
+type Spot = [x: number, z: number];
+
+const calmMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function useStaging(camp: boolean) {
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  const tall = aspect < 0.94;
+  // Frame the whole lineup in camp, then move in for the two leads.
+  if (tall)
+    return {
+      tall,
+      turn: 0,
+      fov: 50,
+      dist: Math.max(7.7, (camp ? 2.15 : 2.28) / (0.466 * aspect)),
+      camY: camp ? 2.25 : 3.1,
+      lookY: camp ? 0.24 : 1.04,
+    };
+  return {
+    tall,
+    turn: 0,
+    fov: 39,
+    dist: camp ? Math.max(10.1, 5.85 / (0.354 * aspect)) : Math.max(7.8, 3.25 / (0.354 * aspect)),
+    camY: camp ? 2.8 : 2.1,
+    lookY: camp ? 0.55 : 1.16,
+  };
+}
+
+function spotFor(side: Side, index: number, camp: boolean, tall: boolean): Spot {
+  const d = side === "you" ? -1 : 1;
+  if (!camp) return tall ? [d * 1.02, -d * 0.48] : [d * 1.6, 0.2];
+  if (tall) return [(index - 1) * 1.32, index === 1 ? -0.3 : 0.15];
+  return [d * [1.58, 3.28, 4.65][index], [0.42, -0.89, 0.32][index]];
+}
+function wingsFor(side: Side, spot: Spot, tall: boolean): Spot {
+  const dir = side === "you" ? -1 : 1;
+  return tall ? (side === "you" ? [-4, spot[1]] : [4, spot[1]]) : [spot[0] + dir * 5, spot[1]];
+}
+
+/** Low field camera: swings in at the start, leans in on a hit, and settles. */
+function BattleCamera({
+  mode,
+  impactKey,
+  power,
+  winner,
+}: {
+  mode: "camp" | "battle";
+  impactKey: string;
+  power: number;
+  winner: Side | null;
+}) {
+  const { turn, dist, camY, lookY, fov, tall } = useStaging(mode === "camp");
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const look = useRef(new Vector3(0, 1.1, 0));
+  /** Resting position; shake is added on top so it can never build up. */
+  const base = useRef(new Vector3());
+  const since = useRef(9);
+  const ready = useRef(false);
+  const calm = useMemo(calmMotion, []);
+
+  useEffect(() => {
+    since.current = 0;
+  }, [impactKey]);
+  useEffect(() => {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    if (mode === "battle" && !calm) {
+      base.current.set(tall ? -1.6 : -4.2, tall ? 1.7 : 1.6, dist * (tall ? 0.9 : 0.8));
+      look.current.set(tall ? 0 : 0.8, 1, 0);
+    }
+  }, [camera, mode, fov, calm, dist, tall]);
+
+  useFrame((_, raw) => {
+    const dt = Math.min(raw, 0.05);
+    since.current += dt;
+    const hit = calm || !impactKey ? 0 : power * Math.exp(-since.current * 5.5);
+    const side = winner === "you" ? -1 : winner === "them" ? 1 : 0;
+    const focusX = side * 0.16;
+    const focusZ = -side * 1.5 * Math.sin(turn);
+    const goalDist = dist;
+    const k = ready.current ? 1.9 : 60;
+    ready.current = true;
+    base.current.x = MathUtils.damp(base.current.x, focusX * 0.55, k, dt);
+    base.current.y = MathUtils.damp(base.current.y, camY, k, dt);
+    base.current.z = MathUtils.damp(base.current.z, goalDist, k, dt);
+    look.current.x = MathUtils.damp(look.current.x, focusX * 0.8, k, dt);
+    look.current.y = MathUtils.damp(look.current.y, lookY, k, dt);
+    look.current.z = MathUtils.damp(look.current.z, tall ? 0.4 : focusZ * 0.4, k, dt);
+    camera.position.copy(base.current);
+    camera.lookAt(look.current);
+    camera.translateZ(-hit * 0.45);
+    camera.translateY(Math.sin(since.current * 46) * hit * 0.03);
+  });
+  return null;
+}
+
+/** Knocked-out Finis sit and see stars. They never sink or vanish. */
+function DizzyStars() {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    ref.current!.rotation.y = clock.elapsedTime * 2.4;
+  });
+  return (
+    <group ref={ref} position={[0, 1.72, 0.1]}>
+      {[0, 1, 2].map((i) => (
+        <Billboard key={i} position={[Math.cos(i * 2.09) * 0.42, 0, Math.sin(i * 2.09) * 0.42]} scale={0.1}>
+          <mesh geometry={STAR}>
+            <meshBasicMaterial color="#ffd84a" side={DoubleSide} toneMapped={false} />
+          </mesh>
+        </Billboard>
+      ))}
+    </group>
+  );
+}
+
+function castShadows(rig: MutableRefObject<Object3D | null>, done: MutableRefObject<Object3D | null>) {
+  if (!rig.current || rig.current === done.current) return;
+  rig.current.traverse((o) => {
+    if ((o as Mesh).isMesh) o.castShadow = true;
+  });
+  done.current = rig.current;
+}
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function ArenaFighter({
+  unit,
+  side,
+  index,
+  isFront,
+  entering,
+  acts,
+  takes,
+  maxHp,
+  beat,
+  beatIdx,
+  battleWon,
+  campMode,
+  shooters,
+  selected,
+  targetable,
+  onSelect,
+}: {
+  unit: DojoUnit;
+  side: Side;
+  index: number;
+  isFront: boolean;
+  /** Stepping in and using its entrance move. */
+  entering: boolean;
+  /** Which of this beat's shots this Fini throws, and which it is hit by. */
+  acts: { n: number; at: number; mega?: boolean }[];
+  takes: { n: number; at: number; damage: number; multiplier: number; mega?: boolean }[];
+  maxHp: number;
+  beat: DojoBeat;
+  beatIdx: number;
+  battleWon: boolean;
+  campMode: boolean;
+  shooters: Shooters;
+  selected?: boolean;
+  targetable?: boolean;
+  onSelect?: () => void;
+}) {
+  const ref = useRef<Group>(null);
+  const body = useRef<Group>(null);
+  const arrival = useRef<Group>(null);
+  const glints = useRef<Group>(null);
+  const popStart = useRef(-Infinity);
+  const wasFront = useRef(isFront);
+  const rig = useRef<Object3D | null>(null);
+  const shadowed = useRef<Object3D | null>(null);
+  const motion = useRef(newMotion(unit.tokenId % 11));
+  const saved = useMemo(() => new Map(), []);
+  const { tall } = useStaging(campMode);
+  const short = useThree((s) => s.size.height < 520);
+  const solo = !campMode;
+  const offstage = campMode ? tall && side === "them" : !isFront;
+  const calm = useMemo(calmMotion, []);
+  const talent = beat.shown.talents?.find((x) => x.side === side && x.source === unit.tokenId);
+  const helped = beat.shown.talents?.some((x) => x.side === side && x.target === unit.tokenId);
+
+  const ko = unit.hp <= 0 && beat.settled && !battleWon;
+  const home = spotFor(side, index, campMode, tall);
+  const wings = wingsFor(side, home, tall);
+  const spot = offstage ? wings : home;
+  const initialSpot = useRef<[number, number, number]>([spot[0], 0, spot[1]]);
+  const intro = !campMode && beatIdx === 0;
+
+  useEffect(() => {
+    const id = `${side}-${unit.tokenId}`;
+    shooters.set(id, { group: ref.current!, rig, tokenId: unit.tokenId });
+    return () => {
+      shooters.delete(id);
+    };
+  }, [shooters, side, unit.name, unit.tokenId]);
+
+  useFrame((_, raw) => {
+    const g = ref.current;
+    if (!g) return;
+    castShadows(rig, shadowed);
+    const dt = Math.min(raw, 0.05);
+    const t = (performance.now() - beat.start.current) / 1000;
+
+    // Both teammates share the same mark. Only the first pair walks in.
+    const walking = intro && isFront && !calm && t < WALK_IN;
+    const p = walking ? 1 - (1 - t / WALK_IN) ** 1.6 : 1;
+    g.position.x = MathUtils.lerp(wings[0], spot[0], p);
+    g.position.z = spot[1];
+
+    // Each side changes independently, including simultaneous knockouts.
+    if (isFront && !wasFront.current && !intro && !calm) popStart.current = performance.now();
+    wasFront.current = isFront;
+    const progress = isFront && !intro ? Math.min(1, (performance.now() - popStart.current) / 420) : 1;
+    const remaining = 1 - progress;
+    const pop = arrival.current!;
+    pop.scale.setScalar(1 + remaining * remaining * (2.1 - 3.1 * remaining));
+    pop.position.y = Math.sin(Math.PI * progress) * remaining * 0.32;
+    const stars = glints.current!;
+    stars.visible = progress < 1;
+    if (stars.visible) {
+      stars.children.forEach((star, i) => {
+        const angle = (i / stars.children.length) * Math.PI * 2;
+        const radius = 0.25 + 0.86 * (1 - remaining ** 3);
+        star.position.set(Math.sin(angle) * radius, 0.88 + Math.cos(angle) * radius, 0.38);
+        star.scale.setScalar(0.15 * Math.sin(Math.PI * progress));
+      });
+    }
+    const ps = motion.current;
+    ps.walk = MathUtils.damp(ps.walk, walking ? 1 : 0, 12, dt);
+    ps.stride += dt * 13;
+    // Keep reserves mounted for portraits and instant swaps, but never show
+    // the outgoing and incoming fighter together on the same side.
+    g.visible = !offstage;
+    const goal = campMode ? (selected ? 1 : 0.84) : 1.14;
+    g.position.y =
+      !calm && (talent || helped) ? Math.max(0, Math.sin(Math.min(1, t / 0.58) * Math.PI)) * 0.25 : 0;
+    g.scale.setScalar(MathUtils.damp(g.scale.x, goal, 8, dt));
+
+    const m = motion.current;
+    m.t = t;
+    m.gesture = ATTACKS[unit.family].gesture;
+    m.acts = campMode ? [] : acts;
+    m.takes = campMode ? [] : takes;
+    m.flourish = !!talent || (entering && !acts.length);
+    m.bowing = intro;
+    m.dizzy = ko;
+    m.ready = isFront && !campMode;
+    m.still = battleWon || calm;
+    const acting = m.acts.some((s) => t > s.at - (s.mega ? MEGA_WIND : 0.1) && t < s.at + LAND_AT);
+
+    const dir = side === "you" ? 1 : -1;
+    // Nearly side-on, with your Fini a little closer and turned out so its face shows.
+    // Turn slightly toward the camera so the nearer face remains visible.
+    const facing = battleWon
+      ? 0
+      : campMode
+        ? dir * 0.27
+        : isFront && (acting || (intro && t > WALK_IN))
+          ? dir * (tall ? 1.12 : 1.35)
+          : dir * (isFront ? 1.02 : 0.58);
+    const yaw = walking ? (dir * Math.PI) / 2 : facing;
+    g.rotation.y += wrap(yaw - g.rotation.y) * (campMode ? 1 : 1 - Math.exp(-dt * 11));
+  });
+
+  const clip = ko
+    ? "fin_neutral_idle"
+    : battleWon
+      ? ["fin_superhappy_jumpwave", "fin_dance", "fin_happy_jumpwave"][index]
+      : selected || helped
+        ? "fin_happy_jumpwave"
+        : !isFront
+          ? ["fin_neutral_wave", "fin_happy_idle2", "fin_neutral_idle2"][unit.tokenId % 3]
+          : "fin_happy_idle2";
+  const hpPct = Math.max(0, Math.min(100, (unit.hp / Math.max(1, maxHp)) * 100));
+  const held = unit.held ? SNACKS[unit.held] : null;
+  const team = side === "you" ? "#f0609e" : "#5f7fe8";
+  const bubble = !beat.settled && (acts.some((s) => s.n === beat.landed) || (entering && !acts.length));
+  const hit = takes.find((h) => h.n === beat.landed - 1);
+
+  return (
+    <group
+      ref={ref}
+      position={initialSpot.current}
+      onClick={
+        onSelect
+          ? (e) => {
+              e.stopPropagation();
+              onSelect();
+            }
+          : undefined
+      }
+    >
+      <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
+        <ringGeometry args={[0.52, selected || targetable ? 0.68 : 0.58, 40]} />
+        <meshBasicMaterial
+          color={selected ? "#ffd84a" : targetable ? "#fff6c9" : team}
+          transparent
+          opacity={ko ? 0.25 : selected || targetable || isFront ? 0.95 : 0.55}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
+        <circleGeometry args={[0.44, 28]} />
+        <meshBasicMaterial color="#23585a" transparent opacity={0.3} depthWrite={false} toneMapped={false} />
+      </mesh>
+
+      {isFront && !battleWon && unit.sparks > 0 && unit.hp > 0 && (
+        <MegaCharge sparks={unit.sparks} calm={calm} start={beat.start} fireAt={acts.find((a) => a.mega)?.at} />
+      )}
+      {side === "you" && !ko && <Friendship id={unit.tokenId} />}
+      <group ref={glints} visible={false}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <Billboard key={i}>
+            <mesh geometry={STAR}>
+              <meshBasicMaterial color={i % 2 ? "#fffbe1" : "#ffd75a"} side={DoubleSide} toneMapped={false} />
+            </mesh>
+          </Billboard>
+        ))}
+      </group>
+      <group ref={arrival}>
+        <group ref={body}>
+          <Suspense fallback={null}>
+            <FiniPoseReset saved={saved} />
+            <FiniModel
+              tokenId={unit.tokenId}
+              clip={clip}
+              mood={ko ? "neutral" : "happy"}
+              timeScale={ko ? 0.7 : isFront ? 1.25 : 1}
+              rigRef={rig}
+            />
+            <FiniPose rig={rig} body={body} motion={motion} saved={saved} />
+          </Suspense>
+          {ko && !battleWon && <DizzyStars />}
+        </group>
+      </group>
+
+      {!ko && !offstage && (!solo || bubble) && (
+        <Html
+          position={[0, solo ? 1.85 : 2.12, 0]}
+          center
+          distanceFactor={short ? 6.4 : tall ? (campMode ? 8 : 7.5) : campMode ? 9.5 : 6.5}
+          zIndexRange={[10, 0]}
+        >
+          <div
+            className={`arena-tag${isFront || selected ? " is-front" : ""}${targetable ? " is-targetable" : ""}`}
+            style={{ pointerEvents: onSelect ? "auto" : "none", cursor: onSelect ? "pointer" : "default" }}
+            onClick={onSelect}
+          >
+            {bubble && (
+              <div className="arena-bubble" key={beatIdx}>
+                {entering ? MOVES[unit.move].icon : ATTACKS[unit.family].icon}
+              </div>
+            )}
+            {!solo && (
+              <>
+                <div className="arena-tag__name">
+                  {tall ? `${index + 1}. ` : ""}
+                  {unit.name}
+                  {held ? ` ${held.icon}` : ""}
+                </div>
+                <div className="arena-tag__bar">
+                  <i style={{ width: `${hpPct}%`, background: team }} />
+                </div>
+                <div className="arena-tag__stats">
+                  <span>⚔ {unit.atk}</span>
+                  <span>♥ {unit.hp}</span>
+                </div>
+              </>
+            )}
+          </div>
+        </Html>
+      )}
+
+      {helped && !calm && (
+        <group position-y={0.38}>
+          <DizzyStars />
+        </group>
+      )}
+      {hit && !offstage && (
+        <Html position={[0, solo ? 1.75 : 1.5, 0.5]} center zIndexRange={[15, 11]}>
+          <div
+            key={`${beatIdx}-${hit.n}`}
+            className={`arena-pop${hit.damage === 0 ? " is-block" : hit.mega ? " is-super is-mega" : hit.multiplier > 1 ? " is-super" : ""}`}
+          >
+            {hit.damage === 0 ? "Blocked!" : hit.damage}
+            {hit.damage > 0 && (hit.mega || hit.multiplier > 1) && (
+              <small>{hit.mega ? "Mega!" : "Super strong!"}</small>
+            )}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+function Formation({ camp, children }: { camp: boolean; children: React.ReactNode }) {
+  return <group rotation-y={useStaging(camp).turn}>{children}</group>;
+}
+
+export default function DojoArena3D({
+  frame,
+  beat,
+  initialYou,
+  initialThem,
+  frameIdx,
+  battleDone,
+  outcome,
+  mode = "battle",
+  selectedSlot = null,
+  targetable = false,
+  onSelectUnit,
+  onFace,
+}: {
+  frame: DojoFrame;
+  beat: DojoBeat;
+  initialYou: DojoUnit[];
+  initialThem: DojoUnit[];
+  frameIdx: number;
+  battleDone: boolean;
+  outcome: "you" | "them" | "draw";
+  mode?: "camp" | "battle";
+  selectedSlot?: number | null;
+  targetable?: boolean;
+  onSelectUnit?: (index: number) => void;
+  /** Called with a picture of each Fini's face once its model is ready. */
+  onFace: (tokenId: number, url: string) => void;
+}) {
+  const isCamp = mode === "camp";
+  const { shown, landed, settled, start } = beat;
+  const phase = useMemo(currentPhase, []);
+  const small = useMemo(() => window.innerWidth < 700, []);
+  const shooters = useMemo<Shooters>(() => new Map(), []);
+  // A Fini at zero health stays up until the beat ends, so it can answer back.
+  const lead = beat.lead;
+  const hits = isCamp ? [] : frame.hits;
+  const done = battleDone && settled;
+
+  const fighters = (side: Side, units: DojoUnit[], initial: DojoUnit[]) =>
+    units.map((u, i) => (
+      <ArenaFighter
+        key={`${side}-${u.tokenId}`}
+        unit={u}
+        side={side}
+        index={i}
+        isFront={!isCamp && i === lead[side] && (!done || outcome === side || outcome === "draw")}
+        entering={!isCamp && !!frame.entrants?.some((e) => e.side === side && e.tokenId === u.tokenId)}
+        acts={hits.flatMap((h, n) =>
+          h.targetSide !== side && h.attackerId === u.tokenId ? [{ n, at: shotAt(hits, n), mega: h.mega }] : [],
+        )}
+        takes={hits.flatMap((h, n) =>
+          h.targetSide === side && h.targetId === u.tokenId
+            ? [{ n, at: shotAt(hits, n), damage: h.damage, multiplier: h.multiplier, mega: h.mega }]
+            : [],
+        )}
+        maxHp={Math.max(initial[i]?.hp ?? u.hp, u.hp)}
+        beat={beat}
+        beatIdx={frameIdx}
+        battleWon={done && outcome === side}
+        campMode={isCamp}
+        shooters={shooters}
+        selected={side === "you" && isCamp && selectedSlot === i}
+        targetable={side === "you" && isCamp && targetable}
+        onSelect={side === "you" && isCamp && onSelectUnit ? () => onSelectUnit(i) : undefined}
+      />
+    ));
+
+  return (
+    <ArenaErrorBoundary fallback={null} resetKey={frame.you.map((u) => u.tokenId).join("-")}>
+      <Canvas
+        shadows
+        camera={{ fov: 39, position: [0, 2.35, 11] }}
+        dpr={[1, 1.5]}
+        style={{ width: "100%", height: "100%" }}
+      >
+        <PaintedMeadow phase={phase} light={small} />
+        <FiniLighting sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
+        <BattleCamera
+          mode={mode}
+          impactKey={landed ? `${frameIdx}-${landed}` : ""}
+          power={hits[landed - 1]?.mega ? 2.4 : 1}
+          winner={done && outcome !== "draw" ? outcome : null}
+        />
+        <Formation camp={isCamp}>
+          {fighters("you", shown.you, initialYou)}
+          {fighters("them", shown.them, initialThem)}
+        </Formation>
+        <FiniFaces shooters={shooters} onFace={onFace} />
+        {hits.map((h, i) => {
+          const side: Side = h.targetSide === "you" ? "them" : "you";
+          const by = frame[side].find((u) => u.tokenId === h.attackerId);
+          return (
+            by && (
+              <Shot
+                key={`${frameIdx}-${i}`}
+                from={shooters.get(`${side}-${h.attackerId}`)}
+                to={shooters.get(`${h.targetSide}-${h.targetId}`)}
+                kind={ATTACKS[by.family].kind}
+                at={shotAt(hits, i)}
+                mega={h.mega}
+                start={start}
+                blocked={h.damage === 0}
+              />
+            )
+          );
+        })}
+      </Canvas>
+    </ArenaErrorBoundary>
+  );
+}

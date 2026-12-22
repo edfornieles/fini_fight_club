@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { asset } from "../lib/assetUrl";
 import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
@@ -7,14 +7,19 @@ import type { OwnedFini } from "../game/wallet/types";
 import { useUIStore } from "../state/uiStore";
 import { useWalletRoster } from "../hooks/useWalletRoster";
 import { useFiniNames } from "../state/finiNamesStore";
+import { useAccount } from "../state/accountStore";
+import { CUTE_MODE } from "../config/cuteMode";
+import { familyLabel, familyEmoji, familyColor } from "../lib/familyTheme";
+import { MoodSourcePicker } from "../components/MoodSourcePicker";
+import { useLinkedMood } from "../hooks/useLinkedMood";
+import { Fini3DPreview } from "../components/Fini3DPreview";
+import { clipHasScene } from "../components/three/FiniProps";
+import type { FiniToyAction } from "../components/three/FiniToys";
+import { clipActivityLabel, moodClipPool } from "../lib/finiAssets";
+import { FiniDiary } from "../components/FiniDiary";
+import "./finiProfile.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
-
-const CLAN_TINTS: Record<string, string> = {
-  "Arms of the State": "#b8c8d8", "Hourly": "#c8b4a0", "Townspeople": "#d4cfa0",
-  "Artists": "#d4a4a0", "Soldiers": "#b0b0c8", "Twice Daily": "#a8c8d8",
-  "Miners": "#b8a890", "Farmers": "#a8b8a0",
-};
 
 const FAMILY_INFO: Record<string, { name: string; color: string; emoji: string }> = {
   BTC:  { name: "Bitcoin",   color: "#f7931a", emoji: "👑" },
@@ -43,6 +48,9 @@ export function FiniProfilePage() {
   const isResting = useFiniRecords(s => s.isResting(tokenId));
   const restMs    = useFiniRecords(s => s.restingMsLeft(tokenId));
 
+  // Data-linked mood (the companion layer). Unlinked Finis idle happily.
+  const linkedMood = useLinkedMood(tokenId);
+
   // Nickname — only the owner can set one; it replaces the number in Fight Club.
   // Ownership is checked against the SAME canonical source Fight Club uses
   // (/data/ownership.json → tokenOwners), so any Fini in your Fight Club roster
@@ -64,10 +72,157 @@ export function FiniProfilePage() {
     return () => { on = false; };
   }, [walletAddress, tokenId]);
   const owns = ownsSnapshot || !!roster?.some(f => Number(f.tokenId) === tokenId);
+  const starters = useAccount((s) => s.starters);
+  const canEdit = owns || (CUTE_MODE && (!starters || starters.includes(tokenId)));
   const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
   const setName  = useFiniNames(s => s.setName);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
+  const [showDataEditor, setShowDataEditor] = useState(false);
+  const [clipIdx, setClipIdx] = useState(0);
+  // Direct LUCA-style physical interactions: pick up / drag, tickle, tap.
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [interaction, setInteraction] = useState<{ clip: string; label: string; mood: "happy" | null } | null>(null);
+  // Earning mood lift through real interaction (tap +1, lift +2, tickle +3, ball/snack +2).
+  const [joyPoints, setJoyPoints] = useState(0);
+  const [toy, setToy] = useState<FiniToyAction | null>(null);
+  const toySeq = useRef(0);
+  const pointerStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const tickleRef = useRef<{ lastX: number; lastDir: number; flips: number; lastAt: number }>({
+    lastX: 0, lastDir: 0, flips: 0, lastAt: 0,
+  });
+  const interactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function addJoy(amount: number) {
+    setJoyPoints((p) => Math.min(6, p + amount));
+  }
+
+  function triggerReaction(clip: string, label: string, happyMs = 0, joy = 0) {
+    if (joy > 0) addJoy(joy);
+    if (interactTimer.current) clearTimeout(interactTimer.current);
+    setInteraction({ clip, label, mood: happyMs > 0 ? "happy" : null });
+    interactTimer.current = setTimeout(() => setInteraction(null), happyMs || 3200);
+  }
+
+  function throwToy(kind: "ball" | "snack") {
+    toySeq.current += 1;
+    setToy({ kind, seq: toySeq.current });
+    if (kind === "ball") {
+      triggerReaction("fin_happy_jumpwave", "Boing! Nice throw!", 3600, 2);
+    } else {
+      triggerReaction("fin_superhappy_jumpwave", "Nom nom — yummy snack!", 3800, 2);
+    }
+  }
+
+  // Gently let earned mood fade back toward real-world data if left idle.
+  useEffect(() => {
+    if (joyPoints <= 0) return;
+    const id = setTimeout(() => setJoyPoints((p) => Math.max(0, p - 1)), 25000);
+    return () => clearTimeout(id);
+  }, [joyPoints]);
+
+  useEffect(() => () => { if (interactTimer.current) clearTimeout(interactTimer.current); }, []);
+
+  function onCreatureDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (isResting) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointerStart.current = { x: e.clientX, y: e.clientY, moved: false };
+    setIsDragging(true);
+  }
+
+  function onCreatureMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (isResting) return;
+    const now = Date.now();
+    // Rapid left/right rubbing across the creature = tickle!
+    if (!isDragging) {
+      const t = tickleRef.current;
+      const dx = e.clientX - t.lastX;
+      if (Math.abs(dx) > 10) {
+        const dir = dx > 0 ? 1 : -1;
+        if (now - t.lastAt > 700) t.flips = 0;
+        if (t.lastDir !== 0 && dir !== t.lastDir) t.flips++;
+        t.lastDir = dir;
+        t.lastX = e.clientX;
+        t.lastAt = now;
+        if (t.flips >= 3) {
+          t.flips = 0;
+          triggerReaction("fin_superhappy_jumpwave", "Heehee — tickles!", 4800, 3);
+        }
+      }
+      return;
+    }
+    const start = pointerStart.current;
+    if (!start) return;
+    const dx = Math.max(-130, Math.min(130, e.clientX - start.x));
+    const dy = Math.max(-140, Math.min(24, e.clientY - start.y));
+    if (Math.hypot(dx, dy) > 10 && !start.moved) {
+      start.moved = true;
+      setInteraction({ clip: "fin_happy_flying", label: "Wheee! Put me down gently", mood: "happy" });
+    }
+    setDragOffset({ x: dx, y: dy });
+  }
+
+  function onCreatureUp() {
+    if (!isDragging) return;
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    setIsDragging(false);
+    setDragOffset({ x: 0, y: 0 });
+    if (start?.moved) {
+      triggerReaction("fin_happy_jumpwave", "Boing! Soft landing", 3200, 2);
+    } else {
+      triggerReaction("fin_hugesurprise", "Oh! Hi there", 2800, 1);
+    }
+  }
+
+  // Cycle naturally across multiple mood clips so the Fini feels like it's
+  // genuinely living in its space rather than looping a single animation.
+  // Real mood progression: enough interaction lifts sad/sick → neutral (3+) → happy (6).
+  const baseMood = linkedMood.mood;
+  const liftedMood =
+    joyPoints >= 6
+      ? "happy"
+      : joyPoints >= 3 && (baseMood === "sad" || baseMood === "sick" || baseMood === "angry")
+        ? "neutral"
+        : joyPoints >= 3 && baseMood === "neutral"
+          ? "happy"
+          : baseMood;
+  const shownMood = interaction?.mood ?? liftedMood;
+  const localHour = new Date().getHours();
+  const timePeriod =
+    localHour >= 6 && localHour < 10
+      ? "morning"
+      : localHour >= 10 && localHour < 17
+        ? "day"
+        : localHour >= 17 && localHour < 20
+          ? "dusk"
+          : "night";
+  const weatherText = (linkedMood.headline ?? "").toLowerCase();
+  const weatherKind: "clear" | "cloudy" | "rain" | "snow" | "storm" =
+    /thunder|storm/.test(weatherText)
+      ? "storm"
+      : /snow|sleet|blizzard/.test(weatherText)
+        ? "snow"
+        : /rain|drizzle|shower/.test(weatherText)
+          ? "rain"
+          : /cloud|overcast|fog|mist|haze/.test(weatherText)
+            ? "cloudy"
+            : "clear";
+  const clipMood = (shownMood === "angry" ? "sad" : shownMood) as "happy" | "neutral" | "sad" | "sick";
+  const clipPool = moodClipPool(clipMood, false);
+  useEffect(() => {
+    setClipIdx(tokenId % clipPool.length);
+  }, [clipMood, tokenId, clipPool.length]);
+  useEffect(() => {
+    if (clipPool.length <= 1 || interaction || isDragging) return;
+    // Irregular dwell (9–14s) avoids feeling metronomic.
+    const ms = 9000 + Math.floor(Math.random() * 5000);
+    const id = setTimeout(() => setClipIdx((i) => (i + 1) % clipPool.length), ms);
+    return () => clearTimeout(id);
+  }, [clipIdx, clipPool.length, interaction, isDragging]);
+  const activeClip = interaction?.clip ?? clipPool[clipIdx % clipPool.length];
+  const liftScale = Math.max(0.45, 1 + dragOffset.y / 180);
 
   // Real metadata from the public Finiliar API (family/clan), not a mock map.
   const [live, setLive] = useState<OwnedFini | null>(null);
@@ -96,8 +251,9 @@ export function FiniProfilePage() {
   // Real family/clan from the metadata API; neutral placeholders until it loads.
   const famCode = live?.traits.family ?? "";
   const clanName = live?.traits.clan ?? "";
-  const family = FAMILY_INFO[famCode] ?? { name: famCode || "Finiliar", color: "#888", emoji: "🪙" };
-  const clanTint = CLAN_TINTS[clanName] ?? "#d4d4d4";
+  const family = CUTE_MODE
+    ? { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" }
+    : (FAMILY_INFO[famCode] ?? { name: famCode || "Finiliar", color: "#888", emoji: "🪙" });
   const power = computeFiniPower(record);
   const tier = tierFor(power);
   const xpInfo = xpToNextLevel(record.xp);
@@ -108,114 +264,221 @@ export function FiniProfilePage() {
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
-      {/* Hero */}
-      <div style={{
-        background: `linear-gradient(135deg, ${family.color}18 0%, ${family.color}06 100%)`,
-        borderBottom: "1px solid #f0f0f0",
-        padding: "32px 48px 28px",
-      }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <Link to="/fight-club" style={{ fontSize: 13, color: "#888", textDecoration: "none", fontWeight: 600 }}>
-            ← Back to your Fight Club team
-          </Link>
-          <div style={{ display: "flex", alignItems: "center", gap: 24, marginTop: 14 }}>
-            {/* Artwork */}
-            <div style={{
-              width: 156, height: 156, borderRadius: 24,
-              background: clanTint, position: "relative",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
-              flexShrink: 0,
-            }}>
-              <img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ height: 130, width: "auto", objectFit: "contain", filter: isResting ? "grayscale(0.6)" : "none" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-              {/* Level badge */}
-              <div style={{
-                position: "absolute", bottom: 8, left: 8,
-                background: "linear-gradient(135deg, #fde047, #f59e0b)",
-                color: "#854d0e", fontSize: 12, fontWeight: 900,
-                padding: "3px 11px", borderRadius: 100,
-                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-              }}>
-                LVL {record.level}
-              </div>
-              {isResting && (
-                <div style={{ position: "absolute", inset: 0, background: "rgba(255,255,255,0.55)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", borderRadius: 24 }}>
-                  <div style={{ fontSize: 24 }}>💤</div>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: "#666" }}>Resting</div>
-                  <div style={{ fontSize: 10, color: "#888", fontFamily: "monospace" }}>{fmtRestTime(restMs)}</div>
+      {/* Living atmospheric habitat inspired by LUCA — luminous, minimal, data-responsive */}
+      <section className="fini-habitat" data-mood={shownMood} data-time={timePeriod} data-weather={weatherKind} data-scene={clipHasScene(activeClip) ? "1" : undefined}>
+        <div className="hab-stars" aria-hidden="true" />
+        <div className="hab-celestial" aria-hidden="true" />
+        <div className="hab-clouds" aria-hidden="true" />
+        <div className="hab-aurora" aria-hidden="true" />
+        <div className="hab-orbit" aria-hidden="true" />
+        <div className="hab-rain" aria-hidden="true" />
+        <div className="hab-snow" aria-hidden="true" />
+        <div className="hab-horizon" aria-hidden="true" />
+
+        <div className="hab-inner">
+          <div className="hab-topbar">
+            <Link to={CUTE_MODE ? "/start" : "/fight-club"} className="hab-back">
+              {CUTE_MODE ? "← My Guys" : "← Back to your Fight Club team"}
+            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {linkedMood.tempC != null && (
+                <div className="hab-power" aria-label={`Temperature ${linkedMood.tempC} degrees Celsius`}>
+                  <span style={{ fontSize: 18, fontWeight: 900 }}>{linkedMood.tempC}°C</span>
                 </div>
               )}
-            </div>
-
-            {/* Name + meta */}
-            <div style={{ flex: 1 }}>
-              <h1 style={{ fontSize: 34, fontWeight: 900, color: "#111", margin: 0, display: "flex", alignItems: "center", gap: 14 }}>
-                {nickname || `Fini #${tokenId}`}
-                <span style={{ fontSize: 14, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "22", color: family.color }}>
-                  {family.emoji} {famCode || "…"}
-                </span>
-              </h1>
-              <div style={{ fontSize: 15, color: "#666", marginTop: 6, fontWeight: 600 }}>
-                {nickname ? `#${tokenId} · ` : ""}{clanName ? `${clanName} · ` : ""}{family.name} family
-              </div>
-
-              {/* Nickname editor — owner only. The nickname replaces the Fini's
-                  number in Fight Club; leave blank to go back to the number. */}
-              {owns && (
-                editingName ? (
-                  <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}>
-                    <input
-                      autoFocus
-                      value={draftName}
-                      maxLength={24}
-                      onChange={e => setDraftName(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === "Enter") { setName(tokenId, draftName); setEditingName(false); }
-                        if (e.key === "Escape") setEditingName(false);
-                      }}
-                      placeholder={`Fini #${tokenId}`}
-                      style={{ padding: "8px 12px", borderRadius: 10, border: "1.5px solid #f0c8dc", fontSize: 14, fontWeight: 700, fontFamily: "inherit", outline: "none", width: 220 }}
-                    />
-                    <button onClick={() => { setName(tokenId, draftName); setEditingName(false); }}
-                      style={{ padding: "8px 16px", borderRadius: 10, border: "none", background: "#f472b6", color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Save</button>
-                    <button onClick={() => setEditingName(false)}
-                      style={{ padding: "8px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", background: "#fff", color: "#888", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Cancel</button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => { setDraftName(nickname); setEditingName(true); }}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 12, padding: "6px 14px", borderRadius: 100, border: "1.5px solid #f0c8dc", background: "#fdf2f8", color: "#be185d", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
-                  >✏️ {nickname ? "Rename" : "Give a nickname"}</button>
-                )
-              )}
-              {record.traitsEarned.length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
-                  {record.traitsEarned.map(t => (
-                    <span key={t} style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 100, background: "#fdf0f7", color: "#be185d" }}>✦ {t}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Power tier */}
-            <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.08em" }}>Power Rating</div>
-              <div style={{ fontSize: 32, fontWeight: 900, color: "#111", lineHeight: 1 }}>{power.toLocaleString()}</div>
-              <div style={{ marginTop: 6 }}>
-                <span style={{ fontSize: 12, fontWeight: 800, padding: "4px 12px", borderRadius: 100, background: tier.color + "22", color: tier.color }}>
+              <div className="hab-power">
+                <span style={{ fontSize: 10, fontWeight: 800, opacity: 0.68, textTransform: "uppercase", letterSpacing: "0.07em" }}>Power</span>
+                <span style={{ fontSize: 18, fontWeight: 900 }}>{power.toLocaleString()}</span>
+                <span style={{ fontSize: 11, fontWeight: 800, padding: "2px 9px", borderRadius: 100, background: tier.color + "30", color: tier.color }}>
                   {tier.name}
                 </span>
               </div>
             </div>
           </div>
+
+          <div className="hab-main">
+            {/* Interactive 3D creature centered in the habitat — tap, tickle, or lift */}
+            <div
+              className={`hab-creature${isDragging ? " is-dragging" : ""}`}
+              onPointerDown={onCreatureDown}
+              onPointerMove={onCreatureMove}
+              onPointerUp={onCreatureUp}
+              onPointerCancel={onCreatureUp}
+            >
+              <div className="hab-ripple" aria-hidden="true" />
+              <div className="hab-ripple hab-ripple--2" aria-hidden="true" />
+              <div
+                className="hab-shadow"
+                aria-hidden="true"
+                style={{
+                  transform: `translate(calc(-50% + ${dragOffset.x * 0.6}px), 50%) scale(${liftScale})`,
+                  opacity: Math.max(0.2, liftScale),
+                }}
+              />
+              {isResting ? (
+                <img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ height: 210, width: "auto", objectFit: "contain", filter: "grayscale(0.5)", marginBottom: 24, position: "relative", zIndex: 2 }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+              ) : (
+                <div
+                  className="hab-actor"
+                  style={{
+                    transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${dragOffset.x * 0.06}deg)`,
+                  }}
+                >
+                  <Fini3DPreview
+                    tokenId={tokenId}
+                    clip={activeClip}
+                    mood={shownMood}
+                    interactive={false}
+                    aura={linkedMood.linked || !!interaction}
+                    toy={toy}
+                    fallback={<img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ position: "absolute", inset: 0, margin: "auto", height: 190, width: "auto", objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />}
+                  />
+                </div>
+              )}
+              {isResting && (
+                <div style={{ position: "absolute", inset: 0, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                  <div style={{ background: "rgba(255,255,255,0.85)", borderRadius: 20, padding: "8px 16px", textAlign: "center" }}>
+                    <div style={{ fontSize: 22 }}>💤</div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#555" }}>Resting · {fmtRestTime(restMs)}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Compact spacer keeps the habitat clean and lets Bob breathe */}
+          </div>
         </div>
+        <div className="hab-corner-right">
+          {!isResting && (
+            <>
+              <button type="button" className="hab-toy-btn" onClick={() => throwToy("ball")}>
+                🎾 Ball
+              </button>
+              <button type="button" className="hab-toy-btn" onClick={() => throwToy("snack")}>
+                🍎 Snack
+              </button>
+            </>
+          )}
+          <div className="hab-lvl">LVL {record.level}</div>
+        </div>
+        {!isResting && (
+          <div className="hab-whisper" aria-live="polite">
+            <span>{interaction?.label ?? `${clipActivityLabel(activeClip)} · tap, tickle, or lift`}</span>
+            {baseMood !== "happy" && (
+              <span className="hab-joy" title="Interact to cheer them up">
+                <i style={{ width: `${Math.round((joyPoints / 6) * 100)}%` }} />
+              </span>
+            )}
+            {clipPool.length > 1 && !interaction && (
+              <button
+                type="button"
+                title="Try another moment"
+                aria-label="Try another moment"
+                onClick={() => setClipIdx((i) => (i + 1) % clipPool.length)}
+              >
+                ↻
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Identity strip directly below the habitat */}
+      <div className="fini-id-band">
+        <div className="fini-id-inner">
+          <div style={{ flex: 1, minWidth: 240 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+              {canEdit && editingName ? (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <input
+                    autoFocus
+                    value={draftName}
+                    maxLength={24}
+                    onChange={e => setDraftName(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter") { setName(tokenId, draftName); setEditingName(false); }
+                      if (e.key === "Escape") setEditingName(false);
+                    }}
+                    placeholder={`Fini #${tokenId}`}
+                    style={{ padding: "8px 12px", borderRadius: 12, border: "1.5px solid #f0c8dc", fontSize: 18, fontWeight: 800, fontFamily: "inherit", outline: "none", width: 220 }}
+                  />
+                  <button onClick={() => { setName(tokenId, draftName); setEditingName(false); }}
+                    style={{ padding: "9px 16px", borderRadius: 999, border: "none", background: "#111", color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Save</button>
+                  <button onClick={() => setEditingName(false)}
+                    style={{ padding: "9px 14px", borderRadius: 999, border: "1.5px solid #e5e7eb", background: "#fff", color: "#666", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Cancel</button>
+                </div>
+              ) : (
+                <>
+                  <h1 style={{ fontSize: "clamp(28px, 3.6vw, 36px)", fontWeight: 900, color: "#111", margin: 0, lineHeight: 1.05 }}>
+                    {nickname || `Fini #${tokenId}`}
+                  </h1>
+                  <span style={{ fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "1e", color: family.color }}>
+                    {family.emoji} {CUTE_MODE ? (famCode ? familyLabel(famCode) : "…") : (famCode || "…")}
+                  </span>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => { setDraftName(nickname); setEditingName(true); }}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #ece3e8", background: "#fff", color: "#6e5a65", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
+                    >✏️ Rename</button>
+                  )}
+                </>
+              )}
+            </div>
+            <div style={{ fontSize: 14, color: "#6b7280", marginTop: 6, fontWeight: 600 }}>
+              {nickname ? `#${tokenId} · ` : ""}{clanName ? `${clanName} · ` : ""}{family.name} family
+            </div>
+            {linkedMood.linked && linkedMood.headline && (
+              <div style={{ fontSize: 14, marginTop: 6, fontWeight: 700, color: "#2d1f28" }}>
+                {linkedMood.headline}
+              </div>
+            )}
+            {record.traitsEarned.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                {record.traitsEarned.map(t => (
+                  <span key={t} style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 100, background: "#fdf0f7", color: "#be185d" }}>✦ {t}</span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <Link to={`/widget/${tokenId}`} style={{
+              display: "inline-flex", alignItems: "center", gap: 6,
+              fontSize: 13, fontWeight: 800, color: "#be185d", textDecoration: "none",
+              padding: "8px 16px", borderRadius: 999,
+              background: "#fdf2f8", border: "1.5px solid #f4cfe3",
+            }}>
+              Open widget ↗
+            </Link>
+            {(owns || CUTE_MODE) && (
+              <button
+                type="button"
+                onClick={() => setShowDataEditor((v) => !v)}
+                style={{
+                  fontSize: 12.5, fontWeight: 700, color: "#6b7280",
+                  padding: "8px 14px", borderRadius: 999,
+                  background: "#fff", border: "1.5px solid #e5e7eb", cursor: "pointer",
+                }}
+              >
+                {showDataEditor ? "Done editing" : "Change data"}
+              </button>
+            )}
+          </div>
+        </div>
+        {showDataEditor && (owns || CUTE_MODE) && (
+          <div className="fini-data-drawer">
+            <MoodSourcePicker tokenId={tokenId} />
+          </div>
+        )}
       </div>
 
       {/* Body */}
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "32px 48px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "start" }}>
+      <div className="fini-body">
 
         {/* Left column */}
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <FiniDiary name={nickname || `Fini #${tokenId}`} linked={linkedMood} />
           <Card title="Battle Record" subtitle="Lifetime stats for this Fini">
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
               <Stat label="Wins"   value={record.wins}    color="#16a34a" />
@@ -233,6 +496,10 @@ export function FiniProfilePage() {
             </div>
           </Card>
 
+        </div>
+
+        {/* Right column */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <Card title="Experience" subtitle={`Level ${record.level} · ${record.xp.toLocaleString()} XP total`}>
             <div style={{ background: "linear-gradient(135deg, #fef3c7, #fde68a)", borderRadius: 12, padding: "16px 18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#854d0e", fontWeight: 700, marginBottom: 8 }}>
@@ -247,24 +514,22 @@ export function FiniProfilePage() {
               </div>
             </div>
             <div style={{ fontSize: 11, color: "#888", lineHeight: 1.6, marginTop: 10 }}>
-              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns. <strong>XP follows the NFT</strong> through every sale.
+              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns.{CUTE_MODE ? " Your Fini keeps everything it learns, forever." : <> <strong>XP follows the NFT</strong> through every sale.</>}
             </div>
           </Card>
-
-        </div>
-
-        {/* Right column */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <Card title="External Links" subtitle="Full transfer history & traits live on-chain">
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <ExtLink href={openseaUrl}  icon="🌊" label="View on OpenSea"        sub="Marketplace listing & traits" />
-              <ExtLink href={etherscanUrl} icon="⛓" label="View on Etherscan"      sub="Transaction history" />
-              <ExtLink href={`https://looksrare.org/collections/${CONTRACT_ADDR}/${tokenId}`} icon="👁" label="View on LooksRare" sub="Alternative marketplace" />
-            </div>
-            <div style={{ fontSize: 10, color: "#bbb", marginTop: 12, fontFamily: "monospace", wordBreak: "break-all", padding: "8px 10px", background: "#f9fafb", borderRadius: 8 }}>
-              Contract: {CONTRACT_ADDR}<br />Token ID: {tokenId}
-            </div>
-          </Card>
+          {/* On-chain marketplace links — crypto build only. */}
+          {!CUTE_MODE && (
+            <Card title="External Links" subtitle="Full transfer history & traits live on-chain">
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <ExtLink href={openseaUrl}  icon="🌊" label="View on OpenSea"        sub="Marketplace listing & traits" />
+                <ExtLink href={etherscanUrl} icon="⛓" label="View on Etherscan"      sub="Transaction history" />
+                <ExtLink href={`https://looksrare.org/collections/${CONTRACT_ADDR}/${tokenId}`} icon="👁" label="View on LooksRare" sub="Alternative marketplace" />
+              </div>
+              <div style={{ fontSize: 10, color: "#bbb", marginTop: 12, fontFamily: "monospace", wordBreak: "break-all", padding: "8px 10px", background: "#f9fafb", borderRadius: 8 }}>
+                Contract: {CONTRACT_ADDR}<br />Token ID: {tokenId}
+              </div>
+            </Card>
+          )}
 
           <Card title="Rest Cooldown" subtitle="When this Fini can battle next">
             {isResting ? (

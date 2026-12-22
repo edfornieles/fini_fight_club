@@ -10,7 +10,12 @@
  */
 import { useEffect } from "react";
 import { acquirePriceStream } from "../lib/priceStream";
+import { CUTE_MODE } from "../config/cuteMode";
 
 export function useSharedPriceStream(): void {
-  useEffect(() => acquirePriceStream(), []);
+  // Cute mode has no crypto surfaces, so never open the Binance socket.
+  useEffect(() => {
+    if (CUTE_MODE) return;
+    return acquirePriceStream();
+  }, []);
 }

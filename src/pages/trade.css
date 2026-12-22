@@ -1,0 +1,540 @@
+/* Warm washi-paper Japanese Tea Loft & Trade Mat styling */
+.loft-page {
+  min-height: calc(100vh - 64px);
+  background: linear-gradient(180deg, #f3e6cc 0%, #f8f1e2 40%, #efe1c5 100%);
+  color: #3a2719;
+  font-family: Inter, system-ui, sans-serif;
+  padding-bottom: 72px;
+}
+
+.loft-page .portrait-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  max-width: none;
+}
+.loft-page .portrait-layer,
+.loft-page .portrait-layer * {
+  pointer-events: none !important;
+}
+.loft-page .portrait {
+  position: absolute;
+  inset: 0;
+}
+
+.loft-inner {
+  position: relative;
+  z-index: 3;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 36px 32px 0;
+}
+
+.loft-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.loft-back {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: #7c5436;
+  font: 700 13px Inter, sans-serif;
+  text-decoration: none;
+}
+.loft-back:hover {
+  text-decoration: underline;
+}
+
+.loft-head h1 {
+  margin: 0;
+  font: 700 clamp(32px, 4.4vw, 48px) / 1.05 Fredoka, sans-serif;
+  color: #332114;
+}
+
+.loft-lead {
+  margin: 10px 0 0;
+  max-width: 44em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #6b4e38;
+}
+
+.loft-wallet {
+  display: flex;
+  gap: 10px;
+}
+
+.loft-pill {
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: #fffaf0;
+  border: 1.5px solid rgba(124, 84, 54, 0.2);
+  box-shadow: 0 6px 16px rgba(72, 46, 24, 0.07);
+}
+.loft-pill span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #84654a;
+}
+.loft-pill strong {
+  font: 700 20px/1.15 Fredoka, sans-serif;
+  color: #332114;
+}
+
+.loft-toast {
+  margin-top: 20px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: #fff3c4;
+  border: 1.5px solid #e7c268;
+  color: #5c3a00;
+  font: 600 14.5px Fredoka, sans-serif;
+}
+
+.loft-section {
+  margin-top: 38px;
+}
+
+.loft-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.loft-section__head h2 {
+  margin: 0;
+  font: 700 24px/1.1 Fredoka, sans-serif;
+  color: #332114;
+}
+.loft-section__head span {
+  font-size: 13.5px;
+  color: #7c5f46;
+}
+
+.loft-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(111, 75, 50, 0.24);
+  background: #fffaf0;
+  color: #3a2719;
+  font: 600 14px Fredoka, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.loft-btn.is-vermilion {
+  background: #c84b43;
+  border-color: #a93b34;
+  color: #fffaf2;
+}
+.loft-btn:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.loft-grid {
+  display: grid;
+  gap: 16px;
+}
+.loft-grid.is-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.loft-grid.is-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.loft-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 11px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--fam) 22%, #fffaf0) 0%, #fffaf2 52%, color-mix(in srgb, var(--fam) 16%, #fff4e4) 100%);
+  border: 4px solid color-mix(in srgb, var(--fam) 52%, #f1dfb8);
+  box-shadow: 0 10px 24px rgba(72, 46, 24, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* Always-visible, shifting holographic foil (brightens further on hover) */
+@keyframes holo-drift {
+  0% { background-position: 0% 25%, 0% 50%; }
+  50% { background-position: 100% 75%, 100% 50%; }
+  100% { background-position: 0% 25%, 0% 50%; }
+}
+
+.poke-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  z-index: 3;
+  border-radius: inherit;
+}
+.poke-card.rarity-rare {
+  border-color: #93c5fd;
+  box-shadow: 0 10px 26px rgba(56, 189, 248, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+.poke-card.rarity-rare::before {
+  opacity: 0.52;
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.65), transparent 55%),
+    linear-gradient(125deg, transparent 20%, rgba(186, 230, 253, 0.52) 45%, rgba(255, 255, 255, 0.62) 52%, transparent 72%);
+  background-size: 100% 100%, 240% 240%;
+  animation: holo-drift 7s ease-in-out infinite;
+}
+.poke-card.rarity-ultra {
+  border: 4px solid transparent;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.65) 1.5px, transparent 2px) 0 0 / 18px 18px padding-box,
+    linear-gradient(155deg, #f0f9ff 0%, #fffaf6 52%, #fdf4ff 100%) padding-box,
+    linear-gradient(130deg, #67e8f9, #ff9ec7, #ffe58f, #8cf0d8, #a78bfa, #67e8f9) border-box;
+  background-size: 18px 18px, 100% 100%, 280% 280%;
+  animation: holo-drift 6.5s ease-in-out infinite;
+  /* Clear acrylic top-loader sleeve outer sheen */
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.92),
+    0 0 0 5px rgba(186, 230, 253, 0.42),
+    0 14px 32px rgba(14, 116, 144, 0.24);
+}
+.poke-card.rarity-ultra::before {
+  opacity: 0.42;
+  background:
+    radial-gradient(240px circle at var(--mx, 42%) var(--my, 28%), rgba(255, 255, 255, 0.72), transparent 58%),
+    linear-gradient(
+      125deg,
+      rgba(103, 232, 249, 0.22) 0%,
+      rgba(255, 160, 210, 0.22) 32%,
+      rgba(255, 232, 145, 0.22) 64%,
+      rgba(216, 175, 255, 0.24) 100%
+    );
+  background-size: 100% 100%, 260% 260%;
+  animation: holo-drift 5.5s ease-in-out infinite;
+}
+.poke-card.rarity-ultra:hover::before {
+  opacity: 0.7;
+}
+.poke-card.rarity-mythic {
+  border-color: #eab308;
+  /* Clear acrylic top-loader sleeve + warm gold glow */
+  box-shadow:
+    0 0 0 2px rgba(255, 251, 235, 0.95),
+    0 0 0 5px rgba(253, 224, 71, 0.42),
+    0 14px 34px rgba(180, 120, 4, 0.34);
+}
+.poke-card.rarity-mythic::before {
+  opacity: 0.4;
+  background:
+    radial-gradient(240px circle at var(--mx, 50%) var(--my, 30%), rgba(254, 249, 195, 0.65), transparent 56%),
+    linear-gradient(125deg, rgba(253, 224, 71, 0.18), rgba(255, 255, 255, 0.42) 48%, rgba(245, 158, 11, 0.2) 72%, rgba(253, 224, 71, 0.18));
+  background-size: 100% 100%, 240% 240%;
+  animation: holo-drift 5s ease-in-out infinite;
+}
+.poke-card:hover::before {
+  opacity: 0.95;
+}
+@media (prefers-reduced-motion: reduce) {
+  .poke-card.rarity-ultra,
+  .poke-card::before {
+    animation: none;
+  }
+}
+
+.poke-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+.poke-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 6px;
+}
+.poke-name {
+  font: 700 17px/1.1 Fredoka, sans-serif;
+  color: #2f1e12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.poke-hp {
+  font: 700 15px/1 Fredoka, sans-serif;
+  color: #b83b36;
+  white-space: nowrap;
+}
+.poke-hp em {
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+  margin-right: 1px;
+}
+
+.poke-art {
+  border: 2px solid color-mix(in srgb, var(--fam) 45%, #fff8eb);
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.45);
+}
+
+.poke-type {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 7px 2px 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(111, 75, 50, 0.09);
+  font: 700 10.5px/1.3 Inter, sans-serif;
+  color: #5d422c;
+}
+.poke-no {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.poke-move {
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: rgba(255, 252, 244, 0.85);
+  border: 1px solid rgba(124, 84, 54, 0.14);
+}
+.poke-move__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 700 12.5px/1.2 Fredoka, sans-serif;
+  color: #2f1e12;
+}
+.poke-move__row i {
+  font-style: normal;
+  margin-right: 3px;
+}
+.poke-atk {
+  color: #b45309;
+  font-weight: 700;
+}
+.poke-move small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #785b42;
+}
+
+.poke-fave {
+  margin-top: 6px;
+  padding: 0 3px;
+  font-size: 11px;
+  color: #6b4e38;
+}
+.poke-fave b {
+  color: #332114;
+}
+
+.poke-match {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  background: rgba(255, 250, 240, 0.68);
+  font-size: 9.8px;
+  line-height: 1.25;
+  color: #624732;
+}
+.poke-match span:first-child b {
+  color: #15803d;
+}
+.poke-match span:last-child b {
+  color: #b91c1c;
+}
+
+.poke-career {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fam) 22%, #fff8eb);
+  font: 700 10px/1.2 Inter, sans-serif;
+  color: #4d3522;
+}
+.loft-card.is-clickable {
+  cursor: pointer;
+}
+.loft-card.is-clickable:hover {
+  transform: translateY(-2px);
+}
+.loft-card.is-selected {
+  border-color: #c84b43;
+  box-shadow: 0 0 0 4px rgba(200, 75, 67, 0.26), 0 12px 24px rgba(72, 46, 24, 0.12);
+}
+
+.loft-card__art {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 36% 7% at 50% 88%, rgba(48, 28, 12, 0.14), transparent),
+    color-mix(in srgb, var(--fam) 28%, #fff8ec);
+}
+
+.loft-rarity {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font: 700 10.5px Inter, sans-serif;
+}
+
+.loft-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 5;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(58, 39, 25, 0.78);
+  color: #fffaf0;
+  font: 700 10.5px Inter, sans-serif;
+}
+
+.loft-card__body {
+  padding: 10px 4px 4px;
+}
+.loft-card__body strong {
+  display: block;
+  font: 700 18px/1.15 Fredoka, sans-serif;
+  color: #332114;
+}
+.loft-card__body small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #7c5f46;
+}
+
+.loft-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.loft-mini {
+  flex: 1;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(111, 75, 50, 0.22);
+  background: #fff;
+  color: #3a2719;
+  font: 600 12.5px Fredoka, sans-serif;
+  cursor: pointer;
+}
+.loft-mini.is-swap {
+  background: #dce8d6;
+  border-color: #9ab993;
+  color: #204224;
+}
+.loft-mini.is-trade {
+  background: #c84b43;
+  border-color: #a93b34;
+  color: #fffaf2;
+}
+.loft-mini:disabled {
+  background: #ede4d2;
+  border-color: rgba(111, 75, 50, 0.14);
+  color: #8b725b;
+  cursor: default;
+}
+
+.loft-pack-bar {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.loft-pack-bar__meta {
+  display: flex;
+  justify-content: space-between;
+  font: 700 12px Inter, sans-serif;
+  color: #7c5f46;
+}
+.loft-pack-bar__track {
+  height: 9px;
+  border-radius: 999px;
+  background: #e6d5b8;
+  overflow: hidden;
+}
+.loft-pack-bar__track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #c84b43);
+}
+
+.loft-empty {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: rgba(255, 250, 240, 0.8);
+  border: 1.5px dashed rgba(168, 122, 82, 0.45);
+}
+.loft-empty > span {
+  font-size: 32px;
+}
+.loft-empty strong {
+  display: block;
+  font: 700 17px/1.2 Fredoka, sans-serif;
+  color: #332114;
+}
+.loft-empty p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #6b4e38;
+}
+
+@media (max-width: 900px) {
+  .loft-inner {
+    padding: 24px 16px 0;
+  }
+  .loft-grid.is-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .loft-grid.is-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dojo-belts {display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:5px; font:600 12px "Fredoka",sans-serif; color:#573c30; padding:5px 0}
+.dojo-belts strong {padding:3px 7px; background:linear-gradient(125deg,#c9e9ff,#ffedff,#c3ddff);border:1px dashed currentColor;border-radius:6px;color:#413780}
+.dojo-belts .gold {color:#6a3a10;background:linear-gradient(120deg,#ffc252,#fff2ad,#ffd365)}
+.dojo-belts .mint {color:#165444;background:#bbf4da}
+.mat-news,.mat-compose {display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fffae9;color:#50321d;padding:15px;border:1px solid #c2976144;border-radius:16px;margin:12px 0}
+.mat-news {font-size:14px}
+.mat-compose label {display:grid;gap:6px;font-weight:700;flex:1 1 170px;min-width:0}
+.mat-compose select {background:white;color:#442e26;font:inherit;padding:10px;max-width:100%;min-width:0;border-radius:9px;border:1px solid #c29761}

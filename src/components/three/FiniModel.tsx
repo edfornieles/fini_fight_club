@@ -5,6 +5,7 @@ import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, ALL_MOOD_CLIP_URLS, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
 import { applyMoodFace } from "../../lib/finiFaceMood";
+import { applyGhibliToon } from "../../lib/finiToon";
 import type { FiniLiveMood } from "../../lib/finiMood";
 
 useGLTF.preload(FINI_ANIMATIONS_URL);
@@ -41,7 +42,11 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
   // Clone so the same token can render in several canvases at once (e.g. a
   // clan-card thumb and the big viewer) — a THREE object has one parent, so
   // sharing char.scene directly makes the last mount steal it from the first.
-  const sceneClone = useMemo(() => SkeletonUtils.clone(char.scene), [char.scene]);
+  const sceneClone = useMemo(() => {
+    const cloned = SkeletonUtils.clone(char.scene);
+    applyGhibliToon(cloned);
+    return cloned;
+  }, [char.scene]);
 
   // Mood face: redraw the mouth on this clone's face texture (and restore the
   // original when the mood returns to happy). applyMoodFace clones the face

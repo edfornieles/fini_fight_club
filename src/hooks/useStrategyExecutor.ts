@@ -18,6 +18,7 @@
  */
 
 import { useEffect } from "react";
+import { CUTE_MODE } from "../config/cuteMode";
 import { useStrategies, type Strategy, type StrategyType } from "../state/strategiesStore";
 import { useCryptoSim } from "../data/cryptoSim";
 import { useMyEntries } from "../state/myEntriesStore";
@@ -110,6 +111,7 @@ function decideForecastSide(strategy: Strategy, battle: BattleLike, remainingMs:
 
 export function useStrategyExecutor() {
   useEffect(() => {
+    if (CUTE_MODE) return;
     function runOnce() {
       const strategies = useStrategies.getState().strategies;
       const enabled = strategies.filter(s => s.enabled);

@@ -13,6 +13,8 @@ function devApiFunctions(): PluginOption {
     "/api/markets": "markets",
     "/api/market-chart": "market-chart",
     "/api/prices": "prices",
+    "/api/sports": "sports",
+    "/api/voice": "voice",
   };
   return {
     name: "dev-api-functions",
@@ -27,8 +29,15 @@ function devApiFunctions(): PluginOption {
           const mod = await server.ssrLoadModule(
             path.join(server.config.root, "functions/api", `${fn}.js`),
           );
-          const request = new Request(`http://localhost${url}`, { method: req.method });
-          const response: Response = await mod.onRequest({ request });
+          const init: RequestInit = { method: req.method };
+          if (req.method !== "GET" && req.method !== "HEAD") {
+            const chunks: Buffer[] = [];
+            for await (const chunk of req) chunks.push(Buffer.from(chunk));
+            init.body = Buffer.concat(chunks);
+            init.headers = req.headers as HeadersInit;
+          }
+          const request = new Request(`http://localhost${url}`, init);
+          const response: Response = await mod.onRequest({ request, env: process.env });
           res.statusCode = response.status;
           response.headers.forEach((v, k) => res.setHeader(k, v));
           res.end(await response.text());
@@ -45,8 +54,23 @@ function devApiFunctions(): PluginOption {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  const FINI_ASSETS_ORIGIN =
+    env.VITE_FINI_ASSETS_ORIGIN ||
+    "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload";
   return {
     plugins: [react(), devApiFunctions()],
+    // Proxy the per-token 3D models/animations through the dev server so the
+    // browser loads them same-origin (the R2 bucket sends no CORS header).
+    // Mirrors the vercel.json rewrite used in production.
+    server: {
+      proxy: {
+        "/fini-assets": {
+          target: FINI_ASSETS_ORIGIN,
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/fini-assets/, ""),
+        },
+      },
+    },
     // Default cache dir works in CI/Vercel. The /tmp override is a local-dev workaround
     // for exFAT drive issues — keep it only if VITE_USE_TMP_CACHE is set.
     ...(env.VITE_USE_TMP_CACHE ? { cacheDir: "/tmp/finiliar-vite-cache" } : {}),

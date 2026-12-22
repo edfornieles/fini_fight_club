@@ -28,7 +28,7 @@ export const MOOD_META: Record<FiniLiveMood, { emoji: string; label: string; tim
   neutral: { emoji: "😐", label: "Neutral", timeScale: 1.0 },
   sad:     { emoji: "🙁", label: "Sad",     timeScale: 0.55 },
   angry:   { emoji: "😠", label: "Angry",   timeScale: 0.7 },
-  sick:    { emoji: "🤢", label: "Sick",    timeScale: 0.3 },
+  sick:    { emoji: "🤒", label: "Sick",    timeScale: 0.3 },
 };
 
 /**
