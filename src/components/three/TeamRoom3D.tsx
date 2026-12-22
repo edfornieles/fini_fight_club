@@ -160,14 +160,17 @@ function WalkingFini({
 
 /** Invisible clickable plane over the tatami training deck. */
 /** ⚡ over each Fini: how rested they are. Tired ones get a little 💤. */
+/** A little power bar on the floor under each Fini: how much energy they have left. */
 function EnergyBolts({ id }: { id: number }) {
   const mark = useEnergy((s) => s.energy[id]);
-  const e = Math.floor(energyNow(mark, Date.now()));
+  const e = Math.max(0, Math.min(MAX_ENERGY, energyNow(mark, Date.now())));
+  const pct = (e / MAX_ENERGY) * 100;
+  const col = pct > 60 ? "#5fd38a" : pct > 30 ? "#ffc94d" : "#ff7a7a";
   return (
-    <Html position={[0, 1.62, 0]} center distanceFactor={13} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
-      <span style={{ font: "700 10px Fredoka, sans-serif", whiteSpace: "nowrap", opacity: 0.9 }}>
-        {e <= 1 ? "💤 " : ""}{"⚡".repeat(e)}<span style={{ opacity: 0.25 }}>{"⚡".repeat(Math.max(0, MAX_ENERGY - e))}</span>
-      </span>
+    <Html position={[0, -0.08, 0.35]} center distanceFactor={13} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
+      <div title="Energy" style={{ width: 46, height: 7, borderRadius: 6, background: "rgba(40,30,60,.35)", border: "1.5px solid rgba(255,255,255,.85)", overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,.2)" }}>
+        <div style={{ width: `${pct}%`, height: "100%", background: col, borderRadius: 6, transition: "width .6s ease" }} />
+      </div>
     </Html>
   );
 }
