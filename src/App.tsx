@@ -15,6 +15,7 @@ import { FiniWidgetPage } from "./pages/FiniWidgetPage";
 import { AdoptPage } from "./pages/AdoptPage";
 import { TermsPage } from "./pages/TermsPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
+import { ProductPage } from "./pages/ProductPage";
 
 // Lazy-loaded so the initial mobile / plushie QR load stays tiny.
 const WalletSync = CUTE_MODE ? null : lazy(() => import("./components/WalletSync").then(m => ({ default: m.WalletSync })));
@@ -109,6 +110,7 @@ function MainApp() {
             <Route path="/trade" element={<TradePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Crypto surfaces — hidden in cute mode, redirected home. */}
             {CUTE_MODE ? (
               <>

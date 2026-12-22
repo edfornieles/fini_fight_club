@@ -4,6 +4,7 @@
  * plain photo for its star-decorated version, as designed.
  */
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { asset } from "../lib/assetUrl";
 import { fetchShopProducts, SAMPLE_PRODUCTS, type ShopProduct } from "../lib/shopify";
 import { CUTE_MODE } from "../config/cuteMode";
@@ -32,12 +33,13 @@ export function StoreSection() {
       </div>
       <div className="fini-shop__grid">
         {products.map((p, i) => {
-          const Card = p.url ? "a" : "div";
+          const internal = !!p.url?.startsWith("/");
+          const Card = (internal ? Link : p.url ? "a" : "div") as any;
           return (
             <Card
               key={p.id}
               className="fini-shop__card"
-              {...(p.url ? { href: p.url, target: "_blank", rel: "noopener noreferrer" } : {})}
+              {...(internal ? { to: p.url } : p.url ? { href: p.url, target: "_blank", rel: "noopener noreferrer" } : {})}
               aria-label={`${p.title}, ${p.price}${p.available ? "" : ", sold out"}`}
             >
               <div className="fini-shop__media" style={{ background: p.bg ?? PHOTO_BGS[i % PHOTO_BGS.length] }}>

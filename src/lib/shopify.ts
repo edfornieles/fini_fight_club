@@ -28,6 +28,7 @@ const STRIPE: Record<string, string | undefined> = {
   "strawberry-fini-tee": import.meta.env.VITE_STRIPE_LINK_TEE_WHITE,
 };
 const productUrl = (handle: string) => STRIPE[handle] || `https://${SHOP_HOST}/products/${handle}`;
+export const checkoutFor = (handle: string) => productUrl(handle);
 
 export interface ShopProduct {
   id: string;
@@ -38,6 +39,12 @@ export interface ShopProduct {
   hoverImage: string | null; // optional cut-out shown on the star hover
   url: string | null;     // product page / checkout entry
   bg?: string;            // tile colour behind a cut-out photo
+  handle?: string;        // our own product page: /shop/<handle>
+  checkout?: string | null; // Stripe checkout (when set)
+  blurb?: string;
+  details?: string[];
+  sizes?: string[];
+  accent?: string;        // pastel used on the product page
 }
 
 const fmt = (amount: string, currency: string) =>
@@ -96,7 +103,25 @@ export async function fetchShopProducts(limit = 3): Promise<ShopProduct[]> {
 
 /** The products from the Figma design — shown until Shopify is configured. */
 export const SAMPLE_PRODUCTS: ShopProduct[] = [
-  { id: "sample-plush", title: "Fini Plushie", price: "£20.00", available: true, image: "/shop/plush.jpg", hoverImage: "/shop/plush-stars.webp", url: productUrl("fini-plushie"), bg: "#ffdfea" },
-  { id: "sample-tee-black", title: "What Is Better? Tee", price: "£20.00", available: true, image: "/shop/tee-black.webp", hoverImage: "/shop/tee-black-stars.webp", url: productUrl("what-is-better-tee"), bg: "#d2c3f2" },
-  { id: "sample-tee-white", title: "Strawberry Fini Tee", price: "£20.00", available: true, image: "/shop/tee-white.webp", hoverImage: "/shop/tee-white-stars.webp", url: productUrl("strawberry-fini-tee"), bg: "#fbe29b" },
+  {
+    id: "sample-plush", handle: "fini-plushie", title: "Fini Plushie", price: "£20.00", available: true,
+    image: "/shop/plush.jpg", hoverImage: "/shop/plush-stars.webp", url: "/shop/fini-plushie", checkout: productUrl("fini-plushie"),
+    bg: "#ffdfea", accent: "#ffb8d2",
+    blurb: "A soft, squishy Fini to hug, nap with and take on adventures. Same happy face as your Finis in the game.",
+    details: ["Super-soft plush", "Just the right size for a cuddle", "UK postage included"],
+  },
+  {
+    id: "sample-tee-black", handle: "what-is-better-tee", title: "What Is Better? Tee", price: "£20.00", available: true,
+    image: "/shop/tee-black.webp", hoverImage: "/shop/tee-black-stars.webp", url: "/shop/what-is-better-tee", checkout: productUrl("what-is-better-tee"),
+    bg: "#d2c3f2", accent: "#b8a4f0", sizes: ["S", "M", "L"],
+    blurb: "A black tee with a big Fini question on the front. Comfy enough for every day.",
+    details: ["Soft cotton tee", "Sizes S, M and L", "UK postage included"],
+  },
+  {
+    id: "sample-tee-white", handle: "strawberry-fini-tee", title: "Strawberry Fini Tee", price: "£20.00", available: true,
+    image: "/shop/tee-white.webp", hoverImage: "/shop/tee-white-stars.webp", url: "/shop/strawberry-fini-tee", checkout: productUrl("strawberry-fini-tee"),
+    bg: "#fbe29b", accent: "#f7cf62", sizes: ["S", "M", "L"],
+    blurb: "A white tee with a sweet strawberry Fini. Bright, cheerful and very wearable.",
+    details: ["Soft cotton tee", "Sizes S, M and L", "UK postage included"],
+  },
 ];
