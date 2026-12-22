@@ -72,7 +72,10 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const [record, newBest] = useState(false),
     [failed, saveFailed] = useState(false);
   const [search, changeSearch] = useSearchParams();
-  const [coveOpen, setCoveOpen] = useState(coveOpenSaved);
+  // Open if this browser saw an Acornwood finish, or any of your Finis already has one saved.
+  const [coveOpen, setCoveOpen] = useState(
+    () => coveOpenSaved() || team.some((f) => (trackBook(readRecord(recordKey(owner, f.tokenId)), "wood")?.races ?? 0) > 0),
+  );
   const [justOpened, setJustOpened] = useState(false);
   const track: Track = search.get("track") === "cove" && coveOpen ? "cove" : "wood";
   const [race] = useState(() => newRace(1, 0, track));
