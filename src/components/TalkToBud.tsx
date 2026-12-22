@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { babble } from "../lib/finiBabble";
 import { replyTo } from "../game/budChat";
+import { moodFor, personality } from "../game/budMood";
+import { useChatMemory } from "../state/chatMemoryStore";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
 import { useDiary } from "../state/diaryStore";
 import { useEnergy } from "../state/energyStore";
@@ -20,6 +22,13 @@ import "./talkToBud.css";
 
 type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void };
 const Recognition = (typeof window !== "undefined" && ((window as unknown as { SpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition)) || null;
+
+const ago = (ms: number) => {
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${Math.max(1, m)} minutes`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `${h} hours` : `${Math.round(h / 24)} days`;
+};
 
 /** `stage` is a CSS selector for the 3D area the bubble floats in. */
 export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number; name: string; greeting?: string; stage: string }) {
@@ -49,7 +58,6 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenId, greeting]);
 
-  const history = useRef<Line[]>([]);
   const [thinking, setThinking] = useState(false);
   const points = useFriendPoints(tokenId);
   const nickname = useFriendship((s) => s.nickname);
@@ -62,7 +70,11 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
     const t = text.trim();
     if (!t || thinking) return;
     useFriendship.getState().visit(tokenId);
-    history.current = [...history.current, { role: "user" as const, text: t }].slice(-8);
+    const memory = useChatMemory.getState();
+    const before = memory.byFini[tokenId] ?? { lines: [], facts: [] };
+    const last = before.lines[before.lines.length - 1];
+    memory.add(tokenId, { role: "user", text: t, at: Date.now() });
+    const history: Line[] = [...before.lines.slice(-13), { role: "user" as const, text: t, at: 0 }].map(({ role, text }) => ({ role, text }));
     const f = roster.find((x) => x.tokenId === tokenId);
     const rec = recordFor(career, tokenId);
     setThinking(true);
@@ -72,7 +84,7 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          history: history.current,
+          history,
           fini: {
             name, nickname, isBestBud,
             family: f ? CUTE_FAMILY[f.family]?.name : "",
@@ -82,14 +94,37 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
             wins: rec?.won ?? 0, losses: (rec?.fought ?? 0) - (rec?.won ?? 0),
             energy: Math.floor(energyNow(energy, Date.now())),
             memories: isBestBud ? memories.slice(0, 8).map((m) => m.text) : [],
+            facts: before.facts,
+            personality: personality(tokenId),
+            ...(() => {
+              const recent = memories.filter((m) => Date.now() - m.at < 864e5 * 2);
+              const lost = recent.find((m) => m.icon === "🌧️");
+              const won = recent.find((m) => m.icon === "⚔️" || m.icon === "👑" || m.icon === "🏆");
+              const latest = recent[0];
+              const pick = (txt?: string) => txt?.match(/(?:to|beat) (.+?)[.!]/)?.[1] ?? null;
+              const seen = useFriendship.getState().lastSeen;
+              const m = moodFor({
+                tokenId,
+                energy: Math.floor(energyNow(energy, Date.now())),
+                lostLast: latest && latest === lost ? pick(lost.text) : null,
+                wonLast: latest && latest === won ? pick(won.text) ?? "a rival" : null,
+                daysAway: seen ? (Date.now() - seen) / 864e5 : 0,
+              });
+              return { mood: m.mood, moodWhy: m.why, needsCheer: m.needsCheer };
+            })(),
+            lastChatAgo: last ? ago(Date.now() - last.at) : "",
           },
         }),
       });
-      if (r.ok) reply = (await r.json()).text ?? "";
+      if (r.ok) {
+        const data = await r.json();
+        reply = data.text ?? "";
+        if (data.remember) useChatMemory.getState().learn(tokenId, data.remember);
+      }
     } catch { /* offline: use the built-in replies */ }
     setThinking(false);
     if (!reply) reply = replyTo(t);
-    history.current = [...history.current, { role: "assistant" as const, text: reply }].slice(-8);
+    useChatMemory.getState().add(tokenId, { role: "assistant", text: reply, at: Date.now() });
     speak(reply);
   };
 
