@@ -10,7 +10,8 @@ try {
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  await db.exec(fs.readFileSync("supabase/migrations/0029_dojo_cups_and_mat.sql", "utf8"));
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades"])
+    await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
   const ghost = async (i) =>
@@ -56,11 +57,34 @@ try {
   }
   for (let i = 0; i < 3; i++) await mat(i);
   let offer = (await mat(0, "list", 1077, 1068)).offers[0].id;
+  // Friends only: without the link nobody else sees the offer, even the player holding the wanted card.
+  for (const stranger of [1, 2]) {
+    assert.deepEqual((await mat(stranger)).offers, []);
+    assert.deepEqual((await mat(stranger, "view", null, null, ids[0])).offers, []);
+    await assert.rejects(q("select * from dojo_offers"), /permission denied/);
+    // Knowing the exact pair is not enough to accept, or to learn that an offer exists.
+    await assert.rejects(mat(stranger, "accept", 1068, 1077), /Offer changed/);
+    await assert.rejects(mat(stranger, "accept", 1068, 1077, ids[0]), /Offer changed/);
+  }
+  await user(null);
+  await assert.rejects(q("select * from dojo_offers"), /permission denied/);
+  await assert.rejects(q("select dojo_mat($1,'view',null,0,null,null,$2)", [ids[1], offer]), /permission denied/);
+  // The link shows that one offer and nothing else, and names no one.
+  const other = (await mat(0, "list", 1029, 1046)).offers.find((o) => o.id !== offer).id;
+  assert.deepEqual((await mat(1, "view", null, null, offer)).offers, [
+    { id: offer, give: 1077, want: 1068, mine: false },
+  ]);
+  assert.deepEqual((await mat(1)).offers, []);
+  // Holding a link does not let anyone else cancel the offer.
+  await mat(1, "cancel", null, null, other);
+  assert.equal((await mat(0)).offers.length, 2);
+  assert.equal((await mat(0, "cancel", null, null, other)).offers.length, 1);
   await assert.rejects(mat(0, "accept", 1068, 1077, offer));
   await assert.rejects(mat(1, "accept", 1046, 1077, offer));
   let b = await mat(1, "accept", 1068, 1077, offer);
   assert.equal(b.cards[0], 1077);
   assert.equal(b.offers.length, 0);
+  assert.deepEqual((await mat(2, "view", null, null, offer)).offers, []);
   await assert.rejects(mat(2, "accept", 1068, 1077, offer));
   assert.equal((await mat(0)).cards[0], 1068);
   assert.equal((await mat(0)).activity.length, 1);

@@ -62,7 +62,7 @@ function Tile({
 }
 
 export function StartPage() {
-  const {unread}=useTradeMat();
+  const {unread,linked}=useTradeMat();
   const { id, email, starters, playOnThisDevice } = useAccount();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -98,6 +98,7 @@ export function StartPage() {
       )}
       <div>
         {isRoom && unread && <Link className="trade-alert" to="/trade">✦ Trade complete · See who joined →</Link>}
+        {isRoom && !unread && linked && linked.status !== "gone" && <Link className="trade-alert" to="/trade">✦ A friend sent you a swap · Take a look →</Link>}
         {step && id && <Steps now={step} />}
         {!id ? null : !starters ? (
           <Pick onKept={() => setNaming(true)} />

@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { useAccount, applyCollection, pendingCredits } from "./accountStore";
+import { privateOffers, savedLink, saveLink, type Offer } from "./tradeLinks";
 
-type Offer = { id: string; mine: boolean; give: number; want: number };
 type Activity = { id: string; sent: number; received: number; at: string };
 type Result = { cards: number[]; stars: number; offers: Offer[]; activity: Activity[] };
 type Command = {
@@ -19,20 +19,36 @@ type Mat = {
   error: string;
   offers: Offer[];
   activity: Activity[];
+  /** The one offer a friend's link pointed at. "gone" means taken or cancelled. */
+  linked: { id: string; status: "looking" | "open" | "gone" } | null;
 };
-const blank: Mat = { busy: false, ready: false, error: "", offers: [], activity: [] };
-const store = create<Mat>(() => blank);
+const blank: Omit<Mat, "linked"> = { busy: false, ready: false, error: "", offers: [], activity: [] };
+const lookFor = (id: string | null): Mat["linked"] => (id ? { id, status: "looking" } : null);
+const store = create<Mat>(() => ({ ...blank, linked: lookFor(savedLink()) }));
 useAccount.subscribe((a, b) => {
-  if (a.id !== b.id) store.setState({ ...blank, owner: undefined });
+  if (a.id !== b.id) store.setState({ ...blank, owner: undefined, linked: lookFor(savedLink()) });
 });
+
+/** Remember the offer from a friend's link, and fetch it as soon as the player is signed in. */
+export function openOffer(id: string) {
+  saveLink(id);
+  store.setState({ linked: lookFor(id) });
+  void sendTrade();
+}
+export function closeOffer() {
+  saveLink(null);
+  store.setState((s) => ({ linked: null, offers: privateOffers(s.offers, null) }));
+}
 
 export async function sendTrade(command: Command = { action: "view" }) {
   const { id, email, starters, bench, stars } = useAccount.getState();
   if (!id || !email || !starters || store.getState().busy) return;
   store.setState({ busy: true, owner: id });
   const credits = pendingCredits(id);
+  const asked = store.getState().linked?.id ?? null;
   const { data, error } = await supabase
     .rpc("dojo_mat", {
+      ...(command.action === "view" && asked ? { listing: asked } : {}),
       ...command,
       account: id,
       initial: [...starters, ...bench],
@@ -54,7 +70,26 @@ export async function sendTrade(command: Command = { action: "view" }) {
   }
   const result = data as Result;
   applyCollection(id, result.cards, result.stars, credits);
-  store.setState({ ready: true, busy: false, error: "", offers: result.offers, activity: result.activity });
+  store.setState((s) => {
+    let linked = s.linked;
+    let offers = privateOffers(result.offers, linked?.id ?? null);
+    if (linked && command.action === "view" && linked.id === asked) {
+      const found = offers.find((o) => o.id === asked);
+      // Our own link needs no invitation; it is already listed with our offers.
+      linked = found?.mine ? null : { id: linked.id, status: found ? "open" : "gone" };
+      if (linked?.status !== "open") saveLink(null);
+    } else if (linked && command.action === "accept" && command.listing === linked.id) {
+      saveLink(null);
+      linked = null;
+    } else if (linked && !offers.some((o) => o.id === linked!.id)) {
+      // Only a view asks for the linked offer, so keep the last copy until the next one.
+      offers = [...offers, ...s.offers.filter((o) => o.id === linked!.id && !o.mine)];
+    }
+    return { ready: true, busy: false, error: "", offers, activity: result.activity, linked };
+  });
+  // A link opened while this request was in flight still needs looking up.
+  const now = store.getState().linked;
+  if (now?.status === "looking" && now.id !== asked) void sendTrade();
   return result;
 }
 

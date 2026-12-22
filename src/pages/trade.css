@@ -741,3 +741,10 @@
   .mat-table__middle { position: static; transform: none; padding: 6px 0; }
   .mat-table__swap { transform: rotate(90deg); }
 }
+
+/* Friends-only swaps */
+.mat-mine { margin: 18px 0 10px; font: 700 20px Fredoka, sans-serif; }
+.mat-invite { margin-bottom: 26px; }
+.mat-invite > .mat-mine { grid-column: 1 / -1; margin: 0; }
+.mat-deal__action { flex-wrap: wrap; gap: 10px; }
+#trade-mat { scroll-margin-top: 90px; }
