@@ -1,6 +1,8 @@
 /** /leaderboard in cute mode: this week's league season, your group, the league ladder,
  *  and your own Finis ranked by battle stars. Rivals are practice teams until online play. */
-import { lazy, Suspense, useMemo, type CSSProperties } from "react";
+import { standings as raceStandings } from "../game/rally/records";
+import {clock} from "../game/rally/race";
+import { lazy, useEffect, Suspense, useMemo, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { roster } from "../game/run/roster";
 import { careerLevel } from "../game/run";
@@ -26,6 +28,9 @@ const ORD = (n: number) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 &
 
 export function FiniLeaderboardPage() {
   const starters = useAccount((s) => s.starters);
+  const account=useAccount(s=>s.id);
+  const times=useMemo(()=>raceStandings(starters?.length?account??"guest":"loaner",roster),[account,starters]);
+  useEffect(()=>{if(location.hash==="#rally")document.getElementById("rally")?.scrollIntoView()},[]);
   const career = useDojoCareer();
   const { xpByToken, starsByToken } = career;
   const teamName = useTeamStore((s) => s.teamName);
@@ -90,6 +95,23 @@ export function FiniLeaderboardPage() {
       </section>
 
       <div className="league-body">
+        <section id="rally" className="league-stars ench-panel rally-board">
+          <header><h2>Fini Rally</h2><Link className="league-btn" to="/race">Race now →</Link></header>
+          <p>Acornwood Circuit · Fastest three-lap times on this device</p>
+          {times.length===0 ? <p>Finish a race to put your first driver on the board.</p> :
+          <ol className="fini-board__list">
+            {times.map(({f,book},i)=><li key={f.tokenId}>
+              <Link to={starters?.length?`/fini/${f.tokenId}`:"/race"}>
+                <b className="fini-board__place">{i+1}</b>
+                <span className="starter-art" style={{"--family":CUTE_FAMILY[f.family].color} as CSSProperties}>
+                  <Suspense fallback={null}><Portrait f={f} dance={i===0}/></Suspense>
+                </span>
+                <span className="fini-board__name"><strong>{displayFiniName(f)}</strong><small>{book.races} {book.races===1?"race":"races"} · {book.wins} {book.wins===1?"win":"wins"}</small></span>
+                <span className="fini-board__xp"><strong>{clock(book.best)}</strong><small>Best finish · {ORD(book.place)}</small></span>
+              </Link>
+            </li>)}
+          </ol>}
+        </section>
         {league.last && (
           <p className="league-last">
             Last season you finished <b>{ORD(league.last.place)}</b> in {RUNGS[league.last.from].name}

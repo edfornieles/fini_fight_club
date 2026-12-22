@@ -1,6 +1,11 @@
+import {useAccount} from "../state/accountStore";
+import {recordKey,readRecord} from "../game/rally/records";
 import { useDojoCareer } from "../state/dojoStore";
 
 export function VeteranStamp({ tokenId }: { tokenId: number }) {
+  const owner=useAccount(s=>s.id);
+  const racing=owner?readRecord(recordKey(owner,tokenId)):null;
+  const podiums=Object.values(racing?.cups??{}).filter(c=>c.place<=3).length;
   const battles = useDojoCareer((s) => s.bonds[tokenId] ?? 0);
   const wins = useDojoCareer((s) => s.cupsByToken[tokenId] ?? 0);
   return (
@@ -13,6 +18,7 @@ export function VeteranStamp({ tokenId }: { tokenId: number }) {
       ) : (
         <span>Win a Cup for mint</span>
       )}
+      {racing&&<strong className="gold">Rally · {podiums?podiums+" podiums":racing.races+" races"}</strong>}
     </div>
   );
 }

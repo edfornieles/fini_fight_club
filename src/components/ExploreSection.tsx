@@ -604,6 +604,16 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
     return () => clearInterval(id);
   }, [token]);
   const show = SHOWCASE[beat];
+  useEffect(() => {
+    if (!CUTE_MODE) return;
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.("input,textarea,select")) return;
+      if (e.key === "ArrowRight" && finiIdx < tokens.length - 1) setFiniIdx(finiIdx + 1);
+      if (e.key === "ArrowLeft" && finiIdx > 0) setFiniIdx(finiIdx - 1);
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [finiIdx, tokens.length, setFiniIdx]);
 
   return (
     <div className={CUTE_MODE ? "ench-viewer" : undefined} style={{ borderRadius: 24, overflow: "hidden", background: CUTE_MODE ? `radial-gradient(ellipse at 50% 78%, #ffffffcc 0%, ${palette.bg} 55%, color-mix(in srgb, ${palette.bg} 80%, #3a2a4a) 100%)` : palette.bg, display: "flex", flexDirection: "column", height: 600, ["--clan" as string]: palette.bg }}>
@@ -653,7 +663,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
               <div className="ench-pedestal" aria-hidden="true" />
               <div className="ench-motes" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</div>
               <Fini3DPreview tokenId={token} fallback={media} clip={show.clip} mood="happy" />
-              <span key={show.clip} className="ench-caption">✨ {show.label}</span>
+              <button type="button" className="ench-poke" aria-label="Show another move" onClick={() => setBeat((b) => (b + 1) % SHOWCASE.length)} />
             </>
           );
           return token ? <Fini3DPreview tokenId={token} fallback={media} mood={mood} timeScale={mood && (CUTE_MODE || displayDelta != null) ? moodTimeScale(mood, CUTE_MODE ? 0 : displayDelta ?? 0) : undefined} prop={propForContext(mood, new Date().getMonth())} rain={mood === "sick"} rainSurface={surfaceTone(palette.bg)} fireworks={mood === "happy"} /> : media;
@@ -662,9 +672,13 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
       <div style={{ padding: "12px 20px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,0.6)", backdropFilter: "blur(8px)" }}>
         <NavBtn dir="<" disabled={finiIdx === 0 || !tokens.length} onClick={() => setFiniIdx(Math.max(0, finiIdx - 1))} size={36} />
         {CUTE_MODE ? (
-          <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(0,0,0,0.45)" }}>
-            {tokens.length ? `Fini ${finiIdx + 1} of ${tokens.length}` : ""}
-          </span>
+          <div className="ench-meet">
+            <button type="button" className="ench-meet__dice" disabled={tokens.length < 2}
+              onClick={() => { let n = finiIdx; while (tokens.length > 1 && n === finiIdx) n = Math.floor(Math.random() * tokens.length); setFiniIdx(n); }}>
+              🎲 Meet another
+            </button>
+            {tokens.length > 0 && <small>{finiIdx + 1} of {tokens.length} in this clan</small>}
+          </div>
         ) : (
           <div style={{ display: "flex", gap: 4, background: "rgba(0,0,0,0.08)", borderRadius: 100, padding: 3 }}>
             {TIME_TABS.map(t => (
@@ -679,7 +693,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
         )}
         <NavBtn dir=">" disabled={finiIdx >= tokens.length - 1 || !tokens.length} onClick={() => setFiniIdx(Math.min(tokens.length - 1, finiIdx + 1))} size={36} />
       </div>
-      {tokens.length > 0 && (
+      {!CUTE_MODE && tokens.length > 0 && (
         <div style={{ textAlign: "center", paddingBottom: 8, fontSize: 11, color: "rgba(0,0,0,0.35)", fontWeight: 600 }}>
           Fini {finiIdx + 1} of {tokens.length} in clan
           {!CUTE_MODE && mood && <> &middot; {MOOD_META[mood].emoji} {MOOD_META[mood].label}</>}

@@ -1,18 +1,23 @@
-import { bend, length, pods, ramp, stars, wrap } from "./course";
+import {cups} from "./career";
+import { collect, tickItems, useItem, items, type Item, type Shot } from "./items";
+import { island,obstacles,obstacleLane,bend, length, pickups, ramp, stars, wrap } from "./course";
 
 export const laps = 3;
 export const finish = length * laps;
-export type Item = "Honey" | "Puff";
-export type Controls = { drop?: boolean; steer: number; drift: boolean };
+export type { Item } from "./items";
+export type Controls = { gas: boolean; drop?: boolean; steer: number; drift: boolean };
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-export function newRace() {
+export function newRace(seed = 1,cup=0) {
   return {
+    seed,cup,stall: 0,
+    throttle: false,
+    pulses: [] as { distance: number; lane: number; radius: number; color: string; life: number }[],
+    shots: [] as Shot[],
     elapsed: 0,
     place: 5,
     finished: false,
     lap: 1,
-    coins: 0,
-    chain: 0,
+
     charge: 0,
     boost: 0,
     drifting: false,
@@ -27,8 +32,21 @@ export function newRace() {
       lane,
       distance: [0, 4, 4, 8, 8][i],
       speed: 0,
+      coins: 0,
+      chain: 0,
+      pods: 0,
       slide: 0,
-      air: 0,
+      air: 0, soaring:false,branch:0,
+      uses: 1,
+      window: 0,
+      dew: 0,
+      pilot: 0,
+      phase: 0,
+      shield: 0,
+      mist: 0,
+      bud: 0,
+      tiny: 0,
+      seed: (seed + i * 3113) >>> 0,
       held: null as Item | null,
       slow: 0,
       delay: 0,
@@ -37,7 +55,7 @@ export function newRace() {
       finishTime: 0,
     })),
     traps: [] as { lane: number; distance: number; owner: number; life: number; kind: Item }[],
-    collected: stars.map(() => -1),
+    readyAt: pickups.map(() => 0),
   };
 }
 export type Race = ReturnType<typeof newRace>;
@@ -46,9 +64,87 @@ function announce(r: Race, text: string) {
   r.notice = 0.94;
   r.event++;
 }
+// Time remaining at the start of the final uninterrupted press.
+export function launch(r: Race, remaining: number) {
+  if (remaining > 2) {
+    r.stall = 0.55;
+    r.bump = 0.55;
+    announce(r, "Too early!");
+  } else if (remaining >= 1.48) {
+    r.boost = 1.65;
+    announce(r, "Perfect start!");
+  } else if (remaining >= 0.82) {
+    r.boost = 0.75;
+    announce(r, "Quick start!");
+  } else if (remaining > 0) {
+    r.stall = 0.15;
+    announce(r, "A little late!");
+  }
+}
+function racingLine(r: Race, i: number) {
+  const car = r.cars[i],
+    base = [0, -3.8, 3.8, -1.25, 1.25][i] + Math.sin(car.distance * 0.035 + i) * 0.95;
+  let best = Infinity,
+    lane = base;
+  for (let j = 0; j < pickups.length; j++) {
+    const [at, x] = pickups[j],
+      gap = wrap(at - car.distance),
+      pod = j >= stars.length;
+    if (gap > 23 || !gap || (pod && car.held) || r.readyAt[j] > r.elapsed + gap / Math.max(1, car.speed))
+      continue;
+    const deviation = Math.abs(x - base);
+    if (!pod && deviation > 2.3) continue;
+    const cost = gap + deviation * 1.8;
+    if (cost < best) {
+      best = cost;
+      lane = x;
+    }
+  }
+  return lane;
+}
+
+type Crossing = { index: number; driver: number; time: number; offset: number };
+const starTurbo = 0.7;
+function resolvePickups(r: Race, crossings: Crossing[]) {
+  // Order simultaneous contenders by fractional crossing time then centre accuracy.
+  crossings.sort((a, b) => a.time - b.time || a.offset - b.offset);
+  for (const { index, driver, time } of crossings) {
+    const c = r.cars[driver],
+      pod = index >= stars.length;
+    if (r.readyAt[index] > time || (pod && c.held)) continue;
+    r.readyAt[index] = time + (pod ? 1.1 : 0.8);
+    if (pod) {
+      collect(r, driver);
+      c.pods++;
+      c.delay = driver ? 1.25 + driver * 0.39 : 0;
+      if (!driver && c.held) announce(r, c.held + " · " + items[c.held][0]);
+    } else {
+      c.coins++;
+      c.chain = (c.chain + 1) % 3;
+      if (c.chain === 0) {
+        if (driver) c.turbo = Math.max(c.turbo, starTurbo);
+        else {
+          r.boost = Math.max(r.boost, starTurbo);
+          announce(r, "Star turbo!");
+        }
+      } else if (!driver) announce(r, "Star " + c.chain + " / 3");
+    }
+    if (driver)
+      r.pulses.push({
+        distance: c.distance,
+        lane: c.lane,
+        radius: 1.5,
+        life: 0.48,
+        color: pod ? "#bc5eff" : "#ffdc32",
+      });
+  }
+}
+
 export function step(r: Race, controls: Controls, dt: number) {
   if (r.finished) return;
   r.elapsed += dt;
+  r.throttle = controls.gas;
+  r.stall = Math.max(0, r.stall - dt);
   r.boost = Math.max(0, r.boost - dt);
   r.bump = Math.max(0, r.bump - dt);
   r.notice = Math.max(0, r.notice - dt);
@@ -92,8 +188,10 @@ export function step(r: Race, controls: Controls, dt: number) {
     r.charge = 0;
   }
   r.drifting = canDrift;
-  const prev = hero.distance;
-  r.traps = r.traps.filter((trap) => (trap.life -= dt) > 0);
+  const crossings: Crossing[] = [];
+  const slowed = hero.slow;
+  tickItems(r, dt);
+  if (!slowed && hero.slow) announce(r, hero.tiny ? "Frost!" : "Bumped!");
 
   r.cars.forEach((car, i) => {
     if (car.finishTime) return;
@@ -101,9 +199,8 @@ export function step(r: Race, controls: Controls, dt: number) {
     car.slow = Math.max(0, car.slow - dt);
     car.delay = Math.max(0, car.delay - dt);
     if (car.held && car.air === 0 && (i ? car.delay === 0 : controls.drop)) {
-      r.traps.push({ lane: car.lane, distance: wrap(car.distance - 2.4), owner: i, life: 9, kind: car.held });
-      if (!i) announce(r, car.held + " dropped!");
-      car.held = null;
+      const kind = useItem(r, i);
+      if (!i && kind) announce(r, kind + " · " + items[kind][0]);
     }
     const curve = i ? bend(car.distance) : turn;
     // Faster opponents bank corner exits more often. Their pace never depends on player rank.
@@ -114,45 +211,66 @@ export function step(r: Race, controls: Controls, dt: number) {
         car.grip = 0;
       }
     }
-    const aiLane = [0, -3.8, 3.8, -1.25, 1.25][i] + Math.sin(car.distance * 0.035 + i) * 0.95;
-    const slide = i
-      ? (aiLane - car.lane) * 3
-      : controls.steer * (canDrift ? 13 : 10) - curve * car.speed * (canDrift ? 2 : 5.4);
+    const aiLane = i ? racingLine(r, i) : 0;
+    const slide = car.pilot
+      ? -car.lane * 5
+      : i
+        ? (aiLane - car.lane) * 3
+        : controls.steer * Math.min(1, car.speed / 6) * (canDrift ? 13 : 10) -
+          curve * car.speed * (canDrift ? 2 : 5.4);
     car.slide += (slide - car.slide) * (1 - Math.exp(-dt * (!i && canDrift ? 5 : 9)));
     car.lane = clamp(car.lane + car.slide * dt, -7.3, 7.3);
-    const target = i
-      ? car.turbo
-        ? 38
-        : [0, 20, 25, 27, 28][i] + Math.sin(r.elapsed * 1.6 + i) * 1.4 - Math.abs(curve) * 41
-      : grass
-        ? 14
-        : r.boost
-          ? 39
-          : canDrift
-            ? 25
-            : 27;
+    const at=wrap(car.distance);
+    const divider=island(at);
+    if(divider){
+      car.branch ||=car.lane>0?1:-1;
+      car.lane=car.branch*Math.max(divider+.74,car.branch*car.lane);
+    }else car.branch=0;
+    const target = car.pilot
+      ? 45
+      : i
+        ? car.turbo
+          ? 38
+          : [0, 20, 25, 27, 28][i] + Math.sin(r.elapsed * 1.6 + i) * 1.4 - Math.abs(curve) * 41
+        : r.stall || (!controls.gas && !r.boost)
+          ? 0
+          : grass && !r.boost
+            ? 14
+            : r.boost
+              ? 39
+              : canDrift
+                ? 25
+                : 27;
     car.speed +=
-      ((car.slow ? 10 : target) - car.speed) *
-      (1 - Math.exp(-dt * (i ? (car.turbo ? 4 : 2) : r.boost ? 5 : 2.4)));
+      ((target === 0
+        ? 0
+        : car.slow
+          ? Math.min(10, target)
+          : (target + car.dew * 0.32)*(i?cups[r.cup].pace:1) * (car.mist ? 0.86 : 1)) -
+        car.speed) *
+      (1 - Math.exp(-dt * (i ? (car.turbo ? 4 : 2) : r.boost ? 5 : !target ? 1.5 : 2.4)));
     // The inside line covers less ground, but taking it too tightly costs speed on grass.
     const before = wrap(car.distance);
-    car.distance += (car.speed * dt) / (1 - clamp(curve * car.lane, -0.17, 0.17));
+    car.distance += (car.speed * dt)*(car.branch===1?1.24:1) / (1 - clamp(curve * car.lane, -0.17, 0.17));
     const d = wrap(car.distance);
     if (car.distance >= finish) {
       car.finishTime = r.elapsed - (dt * (car.distance - finish)) / (car.distance - finish + length - before);
       return;
     }
+    for (let j = 0; j < pickups.length; j++) {
+      const [s, lane] = pickups[j];
+      if (before >= s || d < s || d < before) continue;
+      const pod = j >= stars.length,
+        offset = Math.abs(car.lane - lane);
+      if ((pod && car.air) || offset >= (pod ? 1.65 : 1.55)) continue;
+      crossings.push({ index: j, driver: i, offset, time: r.elapsed - (dt * (d - s)) / (d - before) });
+    }
     if (!car.air) {
-      for (const [s, lane] of pods) {
-        if (before < s && d >= s && Math.abs(car.lane - lane) < 1.65 && !car.held) {
-          car.held = (s + Math.floor(car.distance / length) + Math.round(lane)) % 2 ? "Honey" : "Puff";
-          car.delay = 1.25 + i * 0.39;
-          if (!i) announce(r, car.held + " ready!");
-        }
-      }
       for (const trap of r.traps) {
         if (
           !trap.life ||
+          trap.kind === "Peony" ||
+          car.shield ||
           trap.owner === i ||
           car.slow ||
           Math.abs(trap.distance - d) > 1 ||
@@ -177,12 +295,20 @@ export function step(r: Race, controls: Controls, dt: number) {
         break;
       }
     }
+    for(const gate of obstacles){
+      if(before<gate.at&&d>=gate.at&&!car.shield&&!car.air&&Math.abs(car.lane-obstacleLane(gate.at,r.elapsed))<1.42){
+       car.speed*=.64;car.slow=.58;car.turbo=0;
+       r.pulses.push({distance:car.distance,lane:car.lane,life:.48,radius:2.8,color:"#ffb31f"});
+       if(!i){r.boost=0;r.bump=.52;announce(r,"Acorn bump!")}
+      }
+    }
     if (before < ramp && d >= ramp && Math.abs(car.lane) < 2.9) {
-      car.air = 1;
+      car.air = 1;car.soaring=true;
       if (!i) announce(r, "Sky high!");
     }
     if (car.air > 0) {
-      car.air = Math.max(0, car.air - dt);
+      car.air = Math.max(0, car.air - dt/(car.soaring?1.32:1));
+      if(!car.air)car.soaring=false;
       if (i && car.air === 0) car.turbo = 0.85;
       if (!i && car.air === 0) {
         r.boost = Math.max(0.85, r.boost);
@@ -191,6 +317,8 @@ export function step(r: Race, controls: Controls, dt: number) {
     }
     if (
       i &&
+      !hero.phase &&
+      !car.phase &&
       !hero.air &&
       !car.air &&
       Math.abs(hero.distance - car.distance) < 1.7 &&
@@ -205,19 +333,7 @@ export function step(r: Race, controls: Controls, dt: number) {
       }
     }
   });
-  stars.forEach(([s, lane], i) => {
-    const at = s + (r.lap - 1) * length;
-    if (prev < at && hero.distance >= at && Math.abs(hero.lane - lane) < 1.55) {
-      r.collected[i] = r.lap;
-      r.coins++;
-      r.chain++;
-      if (r.chain === 3) {
-        r.chain = 0;
-        r.boost = Math.max(r.boost, 1.6);
-        announce(r, "Star turbo!");
-      } else announce(r, "Star " + r.chain + " / 3");
-    }
-  });
+  resolvePickups(r, crossings);
   const rank =
     1 +
     r.cars

@@ -60,14 +60,14 @@ export function bend(distance: number) {
 export const nearTrack = (x: number, z: number, r: number) =>
   points.some((p, i) => i % 3 === 0 && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r);
 export const ramp = Math.round(length * 0.49);
-export const stars = [
+const trails = [
   [31, -2],
   [61, 3],
   [92, 3],
   [133, -3],
   [169, -3],
   [216, 2],
-  [ramp - 12, 0],
+  [ramp - 17, 0],
   [ramp + 13, 0],
   [ramp + 47, 2],
   [ramp + 88, -3],
@@ -76,13 +76,12 @@ export const stars = [
   [length - 54, 2],
   [length - 19, -2],
 ];
-export const pods = [
-  [48, -1.8],
-  [48, 2.4],
-  [187, 0],
-  [187, -3.8],
-  [ramp + 74, 2],
-  [ramp + 74, -2],
-  [length - 115, 0],
-  [length - 115, 4],
-];
+// Three rewards per trail. A complete line earns exactly one turbo.
+export const stars = trails.flatMap(([s, lane]) => [-7, 0, 7].map((offset) => [s + offset, lane]));
+export const pods = [48, 187, ramp + 74, length - 115].flatMap((s) => [-3.8, 0, 3.8].map((lane) => [s, lane]));
+export const pickups = [...stars, ...pods];
+
+// Split around a planted island on the orchard bridge.
+export const island=(s:number)=>s>231&&s<276?Math.min(1.65,(s-231)*.23,(276-s)*.23):0;
+export const obstacles=[{at:133,span:4.5},{at:254,span:1.65},{at:467,span:4.3}];
+export const obstacleLane=(at:number,t:number)=>at===254?3.8+1.65*Math.sin(t*2.7):4.3*Math.sin(t*1.65+at);

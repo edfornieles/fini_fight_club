@@ -1,3 +1,7 @@
+import {Ghost} from "./Ghost";
+import type {Trace} from "../../game/rally/career";
+import { Magic } from "./Magic";
+import { Mirror, mirrorSize } from "./Mirror";
 import { Atmosphere } from "./Atmosphere";
 import { Effects } from "./Effects";
 import { useMemo, useRef, type RefObject } from "react";
@@ -5,7 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { Kart, altitude, leanCamera } from "./Kart";
 import { Valley } from "./Valley";
-import { elevation, road, stars, pods, wrap, length } from "../../game/rally/course";
+import { elevation, road, pickups, stars, pods, wrap, length } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
 
 const starShape = new T.Shape();
@@ -28,11 +32,9 @@ function Pickups({ race }: { race: Race }) {
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     group.current!.children.forEach((g, i) => {
-      const [s, lane] = i < stars.length ? stars[i] : pods[i - stars.length];
+      const [s, lane] = pickups[i];
       const ahead = wrap(s - race.cars[0].distance);
-      g.visible =
-        (ahead < 78 || ahead > length - 7) &&
-        !(i < stars.length && race.collected[i] === race.lap && ahead > length - 7);
+      g.visible = (ahead < 78 || ahead > length - 7) && race.readyAt[i] <= race.elapsed;
       if (!g.visible) return;
       const p = road(s, lane);
       g.position.set(p.x, p.y + 1.12 + Math.sin(t * 3.4 + i) * 0.16, p.z);
@@ -65,16 +67,16 @@ function Pickups({ race }: { race: Race }) {
         ))}
         {pods.map((_, i) => (
           <group key={"pod" + i}>
-            <mesh rotation-z={0.785}>
-              <boxGeometry args={[0.86, 0.86, 0.86]} />
+            <mesh scale={[0.67, 0.84, 0.67]}>
+              <icosahedronGeometry args={[1, 1]} />
               <meshStandardMaterial color="#982fff" emissive="#771cca" emissiveIntensity={0.58} />
             </mesh>
-            <mesh rotation-x={1.57}>
+            <mesh rotation-x={1.23}>
               <torusGeometry args={[0.79, 0.058, 6, 24]} />
               <meshBasicMaterial color="#63ffff" />
             </mesh>
             {[-1, 1].map((n) => (
-              <mesh key={n} geometry={star} scale={0.54} position-z={n * 0.44}>
+              <mesh key={n} geometry={star} scale={0.54} position-z={n * 0.64}>
                 <meshBasicMaterial color="#fff3a7" />
               </mesh>
             ))}
@@ -82,7 +84,7 @@ function Pickups({ race }: { race: Race }) {
         ))}
       </group>
       <group ref={hazards}>
-        {Array.from({ length: 12 }, (_, i) => (
+        {Array.from({ length: 30 }, (_, i) => (
           <group key={i}>
             <group>
               <mesh scale={[1.3, 0.15, 1.1]}>
@@ -108,24 +110,21 @@ function Pickups({ race }: { race: Race }) {
     </>
   );
 }
-export function mirrorSize(width: number, height: number) {
-  const h = Math.round(Math.min(124, height * 0.168, width * 0.214));
-  return { w: Math.round(h * 2.06), h, top: Math.round(Math.min(19, height * 0.023)) };
-}
 export function Circuit({
   race,
-  ids,
+  ids,paint,trace,
   preview,
   advance,
   mirror,
 }: {
   race: Race;
-  ids: number[];
+  ids:number[];paint:string;trace:Trace;
   preview: boolean;
   advance: (dt: number) => void;
   mirror: RefObject<HTMLDivElement>;
 }) {
   const front = useMemo(() => new T.PerspectiveCamera(34, 2, 0.1, 120), []);
+  const player = useRef<T.Group>(null);
   const rivals = useRef<T.Group>(null);
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   useFrame((_, dt) => advance(dt), -2);
@@ -177,14 +176,33 @@ export function Circuit({
       }
       const yaw = p.yaw - car.slide * (race.drifting ? 0.038 : 0.015);
       front.position.set(p.x + Math.sin(yaw) * 2.35, p.y + 1.61 + height, p.z + Math.cos(yaw) * 2.35);
-      front.lookAt(p.x, p.y + 1.39 + height, p.z);
+      front.lookAt(p.x + p.dz * car.slide * 0.009, p.y + 1.39 + height, p.z);
       front.aspect = w / h;
       front.updateProjectionMatrix();
       gl.setViewport(x, y, w, h);
       gl.setScissor(x, y, w, h);
       gl.setScissorTest(true);
       showRivals(true);
+      // Render the driver over the reflection so rails, signs and nearby
+      // projectiles cannot enter the space between the mirror and the face.
+      const driver = player.current!;
+      driver.visible = false;
       gl.render(scene, front);
+      driver.visible = true;
+      driver.traverse((o) => o.layers.enable(1));
+      scene.children.forEach((o) => {
+        if (o instanceof T.Light) o.layers.enable(1);
+      });
+      const background = scene.background,
+        auto = gl.autoClear;
+      scene.background = null;
+      gl.autoClear = false;
+      gl.clearDepth();
+      front.layers.set(1);
+      gl.render(scene, front);
+      front.layers.set(0);
+      scene.background = background;
+      gl.autoClear = auto;
       gl.setScissorTest(false);
       gl.setViewport(0, 0, size.width, size.height);
     }
@@ -193,13 +211,17 @@ export function Circuit({
     <>
       <Atmosphere race={race} reduced={reduced} />
       <Valley />
+      {!preview && <Mirror race={race} />}
       {!preview && (
         <>
           <Pickups race={race} />
+          <Magic race={race} />{trace.length>0&&<Ghost trace={trace} race={race}/>}
           {!reduced && <Effects race={race} />}
         </>
       )}
-      <Kart key={ids[0]} race={race} index={0} id={ids[0]} preview={preview} />
+      <group ref={player}>
+        <Kart paint={paint} key={ids[0]} race={race} index={0} id={ids[0]} preview={preview} />
+      </group>
       {!preview && (
         <group ref={rivals}>
           {ids.slice(1).map((id, i) => (

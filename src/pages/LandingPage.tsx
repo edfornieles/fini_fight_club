@@ -8,10 +8,38 @@ import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { BestBudHero } from "../components/BestBudHero";
 import { RipPackBanner } from "../components/RipPackBanner";
-import { useEffect } from "react";
+import { lazy, Suspense,useEffect,useRef,useState } from "react";
 import "./landing.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
+
+const RallyArt=lazy(()=>import("../components/rally/RallyArt"));
+function RallySection({driver}:{driver:number}){
+ const stage=useRef<HTMLDivElement>(null);
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{
+  if(!stage.current)return;
+  const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:"240px"});
+  observer.observe(stage.current);
+  return ()=>observer.disconnect()
+ },[]);
+ return <section id="rally" className="club-section home-rally">
+   <div>
+    <div>
+      <h2>Fini <span>Rally<svg aria-hidden="true" viewBox="0 0 180 90" preserveAspectRatio="none"><ellipse cx="90" cy="45" rx="86" ry="41" stroke="#ff6955" strokeWidth="5" fill="none"/></svg></span></h2>
+      <p>Pick your driver, chase stars and drift through Acornwood.</p>
+      <Link to="/race">Start your engines →</Link>
+    </div>
+    <div ref={stage} className="rally-art" aria-hidden="true">
+      <svg viewBox="0 0 500 400" fill="none" stroke="white" strokeLinecap="round">
+       <path d="M44 238L456 134M90 285L489 183M175 316L444 247" strokeWidth="9"/>
+       <path d="M82 211L391 131M95 311L415 223M214 319L482 244" strokeWidth="3"/>
+      </svg>
+      {visible&&<Suspense fallback={null}><RallyArt driver={driver}/></Suspense>}
+    </div>
+   </div>
+ </section>
+}
 
 export function LandingPage() {
   const starters = useAccount((s) => s.starters);
@@ -120,6 +148,7 @@ export function LandingPage() {
         </div>
       </section>
 
+      {CUTE_MODE&&<RallySection driver={myBud??starters?.[0]??1214}/>}
       <StoreSection />
       <ExploreSection />
       <FooterSection />
