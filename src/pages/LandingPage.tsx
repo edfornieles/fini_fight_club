@@ -78,36 +78,6 @@ export function LandingPage() {
             <p style={{ marginTop: 28, fontSize: 17, color: "#444", lineHeight: 1.6, maxWidth: 420, fontWeight: 500 }}>
               Finis are digital beings that embody the emotional ties between people and the world around them.
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 36 }}>
-              <Link
-                to="/start"
-                style={{ background: "#0a0a0a", color: "#fff", border: "none", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
-              >
-                {starters ? "My Guys" : "Open your starter pack"}
-              </Link>
-              <Link
-                to={starters ? `/widget/${starters[0]}` : "/start"}
-                style={{ background: "#fff", color: "#0a0a0a", border: "2px solid #0a0a0a", borderRadius: 100, padding: "14px 26px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
-              >
-                {starters ? "Open live widget" : "Try the pack reveal"}
-              </Link>
-              <a
-                href="#explore"
-                onClick={e => {
-                  e.preventDefault();
-                  document.getElementById("explore")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-                style={{ background: "transparent", color: "#0a0a0a", border: "2px solid rgba(10,10,10,0.22)", borderRadius: 100, padding: "14px 26px", fontSize: 15, fontWeight: 700, cursor: "pointer", textDecoration: "none", display: "inline-block" }}
-              >
-                View collection
-              </a>
-            </div>
-            <p style={{ marginTop: 18, fontSize: 13.5, fontWeight: 700, color: "#444" }}>
-              Got a plushie tag?{" "}
-              <Link to="/adopt/plush-001" style={{ color: "#be185d", textDecoration: "underline" }}>
-                Unbox your digital twin →
-              </Link>
-            </p>
           </div>
           <div className="hero-art" style={{ position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", minHeight: 480 }}>
             <video autoPlay loop muted playsInline preload="auto" style={{ height: "88%", maxHeight: 480, width: "auto", objectFit: "contain", position: "relative", zIndex: 1, marginRight: "5%" }}>

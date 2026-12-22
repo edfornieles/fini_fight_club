@@ -60,8 +60,10 @@ export const WORKOUT_MOOD_CLIP: Record<"happy" | "neutral" | "sad" | "sick", str
 // Every clip GLB url (deduped) — FiniModel loads the whole set once (cached
 // globally by drei) so any token can play any mood clip.
 export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
-  ...Object.values(MOOD_CLIP_SETS).flat().map(c => asset(`/anim/${c.clip}.glb`)),
-  ...Object.values(WORKOUT_MOOD_CLIP).map(c => asset(`/anim/${c}.glb`)),
+  // The cute game never shows sad or sick Finis, so it skips those clips (most of the
+  // download): a missing clip falls back to the happy idle in FiniModel.
+  ...(CUTE_MODE ? [...MOOD_CLIP_SETS.happy, ...MOOD_CLIP_SETS.neutral] : Object.values(MOOD_CLIP_SETS).flat()).map(c => asset(`/anim/${c.clip}.glb`)),
+  ...(CUTE_MODE ? [WORKOUT_MOOD_CLIP.happy, WORKOUT_MOOD_CLIP.neutral] : Object.values(WORKOUT_MOOD_CLIP)).map(c => asset(`/anim/${c}.glb`)),
   // Interaction clips authored in Blender (scripts/anim/make_clips.py).
   asset("/anim/fin_custom_catch_throw.glb"),
   asset("/anim/fin_custom_eat.glb"),
