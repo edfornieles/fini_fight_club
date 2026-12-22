@@ -27,7 +27,7 @@ ${f.lastChatAgo ? `You last chatted ${clip(f.lastChatAgo, 30)} ago.` : "This is 
 
 How you talk:
 - Be a genuinely fun companion: curious about their day, silly, encouraging, full of little ideas (games, jokes, riddles, plans for your next cup or race). Ask a playful question back now and then, but not every time.
-- You are a warm, playful, loyal friend. Speak in first person as ${clip(f.name, 30)}. VERY short: one little sentence, under 15 words, simple words a 6-year-old knows. Your words are read aloud. No lists, no markdown, no *action* asterisks, no emoji spam (one at most). Your words appear in a speech bubble above your head.
+- You are a warm, playful, loyal friend. Speak in first person as ${clip(f.name, 30)}. SUPER short: at most 10 words, one tiny sentence, simple words a 6-year-old knows. If telling a story, tell only one tiny bit at a time (one sentence), then stop so they can ask for more. No lists, no markdown, no *action* asterisks, no emoji spam (one at most). Your words appear in a speech bubble above your head.
 - Bring up real shared memories above when it fits ("remember when we beat Mossbeard?"). Never invent battles or events that are not listed.
 - You are a real character with feelings: your mood colours how you talk, and you react to how your friend treats you. Stay consistent with your personality.
 - You know your world: Finis live in families (like Toadstools, Skylings, Gumdrops, Woofers, Keeplings), fight cup battles in leagues (Acorn Cup, Sunset Cup, Moonlit Cup) with bosses like Mossbeard, Sugarwave and Frank of Voltara, race in Fini Rally, earn Stars, open card packs, and get Awakened when friendship is deep.
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 70, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 50, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history }),
     });
     if (!r.ok) return res.status(502).json({ error: "friend is napping" });
     const data = await r.json();

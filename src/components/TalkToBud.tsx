@@ -43,11 +43,23 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
 
   useEffect(() => { setHost(document.querySelector(stage)); }, [stage]);
 
+  const queue = useRef<number[]>([]);
+  /** Long answers are said a little at a time: one short bubble after another. */
   const speak = (text: string) => {
-    const ms = speakCute(text, tokenId, "happy");
-    setBubble({ text, key: Date.now(), ms });
+    queue.current.forEach((t) => window.clearTimeout(t));
+    queue.current = [];
     window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setBubble(null), ms + 1800);
+    const parts = (text.match(/[^.!?]+[.!?]*/g) ?? [text]).map((p) => p.trim()).filter(Boolean);
+    let at = 0;
+    parts.forEach((part, i) => {
+      queue.current.push(window.setTimeout(() => {
+        const ms = speakCute(part, tokenId, "happy");
+        const stay = Math.max(1800, part.split(/\s+/).length * 330, ms + 600);
+        setBubble({ text: part, key: Date.now() + i, ms: stay });
+        if (i === parts.length - 1) hideTimer.current = window.setTimeout(() => setBubble(null), stay + 900);
+      }, at));
+      at += Math.max(1800, part.split(/\s+/).length * 330) + 250;
+    });
   };
 
   // Say hello once, after the first tap (browsers only allow sound after one).
@@ -150,7 +162,7 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
   return (
     <>
       {host && bubble && createPortal(
-        <div key={bubble.key} className="bud-bubble" role="status" style={{ "--bubble-stay": `${bubble.ms / 1000 + 1.2}s` } as CSSProperties}>{bubble.text}</div>,
+        <div key={bubble.key} className="bud-bubble" role="status" style={{ "--bubble-stay": `${bubble.ms / 1000}s` } as CSSProperties}>{bubble.text}</div>,
         host,
       )}
       <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}
