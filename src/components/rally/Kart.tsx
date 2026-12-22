@@ -30,9 +30,10 @@ export function Kart({race,index,id,preview}:{race:Race;index:number;id:number;p
  const color=paints[index];
  useFrame(({clock})=>{
   const car=race.cars[index],p=road(car.distance,car.lane),height=altitude(car),t=clock.elapsedTime;
+  base.current!.visible=!index||(!car.finishTime && Math.abs(car.distance-race.cars[0].distance)<96);
   base.current!.position.set(p.x,0,p.z);
   base.current!.rotation.y=p.yaw;
-  const b=body.current!,drift=!index&&race.drifting,boost=!index&&race.boost>0;
+  const b=body.current!,drift=!index&&race.drifting,boost=index?car.turbo>0:race.boost>0;
   b.position.y=height+.012*Math.sin(t*27);
   b.rotation.set(car.air?Math.cos(car.air*Math.PI)*.18:0,-car.slide*(drift?.038:.015),-car.slide*.009+(index===0&&race.bump?Math.sin(t*35)*.08:0));
   driver.current!.rotation.z=car.slide*.019+Math.sin(t*3)*.023;

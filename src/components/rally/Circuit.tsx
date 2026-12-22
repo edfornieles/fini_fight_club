@@ -1,3 +1,4 @@
+import {Effects} from "./Effects";
 import {useMemo,useRef,type RefObject} from "react";
 import {useFrame} from "@react-three/fiber";
 import * as T from "three";
@@ -61,7 +62,7 @@ function Pickups({race}:{race:Race}){
 }
 export function mirrorSize(width:number,height:number){
  const h=Math.round(Math.min(124,height*.168,width*.214));
- return {w:Math.round(h*2.12),h,top:Math.round(Math.min(19,height*.023))};
+ return {w:Math.round(h*2.06),h,top:Math.round(Math.min(19,height*.023))};
 }
 export function Circuit({race,ids,preview,advance,mirror}:{race:Race;ids:number[];preview:boolean;advance:(dt:number)=>void;mirror:RefObject<HTMLDivElement>}){
  const front=useMemo(()=>new T.PerspectiveCamera(34,2,.1,120),[]);
@@ -76,14 +77,14 @@ export function Circuit({race,ids,preview,advance,mirror}:{race:Race;ids:number[
   cam.fov=preview?fov:T.MathUtils.damp(cam.fov,fov,9,dt);
   cam.updateProjectionMatrix();
   if(preview){
-    const a=.49+(reduced?0:.105*Math.sin(clock.elapsedTime*.55)),d=portrait?6.35:5.25;
+    const a=.49+(reduced?0:.105*Math.sin(clock.elapsedTime*.55)),d=portrait?Math.max(7.6,4.95*size.height/size.width):Math.max(5.9,8*size.height/size.width);
     cam.position.set(d*Math.sin(a),1.95,d*Math.cos(a));
-    cam.lookAt(portrait?0:-1.22,portrait?1.18:1.06,portrait?0:.64);
+    cam.lookAt(portrait?0:-1.31,portrait?.9:.98,portrait?0:.7);
   }else{
-    const d=portrait?6.1:5.3;
+    const d=portrait?6.75:6.65;
     const ahead=road(car.distance+6,car.lane);
-    cam.position.set(p.x-p.dx*d,3.08+height*.65,p.z-p.dz*d);
-    cam.lookAt(p.x+(ahead.x-p.x)*.61,1.41+height*.52,p.z+(ahead.z-p.z)*.61);
+    cam.position.set(p.x-p.dx*d,3.36+height*.65,p.z-p.dz*d);
+    cam.lookAt(p.x+(ahead.x-p.x)*.61,1.08+height*.52,p.z+(ahead.z-p.z)*.61);
     if(!reduced)cam.rotateZ(leanCamera(car.slide));
   }
   gl.render(scene,cam);
@@ -91,12 +92,12 @@ export function Circuit({race,ids,preview,advance,mirror}:{race:Race;ids:number[
    const {w,h,top}=mirrorSize(size.width,size.height);
    const x=Math.round((size.width-w)/2),y=size.height-top-h;
    const frame=mirror.current;
-   if(frame.offsetWidth!==w || frame.offsetHeight!==h){
+   if(frame.style.left!==x+"px" || frame.style.width!==w+"px" || frame.style.top!==top+"px"){
      Object.assign(frame.style,{width:w+"px",height:h+"px",top:top+"px",left:x+"px"})
    }
    const yaw=p.yaw-car.slide*(race.drifting?.038:.015);
    front.position.set(p.x+Math.sin(yaw)*2.35,1.61+height,p.z+Math.cos(yaw)*2.35);
-   front.lookAt(p.x,1.35+height,p.z);
+   front.lookAt(p.x,1.39+height,p.z);
    front.aspect=w/h;front.updateProjectionMatrix();
    gl.setViewport(x,y,w,h);gl.setScissor(x,y,w,h);gl.setScissorTest(true);
    gl.render(scene,front);
@@ -105,7 +106,7 @@ export function Circuit({race,ids,preview,advance,mirror}:{race:Race;ids:number[
  },1)
  return <>
  <Valley/>
- {!preview && <Pickups race={race}/>}
+ {!preview && <><Pickups race={race}/>{!reduced && <Effects race={race}/>}</>}
  {ids.map((id,i)=>preview && i?null:<Kart key={id} race={race} index={i} id={id} preview={preview}/>)}
  </>
 }

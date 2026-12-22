@@ -7,8 +7,8 @@ export type Controls={drop?:boolean;steer:number;drift:boolean};
 export const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 export function newRace(){
  return {elapsed:0,place:5,finished:false,lap:1,coins:0,chain:0,charge:0,boost:0,drifting:false,bump:0,
- message:"",notice:0,event:0,passed:0,
- cars:[0,-4,4,-1.4,1.4].map((lane,i)=>({lane,distance:[0,4,4,8,8][i],speed:0,slide:0,air:0,held:null as Item|null,slow:0,delay:0})),
+ message:"",notice:0,event:0,passed:0,draft:0,draftTarget:0,
+ cars:[0,-4,4,-1.4,1.4].map((lane,i)=>({lane,distance:[0,4,4,8,8][i],speed:0,slide:0,air:0,held:null as Item|null,slow:0,delay:0,turbo:0,grip:0,finishTime:0})),
  traps:[] as {lane:number;distance:number;owner:number;life:number;kind:Item}[],
  collected:stars.map(()=>-1)};
 }
@@ -24,6 +24,16 @@ export function step(r:Race,controls:Controls,dt:number){
  const hero=r.cars[0];
  const turn=bend(hero.distance);
  const grass=Math.abs(hero.lane)>5.7;
+ // Following a rival earns a pass, at the risk of running into their next drop.
+ const target=r.elapsed>2 && !grass && !hero.air && !hero.slow && !r.boost
+   ? r.cars.findIndex(c=>!c.finishTime && !c.air && c.distance-hero.distance>2.5 &&
+     c.distance-hero.distance<11 && Math.abs(c.lane-hero.lane)<1.45) : -1;
+ if(target!==r.draftTarget || target<0) r.draft=0;
+ r.draftTarget=target;
+ if(target>0){
+   r.draft+=dt/.7;
+   if(r.draft>=1){r.boost=1.35;r.draft=0;announce(r,"Slipstream boost!")}
+ }
  const canDrift=controls.drift && !grass && hero.speed>13 && hero.air===0;
  if(canDrift && Math.abs(turn)>.009){
    const was=r.charge;
@@ -42,6 +52,8 @@ export function step(r:Race,controls:Controls,dt:number){
  r.traps=r.traps.filter(trap=>(trap.life-=dt)>0);
 
  r.cars.forEach((car,i)=>{
+   if(car.finishTime)return;
+   car.turbo=Math.max(0,car.turbo-dt);
    car.slow=Math.max(0,car.slow-dt);
    car.delay=Math.max(0,car.delay-dt);
    if(car.held && car.air===0 && (i?car.delay===0:controls.drop)){
@@ -50,17 +62,26 @@ export function step(r:Race,controls:Controls,dt:number){
      car.held=null;
    }
    const curve=i?bend(car.distance):turn;
+   // Faster opponents bank corner exits more often. Their pace never depends on player rank.
+   if(i>1 && Math.abs(curve)>.012 && car.speed>18){
+     car.grip+=dt;
+     if(car.grip>3.32-i*.45){car.turbo=1.25;car.grip=0}
+   }
    const aiLane=[0,-3.8,3.8,-1.25,1.25][i]+Math.sin(car.distance*.035+i)*.95;
    const slide=i?(aiLane-car.lane)*3:controls.steer*(canDrift?13:10)-curve*car.speed*(canDrift?2:5.4);
-   car.slide+=(slide-car.slide)*(1-Math.exp(-dt*(canDrift?5:9)));
+   car.slide+=(slide-car.slide)*(1-Math.exp(-dt*(!i&&canDrift?5:9)));
    car.lane=clamp(car.lane+car.slide*dt,-7.3,7.3);
-   const target=i? [0,25,26.8,27.7,29][i]+Math.sin(r.elapsed*1.6+i)*1.4-Math.abs(curve)*41:
+   const target=i? car.turbo?38:[0,20,25,27,28][i]+Math.sin(r.elapsed*1.6+i)*1.4-Math.abs(curve)*41:
      grass?14:r.boost?39:canDrift?25:27;
-   car.speed+=((car.slow?10:target)-car.speed)*(1-Math.exp(-dt*(i?1.4:r.boost?5:2.4)));
+   car.speed+=((car.slow?10:target)-car.speed)*(1-Math.exp(-dt*(i?car.turbo?4:2:r.boost?5:2.4)));
    // The inside line covers less ground, but taking it too tightly costs speed on grass.
    const before=wrap(car.distance);
    car.distance+=car.speed*dt/(1-clamp(curve*car.lane,-.17,.17));
    const d=wrap(car.distance);
+   if(car.distance>=finish){
+     car.finishTime=r.elapsed-dt*(car.distance-finish)/(car.distance-finish+length-before);
+     return;
+   }
    if(!car.air){
      for(const [s,lane] of pods){
        if(before<s && d>=s && Math.abs(car.lane-lane)<1.65 && !car.held){
@@ -85,6 +106,7 @@ export function step(r:Race,controls:Controls,dt:number){
    }
    if(car.air>0){
      car.air=Math.max(0,car.air-dt);
+     if(i && car.air===0)car.turbo=.85;
      if(!i && car.air===0){r.boost=Math.max(.85,r.boost);announce(r,"Landing boost!")}
    }
    if(i && !hero.air && !car.air && Math.abs(hero.distance-car.distance)<1.7 && Math.abs(hero.lane-car.lane)<1.48){
@@ -102,10 +124,10 @@ export function step(r:Race,controls:Controls,dt:number){
      else announce(r,"Star "+r.chain+" / 3");
    }
  });
- const rank=1+r.cars.slice(1).filter(c=>c.distance>hero.distance).length;
+ const rank=1+r.cars.slice(1).filter(c=>hero.finishTime?c.finishTime && c.finishTime<hero.finishTime:c.distance>hero.distance).length;
  if(rank<r.place && r.elapsed>1){r.passed=.7;if(!r.notice)announce(r,rank===1?"In the lead!":"Nice pass!")}
  r.place=rank;
- if(hero.distance>=finish)r.finished=true;
+ if(hero.finishTime){r.elapsed=hero.finishTime;r.finished=true;}
  else if(hero.distance>=r.lap*length){r.lap++;announce(r,r.lap===laps?"Final lap!":"Lap "+r.lap)}
 }
 

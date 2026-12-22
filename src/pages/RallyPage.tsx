@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState,type PointerEvent} from "react";
+import {Portrait,PortraitCanvas} from "../components/three/RunPortraits";
 import {Link} from "react-router-dom";
 import {Canvas} from "@react-three/fiber";
 import {useAccount} from "../state/accountStore";
@@ -21,15 +22,17 @@ export function RallyPage(){
  const account=useAccount(s=>s.id),starters=useAccount(s=>s.starters);
  const {load,bestBud,accountId}=useBestBud();
  useEffect(()=>{if(accountId!==account)load(account)},[load,account,accountId]);
- const selected=account===accountId && bestBud && starters?.includes(bestBud)?bestBud:starters?.[0];
- const driver=roster.find(f=>f.tokenId===selected)??roster.find(f=>f.tokenId===1214)!;
- return <Rally key={(account??"guest")+"-"+driver.tokenId} driver={driver} guest={!selected} owner={account??"guest"}/>
+ const team=(starters??[]).flatMap(id=>roster.filter(f=>f.tokenId===id));
+ const favorite=account===accountId?bestBud:null;
+ return <Rally key={JSON.stringify([account,starters,favorite])} team={team} favorite={favorite} owner={team.length?account??"guest":"loaner"}/>
 }
 
-function Rally({driver,guest,owner}:{driver:typeof roster[number];guest:boolean;owner:string}){
- const [ids]=useState(()=>[driver.tokenId,...[1083,121,1077,1045,1029].filter(i=>i!==driver.tokenId).slice(0,4)]);
+function Rally({team,favorite,owner}:{team:typeof roster;favorite:number|null;owner:string}){
+ const [driver,choose]=useState(()=>team.find(f=>f.tokenId===favorite)??team[0]??roster.find(f=>f.tokenId===1214)!);
+ const ids=[driver.tokenId,...[1083,121,1077,1045,1029].filter(i=>i!==driver.tokenId).slice(0,4)];
  const name=displayFiniName(driver);
- const key="fini.rally.v1."+owner+"."+driver.tokenId;
+ const recordKey=(id:number)=>"fini.rally.v1."+owner+"."+id;
+ const key=recordKey(driver.tokenId);
  const [book,setBook]=useState(()=>read(key));
  const [record,newBest]=useState(false),[failed,saveFailed]=useState(false);
  const [race]=useState(newRace);
@@ -120,11 +123,20 @@ function Rally({driver,guest,owner}:{driver:typeof roster[number];guest:boolean;
  </Canvas>
  {!racing && <>
   <div className="race-shade"/>
+  {team.length>0 && <PortraitCanvas/>}
   <Link className="race-btn exit" to="/start">‹ My Guys</Link>
   <section className="race-title">
    <div className="race-label"><i/> ACORNWOOD CIRCUIT</div>
    <h1>Fini<br/><span>Rally</span></h1>
-   <p>{guest?"Guest driver":"Your driver"} · <b>{name}</b></p>
+   <p>{team.length?"Choose your driver":"Guest driver · "+name}</p>
+   {team.length>0 && <div className="rally-drivers" role="group" aria-label="Choose your driver">
+     {team.map(f=><button key={f.tokenId} aria-pressed={driver.tokenId===f.tokenId} onClick={()=>{
+       choose(f);setBook(read(recordKey(f.tokenId)))
+     }}>
+      <span><Portrait f={f}/></span>
+      <b>{favorite===f.tokenId?"♥ ":""}{displayFiniName(f)}</b>
+     </button>)}
+   </div>}
    {book && <div className="race-record">{medal[book.place]??ordinal[book.place]} · Best {clock(book.best)} · {book.wins} wins</div>}
    <button className="race-btn race-start" onClick={start}>Start race <span>➜</span></button>
    <small>{laps} laps　•　5 racers　•　Free entry</small>
@@ -146,8 +158,8 @@ function Rally({driver,guest,owner}:{driver:typeof roster[number];guest:boolean;
   {race.boost>0 && <div className="race-speedlines"/>}
   <div className="race-gauge">
    <span>{[0,1,2].map(i=><i key={i} className={i<race.chain?"gold":""}>★</i>)}　{Math.round(car.speed*3.6)} km/h</span>
-   <div><i style={{width:100*(race.boost?Math.min(1,race.boost/1.65):race.charge)+"%"}}/></div>
-   <small>{race.boost?"TURBO":Math.abs(car.lane)>5.7?"BACK TO THE ROAD":race.charge===1?"RELEASE DRIFT":race.drifting?"CHARGING":"DRIFT ON BENDS"}</small>
+   <div><i style={{width:100*(race.boost?Math.min(1,race.boost/1.65):race.charge||race.draft)+"%"}}/></div>
+   <small>{race.boost?"TURBO":Math.abs(car.lane)>5.7?"BACK TO THE ROAD":race.charge===1?"RELEASE DRIFT":race.drifting?"CHARGING":race.draft?"SLIPSTREAM":"DRIFT ON BENDS"}</small>
   </div>
   <div className="race-steer">
    <button className="race-btn" aria-label="Steer left" {...bind("left")}>◀</button>
@@ -163,7 +175,7 @@ function Rally({driver,guest,owner}:{driver:typeof roster[number];guest:boolean;
   <div className="race-label"><i/> ACORNWOOD CIRCUIT</div>
   {mode==="paused"?<>
     <h2>Pit stop</h2>
-    <p>Steer with ← → or A / D. Hold Space through a bend, then release for turbo. Three stars also grant turbo.</p>
+    <p>Steer with ← → or A / D. Hold Space through a bend, then release for turbo. Collect three stars or follow closely behind a rival to earn turbo. Watch for traps!</p>
     <p>Drive through a purple pod. Press E to drop Honey that slows a racer or a Puff that bounces them sideways.</p>
     <button className="race-btn race-start" onClick={resume}>Resume</button>
    </>:<>

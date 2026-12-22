@@ -285,6 +285,12 @@ export function TradePage() {
     if (a && b) flash(`Swapped ${displayFiniName(b)} onto the dojo mat for ${displayFiniName(a)}!`);
   }
 
+  const [shake, setShake] = useState<{ give: number; want: number; swap: boolean } | null>(null);
+  // Dev-only: /collection?shakedemo=swap|post plays the handshake without trading.
+  useEffect(() => {
+    const demo = import.meta.env.DEV && new URLSearchParams(location.search).get("shakedemo");
+    if (demo && starters) setShake({ give: starters[1], want: starters[2], swap: demo === "swap" });
+  }, [starters]);
   async function confirmTrade(giving: number, wanted: number, listing?: string) {
     const a = byId.get(giving)!,
       b = byId.get(wanted)!;
@@ -309,6 +315,8 @@ export function TradePage() {
       setPickedBench(null);
       setWant(null);
       flash(listing ? "Swap complete!" : "Offer posted!");
+      setShake({ give: giving, want: wanted, swap: !!listing });
+      setTimeout(() => setShake(null), 2600);
     }
   }
 
@@ -359,6 +367,27 @@ export function TradePage() {
   }
 
   // While a pack opens, only the pack screen is on the page, so no other card's 3D portrait shows through it.
+  if (shake)
+    return (
+      <main className="loft-page is-pack-open">
+        <Suspense fallback={null}>
+          <PortraitCanvas />
+        </Suspense>
+                <div className={`mat-shake${shake.swap ? " is-swap" : " is-post"}`} role="status" onClick={() => setShake(null)}>
+                  <div className="mat-shake__card is-give">
+                    <div className="mat-shake__face"><FiniTile fini={byId.get(shake.give)!} owned /></div>
+                    <div className="mat-shake__back">★ fini</div>
+                  </div>
+                  {shake.swap && (
+                    <div className="mat-shake__card is-want">
+                      <div className="mat-shake__face"><FiniTile fini={byId.get(shake.want)!} owned /></div>
+                    </div>
+                  )}
+                  <span className="mat-shake__hands" aria-hidden="true">🤝</span>
+                  <b className="mat-shake__title">{shake.swap ? `${byId.get(shake.want)?.name} is yours!` : "Offer on the table!"}</b>
+                </div>
+      </main>
+    );
   if (opening)
     return (
       <main className="loft-page is-pack-open">
@@ -613,21 +642,37 @@ export function TradePage() {
             </p>
           ) : (
             <>
-              <div className="mat-deal is-compose">
-                <div className="mat-deal__side">
-                  <span className="mat-deal__label">You give</span>
-                  {give ? <FiniTile fini={byId.get(give)!} owned /> : <div className="mat-deal__empty">Pick one of your cards below, or tap "Offer to trade" in your binder</div>}
-                </div>
-                <span className="mat-deal__swap" aria-hidden="true">⇄</span>
-                <div className="mat-deal__side">
-                  <span className="mat-deal__label">You get</span>
-                  {want ? <FiniTile fini={byId.get(want)!} /> : <div className="mat-deal__empty">Choose the Fini you'd like in return</div>}
+              <div className={`mat-table${give && want ? " is-ready" : ""}`}>
+                <div className="mat-table__top">
+                  <div className="mat-table__slot is-give">
+                    <span className="mat-table__label">You throw down</span>
+                    {give ? (
+                      <div key={give} className="mat-table__card is-left"><FiniTile fini={byId.get(give)!} owned /></div>
+                    ) : (
+                      <button type="button" className="mat-table__ghost" onClick={() => document.getElementById("mat-give")?.focus()}>
+                        <b>🃏</b>Pick a card from your binder
+                      </button>
+                    )}
+                  </div>
+                  <div className="mat-table__middle" aria-hidden="true">
+                    {give && want ? <span className="mat-table__stamp">Deal?</span> : <span className="mat-table__swap">⇄</span>}
+                  </div>
+                  <div className="mat-table__slot is-want">
+                    <span className="mat-table__label">You ask for</span>
+                    {want ? (
+                      <div key={want} className="mat-table__card is-right"><FiniTile fini={byId.get(want)!} /></div>
+                    ) : (
+                      <button type="button" className="mat-table__ghost" onClick={() => document.getElementById("mat-want")?.focus()}>
+                        <b>❓</b>Choose a Fini you'd love
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="mat-compose">
                 <label>
                   Offer
-                  <select value={give ?? ""} onChange={(e) => setPickedGive(Number(e.target.value) || null)}>
+                  <select id="mat-give" value={give ?? ""} onChange={(e) => setPickedGive(Number(e.target.value) || null)}>
                     <option value="">Choose yours</option>
                     {[...activeTeam, ...benchTeam].filter((f) => f.tokenId !== bestBud).map((f) => (
                       <option key={f.tokenId} value={f.tokenId}>
@@ -639,7 +684,7 @@ export function TradePage() {
                 <span>⇄</span>
                 <label>
                   Ask for
-                  <select value={want ?? ""} onChange={(e) => setWant(Number(e.target.value) || null)}>
+                  <select id="mat-want" value={want ?? ""} onChange={(e) => setWant(Number(e.target.value) || null)}>
                     <option value="">Choose a friend</option>
                     {roster
                       .filter((f) => !owned.includes(f.tokenId))

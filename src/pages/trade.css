@@ -652,3 +652,72 @@
 .mat-deal { grid-template-columns: minmax(0, 320px) auto minmax(0, 320px); justify-content: center; align-items: start; }
 .mat-deal__swap { align-self: center; }
 @media (max-width: 640px) { .mat-deal { grid-template-columns: minmax(0, 340px); } }
+
+/* Trade table: cards get thrown down onto a wooden table in 3D. */
+.mat-table { perspective: 1400px; margin-bottom: 18px; }
+.mat-table__top { position: relative; display: grid; grid-template-columns: minmax(0, 270px) 90px minmax(0, 270px); justify-content: center; align-items: center; gap: 10px;
+  padding: 34px 24px 46px; border-radius: 34px; transform: rotateX(16deg); transform-origin: 50% 80%;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.22), transparent 60%),
+    repeating-linear-gradient(92deg, rgba(0,0,0,.035) 0 3px, transparent 3px 22px),
+    linear-gradient(160deg, #c98b55, #a96a3c 55%, #8d5530);
+  border: 10px solid #6f4127; box-shadow: inset 0 3px 0 rgba(255,255,255,.25), 0 26px 0 -6px #4d2c19, 0 40px 50px rgba(60,30,10,.35); }
+.mat-table__slot { display: grid; gap: 10px; justify-items: center; }
+.mat-table__label { font: 700 16px Fredoka, sans-serif; color: #fff4e2; text-shadow: 0 2px 0 rgba(70,35,15,.5); }
+.mat-table__ghost { width: 100%; aspect-ratio: 5 / 8; display: grid; place-content: center; gap: 10px; padding: 18px; border-radius: 22px; cursor: pointer;
+  border: 3px dashed rgba(255,244,226,.7); background: rgba(70,35,15,.18); color: #fff4e2; font: 700 15px Nunito, sans-serif; text-align: center;
+  animation: slotBreathe 2.4s ease-in-out infinite; }
+.mat-table__ghost b { font-size: 40px; }
+.mat-table__ghost:hover { background: rgba(255,244,226,.16); }
+.mat-table__card { width: 100%; filter: drop-shadow(0 18px 14px rgba(50,25,8,.45)); animation: throwDown .55s cubic-bezier(.2,.9,.3,1.25) both; }
+.mat-table__card.is-left { --tilt: -4deg; --from: -40px; }
+.mat-table__card.is-right { --tilt: 4deg; --from: 40px; }
+.mat-table__card .poke-card { transform: rotate(var(--tilt)); }
+.mat-table__middle { display: grid; place-items: center; }
+.mat-table__swap { font-size: 38px; color: #fff4e2; text-shadow: 0 3px 0 rgba(70,35,15,.5); }
+.mat-table__stamp { padding: 12px 16px; border-radius: 50%; border: 4px solid #e9473f; color: #e9473f; background: #fff4e2; font: 700 22px Fredoka, sans-serif;
+  transform: rotate(-12deg); animation: stampIn .45s .25s cubic-bezier(.2,1.6,.4,1) both; box-shadow: 0 6px 0 rgba(70,35,15,.35); }
+.mat-table.is-ready + .mat-compose button { animation: dealPulse 1.4s ease-in-out infinite; }
+@keyframes throwDown {
+  0% { opacity: 0; transform: translate3d(var(--from), -160px, 260px) rotate(calc(var(--tilt) * -5)) scale(1.25); }
+  70% { opacity: 1; transform: translate3d(0, 6px, 0) rotate(0) scale(.97); }
+  100% { transform: none; } }
+@keyframes stampIn { from { opacity: 0; transform: rotate(-30deg) scale(2.4); } }
+@keyframes slotBreathe { 50% { border-color: rgba(255,244,226,1); } }
+@keyframes dealPulse { 50% { transform: scale(1.06); box-shadow: 0 0 0 6px #ffd6e7; } }
+@media (max-width: 640px) {
+  .mat-table__top { grid-template-columns: 1fr 1fr; padding: 22px 12px 30px; transform: rotateX(10deg); }
+  .mat-table__middle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; } }
+@media (prefers-reduced-motion: reduce) { .mat-table__card, .mat-table__stamp, .mat-table__ghost { animation: none; } }
+
+/* Shake on it: posting slides your card in and flips it face-down; a swap crosses both cards. */
+.mat-shake { position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; background: rgba(60,32,14,.55); cursor: pointer;
+  animation: shakeFade 2.6s ease both; perspective: 1400px; }
+.mat-shake__card { position: absolute; width: 240px; transform-style: preserve-3d; }
+.mat-shake__face, .mat-shake__back { backface-visibility: hidden; }
+.mat-shake__back { position: absolute; inset: 0; transform: rotateY(180deg); border-radius: 22px; display: grid; place-items: center;
+  background: repeating-linear-gradient(45deg, #ff8fc7 0 14px, #ffa8d4 14px 28px); border: 8px solid #fff4e2; color: #fff; font: 700 34px Fredoka, sans-serif; text-shadow: 0 3px 0 #c2427f; }
+.is-post .mat-shake__card.is-give { animation: offerSlide 1.6s cubic-bezier(.3,.9,.3,1) both; }
+.is-swap .mat-shake__card.is-give { animation: swapOut 1.8s cubic-bezier(.5,0,.3,1) both; }
+.is-swap .mat-shake__card.is-want { animation: swapIn 1.8s cubic-bezier(.5,0,.3,1) both; }
+.mat-shake__hands { position: absolute; font-size: 96px; animation: handshake 2.6s ease both; filter: drop-shadow(0 6px 0 rgba(0,0,0,.25)); }
+.mat-shake__title { position: absolute; bottom: 12vh; font: 700 clamp(28px,4vw,44px) Fredoka, sans-serif; color: #fff4e2; text-shadow: 0 4px 0 #6f4127;
+  animation: titlePop 2.6s ease both; }
+@keyframes shakeFade { 0% { opacity: 0 } 8%, 88% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes offerSlide {
+  0% { transform: translate(-46vw, 10vh) rotate(-20deg); }
+  45% { transform: translate(0, 0) rotate(-3deg) rotateY(0); }
+  75%, 100% { transform: translate(0, -2vh) rotate(4deg) rotateY(180deg) scale(.9); } }
+@keyframes swapOut {
+  0% { transform: translateX(-24vw) rotate(-4deg); }
+  50% { transform: translate(0, -14vh) rotate(180deg) scale(.8); }
+  100% { transform: translate(70vw, 10vh) rotate(380deg) scale(.5); } }
+@keyframes swapIn {
+  0% { transform: translateX(24vw) rotate(4deg); }
+  50% { transform: translate(0, 14vh) rotate(-180deg) scale(.8); }
+  100% { transform: translate(0, 0) rotate(-360deg) scale(1.08); } }
+@keyframes handshake { 0%, 45% { opacity: 0; transform: scale(.3) } 60% { opacity: 1; transform: scale(1.25) rotate(-10deg) }
+  68% { transform: scale(1.1) rotate(10deg) } 76% { transform: scale(1.15) rotate(-8deg) } 84%, 100% { opacity: 1; transform: translateY(-26vh) scale(.9) } }
+@keyframes titlePop { 0%, 55% { opacity: 0; transform: translateY(20px) } 70%, 100% { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .mat-shake *, .mat-shake { animation-duration: .01s !important; } }
+.mat-shake__hands, .mat-shake__title { z-index: 3; }
+.mat-shake { background: rgba(60,32,14,.72); overflow: hidden; }

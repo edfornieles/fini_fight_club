@@ -50,7 +50,7 @@ function groundColor(x: number, z: number, out: Color) {
   return out.lerp(SUN, Math.min(1, Math.max(0, (1.08 - d) * 3.2)) * 0.8);
 }
 
-function paintBackdrop(phase: DayPhase) {
+export function paintBackdrop(phase: DayPhase) {
   const p = PAINT[phase], rng = createRng(77);
   const c = document.createElement("canvas");
   const W = (c.width = 4096), H = (c.height = 1024);
@@ -153,7 +153,7 @@ function paintGround() {
 }
 
 /** A sprig of leaves: many of these cards make one soft, hand-painted crown. */
-function paintLeaves() {
+export function paintLeaves() {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!, rng = createRng(5);

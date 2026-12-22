@@ -1,0 +1,117 @@
+.rally {--ink:#192846;--pink:#ed3559;--cream:#fff8db;position:fixed;inset:0;z-index:120;background:#9adde9;color:white;font:600 18px/1.2 Fredoka,Nunito,sans-serif;overflow:hidden;touch-action:none;user-select:none;isolation:isolate}
+.rally * {box-sizing:border-box}
+.rally canvas {display:block}
+.rally button,.rally a {cursor:pointer;font-family:inherit;font-weight:700;text-decoration:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+.rally button:focus-visible,.rally a:focus-visible {outline:4px solid #77fff6;outline-offset:5px}
+.race-shade,.race-speedlines,.race-cover {position:absolute;inset:0;pointer-events:none}
+.race-shade {background:linear-gradient(94deg,#16213faf 0%,#15254360 28%,transparent 59%),linear-gradient(0deg,#46244955,transparent 25%)}
+.race-btn {display:inline-flex;align-items:center;justify-content:center;padding:10px 19px;background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:30px;font-size:17px;box-shadow:0 4px var(--ink),inset 0 -4px #e7dcbf;transition:transform .14s}
+.race-btn:active {transform:translateY(3px);box-shadow:0 1px var(--ink)}
+.rally .exit,.rally .sound,.race-pause {position:absolute;top:max(18px,env(safe-area-inset-top))}
+.rally .exit{left:22px}.rally .sound,.race-pause{right:22px}
+.race-title {position:absolute;top:47%;left:9%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;text-shadow:1px 2px 5px #192846bd}
+.race-label {display:flex;align-items:center;gap:10px;letter-spacing:.16em;font-size:clamp(12px,1.25vw,18px);font-weight:700}
+.race-label i {width:42px;height:21px;background:repeating-conic-gradient(white 0 25%,var(--ink) 0 50%) 0/14px 14px;transform:skew(-14deg);border-radius:2px}
+.race-title h1 {font:700 clamp(76px,min(11vw,16vh),168px)/.77 Fredoka,sans-serif;letter-spacing:-.055em;transform:rotate(-7deg) skew(-10deg);margin:.16em 0 .28em;paint-order:stroke fill;-webkit-text-stroke:.1em var(--ink);text-shadow:0 .075em var(--ink),.025em .09em var(--ink),0 .11em #ffffff95;color:#fffdf4}
+.race-title h1 span {color:#ffe154;margin-left:.17em}
+.race-title p{margin:9px 0;font-size:clamp(18px,1.65vw,28px)}
+.race-title small{margin:13px 0 0 6px}
+.race-record {font-size:16px;color:var(--cream)}
+.rally .race-start {background:var(--pink);color:white;padding:14px 34px;margin-top:16px;font-size:clamp(23px,2.25vw,36px);border-radius:50px;gap:21px;border:4px solid var(--ink);box-shadow:0 6px var(--ink),inset 0 -6px #bd254c,inset 0 3px #ff89a1;text-shadow:0 2px #b81c49}
+.race-start:hover {transform:scale(1.04) rotate(-1deg)}
+.race-guide {position:absolute;display:flex;gap:30px;align-items:center;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#162544e8;padding:15px 22px;border-radius:40px;font-size:16px}
+.race-guide b{background:var(--cream);color:var(--ink);padding:2px 8px;margin-right:5px;border-radius:7px;box-shadow:0 3px #918c86}
+.driver-mirror{position:absolute;pointer-events:none;border-radius:9px;outline:2px solid #15223b;box-shadow:inset 0 0 0 6px #132039,inset 0 0 0 9px #fbf4d5,0 4px 0 #0e183c7a}
+.driver-mirror.charged {box-shadow:inset 0 0 0 5px #fca12b,inset 0 0 0 8px #fffab2,0 0 30px #ffcc13}
+.driver-mirror span {position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;background:#192846;border-radius:20px;padding:3px 15px}
+.driver-mirror.charged span {background:#ffde3c;color:var(--ink)}
+.race-rank,.race-map,.race-steer,.race-actions,.race-gauge,.race-count,.race-notice {position:absolute}
+.race-rank {top:3%;left:3%;display:grid;justify-items:center;transform:skew(-6deg)}
+.race-rank b,.race-count,.race-notice,.race-cover h2 {color:#ffde46;font-size:clamp(48px,6vw,98px);line-height:.96;paint-order:stroke fill;-webkit-text-stroke:.115em var(--ink);text-shadow:0 .075em var(--ink)}
+.race-rank span,.race-map b,.race-count small {background:var(--ink);color:white;font-size:clamp(14px,1.5vw,22px);border-radius:30px;padding:5px 14px;margin-top:8px}
+.race-map {right:2.5%;top:12%;width:clamp(96px,12vw,184px);text-align:center}
+.race-map svg{width:100%;margin-bottom:5px}
+.race-map b{font-size:16px;font-variant-numeric:tabular-nums}
+.race-count,.race-notice{left:50%;top:36%;transform:translate(-50%,-50%) rotate(-4deg);font-size:clamp(74px,12vw,156px);font-weight:700;text-align:center;white-space:nowrap;animation:rally-pop .22s ease-out}
+.race-count small{display:block;letter-spacing:0;font-size:clamp(13px,1.7vw,20px);-webkit-text-stroke:0;padding:10px 17px;line-height:1.2;text-shadow:none}
+.race-notice{font-size:clamp(25px,3vw,48px);top:30%;color:#fffbcb}
+.race-speedlines{background:repeating-conic-gradient(from 15deg,transparent 0deg 5deg,#fffd 5.08deg,transparent 5.7deg 11deg);mask-image:radial-gradient(ellipse,transparent 46%,#000a 100%);animation:rally-rush .36s ease-out infinite}
+.race-gauge {left:50%;bottom:4%;transform:translateX(-50%);width:clamp(172px,19vw,260px);text-align:center;background:#152641e8;border:2px solid #fff6e6aa;border-radius:24px;padding:8px 15px 10px;font-variant-numeric:tabular-nums}
+.race-gauge span{font-size:19px;white-space:nowrap}
+.race-gauge span i{font-style:normal;color:#7f93ae}
+.race-gauge .gold{color:#ffda3a}
+.race-gauge div{border-radius:16px;overflow:hidden;background:#43506c;height:10px;margin:5px auto}
+.race-gauge div i{display:block;height:100%;background:linear-gradient(90deg,#26e4ed,#ffed72)}
+.race-gauge small{display:block;font-size:12px;letter-spacing:.06em}
+.race-steer,.race-actions{display:flex;gap:12px;bottom:max(env(safe-area-inset-bottom),5%);align-items:flex-end}
+.race-steer{left:3%}.race-actions{right:3%}
+.race-actions button,.race-steer button {width:clamp(66px,7.5vw,94px);aspect-ratio:1;padding:0;border-radius:50%;font-size:clamp(18px,2vw,28px);flex-direction:column}
+.race-actions .race-drift{background:#ffdb37;box-shadow:0 5px var(--ink),inset 0 -6px #f39d31}
+.race-actions .race-item {background:#ae50db;color:white;font-size:16px;box-shadow:0 5px var(--ink),inset 0 -6px #7c3998}
+.race-actions .race-item.Honey{background:#ff982c;color:#3a1833}
+.race-actions .race-item.Puff{background:#fa60ae}
+.race-actions button:disabled{opacity:.6}
+.race-actions small {font-size:12px}
+.race-cover{pointer-events:auto;display:grid;place-items:center;background:#17264288;backdrop-filter:blur(6px);overflow:auto}
+.race-cover section {display:flex;align-items:center;flex-direction:column;text-align:center;gap:14px;color:var(--ink);width:min(92vw,470px);background:#fff9e4;border:4px solid var(--ink);padding:28px;border-radius:36px;box-shadow:0 7px var(--ink);margin:18px}
+.race-cover h2{font-size:48px;margin:8px 0}
+.race-cover p,.race-cover .race-start {margin:0}
+.race-cover a {color:var(--ink)}
+@keyframes rally-pop {from{scale:.8;opacity:0}}
+@keyframes rally-rush {from{transform:scale(.94)}to{transform:scale(1.08)}}
+@media (max-aspect-ratio: 10/11) {
+ .race-shade{background:linear-gradient(#14224b85,transparent 39%,transparent 56%,#112648bd 95%)}
+ .race-title{inset:10% 0 6%;transform:none;align-items:center;pointer-events:none}
+ .race-title h1{font-size:clamp(56px,9vh,102px);margin:.1em 0;line-height:.86}
+ .race-title p{margin:auto 0 0}
+ .race-title .race-start{pointer-events:auto;margin-top:10px}
+ .race-title small{margin:10px 0 0}
+ .race-guide{display:none}
+ .race-map{top:16%;right:2%;width:74px}
+ .race-map b{font-size:11px;padding:4px 6px}
+ .race-rank b{font-size:39px}
+ .race-rank span{padding:4px 7px;font-size:13px}
+ .race-pause{right:10px;padding:9px 12px}
+ .race-gauge{bottom:17%;width:168px}
+ .race-steer,.race-actions{bottom:max(4%,env(safe-area-inset-bottom));gap:7px}
+ .race-actions button,.race-steer button{width:min(20vw,82px)}
+ .race-actions small{display:none}
+ .race-notice{top:28%}
+}
+@media(max-height:560px){
+ .race-guide,.race-map svg,.race-title small{display:none}
+ .race-title{top:55%}
+ .race-title h1{font-size:16vh}
+ .race-title p{margin:3px}
+ .race-title .race-start{margin-top:4px;padding:9px 20px}
+ .race-map{top:23%}
+ .race-gauge{padding:4px 10px;bottom:2%}
+ .race-actions button,.race-steer button{width:58px}
+ .race-actions .race-item{font-size:13px}
+ .race-notice{top:31%}
+}
+@media(prefers-reduced-motion:reduce){.race-speedlines{display:none}.race-notice,.race-count{animation:none}}
+.rally .portrait-layer {position:absolute;inset:0;z-index:3;pointer-events:none}
+.rally .portrait-layer * {pointer-events:none!important}
+.rally-drivers {display:flex;gap:8px;pointer-events:auto;margin:6px 0}
+.rally-drivers button {display:grid;place-items:center;background:#182948dc;border-radius:18px;border:3px solid #fff6d5;padding:2px 5px 5px;color:white;box-shadow:0 4px 0 #172542;font-size:15px;width:clamp(76px,9vw,110px)}
+.rally-drivers button[aria-pressed=true]{background:#ffe372;border-color:#fff;color:var(--ink);transform:translateY(-4px)}
+.rally-drivers button span{position:relative;width:100%;height:clamp(35px,7vh,80px)}
+.rally-drivers b{overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
+.rally-drivers .portrait{position:absolute;inset:0}
+.race-record{margin-top:5px}
+@media(min-aspect-ratio:10/11){
+.race-title h1{font-size:min(10vw,13vh)}
+.race-title{top:50%}
+}
+@media(max-height:680px){
+.race-title .race-label,.race-title small,.race-guide{display:none}
+.race-title h1{font-size:10vh}
+.race-title p{font-size:16px}
+.race-title .race-start{padding:8px 21px;margin-top:8px}
+}
+@media(max-height:480px){
+.race-title{top:57%;left:4%}
+.race-title h1,.race-title p{display:none}
+.rally-drivers button{width:69px;font-size:12px}
+}
