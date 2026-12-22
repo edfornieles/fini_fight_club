@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { DojoFrame, DojoUnit } from "../game/dojo";
-import { LAND_AT, settleAt, shotAt, withHits } from "../game/dojo/beats";
+import { LAND_AT, playbackSpeed, settleAt, shotAt, withHits } from "../game/dojo/beats";
 
 const leadOf = (units: DojoUnit[]) => {
   const i = units.findIndex((u) => u.hp > 0);
@@ -16,8 +16,8 @@ export function useDojoBeat(frame: DojoFrame, prev: DojoFrame | undefined, still
     setState({ frame, landed: 0, settled: still });
     if (still) return;
     const timers = frame.hits.map((_, i) =>
-      setTimeout(() => setState((s) => ({ ...s, landed: i + 1 })), (shotAt(frame.hits, i) + LAND_AT) * 1000));
-    timers.push(setTimeout(() => setState((s) => ({ ...s, settled: true })), settleAt(frame) * 1000));
+      setTimeout(() => setState((s) => ({ ...s, landed: i + 1 })), ((shotAt(frame.hits, i) + LAND_AT) * 1000) / playbackSpeed()));
+    timers.push(setTimeout(() => setState((s) => ({ ...s, settled: true })), (settleAt(frame) * 1000) / playbackSpeed()));
     return () => timers.forEach(clearTimeout);
   }, [frame, still]);
   const fresh = state.frame === frame;

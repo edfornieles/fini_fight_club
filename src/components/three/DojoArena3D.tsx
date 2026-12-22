@@ -27,7 +27,7 @@ import { FiniLighting } from "./FiniLighting";
 import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { MOVES, SNACKS, type DojoFrame, type DojoUnit } from "../../game/dojo";
-import { ATTACKS, LAND_AT, MEGA_WIND, shotAt, WALK_IN } from "../../game/dojo/beats";
+import { ATTACKS, beatClock, LAND_AT, MEGA_WIND, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import { currentPhase } from "../../lib/daylight";
 
@@ -231,7 +231,7 @@ function ArenaFighter({
     if (!g) return;
     castShadows(rig, shadowed);
     const dt = Math.min(raw, 0.05);
-    const t = (performance.now() - beat.start.current) / 1000;
+    const t = beatClock(beat.start.current);
 
     // Both teammates share the same mark. Only the first pair walks in.
     const walking = intro && isFront && !calm && t < WALK_IN;

@@ -10,3 +10,14 @@ describe("cup prizes", () => {
     expect(cupPrize(undefined, 1).stars).toBe(120);
   });
 });
+import { baseUnit } from "./index";
+import { roster } from "../run/roster";
+describe("rarity in battle", () => {
+  it("gives rarer Finis the stat bonus printed on their card", () => {
+    const pick = (t: number) => roster.find((f) => f.tier === t && f.role === "tank");
+    const common = pick(1), ultra = pick(5);
+    if (!common || !ultra) return;
+    expect(baseUnit(ultra).hp).toBe(baseUnit(common).hp + 2);
+    expect(baseUnit(ultra).atk).toBe(baseUnit(common).atk + 1);
+  });
+});

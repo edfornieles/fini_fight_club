@@ -3,7 +3,7 @@ import { Billboard } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils, type Group } from "three";
 import { MEGA_AT } from "../../game/dojo";
-import { FIRE_AT, MEGA_WIND } from "../../game/dojo/beats";
+import { beatClock, FIRE_AT, MEGA_WIND } from "../../game/dojo/beats";
 import { STAR } from "./FiniShots";
 
 type Props = {
@@ -23,7 +23,7 @@ export function MegaCharge({ sparks, calm, start, fireAt }: Props) {
   const ready = sparks >= MEGA_AT;
   const phase = useRef(0);
   useFrame((_, dt) => {
-    const elapsed = (performance.now() - start.current!) / 1000;
+    const elapsed = beatClock(start.current!);
     const wind =
       fireAt === undefined ? 0 : MathUtils.clamp((elapsed - fireAt + MEGA_WIND) / (MEGA_WIND + FIRE_AT), 0, 1);
     const pull = calm ? 0 : wind ** 5;

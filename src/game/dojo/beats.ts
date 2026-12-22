@@ -24,6 +24,18 @@ export const ATTACKS: Record<DojoUnit["family"], Attack> = {
   XTZ: { name: "Leaf Whirl", icon: "🍃", kind: "leaf", gesture: "sweep" },
 };
 
+/** Battle playback speed (1×, 2× or 3×), kept between visits. Every clock that plays a
+ *  beat reads time through beatClock so the whole battle speeds up together. */
+const SPEED_KEY = "fini.dojo.speed";
+let speed = (() => { try { const n = Number(localStorage.getItem(SPEED_KEY)); return n === 2 || n === 3 ? n : 1; } catch { return 1; } })();
+export const playbackSpeed = () => speed;
+export function setPlaybackSpeed(n: number) {
+  speed = n === 2 || n === 3 ? n : 1;
+  try { localStorage.setItem(SPEED_KEY, String(speed)); } catch { /* private mode */ }
+}
+/** Seconds of battle time since `start` (a performance.now() mark). */
+export const beatClock = (start: number) => ((performance.now() - start) / 1000) * speed;
+
 /** Seconds. Each shot charges, flies, then lands before the next one starts. */
 export const SHOT = 1.4;
 export const FIRE_AT = 0.52;

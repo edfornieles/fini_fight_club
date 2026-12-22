@@ -61,8 +61,12 @@ const DEFAULT_MOVE_FOR_ROLE: Record<DojoUnit["role"], MoveId> = {
 };
 
 export function baseUnit(f: Fini, displayName?: string): DojoUnit {
-  const baseAtk = { tank: 3, striker: 4, healer: 3 }[f.role];
-  const baseHp = { tank: 8, striker: 6, healer: 7 }[f.role];
+  // Rarity counts in battle, exactly as the card promises (packRarity RARITY_PERKS).
+  const tier = f.tier ?? 1;
+  const bonusHp = tier >= 5 ? 2 : tier >= 3 ? 1 : 0;
+  const bonusAtk = tier >= 6 ? 2 : tier >= 4 ? 1 : 0;
+  const baseAtk = { tank: 3, striker: 4, healer: 3 }[f.role] + bonusAtk;
+  const baseHp = { tank: 8, striker: 6, healer: 7 }[f.role] + bonusHp;
   return {
     tokenId: f.tokenId,
     name: displayName?.trim() || f.name,

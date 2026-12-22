@@ -117,7 +117,7 @@ export function StartPage() {
         )}
       </div>
       {(!id || params.get("login") === "1") && !email && (
-        <SignInDialog onClose={() => (id ? showSignIn(false) : navigate("/"))} />
+        <SignInDialog onClose={() => (useAccount.getState().id ? showSignIn(false) : navigate("/"))} />
       )}
     </main>
   );
@@ -242,8 +242,9 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
           type="button"
           className="starter-link auth-modal__guest"
           onClick={() => {
-            onClose();
+            // Start the guest account first, so closing keeps them here at the pack instead of going home.
             if (!id) playOnThisDevice();
+            onClose();
           }}
         >
           Continue on this device without signing in →

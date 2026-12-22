@@ -42,7 +42,7 @@ import {
   type DojoRun,
   type DojoUnit,
 } from "../game/dojo";
-import { ATTACKS, beatSeconds, FIRE_AT, LAND_AT, MEGA_WIND, shotAt } from "../game/dojo/beats";
+import { ATTACKS, beatSeconds, FIRE_AT, LAND_AT, MEGA_WIND, playbackSpeed, setPlaybackSpeed, shotAt } from "../game/dojo/beats";
 import { familyColor, familyEmoji, familyLabel } from "../lib/familyTheme";
 import { useDojoBeat } from "../hooks/useDojoBeat";
 import { BEATS, FAMILIES, familyMultiplier, whyStrong } from "../game/dojo/matchups";
@@ -475,6 +475,21 @@ function WinChance({ team, rival }: { team: DojoUnit[]; rival: DojoUnit[] }) {
   );
 }
 
+/** 1× → 2× → 3× battle playback, remembered between visits. Takes effect from the next beat. */
+function SpeedButton() {
+  const [n, setN] = useState(playbackSpeed());
+  return (
+    <button
+      type="button"
+      className="dojo-btn light"
+      aria-label={`Battle speed ${n}×`}
+      onClick={() => { const next = n === 3 ? 1 : n + 1; setPlaybackSpeed(next); setN(next); }}
+    >
+      ⏩ {n}×
+    </button>
+  );
+}
+
 function Tournament() {
   const starters = useAccount((s) => s.starters);
   const names = useFiniNames((s) => s.namesByToken);
@@ -525,7 +540,7 @@ function Tournament() {
     const { frames } = run.battle;
     const t = setTimeout(
       () => setFrameIdx((i) => Math.min(frames.length - 1, i + 1)),
-      beatSeconds(frames[frameIdx], frameIdx, frames[frameIdx - 1]) * 1000,
+      (beatSeconds(frames[frameIdx], frameIdx, frames[frameIdx - 1]) * 1000) / playbackSpeed(),
     );
     return () => clearTimeout(t);
   }, [paused, run.phase, run.battle, frameIdx]);
@@ -901,6 +916,7 @@ function Tournament() {
               · +1 friendship
             </div>
           )}
+          {!battleDone && <SpeedButton />}
           {!battleDone && (
             <button className="dojo-btn light" onClick={() => pause(!paused)}>
               {paused ? "Play" : "Pause"}

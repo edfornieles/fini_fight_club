@@ -2006,3 +2006,8 @@
 .cup-prize li:nth-child(4) { animation-delay: .3s } .cup-prize li:nth-child(n+5) { animation-delay: .4s }
 .cup-prize span { font-size: 30px; } .cup-prize b { font-size: 14px; color: #3b2a14; } .cup-prize small { font-size: 11px; color: #8a6d3b; font-weight: 700; }
 @keyframes cup-prize-pop { from { transform: scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* The snack bag floats bottom-left: keep the coach cards and shop clear of it on wide screens. */
+@media (min-width: 721px) {
+  .dojo-camp-dock:has(.snack-bag:not(.is-compact)) { left: 262px; }
+}

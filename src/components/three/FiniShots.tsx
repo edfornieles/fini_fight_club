@@ -6,7 +6,7 @@ import { useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard } from "@react-three/drei";
 import { BackSide, DoubleSide, Shape, ShapeGeometry, Vector3, type Group, type Mesh, type MeshBasicMaterial, type Object3D } from "three";
-import { FIRE_AT, LAND_AT, MEGA_WIND, type AttackKind } from "../../game/dojo/beats";
+import { beatClock, FIRE_AT, LAND_AT, MEGA_WIND, type AttackKind } from "../../game/dojo/beats";
 
 export type Shooter = { group: Object3D; rig: MutableRefObject<Object3D | null>; tokenId: number };
 export type Shooters = Map<string, Shooter>;
@@ -113,7 +113,7 @@ export function Shot({ from, to, kind, at, start, blocked, mega = false }: {
 
   useFrame(({ clock }) => {
     const g = root.current!;
-    const t = (performance.now() - start.current) / 1000 - at, wind = mega ? MEGA_WIND : 0;
+    const t = beatClock(start.current) - at, wind = mega ? MEGA_WIND : 0;
     g.visible = t > 0.05 - wind && t < LAND_AT + 0.75 && !!from && !!to;
     if (!g.visible || !from || !to) return;
     const time = clock.elapsedTime;
