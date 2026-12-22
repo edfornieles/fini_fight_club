@@ -153,10 +153,11 @@ export function applyGhibliToon(root: Object3D): void {
 /** Some Finis (e.g. the Gumdrops' Cocoa) carry a see-through candy-glaze shell ("transparent_flat")
  *  over the body. It sorts badly against itself and reads as shattered glass, so leave it out. */
 export function hideGlazeShell(root: Object3D): void {
-  root.traverse((o) => {
-    const mesh = o as Mesh;
-    if (!mesh.isMesh || !mesh.material) return;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    if (mats.every((m) => m.name === "transparent_flat")) mesh.visible = false;
-  });
+  const meshes: Mesh[] = [];
+  root.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.material) meshes.push(m); });
+  const names = (m: Mesh) => (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x.name);
+  // Only hide the glaze when a normal body sits underneath it; some Finis are made entirely of it.
+  const hasBody = meshes.some((m) => names(m).every((n) => n !== "transparent_flat" && n !== "faceMesh"));
+  if (!hasBody) return;
+  for (const m of meshes) if (names(m).every((n) => n === "transparent_flat")) m.visible = false;
 }

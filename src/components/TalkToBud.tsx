@@ -23,6 +23,8 @@ import "./talkToBud.css";
 type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void };
 const Recognition = (typeof window !== "undefined" && ((window as unknown as { SpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition)) || null;
 
+const RUDE = /\b(f+u+c+k\w*|sh[i1]+t\w*|b[i1]tch\w*|bastard|cunt|dick\w*|cock\w*|puss(y|ies)|wank\w*|twat|slut|whore|fag\w*|n[i1]gg\w*|retard\w*|piss\w*|arse\w*|ass(hole)?|crap|bollocks|sex\w*|porn\w*|nude\w*|kill yourself|kys)\b/i;
+
 const ago = (ms: number) => {
   const m = Math.round(ms / 60000);
   if (m < 60) return `${Math.max(1, m)} minutes`;
@@ -69,6 +71,8 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
   const answer = async (text: string) => {
     const t = text.trim();
     if (!t || thinking) return;
+    // Rude words get no answer at all: the Fini just doesn't respond.
+    if (RUDE.test(t)) return;
     useFriendship.getState().visit(tokenId);
     const memory = useChatMemory.getState();
     const before = memory.byFini[tokenId] ?? { lines: [], facts: [] };
@@ -118,6 +122,7 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
       });
       if (r.ok) {
         const data = await r.json();
+        if (data.silent) { setThinking(false); return; }
         reply = data.text ?? "";
         if (data.remember) useChatMemory.getState().learn(tokenId, data.remember);
       }
