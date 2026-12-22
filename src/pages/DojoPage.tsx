@@ -1,7 +1,9 @@
 import { isOnline } from "../lib/supabase";
 import { StarsChip } from "../components/StarsChip";
 import { useEnergy } from "../state/energyStore";
-import { drawSnacks } from "../game/energy";
+import { drawSnacks, PANTRY_SNACKS, type SnackKind } from "../game/energy";
+import { cupPrize } from "../game/dojo/cupPrize";
+import { GEAR } from "../game/gear";
 import { applyGear } from "../game/gear";
 import { SnackBag } from "../components/SnackBag";
 import { CupLadder } from "../components/CupLadder";
@@ -577,10 +579,14 @@ function Tournament() {
     }
     const next = stepDojo(run, { type: "continue" });
     recordBattleResult(run, next);
-    // Snacks are earned by playing: one per win, a hamper of three for a cup.
+    // Snacks are earned by playing: one per win, and a cup pays a big hamper plus gear.
     const pantry = useEnergy.getState();
     if (run.battle.outcome === "you") pantry.addSnacks(drawSnacks(run.seed * 31 + run.round, 1));
-    if (next.phase === "won") pantry.addSnacks(drawSnacks(run.seed * 7 + 1, 3));
+    if (next.phase === "won") {
+      const prize = cupPrize(run.tier, run.seed);
+      pantry.addSnacks(prize.snacks);
+      pantry.addGear(prize.gear);
+    }
     if (next.phase === "lost") pantry.loseCup(starters ?? []);
     pause(false);
     expand(false);
@@ -699,6 +705,18 @@ function Tournament() {
             </div>
             <h1>{run.phase === "won" ? tournament.name + " Champions!" : "Time for a cozy tea nap"}</h1>
             {run.phase === "won" && <b>✦ {tournament.prize} earned</b>}
+            {run.phase === "won" && (() => {
+              const prize = cupPrize(run.tier, run.seed);
+              return (
+                <ul className="cup-prize" aria-label="Cup prize">
+                  <li><span>⭐</span><b>+{prize.stars}</b><small>Stars</small></li>
+                  {prize.gear.map((g) => <li key={g}><span>{GEAR[g].icon}</span><b>{GEAR[g].name}</b><small>New gear</small></li>)}
+                  {Object.entries(prize.snacks.reduce<Record<string, number>>((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {})).map(([k, n]) => (
+                    <li key={k}><span>{PANTRY_SNACKS[k as SnackKind].icon}</span><b>{n > 1 ? `${n}× ` : ""}{PANTRY_SNACKS[k as SnackKind].name}</b><small>Snack</small></li>
+                  ))}
+                </ul>
+              );
+            })()}
             <p style={{ maxWidth: 420, color: "#475569", fontWeight: 700, margin: 0 }}>
               {run.phase === "won"
                 ? `${teamName} earned three wins in ${run.round} rounds and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`

@@ -268,16 +268,16 @@ function Stump({ x, z, h, place, color, spot }: { x: number; z: number; h: numbe
   );
 }
 
-function Aim() {
+function Aim({ centred }: { centred?: boolean }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   useEffect(() => {
     const tall = size.width < 820;
     // On wide screens the info card sits on the left, so look a little left of the stumps.
-    const off = tall ? 0 : -2.3;
+    const off = tall || centred ? 0 : -2.3;
     camera.position.set(off, tall ? 3.2 : 3, tall ? 15.5 : 11.6);
     camera.lookAt(off, 1.2, 0);
-  }, [camera, size]);
+  }, [camera, size, centred]);
   return null;
 }
 
@@ -288,14 +288,49 @@ const STUMPS = [
 ];
 const CLIPS = ["fin_happy_jumpwave", "fin_happy_idle2", "fin_neutral_wave"];
 
-export function LeaguePodium3D({ spots, color }: { spots: PodiumSpot[]; color: string }) {
+/** A chequered flag on a pole, waving: the Rally podium's finish line. */
+function Flag({ x, z, flip }: { x: number; z: number; flip?: boolean }) {
+  const cloth = useRef<Group>(null);
+  const tex = useMemo(() => paint(128, 96, (c) => {
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) {
+      c.fillStyle = (i + j) % 2 ? "#1d1d1f" : "#ffffff";
+      c.fillRect(i * 16, j * 16, 16, 16);
+    }
+  }), []);
+  useFrame(({ clock }) => {
+    if (cloth.current) cloth.current.rotation.y = (flip ? Math.PI : 0) + Math.sin(clock.elapsedTime * 2.4 + x) * 0.25;
+  });
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 1.4, 0]}>
+        <cylinderGeometry args={[0.04, 0.05, 2.8, 8]} />
+        <meshStandardMaterial color="#d9d9de" metalness={0.6} roughness={0.3} />
+      </mesh>
+      <group ref={cloth} position={[0, 2.45, 0]}>
+        <mesh position={[0.5, 0, 0]}>
+          <planeGeometry args={[1, 0.7]} />
+          <meshStandardMaterial map={tex} side={2} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+export function LeaguePodium3D({ spots, color, rally }: { spots: PodiumSpot[]; color: string; rally?: boolean }) {
   const phase = currentPhase();
   return (
     <ArenaErrorBoundary>
       <Canvas camera={{ fov: 34 }} dpr={[1, 1.5]} style={{ width: "100%", height: "100%" }}>
-        <Aim />
+        <Aim centred={rally} />
         <PaintedMeadow phase={phase} />
         <FiniLighting sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
+        {rally && (
+          <>
+            <Flag x={-4.8} z={-0.6} />
+            <Flag x={4.8} z={-0.6} flip />
+            {spots[0] && <LeagueCup position={[0.85, STUMPS[0].h, STUMPS[0].z + 0.15]} color={color} />}
+          </>
+        )}
         {STUMPS.map((s, i) => {
           const spot = spots[i];
           const n = spot?.ids.length ?? 0;

@@ -1997,3 +1997,12 @@
 .win-chance--even i { background: #f2b53a; }
 .win-chance--bad i { background: #ec6a5c; }
 @keyframes win-chance-pop { from { transform: scale(1.35); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Cup prize: everything a cup win drops into your bag. */
+.cup-prize { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 6px 0 4px; padding: 0; }
+.cup-prize li { display: grid; justify-items: center; gap: 2px; min-width: 96px; padding: 10px 12px; border-radius: 16px;
+  background: #fff8e1; box-shadow: 0 2px 0 rgba(0,0,0,.08); animation: cup-prize-pop .45s ease-out both; }
+.cup-prize li:nth-child(2) { animation-delay: .1s } .cup-prize li:nth-child(3) { animation-delay: .2s }
+.cup-prize li:nth-child(4) { animation-delay: .3s } .cup-prize li:nth-child(n+5) { animation-delay: .4s }
+.cup-prize span { font-size: 30px; } .cup-prize b { font-size: 14px; color: #3b2a14; } .cup-prize small { font-size: 11px; color: #8a6d3b; font-weight: 700; }
+@keyframes cup-prize-pop { from { transform: scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }

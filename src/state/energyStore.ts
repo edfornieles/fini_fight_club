@@ -25,6 +25,7 @@ type State = Saved & {
   loseCup: (ids: number[]) => void;
   feed: (tokenId: number, kind: SnackKind) => number;
   addSnacks: (list: SnackKind[]) => void;
+  addGear: (list: GearId[]) => void;
   claimBudGift: (budId: number | null) => SnackKind | null;
   /** Feed a team treat (picnic) to several Finis at once. */
   feedTeam: (ids: number[], kind: SnackKind) => boolean;
@@ -91,6 +92,11 @@ export const useEnergy = create<State>((set, get) => {
       const pantry = { ...get().pantry };
       for (const k of list) pantry[k] = (pantry[k] ?? 0) + 1;
       write({ pantry });
+    },
+    addGear: (list) => {
+      const gear = { ...get().gear };
+      for (const g of list) gear[g] = (gear[g] ?? 0) + 1;
+      write({ gear });
     },
     feedTeam: (ids, kind) => {
       const { pantry, energy } = get();

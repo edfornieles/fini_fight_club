@@ -1,3 +1,4 @@
+import { cupPrize } from "../game/dojo/cupPrize";
 import { SOUVENIRS } from "../game/dojo";
 import { battleStats } from "../game/dojo/stats";
 import { completedGhosts, type GhostRow } from "../game/dojo/ghosts";
@@ -89,7 +90,7 @@ export function starsForBattle(run: DojoRun): number {
   const grade = run.battle?.grade?.letter;
   if (grade === "S") total += 15;
   else if (grade === "A") total += 8;
-  if (run.phase === "won") total += 60;
+  if (run.phase === "won") total += cupPrize(run.tier, run.seed).stars;
   return total;
 }
 export function award(s: Journal, run: DojoRun): Journal {

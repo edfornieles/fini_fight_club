@@ -176,3 +176,24 @@
  .league .rally-board small{font-size:11px}
  .league .rally-board .league-btn{font-size:14px;padding:10px 14px}
 }
+
+/* Fini Rally podium: chequered flags, three steps and the Rally cup. */
+.rally-podium { position: relative; overflow: hidden; padding: 0 !important;
+  background: linear-gradient(180deg, #fff3c4 0%, #ffe4d6 100%); }
+.rally-podium::before { content: ""; display: block; height: 14px;
+  background: repeating-conic-gradient(#1d1d1f 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
+.rally-podium header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px 22px 0; }
+.rally-podium h2 { margin: 2px 0 0; }
+.rally-podium__eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #c2410c; }
+.rally-podium__stage { height: 340px; }
+.rally-podium__steps { list-style: none; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 10px; margin: -20px 18px 14px; padding: 0; position: relative; }
+.rally-podium__steps li { display: grid; justify-items: center; gap: 2px; padding: 12px 8px; border-radius: 16px; background: rgba(255,255,255,.92);
+  box-shadow: 0 3px 0 rgba(0,0,0,.08); text-align: center; }
+.rally-podium__steps li.is-1 { order: 2; outline: 3px solid #f2c14e; }
+.rally-podium__steps li.is-2 { order: 1; } .rally-podium__steps li.is-3 { order: 3; }
+.rally-podium__steps span { font-size: 26px; } .rally-podium__steps strong { font-size: 15px; }
+.rally-podium__steps b { font-variant-numeric: tabular-nums; color: #c2410c; } .rally-podium__steps small { font-size: 11px; color: #6b5a44; font-weight: 700; }
+.rally-podium .fini-board__list { margin: 0 18px 8px; }
+.rally-podium__empty, .rally-podium__note { padding: 8px 22px 18px; margin: 0; color: #6b5a44; font-weight: 700; }
+.rally-podium__note { font-size: 12px; padding-top: 0; }
+@media (max-width: 520px) { .rally-podium__stage { height: 260px; } .rally-podium__steps { margin-inline: 10px; gap: 6px; } .rally-podium__steps strong { font-size: 13px; } }

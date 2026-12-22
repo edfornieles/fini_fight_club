@@ -2,7 +2,7 @@
  *  and your own Finis ranked by battle stars. Rivals are practice teams until online play. */
 import { standings as raceStandings } from "../game/rally/records";
 import {clock} from "../game/rally/race";
-import { lazy, useEffect, Suspense, useMemo, type CSSProperties } from "react";
+import { lazy, useEffect, useRef, useState, Suspense, useMemo, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { roster } from "../game/run/roster";
 import { careerLevel } from "../game/run";
@@ -25,6 +25,73 @@ const PortraitCanvas = lazy(() => import("../components/three/RunPortraits").the
 const Portrait = lazy(() => import("../components/three/RunPortraits").then((m) => ({ default: m.Portrait })));
 
 const ORD = (n: number) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
+
+type RallyRow = { f: (typeof roster)[number]; book: { best: number; races: number; wins: number; place: number } };
+
+/** Fini Rally: the three fastest drivers on chequered-flag podiums with the Rally cup,
+ *  then everyone else who has raced. The 3D stage only wakes up when it scrolls into view. */
+function RallyPodium({ times, canOpen }: { times: RallyRow[]; canOpen: boolean }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!stage.current) return;
+    const o = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { rootMargin: "300px" });
+    o.observe(stage.current);
+    return () => o.disconnect();
+  }, []);
+  const spots = times.slice(0, 3).map(({ f, book }) => ({ label: displayFiniName(f), sub: `⏱ ${clock(book.best)}`, ids: [f.tokenId] }));
+  return (
+    <section id="rally" className="rally-podium ench-panel">
+      <header>
+        <div>
+          <span className="rally-podium__eyebrow">🏁 Acornwood Circuit · fastest three laps</span>
+          <h2>Fini Rally champions</h2>
+        </div>
+        <Link className="league-btn" to="/race">Race now →</Link>
+      </header>
+      {times.length === 0 ? (
+        <p className="rally-podium__empty">No one has crossed the finish line yet. Finish a race and your driver takes the top step!</p>
+      ) : (
+        <>
+          <div ref={stage} className="rally-podium__stage" aria-hidden="true">
+            {seen && (
+              <Suspense fallback={null}>
+                <LeaguePodium3D spots={spots} color="#ff6955" rally />
+              </Suspense>
+            )}
+          </div>
+          <ol className="rally-podium__steps">
+            {times.slice(0, 3).map(({ f, book }, i) => (
+              <li key={f.tokenId} className={`is-${i + 1}`}>
+                <span>{["🥇", "🥈", "🥉"][i]}</span>
+                <strong>{displayFiniName(f)}</strong>
+                <b>{clock(book.best)}</b>
+                <small>{book.wins} {book.wins === 1 ? "win" : "wins"} · {book.races} {book.races === 1 ? "race" : "races"}</small>
+              </li>
+            ))}
+          </ol>
+          {times.length > 3 && (
+            <ol className="fini-board__list" start={4}>
+              {times.slice(3).map(({ f, book }, i) => (
+                <li key={f.tokenId}>
+                  <Link to={canOpen ? `/fini/${f.tokenId}` : "/race"}>
+                    <b className="fini-board__place">{i + 4}</b>
+                    <span className="starter-art" style={{ "--family": CUTE_FAMILY[f.family].color } as CSSProperties}>
+                      <Suspense fallback={null}><Portrait f={f} dance={false} /></Suspense>
+                    </span>
+                    <span className="fini-board__name"><strong>{displayFiniName(f)}</strong><small>{book.races} {book.races === 1 ? "race" : "races"} · {book.wins} {book.wins === 1 ? "win" : "wins"}</small></span>
+                    <span className="fini-board__xp"><strong>{clock(book.best)}</strong><small>Best finish · {ORD(book.place)}</small></span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="rally-podium__note">Fastest times from races played on this device.</p>
+        </>
+      )}
+    </section>
+  );
+}
 
 export function FiniLeaderboardPage() {
   const starters = useAccount((s) => s.starters);
@@ -95,23 +162,6 @@ export function FiniLeaderboardPage() {
       </section>
 
       <div className="league-body">
-        <section id="rally" className="league-stars ench-panel rally-board">
-          <header><h2>Fini Rally</h2><Link className="league-btn" to="/race">Race now →</Link></header>
-          <p>Acornwood Circuit · Fastest three-lap times on this device</p>
-          {times.length===0 ? <p>Finish a race to put your first driver on the board.</p> :
-          <ol className="fini-board__list">
-            {times.map(({f,book},i)=><li key={f.tokenId}>
-              <Link to={starters?.length?`/fini/${f.tokenId}`:"/race"}>
-                <b className="fini-board__place">{i+1}</b>
-                <span className="starter-art" style={{"--family":CUTE_FAMILY[f.family].color} as CSSProperties}>
-                  <Suspense fallback={null}><Portrait f={f} dance={i===0}/></Suspense>
-                </span>
-                <span className="fini-board__name"><strong>{displayFiniName(f)}</strong><small>{book.races} {book.races===1?"race":"races"} · {book.wins} {book.wins===1?"win":"wins"}</small></span>
-                <span className="fini-board__xp"><strong>{clock(book.best)}</strong><small>Best finish · {ORD(book.place)}</small></span>
-              </Link>
-            </li>)}
-          </ol>}
-        </section>
         {league.last && (
           <p className="league-last">
             Last season you finished <b>{ORD(league.last.place)}</b> in {RUNGS[league.last.from].name}
@@ -162,6 +212,8 @@ export function FiniLeaderboardPage() {
             )}
           </section>
         </div>
+
+        <RallyPodium times={times} canOpen={!!starters?.length} />
 
         <AcornPacks practice={import.meta.env.DEV && new URLSearchParams(location.search).get("pack") === "demo"} />
 
