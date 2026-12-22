@@ -48,24 +48,56 @@ export function babble(text: string, tokenId: number, mood: "happy" | "calm" | "
   return ms;
 }
 
-/** Say the words out loud in a high, cute voice (the device's own speech voice, free, works offline),
- *  pitched a little differently for each Fini, so kids who can't read fast can still follow.
- *  Falls back to babble if the device has no speech voice. Returns roughly how long it takes, in ms. */
+/** Say the words out loud in the Finis' own voice (Kyutai "alba", pitched up to sound small and cute,
+ *  a little differently for each Fini) so kids who can't read fast can follow. If the voice server
+ *  can't be reached, they babble instead. Returns a guess of how long it takes, in ms. */
+let current: HTMLAudioElement | null = null;
+const cache = new Map<string, Promise<Blob | null>>();
+
+function toWav(buf: AudioBuffer): Blob {
+  const data = buf.getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const w = (o: number, t: string) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, "RIFF"); out.setUint32(4, 36 + data.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true);
+  out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+  return new Blob([out], { type: "audio/wav" });
+}
+
+async function cuteClip(text: string, pitch: number): Promise<Blob | null> {
+  const r = await fetch("/api/bud-voice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+  if (!r.ok) return null;
+  const Ctx = window.OfflineAudioContext;
+  const probe = new AudioContext();
+  const src = await probe.decodeAudioData(await r.arrayBuffer());
+  void probe.close();
+  // Play it faster to raise the pitch (this also speeds it up; the <audio> element slows it back down).
+  const off = new Ctx(1, Math.ceil(src.length / pitch), src.sampleRate);
+  const node = off.createBufferSource();
+  node.buffer = src;
+  node.playbackRate.value = pitch;
+  node.connect(off.destination);
+  node.start();
+  return toWav(await off.startRendering());
+}
+
 export function speakCute(text: string, tokenId: number, mood: "happy" | "calm" | "sad" = "happy"): number {
-  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-  if (!synth || voiceMuted()) return babble(text, tokenId, mood);
-  const voices = synth.getVoices();
-  const lang = (navigator.language || "en").slice(0, 2);
-  const mine = voices.filter((v) => v.lang.startsWith(lang));
-  // Prefer bright, friendly voices where the device has them.
-  const nice = mine.find((v) => /samantha|karen|moira|tessa|google uk english female|google us english|female|zira|aria|jenny/i.test(v.name)) ?? mine[0] ?? voices[0];
-  const u = new SpeechSynthesisUtterance(text);
-  if (nice) u.voice = nice;
-  const wobble = ((tokenId * 2654435761) >>> 0) % 100 / 100;
-  u.pitch = Math.min(2, (mood === "sad" ? 1.45 : 1.75) + wobble * 0.25);
-  u.rate = mood === "sad" ? 0.9 : 1.02 + wobble * 0.08;
-  u.volume = 1;
-  synth.cancel();
-  synth.speak(u);
-  return Math.max(1500, text.split(/\s+/).length * 380);
+  if (voiceMuted() || typeof window === "undefined") return 0;
+  const wobble = (((tokenId * 2654435761) >>> 0) % 100) / 100;
+  const pitch = (mood === "sad" ? 1.12 : 1.2) + (wobble - 0.5) * 0.08;
+  const key = `${pitch.toFixed(2)}|${text}`;
+  if (!cache.has(key)) cache.set(key, cuteClip(text, pitch).catch(() => null));
+  const guess = Math.max(1500, text.split(/\s+/).length * 420);
+  void cache.get(key)!.then((blob) => {
+    if (!blob) { cache.delete(key); babble(text, tokenId, mood); return; }
+    current?.pause();
+    const a = new Audio(URL.createObjectURL(blob));
+    a.preservesPitch = true;
+    a.playbackRate = (mood === "sad" ? 0.92 : 1) / pitch; // back to normal speed, just a little higher
+    current = a;
+    void a.play().catch(() => {});
+  });
+  return guess;
 }
