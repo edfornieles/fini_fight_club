@@ -28,6 +28,17 @@ const mapPath = (track: Track) =>
   Array.from({ length: 150 }, (_, i) => courses[track].road((i / 150) * length))
     .map((p) => -p.x + "," + -p.z)
     .join(" ");
+/** Coral Cove opens once any Fini has finished a race on Acornwood. */
+const COVE_KEY = "fini.rally.coveOpen";
+const coveOpenSaved = () => { try { return localStorage.getItem(COVE_KEY) === "1"; } catch { return false; } };
+const mapBox = (track: Track) => {
+  const pts = Array.from({ length: 150 }, (_, i) => courses[track].road((i / 150) * length));
+  const xs = pts.map((p) => -p.x), zs = pts.map((p) => -p.z);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  const pad = 14;
+  return `${minX - pad} ${minZ - pad} ${maxX - minX + pad * 2} ${maxZ - minZ + pad * 2}`;
+};
+
 export function RallyPage() {
   const account = useAccount((s) => s.id),
     starters = useAccount((s) => s.starters);
@@ -61,7 +72,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const [record, newBest] = useState(false),
     [failed, saveFailed] = useState(false);
   const [search, changeSearch] = useSearchParams();
-  const track: Track = search.get("track") === "cove" ? "cove" : "wood";
+  const [coveOpen, setCoveOpen] = useState(coveOpenSaved);
+  const track: Track = search.get("track") === "cove" && coveOpen ? "cove" : "wood";
   const [race] = useState(() => newRace(1, 0, track));
   const path = useMemo(() => mapPath(track), [track]);
   const stats = trackBook(book, track);
@@ -316,6 +328,10 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       try {
         localStorage.setItem(key, JSON.stringify(result));
         saveFailed(false);
+        if (track === "wood") {
+          localStorage.setItem(COVE_KEY, "1");
+          setCoveOpen(true);
+        }
         if (account.id === owner && account.starters?.includes(driver.tokenId))
           void submitRally(track, driver.tokenId, trackBook(result, track));
       } catch {
@@ -369,7 +385,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <br />
               <span>Rally</span>
             </h1>
-            <p>{team.length ? "Choose your driver" : "Guest driver · " + name}</p>
+            <p><b className="rally-step">1</b> {team.length ? "Choose your Fini" : "Guest driver · " + name}</p>
             {team.length > 0 && (
               <div className="rally-drivers" role="group" aria-label="Choose your driver">
                 {team.map((f) => (
@@ -389,6 +405,23 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 ))}
               </div>
             )}
+            <p><b className="rally-step">2</b> Choose a course</p>
+            <div className="rally-maps" role="group" aria-label="Choose a course">
+              {(["wood", "cove"] as const).map((t) => {
+                const locked = t === "cove" && !coveOpen;
+                return (
+                  <button key={t} className="rally-map" aria-pressed={track === t} disabled={locked} onClick={() => selectTrack(t)}>
+                    <svg viewBox={mapBox(t)} aria-hidden="true">
+                      <polygon points={mapPath(t)} fill="none" stroke={t === "cove" ? "#1f6f8b" : "#5b3a1e"} strokeWidth="16" strokeLinejoin="round" />
+                      <polygon points={mapPath(t)} fill="none" stroke={t === "cove" ? "#bdf1ff" : "#ffe7a8"} strokeWidth="9" strokeLinejoin="round" />
+                      {(() => { const p = courses[t].road(0); return <circle cx={-p.x} cy={-p.z} r="9" fill="#ff3156" stroke="#fff" strokeWidth="3" />; })()}
+                    </svg>
+                    <b>{courses[t].name}</b>
+                    <small>{locked ? "🔒 Finish Acornwood to unlock" : t === "cove" ? "Beach, waves & tide boosts" : "Orchard hill & waterfall"}</small>
+                  </button>
+                );
+              })}
+            </div>
             {stats && (
               <div className="race-record">
                 {medal[stats.place] ?? ordinal[stats.place]} · Best {clock(stats.best)} · {stats.wins} wins
@@ -402,7 +435,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
             </small>
           </section>
           <button className="race-btn cup-select" onClick={() => garage.current?.showModal()}>
-            🏁 {track === "wood" ? "Acornwood" : "Coral Cove"} · {activeCup.name} Cup · Change ›
+            {activeCup.name} Cup · Kart ›
           </button>
           <button className="race-btn rally-book" onClick={() => guide.current?.showModal()}>
             Items
@@ -723,12 +756,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
             Done
           </button>
         </header>
-        <h3>Choose a circuit</h3>
-        {(["wood", "cove"] as const).map((t) => (
-          <button key={t} aria-pressed={track === t} onClick={() => selectTrack(t)}>
-            {courses[t].name}
-          </button>
-        ))}
+        <h3>{courses[track].name}</h3>
         <p>
           {track === "cove"
             ? "Ride the banked turns and aim for orange tide boosts on the causeway."
