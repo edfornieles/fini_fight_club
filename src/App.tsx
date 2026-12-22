@@ -1,4 +1,5 @@
 import { lazy, Suspense, Component, useEffect, type ReactNode } from "react";
+import { reloadForNewVersion, STALE } from "./lib/staleReload";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { CUTE_MODE } from "./config/cuteMode";
 import { useCoinStore } from "./state/coinStore";
@@ -53,6 +54,7 @@ const AnimLabPage = lazy(() => import("./pages/AnimLabPage").then(m => ({ defaul
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null };
   static getDerivedStateFromError(e: unknown) {
+    if (e instanceof Error && STALE.test(e.message)) reloadForNewVersion();
     return { error: e instanceof Error ? e.message + "\n" + (e as Error).stack : String(e) };
   }
   render() {

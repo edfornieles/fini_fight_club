@@ -1,7 +1,7 @@
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
 import { StarsChip } from "./StarsChip";
 import { useEnergy } from "../state/energyStore";
-import { SnackBag } from "./SnackBag";
+import { MAX_ENERGY } from "../game/energy";
 const finiByToken = (id: number) => roster.find((f) => f.tokenId === id);
 import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
@@ -20,7 +20,14 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
   const energy = useEnergy();
   const [tiredNote, setTiredNote] = useState<string | null>(null);
   const team = starters ?? [];
+  const nameOf = (id: number) => { const f = finiByToken(id); return f ? displayFiniName(f) : `#${id}`; };
+  // Finis rest and eat in the Dojo. A cup only takes a fully rested team.
+  const resting = team.filter((id) => energy.energyOf(id) < MAX_ENERGY);
   const go = (tier: Tier) => {
+    if (resting.length) {
+      setTiredNote(`${resting.map(nameOf).join(" and ")} ${resting.length > 1 ? "need" : "needs"} a rest first.`);
+      return;
+    }
     const tired = energy.enterCup(team);
     if (tired.length) {
       const names = tired.map((id) => { const f = finiByToken(id); return f ? displayFiniName(f) : `#${id}`; });
@@ -43,13 +50,12 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
         <p className="cup-world__xp">
           ✨ Your team has <b>{teamXp} XP</b>. New islands rise as your three grow.
         </p>
-        <SnackBag
-          compact
-          title="Feed your team before you set sail"
-          team={team.map((id) => { const f = finiByToken(id); return { tokenId: id, name: f ? displayFiniName(f) : `#${id}` }; })}
-        />
-        <p className="cup-energy__rule">Each cup costs every Fini 1 ⚡. Losing a cup costs 1 more. ⚡ comes back by itself, or faster with a snack.</p>
-        {tiredNote && <p className="cup-energy__note" role="alert">{tiredNote} <a href="/collection">Swap in a rested Fini →</a></p>}
+        {resting.length > 0 && (
+          <p className="cup-energy__note" role="alert">
+            {tiredNote ?? `${resting.map(nameOf).join(" and ")} ${resting.length > 1 ? "aren't" : "isn't"} fully rested.`} Head back to the Dojo to rest and feed your team.{" "}
+            <Link to="/start">Back to the Dojo →</Link>
+          </p>
+        )}
       </header>
 
       <div className="cup-isles">
