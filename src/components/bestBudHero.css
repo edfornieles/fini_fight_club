@@ -124,3 +124,10 @@
 .bud-home__text { position: relative; z-index: 3; }
 .bud-home__text { display: flex; align-items: center; }
 .bud-home__text .talk-pill { width: 100%; }
+/* Homepage: the Fini, with the chat field right under them */
+.bud-home__link { grid-template-columns: 1fr; justify-items: center; gap: 0; }
+.bud-home__fini { width: min(100%, 560px); height: min(56vh, 480px); order: 0; }
+.bud-home__text { width: min(420px, 100%); margin-top: -8px; justify-content: center; }
+.bud-home { min-height: 0; }
+.bud-home__link { min-height: 0; padding-bottom: 28px; }
+.bud-home__fini { height: min(46vh, 400px); }

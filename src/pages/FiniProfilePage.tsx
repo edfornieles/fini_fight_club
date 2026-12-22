@@ -431,6 +431,12 @@ export function FiniProfilePage() {
             )}
           </div>
         )}
+      {onMyTeam && (
+        <div className="hab-talk">
+          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" />
+        </div>
+      )}
+
       </section>
       {!isResting && (
         <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
@@ -470,12 +476,6 @@ export function FiniProfilePage() {
             );
           })}
           {budGift && <span className="hab-gift">{budGift}</span>}
-        </div>
-      )}
-
-      {onMyTeam && (
-        <div className="hab-talk">
-          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" />
         </div>
       )}
 
