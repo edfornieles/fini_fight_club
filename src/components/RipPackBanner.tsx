@@ -8,7 +8,7 @@ import "./ripPackBanner.css";
 export function RipPackBanner() {
   return (
     <section className="rip-banner">
-      <Link to="/start" className="rip-banner__pack" aria-label="Tear open a pack to claim your Fini">
+      <Link to="/start?login=1" className="rip-banner__pack" aria-label="Tear open a pack to claim your Fini">
         <div className="booster-pack">
           <div className="booster-pack__top">TEAR HERE ✂</div>
           <div className="booster-pack__body">
@@ -22,7 +22,7 @@ export function RipPackBanner() {
       <div className="rip-banner__text">
         <h2>Tear to claim your Fini!</h2>
         <p>Ten random Finis inside. Keep your favourite three, and pick your best bud.</p>
-        <Link to="/start" className="rip-banner__cta">
+        <Link to="/start?login=1" className="rip-banner__cta">
           Tear to begin →
         </Link>
         <span className="rip-banner__fine">Free. Sign up or log in with Google or email.</span>

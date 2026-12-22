@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
 import { PANTRY_SNACKS, drawSnacks, type SnackKind } from "../game/energy";
@@ -7,7 +8,7 @@ import "./trade.css";
 import { useBestBud } from "../state/bestBud";
 /** Onboarding: sign in, rip open a 10-Fini booster pack, pick your official three, name them. */
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { roster, type Fini } from "../game/run/roster";
 import { ROLE_META } from "../game/familyRoles";
 import { CUTE_FAMILY } from "../lib/familyTheme";
@@ -25,7 +26,6 @@ const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 let packSnacks: SnackKind[] = [];
 const finis = (ids: number[]) => ids.map((id) => byId.get(id)!);
 // Shown on the teaser board before anyone signs up: position → Fini.
-const TEASERS: Record<number, number> = { 1: 1029, 5: 1024, 8: 1214 };
 
 // One shared 3D canvas draws every tile, loaded apart from the landing bundle.
 const PortraitCanvas = lazy(() =>
@@ -65,6 +65,7 @@ export function StartPage() {
   const {unread}=useTradeMat();
   const { id, email, starters, playOnThisDevice } = useAccount();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const [naming, setNaming] = useState(false);
   const [linking, setLinking] = useState(false);
 
@@ -97,10 +98,8 @@ export function StartPage() {
       )}
       <div>
         {isRoom && unread && <Link className="trade-alert" to="/trade">✦ Trade complete · See who joined →</Link>}
-        {step && <Steps now={step} />}
-        {!id ? (
-          <Join onSignIn={() => showSignIn(true)} />
-        ) : !starters ? (
+        {step && id && <Steps now={step} />}
+        {!id ? null : !starters ? (
           <Pick onKept={() => setNaming(true)} />
         ) : naming ? (
           <Name
@@ -117,7 +116,9 @@ export function StartPage() {
           <Team starters={starters} onEditLinks={() => setLinking(true)} />
         )}
       </div>
-      {params.get("login") === "1" && !email && <SignInDialog onClose={() => showSignIn(false)} />}
+      {(!id || params.get("login") === "1") && !email && (
+        <SignInDialog onClose={() => (id ? showSignIn(false) : navigate("/"))} />
+      )}
     </main>
   );
 }
@@ -217,59 +218,6 @@ function GoogleMark() {
   );
 }
 
-function Join({ onSignIn }: { onSignIn: () => void }) {
-  const playOnThisDevice = useAccount((s) => s.playOnThisDevice);
-
-  return (
-    <div className="starter-join">
-      <div>
-        <h1>
-          Open your{" "}
-          <span className="starter-circled">
-            starter
-            <img src="/doodle-circle.svg" alt="" />
-          </span>{" "}
-          pack
-        </h1>
-        <p className="starter-lead">
-          Rip open a pack of ten random Finis and keep three forever — use them as living widgets and bring them into the Cozy Dojo.
-        </p>
-        <div className="starter-join-cta">
-          <button
-            type="button"
-            className="starter-button"
-            onClick={onSignIn}
-          >
-            Sign in & open pack →
-          </button>
-          <button
-            type="button"
-            className="starter-button light"
-            onClick={playOnThisDevice}
-          >
-            Try a test pack
-          </button>
-        </div>
-        <p className="starter-fine">
-          No password needed. By signing up you agree to the <Link to="/terms">terms</Link>. Here's our <Link to="/privacy">privacy policy</Link>.
-        </p>
-      </div>
-      <div className="starter-board" aria-hidden="true">
-        {Array.from({ length: 10 }, (_, i) => {
-          const f = byId.get(TEASERS[i]);
-          return f ? (
-            <Tile key={i} f={f} />
-          ) : (
-            <span key={i} className="starter-art unknown">
-              ?
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function SignInDialog({ onClose }: { onClose: () => void }) {
   const { id, playOnThisDevice } = useAccount();
 
@@ -279,7 +227,7 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div className="auth-modal-backdrop" onClick={onClose}>
       <div className="auth-modal" role="dialog" aria-modal="true" aria-label="Log in or sign up" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="auth-modal__close" aria-label="Close" onClick={onClose}>
@@ -301,7 +249,8 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
           Continue on this device without signing in →
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

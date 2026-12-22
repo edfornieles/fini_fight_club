@@ -81,6 +81,15 @@ export const stars = trails.flatMap(([s, lane]) => [-7, 0, 7].map((offset) => [s
 export const pods = [48, 187, ramp + 74, length - 115].flatMap((s) => [-3.8, 0, 3.8].map((lane) => [s, lane]));
 export const pickups = [...stars, ...pods];
 
+// Set-piece contract shared by physics, scenery, VFX and sound.
+// The grove tunnel bores through the hill; the falls spill off the plateau edge.
+export const tunnel = { from: 395, to: 447 };
+export const inTunnel = (s: number) => {
+  const d = wrap(s);
+  return d >= tunnel.from && d < tunnel.to;
+};
+export const waterfall = { at: 343, span: 5 };
+export const underFalls = (s: number) => Math.abs(wrap(s) - waterfall.at) < waterfall.span;
 // Split around a planted island on the orchard bridge.
 export const island=(s:number)=>s>231&&s<276?Math.min(1.65,(s-231)*.23,(276-s)*.23):0;
 export const obstacles=[{at:133,span:4.5},{at:254,span:1.65},{at:467,span:4.3}];

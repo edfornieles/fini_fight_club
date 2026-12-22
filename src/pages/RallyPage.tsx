@@ -1,4 +1,4 @@
-import {cups,paints,prizes,settle,ghostAt,type Trace} from "../game/rally/career";
+import {cups,paints,prizes,settle,type Trace} from "../game/rally/career";
 import {createScore} from "../game/rally/score";
 import {altitude} from "../components/rally/Kart";
 import { readRecord, recordKey } from "../game/rally/records";
@@ -66,7 +66,6 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const runs=book?.races??0,prior=book?.cups?.[cup];
   const paintIndex=paints[paint]?.unlock<=runs?paint:0;
   const activeCup=cups[cup];
-  const ghostPosition=ghostAt(replay.current,race.elapsed);
   function pickDriver(f:typeof driver){
    const next=readRecord(recordKey(owner,f.tokenId));
    choose(f);setBook(next);setPaint(next?.paint??0);
