@@ -6,7 +6,7 @@
 @keyframes talkPulse { 50% { transform: scale(1.12); } }
 
 /* The Fini's own words, floating over their head in the 3D space */
-.bud-bubble { position: absolute; top: 6%; left: 50%; z-index: 6; max-width: min(260px, 80%); padding: 10px 14px; background: #fff; border: 2.5px solid #111; border-radius: 20px; font: 600 15px/1.3 Fredoka, sans-serif; color: #111; text-align: center; pointer-events: none; transform: translateX(-50%); box-shadow: 0 4px 0 rgba(0,0,0,.15); animation: bubbleIn .35s cubic-bezier(.2,1.6,.4,1) both, bubbleOut .5s ease-in 2.8s forwards; }
+.bud-bubble { position: absolute; top: 6%; left: 50%; z-index: 6; max-width: min(260px, 80%); padding: 10px 14px; background: #fff; border: 2.5px solid #111; border-radius: 20px; font: 600 15px/1.3 Fredoka, sans-serif; color: #111; text-align: center; pointer-events: none; transform: translateX(-50%); box-shadow: 0 4px 0 rgba(0,0,0,.15); animation: bubbleIn .35s cubic-bezier(.2,1.6,.4,1) both, bubbleOut .5s ease-in var(--bubble-stay, 4s) forwards; }
 .bud-bubble::after { content: ""; position: absolute; bottom: -11px; left: 50%; width: 16px; height: 16px; background: #fff; border-right: 2.5px solid #111; border-bottom: 2.5px solid #111; transform: translateX(-50%) rotate(45deg); }
 @keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.6); } }
 @keyframes bubbleOut { to { opacity: 0; transform: translateX(-50%) translateY(-12px); } }

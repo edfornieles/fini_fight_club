@@ -1,8 +1,8 @@
 /** Talk to your Fini. Their answer pops up as a speech bubble over their head in the 3D space,
  *  babbled out loud, then fades away. The input is one slim pill: 🎙️ to speak, or type. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { babble } from "../lib/finiBabble";
+import { speakCute } from "../lib/finiBabble";
 import { replyTo } from "../game/budChat";
 import { moodFor, personality } from "../game/budMood";
 import { useChatMemory } from "../state/chatMemoryStore";
@@ -34,7 +34,7 @@ const ago = (ms: number) => {
 
 /** `stage` is a CSS selector for the 3D area the bubble floats in. */
 export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number; name: string; greeting?: string; stage: string }) {
-  const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
+  const [bubble, setBubble] = useState<{ text: string; key: number; ms: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [host, setHost] = useState<Element | null>(null);
@@ -44,17 +44,17 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
   useEffect(() => { setHost(document.querySelector(stage)); }, [stage]);
 
   const speak = (text: string) => {
-    const ms = babble(text, tokenId, "happy");
-    setBubble({ text, key: Date.now() });
+    const ms = speakCute(text, tokenId, "happy");
+    setBubble({ text, key: Date.now(), ms });
     window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setBubble(null), Math.max(3200, ms + 2200));
+    hideTimer.current = window.setTimeout(() => setBubble(null), ms + 1800);
   };
 
   // Say hello once, after the first tap (browsers only allow sound after one).
   useEffect(() => {
     if (!greeting) return;
     const t = window.setTimeout(() => speak(greeting), 900);
-    const once = () => babble(greeting, tokenId, "happy");
+    const once = () => speakCute(greeting, tokenId, "happy");
     window.addEventListener("pointerdown", once, { once: true });
     return () => { window.clearTimeout(t); window.removeEventListener("pointerdown", once); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,7 +150,7 @@ export function TalkToBud({ tokenId, name, greeting, stage }: { tokenId: number;
   return (
     <>
       {host && bubble && createPortal(
-        <div key={bubble.key} className="bud-bubble" role="status">{bubble.text}</div>,
+        <div key={bubble.key} className="bud-bubble" role="status" style={{ "--bubble-stay": `${bubble.ms / 1000 + 1.2}s` } as CSSProperties}>{bubble.text}</div>,
         host,
       )}
       <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}

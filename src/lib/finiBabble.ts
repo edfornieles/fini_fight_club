@@ -47,3 +47,25 @@ export function babble(text: string, tokenId: number, mood: "happy" | "calm" | "
   } catch { /* no audio on this device */ }
   return ms;
 }
+
+/** Say the words out loud in a high, cute voice (the device's own speech voice, free, works offline),
+ *  pitched a little differently for each Fini, so kids who can't read fast can still follow.
+ *  Falls back to babble if the device has no speech voice. Returns roughly how long it takes, in ms. */
+export function speakCute(text: string, tokenId: number, mood: "happy" | "calm" | "sad" = "happy"): number {
+  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+  if (!synth || voiceMuted()) return babble(text, tokenId, mood);
+  const voices = synth.getVoices();
+  const lang = (navigator.language || "en").slice(0, 2);
+  const mine = voices.filter((v) => v.lang.startsWith(lang));
+  // Prefer bright, friendly voices where the device has them.
+  const nice = mine.find((v) => /samantha|karen|moira|tessa|google uk english female|google us english|female|zira|aria|jenny/i.test(v.name)) ?? mine[0] ?? voices[0];
+  const u = new SpeechSynthesisUtterance(text);
+  if (nice) u.voice = nice;
+  const wobble = ((tokenId * 2654435761) >>> 0) % 100 / 100;
+  u.pitch = Math.min(2, (mood === "sad" ? 1.45 : 1.75) + wobble * 0.25);
+  u.rate = mood === "sad" ? 0.9 : 1.02 + wobble * 0.08;
+  u.volume = 1;
+  synth.cancel();
+  synth.speak(u);
+  return Math.max(1500, text.split(/\s+/).length * 380);
+}
