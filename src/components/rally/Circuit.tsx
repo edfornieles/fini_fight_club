@@ -1,3 +1,4 @@
+import { Atmosphere } from "./Atmosphere";
 import { Effects } from "./Effects";
 import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -34,7 +35,7 @@ function Pickups({ race }: { race: Race }) {
         !(i < stars.length && race.collected[i] === race.lap && ahead > length - 7);
       if (!g.visible) return;
       const p = road(s, lane);
-      g.position.set(p.x, p.y+1.12 + Math.sin(t * 3.4 + i) * 0.16, p.z);
+      g.position.set(p.x, p.y + 1.12 + Math.sin(t * 3.4 + i) * 0.16, p.z);
       g.rotation.y = p.yaw + Math.PI + (i < stars.length ? Math.sin(t * 4 + i) * 0.94 : t * 1.8);
     });
     hazards.current!.children.forEach((g, i) => {
@@ -42,7 +43,7 @@ function Pickups({ race }: { race: Race }) {
       g.visible = !!trap;
       if (!trap) return;
       const p = road(trap.distance, trap.lane);
-      g.position.set(p.x, p.y+0.08, p.z);
+      g.position.set(p.x, p.y + 0.08, p.z);
       g.rotation.y = p.yaw;
       g.children[0].visible = trap.kind === "Honey";
       g.children[1].visible = trap.kind === "Puff";
@@ -147,8 +148,12 @@ export function Circuit({
     } else {
       const d = portrait ? 6.75 : 6.65;
       const ahead = road(car.distance + 6, car.lane);
-      cam.position.set(p.x - p.dx * d, elevation(p.x-p.dx*d)+3.36 + height * 0.65, p.z - p.dz * d);
-      cam.lookAt(p.x + (ahead.x - p.x) * 0.61, p.y+(ahead.y-p.y)*.61+1.08 + height * 0.52, p.z + (ahead.z - p.z) * 0.61);
+      cam.position.set(p.x - p.dx * d, elevation(p.x - p.dx * d) + 3.36 + height * 0.65, p.z - p.dz * d);
+      cam.lookAt(
+        p.x + (ahead.x - p.x) * 0.61,
+        p.y + (ahead.y - p.y) * 0.61 + 1.08 + height * 0.52,
+        p.z + (ahead.z - p.z) * 0.61,
+      );
       if (!reduced) cam.rotateZ(leanCamera(car.slide));
     }
     // Keep a kart that has just been passed from driving through the chase camera.
@@ -171,8 +176,8 @@ export function Circuit({
         Object.assign(frame.style, { width: w + "px", height: h + "px", top: top + "px", left: x + "px" });
       }
       const yaw = p.yaw - car.slide * (race.drifting ? 0.038 : 0.015);
-      front.position.set(p.x + Math.sin(yaw) * 2.35, p.y+1.61 + height, p.z + Math.cos(yaw) * 2.35);
-      front.lookAt(p.x, p.y+1.39 + height, p.z);
+      front.position.set(p.x + Math.sin(yaw) * 2.35, p.y + 1.61 + height, p.z + Math.cos(yaw) * 2.35);
+      front.lookAt(p.x, p.y + 1.39 + height, p.z);
       front.aspect = w / h;
       front.updateProjectionMatrix();
       gl.setViewport(x, y, w, h);
@@ -186,6 +191,7 @@ export function Circuit({
   }, 1);
   return (
     <>
+      <Atmosphere race={race} reduced={reduced} />
       <Valley />
       {!preview && (
         <>

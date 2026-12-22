@@ -24,3 +24,5 @@
 .snack-bag.is-compact .snack-bag__team { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 .cup-world .snack-bag * { text-transform: none; letter-spacing: normal; }
 .cup-world .snack-bag.is-compact { max-width: 560px; width: 100%; }
+.snack-bag__fini small.is-full { color: #3f8a55; }
+.snack-bag__fini.is-full:disabled { opacity: .75; }

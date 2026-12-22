@@ -70,7 +70,7 @@ export function Kart({
       t = clock.elapsedTime;
 
     base.current!.position.set(p.x, p.y, p.z);
-    base.current!.rotation.set(0,p.yaw,slope(p.x),"ZXY");
+    base.current!.rotation.set(0, p.yaw, slope(p.x), "ZXY");
     const b = body.current!,
       drift = !index && race.drifting,
       boost = index ? car.turbo > 0 : race.boost > 0;

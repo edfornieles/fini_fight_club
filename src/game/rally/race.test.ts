@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { award, finish, newRace, step, type Race } from "./race";
-import { bend, pods, ramp, stars } from "./course";
+import { bend, pods, ramp, stars, road, length, elevation } from "./course";
 
 function drive(r: Race, frames = 1, drift = false, drop = false) {
   for (let i = 0; i < frames; i++) step(r, { steer: 0, drift, drop }, 1 / 90);
@@ -10,6 +10,21 @@ function approach(r: Race, [distance, lane]: number[]) {
 }
 
 describe("Acornwood Circuit", () => {
+  it("keeps both edges of the hill continuous across the lap seam", () => {
+    for (const lane of [-7.3, 0, 7.3]) {
+      expect(road(0, lane)).toEqual(road(length, lane));
+      let maxGrade = 0;
+      for (let i = 0; i < length; i++) {
+        const p = road(i, lane);
+        expect(p.y).toBe(elevation(p.x));
+        // One metre on the centre line covers a longer distance on the outside of a bend.
+        const next = road(i + 1, lane);
+        const run = Math.hypot(next.x - p.x, next.z - p.z);
+        maxGrade = Math.max(maxGrade, Math.abs(p.y - next.y) / run);
+      }
+      expect(maxGrade).toBeLessThan(0.2);
+    }
+  });
   it("finishes reproducibly, then freezes the standings", () => {
     const a = newRace(),
       b = newRace();

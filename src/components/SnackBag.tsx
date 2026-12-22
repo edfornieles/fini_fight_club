@@ -13,6 +13,7 @@ export function SnackBag({ team, title = "Snack bag", compact }: { team: { token
   const [pick, setPick] = useState<SnackKind | null>(null);
   const [note, setNote] = useState("");
   const owned = TREATS.filter((k) => (e.pantry[k] ?? 0) > 0);
+  const allFull = team.every((m) => e.energyOf(m.tokenId) >= MAX_ENERGY);
   const say = (t: string) => {
     setNote(t);
     setTimeout(() => setNote(""), 2400);
@@ -35,12 +36,13 @@ export function SnackBag({ team, title = "Snack bag", compact }: { team: { token
       <ul className="snack-bag__team">
         {team.map((m) => {
           const v = e.energyOf(m.tokenId);
+          const full = v >= MAX_ENERGY;
           return (
             <li key={m.tokenId}>
               <button
                 type="button"
-                className={`snack-bag__fini${v === 0 ? " is-tired" : ""}${pick ? " is-target" : ""}`}
-                disabled={!pick}
+                className={`snack-bag__fini${v === 0 ? " is-tired" : ""}${pick && (!full || PANTRY_SNACKS[pick].team) ? " is-target" : ""}${full ? " is-full" : ""}`}
+                disabled={!pick || (full && !PANTRY_SNACKS[pick].team)}
                 onClick={() => feed(m.tokenId, m.name)}
                 title={pick ? `Feed ${m.name}` : "Pick a treat first"}
               >
@@ -48,13 +50,16 @@ export function SnackBag({ team, title = "Snack bag", compact }: { team: { token
                 <span className="snack-bag__bar" aria-label={`${v} of ${MAX_ENERGY} energy`}>
                   {"⚡".repeat(v)}<i>{"⚡".repeat(MAX_ENERGY - v)}</i>
                 </span>
+                {full && <small className="is-full">Full of beans!</small>}
                 {v === 0 && <small>💤 Exhausted · {formatWait(msToNext(e.energy[m.tokenId], Date.now()))}</small>}
               </button>
             </li>
           );
         })}
       </ul>
-      {owned.length ? (
+      {allFull ? (
+        <p className="snack-bag__empty">Everyone's full of energy ⚡ Save your {owned.length ? "treats" : "appetite"} for after a cup!</p>
+      ) : owned.length ? (
         <div className="snack-bag__treats" role="radiogroup" aria-label="Pick a treat">
           {owned.map((k) => (
             <button
@@ -73,7 +78,7 @@ export function SnackBag({ team, title = "Snack bag", compact }: { team: { token
       ) : (
         <p className="snack-bag__empty">No treats yet. <Link to="/pantry">Visit the Pantry →</Link></p>
       )}
-      <small className="snack-bag__hint" role="status">{note || (pick ? (PANTRY_SNACKS[pick].team ? "Tap anyone to share the picnic" : "Now tap who to feed") : owned.length ? "Pick a treat, then tap a Fini" : "")}</small>
+      <small className="snack-bag__hint" role="status">{note || (allFull ? "" : pick ? (PANTRY_SNACKS[pick].team ? "Tap anyone to share the picnic" : "Now tap who to feed") : owned.length ? "Pick a treat, then tap a Fini" : "")}</small>
     </aside>
   );
 }
