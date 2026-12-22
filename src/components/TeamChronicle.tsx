@@ -4,6 +4,9 @@
  * stars, and favourite dojo snacks — all pulled live from `useDojoCareer`.
  */
 import { Link } from "react-router-dom";
+import { useBestBud } from "../state/bestBud";
+import { useEnergy } from "../state/energyStore";
+import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import type { CSSProperties } from "react";
 import type { Fini } from "../game/run/roster";
 import { ROLE_META } from "../game/familyRoles";
@@ -42,6 +45,8 @@ export function TeamChronicle({
   linksByToken: Record<string, MoodLink>;
   onEditLinks: () => void;
 }) {
+  const bestBud = useBestBud((s) => s.bestBud);
+  const energy = useEnergy();
   const career = useDojoCareer();
   const totalMatches = career.matchesWon + career.matchesLost;
   const winRate = totalMatches > 0 ? `${Math.round((career.matchesWon / totalMatches) * 100)}%` : "—";
@@ -140,6 +145,7 @@ export function TeamChronicle({
 
         <div className="chronicle__roster">
           {team.map((f, i) => {
+            const isBud = bestBud === f.tokenId;
             const name = displayFiniName(f);
             const xp = career.xpByToken[String(f.tokenId)] ?? 0;
             const stars = career.starsByToken[String(f.tokenId)] ?? 0;
@@ -152,10 +158,10 @@ export function TeamChronicle({
             const pad = ZABUTON_COLORS[i % ZABUTON_COLORS.length];
 
             return (
-              <article key={f.tokenId} className="dossier" style={{ "--pad": pad } as CSSProperties}>
+              <article key={f.tokenId} className={`dossier${isBud ? " is-bud" : ""}`} style={{ "--pad": pad } as CSSProperties}>
                 <div className="dossier__top">
                   <span className="dossier__seat" aria-hidden="true">
-                    {i + 1}
+                    {isBud ? "💛" : i + 1}
                   </span>
                   <div className="dossier__title">
                     <h4>{name}</h4>
@@ -163,9 +169,19 @@ export function TeamChronicle({
                       {fam.name} · {role.icon} {role.name}
                     </small>
                   </div>
-                  <span className="dossier__rank">{rank.label}</span>
+                  {isBud ? (
+                    <span className="dossier__bud" title="Your true Fini. Can't be lost, traded or put up in a duel.">
+                      💛 Best bud
+                    </span>
+                  ) : (
+                    <span className="dossier__rank">{rank.label}</span>
+                  )}
                 </div>
 
+                <Link to={`/fini/${f.tokenId}`} className={`dossier__energy${energy.energyOf(f.tokenId) === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Feed a snack to refill.">
+                  {"⚡".repeat(energy.energyOf(f.tokenId))}<i>{"⚡".repeat(MAX_ENERGY - energy.energyOf(f.tokenId))}</i>
+                  <small>{energy.energyOf(f.tokenId) === 0 ? `💤 napping · ${formatWait(msToNext(energy.energy[f.tokenId], Date.now()))}` : energy.energyOf(f.tokenId) < MAX_ENERGY ? "Feed a snack →" : "Full of beans"}</small>
+                </Link>
                 <p className="dossier__known">{known(recs[i], i)}</p>
                 <dl className="dossier__grid">
                   <div><dt>Battles</dt><dd>{recs[i].won}<small> won of {recs[i].fought}</small></dd></div>

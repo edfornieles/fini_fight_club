@@ -5,15 +5,28 @@ import { FooterSection } from "../components/FooterSection";
 import { StoreSection } from "../components/StoreSection";
 import { CUTE_MODE } from "../config/cuteMode";
 import { useAccount } from "../state/accountStore";
+import { useBestBud } from "../state/bestBud";
+import { BestBudHero } from "../components/BestBudHero";
+import { RipPackBanner } from "../components/RipPackBanner";
+import { useEffect } from "react";
 import "./landing.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
 export function LandingPage() {
   const starters = useAccount((s) => s.starters);
+  const accountId = useAccount((s) => s.id);
+  // Local dev only: /?visitor=1 previews the home page as a signed-out visitor sees it.
+  const visitorPreview = import.meta.env.DEV && new URLSearchParams(location.search).has("visitor");
+  const { bestBud, load: loadBud } = useBestBud();
+  useEffect(() => loadBud(accountId), [accountId, loadBud]);
+  const myBud = starters && bestBud && starters.includes(bestBud) ? bestBud : null;
   return (
     <div style={S}>
-      {/* ── Hero ── */}
+      {/* Not signed in yet: rip-a-pack banner above the intro */}
+      {(!accountId || visitorPreview) && <RipPackBanner />}
+      {/* ── Hero: your best bud's room once you have one, otherwise the intro ── */}
+      {myBud ? <BestBudHero tokenId={myBud} /> : (
       <section className="hero-section" style={{
         background: "#c7f6fb", minHeight: "calc(100vh - 64px)",
         display: "flex", alignItems: "center", padding: "0 48px",
@@ -75,6 +88,7 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+      )}
 
 
       {/* ── Fight Club Section ── */}

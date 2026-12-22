@@ -1,4 +1,6 @@
 import { isOnline } from "../lib/supabase";
+import { useEnergy } from "../state/energyStore";
+import { drawSnacks } from "../game/energy";
 import { CupLadder } from "../components/CupLadder";
 import { cupFor } from "../game/dojo/ladder";
 import { useCupGhosts } from "../hooks/useCupGhosts";
@@ -449,13 +451,16 @@ function Tournament() {
   }, [compatible, owner, cup, chosen, resting, save]);
   const setRun = (next: DojoRun) => (practice ? practiceWith({ ...practice, run: next }) : save({ cup: next }));
   const [invited] = useState(() => location.hash.startsWith("#v1."));
+  // Dev-only: /run?cups shows the cup screen without touching a run in progress.
+  const cupsPreview = import.meta.env.DEV && new URLSearchParams(location.search).has("cups");
   const ladder =
-    !practice &&
+    cupsPreview ||
+    (!practice &&
     !run.entered &&
     run.phase === "camp" &&
     run.round === 1 &&
     run.coins === START_COINS &&
-    !invited;
+    !invited);
   useCupGhosts(run, !practice && !ladder && !!compatible);
   const [paused, pause] = useState(false);
   const [recap, expand] = useState(false);
@@ -524,7 +529,13 @@ function Tournament() {
       switchMode(null);
       return;
     }
-    recordBattleResult(run, stepDojo(run, { type: "continue" }));
+    const next = stepDojo(run, { type: "continue" });
+    recordBattleResult(run, next);
+    // Snacks are earned by playing: one per win, a hamper of three for a cup.
+    const pantry = useEnergy.getState();
+    if (run.battle.outcome === "you") pantry.addSnacks(drawSnacks(run.seed * 31 + run.round, 1));
+    if (next.phase === "won") pantry.addSnacks(drawSnacks(run.seed * 7 + 1, 3));
+    if (next.phase === "lost") pantry.loseCup(starters ?? []);
     pause(false);
     expand(false);
     setFrameIdx(0);
@@ -695,6 +706,18 @@ function Tournament() {
           )}
           {!practice && <span className="dojo-pill">{"❤️".repeat(run.hearts) || "💤"}</span>}
           {run.phase === "camp" && <span className="dojo-pill">🪙 {run.coins}</span>}
+          {!practice && run.phase === "camp" && (
+            <button
+              type="button"
+              className="dojo-pill dojo-leave"
+              title="Leave this cup and pick again. Your Finis keep all the XP they earned."
+              onClick={() => {
+                if (window.confirm(`Leave the ${tournament.name} Cup? Your Finis keep all their XP, but this run's wins won't count toward the trophy.`)) startNew();
+              }}
+            >
+              🏳️ Leave cup
+            </button>
+          )}
           {run.phase === "battle" && !battleDone && (
             <button
               type="button"

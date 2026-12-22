@@ -108,6 +108,7 @@ function MainApp() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
+            <Route path="/collection" element={<TradePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />

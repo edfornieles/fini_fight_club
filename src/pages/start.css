@@ -157,7 +157,7 @@
 .starter .portrait-layer {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 6; /* above the cards' art boxes (they sit at z-index 2 inside trading cards) */
   max-width: none;
 }
 .starter .portrait-layer,
@@ -1935,3 +1935,112 @@ a.starter-card:hover .starter-art {
 .chronicle__shelf { position: relative; z-index: 1; padding: 0 14px; }
 .chronicle__plank { position: relative; margin-top: 4px; }
 .chronicle { padding-bottom: 40px; }
+
+/* Best bud choice on the naming step */
+.starter-namecard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 20px;
+  border: 3px solid transparent;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.starter-namecard > label:first-child { display: flex; flex-direction: column; gap: 6px; }
+.starter-namecard.is-bud {
+  border-color: #f5c542;
+  background: rgba(255, 220, 110, 0.18);
+  transform: translateY(-4px);
+}
+.starter-bud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  font-weight: 700;
+  cursor: pointer;
+}
+.starter-bud input { accent-color: #f5a623; }
+.starter-namecard.is-bud .starter-bud { background: #ffe58a; border-color: #f5c542; }
+.starter-names label.starter-bud { display: inline-flex; flex-direction: row; gap: 6px; }
+.starter-names .starter-bud input { width: auto; margin: 0; }
+.starter-naming .starter-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.room-stats-pills button.is-badge {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #f5c542;
+  background: #fff;
+  color: #6e5a00;
+  cursor: pointer;
+}
+
+/* Naming step: trading cards; tap one to make it your best bud */
+.starter-names--cards { align-items: start; }
+.bud-pick { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bud-pick__card { position: relative; border-radius: 22px; outline: none; transition: transform 0.2s; }
+.bud-pick__card:focus-visible { box-shadow: 0 0 0 3px #f5a623; }
+.bud-pick.is-bud .bud-pick__card { transform: translateY(-6px); }
+.bud-pick__heart {
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 17px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #c9a227;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1), opacity 0.2s;
+  opacity: 0.55;
+}
+.bud-pick.is-bud .bud-pick__heart { opacity: 1; transform: scale(1.2); background: #fff3c4; }
+.starter-names input.bud-pick__name {
+  border: 2px solid #ffc2dd;
+  border-radius: 999px;
+  background: #ffe6f1;
+  color: #8a2a5c;
+  padding: 9px 16px;
+  font: 800 16px/1.2 inherit;
+  text-align: center;
+  box-shadow: none;
+}
+.starter-names input.bud-pick__name:focus { outline: none; border-color: #ff8fc7; background: #fff0f7; }
+.starter-names--cards { align-items: stretch; }
+.bud-pick { height: 100%; }
+.bud-pick__card { flex: 1; display: flex; }
+.bud-pick__card > .poke-card { flex: 1; }
+
+/* Best bud's dossier */
+.dossier.is-bud {
+  border-color: #f5c542;
+  box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.35), 0 12px 28px rgba(160, 120, 20, 0.14);
+  background: linear-gradient(180deg, #fff8dc 0%, #fffaf0 40%);
+}
+.dossier.is-bud .dossier__seat { background: #ffe58a; }
+.dossier__bud {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffe58a;
+  border: 1.5px solid #f5c542;
+  color: #5a4300;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.dossier__energy { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: 14px; letter-spacing: 1px; text-decoration: none; color: inherit; }
+.dossier__energy i { font-style: normal; filter: grayscale(1); opacity: 0.3; }
+.dossier__energy small { letter-spacing: 0; font-weight: 700; color: #8a6a48; font-size: 12px; }
+.dossier__energy.is-tired small { color: #5a6aa0; }

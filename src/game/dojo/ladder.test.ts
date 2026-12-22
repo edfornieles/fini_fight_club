@@ -17,15 +17,21 @@ it("keeps base stats identical while higher cups allow fewer losses", () => {
   expect(play(runs[1], "them").phase).toBe("camp");
 });
 
-it("awards medals to the winning trio only and never skips a cup", () => {
+it("opens higher cups only as the team's XP grows", () => {
+  expect(unlocked(0, 0)).toBe(true);
+  expect(unlocked(0, 1)).toBe(false);
+  expect(unlocked(299, 1)).toBe(false);
+  expect(unlocked(300, 1)).toBe(true);
+  expect(unlocked(300, 2)).toBe(false);
+  expect(unlocked(900, 2)).toBe(true);
+});
+
+it("awards medals to the winning trio only", () => {
   let journal = readJournal("test");
-  expect(unlocked(journal.tierWins, 1)).toBe(false);
   for (const tier of ["meadow", "meadow", "sunset"] as const) {
     let run = newDojoRun(1, null, {}, tier);
     for (let i = 0; i < 5; i++) run = play(run, "you");
     journal = award(journal, run);
-    expect(unlocked(journal.tierWins, 1)).toBe(true);
-    expect(unlocked(journal.tierWins, 2)).toBe(tier === "sunset");
   }
   expect(Object.values(journal.cupsByToken)).toEqual([3, 3, 3]);
 });

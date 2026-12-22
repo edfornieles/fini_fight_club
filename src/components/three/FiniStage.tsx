@@ -13,6 +13,7 @@ import { FiniStorm } from "./FiniStorm";
 import { FiniVomit } from "./FiniVomit";
 import { FiniMoodAura } from "./FiniMoodAura";
 import { FiniToys, type FiniToyAction } from "./FiniToys";
+import { FiniPlayItems, type PlayHandlers } from "./FiniPlayItems";
 import { pickMoodClip, WORKOUT_MOOD_CLIP } from "../../lib/finiAssets";
 
 type FiniStageProps = {
@@ -44,6 +45,8 @@ type FiniStageProps = {
   aura?: boolean;
   /** Real-time 3D ball throw or snack toss in the Fini's own room. */
   toy?: FiniToyAction | null;
+  /** Physical food + ball the user can drag (Fini page). */
+  play?: PlayHandlers;
 };
 
 // Finis share one rig: origin at the feet, ~1.6–2 units tall. Fixed framing
@@ -51,7 +54,7 @@ type FiniStageProps = {
 // bounds report the bind pose, which made Bounds zoom onto heads.
 const LOOK_AT: [number, number, number] = [0, 0.85, 0];
 
-export default function FiniStage({ tokenId, clip, interactive = true, timeScale = 1, mood, compact = false, workout = false, prop, rain = false, rainSurface = "dark", fireworks = false, sunny = false, aura = false, toy = null }: FiniStageProps) {
+export default function FiniStage({ tokenId, clip, interactive = true, timeScale = 1, mood, compact = false, workout = false, prop, rain = false, rainSurface = "dark", fireworks = false, sunny = false, aura = false, toy = null, play }: FiniStageProps) {
   // Resolve the body clip HERE (same logic FiniModel uses, but lifted up) so we
   // can also attach the clip's prop scene (watchingtv / forest / walk) and its
   // clip-driven VFX (cold / storm). FiniModel honours this explicit clip.
@@ -97,7 +100,8 @@ export default function FiniStage({ tokenId, clip, interactive = true, timeScale
           little rain cloud when down. Skipped when the clip already brings its
           own weather (cold/storm) so they never double up. */}
       {aura && !cold && !storm && <FiniMoodAura mood={bodyMood} />}
-      {toy && <FiniToys action={toy} />}
+      {toy && <FiniToys action={toy} rigRef={rigRef} />}
+      {play && <FiniPlayItems rigRef={rigRef} play={play} />}
       {interactive && <OrbitControls makeDefault enablePan={false} enableZoom={false} target={LOOK_AT} />}
     </Canvas>
   );

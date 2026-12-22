@@ -1,0 +1,30 @@
+.suggest { position: relative; }
+.suggest > input { width: 100%; box-sizing: border-box; }
+.suggest__list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 14px 34px rgba(60, 30, 70, 0.18);
+  max-height: 260px;
+  overflow: auto;
+}
+.suggest__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.suggest__list li strong { font-size: 14px; color: #1d1320; }
+.suggest__list li small { font-size: 12px; color: #8a7a85; }
+.suggest__list li:hover,
+.suggest__list li.is-active { background: #ffe6f1; }

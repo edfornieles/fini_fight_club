@@ -62,7 +62,15 @@ export const WORKOUT_MOOD_CLIP: Record<"happy" | "neutral" | "sad" | "sick", str
 export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
   ...Object.values(MOOD_CLIP_SETS).flat().map(c => asset(`/anim/${c.clip}.glb`)),
   ...Object.values(WORKOUT_MOOD_CLIP).map(c => asset(`/anim/${c}.glb`)),
+  // Interaction clips authored in Blender (scripts/anim/make_clips.py).
+  asset("/anim/fin_custom_catch_throw.glb"),
+  asset("/anim/fin_custom_eat.glb"),
+  asset("/anim/fin_custom_faces.glb"),
 ]));
+/** Catch-and-throw timing, in seconds (must match make_clips.py: f22 / f54 / 78 frames @30fps). */
+/** Eating: the treat is held at the paws and loses a bite at each chomp. */
+export const EAT = { clip: "fin_custom_eat", bites: [22 / 30, 34 / 30, 46 / 30], length: 90 / 30 };
+export const CATCH_THROW = { clip: "fin_custom_catch_throw", catchAt: 22 / 30, releaseAt: 54 / 30, length: 78 / 30 };
 
 // Cute mode keeps every Fini child-friendly: no vomiting, dying, or near-dead
 // collapse, and no angry outburst standing in for "sad". "Sick" softens to

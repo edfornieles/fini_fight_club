@@ -391,7 +391,7 @@
 
 .loft-card__art {
   position: relative;
-  aspect-ratio: 1;
+  aspect-ratio: 5 / 6; /* a little taller so big heads and hats aren't cropped */
   border-radius: 16px;
   overflow: hidden;
   background:
@@ -538,3 +538,56 @@
 .mat-news {font-size:14px}
 .mat-compose label {display:grid;gap:6px;font-weight:700;flex:1 1 170px;min-width:0}
 .mat-compose select {background:white;color:#442e26;font:inherit;padding:10px;max-width:100%;min-width:0;border-radius:9px;border:1px solid #c29761}
+
+/* Rarity perks: special move + small bonus on rarer cards */
+.poke-special {
+  margin: 6px 0 0;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, rgba(255, 214, 240, 0.85), rgba(214, 232, 255, 0.85), rgba(255, 246, 200, 0.85));
+  font-size: 11.5px;
+  line-height: 1.3;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.poke-special__move i { font-style: normal; }
+.poke-special__move small { display: block; color: #5b4a63; font-size: 10.5px; }
+.poke-special__bonus { font-weight: 800; color: #7a3e8f; font-size: 10.5px; }
+.poke-special { min-height: 74px; box-sizing: border-box; }
+.poke-special.is-empty { background: rgba(255, 255, 255, 0.5); border: 1.5px dashed rgba(120, 90, 110, 0.25); color: #8a7a85; }
+.poke-special.is-empty b { color: #8a7a85; }
+.poke-lv {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff0c2;
+  color: #8a5a00;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-style: normal;
+}
+/* Same-size cards in a row */
+.poke-card { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }
+.poke-card .poke-match { margin-top: auto; }
+
+.binder-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; align-items: center; }
+.binder-filters span { width: 10px; }
+.binder-filters button { border: 2px solid #ecd3a6; background: #fffaf0; border-radius: 999px; padding: 5px 12px; font: 700 13px inherit; cursor: pointer; color: #6b4a2b; }
+.binder-filters button.is-on { background: #ffd6e7; border-color: #f4a6c4; color: #8a2a52; }
+.pantry { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.pantry__snack { display: grid; justify-items: center; padding: 10px 18px; border-radius: 18px; background: #fffaf0; border: 2px solid #ecd3a6; }
+.pantry__snack span { font-size: 30px; }
+.pantry__snack small { color: #8a6a48; }
+.pantry__feed { flex: 1; min-width: 240px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pantry__feed a { padding: 5px 12px; border-radius: 999px; background: #fff; border: 2px solid #e8dcc8; color: #4a3424; text-decoration: none; font-weight: 700; font-size: 13px; }
+.pantry__feed a.is-hungry { border-color: #f4a6c4; background: #fff0f6; }
+.mat-picked { padding: 8px 14px; border-radius: 14px; background: #fff0f6; border: 2px solid #f4a6c4; }
+
+.poke-card.is-bud { position: relative; border-color: #f5c542 !important; box-shadow: 0 0 0 4px #ffe58a, 0 14px 30px rgba(245, 197, 66, 0.45) !important; }
+.poke-bud {
+  position: absolute; top: -14px; left: 50%; transform: translateX(-50%); z-index: 8; white-space: nowrap;
+  background: #ffe58a; border: 2px solid #f5c542; border-radius: 999px; padding: 4px 14px; font-weight: 900; font-size: 13px; color: #6b4a10;
+  box-shadow: 0 4px 10px rgba(180, 130, 20, 0.3);
+}

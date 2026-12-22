@@ -35,7 +35,7 @@ export const MEGA_AT = 3;
 export const MEGA_POWER = 2;
 
 export const SOUVENIRS: SouvenirDef[] = [
-  { id: "cup", label: "Meadow Cup", emoji: "🏆" },
+  { id: "cup", label: "Acorn Cup", emoji: "🏆" },
   { id: "tv", label: "Cozy TV", emoji: "📺" },
   { id: "cushion", label: "Cloud Cushion", emoji: "🛋️" },
   { id: "mushroom", label: "Forest Lamp", emoji: "🍄" },

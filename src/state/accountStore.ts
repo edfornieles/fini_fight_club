@@ -7,6 +7,7 @@
  * their Supabase user, so another device picks them up.
  */
 import { create } from "zustand";
+import { isBestBud, restoreBestBud, clearBestBud } from "./bestBud";
 import type { User } from "@supabase/supabase-js";
 import { roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
@@ -143,6 +144,8 @@ type AccountState = {
   addStars: (amount: number) => void;
   buyBonusPack: () => number[];
   logOut: () => Promise<void>;
+  /** Dev only: wipe this account's team and best bud so sign-up can be tested again. */
+  startOver: () => Promise<void>;
 };
 
 const activeId = read(ACTIVE_KEY);
@@ -206,7 +209,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     if (id !== GUEST || !starters) return;
     const ai = starters.indexOf(activeId);
     const bi = bench.indexOf(benchId);
-    if (ai < 0 || bi < 0) return;
+    if (ai < 0 || bi < 0 || isBestBud(id, activeId)) return; // your best bud never leaves the team
     const nextStarters = [...starters];
     const nextBench = [...bench];
     nextStarters[ai] = benchId;
@@ -218,7 +221,7 @@ export const useAccount = create<AccountState>((set, get) => ({
 
   releaseToStars(benchId) {
     const { id, hand, starters, bench, stars } = get();
-    if (id !== GUEST || !starters || !bench.includes(benchId)) return 0;
+    if (id !== GUEST || !starters || !bench.includes(benchId) || isBestBud(id, benchId)) return 0;
     const f = roster.find((x) => x.tokenId === benchId);
     if (!f) return 0;
     const reward = STARS_BY_RARITY[rarityForFini(f).id];
@@ -259,6 +262,20 @@ export const useAccount = create<AccountState>((set, get) => ({
     return added;
   },
 
+  async startOver() {
+    if (!import.meta.env.DEV) return;
+    const { id, email } = get();
+    if (!id) return;
+    if (email) {
+      const { error } = await supabase.auth.updateUser({ data: { starters: null, bestBud: null } });
+      if (error) console.warn("[account] couldn't clear the saved team:", error.message);
+    }
+    clearBestBud(id);
+    const fresh: SavedAccount = { hand: dealHand(), starters: null, bench: [], stars: WELCOME_STARS };
+    write(recordKey(id), JSON.stringify(fresh));
+    set({ ...fresh, bench: [], stars: WELCOME_STARS });
+  },
+
   async logOut() {
     if (get().email) await supabase.auth.signOut({ scope: "local" });
     write(ACTIVE_KEY, null);
@@ -287,6 +304,8 @@ function signedIn(user: User) {
     write(recordKey(GUEST), null);
   }
   write(recordKey(user.id), JSON.stringify(account));
+  const bud = user.user_metadata?.bestBud;
+  if (account.starters?.includes(bud)) restoreBestBud(user.id, bud);
   useAccount.setState({ id: user.id, email: user.email, ...account });
 }
 

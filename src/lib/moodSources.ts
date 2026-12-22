@@ -48,6 +48,8 @@ export interface MoodSourceField {
   placeholder: string;
   /** Optional one-tap suggestions for kids & mobile users. */
   presets?: string[];
+  /** Live suggestions while typing (shown as a dropdown). */
+  suggest?: (query: string) => Promise<{ value: string; detail?: string }[]>;
 }
 
 export interface ResolveCtx {
@@ -124,6 +126,15 @@ const weatherSource: MoodSource = {
     label: "Location",
     placeholder: "Near me (leave blank) or a city",
     presets: ["Near me", "London", "Tokyo", "Lisbon", "New York"],
+    async suggest(q) {
+      const geo = await getJson(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6`,
+      );
+      return ((geo?.results ?? []) as any[]).map((p) => ({
+        value: p.name,
+        detail: [p.admin1, p.country].filter(Boolean).join(", "),
+      }));
+    },
   }],
   async resolve(config) {
     const raw = (config.city || "").trim();
@@ -192,6 +203,22 @@ function pickBestTeam(teams: any[] | undefined, query: string): any | null {
   })[0];
 }
 
+// Well-known teams for the typing dropdown (the free sports API returns one match per search).
+const POPULAR_TEAMS: [string, string][] = [
+  ...["Arsenal", "Aston Villa", "Bournemouth", "Brentford", "Brighton and Hove Albion", "Burnley", "Chelsea",
+    "Crystal Palace", "Everton", "Fulham", "Leeds United", "Liverpool", "Manchester City", "Manchester United",
+    "Newcastle United", "Nottingham Forest", "Sunderland", "Tottenham Hotspur", "West Ham United",
+    "Wolverhampton Wanderers"].map((t): [string, string] => [t, "Soccer · English Premier League"]),
+  ...["Celtic", "Rangers"].map((t): [string, string] => [t, "Soccer · Scottish Premiership"]),
+  ...["Barcelona", "Real Madrid", "Atlético Madrid", "Bayern Munich", "Borussia Dortmund", "Paris SG", "Juventus",
+    "Inter Milan", "AC Milan", "Napoli", "Ajax", "Benfica", "Porto"].map((t): [string, string] => [t, "Soccer · Europe"]),
+  ...["Los Angeles Lakers", "Golden State Warriors", "Boston Celtics", "Chicago Bulls", "New York Knicks"].map(
+    (t): [string, string] => [t, "Basketball · NBA"]),
+  ...["Kansas City Chiefs", "Dallas Cowboys", "Green Bay Packers", "New England Patriots"].map(
+    (t): [string, string] => [t, "American Football · NFL"]),
+  ...["New York Yankees", "Los Angeles Dodgers", "Boston Red Sox"].map((t): [string, string] => [t, "Baseball · MLB"]),
+];
+
 const sportsSource: MoodSource = {
   id: "sports",
   label: "Sports team",
@@ -202,6 +229,24 @@ const sportsSource: MoodSource = {
     label: "Team",
     placeholder: "e.g. Arsenal",
     presets: ["Arsenal", "Liverpool", "Chelsea", "Barcelona", "Real Madrid"],
+    async suggest(q) {
+      const needle = q.toLowerCase();
+      const local = POPULAR_TEAMS.filter(([t]) => t.toLowerCase().split(/\s+/).some((w) => w.startsWith(needle)) || t.toLowerCase().startsWith(needle))
+        .map(([value, detail]) => ({ value, detail }));
+      let remote: { value: string; detail?: string }[] = [];
+      try {
+        const res = await getJson(
+          `https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(q)}`,
+        );
+        remote = ((res?.teams ?? []) as any[])
+          .filter((t) => t?.strTeam && !/defunct/i.test(t.strLeague ?? ""))
+          .map((t) => ({ value: t.strTeam, detail: [t.strSport, t.strLeague].filter(Boolean).join(" · ") }));
+      } catch {
+        /* offline: the built-in list still works */
+      }
+      const seen = new Set<string>();
+      return [...local, ...remote].filter((o) => !seen.has(o.value) && seen.add(o.value)).slice(0, 7);
+    },
   }],
   async resolve(config) {
     const team = (config.team || "").trim();

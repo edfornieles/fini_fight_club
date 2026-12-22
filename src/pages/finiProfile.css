@@ -688,3 +688,50 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Treats & toys tray under the 3D scene */
+.hab-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px 6px;
+}
+.hab-tray__hint {
+  width: 100%;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7a6f86;
+}
+.hab-tray__item {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  border: 2px solid #f3e6f7;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(80, 40, 110, 0.12);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.hab-tray__item span { font-size: 32px; line-height: 1; }
+.hab-tray__item small { font-size: 11px; font-weight: 800; color: #4a3d57; }
+.hab-tray__item:hover { transform: translateY(-3px) rotate(-3deg); box-shadow: 0 10px 22px rgba(80, 40, 110, 0.18); }
+.hab-tray__item:active { cursor: grabbing; transform: scale(0.94); }
+.hab-tray__item { position: relative; }
+.hab-tray__item.is-empty { opacity: 0.4; filter: grayscale(0.8); cursor: not-allowed; }
+.hab-tray__count {
+  position: absolute; top: -6px; right: -6px; min-width: 22px; padding: 1px 6px; border-radius: 999px;
+  background: #ff8fc7; color: #fff; font: 800 11px/1.5 inherit; font-style: normal;
+}
+.hab-energy { display: inline-grid; gap: 1px; padding: 6px 12px; border-radius: 14px; background: #fff8e0; border: 2px solid #f1d58a; font-size: 15px; letter-spacing: 1px; }
+.hab-energy i { font-style: normal; filter: grayscale(1); opacity: 0.3; }
+.hab-energy small { font-size: 11px; letter-spacing: 0; color: #8a6a3a; }
+.hab-energy.is-tired { background: #e8ecf8; border-color: #b9c3e3; }
+.hab-gift { flex-basis: 100%; text-align: center; font-weight: 700; color: #7a4a10; }

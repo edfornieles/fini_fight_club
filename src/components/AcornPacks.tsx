@@ -1,6 +1,8 @@
 /** Unopened Acorn Packs: shake, tear, and three cards flip over one by one.
  *  Rewards are saved the moment the pack is torn, so a refresh can't lose or repeat them. */
 import { useState } from "react";
+import { useEnergy } from "../state/energyStore";
+import { drawSnacks } from "../game/energy";
 import { roster } from "../game/run/roster";
 import { SOUVENIRS } from "../game/dojo";
 import { currentLeague, openPack, PACK_PRIZES, TAKING_PART, type PackCard } from "../game/dojo/league";
@@ -19,6 +21,7 @@ function describe(c: PackCard) {
     case "coins": return { icon: "🪙", title: `+${c.amount} coins`, text: "Extra coins for your next cup run", tone: "gold" };
     case "bond": return { icon: "💗", title: "Friendship biscuit", text: `${nameOf(c.tokenId)} feels closer to the team`, tone: "pink" };
     case "xp": return { icon: "✨", title: `+${c.amount} XP`, text: `for ${nameOf(c.tokenId)}`, tone: "mint" };
+    case "snack": return { icon: c.snack === "cookie" ? "🍪" : "🍓", title: `${c.amount} ${c.snack}${c.amount > 1 ? "s" : ""}`, text: "Snacks for your pantry: feed them for ⚡", tone: "pink" };
   }
 }
 
@@ -35,7 +38,15 @@ export function AcornPacks({ practice = false }: { practice?: boolean }) {
     if (!owned || stage !== "idle") return;
     setStage("shake");
     const unowned = SOUVENIRS.filter((s) => !career.souvenirs.includes(s.id));
-    const drawn = openPack(Date.now() ^ (Math.random() * 1e9), squad, unowned);
+    const seed = Date.now() ^ (Math.random() * 1e9);
+    const snacks = drawSnacks(seed, 2);
+    const drawn: PackCard[] = [
+      ...openPack(seed, squad, unowned),
+      ...(["strawberry", "cookie"] as const)
+        .map((k) => ({ kind: "snack" as const, snack: k, amount: snacks.filter((x) => x === k).length }))
+        .filter((c) => c.amount > 0),
+    ];
+    if (!(practice && !league.packs)) useEnergy.getState().addSnacks(snacks);
     if (!(practice && !league.packs)) {
       // Save straight away.
       const xp = { ...career.xpByToken }, bonds = { ...career.bonds };

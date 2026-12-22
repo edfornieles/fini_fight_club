@@ -95,3 +95,27 @@ export function packLuckSummary(finis: Pick<Fini, "tier">[]): string {
   }
   return "A cozy squad of ten — pick your three forever friends!";
 }
+
+/** What a rarer card brings: a small stat bonus and, from Rare up, one special
+ *  move it can use once per battle. Kept small so a well-levelled common can
+ *  still win (packs are earned by playing, never bought). */
+export interface RarityPerk {
+  bonus?: string;
+  special?: { icon: string; name: string; summary: string };
+}
+export const RARITY_PERKS: Record<RarityId, RarityPerk> = {
+  common: {},
+  uncommon: { bonus: "+1 HP" },
+  rare: {
+    bonus: "+1 HP · +1 ATK",
+    special: { icon: "🫧", name: "Bubble Guard", summary: "Once per battle: blocks the next hit." },
+  },
+  ultra: {
+    bonus: "+2 HP · +1 ATK",
+    special: { icon: "🌈", name: "Rainbow Burst", summary: "Once per battle: a double-strength hit." },
+  },
+  mythic: {
+    bonus: "+2 HP · +2 ATK",
+    special: { icon: "👑", name: "Crown Cheer", summary: "Once per battle: heals your whole team +2." },
+  },
+};

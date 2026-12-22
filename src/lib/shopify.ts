@@ -45,6 +45,7 @@ export interface ShopProduct {
   details?: string[];
   sizes?: string[];
   accent?: string;        // pastel used on the product page
+  extraImages?: string[]; // more views on the product page (e.g. the back)
 }
 
 const fmt = (amount: string, currency: string) =>
@@ -106,7 +107,7 @@ export const SAMPLE_PRODUCTS: ShopProduct[] = [
   {
     id: "sample-plush", handle: "fini-plushie", title: "Fini Plushie", price: "£20.00", available: true,
     image: "/shop/plush.jpg", hoverImage: "/shop/plush-stars.webp", url: "/shop/fini-plushie", checkout: productUrl("fini-plushie"),
-    bg: "#ffdfea", accent: "#ffb8d2",
+    bg: "#ffdfea", accent: "#ffb8d2", extraImages: ["/shop/plush-back.png"],
     blurb: "A soft, squishy Fini to hug, nap with and take on adventures. Same happy face as your Finis in the game.",
     details: ["Super-soft plush", "Just the right size for a cuddle", "UK postage included"],
   },

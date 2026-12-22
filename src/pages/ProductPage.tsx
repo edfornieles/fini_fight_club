@@ -12,9 +12,10 @@ export function ProductPage() {
   const { handle } = useParams();
   const p = SAMPLE_PRODUCTS.find((x) => x.handle === handle);
   const [view, setView] = useState(0);
+  const [hover, setHover] = useState(false);
   useEffect(() => { setView(0); window.scrollTo(0, 0); }, [handle]);
   if (!p) return <Navigate to="/#shop" replace />;
-  const photos = [p.image, p.hoverImage].filter(Boolean) as string[];
+  const photos = [p.image, p.hoverImage, ...(p.extraImages ?? [])].filter(Boolean) as string[];
   const others = SAMPLE_PRODUCTS.filter((x) => x.handle !== handle);
 
   return (
@@ -24,15 +25,15 @@ export function ProductPage() {
         <Link to="/#shop" className="pdp__back">← Back to the shop</Link>
         <div className="pdp__grid">
           <section className="pdp__gallery">
-            <div className="pdp__stage">
+            <div className="pdp__stage" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
               {photos.map((ph, i) => (
-                <img key={ph} src={src(ph)} alt={i === 0 ? p.title : ""} className={i === view ? "is-on" : ""} />
+                <img key={ph} src={src(ph)} alt={i === 0 ? p.title : ""} className={i === (hover && view === 0 && p.hoverImage ? 1 : view) ? "is-on" : ""} />
               ))}
             </div>
             {photos.length > 1 && (
               <div className="pdp__thumbs">
                 {photos.map((ph, i) => (
-                  <button key={ph} className={i === view ? "is-on" : ""} onClick={() => setView(i)} aria-label={i === 0 ? "Plain photo" : "Starry photo"}>
+                  <button key={ph} className={i === view ? "is-on" : ""} onClick={() => setView(i)} aria-label={["Plain photo", "Starry photo"][i] ?? "Back view"}>
                     <img src={src(ph)} alt="" />
                   </button>
                 ))}

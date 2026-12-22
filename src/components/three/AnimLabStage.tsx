@@ -1,12 +1,12 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import type { MutableRefObject } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Group, type Object3D } from "three";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { finiModelUrl } from "../../lib/finiAssets";
-import { applyMoodFace } from "../../lib/finiFaceMood";
+import { applyMoodFace, applyExpression, readExpression } from "../../lib/finiFaceMood";
 import type { FiniLiveMood } from "../../lib/finiMood";
 import { FiniProp, FiniClipScene, type FiniPropKind } from "./FiniProps";
 import { FiniRain } from "./FiniRain";
@@ -34,6 +34,16 @@ function LabModel({ tokenId, clipUrl, clipName, mood, rigRef }: { tokenId: strin
 
   // Coordinate the face with the body: a moping Fini gets a sad mouth, etc.
   useEffect(() => { applyMoodFace(sceneClone, mood); }, [sceneClone, mood]);
+
+  // Rig-made clips carry facial expressions in the face control bones.
+  const shownExpr = useRef("0.0.0");
+  useFrame(() => {
+    const ex = readExpression(sceneClone);
+    const key = `${ex.eyes}.${ex.mouth}.${ex.brows}`;
+    if (key === shownExpr.current) return;
+    if (key === "0.0.0") { applyMoodFace(sceneClone, mood); shownExpr.current = key; }
+    else if (applyExpression(sceneClone, ex)) shownExpr.current = key;
+  });
 
   // Expose the cloned rig root so bone-attached props / VFX can follow any bone.
   useEffect(() => {

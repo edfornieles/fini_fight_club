@@ -8,6 +8,9 @@ import { useUIStore } from "../state/uiStore";
 import { useWalletRoster } from "../hooks/useWalletRoster";
 import { useFiniNames } from "../state/finiNamesStore";
 import { useAccount } from "../state/accountStore";
+import { useBestBud } from "../state/bestBud";
+import { useEnergy } from "../state/energyStore";
+import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext } from "../game/energy";
 import { CUTE_MODE } from "../config/cuteMode";
 import { familyLabel, familyEmoji, familyColor } from "../lib/familyTheme";
 import { MoodSourcePicker } from "../components/MoodSourcePicker";
@@ -15,8 +18,14 @@ import { useLinkedMood } from "../hooks/useLinkedMood";
 import { Fini3DPreview } from "../components/Fini3DPreview";
 import { clipHasScene } from "../components/three/FiniProps";
 import type { FiniToyAction } from "../components/three/FiniToys";
-import { clipActivityLabel, moodClipPool } from "../lib/finiAssets";
+import { CATCH_THROW, EAT, clipActivityLabel, moodClipPool } from "../lib/finiAssets";
 import { FiniDiary } from "../components/FiniDiary";
+import type { PlayHandlers } from "../components/three/FiniPlayItems";
+const TRAY = [
+  { kind: "strawberry", icon: "🍓", label: "Strawberry" },
+  { kind: "cookie", icon: "🍪", label: "Cookie" },
+  { kind: "ball", icon: "⚽️", label: "Ball" },
+] as const;
 import "./finiProfile.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
@@ -74,6 +83,19 @@ export function FiniProfilePage() {
   const owns = ownsSnapshot || !!roster?.some(f => Number(f.tokenId) === tokenId);
   const starters = useAccount((s) => s.starters);
   const canEdit = owns || (CUTE_MODE && (!starters || starters.includes(tokenId)));
+  const accountId = useAccount((s) => s.id);
+  const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
+  useEffect(() => loadBud(accountId), [accountId, loadBud]);
+  const onMyTeam = !!accountId && !!starters?.includes(tokenId);
+  const isMyBud = onMyTeam && bestBud === tokenId;
+  const energyState = useEnergy();
+  const myEnergy = energyState.energyOf(tokenId);
+  const [budGift, setBudGift] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isMyBud) return;
+    const got = useEnergy.getState().claimBudGift(tokenId);
+    if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your best bud found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
+  }, [isMyBud, tokenId]);
   const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
   const setName  = useFiniNames(s => s.setName);
   const [editingName, setEditingName] = useState(false);
@@ -105,11 +127,32 @@ export function FiniProfilePage() {
     interactTimer.current = setTimeout(() => setInteraction(null), happyMs || 3200);
   }
 
-  function throwToy(kind: "ball" | "snack") {
-    toySeq.current += 1;
-    setToy({ kind, seq: toySeq.current });
+  const ballBusyUntil = useRef(0);
+  const [ballAway, setBallAway] = useState(false);
+  const playStart = useRef<PlayHandlers["startRef"]["current"]>(null);
+  const playHandlers = {
+    ballAway,
+    startRef: playStart,
+    onThrow: (from: [number, number, number]) => throwToy("ball", from),
+    onFeed: (kind: "strawberry" | "cookie") => {
+      const gained = onMyTeam ? useEnergy.getState().feed(tokenId, kind) : 0;
+      const yum = kind === "cookie" ? "Crunch crunch — cookie!" : "Mmm, a juicy strawberry!";
+      triggerReaction(EAT.clip, gained > 0 ? `${yum} +${gained} ⚡` : yum, Math.round(EAT.length * 1000) - 60, 2);
+    },
+  };
+  function throwToy(kind: "ball" | "snack", from?: [number, number, number]) {
+    // One catch at a time: a re-throw mid-catch would restart the ball but not
+    // the (same-named) body clip, so they'd fall out of sync.
     if (kind === "ball") {
-      triggerReaction("fin_happy_jumpwave", "Boing! Nice throw!", 3600, 2);
+      if (performance.now() < ballBusyUntil.current) return;
+      ballBusyUntil.current = performance.now() + CATCH_THROW.length * 1000 + 150;
+      setBallAway(true);
+      setTimeout(() => setBallAway(false), CATCH_THROW.length * 1000 + 300);
+    }
+    toySeq.current += 1;
+    setToy({ kind, seq: toySeq.current, from });
+    if (kind === "ball") {
+      triggerReaction(CATCH_THROW.clip, "Got it! Catch it back!", Math.round(CATCH_THROW.length * 1000) - 60, 2);
     } else {
       triggerReaction("fin_superhappy_jumpwave", "Nom nom — yummy snack!", 3800, 2);
     }
@@ -327,10 +370,14 @@ export function FiniProfilePage() {
                   <Fini3DPreview
                     tokenId={tokenId}
                     clip={activeClip}
+                    // The catch is choreographed against the ball's flight, so
+                    // it must not be sped up by the mood's playback speed.
+                    timeScale={activeClip === CATCH_THROW.clip || activeClip === EAT.clip ? 1 : undefined}
                     mood={shownMood}
                     interactive={false}
                     aura={linkedMood.linked || !!interaction}
                     toy={toy}
+                    play={playHandlers}
                     fallback={<img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ position: "absolute", inset: 0, margin: "auto", height: 190, width: "auto", objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />}
                   />
                 </div>
@@ -351,12 +398,6 @@ export function FiniProfilePage() {
         <div className="hab-corner-right">
           {!isResting && (
             <>
-              <button type="button" className="hab-toy-btn" onClick={() => throwToy("ball")}>
-                🎾 Ball
-              </button>
-              <button type="button" className="hab-toy-btn" onClick={() => throwToy("snack")}>
-                🍎 Snack
-              </button>
             </>
           )}
           <div className="hab-lvl">LVL {record.level}</div>
@@ -382,6 +423,46 @@ export function FiniProfilePage() {
           </div>
         )}
       </section>
+      {!isResting && (
+        <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
+          <span className="hab-tray__hint">Grab one and drag it to {CUTE_MODE ? "your Fini" : "them"}: feed treats to their mouth, flick the ball to throw</span>
+          {onMyTeam && (
+            <span className={`hab-energy${myEnergy === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Snacks refill it.">
+              {"⚡".repeat(myEnergy)}<i>{"⚡".repeat(MAX_ENERGY - myEnergy)}</i>
+              <small>
+                {myEnergy === 0
+                  ? `💤 Napping · wakes in ${formatWait(msToNext(energyState.energy[tokenId], Date.now()))}`
+                  : myEnergy < MAX_ENERGY
+                    ? `+1 in ${formatWait(msToNext(energyState.energy[tokenId], Date.now()))}`
+                    : "Full of beans"}
+              </small>
+            </span>
+          )}
+          {TRAY.map((t) => {
+            const left = t.kind === "ball" || !onMyTeam ? null : energyState.pantry[t.kind] ?? 0;
+            const empty = left === 0;
+            return (
+              <button
+                key={t.kind}
+                type="button"
+                className={`hab-tray__item${empty ? " is-empty" : ""}`}
+                aria-label={left === null ? t.label : `${t.label}, ${left} left`}
+                title={empty ? `No ${t.label.toLowerCase()}s left. Win battles or open packs for more!` : t.kind === "ball" ? t.label : `${t.label}: +${PANTRY_SNACKS[t.kind].energy} ⚡`}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  if (empty) return;
+                  playStart.current?.(t.kind, e.clientX, e.clientY);
+                }}
+              >
+                <span aria-hidden="true">{t.icon}</span>
+                <small>{t.label}</small>
+                {left !== null && <em className="hab-tray__count">×{left}</em>}
+              </button>
+            );
+          })}
+          {budGift && <span className="hab-gift">{budGift}</span>}
+        </div>
+      )}
 
       {/* Identity strip directly below the habitat */}
       <div className="fini-id-band">
@@ -421,6 +502,18 @@ export function FiniProfilePage() {
                       onClick={() => { setDraftName(nickname); setEditingName(true); }}
                       style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #ece3e8", background: "#fff", color: "#6e5a65", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
                     >✏️ Rename</button>
+                  )}
+                  {isMyBud ? (
+                    <span title="Your true Fini. Can't be lost, traded or put up in a duel."
+                      style={{ fontSize: 12, fontWeight: 800, padding: "5px 11px", borderRadius: 999, background: "#ffe58a", border: "1.5px solid #f5c542", color: "#5a4300" }}>
+                      💛 Best bud
+                    </span>
+                  ) : onMyTeam && (
+                    <button
+                      type="button"
+                      onClick={() => accountId && chooseBud(accountId, tokenId)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #f5c542", background: "#fff", color: "#6e5a00", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
+                    >💛 Make best bud</button>
                   )}
                 </>
               )}

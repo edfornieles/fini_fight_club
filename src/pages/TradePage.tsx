@@ -1,4 +1,5 @@
 import { VeteranStamp } from "../components/VeteranStamp";
+import { levelFromXp } from "../state/finiRecords";
 /**
  * Tea Loft & Dojo Trade Mat (`/trade`).
  *
@@ -9,13 +10,17 @@ import { VeteranStamp } from "../components/VeteranStamp";
  */
 import { lazy, Suspense, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { useBestBud } from "../state/bestBud";
+import { useEnergy } from "../state/energyStore";
+import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext, type SnackKind } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
 import { useTradeMat, sendTrade } from "../state/tradeMat";
 import { ROLE_META } from "../game/familyRoles";
 import { FAVES, MOVES, SNACKS } from "../game/dojo";
 import { BEATS, FAMILIES, whyStrong } from "../game/dojo/matchups";
 import { CUTE_FAMILY } from "../lib/familyTheme";
-import { rarityForFini } from "../lib/packRarity";
+import { rarityForFini, RARITY_PERKS } from "../lib/packRarity";
 import { displayFiniName } from "../state/finiNamesStore";
 import { bondTitle, useDojoCareer } from "../state/dojoStore";
 import {
@@ -52,22 +57,28 @@ function dojoRankLabel(xp: number): string {
   return "Rookie";
 }
 
-function FiniTile({
+export function FiniTile({
   fini,
   owned,
   selected,
   badge,
   onClick,
   actions,
+  dance,
+  bud,
 }: {
+  bud?: boolean;
   fini: Fini;
   owned?: boolean;
   selected?: boolean;
   badge?: string;
   onClick?: () => void;
   actions?: React.ReactNode;
+  /** Animate the portrait even when not selected (defaults to `selected`). */
+  dance?: boolean;
 }) {
   const rarity = rarityForFini(fini);
+  const perk = RARITY_PERKS[rarity.id];
   const fam = CUTE_FAMILY[fini.family];
   const role = ROLE_META[fini.role];
   const name = displayFiniName(fini);
@@ -94,7 +105,7 @@ function FiniTile({
 
   return (
     <article
-      className={`loft-card poke-card rarity-${rarity.id}${selected ? " is-selected" : ""}${onClick ? " is-clickable" : ""}`}
+      className={`loft-card poke-card rarity-${rarity.id}${selected ? " is-selected" : ""}${onClick ? " is-clickable" : ""}${bud ? " is-bud" : ""}`}
       style={{ "--fam": fam.color } as CSSProperties}
       onMouseMove={onMove}
       onClick={onClick}
@@ -103,14 +114,16 @@ function FiniTile({
       <div className="poke-top">
         <strong className="poke-name">{name}</strong>
         <span className="poke-hp">
+          <span className="poke-lv">Lv {levelFromXp(xp)}</span>
           <em>HP</em> {stats.hp}
         </span>
       </div>
 
       {/* Live 3D portrait window (stays aligned under .portrait-layer) */}
+      {bud && <span className="poke-bud" aria-label="Your best bud">💛 Best bud</span>}
       <div className="loft-card__art poke-art">
         <Suspense fallback={null}>
-          <Portrait f={fini} dance={selected} rarity={rarity.id} />
+          <Portrait f={fini} dance={dance ?? selected} rarity={rarity.id} />
         </Suspense>
         <span className="loft-rarity" style={{ background: rarity.bg, color: rarity.fg }}>
           {rarity.emoji} {rarity.label}
@@ -137,14 +150,36 @@ function FiniTile({
         <small>{move.summary}</small>
       </div>
 
-      {snack && (
-        <div className="poke-fave" title={fave.why}>
-          ♥ Loves{" "}
-          <b>
-            {snack.icon} {snack.name}
-          </b>
-        </div>
-      )}
+      {/* Every card keeps this slot, so all cards are the same size; Finis can earn a special later. */}
+      <div className={`poke-special${perk.special || perk.bonus ? "" : " is-empty"}`} title={perk.special?.summary}>
+        {perk.special ? (
+          <div className="poke-special__move">
+            <i>{perk.special.icon}</i> <b>{perk.special.name}</b>
+            <small>{perk.special.summary}</small>
+          </div>
+        ) : (
+          <div className="poke-special__move">
+            <i>✧</i> <b>Special move</b>
+            <small>Not unlocked yet. Keep playing together!</small>
+          </div>
+        )}
+        <span className="poke-special__bonus">
+          {perk.bonus ? `✦ ${rarity.label} bonus: ${perk.bonus}` : "✦ No bonus yet"}
+        </span>
+      </div>
+
+      <div className="poke-fave" title={fave?.why}>
+        {snack ? (
+          <>
+            ♥ Loves{" "}
+            <b>
+              {snack.icon} {snack.name}
+            </b>
+          </>
+        ) : (
+          "♥ Favourite snack: still deciding"
+        )}
+      </div>
 
       {/* Strength / Weakness strip */}
       <div className="poke-match">
@@ -189,6 +224,21 @@ export function TradePage() {
   } = useAccount();
 
   const [pickedBench, setPickedBench] = useState<number | null>(null);
+  const { bestBud, load: loadBud } = useBestBud();
+  const accountId = useAccount((st) => st.id);
+  useEffect(() => loadBud(accountId ?? null), [accountId, loadBud]);
+  const energy = useEnergy();
+  const [famFilter, setFamFilter] = useState<string>("all");
+  const [rareFilter, setRareFilter] = useState<string>("all");
+  const [matTab, setMatTab] = useState<"all" | "can" | "mine">("all");
+  const ePill = (id: number) => {
+    const e = energy.energyOf(id);
+    return e === 0 ? `💤 wakes in ${formatWait(msToNext(energy.energy[id], Date.now()))}` : `⚡ ${e}/${MAX_ENERGY}`;
+  };
+  const offerCard = (id: number) => {
+    setPickedGive(id);
+    document.getElementById("trade-mat")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [pickedGive, setPickedGive] = useState<number | null>(null);
   const mat = useTradeMat();
   const locked = mat.online && (mat.busy || !mat.ready);
@@ -212,7 +262,11 @@ export function TradePage() {
 
   async function handleSwap(activeId: number) {
     if (pickedBench == null) {
-      setPickedGive(pickedGive === activeId ? null : activeId);
+      if (activeId !== bestBud) setPickedGive(pickedGive === activeId ? null : activeId);
+      return;
+    }
+    if (activeId === bestBud) {
+      flash("Your best bud always stays on the team. Pick another seat to swap.");
       return;
     }
     const a = byId.get(activeId);
@@ -302,12 +356,12 @@ export function TradePage() {
         <header className="loft-head">
           <div>
             <Link to="/start" className="loft-back">
-              ← Back to Dojo
+              ← My Guys
             </Link>
-            <h1>Tea Loft & Trade Mat</h1>
+            <h1>My Collection</h1>
             <p className="loft-lead">
-              Keep your active trio downstairs on the tatami mat, rest up to {MAX_BENCH} spares upstairs with
-              tea, or swap 1-for-1 on the mat.
+              Every Fini you own lives here. Pick your team of three, keep up to {MAX_BENCH} more in your binder,
+              open packs with the stars you earn in battles, and swap cards with other players.
             </p>
           </div>
           <div className="loft-wallet">
@@ -316,7 +370,7 @@ export function TradePage() {
               <strong>⭐ {stars}</strong>
             </div>
             <div className="loft-pill">
-              <span>Tea Loft</span>
+              <span>Binder</span>
               <strong>
                 {bench.length} / {MAX_BENCH}
               </strong>
@@ -349,13 +403,13 @@ export function TradePage() {
         {/* ── Active Trio ── */}
         <section className="loft-section">
           <div className="loft-section__head">
-            <h2>Active Trio (downstairs)</h2>
+            <h2>Your team</h2>
             <span>
               {pickedBench != null
                 ? "Tap a seat below to swap them with your loft pick"
                 : pickedGive != null
                   ? "Now pick a Trade Mat friend below — or tap again to cancel"
-                  : "Tap any Fini to offer on the Trade Mat"}
+                  : "Your best bud always stays. Tap another to offer it on the Trade Mat"}
             </span>
           </div>
           <div className="loft-grid is-3">
@@ -365,7 +419,11 @@ export function TradePage() {
                 fini={f}
                 owned
                 selected={pickedGive === f.tokenId}
-                badge={pickedBench != null ? "Swap here" : `Seat ${i + 1}`}
+                bud={f.tokenId === bestBud}
+                badge={
+                  (f.tokenId === bestBud ? "Always on team · " : pickedBench != null ? "Swap here · " : `Seat ${i + 1} · `) +
+                  ePill(f.tokenId)
+                }
                 onClick={() => handleSwap(f.tokenId)}
               />
             ))}
@@ -376,7 +434,7 @@ export function TradePage() {
         <section className="loft-section">
           <div className="loft-section__head">
             <h2>
-              Tea Loft (your bench · {bench.length}/{MAX_BENCH})
+              Card binder ({bench.length}/{MAX_BENCH}) · Pack shop
             </h2>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <div className="loft-pack-bar" aria-label="Progress toward next pack">
@@ -403,20 +461,37 @@ export function TradePage() {
             </div>
           </div>
 
+          {benchTeam.length > 0 && (
+            <div className="binder-filters" role="group" aria-label="Filter your cards">
+              {["all", ...new Set(benchTeam.map((f) => f.family))].map((k) => (
+                <button key={k} className={famFilter === k ? "is-on" : ""} onClick={() => setFamFilter(k)}>
+                  {k === "all" ? "All families" : CUTE_FAMILY[k as Fini["family"]].name}
+                </button>
+              ))}
+              <span />
+              {["all", ...new Set(benchTeam.map((f) => rarityForFini(f).id))].map((k) => (
+                <button key={k} className={rareFilter === k ? "is-on" : ""} onClick={() => setRareFilter(k)}>
+                  {k === "all" ? "Any rarity" : k[0].toUpperCase() + k.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
           {benchTeam.length === 0 ? (
             <div className="loft-empty">
               <span aria-hidden="true">🫖</span>
               <div>
-                <strong>The tea loft is quiet right now</strong>
+                <strong>Your binder is empty</strong>
                 <p>
-                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to invite {BONUS_PACK_SIZE} new friends upstairs.
-                  You can swap them onto your active trio anytime.
+                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to open a pack of {BONUS_PACK_SIZE} new Finis.
+                  New cards land here, and you can put them on your team anytime.
                 </p>
               </div>
             </div>
           ) : (
             <div className="loft-grid is-3">
-              {benchTeam.map((f) => {
+              {benchTeam
+                .filter((f) => (famFilter === "all" || f.family === famFilter) && (rareFilter === "all" || rarityForFini(f).id === rareFilter))
+                .map((f) => {
                 const value = STARS_BY_RARITY[rarityForFini(f).id];
                 return (
                   <FiniTile
@@ -424,7 +499,7 @@ export function TradePage() {
                     fini={f}
                     owned
                     selected={pickedBench === f.tokenId || pickedGive === f.tokenId}
-                    badge="Resting"
+                    badge={"In binder · " + ePill(f.tokenId)}
                     onClick={() => {
                       setPickedGive(pickedGive === f.tokenId ? null : f.tokenId);
                       setPickedBench(pickedBench === f.tokenId ? null : f.tokenId);
@@ -436,8 +511,13 @@ export function TradePage() {
                           className="loft-mini is-swap"
                           onClick={() => setPickedBench(pickedBench === f.tokenId ? null : f.tokenId)}
                         >
-                          {pickedBench === f.tokenId ? "Pick seat ↑" : "Swap in"}
+                          {pickedBench === f.tokenId ? "Pick seat ↑" : "Put on team"}
                         </button>
+                        {mat.signed && (
+                          <button type="button" className="loft-mini is-trade" onClick={() => offerCard(f.tokenId)}>
+                            Offer to trade
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="loft-mini"
@@ -458,6 +538,30 @@ export function TradePage() {
 
         <section className="loft-section">
           <div className="loft-section__head">
+            <h2>Pantry</h2>
+            <span>Snacks come from battle wins, cups, packs and your best bud's daily find.</span>
+          </div>
+          <div className="pantry">
+            {(Object.keys(PANTRY_SNACKS) as SnackKind[]).map((k) => (
+              <div key={k} className="pantry__snack">
+                <span aria-hidden="true">{PANTRY_SNACKS[k].icon}</span>
+                <b>×{energy.pantry[k] ?? 0}</b>
+                <small>{PANTRY_SNACKS[k].name} · +{PANTRY_SNACKS[k].energy} ⚡</small>
+              </div>
+            ))}
+            <div className="pantry__feed">
+              <b>Feed someone:</b>
+              {[...activeTeam, ...benchTeam].map((f) => (
+                <Link key={f.tokenId} to={`/fini/${f.tokenId}`} className={energy.energyOf(f.tokenId) < MAX_ENERGY ? "is-hungry" : ""}>
+                  {displayFiniName(f)} {ePill(f.tokenId)}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="loft-section" id="trade-mat">
+          <div className="loft-section__head">
             <h2>1-for-1 Trade Mat</h2>
             {mat.signed && (
               <button className="loft-btn" disabled={mat.busy} onClick={() => void sendTrade()}>
@@ -476,7 +580,7 @@ export function TradePage() {
                   Offer
                   <select value={give ?? ""} onChange={(e) => setPickedGive(Number(e.target.value) || null)}>
                     <option value="">Choose yours</option>
-                    {[...activeTeam, ...benchTeam].map((f) => (
+                    {[...activeTeam, ...benchTeam].filter((f) => f.tokenId !== bestBud).map((f) => (
                       <option key={f.tokenId} value={f.tokenId}>
                         {displayFiniName(f)} #{f.tokenId}
                       </option>
@@ -509,15 +613,25 @@ export function TradePage() {
                 Anyone with the requested Fini can accept instantly. You can cancel an open offer. Your medals
                 and memories stay with you.
               </p>
-              {mat.ready && !mat.offers.length && <p>The mat is clear. Post the first offer!</p>}
+              {give && (
+                <p className="mat-picked">Offering <b>{displayFiniName(byId.get(give)!)}</b>. Now choose who you'd like in return.</p>
+              )}
+              <div className="binder-filters" role="tablist" aria-label="Which offers">
+                {([["all", "Up for trade"], ["can", "You can accept"], ["mine", "Your offers"]] as const).map(([k, l]) => (
+                  <button key={k} className={matTab === k ? "is-on" : ""} onClick={() => setMatTab(k)}>{l}</button>
+                ))}
+              </div>
+              {mat.ready && !mat.offers.length && <p>The mat is clear. Offer one of your cards to start it off!</p>}
               <div className="loft-grid is-4">
-                {mat.offers.slice(0, limit).map((o) => {
-                  const canSwap = owned.includes(o.want) && !owned.includes(o.give);
+                {mat.offers
+                  .filter((o) => matTab === "all" || (matTab === "mine" ? o.mine : !o.mine && owned.includes(o.want) && !owned.includes(o.give) && o.want !== bestBud))
+                  .slice(0, limit).map((o) => {
+                  const canSwap = owned.includes(o.want) && !owned.includes(o.give) && o.want !== bestBud;
                   return (
                     <FiniTile
                       key={o.id}
                       fini={byId.get(o.give)!}
-                      badge={o.mine ? "Your offer" : "Player offer"}
+                      badge={(o.mine ? "Your offer" : "Up for trade") + " · wants " + (byId.get(o.want)?.name ?? "#" + o.want)}
                       actions={
                         <button
                           className="loft-mini is-trade"

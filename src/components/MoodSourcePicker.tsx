@@ -4,6 +4,7 @@
  * a grid of sources to choose from, and per-source config fields.
  */
 import { useState } from "react";
+import { SuggestInput } from "./SuggestInput";
 import { Link } from "react-router-dom";
 import { MOOD_SOURCES, moodSourceById } from "../lib/moodSources";
 import { useMoodLinks } from "../state/moodLinkStore";
@@ -85,10 +86,11 @@ export function MoodSourcePicker({ tokenId }: { tokenId: number }) {
               <label style={{ fontSize: 12, fontWeight: 700, color: "#6a5a63", display: "block", marginBottom: 4 }}>
                 {f.label}
               </label>
-              <input
+              <SuggestInput
                 value={draft[f.key] ?? ""}
-                onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+                onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
+                onEnter={save}
+                suggest={f.suggest}
                 placeholder={f.placeholder}
                 autoFocus
                 style={{

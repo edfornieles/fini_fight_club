@@ -4,7 +4,8 @@ import { Group, type Object3D } from "three";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, ALL_MOOD_CLIP_URLS, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
-import { applyMoodFace } from "../../lib/finiFaceMood";
+import { applyMoodFace, applyExpression, readExpression } from "../../lib/finiFaceMood";
+import { useFrame } from "@react-three/fiber";
 import { applyGhibliToon } from "../../lib/finiToon";
 import type { FiniLiveMood } from "../../lib/finiMood";
 
@@ -52,8 +53,21 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
   // original when the mood returns to happy). applyMoodFace clones the face
   // material first, so the shared GLTF cache is never mutated.
   useEffect(() => {
+    sceneClone.userData.finiMood = mood ?? "happy";
     applyMoodFace(sceneClone, mood ?? "happy");
   }, [sceneClone, mood]);
+
+  // Rig-made clips carry facial expressions in the face control bones; follow them.
+  const shownExpr = useRef("0.0.0");
+  useFrame(() => {
+    const ex = readExpression(sceneClone);
+    const key = `${ex.eyes}.${ex.mouth}.${ex.brows}`;
+    if (key === shownExpr.current) return;
+    if (key === "0.0.0") {
+      applyMoodFace(sceneClone, mood ?? "happy");
+      shownExpr.current = key;
+    } else if (applyExpression(sceneClone, ex)) shownExpr.current = key;
+  });
 
   // Expose the cloned rig root so bone-attached props / VFX can follow any bone.
   useEffect(() => {

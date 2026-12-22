@@ -1,4 +1,10 @@
 import {useTradeMat} from "../state/tradeMat";
+import { useEnergy } from "../state/energyStore";
+import { PANTRY_SNACKS, drawSnacks, type SnackKind } from "../game/energy";
+import { SuggestInput } from "../components/SuggestInput";
+import { FiniTile } from "./TradePage";
+import "./trade.css";
+import { useBestBud } from "../state/bestBud";
 /** Onboarding: sign in, rip open a 10-Fini booster pack, pick your official three, name them. */
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -15,6 +21,8 @@ import { TeamChronicle } from "../components/TeamChronicle";
 import "./start.css";
 
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
+/** Snacks found in the starter pack, shown on the naming step. */
+let packSnacks: SnackKind[] = [];
 const finis = (ids: number[]) => ids.map((id) => byId.get(id)!);
 // Shown on the teaser board before anyone signs up: position → Fini.
 const TEASERS: Record<number, number> = { 1: 1029, 5: 1024, 8: 1214 };
@@ -102,6 +110,7 @@ export function StartPage() {
               setLinking(true);
             }}
           />
+
         ) : linking ? (
           <Connect starters={starters} onDone={() => setLinking(false)} />
         ) : (
@@ -116,7 +125,7 @@ export function StartPage() {
 function Steps({ now }: { now: number }) {
   return (
     <ol className="starter-steps" aria-label="Getting started">
-      {["Sign in", "Open your pack", "Name them", "Link their world"].map((label, i) => (
+      {["Sign in", "Open your pack", "Name & best bud", "Link their world"].map((label, i) => (
         <li key={label} aria-current={now === i + 1 ? "step" : undefined}>
           <span>{i + 1}</span>
           {label}
@@ -447,6 +456,9 @@ function Pick({ onKept }: { onKept: () => void }) {
           disabled={left > 0}
           onClick={() => {
             keep(picked);
+            const snacks = drawSnacks(Date.now(), 3);
+            useEnergy.getState().addSnacks(snacks);
+            packSnacks = snacks;
             onKept();
             window.scrollTo(0, 0);
           }}
@@ -460,11 +472,16 @@ function Pick({ onKept }: { onKept: () => void }) {
 
 function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) {
   const setName = useFiniNames((s) => s.setName);
+  const accountId = useAccount((s) => s.id);
+  const chooseBud = useBestBud((s) => s.choose);
+  const [bud, setBud] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!bud || !accountId) return;
+    chooseBud(accountId, bud);
     const names = new FormData(e.currentTarget);
     for (const f of finis(starters)) {
       const name = String(names.get(String(f.tokenId)) ?? "").trim();
@@ -480,41 +497,51 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
   return (
     <form className="starter-naming" onSubmit={submit}>
       <h1 ref={heading} tabIndex={-1}>
-        Name your companions
+        Name your companions, and pick your best bud
       </h1>
       <p className="starter-lead">
-        {luckText} Keep the names they came with, or choose your own. You can change them later.
+        {luckText}
+        {packSnacks.length > 0 && ` Your pack also had ${packSnacks.map((k) => PANTRY_SNACKS[k].icon).join("")} snacks for the pantry!`}{" "}
+        Keep the names they came with, or choose your own. Then choose your best bud: your
+        true Fini. They're the face of your account, and they can never be lost, traded or put up in a duel.
       </p>
-      <div className="starter-names">
+      <div className="starter-names starter-names--cards">
         {chosen.map((f) => {
-          const rarity = rarityForFini(f);
+          const isBud = bud === f.tokenId;
           return (
-            <label key={f.tokenId}>
-              <Tile f={f} dance />
-              <span
-                className="rarity-pill"
-                style={{
-                  position: "static",
-                  alignSelf: "flex-start",
-                  marginBottom: 4,
-                  background: rarity.bg,
-                  color: rarity.fg,
+            <div key={f.tokenId} className={`bud-pick${isBud ? " is-bud" : ""}`}>
+              <div
+                className="bud-pick__card"
+                role="radio"
+                aria-checked={isBud}
+                tabIndex={0}
+                aria-label={`Make ${displayFiniName(f)} your best bud`}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setBud(f.tokenId);
+                  }
                 }}
               >
-                {rarity.emoji} {rarity.label}
-              </span>
+                <FiniTile fini={f} selected={isBud} dance onClick={() => setBud(f.tokenId)} />
+                <span className="bud-pick__heart" aria-hidden="true">{isBud ? "💛" : "♡"}</span>
+              </div>
               <input
+                className="bud-pick__name"
                 name={String(f.tokenId)}
                 defaultValue={displayFiniName(f)}
                 maxLength={24}
                 autoComplete="off"
                 aria-label={`Name for ${f.name}`}
               />
-            </label>
+            </div>
           );
         })}
       </div>
-      <button className="starter-button">Next: link their world →</button>
+      <p className="starter-fine">{bud ? "💛 Best bud chosen. Tap another card to change." : "Tap a card to make them your best bud."}</p>
+      <button className="starter-button" disabled={!bud}>
+        {bud ? "Next: link their world →" : "Pick your best bud to continue"}
+      </button>
     </form>
   );
 }
@@ -652,12 +679,12 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
                 <div className="connect-config">
                   {activeSource.fields.map((field) => (
                     <div key={field.key}>
-                      <input
-                        type="text"
+                      <SuggestInput
                         value={draft.config[field.key] ?? ""}
-                        onChange={(e) => updateField(f.tokenId, field.key, e.target.value)}
+                        onChange={(v) => updateField(f.tokenId, field.key, v)}
+                        suggest={field.suggest}
                         placeholder={field.placeholder}
-                        aria-label={`${field.label} for ${displayFiniName(f)}`}
+                        ariaLabel={`${field.label} for ${displayFiniName(f)}`}
                       />
                       {field.presets && field.presets.length > 0 && (
                         <div className="connect-presets">
@@ -691,7 +718,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
 
       <div className="connect-footer">
         <button type="submit" className="starter-button">
-          Save & go to My Guys →
+          Enter Fini World →
         </button>
         <button
           type="button"
@@ -713,9 +740,13 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
   const { teamName, setTeamName } = useTeamStore();
   const [editingTeam, setEditingTeam] = useState(false);
   const [teamDraft, setTeamDraft] = useState(teamName);
-  const [selectedId, setSelectedId] = useState<number | null>(starters[0] ?? null);
+  const accountId = useAccount((s) => s.id);
+  const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
+  useEffect(() => loadBud(accountId), [accountId, loadBud]);
+  const [selectedId, setSelectedId] = useState<number | null>(bestBud ?? starters[0] ?? null);
 
   const team = finis(starters);
+  const budFini = team.find((f) => f.tokenId === bestBud);
   const summary = readTeamSummary(starters);
   const selectedFini = team.find((f) => f.tokenId === selectedId);
   const selectedName = selectedFini ? displayFiniName(selectedFini) : null;
@@ -769,6 +800,22 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
             </div>
           )}
           <div className="room-stats-pills">
+            {budFini ? (
+              <span className="is-badge" title="Your true Fini. Can't be lost, traded or put up in a duel.">
+                💛 Best bud: {displayFiniName(budFini)}
+              </span>
+            ) : (
+              selectedFini &&
+              accountId && (
+                <button
+                  type="button"
+                  className="is-badge"
+                  onClick={() => chooseBud(accountId, selectedFini.tokenId)}
+                >
+                  💛 Make {selectedName} my best bud
+                </button>
+              )
+            )}
             <span>{summary.wins}W–{summary.losses}L</span>
             <span>🏆 {summary.trophies}</span>
             <span>{summary.totalXp} XP</span>
@@ -788,6 +835,19 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
           <Link className="room-pill-btn is-dark" to="/run">
             Do battle →
           </Link>
+          {import.meta.env.DEV && (
+            <button
+              type="button"
+              className="room-pill-btn"
+              title="Local testing only: wipes this account's team and best bud"
+              onClick={() => {
+                if (window.confirm("Start over? This wipes this account's team and best bud (testing only)."))
+                  void useAccount.getState().startOver();
+              }}
+            >
+              Start over (dev)
+            </button>
+          )}
         </div>
       </header>
 

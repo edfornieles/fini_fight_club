@@ -3,16 +3,24 @@
  * - `ball`: arcs a glossy pastel ball in, bounces twice with squash/stretch, fades out.
  * - `snack`: tosses a shiny red berry/apple straight to the Fini, pops into sparkle crumbs.
  */
-import { useRef } from "react";
+import { useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group, Mesh } from "three";
+import { Vector3, type Group, type Mesh, type Object3D } from "three";
+import { CATCH_THROW } from "../../lib/finiAssets";
+
+const _a = new Vector3(), _b = new Vector3(), _from = new Vector3(), _rel = new Vector3(), _c = new Vector3();
 
 export type FiniToyAction = {
   kind: "ball" | "snack";
+  /** Where a hand-thrown ball leaves from (world space). */
+  from?: [number, number, number];
   seq: number;
 };
 
-export function FiniToys({ action }: { action: FiniToyAction | null }) {
+export function FiniToys({ action, rigRef }: { action: FiniToyAction | null; rigRef?: MutableRefObject<Object3D | null> }) {
+  const hands = useRef<{ l: Object3D; r: Object3D } | null>(null);
+  const released = useRef(false);
+  const ballSize = useRef(0);
   const startRef = useRef<number | null>(null);
   const lastSeq = useRef<number>(-1);
   const ballRef = useRef<Group>(null);
@@ -31,13 +39,52 @@ export function FiniToys({ action }: { action: FiniToyAction | null }) {
     if (action.seq !== lastSeq.current) {
       lastSeq.current = action.seq;
       startRef.current = clock.elapsedTime;
+      released.current = false;
+      ballSize.current = 0;
     }
 
     const t = clock.elapsedTime - (startRef.current ?? clock.elapsedTime);
 
     // ── Bouncing Ball ──
     if (ballRef.current) {
-      if (action.kind !== "ball" || t > 2.4) {
+      const rig = rigRef?.current;
+      if (rig && !hands.current) {
+        const l = rig.getObjectByName("Fin_Bone_Hand_L"), r = rig.getObjectByName("Fin_Bone_Hand_R");
+        if (l && r) hands.current = { l, r };
+      }
+      const H = hands.current;
+      if (action.kind === "ball" && H) {
+        // Catch-and-throw: the ball homes into the Fini's hands at the catch
+        // frame, rides between them, then flies back toward the camera.
+        const { catchAt, releaseAt } = CATCH_THROW;
+        const b = ballRef.current;
+        H.l.getWorldPosition(_a); H.r.getWorldPosition(_b);
+        const mid = _a.add(_b).multiplyScalar(0.5);
+        b.parent?.worldToLocal(mid);
+        // Ball sized to fill the gap between the paws (diameter ≈ 0.9 × span).
+        const span = Math.max(0.12, H.l.getWorldPosition(_b).distanceTo(H.r.getWorldPosition(_c)));
+        if (!ballSize.current) ballSize.current = Math.min(1, (span * 0.9) / 0.4);
+        const size = ballSize.current;
+        mid.z += 0.2 * size * 0.9; // sit just in front of the paws
+        b.visible = t < releaseAt + 1.0;
+        let squash = 1;
+        if (t < catchAt) {
+          const p = t / catchAt;
+          if (action.from) _from.set(...action.from); else _from.set(0.75, 1.05, 3.3);
+          b.position.lerpVectors(_from, mid, p);
+          b.position.y += Math.sin(p * Math.PI) * 0.55;
+        } else if (t < releaseAt) {
+          b.position.copy(mid);
+          if (t - catchAt < 0.1) squash = 0.8;
+        } else {
+          if (!released.current) { released.current = true; _rel.copy(mid); }
+          const p = Math.min(1, (t - releaseAt) / 0.95);
+          b.position.set(_rel.x + p * -0.5, _rel.y + Math.sin(p * Math.PI) * 0.7 + p * 0.3, _rel.z + p * 3.6);
+        }
+        b.scale.set(size / Math.sqrt(squash), size * squash, size / Math.sqrt(squash));
+        b.rotation.z = t * (t < catchAt || t > releaseAt ? 9 : 1.5);
+        b.rotation.x = t * 4.2;
+      } else if (action.kind !== "ball" || t > 2.4) {
         ballRef.current.visible = false;
       } else {
         ballRef.current.visible = true;

@@ -4,6 +4,7 @@ import { MOOD_META, type FiniLiveMood } from "../lib/finiMood";
 import { CUTE_MODE } from "../config/cuteMode";
 import type { FiniPropKind } from "./three/FiniProps";
 import type { FiniToyAction } from "./three/FiniToys";
+import type { PlayHandlers } from "./three/FiniPlayItems";
 
 // Lazy so three.js stays out of the landing/explore bundle until a Fini is viewed.
 const FiniStage = lazy(() => import("./three/FiniStage"));
@@ -20,7 +21,7 @@ const FiniStage = lazy(() => import("./three/FiniStage"));
  * (and unmounts when it leaves), so a wallet collection of hundreds of Finis
  * never spawns hundreds of live GL contexts — only the visible handful render.
  */
-export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy }: {
+export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy, play }: {
   tokenId: string | number;
   /** Optional explicit clip override (lets the habitat cycle living behaviors). */
   clip?: string;
@@ -33,6 +34,7 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
   /** Explicit playback speed (overrides the mood default) — lets the magnitude
    *  of the move modulate intensity within a mood. */
   timeScale?: number;
+  play?: PlayHandlers;
   /** Optional emote/seasonal accessory beside the Fini. */
   prop?: FiniPropKind | null;
   /** Rain VFX (drops + floor ripples + droplets on the body). */
@@ -65,12 +67,12 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
   }, []);
 
   return (
-    <div ref={hostRef} style={{ position: "absolute", inset: 0, ...(interactive ? {} : { pointerEvents: "none" as const }) }}>
+    <div ref={hostRef} style={{ position: "absolute", inset: 0, ...(interactive || play ? {} : { pointerEvents: "none" as const }) }}>
       {visible ? (
         <ArenaErrorBoundary fallback={fallback} resetKey={tokenId}>
           <Suspense fallback={loading}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} />
+              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} play={play} />
             </div>
           </Suspense>
         </ArenaErrorBoundary>

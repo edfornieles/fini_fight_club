@@ -1980,3 +1980,5 @@
   }
 }
 .cup-source{display:inline-block;background:#fff9e6;color:#374537;border-radius:12px;padding:2px 9px;font-weight:600;margin-bottom:4px}
+.dojo-leave { cursor: pointer; border: 0; font: inherit; }
+.dojo-leave:hover { filter: brightness(0.95); }

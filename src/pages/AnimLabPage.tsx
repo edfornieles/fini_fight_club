@@ -18,6 +18,14 @@ const moodUrl = (clip: string) => asset(`/anim/${clip}.glb`);
 const m = (label: string, clip: string, face: FiniLiveMood): ClipEntry => ({ label, clip, url: moodUrl(clip), face });
 
 const GROUPS: ClipGroup[] = [
+  { title: "🛠 Made in Blender (new)", clips: [
+    m("walk", "fin_custom_walk", "happy"),
+    m("run", "fin_custom_run", "happy"),
+    m("jump", "fin_custom_jump", "happy"),
+    m("catch & throw", "fin_custom_catch_throw", "happy"),
+    m("eat", "fin_custom_eat", "happy"),
+    m("faces (rig demo)", "fin_custom_faces", "happy"),
+  ]},
   { title: "😀 Happy / great", clips: [
     m("happy workout", "fin_happy_workout", "happy"),
     m("dance", "fin_dance", "happy"),

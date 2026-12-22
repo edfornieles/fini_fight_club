@@ -41,6 +41,7 @@ export function SiteNav() {
         {/* Crypto Arena is hidden for the Fight Club-first launch — the route
             still works at /crypto for continued development. */}
         {CUTE_MODE && <NavLink to="/start" dot="#f472b6" label="My Guys" />}
+        {CUTE_MODE && <NavLink to="/collection" dot="#facc15" label="Collection" />}
         <NavLink to={CUTE_MODE ? "/run" : "/fight-club"} dot="#4ade80" label="Fight Club" />
         <NavLink to="/leaderboard" dot="#f97316" label="Leaderboard" />
         {!CUTE_MODE && <NavLink to="/claim" dot="#a78bfa" label="Claim CUTE$" />}
