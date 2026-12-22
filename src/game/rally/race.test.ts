@@ -84,6 +84,7 @@ describe("Acornwood Circuit", () => {
     approach(r, pods[0]);
     drive(r);
     expect(r.cars[0].held).toBeTruthy();
+    drive(r, 51); // Wait for the item reveal.
     r.cars[0].held = kind;
     r.cars[0].uses = 1;
     drive(r, 1, false, true);

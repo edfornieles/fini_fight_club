@@ -1,6 +1,8 @@
 import { items, type Item } from "../../game/rally/items";
 
 const shapes: Record<Item, string> = {
+  Pearl: "M24 4A20 20 0 1 1 23.99 4M30 8L33 13L39 14L33 17L30 22L28 17L22 14L28 13Z",
+  Fizz: "M21 13C-2 7 0 45 24 43C48 45 50 7 27 13Q27 4 40 6Q31 17 21 13Z",
   Honey: "M12 13H36L39 23V34Q38 42 24 42T9 34V23Z M9 7H39V14H9Z",
   Hive: "M8 29Q5 23 11 19Q9 13 16 11Q24 1 32 11Q39 13 37 19Q43 23 40 29Q46 41 24 42Q2 41 8 29ZM11 19H37M8 29H40",
   Puff: "M14 39C-1 39 1 21 10 21C7 3 33 1 34 17C48 15 49 39 34 39Z",
@@ -26,7 +28,17 @@ const shapes: Record<Item, string> = {
   Spring: "M5 17L24 4L43 17L37 24L24 16L11 24ZM6 31L24 20L42 31L36 41L24 33L12 41Z",
   Veil: "M7 41V21C7 1 41 1 41 21V41L32 36L24 42L16 36Z",
 };
-export function ItemIcon({ kind }: { kind: Item }) {
+export function ItemIcon({ kind, ball }: { kind: Item; ball?: boolean }) {
+  if (ball)
+    return (
+      <svg aria-hidden="true" className="rally-icon" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="20" fill="#fffceb" stroke="#402340" strokeWidth="3" />
+        <path d="M6 17Q11 5 25 5Q19 8 17 17Q12 26 10 37Q2 28 6 17" fill="#ff3957" />
+        <path d="M17 17Q29 5 40 14Q44 20 43 26Q31 17 17 17" fill="#1ec7ed" />
+        <path d="M17 17Q31 24 37 38Q28 45 21 43Q25 28 17 17" fill="#ffbe17" />
+        <circle cx="17" cy="17" r="4" fill="#fffceb" />
+      </svg>
+    );
   return (
     <svg aria-hidden="true" className="rally-icon" viewBox="0 0 48 48">
       <path d={shapes[kind]} strokeLinejoin="round" strokeWidth={3} stroke="#42263e" fill={items[kind][3]} />

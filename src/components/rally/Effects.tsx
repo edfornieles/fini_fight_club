@@ -1,7 +1,8 @@
+import { driftTier, driftColors } from "../../game/rally/handling";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Object3D, type InstancedMesh, Color } from "three";
-import { road } from "../../game/rally/course";
+import { courses } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
 
 // Leave sparks in world space so that they trail around corners.
@@ -35,7 +36,7 @@ export function Effects({ race }: { race: Race }) {
       for (const b of s.bits) b.t = 0;
     }
     s.t = race.elapsed;
-    const p = road(car.distance - 1.05, car.lane);
+    const p = courses[race.track].road(car.distance - 1.05, car.lane);
     const burst = race.event !== s.last;
     s.last = race.event;
     const dust = Math.abs(car.lane) > 5.65;
@@ -53,15 +54,16 @@ export function Effects({ race }: { race: Race }) {
       b.vy = burst ? random() * 7 : random() * 2;
       b.t = burst ? 0.54 : 0.24;
       b.size = dust ? 0.17 : burst ? 0.115 : 0.062;
-      b.color = dust
-        ? "#ffdda3"
-        : i % 3 === 0
-          ? "#ffffff"
-          : race.boost
-            ? "#68ffff"
-            : race.charge === 1
-              ? "#ff8828"
-              : "#ffdf1f";
+      b.color =
+        car.roulette > 0.45
+          ? ["#fff599", "#75ffff", "#fe83ed"][i % 3]
+          : dust
+            ? "#ffdda3"
+            : i % 3 === 0
+              ? "#ffffff"
+              : race.boost
+                ? "#68ffff"
+                : driftColors[driftTier(race.charge)];
     }
     let n = 0;
     for (const b of s.bits) {

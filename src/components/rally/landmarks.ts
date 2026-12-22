@@ -2,6 +2,7 @@ import { createRng } from "../../game/rng";
 import { elevation, road } from "../../game/rally/course";
 
 export type Shape =
+  | "frond"
   | "round"
   | "box"
   | "cone"
@@ -14,7 +15,7 @@ export type Shape =
   | "roof"
   | "light"
   | "pennant";
-type Place = (
+export type Place = (
   type: Shape,
   x: number,
   y: number,

@@ -3,6 +3,8 @@ import { wrap, length } from "./course";
 
 // Short verb for the wheel, longer explanation in the field guide.
 export const items = {
+  Pearl: ["Fire", "Save it to block one incoming shot, or fire it straight ahead.", 1, "#82f8ed"],
+  Fizz: ["Lob", "Toss a fizzy fruit ahead. It bursts after a bounce, slowing nearby rivals.", 1, "#ff7e59"],
   Honey: ["Drop", "A sticky puddle slows the next kart.", 1, "#ffae31"],
   Hive: ["Drop", "Three honey drops. Save one for the next bend.", 3, "#ffc039"],
   Puff: ["Drop", "Bounce a tailgater sideways.", 1, "#ff76ae"],
@@ -29,6 +31,20 @@ export const items = {
   Veil: ["Phase", "Pass through hazards and borrow a rival’s held item.", 1, "#cebcff"],
 } as const;
 export type Item = keyof typeof items;
+export function itemLook(kind: Item, track: Race["track"]) {
+  if (track === "cove" && (kind === "Acorn" || kind === "Oak")) {
+    return {
+      name: kind === "Acorn" ? "Beach Ball" : "Ball Trio",
+      description:
+        kind === "Acorn"
+          ? "Fire a beach ball that bounces off the rails."
+          : "Fire three beach balls, one at a time.",
+      color: "#3ddde8",
+      ball: true,
+    };
+  }
+  return { name: kind, description: items[kind][1], color: items[kind][3], ball: false };
+}
 export type Shot = {
   kind: Item;
   owner: number;
@@ -42,6 +58,7 @@ export type Shot = {
 };
 const picnic: Item[] = ["Honey", "Acorn", "Peach", "Wisp", "Puff", "Spring", "Shellbell", "Aurora"];
 const front: Item[] = [
+  "Pearl",
   "Honey",
   "Puff",
   "Acorn",
@@ -55,6 +72,8 @@ const front: Item[] = [
   "Maple",
 ];
 const pack: Item[] = [
+  "Fizz",
+  "Pearl",
   "Wisp",
   "Basket",
   "Ember",
@@ -73,6 +92,7 @@ const pack: Item[] = [
   "Honey",
 ];
 const back: Item[] = [
+  "Fizz",
   "Kite",
   "Nectar",
   "Crown",
@@ -131,7 +151,7 @@ function pulse(r: Race, i: number, distance: number, lane: number, radius: numbe
 export function useItem(r: Race, i: number) {
   const c = r.cars[i],
     kind = nextItem(c);
-  if (!kind || c.delay > 0) return;
+  if (!kind || c.delay > 0 || c.roulette) return;
   const rivals = r.cars
     .map((o, j) => ({ o, j }))
     .filter(({ o, j }) => i !== j && !o.finishTime)
@@ -217,7 +237,7 @@ export function useItem(r: Race, i: number) {
         distance: c.distance + 1.3,
         lane: c.lane,
         side: kind === "Acorn" || kind === "Oak" ? Math.sign(c.slide || 1) * 7 : 0,
-        life: kind === "Crown" ? 8 : 2,
+        life: kind === "Crown" ? 8 : kind === "Fizz" ? 0.78 : 2,
         hit: [],
       });
     }
@@ -268,6 +288,12 @@ export function tickItems(r: Race, dt: number) {
     if (s.life <= 0) continue;
     const target = r.cars[s.target],
       home = r.cars[s.owner];
+    if (s.kind === "Fizz") {
+      s.distance += dt * 42;
+      s.life -= dt;
+      if (s.life <= 0) pulse(r, s.owner, s.distance, s.lane, 6, items.Fizz[3]);
+      continue;
+    }
     const returning = s.kind === "Maple" && s.life < 1.35;
     if (returning && s.distance < home.distance) {
       s.life = 0;
@@ -305,9 +331,21 @@ export function tickItems(r: Race, dt: number) {
       )
         return;
       if (Math.abs(o.distance - s.distance) > 1.4 || Math.abs(o.lane - s.lane) > 1.55) return;
+      if (o.held === "Pearl" && !o.roulette && !o.shield) {
+        o.held = null;
+        s.life = 0;
+        r.pulses.push({ distance: o.distance, lane: o.lane, color: items.Pearl[3], radius: 3, life: 0.48 });
+        return;
+      }
       hit(r, j);
       s.hit.push(j);
-      r.pulses.push({ distance: o.distance, lane: o.lane, color: items[s.kind][3], radius: 2.3, life: 0.48 });
+      r.pulses.push({
+        distance: o.distance,
+        lane: o.lane,
+        color: itemLook(s.kind, r.track).color,
+        radius: 2.3,
+        life: 0.48,
+      });
       if (s.kind !== "Maple") s.life = 0;
     });
   }

@@ -1,5 +1,6 @@
-import type { Career } from "./career";
+import { trackBook, type Career } from "./career";
 
+import type { Track } from "./course";
 export const recordKey = (owner: string, id: number) => `fini.rally.v1.${owner}.${id}`;
 
 export function readRecord(key: string): Career | null {
@@ -19,15 +20,45 @@ export function readRecord(key: string): Career | null {
       row.wins > row.races
     )
       return null;
+    // Salvage the medal and time even if a replay was interrupted or malformed.
+    if (row.cups) {
+      const valid: NonNullable<Career["cups"]> = {};
+      for (const [key, cup] of Object.entries(row.cups as NonNullable<Career["cups"]>)) {
+        if (
+          !cup ||
+          !Number.isFinite(cup.time) ||
+          cup.time <= 0 ||
+          !Number.isInteger(cup.place) ||
+          cup.place < 1 ||
+          cup.place > 5
+        )
+          continue;
+        if (
+          !Number.isInteger(cup.seed) ||
+          !Array.isArray(cup.trace) ||
+          !cup.trace.every(
+            (p, i) =>
+              Array.isArray(p) &&
+              p.length === 4 &&
+              p.every(Number.isFinite) &&
+              (!i || p[0] > cup.trace[i - 1][0]),
+          )
+        )
+          cup.trace = [];
+        valid[Number(key)] = cup;
+      }
+      row.cups = valid;
+    }
     return row;
   } catch {
     return null;
   }
 }
-export function standings<T extends { tokenId: number }>(owner: string, drivers: T[]) {
+export function standings<T extends { tokenId: number }>(owner: string, drivers: T[], track?: Track) {
   return drivers
     .flatMap((f) => {
-      const book = readRecord(recordKey(owner, f.tokenId));
+      const record = readRecord(recordKey(owner, f.tokenId));
+      const book: Career | null = track ? trackBook(record, track) : record;
       return book ? [{ f, book }] : [];
     })
     .sort((a, b) => a.book.best - b.book.best || b.book.wins - a.book.wins || a.f.tokenId - b.f.tokenId);

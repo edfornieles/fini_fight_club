@@ -16,3 +16,15 @@ it("sorts saved times by driver within one account and skips invalid records", (
   expect(standings("guest", drivers).map((r) => r.f.tokenId)).toEqual([2, 1]);
   expect(standings("loaner", drivers).map((r) => r.f.tokenId)).toEqual([3]);
 });
+it("preserves a cup result with a damaged replay without loading it into the race", () => {
+  const raw = {
+    races: 1,
+    wins: 0,
+    best: 50,
+    place: 2,
+    cups: { 0: { time: 50, place: 2, seed: 1, trace: [null] } },
+  };
+  vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(raw) });
+  const [driver] = standings("guest", [{ tokenId: 1 }]);
+  expect(driver.book.cups?.[0]).toMatchObject({ time: 50, place: 2, trace: [] });
+});

@@ -1,4 +1,5 @@
-import {Grip} from "./Grip";
+import { Coachwork } from "./Coachwork";
+import { Grip } from "./Grip";
 import { Suspense, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -6,14 +7,16 @@ import type { Group, Object3D } from "three";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { applyExpression } from "../../lib/finiFaceMood";
-import { slope, ramp, road, wrap } from "../../game/rally/course";
+import { slope, ramp, courses, wrap } from "../../game/rally/course";
 import { clamp, type Race } from "../../game/rally/race";
 
 const paints = ["#fb2441", "#13adc4", "#f99222", "#a46ae3", "#65c628"];
+export const hopHeight = (car: Race["cars"][number]) =>
+  car.air ? 0 : 0.235 * Math.sin((Math.PI * car.hop) / 0.24);
 export function altitude(car: Race["cars"][number]) {
   const d = wrap(car.distance);
-  if (car.air) return Math.sin(Math.PI * car.air) * (car.soaring?4.8:2.9) + car.air;
-  return d >= ramp - 7 && d < ramp && Math.abs(car.lane) < 2.9 ? (d - ramp + 7) * 0.15 : 0;
+  if (car.air) return Math.sin(Math.PI * car.air) * (car.soaring ? 4.8 : 2.9) + car.air;
+  return hopHeight(car) + (d >= ramp - 7 && d < ramp && Math.abs(car.lane) < 2.9 ? (d - ramp + 7) * 0.15 : 0);
 }
 const faces = {
   smile: [0, 0, 0],
@@ -49,12 +52,16 @@ export function Kart({
   race,
   index,
   id,
-  preview,paint,chase=false,
+  preview,
+  paint,
+  chase = false,
 }: {
   race: Race;
   index: number;
   id: number;
-  preview: boolean;paint?:string;chase?:boolean;
+  preview: boolean;
+  paint?: string;
+  chase?: boolean;
 }) {
   const base = useRef<Group>(null),
     body = useRef<Group>(null),
@@ -65,11 +72,11 @@ export function Kart({
     last = useRef("");
   const charm = useRef<Group>(null),
     shield = useRef<Group>(null);
-  const color = paint??paints[index];
- const wheel=useRef<Group>(null);
+  const color = paint ?? paints[index];
+  const wheel = useRef<Group>(null);
   useFrame(({ clock }) => {
     const car = race.cars[index],
-      p = road(car.distance, car.lane),
+      p = courses[race.track].road(car.distance, car.lane),
       height = altitude(car),
       t = clock.elapsedTime;
 
@@ -80,43 +87,49 @@ export function Kart({
     body.current!.scale.setScalar(car.tiny ? 0.68 : car.phase ? 0.86 : 1);
     base.current!.position.set(p.x, p.y, p.z);
     base.current!.rotation.set(0, p.yaw, slope(p.x), "ZXY");
+    base.current!.rotateZ(Math.atan(p.bank));
     const b = body.current!,
       drift = !index && race.drifting,
       boost = index ? car.turbo > 0 : race.boost > 0;
-    const alarm=(!index&&chase)||race.shots.some(s=>s.target===index);
-    const cheer=index?0:Math.sin(race.passed/.7*Math.PI);
-    wheel.current!.rotation.z=car.slide*.042+(chase?.42*Math.sin(t*5):0);
+    const alarm = (!index && chase) || race.shots.some((s) => s.target === index);
+    const cheer = index ? 0 : Math.sin((race.passed / 0.7) * Math.PI);
+    wheel.current!.rotation.z = car.slide * 0.024 - car.rack * 0.48 + (chase ? 0.42 * Math.sin(t * 5) : 0);
     b.position.y = height + 0.012 * Math.sin(t * 27);
     b.rotation.set(
       car.air ? Math.cos(car.air * Math.PI) * 0.18 : 0,
-      -car.slide * (drift ? 0.038 : 0.015),
+      -car.steerYaw,
       -car.slide * 0.009 + (index === 0 && race.bump ? Math.sin(t * 35) * 0.08 : 0),
     );
-    driver.current!.rotation.z = car.slide * .031 + Math.sin(t*3)*.023+cheer*.16+(alarm?.06*Math.sin(t*19):0);
-    driver.current!.position.y=.34+cheer*.13;
-    driver.current!.rotation.y=alarm?.27*Math.sin(t*6):car.slide*-.018;
-    driver.current!.rotation.x = alarm?-.19:boost ? -0.12 : drift ? 0.12 : 0;
-    wheels.current!.children.forEach((w) => (w.rotation.x = chase?t*17:car.distance / 0.324));
+    driver.current!.rotation.z =
+      car.slide * 0.031 + Math.sin(t * 3) * 0.023 + cheer * 0.16 + (alarm ? 0.06 * Math.sin(t * 19) : 0);
+    driver.current!.position.y = 0.34 + cheer * 0.13;
+    driver.current!.rotation.y = alarm ? 0.27 * Math.sin(t * 6) : car.slide * -0.018;
+    driver.current!.rotation.x = alarm ? -0.19 : boost ? -0.12 : drift ? 0.12 : 0;
+    wheels.current!.children.forEach((w) =>
+      w.rotation.set(chase ? t * 17 : car.distance / 0.324, w.position.z > 0 ? -car.rack * 0.29 : 0, 0, "YXZ"),
+    );
     fire.current!.visible = boost || drift;
     fire.current!.scale.z = (boost ? 1.9 : 0.48) * (0.94 + 0.16 * Math.sin(t * 49));
     if (index === 0 && rig.current) {
       const expression = race.finished
         ? "happy"
-        : alarm?"whoa":race.bump
-          ? "bump"
-          : car.air
-            ? "whoa"
-            : race.passed?"happy":race.charge === 1
-              ? "ready"
-              : boost
-                ? "zoom"
-                : race.passed
-                  ? "happy"
-                  : drift
-                    ? "focused"
-                    : t % 3.7 < 0.13
-                      ? "blink"
-                      : "smile";
+        : alarm
+          ? "whoa"
+          : race.bump
+            ? "bump"
+            : car.air
+              ? "whoa"
+              : race.passed
+                ? "happy"
+                : race.charge === 1
+                  ? "ready"
+                  : boost
+                    ? "zoom"
+                    : drift
+                      ? "focused"
+                      : t % 3.7 < 0.13
+                        ? "blink"
+                        : "smile";
       if (last.current !== expression) {
         const [eyes, mouth, brows] = faces[expression];
         if (applyExpression(rig.current, { eyes, mouth, brows })) last.current = expression;
@@ -124,12 +137,13 @@ export function Kart({
     }
   });
   return (
-    <group ref={base} visible={chase||!preview || !index}>
+    <group ref={base} visible={chase || !preview || !index}>
       <mesh position-y={0.056} rotation-x={-Math.PI / 2} scale={[1.14, 1.4, 1]}>
         <circleGeometry args={[1, 24]} />
         <meshBasicMaterial color="#573333" transparent opacity={0.32} depthWrite={false} />
       </mesh>
       <group ref={body}>
+        <Coachwork paint={color} index={index} />
         <group ref={shield} position-y={0.92}>
           <mesh>
             <sphereGeometry args={[1.51, 24, 12]} />
@@ -175,32 +189,66 @@ export function Kart({
           <sphereGeometry args={[1, 20, 12]} />
           <meshStandardMaterial color="#fff5d4" />
         </mesh>
-        <Grip rig={rig} wheel={wheel} race={race} index={index}/>
-        <group ref={wheel} position={[0,.94,.35]} rotation-x={-.65}>
-        <mesh>
-          <torusGeometry args={[0.255, 0.036, 8, 24]} />
-          <meshStandardMaterial color="#422939" />
-        </mesh>
-        <mesh><boxGeometry args={[.48,.048,.036]}/><meshStandardMaterial color="#713340"/></mesh>
-        <mesh><sphereGeometry args={[.066]}/><meshStandardMaterial color="#ffcc55"/></mesh>
+        <Grip rig={rig} wheel={wheel} race={race} index={index} />
+        <group ref={wheel} position={[0, 0.94, 0.35]} rotation-x={-0.65}>
+          <mesh>
+            <torusGeometry args={[0.255, 0.036, 8, 24]} />
+            <meshStandardMaterial color="#422939" />
+          </mesh>
+          <mesh>
+            <boxGeometry args={[0.48, 0.048, 0.036]} />
+            <meshStandardMaterial color="#713340" />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[0.066]} />
+            <meshStandardMaterial color="#ffcc55" />
+          </mesh>
         </group>
-        {index===1&&<group>
-        <RoundedBox args={[1.52,.44,.59]} position={[0,.67,.92]} radius={.1}><meshStandardMaterial color={color}/></RoundedBox>
-        <mesh position={[0,.64,1.23]}><boxGeometry args={[1.16,.25,.12]}/><meshStandardMaterial color="#34445b"/></mesh>
-        {[-1,1].map(n=><mesh key={n} position={[n*.49,.89,1.24]}><sphereGeometry args={[.158]}/><meshStandardMaterial color="#fff3a9"/></mesh>)}
-        </group>}
-        {index===2&&<group>
-          <mesh rotation-x={1.57} position={[0,.62,1]}><coneGeometry args={[.42,1.35,16]}/><meshStandardMaterial color={color}/></mesh>
-          <RoundedBox args={[1.93,.14,.4]} position={[0,.33,1.34]} radius={.06}><meshStandardMaterial color="#552f76"/></RoundedBox>
-          {[-1,1].map(n=><mesh key={n} position={[.81*n,.85,-.72]} rotation-x={-.42}><coneGeometry args={[.24,1.1,5]}/><meshStandardMaterial color={color}/></mesh>)}
-        </group>}
+        {index === 1 && (
+          <group>
+            <RoundedBox args={[1.52, 0.44, 0.59]} position={[0, 0.67, 0.92]} radius={0.1}>
+              <meshStandardMaterial color={color} />
+            </RoundedBox>
+            <mesh position={[0, 0.64, 1.23]}>
+              <boxGeometry args={[1.16, 0.25, 0.12]} />
+              <meshStandardMaterial color="#34445b" />
+            </mesh>
+            {[-1, 1].map((n) => (
+              <mesh key={n} position={[n * 0.49, 0.89, 1.24]}>
+                <sphereGeometry args={[0.158]} />
+                <meshStandardMaterial color="#fff3a9" />
+              </mesh>
+            ))}
+          </group>
+        )}
+        {index === 2 && (
+          <group>
+            <mesh rotation-x={1.57} position={[0, 0.62, 1]}>
+              <coneGeometry args={[0.42, 1.35, 16]} />
+              <meshStandardMaterial color={color} />
+            </mesh>
+            <RoundedBox args={[1.93, 0.14, 0.4]} position={[0, 0.33, 1.34]} radius={0.06}>
+              <meshStandardMaterial color="#552f76" />
+            </RoundedBox>
+            {[-1, 1].map((n) => (
+              <mesh key={n} position={[0.81 * n, 0.85, -0.72]} rotation-x={-0.42}>
+                <coneGeometry args={[0.24, 1.1, 5]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+            ))}
+          </group>
+        )}
         <RoundedBox args={[1.12, 0.66, 0.28]} radius={0.13} smoothness={2} position={[0, 0.8, -0.51]}>
           <meshStandardMaterial color="#603946" />
         </RoundedBox>
         <group ref={wheels}>
           {[-1, 1].flatMap((n) =>
             [-1, 1].map((f) => (
-              <group key={n + "-" + f} scale={index===1?1.35:1} position={[n * (index===1?.91:.77), index===1?.46:.349, f * 0.69]}>
+              <group
+                key={n + "-" + f}
+                scale={index === 1 ? 1.35 : 1}
+                position={[n * (index === 1 ? 0.91 : 0.77), index === 1 ? 0.46 : 0.349, f * 0.69]}
+              >
                 <group rotation-z={Math.PI / 2}>
                   <mesh>
                     <cylinderGeometry args={[0.342, 0.342, 0.41, 24]} />

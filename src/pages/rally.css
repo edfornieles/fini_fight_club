@@ -901,27 +901,125 @@
     text-shadow: none;
   }
 }
-.race-tally { width: 100%; font-size: 16px; }
-.race-tally summary { cursor: pointer; }
-.race-tally table { margin: 8px auto 0; width: 100%; }
-.race-tally th:first-child { text-align: left; }
-.race-tally tbody tr:first-child { background: #ffe37b; }
-.rally .race-cover section { touch-action: pan-y; }
-.rally .cup-select{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
-.garage-menu>button{padding:9px 12px;display:inline-flex;align-items:center;gap:6px;margin:3px;border-radius:18px;background:#fff;border:2px solid #213555;color:inherit}
-.garage-menu>button i{width:18px;height:18px;border-radius:50%}
-.garage-menu>button:disabled{opacity:.55}
-.garage-menu>button[aria-pressed=true]{background:#ffe081}
-.garage-menu label{display:block;margin:12px 0}
-.garage-menu h3{margin:15px 0 5px}
-.garage-menu p{margin:6px 0}
-.rally-winnings{display:grid;justify-items:center;gap:5px;background:#ffea9c;border-radius:18px;padding:12px;width:100%;font-size:16px}
-.rally-winnings progress{accent-color:#22ae89}
-@media(max-width:900px){
-.rally .cup-select{top:auto;bottom:2%;font-size:14px;padding:7px 14px}
-.race-title small{visibility:hidden}
+.race-tally {
+  width: 100%;
+  font-size: 16px;
 }
-@media(max-width:900px) and (min-aspect-ratio:10/11){.rally .cup-select{left:auto;right:12px;transform:none}}
-@media(max-aspect-ratio:10/11){.race-title{bottom:9%}.race-title small{display:none}}
-.rally .race-stars { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; }
-@media (max-width: 520px) { .rally .race-stars { top: calc(max(14px, env(safe-area-inset-top)) + 50px); } }
+.race-tally summary {
+  cursor: pointer;
+}
+.race-tally table {
+  margin: 8px auto 0;
+  width: 100%;
+}
+.race-tally th:first-child {
+  text-align: left;
+}
+.race-tally tbody tr:first-child {
+  background: #ffe37b;
+}
+.rally .race-cover section {
+  touch-action: pan-y;
+}
+.rally .cup-select {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.garage-menu > button {
+  padding: 9px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px;
+  border-radius: 18px;
+  background: #fff;
+  border: 2px solid #213555;
+  color: inherit;
+}
+.garage-menu > button i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.garage-menu > button:disabled {
+  opacity: 0.55;
+}
+.garage-menu > button[aria-pressed="true"] {
+  background: #ffe081;
+}
+.garage-menu label {
+  display: block;
+  margin: 12px 0;
+}
+.garage-menu h3 {
+  margin: 15px 0 5px;
+}
+.garage-menu p {
+  margin: 6px 0;
+}
+.rally-winnings {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  background: #ffea9c;
+  border-radius: 18px;
+  padding: 12px;
+  width: 100%;
+  font-size: 16px;
+}
+.rally-winnings progress {
+  accent-color: #22ae89;
+}
+@media (max-width: 900px) {
+  .rally .cup-select {
+    top: auto;
+    bottom: 2%;
+    font-size: 14px;
+    padding: 7px 14px;
+  }
+  .race-title small {
+    visibility: hidden;
+  }
+}
+@media (max-width: 900px) and (min-aspect-ratio: 10/11) {
+  .rally .cup-select {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+}
+@media (max-aspect-ratio: 10/11) {
+  .race-title {
+    bottom: 9%;
+  }
+  .race-title small {
+    display: none;
+  }
+}
+.rally .race-stars {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: 176px;
+  z-index: 6;
+}
+@media (max-width: 700px) {
+  .rally .race-stars {
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(max(14px, env(safe-area-inset-top)) + 50px);
+  }
+}
+
+.race-map small {
+  display: block;
+  color: #bcfdff;
+  background: var(--ink);
+  border-radius: 16px;
+  margin-top: 8px;
+  padding: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+}

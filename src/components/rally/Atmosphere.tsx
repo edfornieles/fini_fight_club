@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
-import { road, wrap } from "../../game/rally/course";
+import { courses, wrap, length } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
 import { createRng } from "../../game/rng";
 
@@ -22,7 +22,11 @@ function halo() {
   ctx.fillRect(0, 0, 64, 64);
   return new T.CanvasTexture(c);
 }
-const day = new T.Color("#b5ddea"),
+const dusk = new T.Color("#ffae91"),
+  rose = new T.Color("#ffd7cc"),
+  pearl = new T.Color("#ffe8d5"),
+  amber = new T.Color("#ffbf96"),
+  day = new T.Color("#b5ddea"),
   blue = new T.Color("#52639a"),
   sunny = new T.Color("#fff7df"),
   moon = new T.Color("#9adeff");
@@ -31,6 +35,16 @@ export function Atmosphere({ race, reduced }: { race: Race; reduced: boolean }) 
   const mist = useRef<T.Fog>(null),
     sun = useRef<T.DirectionalLight>(null),
     sky = useRef<T.HemisphereLight>(null);
+  const focus = useMemo(() => new T.Object3D(), []);
+  // Static scenery casts once per circuit. Dynamic karts use contact shadows.
+  useLayoutEffect(() => {
+    const light = sun.current!;
+    focus.position.set(-77, 4, -8);
+    focus.updateMatrixWorld();
+    light.target = focus;
+    light.shadow.autoUpdate = false;
+    light.shadow.needsUpdate = true;
+  }, [focus, race.track]);
   const motes = useRef<T.InstancedMesh>(null);
   const glow = useMemo(halo, []);
   useEffect(() => () => glow.dispose(), [glow]);
@@ -38,26 +52,30 @@ export function Atmosphere({ race, reduced }: { race: Race; reduced: boolean }) 
   const lights = useMemo(() => {
     const rng = createRng(396);
     return Array.from({ length: 450 }, (_, i) => {
-      const s = rng.range(383, 526);
+      const s = race.track === "cove" && i < 300 ? rng.range(0, length) : rng.range(383, 526);
       return {
-        ...road(s, rng.range(4.6, 10) * (i % 2 ? 1 : -1)),
+        ...courses[race.track].road(s, rng.range(4.6, 10) * (i % 2 ? 1 : -1)),
         s,
         phase: rng.range(0, 6.28),
         h: rng.range(0.35, 6),
         size: rng.range(0.27, 1.12),
       };
     });
-  }, []);
+  }, [race.track]);
   useFrame(({ camera }) => {
     const s = wrap(race.cars[0].distance);
-    const dark = T.MathUtils.smoothstep(s, 358, 402) * (1 - T.MathUtils.smoothstep(s, 490, 532));
-    mist.current!.color.lerpColors(day, blue, dark);
+    const dark =
+      race.cup === 2
+        ? 0.78
+        : T.MathUtils.smoothstep(s, 358, 402) *
+          (1 - T.MathUtils.smoothstep(s, race.track === "cove" ? 436 : 490, race.track === "cove" ? 462 : 532));
+    mist.current!.color.lerpColors(race.cup === 1 ? dusk : race.track === "cove" ? rose : day, blue, dark);
     mist.current!.near = 24 - dark * 17;
     mist.current!.far = 118 - dark * 58;
     sky.current!.intensity = 1.58 - dark * 0.66;
-    sky.current!.color.lerpColors(sunny, moon, dark);
+    sky.current!.color.lerpColors(race.cup === 1 ? amber : race.track === "cove" ? pearl : sunny, moon, dark);
     sun.current!.intensity = 2.12 - dark * 0.85;
-    sun.current!.color.lerpColors(sunny, moon, dark);
+    sun.current!.color.lerpColors(race.cup === 1 ? amber : race.track === "cove" ? pearl : sunny, moon, dark);
     const mesh = motes.current!,
       t = reduced ? 0 : race.elapsed;
     let n = 0;
@@ -80,7 +98,22 @@ export function Atmosphere({ race, reduced }: { race: Race; reduced: boolean }) 
     <>
       <fog ref={mist} attach="fog" args={["#b5ddea", 24, 118]} />
       <hemisphereLight ref={sky} args={["#fff9ee", "#b799b6", 1.58]} />
-      <directionalLight ref={sun} position={[-20, 37, 20]} intensity={2.12} color="#fff7df" />
+      <directionalLight
+        ref={sun}
+        castShadow
+        position={[-178, 113, 58]}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-140}
+        shadow-camera-right={140}
+        shadow-camera-top={140}
+        shadow-camera-bottom={-140}
+        shadow-camera-far={350}
+        shadow-bias={-0.00045}
+        shadow-normalBias={0.055}
+        shadow-radius={2.1}
+        intensity={2.12}
+        color="#fff7df"
+      />
       <instancedMesh ref={motes} args={[undefined, undefined, lights.length]} frustumCulled={false}>
         <planeGeometry />
         <meshBasicMaterial

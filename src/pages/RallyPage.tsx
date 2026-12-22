@@ -1,29 +1,33 @@
-import {cups,paints,prizes,settle,type Trace} from "../game/rally/career";
+import { driftTier, driftColors } from "../game/rally/handling";
+import { cupSlot, trackBook, ghostAt, cups, paints, prizes, settle, type Trace } from "../game/rally/career";
 import { StarsChip } from "../components/StarsChip";
-import {createScore} from "../game/rally/score";
-import {altitude} from "../components/rally/Kart";
+import { createScore } from "../game/rally/score";
+import { altitude } from "../components/rally/Kart";
 import { readRecord, recordKey } from "../game/rally/records";
+import { submitRally } from "../lib/rallyBoard";
 import { ItemIcon } from "../components/rally/ItemIcon";
-import { items, nextItem, type Item } from "../game/rally/items";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { items, itemLook, nextItem, type Item } from "../game/rally/items";
+import { useMemo, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Portrait, PortraitCanvas } from "../components/three/RunPortraits";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
-import { PACK_COST_STARS,useAccount } from "../state/accountStore";
+import { PACK_COST_STARS, useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
 import { launch, clock, laps, newRace, step } from "../game/rally/race";
-import { length, road } from "../game/rally/course";
+import { length, courses, type Track } from "../game/rally/course";
 import { Circuit } from "../components/rally/Circuit";
 import "./rally.css";
 
 type Mode = "menu" | "count" | "driving" | "paused" | "results";
+const carousel = Object.keys(items) as Item[];
 const ordinal = ["", "1st", "2nd", "3rd", "4th", "5th"];
 const medal = ["", "Gold", "Silver", "Bronze"];
-const path = Array.from({ length: 150 }, (_, i) => road((i / 150) * length))
-  .map((p) => -p.x + "," + -p.z)
-  .join(" ");
+const mapPath = (track: Track) =>
+  Array.from({ length: 150 }, (_, i) => courses[track].road((i / 150) * length))
+    .map((p) => -p.x + "," + -p.z)
+    .join(" ");
 export function RallyPage() {
   const account = useAccount((s) => s.id),
     starters = useAccount((s) => s.starters);
@@ -56,21 +60,37 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const [book, setBook] = useState(() => readRecord(key));
   const [record, newBest] = useState(false),
     [failed, saveFailed] = useState(false);
-  const [race] = useState(newRace);
-  const [cup,setCup]=useState(0),[paint,setPaint]=useState(book?.paint??0),[ghost,setGhost]=useState(true);
-  const [reward,setReward]=useState(0);
-  const [unlockText,setUnlockText]=useState("");
-  const balance=useAccount(s=>s.stars);
-  const garage=useRef<HTMLDialogElement>(null);
-  const trace=useRef<Trace>([]),replay=useRef<Trace>([]);
-  const score=useRef<ReturnType<typeof createScore>|null>(null);
-  const runs=book?.races??0,prior=book?.cups?.[cup];
-  const paintIndex=paints[paint]?.unlock<=runs?paint:0;
-  const activeCup=cups[cup];
-  function pickDriver(f:typeof driver){
-   const next=readRecord(recordKey(owner,f.tokenId));
-   choose(f);setBook(next);setPaint(next?.paint??0);
-   if((next?.races??0)<activeCup.unlock)setCup(0)
+  const [search, changeSearch] = useSearchParams();
+  const track: Track = search.get("track") === "cove" ? "cove" : "wood";
+  const [race] = useState(() => newRace(1, 0, track));
+  const path = useMemo(() => mapPath(track), [track]);
+  const stats = trackBook(book, track);
+  function selectTrack(value: Track) {
+    Object.assign(race, newRace(1, cup, value));
+    changeSearch({ track: value }, { replace: true });
+  }
+  const [cup, setCup] = useState(0),
+    [paint, setPaint] = useState(book?.paint ?? 0),
+    [ghost, setGhost] = useState(true);
+  const [reward, setReward] = useState(0);
+  const [unlockText, setUnlockText] = useState("");
+  const balance = useAccount((s) => s.stars);
+  const garage = useRef<HTMLDialogElement>(null);
+  const trace = useRef<Trace>([]),
+    replay = useRef<Trace>([]);
+  const score = useRef<ReturnType<typeof createScore> | null>(null);
+  const runs = book?.races ?? 0,
+    prior = book?.cups?.[cupSlot(track, cup)];
+  const paintIndex = paints[paint]?.unlock <= runs ? paint : 0;
+  const ghostPosition = ghostAt(replay.current, race.elapsed);
+  const gap = ghostPosition ? Math.round(ghostPosition.distance - race.cars[0].distance) : 0;
+  const activeCup = cups[cup];
+  function pickDriver(f: typeof driver) {
+    const next = readRecord(recordKey(owner, f.tokenId));
+    choose(f);
+    setBook(next);
+    setPaint(next?.paint ?? 0);
+    if ((next?.races ?? 0) < activeCup.unlock) setCup(0);
   }
   const [mode, setMode] = useState<Mode>("menu");
   const guide = useRef<HTMLDialogElement>(null);
@@ -89,7 +109,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   function unlock() {
     if (!window.AudioContext) return;
     audio.current ??= new AudioContext();
-    score.current??=createScore(audio.current);void audio.current.resume();
+    score.current ??= createScore(audio.current);
+    void audio.current.resume();
   }
   function ping(freq: number, time = 0.14, delay = 0) {
     const c = audio.current;
@@ -112,9 +133,12 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   }
   function start() {
     if (sound) unlock();
-    replay.current=ghost?prior?.trace??[]:[];
-    trace.current=[[0,0,0,0]];
-    Object.assign(race,newRace(ghost&&prior?prior.seed:Math.floor(Math.random()*4294967296),cup));
+    replay.current = ghost ? (prior?.trace ?? []) : [];
+    trace.current = [[0, 0, 0, 0]];
+    Object.assign(
+      race,
+      newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track),
+    );
     clear();
     timer.current = 3;
     pending.current = 0;
@@ -132,13 +156,16 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   }
   useEffect(
     () => () => {
-      score.current?.stop();score.current=null;void audio.current?.close();audio.current=null;
+      score.current?.stop();
+      score.current = null;
+      void audio.current?.close();
+      audio.current = null;
     },
     [],
   );
   useEffect(() => {
     function down(e: KeyboardEvent) {
-      if (guide.current?.open||garage.current?.open) return;
+      if (guide.current?.open || garage.current?.open) return;
       if (e.repeat) return;
       if (e.code === "Escape" || e.code === "KeyP") {
         if (mode === "paused") resume();
@@ -204,7 +231,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     };
   }
   function advance(dt: number) {
-    score.current?.update(race,driver.tokenId,sound&&(mode==="count"||mode==="driving"));
+    score.current?.update(race, driver.tokenId, sound && (mode === "count" || mode === "driving"));
     const gas = keys.current.has("ArrowUp") || keys.current.has("KeyW") || keys.current.has("gas");
     if (mode === "count") {
       if (gas && !ignition.current) {
@@ -244,10 +271,13 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     pending.current += Math.min(0.2, dt);
     while (pending.current >= 1 / 90 && !race.finished) {
       step(race, { gas, drift, steer, drop: drop.current }, 1 / 90);
-      const sample=trace.current;
-      if(race.finished||race.cars[0].distance-sample[sample.length-1][1]>=2.5){
-       const kart=race.cars[0];
-       sample.push([race.elapsed,kart.distance,kart.lane,altitude(kart)].map(n=>Math.round(n*1000)/1000))
+      const sample = trace.current;
+      if (race.finished || race.cars[0].distance - sample[sample.length - 1][1] >= 2.5) {
+        const kart = race.cars[0];
+        sample.push([
+          race.elapsed,
+          ...[kart.distance, kart.lane, altitude(kart)].map((n) => Math.round(n * 1000) / 1000),
+        ]);
       }
       pending.current -= 1 / 90;
       drop.current = false;
@@ -267,17 +297,27 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     }
     if (race.finished) {
       clear();
-      const {book:result,amount,firstPodium}=settle(book,race,trace.current,paintIndex);
-      const account=useAccount.getState();
-      const earned=account.id===owner&&account.starters?.includes(driver.tokenId)?amount:0;
-      if(earned)account.addStars(earned);
+      const { book: result, amount, firstPodium, best } = settle(book, race, trace.current, paintIndex);
+      const account = useAccount.getState();
+      const earned = account.id === owner && account.starters?.includes(driver.tokenId) ? amount : 0;
+      if (earned) account.addStars(earned);
       setReward(earned);
-      setUnlockText([firstPodium?"First podium"+(earned?" · 25 bonus included":""):"",...cups.filter(c=>c.unlock===result.races).map(c=>c.name+" Cup unlocked"),...paints.filter(c=>c.unlock===result.races).map(c=>c.name+" paint unlocked")].filter(Boolean).join(" · "));
-      newBest(!book || result.best < book.best);
+      setUnlockText(
+        [
+          firstPodium ? "First podium" + (earned ? " · 25 bonus included" : "") : "",
+          ...cups.filter((c) => c.unlock === result.races).map((c) => c.name + " Cup unlocked"),
+          ...paints.filter((c) => c.unlock === result.races).map((c) => c.name + " paint unlocked"),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+      newBest(best);
       setBook(result);
       try {
         localStorage.setItem(key, JSON.stringify(result));
         saveFailed(false);
+        if (account.id === owner && account.starters?.includes(driver.tokenId))
+          void submitRally(track, driver.tokenId, trackBook(result, track));
       } catch {
         saveFailed(true);
       }
@@ -288,11 +328,27 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const racing = mode !== "menu";
   const active = mode === "driving" || mode === "count";
   const car = race.cars[0];
-  const held = nextItem(car);
+  const tier = driftTier(race.charge);
+  const rolling = !!(car.roulette && car.held);
+  const held = rolling ? carousel[Math.floor(car.roulette * 19) % carousel.length] : nextItem(car);
+  const look = held && itemLook(held, track);
   return (
     <main className={"rally " + (racing ? "on-road" : "in-garage")} onContextMenu={(e) => e.preventDefault()}>
-      <Canvas dpr={[1, 1.5]} gl={{ antialias: true, alpha: false }} camera={{ fov: 56, near: 0.06, far: 350 }}>
-        <Circuit paint={paints[paintIndex].hex} trace={replay.current} race={race} preview={!racing} ids={ids} advance={advance} mirror={mirror} />
+      <Canvas
+        shadows
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, alpha: false }}
+        camera={{ fov: 56, near: 0.06, far: 350 }}
+      >
+        <Circuit
+          paint={paints[paintIndex].hex}
+          trace={replay.current}
+          race={race}
+          preview={!racing}
+          ids={ids}
+          advance={advance}
+          mirror={mirror}
+        />
       </Canvas>
       {!racing && (
         <>
@@ -301,10 +357,12 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           <Link className="race-btn exit" to="/start">
             ‹ My Guys
           </Link>
-          <div className="race-stars"><StarsChip tone="game" /></div>
+          <div className="race-stars">
+            <StarsChip tone="game" />
+          </div>
           <section className="race-title">
             <div className="race-label">
-              <i /> ACORNWOOD CIRCUIT
+              <i /> {courses[track].name.toUpperCase()}
             </div>
             <h1>
               Fini
@@ -331,17 +389,21 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 ))}
               </div>
             )}
-            {book && (
+            {stats && (
               <div className="race-record">
-                {medal[book.place] ?? ordinal[book.place]} · Best {clock(book.best)} · {book.wins} wins
+                {medal[stats.place] ?? ordinal[stats.place]} · Best {clock(stats.best)} · {stats.wins} wins
               </div>
             )}
             <button className="race-btn race-start" onClick={start}>
               Start race <span>➜</span>
             </button>
-            <small>{laps} laps · {prior&&ghost?"Personal ghost on":"Free entry"} · No energy cost</small>
+            <small>
+              {laps} laps · {prior?.trace.length && ghost ? "Personal ghost on" : "Free entry"} · No energy cost
+            </small>
           </section>
-          <button className="race-btn cup-select" onClick={()=>garage.current?.showModal()}>{activeCup.name} Cup · Garage ›</button>
+          <button className="race-btn cup-select" onClick={() => garage.current?.showModal()}>
+            🏁 {track === "wood" ? "Acornwood" : "Coral Cove"} · {activeCup.name} Cup · Change ›
+          </button>
           <button className="race-btn rally-book" onClick={() => guide.current?.showModal()}>
             Items
           </button>
@@ -350,7 +412,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <b>↑</b> Gas　<b>← →</b> Steer
             </span>
             <span>
-              <b>Space</b> Hold to drift, release to boost
+              <b>Space</b> Drift for blue, amber or pink sparks. Release to boost
             </span>
             <span>
               <b>E</b> Use item
@@ -378,7 +440,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <polygon points={path} fill="none" stroke="#fff1c9" strokeWidth="8" />
               {race.cars
                 .map((c, i) => {
-                  const p = road(c.distance);
+                  const p = courses[track].road(c.distance);
                   return (
                     <circle
                       key={i}
@@ -394,6 +456,11 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 .reverse()}
             </svg>
             <b>{clock(race.elapsed)}</b>
+            {ghostPosition && (
+              <small>
+                {gap === 0 ? "Level with ghost" : Math.abs(gap) + (gap > 0 ? " m behind" : " m ahead")}
+              </small>
+            )}
           </aside>
           {mode === "count" ? (
             <div className="race-count" key={count}>
@@ -437,33 +504,36 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
             <div>
               <i
                 style={{
+                  background: race.drifting ? driftColors[tier] : undefined,
                   width:
                     100 *
-                      (race.boost ? Math.min(1, race.boost / 1.65) : race.drifting ? race.charge : race.draft) +
+                      (race.drifting ? race.charge : race.boost ? Math.min(1, race.boost / 1.75) : race.draft) +
                     "%",
                 }}
               />
             </div>
             <small>
               {mode === "count"
-                ? "HOLD GAS ON 2"
+                ? ""
                 : race.stall
                   ? "SPUTTER"
                   : car.pilot
                     ? "KITE"
-                    : race.boost
-                      ? "TURBO"
-                      : !race.throttle
-                        ? "HOLD ↑ OR GAS"
-                        : Math.abs(car.lane) > 5.7
-                          ? "BACK TO THE ROAD"
-                          : race.charge === 1
-                            ? "RELEASE DRIFT"
-                            : race.drifting
-                              ? "CHARGING"
-                              : race.draft
-                                ? "SLIPSTREAM"
-                                : "DRIFT ON BENDS"}
+                    : race.drifting && tier
+                      ? ["", "BLUE · RELEASE", "AMBER · RELEASE", "MAX · RELEASE"][tier]
+                      : race.boost
+                        ? "TURBO"
+                        : !race.throttle
+                          ? "HOLD ↑ OR GAS"
+                          : Math.abs(car.lane) > 5.7
+                            ? "BACK TO THE ROAD"
+                            : race.charge === 1
+                              ? "RELEASE DRIFT"
+                              : race.drifting
+                                ? "CHARGING"
+                                : race.draft
+                                  ? "SLIPSTREAM"
+                                  : "DRIFT ON BENDS"}
             </small>
           </div>
           <div className="race-steer">
@@ -478,23 +548,23 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           {race.shots.some((s) => s.target === 0) && <div className="incoming">Incoming! Jump or shield</div>}
           <div className="race-actions">
             <button
-              aria-label={held ? items[held][1] : "Empty item slot"}
-              style={held ? { background: items[held][3] } : {}}
+              aria-label={rolling ? "Opening box" : (look?.description ?? "Empty item slot")}
+              style={look ? { background: look.color } : {}}
               className={"race-btn race-item " + (car.held ?? "")}
-              disabled={!car.held}
+              disabled={!car.held || rolling}
               {...bind("drop")}
             >
               {held ? (
                 <>
-                  <ItemIcon kind={held} />
-                  <strong>{held}</strong>
+                  <ItemIcon kind={held} ball={look?.ball} />
+                  <strong>{rolling ? "…" : look?.name}</strong>
                   <em>
-                    {items[held][0]}
+                    {rolling ? "Rolling" : items[held][0]}
                     {car.window ? " " + Math.ceil(car.window) + "s" : car.uses > 1 ? " ×" + car.uses : ""}
                   </em>
                 </>
               ) : (
-                "Pod"
+                "Box"
               )}
               <small>E</small>
             </button>
@@ -526,19 +596,28 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         <div className="race-cover">
           <section>
             <div className="race-label">
-              <i /> ACORNWOOD CIRCUIT
+              <i /> {courses[track].name.toUpperCase()}
             </div>
             {mode === "paused" ? (
               <>
                 <h2>Pit stop</h2>
-                <button className="race-btn" onClick={()=>{if(!sound)unlock();enable(!sound)}}>Sound {sound?"on":"off"}</button>
+                <button
+                  className="race-btn"
+                  onClick={() => {
+                    if (!sound) unlock();
+                    enable(!sound);
+                  }}
+                >
+                  Sound {sound ? "on" : "off"}
+                </button>
                 <p>
                   Hold ↑ or W for gas. On touch, slide up from Gas to drift and slide back to boost. Steer with
-                  ← → or A / D. Hold Space through a bend, then release for turbo. Collect three stars or follow
-                  closely behind a rival to earn turbo. Watch for traps!
+                  ← → or A / D. Hold Space on a bend. Release on blue, amber or pink sparks for a bigger turbo
+                  at each colour. Collect three stars or follow closely behind a rival to earn turbo. Watch for
+                  traps!
                 </p>
                 <p>
-                  Hold Gas as 2 appears for a fast start. Collect a pod and tap it or press E to use your item.
+                  Hold Gas as 2 appears for a fast start. Collect a box and tap it or press E to use your item.
                 </p>
                 <button className="race-btn" onClick={() => guide.current?.showModal()}>
                   Item guide
@@ -551,17 +630,47 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <>
                 <h2>{medal[race.place] ? medal[race.place] + " medal!" : ordinal[race.place] + " place"}</h2>
                 <p>
-                  {name} · {ordinal[race.place]} of 5 · {car.coins} track {car.coins === 1 ? "pickup" : "pickups"}
+                  {name} · {ordinal[race.place]} of 5 · {car.coins} track{" "}
+                  {car.coins === 1 ? "pickup" : "pickups"}
                 </p>
                 <b>
-                  {clock(race.elapsed)} {record ? "· New best!" : book && "· Best " + clock(book.best)}
+                  {clock(race.elapsed)}{" "}
+                  {record ? "· New cup best!" : prior && "· Cup best " + clock(prior.time)}
                 </b>
                 <div className="rally-winnings">
-                 {reward?<><strong>+{reward} Stars · {balance} saved</strong>
-                 <progress max={PACK_COST_STARS} value={Math.min(balance,PACK_COST_STARS)} />
-                 <Link to="/trade">{balance>=PACK_COST_STARS?"Visit card packs":(PACK_COST_STARS-balance)+" more Stars for a pack"} →</Link></>:<Link to="/start">Choose your own team to earn Stars →</Link>}
-                 {unlockText&&<p>{unlockText}</p>}
-                 {replay.current.length>0&&<p>{race.elapsed<replay.current[replay.current.length-1][0]?"Beat your ghost!":"Ghost time "+clock(replay.current[replay.current.length-1][0])}</p>}
+                  {reward ? (
+                    <>
+                      <strong>
+                        +{reward} Stars · {balance} saved
+                      </strong>
+                      <progress max={PACK_COST_STARS} value={Math.min(balance, PACK_COST_STARS)} />
+                      <Link to="/trade">
+                        {balance >= PACK_COST_STARS
+                          ? "Visit card packs"
+                          : PACK_COST_STARS - balance + " more Stars for a pack"}{" "}
+                        →
+                      </Link>
+                    </>
+                  ) : (
+                    <Link to="/start">Choose your own team to earn Stars →</Link>
+                  )}
+                  {unlockText && <p>{unlockText}</p>}
+                  {race.place > 3 && (
+                    <p>
+                      {car.coins < 24
+                        ? "Follow a line of three stars for a turbo."
+                        : track === "cove"
+                          ? "Try the turquoise shortcut on the right. Dodge the beach ball!"
+                          : "Try the turquoise shortcut on the right. Dodge the acorn!"}
+                    </p>
+                  )}
+                  {replay.current.length > 0 && (
+                    <p>
+                      {record
+                        ? "Beat your ghost!"
+                        : "Ghost time " + clock(replay.current[replay.current.length - 1][0])}
+                    </p>
+                  )}
                 </div>
                 <details className="race-tally">
                   <summary>Pickups at your finish</summary>
@@ -570,7 +679,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                       <tr>
                         <th>Driver</th>
                         <th>Stars</th>
-                        <th>Pods</th>
+                        <th>Boxes</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -594,29 +703,80 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               className="race-btn"
               onClick={() => {
                 clear();
-                Object.assign(race, newRace(Math.floor(Math.random() * 4294967296)));
+                Object.assign(race, newRace(Math.floor(Math.random() * 4294967296), cup, track));
                 setMode("menu");
               }}
             >
               Back to grid
             </button>
-            <Link to="/leaderboard#rally">Race leaderboard →</Link>
+            <Link to={track === "cove" ? "/leaderboard?track=cove#rally" : "/leaderboard#rally"}>
+              Race leaderboard →
+            </Link>
             <Link to="/start">My Guys</Link>
           </section>
         </div>
       )}
       <dialog ref={garage} className="rally-guide garage-menu">
-        <header><b>{name} · Garage</b><button className="race-btn" onClick={()=>garage.current?.close()}>Done</button></header>
-        <h3>Acornwood cups</h3>
-        <p>Every finish counts. Unlock faster rivals with this driver.</p>
-        {cups.map((c,i)=><button key={c.name} aria-pressed={cup===i} disabled={runs<c.unlock} onClick={()=>setCup(i)}>{c.name} · {runs<c.unlock? (c.unlock-runs)+" finishes to unlock":(book?.cups?.[i]?ordinal[book.cups[i].place]+" · "+clock(book.cups[i].time):["Easy","Sport","Expert"][i])}</button>)}
-        <label><input type="checkbox" checked={ghost} onChange={e=>setGhost(e.target.checked)}/> Race my best ghost in this cup</label>
+        <header>
+          <b>Race setup</b>
+          <button className="race-btn" onClick={() => garage.current?.close()}>
+            Done
+          </button>
+        </header>
+        <h3>Choose a circuit</h3>
+        {(["wood", "cove"] as const).map((t) => (
+          <button key={t} aria-pressed={track === t} onClick={() => selectTrack(t)}>
+            {courses[t].name}
+          </button>
+        ))}
+        <p>
+          {track === "cove"
+            ? "Ride the banked turns and aim for orange tide boosts on the causeway."
+            : "Climb the orchard hill and fly through the falls."}
+        </p>
+        <h3>Cup</h3>
+        <p>Every finish earns Stars, even 5th. Racing never uses energy.</p>
+        {cups.map((c, i) => (
+          <button key={c.name} aria-pressed={cup === i} disabled={runs < c.unlock} onClick={() => setCup(i)}>
+            {c.name} ·{" "}
+            {runs < c.unlock
+              ? "🔒 finish " + (c.unlock - runs) + " more " + (c.unlock - runs === 1 ? "race" : "races")
+              : book?.cups?.[cupSlot(track, i)]
+                ? ordinal[book.cups[cupSlot(track, i)].place] + " · " + clock(book.cups[cupSlot(track, i)].time)
+                : ["Easy", "Medium", "Hard"][i]}
+          </button>
+        ))}
+        <label>
+          <input type="checkbox" checked={ghost} onChange={(e) => setGhost(e.target.checked)} /> Race against my best time (ghost kart)
+        </label>
         <h3>Kart colours</h3>
-        {paints.map((p,i)=><button key={p.name} disabled={runs<p.unlock} aria-pressed={paintIndex===i} onClick={()=>setPaint(i)}><i style={{background:p.hex}}/>{p.name}{runs<p.unlock?" · "+(p.unlock-runs)+" more":""}</button>)}
-        <h3>Finish rewards</h3>
-        <p>{prizes.map((v,i)=>ordinal[i+1]+" +"+v).join(" · ")} Stars</p>
-        <p>Earn 25 extra Stars on your first podium with each driver in each cup. A three-card pack costs {PACK_COST_STARS} Stars. Track stars fuel turbo.</p>
-        {!team.length&&<Link to="/start">Guest practice · Choose a team to earn Stars →</Link>}
+        {paints.map((p, i) => (
+          <button
+            key={p.name}
+            disabled={runs < p.unlock}
+            aria-pressed={paintIndex === i}
+            onClick={() => {
+              setPaint(i);
+              if (book) {
+                try {
+                  localStorage.setItem(key, JSON.stringify({ ...book, paint: i }));
+                } catch {
+                  saveFailed(true);
+                }
+              }
+            }}
+          >
+            <i style={{ background: p.hex }} />
+            {p.name}
+            {runs < p.unlock ? " · 🔒 " + (p.unlock - runs) + (p.unlock - runs === 1 ? " more race" : " more races") : ""}
+          </button>
+        ))}
+        <h3>Stars for finishing</h3>
+        <p>{prizes.map((v, i) => ordinal[i + 1] + " +" + v).join(" · ")} Stars</p>
+        <p>
+          Bonus: +25 Stars the first time each Fini finishes in the top 3 of a cup.
+        </p>
+        {!team.length && <Link to="/start">Guest practice · Choose a team to earn Stars →</Link>}
       </dialog>
       <dialog ref={guide} className="rally-guide">
         <header>
@@ -626,16 +786,19 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           </button>
         </header>
         <p>
-          Collect a pod, then tap your item or press E. The further behind you fall, the more likely you are to
+          Collect a box, then tap your item or press E. The further behind you fall, the more likely you are to
           find a comeback item.
         </p>
-        {(Object.keys(items) as Item[]).map((k) => (
-          <article key={k}>
-            <ItemIcon kind={k} />
-            <b style={{ background: items[k][3] }}>{k}</b>
-            <span>{items[k][1]}</span>
-          </article>
-        ))}
+        {(Object.keys(items) as Item[]).map((k) => {
+          const info = itemLook(k, track);
+          return (
+            <article key={k}>
+              <ItemIcon kind={k} ball={info.ball} />
+              <b style={{ background: info.color }}>{info.name}</b>
+              <span>{info.description}</span>
+            </article>
+          );
+        })}
       </dialog>
     </main>
   );

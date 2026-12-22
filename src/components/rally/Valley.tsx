@@ -1,14 +1,31 @@
+import { frondGeometry, paintedFinish, orchard, roadside } from "./Storybook";
+import { harbour, Lagoon } from "./CoralCove";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { landmarks, builtUp, type Shape } from "./landmarks";
 import { createRng } from "../../game/rng";
-import { elevation, slope, bend, length, nearTrack, ramp, road } from "../../game/rally/course";
+import {
+  island,
+  courses,
+  tidePads,
+  type Track,
+  obstacles,
+  waterfall,
+  elevation,
+  slope,
+  bend,
+  length,
+  nearTrack,
+  ramp,
+  road,
+} from "../../game/rally/course";
 
 import { paintGround, paintBackdrop, paintLeaves } from "../three/PaintedMeadow";
 
+const palmLeaf = frondGeometry();
 // A tile of translucent brush strokes in world space, continuous across the bends.
-function brushwork() {
+function brushwork(coast: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const g = canvas.getContext("2d")!,
@@ -28,6 +45,28 @@ function brushwork() {
         g.fill();
       }
   }
+  // Broken grout lines and sunlit rims, staggered like small harbour pavers.
+  if (coast) {
+    for (let row = 0; row < 16; row++)
+      for (let col = -1; col < 10; col++) {
+        const x = (col + (row % 2) * 0.5) * 51.2,
+          y = row * 32;
+        g.lineWidth = 1.65;
+        g.strokeStyle = "#5539541e";
+        g.beginPath();
+        g.roundRect(x + 1, y + 1, 49.4, 30, 5);
+        g.stroke();
+        g.fillStyle = rng.next() > 0.5 ? "#7536480a" : "#fff3aa1a";
+        g.fill();
+        g.strokeStyle = "#fffde77a";
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(x + 3, y + 5);
+        g.lineTo(x + 6, y + 3);
+        g.lineTo(x + 41, y + 3);
+        g.stroke();
+      }
+  }
   const map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.colorSpace = T.SRGBColorSpace;
@@ -35,9 +74,33 @@ function brushwork() {
   return map;
 }
 
-function Sky() {
+function Sky({ cup, coast }: { cup: number; coast: boolean }) {
   const ref = useRef<T.Mesh>(null);
-  const tex = useMemo(() => paintBackdrop("day"), []);
+  const tex = useMemo(() => {
+    const map = paintBackdrop(cup === 2 ? "night" : cup === 1 || coast ? "dusk" : "day");
+    if (coast && cup === 0) {
+      const canvas = map.image as HTMLCanvasElement,
+        ctx = canvas.getContext("2d")!;
+      const haze = ctx.createLinearGradient(0, canvas.height * 0.36, 0, canvas.height * 0.75);
+      haze.addColorStop(0, "#6cafefe0");
+      haze.addColorStop(0.48, "#a7c5f38f");
+      haze.addColorStop(0.75, "#ffccdf63");
+      haze.addColorStop(1, "#fff4cfa6");
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (const x of [640, 2670]) {
+        const sun = ctx.createRadialGradient(x, 660, 0, x, 660, 515);
+        sun.addColorStop(0, "#fffde3");
+        sun.addColorStop(0.075, "#fffde3");
+        sun.addColorStop(0.09, "#ffedafbb");
+        sun.addColorStop(0.32, "#ffd79164");
+        sun.addColorStop(1, "#fff8c200");
+        ctx.fillStyle = sun;
+        ctx.fillRect(x - 515, 0, 1030, canvas.height);
+      }
+    }
+    return map;
+  }, [cup, coast]);
   useEffect(() => () => tex.dispose(), [tex]);
   useFrame(({ camera }) => {
     ref.current!.position.copy(camera.position).y += 60;
@@ -50,7 +113,9 @@ function Sky() {
   );
 }
 
-function makeRoad() {
+function makeRoad(course: Track) {
+  const { road } = courses[course];
+  const coast = course === "cove";
   const pos: number[] = [],
     colors: number[] = [];
   const paint = new T.Color();
@@ -83,15 +148,59 @@ function makeRoad() {
       -6.1,
       6.1,
       0.01,
-      grove ? "#a795b7" : s > 226 && s < 289 ? (s % 2 ? "#eda967" : "#da915a") : "#f6c685",
+      coast
+        ? s > 98 && s < 205
+          ? s % 2
+            ? "#e3a482"
+            : "#edb08c"
+          : s > 446 && s < 560
+            ? "#ffd798"
+            : "#638295"
+        : grove
+          ? "#a795b7"
+          : s > 226 && s < 289
+            ? s % 2
+              ? "#eda967"
+              : "#da915a"
+            : "#f6c685",
     );
     for (const side of [-1, 1]) {
       const band = (x: number, y: number, col: string, h = 0.018) => strip(s, side * x, side * y, h, col);
-      band(4.7, 5.6, grove ? "#756b99" : "#d49a67");
+      band(4.7, 5.6, coast ? "#4e7288" : grove ? "#756b99" : "#d49a67");
       band(5.55, 5.72, "#fff5cc");
       band(5.72, 6.48, Math.floor(s / 2) % 2 ? "#fff5db" : grove ? "#3fc2c8" : "#ed6050");
-      band(6.48, 6.8, "#98b151");
+      if (coast) {
+        band(6.48, 7.55, "#fbd894");
+        const edge = [road(s, side * 7.55), road(s + 1, side * 7.55)];
+        for (const [k, low] of [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [1, 0],
+          [0, 1],
+          [1, 1],
+        ]) {
+          const q = edge[k];
+          pos.push(q.x, low ? -3 : q.y + 0.02, q.z);
+          colors.push(low ? 0.08 : 0.49, low ? 0.06 : 0.28, low ? 0.12 : 0.21);
+        }
+      } else band(6.48, 6.8, "#98b151");
       if (s % 6 < 3) band(0.02, 0.12, "#ffdb9d");
+    }
+    if (coast)
+      for (const pad of tidePads) {
+        if (s < pad.at - 5 || s >= pad.at) continue;
+        strip(s, pad.lane - 1.55, pad.lane + 1.55, 0.06, (pad.at - s) % 2 ? "#ff7c37" : "#ffe79a");
+      }
+    const w = island(s + 0.5);
+    if (w) {
+      strip(s, -w, w, 0.041, "#8aba44");
+      strip(s, w, w + 0.16, 0.042, "#fffbc8");
+      strip(s, -w - 0.16, -w, 0.042, "#fffbc8");
+    }
+    if (s >= 222 && s < 276) strip(s, 2.1, 5.45, 0.039, s % 6 < 2 ? "#9dfff1" : "#49bfba");
+    if (obstacles.some((g) => g.at === s)) {
+      for (let k = s === 254 ? 2 : -6; k < 6; k++) strip(s, k, k + 1, 0.052, k % 2 ? "#ffcb25" : "#9c4b31");
     }
     if (s < 2) for (let i = -6; i < 6; i++) strip(s, i, i + 1, 0.04, (s + i) % 2 ? "#fff9d9" : "#3a4054");
     if (s >= ramp - 7 && s < ramp)
@@ -126,11 +235,12 @@ type Prop = {
   lean: number;
 };
 
-function landscape() {
+function landscape(course: Track) {
   const rng = createRng(371),
     rand = rng.range;
   const scene: Record<Shape, Prop[]> = {
     round: [],
+    frond: [],
     box: [],
     cone: [],
     pole: [],
@@ -156,6 +266,11 @@ function landscape() {
     lean = 0,
   ) {
     scene[type].push({ x, y, z, w, h, d, col, angle, lean });
+  }
+  roadside(course, put);
+  if (course === "cove") {
+    harbour((kind, x, y, z, ...rest) => put(kind, x, y - elevation(x), z, ...rest));
+    return scene;
   }
   function shadow(x: number, z: number, size: number) {
     put("shade", x, 0.031, z, size, 0.01, size * 0.65, "#315e54", 0.35);
@@ -274,6 +389,22 @@ function landscape() {
     );
   }
   for (let s = 0; s < length; s++) {
+    if (island(s) && s % 2 === 0) {
+      const p = road(s);
+      put("leaf", p.x, 0.18, p.z, island(s), 0.61, 1.42, s % 4 ? "#82b538" : "#53984a", p.yaw);
+      put("round", p.x, 0.74, p.z, 0.24, 0.2, 0.24, s % 4 ? "#ff7259" : "#fff7a3");
+    }
+    if (Math.abs(s - waterfall.at) <= waterfall.span + 2) {
+      for (const n of [-1, 1]) {
+        const rock = road(s, n * 12);
+        put("leaf", rock.x, 5, rock.z, 2.85, 11, 3, "#537890", rock.yaw);
+        if (Math.abs(s - waterfall.at) > waterfall.span) continue;
+        const q = road(s, n * 9.45);
+        put("box", q.x, 7.35, q.z, 1.1, 15, 1.65, s % 2 ? "#64e6ef" : "#4ac7ef", q.yaw);
+        for (const h of [0.7, 14.8])
+          put("round", q.x, h, q.z, 1.48, 0.8 + 0.41 * Math.cos(s * 4), 1.4, s % 2 ? "#e7ffff" : "#a4ffff");
+      }
+    }
     const turn = bend(s);
     const bluebell = s > 388 && s < 522;
     if (s % 28 === 0) {
@@ -381,6 +512,7 @@ function landscape() {
       }
     }
   }
+  orchard(put);
   landmarks(put);
   return scene;
 }
@@ -409,8 +541,15 @@ function Batch({ kind, props, leaves }: { kind: Shape; props: Prop[]; leaves?: T
     ref.current!.computeBoundingSphere();
   }, [props, kind]);
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, props.length]}>
-      {leaves ? (
+    <instancedMesh
+      ref={ref}
+      castShadow={!["shade", "speck", "light"].includes(kind)}
+      receiveShadow
+      args={[undefined, undefined, props.length]}
+    >
+      {kind === "frond" ? (
+        <primitive object={palmLeaf} attach="geometry" />
+      ) : leaves ? (
         <planeGeometry />
       ) : kind === "drum" ? (
         <cylinderGeometry args={[1, 1, 1, 24]} />
@@ -440,7 +579,11 @@ function Batch({ kind, props, leaves }: { kind: Shape; props: Prop[]; leaves?: T
       ) : kind === "shade" ? (
         <meshBasicMaterial transparent opacity={0.19} depthWrite={false} />
       ) : (
-        <meshLambertMaterial />
+        <meshLambertMaterial
+          onBeforeCompile={paintedFinish}
+          vertexColors={kind === "frond"}
+          side={kind === "frond" ? T.DoubleSide : T.FrontSide}
+        />
       )}
     </instancedMesh>
   );
@@ -482,6 +625,12 @@ function Mill({ x, z, yaw }: { x: number; z: number; yaw: number }) {
       <group ref={wheel} position={[0, 8, 3.1]}>
         {[0, 1, 2, 3].map((i) => (
           <group key={i} rotation-z={(i * Math.PI) / 2}>
+            {[0.36, 1, 4.54, 6.29].map((y) => (
+              <mesh key={y} position-y={y}>
+                <cylinderGeometry args={[0.52, 0.57, 0.19, 16]} />
+                <meshStandardMaterial color="#ffc158" />
+              </mesh>
+            ))}
             <mesh position-y={3}>
               <boxGeometry args={[0.2, 6, 0.25]} />
               <meshLambertMaterial color="#733c28" />
@@ -538,8 +687,15 @@ function Gate() {
     c.width = 1024;
     c.height = 128;
     const g = c.getContext("2d")!;
-    g.fillStyle = "#ef385b";
+    const ribbon = g.createLinearGradient(0, 0, 0, 128);
+    ribbon.addColorStop(0, "#ff9e68");
+    ribbon.addColorStop(0.24, "#f74d56");
+    ribbon.addColorStop(1, "#ae244b");
+    g.fillStyle = ribbon;
     g.fillRect(0, 0, 1024, 128);
+    g.fillStyle = "#ffde84";
+    g.fillRect(0, 5, 1024, 5);
+    g.fillRect(0, 118, 1024, 5);
     g.fillStyle = "#fffde6";
     for (let x = 0; x < 32; x++)
       for (let y = 0; y < 4; y++)
@@ -555,6 +711,12 @@ function Gate() {
     <group>
       {[-7, 7].map((x) => (
         <group key={x} position-x={x}>
+          {[0.36, 1, 4.54, 6.29].map((y) => (
+            <mesh key={y} position-y={y}>
+              <cylinderGeometry args={[0.52, 0.57, 0.19, 16]} />
+              <meshStandardMaterial color="#ffc158" />
+            </mesh>
+          ))}
           <mesh position-y={3}>
             <cylinderGeometry args={[0.28, 0.46, 6, 18]} />
             <meshLambertMaterial color="#f44e5a" />
@@ -572,10 +734,10 @@ function Gate() {
     </group>
   );
 }
-export function Valley() {
+export function Valley({ cup, course }: { cup: number; course: Track }) {
   // Split the densest geometry spatially so both cameras can cull whole stands of trees.
   const batches = useMemo(() => {
-      const props = landscape();
+      const props = landscape(course);
       return (Object.keys(props) as Shape[]).flatMap((kind) => {
         const tiles = new Map<string, Prop[]>();
         for (const p of props[kind]) {
@@ -586,8 +748,8 @@ export function Valley() {
         }
         return Array.from(tiles, ([key, items]) => ({ key, kind, items }));
       });
-    }, []),
-    track = useMemo(makeRoad, []);
+    }, [course]),
+    track = useMemo(() => makeRoad(course), [course]);
   const terrain = useMemo(() => {
     const mesh = new T.PlaneGeometry(640, 640, 640, 1);
     const v = mesh.attributes.position;
@@ -604,24 +766,44 @@ export function Valley() {
   useEffect(() => () => meadow.dispose(), [meadow]);
   const leaves = useMemo(paintLeaves, []);
   useEffect(() => () => leaves.dispose(), [leaves]);
-  const paint = useMemo(brushwork, []);
+  const paint = useMemo(() => brushwork(course === "cove"), [course]);
   useEffect(() => () => paint.dispose(), [paint]);
   return (
     <>
       <color attach="background" args={["#61bef9"]} />
-      <Sky />
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.012} geometry={terrain}>
-        <meshLambertMaterial map={meadow} />
-      </mesh>
+      <Sky cup={cup} coast={course === "cove"} />
+      {course === "cove" ? (
+        <Lagoon />
+      ) : (
+        <mesh receiveShadow rotation-x={-Math.PI / 2} position-y={-0.012} geometry={terrain}>
+          <meshLambertMaterial map={meadow} />
+        </mesh>
+      )}
       <mesh geometry={track}>
         <meshBasicMaterial map={paint} vertexColors side={T.DoubleSide} />
+      </mesh>
+      <mesh geometry={track} receiveShadow>
+        <shadowMaterial
+          color="#483163"
+          transparent
+          opacity={0.32}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-1}
+          side={T.DoubleSide}
+        />
       </mesh>
       {batches.map(({ key, kind, items }) => (
         <Batch key={key} kind={kind} props={items} leaves={kind === "sprig" ? leaves : undefined} />
       ))}
-      <Mill x={14} z={22} yaw={-2.5} />
-      <Mill x={-118} z={20} yaw={0.15} />
-
+      {course === "wood" && (
+        <>
+          {" "}
+          <Mill x={14} z={22} yaw={-2.5} />
+          <Mill x={-118} z={20} yaw={0.15} />
+        </>
+      )}
       <Balloon x={-25} y={16} z={64} color="#f64758" />
       <Balloon x={-51} y={22} z={49} color="#ffb222" />
       <Balloon x={-128} y={14} z={-41} color="#1ac7b5" />

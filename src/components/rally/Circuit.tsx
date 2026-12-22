@@ -1,5 +1,10 @@
-import {Ghost} from "./Ghost";
-import type {Trace} from "../../game/rally/career";
+import { starReaction } from "../../game/rally/starReaction";
+import { SunDrop, expressions } from "./SunDrop";
+import { LuckyBox, useLuckyFace } from "./LuckyBox";
+import { SpellLight } from "./SpellLight";
+import { TrackMagic } from "./TrackMagic";
+import { Ghost } from "./Ghost";
+import type { Trace } from "../../game/rally/career";
 import { Magic } from "./Magic";
 import { Mirror, mirrorSize } from "./Mirror";
 import { Atmosphere } from "./Atmosphere";
@@ -7,44 +12,47 @@ import { Effects } from "./Effects";
 import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
-import { Kart, altitude, leanCamera } from "./Kart";
+import { Kart, altitude, hopHeight, leanCamera } from "./Kart";
 import { Valley } from "./Valley";
-import { elevation, road, pickups, stars, pods, wrap, length } from "../../game/rally/course";
+import { elevation, courses, stars, pods, wrap } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
 
-const starShape = new T.Shape();
-for (let i = 0; i < 10; i++) {
-  const a = (i * Math.PI) / 5,
-    r = i % 2 ? 0.265 : 0.52;
-  if (!i) starShape.moveTo(0, r);
-  else starShape.lineTo(Math.sin(a) * r, Math.cos(a) * r);
-}
-starShape.closePath();
-const star = new T.ExtrudeGeometry(starShape, {
-  depth: 0.12,
-  bevelSegments: 2,
-  bevelSize: 0.045,
-  bevelThickness: 0.05,
-});
-function Pickups({ race }: { race: Race }) {
+function Pickups({ race, reduced }: { race: Race; reduced: boolean }) {
+  const face = useLuckyFace();
   const group = useRef<T.Group>(null),
     hazards = useRef<T.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     group.current!.children.forEach((g, i) => {
-      const [s, lane] = pickups[i];
+      const [s, lane] = courses[race.track].pickups[i];
       const ahead = wrap(s - race.cars[0].distance);
-      g.visible = (ahead < 78 || ahead > length - 7) && race.readyAt[i] <= race.elapsed;
+      g.visible = ahead < 78 && race.readyAt[i] <= race.elapsed;
       if (!g.visible) return;
-      const p = road(s, lane);
+      const p = courses[race.track].road(s, lane);
       g.position.set(p.x, p.y + 1.12 + Math.sin(t * 3.4 + i) * 0.16, p.z);
-      g.rotation.y = p.yaw + Math.PI + (i < stars.length ? Math.sin(t * 4 + i) * 0.94 : t * 1.8);
+      g.rotation.y = p.yaw + Math.PI;
+      if (i < stars.length) {
+        const reaction = starReaction(race, i);
+        const panic = reaction === "scream" ? 2 : reaction === "gasp" ? 1 : 0;
+        const star = g.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+        star.material = expressions[panic];
+        const shake = reduced ? 0 : panic;
+        g.rotation.y += panic ? 0 : Math.sin(t * 2.7 + i) * 0.42;
+        g.rotation.z = reduced
+          ? 0
+          : shake
+            ? Math.sin(t * 39 + i) * shake * 0.105
+            : Math.sin(t * 2.1 + i) * 0.16;
+        g.position.y += shake * (0.125 + 0.06 * Math.sin(t * 29));
+        g.scale.set(1 + shake * 0.033, 1 + shake * 0.11, 1);
+        g.children[1].scale.setScalar(reduced ? 1 : 1 + 0.12 * Math.sin(t * 5 + i));
+      } else g.rotation.y += t * 1.8 + i * 0.41;
     });
     hazards.current!.children.forEach((g, i) => {
       const trap = race.traps[i];
       g.visible = !!trap;
       if (!trap) return;
-      const p = road(trap.distance, trap.lane);
+      const p = courses[race.track].road(trap.distance, trap.lane);
       g.position.set(p.x, p.y + 0.08, p.z);
       g.rotation.y = p.yaw;
       g.children[0].visible = trap.kind === "Honey";
@@ -56,30 +64,11 @@ function Pickups({ race }: { race: Race }) {
     <>
       <group ref={group}>
         {stars.map((_, i) => (
-          <group key={i}>
-            <mesh geometry={star}>
-              <meshStandardMaterial color="#ffbd13" emissive="#ff8f00" emissiveIntensity={0.53} />
-            </mesh>
-            <mesh geometry={star} scale={0.62} position-z={0.119}>
-              <meshBasicMaterial color="#fff69a" />
-            </mesh>
-          </group>
+          <SunDrop key={i} />
         ))}
         {pods.map((_, i) => (
-          <group key={"pod" + i}>
-            <mesh scale={[0.67, 0.84, 0.67]}>
-              <icosahedronGeometry args={[1, 1]} />
-              <meshStandardMaterial color="#982fff" emissive="#771cca" emissiveIntensity={0.58} />
-            </mesh>
-            <mesh rotation-x={1.23}>
-              <torusGeometry args={[0.79, 0.058, 6, 24]} />
-              <meshBasicMaterial color="#63ffff" />
-            </mesh>
-            {[-1, 1].map((n) => (
-              <mesh key={n} geometry={star} scale={0.54} position-z={n * 0.64}>
-                <meshBasicMaterial color="#fff3a7" />
-              </mesh>
-            ))}
+          <group key={"box" + i}>
+            <LuckyBox face={face} />
           </group>
         ))}
       </group>
@@ -112,29 +101,41 @@ function Pickups({ race }: { race: Race }) {
 }
 export function Circuit({
   race,
-  ids,paint,trace,
+  ids,
+  paint,
+  trace,
   preview,
   advance,
   mirror,
 }: {
   race: Race;
-  ids:number[];paint:string;trace:Trace;
+  ids: number[];
+  paint: string;
+  trace: Trace;
   preview: boolean;
   advance: (dt: number) => void;
   mirror: RefObject<HTMLDivElement>;
 }) {
   const front = useMemo(() => new T.PerspectiveCamera(34, 2, 0.1, 120), []);
+  const surge = useRef(0);
   const player = useRef<T.Group>(null);
   const rivals = useRef<T.Group>(null);
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   useFrame((_, dt) => advance(dt), -2);
   useFrame(({ camera, gl, scene, size, clock }, dt) => {
     const car = race.cars[0],
-      p = road(car.distance, car.lane);
+      p = courses[race.track].road(car.distance, car.lane);
     const cam = camera as T.PerspectiveCamera;
     const portrait = size.width < size.height * 0.91;
-    const height = altitude(car);
-    const fov = preview ? 36 : (portrait ? 69 : 56) + (race.boost && !reduced ? 8 : 0);
+    const height = altitude(car) - hopHeight(car);
+    surge.current = T.MathUtils.damp(
+      surge.current,
+      !reduced && !preview && race.boost ? 1 : 0,
+      race.boost ? 12 : 5,
+      dt,
+    );
+    const push = surge.current;
+    const fov = preview ? 36 : (portrait ? 69 : 56) + push * 8;
     cam.fov = preview ? fov : T.MathUtils.damp(cam.fov, fov, 9, dt);
     cam.updateProjectionMatrix();
     if (preview) {
@@ -145,13 +146,26 @@ export function Circuit({
       cam.position.set(d * Math.sin(a), 1.95, d * Math.cos(a));
       cam.lookAt(portrait ? 0 : -1.31, portrait ? 0.9 : 0.98, portrait ? 0 : 0.7);
     } else {
-      const d = portrait ? 6.75 : 6.65;
-      const ahead = road(car.distance + 6, car.lane);
-      cam.position.set(p.x - p.dx * d, elevation(p.x - p.dx * d) + 3.36 + height * 0.65, p.z - p.dz * d);
+      const d = (portrait ? 6.75 : 6.65) - push * 0.56;
+      const ahead = courses[race.track].road(car.distance + 6, car.lane);
+      // Stay inside the guardrail even around the outside of a hairpin.
+      // Aim through the kart as the camera moves inboard so it stays in frame.
+      const edge = T.MathUtils.smoothstep(Math.abs(car.lane), 3.4, 6.05);
+      const back = courses[race.track].road(car.distance - d, car.lane * 0.73);
+      const dx = p.x - back.x,
+        dz = p.z - back.z;
+      const span = d / Math.max(1, Math.hypot(dx, dz));
+      const armX = T.MathUtils.lerp(p.dx * d, dx * span, edge);
+      const armZ = T.MathUtils.lerp(p.dz * d, dz * span, edge);
+      cam.position.set(
+        p.x - armX,
+        elevation(p.x - armX) - p.bank * car.lane + 3.36 - push * 0.22 + height * 0.65,
+        p.z - armZ,
+      );
       cam.lookAt(
-        p.x + (ahead.x - p.x) * 0.61,
+        p.x + T.MathUtils.lerp(ahead.x - p.x, armX, edge * 0.78) * 0.61,
         p.y + (ahead.y - p.y) * 0.61 + 1.08 + height * 0.52,
-        p.z + (ahead.z - p.z) * 0.61,
+        p.z + T.MathUtils.lerp(ahead.z - p.z, armZ, edge * 0.78) * 0.61,
       );
       if (!reduced) cam.rotateZ(leanCamera(car.slide));
     }
@@ -174,9 +188,9 @@ export function Circuit({
       if (frame.style.left !== x + "px" || frame.style.width !== w + "px" || frame.style.top !== top + "px") {
         Object.assign(frame.style, { width: w + "px", height: h + "px", top: top + "px", left: x + "px" });
       }
-      const yaw = p.yaw - car.slide * (race.drifting ? 0.038 : 0.015);
-      front.position.set(p.x + Math.sin(yaw) * 2.35, p.y + 1.61 + height, p.z + Math.cos(yaw) * 2.35);
-      front.lookAt(p.x + p.dz * car.slide * 0.009, p.y + 1.39 + height, p.z);
+      const yaw = p.yaw - car.steerYaw;
+      front.position.set(p.x + Math.sin(yaw) * 2.35, p.y + 1.61 + altitude(car), p.z + Math.cos(yaw) * 2.35);
+      front.lookAt(p.x + p.dz * car.slide * 0.009, p.y + 1.39 + altitude(car), p.z);
       front.aspect = w / h;
       front.updateProjectionMatrix();
       gl.setViewport(x, y, w, h);
@@ -210,13 +224,20 @@ export function Circuit({
   return (
     <>
       <Atmosphere race={race} reduced={reduced} />
-      <Valley />
+      <Valley key={race.track} course={race.track} cup={race.cup} />
       {!preview && <Mirror race={race} />}
       {!preview && (
         <>
-          <Pickups race={race} />
-          <Magic race={race} />{trace.length>0&&<Ghost trace={trace} race={race}/>}
-          {!reduced && <Effects race={race} />}
+          <TrackMagic race={race} />
+          <Pickups race={race} reduced={reduced} />
+          <Magic race={race} />
+          {trace.length > 0 && <Ghost trace={trace} race={race} />}
+          {!reduced && (
+            <>
+              <Effects race={race} />
+              <SpellLight race={race} />
+            </>
+          )}
         </>
       )}
       <group ref={player}>
