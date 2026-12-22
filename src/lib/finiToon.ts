@@ -150,14 +150,19 @@ export function applyGhibliToon(root: Object3D): void {
   });
 }
 
-/** Some Finis (e.g. the Gumdrops' Cocoa) carry a see-through candy-glaze shell ("transparent_flat")
- *  over the body. It sorts badly against itself and reads as shattered glass, so leave it out. */
+/** Some Finis (Cocoa, Floss…) are partly or wholly made of a see-through candy material
+ *  ("transparent_flat"). Drawn see-through it sorts badly against itself and looks like shattered
+ *  glass, and hiding it can make the whole Fini vanish, so draw it solid instead. */
 export function hideGlazeShell(root: Object3D): void {
-  const meshes: Mesh[] = [];
-  root.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.material) meshes.push(m); });
-  const names = (m: Mesh) => (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x.name);
-  // Only hide the glaze when a normal body sits underneath it; some Finis are made entirely of it.
-  const hasBody = meshes.some((m) => names(m).every((n) => n !== "transparent_flat" && n !== "faceMesh"));
-  if (!hasBody) return;
-  for (const m of meshes) if (names(m).every((n) => n === "transparent_flat")) m.visible = false;
+  root.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (m.name !== "transparent_flat") continue;
+      m.transparent = false;
+      m.opacity = 1;
+      m.depthWrite = true;
+      m.needsUpdate = true;
+    }
+  });
 }
