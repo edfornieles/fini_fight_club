@@ -383,7 +383,6 @@ export function TradePage() {
                       <div className="mat-shake__face"><FiniTile fini={byId.get(shake.want)!} owned /></div>
                     </div>
                   )}
-                  <span className="mat-shake__hands" aria-hidden="true">🤝</span>
                   <b className="mat-shake__title">{shake.swap ? `${byId.get(shake.want)?.name} is yours!` : "Offer on the table!"}</b>
                 </div>
       </main>

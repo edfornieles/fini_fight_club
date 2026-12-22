@@ -134,7 +134,7 @@ export function paintBackdrop(phase: DayPhase) {
   return tex;
 }
 
-function paintGround() {
+export function paintGround() {
   const c = document.createElement("canvas");
   c.width = 640;
   c.height = 384;
