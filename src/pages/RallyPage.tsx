@@ -73,6 +73,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     [failed, saveFailed] = useState(false);
   const [search, changeSearch] = useSearchParams();
   const [coveOpen, setCoveOpen] = useState(coveOpenSaved);
+  const [justOpened, setJustOpened] = useState(false);
   const track: Track = search.get("track") === "cove" && coveOpen ? "cove" : "wood";
   const [race] = useState(() => newRace(1, 0, track));
   const path = useMemo(() => mapPath(track), [track]);
@@ -329,6 +330,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         localStorage.setItem(key, JSON.stringify(result));
         saveFailed(false);
         if (track === "wood") {
+          if (!coveOpen) setJustOpened(true);
           localStorage.setItem(COVE_KEY, "1");
           setCoveOpen(true);
         }
@@ -406,11 +408,12 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               </div>
             )}
             <p><b className="rally-step">2</b> Choose a course</p>
+            {justOpened && <div className="rally-unlocked">🎉 New course unlocked: Coral Cove!</div>}
             <div className="rally-maps" role="group" aria-label="Choose a course">
               {(["wood", "cove"] as const).map((t) => {
                 const locked = t === "cove" && !coveOpen;
                 return (
-                  <button key={t} className="rally-map" aria-pressed={track === t} disabled={locked} onClick={() => selectTrack(t)}>
+                  <button key={t} className={`rally-map${t === "cove" && justOpened ? " is-new" : ""}`} aria-pressed={track === t} disabled={locked} onClick={() => { setJustOpened(false); selectTrack(t); }}>
                     <svg viewBox={mapBox(t)} aria-hidden="true">
                       <polygon points={mapPath(t)} fill="none" stroke={t === "cove" ? "#1f6f8b" : "#5b3a1e"} strokeWidth="16" strokeLinejoin="round" />
                       <polygon points={mapPath(t)} fill="none" stroke={t === "cove" ? "#bdf1ff" : "#ffe7a8"} strokeWidth="9" strokeLinejoin="round" />
@@ -705,43 +708,51 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                     </p>
                   )}
                 </div>
-                <details className="race-tally">
-                  <summary>Pickups at your finish</summary>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Driver</th>
-                        <th>Stars</th>
-                        <th>Boxes</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {race.cars.map((kart, i) => (
-                        <tr key={ids[i]}>
-                          <th scope="row">{i ? roster.find((f) => f.tokenId === ids[i])?.name : "You"}</th>
-                          <td>{kart.coins}</td>
-                          <td>{kart.pods}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
+                <ol className="rally-ranking" aria-label="Race results">
+                  {race.cars
+                    .map((kart, i) => ({ kart, i }))
+                    .sort((a, b) =>
+                      a.kart.finishTime && b.kart.finishTime
+                        ? a.kart.finishTime - b.kart.finishTime
+                        : a.kart.finishTime ? -1 : b.kart.finishTime ? 1 : b.kart.distance - a.kart.distance,
+                    )
+                    .map(({ kart, i }, place) => (
+                      <li key={ids[i]} className={i === 0 ? "is-you" : ""}>
+                        <span className="rally-ranking__place">{["🥇", "🥈", "🥉"][place] ?? place + 1}</span>
+                        <b>{i ? roster.find((f) => f.tokenId === ids[i])?.name ?? "Rival" : name + " (you)"}</b>
+                        <span>{kart.finishTime ? clock(kart.finishTime) : "still racing"}</span>
+                        <span>⭐ {kart.coins}</span>
+                      </li>
+                    ))}
+                </ol>
                 {failed && <p>Storage unavailable. This result is only saved for this visit.</p>}
-                <button className="race-btn race-start" onClick={start}>
-                  Race again ➜
+                <button
+                  className="race-btn race-start"
+                  onClick={() => {
+                    clear();
+                    Object.assign(race, newRace(Math.floor(Math.random() * 4294967296), cup, track));
+                    setMode("menu");
+                  }}
+                >
+                  Continue ➜
+                </button>
+                <button className="race-btn" onClick={start}>
+                  Race again
                 </button>
               </>
             )}
-            <button
-              className="race-btn"
-              onClick={() => {
-                clear();
-                Object.assign(race, newRace(Math.floor(Math.random() * 4294967296), cup, track));
-                setMode("menu");
-              }}
-            >
-              Back to grid
-            </button>
+            {mode === "paused" && (
+              <button
+                className="race-btn"
+                onClick={() => {
+                  clear();
+                  Object.assign(race, newRace(Math.floor(Math.random() * 4294967296), cup, track));
+                  setMode("menu");
+                }}
+              >
+                Back to grid
+              </button>
+            )}
             <Link to={track === "cove" ? "/leaderboard?track=cove#rally" : "/leaderboard#rally"}>
               Race leaderboard →
             </Link>

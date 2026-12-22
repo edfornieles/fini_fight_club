@@ -1033,3 +1033,10 @@
 .rally-map:disabled { cursor: not-allowed; filter: grayscale(.8); opacity: .65; }
 .race-title .rally-map small { display: block; visibility: visible; position: static; margin: 0; font-size: 10.5px; color: #133552; opacity: .85; text-shadow: none; }
 .race-title .rally-map:disabled small { opacity: 1; font-weight: 700; }
+.rally-ranking { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 5px; text-align: left; }
+.rally-ranking li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.75); color: #133552; font-size: 14px; }
+.rally-ranking li.is-you { background: #fff1b8; box-shadow: inset 0 0 0 2px #ffc94d; }
+.rally-ranking__place { font-size: 18px; font-weight: 800; text-align: center; }
+.rally-unlocked { margin: 0 0 6px; padding: 6px 12px; border-radius: 999px; background: #ffc94d; color: #3a2200; font-weight: 800; font-size: 13px; animation: rallyPop .5s ease; }
+.rally-map.is-new { border-color: #ffc94d; animation: rallyPop .6s ease 2; }
+@keyframes rallyPop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
