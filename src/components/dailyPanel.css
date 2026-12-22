@@ -1,0 +1,15 @@
+.daily { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; max-width: 1100px; margin: 24px auto; padding: 0 16px; font-family: Fredoka, sans-serif; }
+.daily > div { background: #fff8e8; border: 3px solid #111; border-radius: 22px; padding: 16px 18px; box-shadow: 0 5px 0 #111; }
+.daily h2 { margin: 0 0 10px; font-size: 20px; }
+.daily__days { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.daily__days li { display: grid; place-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; background: #fff; border: 2px solid #e6d8b8; font-size: 12px; }
+.daily__days li b { font-size: 14px; }
+.daily__days li.is-done { background: #d6f5d6; border-color: #57b857; }
+.daily__days li.is-today { background: #ffe38a; border-color: #111; animation: dailyPulse 1.4s ease-in-out infinite; }
+.daily__claim { width: 100%; padding: 12px; border-radius: 999px; border: 3px solid #111; background: #ff8fc7; font: 700 16px Fredoka, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #111; }
+.daily__jobs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.daily__jobs li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; background: #fff; border: 2px solid #e6d8b8; font-size: 15px; }
+.daily__jobs li.is-done { background: #d6f5d6; border-color: #57b857; text-decoration: line-through; }
+.daily__note { margin: 10px 0 0; font-size: 14px; color: #6a5a3a; }
+@keyframes dailyPulse { 50% { transform: scale(1.06); } }
+@media (max-width: 760px) { .daily { grid-template-columns: 1fr; } .daily__days li { font-size: 10px; } }

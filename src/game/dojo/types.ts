@@ -51,6 +51,8 @@ export interface DojoUnit {
   sparks: number;
   /** The held item was triggered this battle and will be consumed after it ends. */
   spent?: boolean;
+  /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. */
+  special?: "bubble" | "rainbow" | "crown";
 }
 
 /** A held item or move doing something, so the screen can point at it. */
@@ -111,7 +113,7 @@ export interface DojoBattleResult {
 export interface DojoRun {
   tier?: import("./ladder").Tier;
   ghostRounds?: { stage: number; attempt: number; team: DojoUnit[] }[];
-  matched?: "player" | "generated";
+  matched?: "player" | "generated" | "boss";
   entered?: boolean;
   seed: number;
   round: number; // Attempts, including draws and losses

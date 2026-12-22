@@ -33,7 +33,7 @@ describe("Cup rules", () => {
   });
   it("only updates the victim when two friends have the same nickname", () => {
     const run = newDojoRun(3);
-    const team = run.team.map((u) => ({ ...u, name: "Twin", move: "tag_back" as const }));
+    const team = run.team.map((u) => ({ ...u, name: "Twin", move: "tag_back" as const, special: undefined }));
     const frames = resolveDojoBattle(team, team, 9).frames;
     const i = frames.findIndex((x) => x.hits.length);
     const next = withHits(frames[i - 1], frames[i].hits, 1);

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useDaily } from "../state/dailyStore";
 import { asset } from "../lib/assetUrl";
 import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
@@ -93,6 +94,7 @@ export function FiniProfilePage() {
   const [budGift, setBudGift] = useState<string | null>(null);
   useEffect(() => {
     if (!isMyBud) return;
+    useDaily.getState().bump("bud");
     const got = useEnergy.getState().claimBudGift(tokenId);
     if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your best bud found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
   }, [isMyBud, tokenId]);

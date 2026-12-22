@@ -64,7 +64,7 @@ describe("Cozy Dojo", () => {
 
   it("hits harder with the right family and softer with the wrong one", () => {
     const hit = (mine: DojoUnit["family"], theirs: DojoUnit["family"]) =>
-      resolveDojoBattle([unit({ name: "A", family: mine, move: "tag_back" })], [unit({ name: "B", family: theirs, move: "tag_back" })], 1)
+      resolveDojoBattle([unit({ name: "A", family: mine, move: "tag_back" })], [unit({ name: "B", family: theirs, move: "tag_back" })], 0)
         .frames[1].hits.map((h) => h.damage);
     expect(hit("ETH", "SOL")).toEqual([5, 2]);
     expect(hit("SOL", "ETH")).toEqual([2, 5]);
@@ -74,7 +74,7 @@ describe("Cozy Dojo", () => {
   it("turns the attack after MEGA_AT ordinary ones into a Mega, then starts again", () => {
     const fight = (mine: Partial<DojoUnit>, theirs: Partial<DojoUnit> = {}) => {
       const both = { atk: 2, hp: 60, move: "tag_back" as const };
-      return resolveDojoBattle([unit({ name: "A", ...both, ...mine })], [unit({ name: "B", ...both, ...theirs })], 1)
+      return resolveDojoBattle([unit({ name: "A", ...both, ...mine })], [unit({ name: "B", ...both, ...theirs })], 0)
         .frames.flatMap((f) => f.hits).filter((h) => h.attacker === "A");
     };
     const megas = (hits: { mega?: boolean }[]) => hits.flatMap((h, i) => (h.mega ? [i] : []));
@@ -90,7 +90,7 @@ describe("Cozy Dojo", () => {
   it("lets a fresh shield block a Mega", () => {
     const a = unit({ name: "A", atk: 2, hp: 60, move: "tag_back" });
     const wall = unit({ name: "Wall", atk: 1, hp: 2 * MEGA_AT, move: "tag_back" });
-    const { frames } = resolveDojoBattle([a], [wall, unit({ name: "Fresh", hp: 20, atk: 1, held: "acorn", move: "tag_back" })], 1);
+    const { frames } = resolveDojoBattle([a], [wall, unit({ name: "Fresh", hp: 20, atk: 1, held: "acorn", move: "tag_back" })], 0);
     const mega = frames.flatMap((f) => f.hits).find((h) => h.mega && h.attacker === "A")!;
     expect([mega.target, mega.damage]).toEqual(["Fresh", 0]);
   });

@@ -7,6 +7,7 @@
  */
 import { cupFor, type Tier } from "./ladder";
 import { signature } from "./signatures";
+import { bossFor } from "./bosses";
 import { giveItem, MOVE_LIST, SNACK_LIST } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
@@ -79,6 +80,7 @@ export function baseUnit(f: Fini, displayName?: string): DojoUnit {
     moveLv: 1,
     held: null,
     sparks: 0,
+    ...(tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
   };
 }
 
@@ -127,10 +129,12 @@ export function generateRival(
   const team = picks.map((f) => baseUnit(f));
   // Ramp across the cup's rounds so coaching & order genuinely decide fights.
   // The last round is as tough as round five of the old five-battle cups.
-  const bonus = Math.max(0, (Math.min(round, TOTAL_ROUNDS) - 1) * 10 + rng.int(-1, 2));
-  for (let i = 0; i < bonus; i++) {
+  // Round 1 is a gentle warm-up (a couple of points weaker), then each round adds strength.
+  const bonus = (Math.min(round, TOTAL_ROUNDS) - 1) * 5 - 2 + rng.int(-1, 1);
+  for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
-    if (rng.chance(0.45)) u.atk++;
+    if (bonus < 0) u.hp = Math.max(4, u.hp - 1);
+    else if (rng.chance(0.45)) u.atk++;
     else u.hp++;
   }
   if (round >= 2) team[0].move = rng.pick(MOVE_LIST).id;
@@ -178,7 +182,9 @@ export function newDojoRun(
 
 type RuntimeUnit = DojoUnit & {
   maxHp: number;
-  shields: ("shell_up" | "acorn")[];
+  shields: ("shell_up" | "acorn" | "bubble")[];
+  specialReady: boolean;
+  burstNow?: boolean;
   chamomileReady: boolean;
   charmReady: boolean;
   damageDealt: number;
@@ -188,7 +194,8 @@ function hydrate(team: DojoUnit[]): RuntimeUnit[] {
   return team.map((u) => ({
     ...u,
     maxHp: u.hp,
-    shields: u.held === "acorn" ? ["acorn" as const] : [],
+    shields: [...(u.held === "acorn" ? ["acorn" as const] : []), ...(u.special === "bubble" ? ["bubble" as const] : [])],
+    specialReady: !!u.special && u.special !== "bubble",
     spent: false,
     chamomileReady: u.held === "chamomile",
     charmReady: u.held === "lucky_charm",
@@ -216,6 +223,20 @@ function snap(u: RuntimeUnit): DojoUnit {
 }
 
 export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], seed: number): DojoBattleResult {
+  // A little luck: a few hits land 1 harder or 1 softer. Seeded, so a replay plays out the same,
+  // but the same two teams don't always end the same way, and good prep shifts the odds.
+  // Each roll depends only on the seed, the attacker and how many times it has swung, so the
+  // same match reads the same from either side, and a mirror match stays a draw.
+  const swings = new Map<number, number>();
+  // Seed 0 means no luck at all: the exact rules, for tests and puzzles that must be exact.
+  const luckFor = (id: number) => {
+    if (seed === 0) return 50;
+    const n = (swings.get(id) ?? 0) + 1;
+    swings.set(id, n);
+    let h = Math.imul(seed ^ Math.imul(id, 2654435761) ^ Math.imul(n, 40503), 2246822519) >>> 0;
+    h ^= h >>> 15; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 13;
+    return (h % 100) + 1;
+  };
   const you = hydrate(youTeam);
   const them = hydrate(themTeam);
   const frames: DojoFrame[] = [];
@@ -268,9 +289,10 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
         damage: 0,
         multiplier: mult,
         mega,
-        note: `${target.name}'s ${shield === "acorn" ? "Acorn" : "Shell Up"} blocked ${mega ? "the Mega" : "it"}!`,
+        note: `${target.name}'s ${shield === "acorn" ? "Acorn" : shield === "bubble" ? "🫧 Bubble Guard" : "Shell Up"} blocked ${mega ? "the Mega" : "it"}!`,
       });
-      used(target, shield, `Blocked ${power} damage${mega ? " from a Mega" : ""}`);
+      if (shield === "bubble") notes.push(`🫧 ${target.name}'s Bubble Guard blocked ${power} damage`);
+      else used(target, shield, `Blocked ${power} damage${mega ? " from a Mega" : ""}`);
       return 0;
     }
     let dmg = power;
@@ -316,7 +338,11 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     const mega = u.sparks >= MEGA_AT;
     u.sparks = mega ? 0 : u.sparks + 1;
     const index = hits.length;
-    const dealt = applyDamage(u, foe, u.atk * (mega ? MEGA_POWER : 1), mult, "", mega);
+    const burst = u.burstNow ? 2 : 1;
+    u.burstNow = false;
+    const roll = luckFor(u.tokenId);
+    const swing = roll <= 15 ? 1 : roll > 88 ? -1 : 0;
+    const dealt = applyDamage(u, foe, Math.max(1, u.atk * (mega ? MEGA_POWER : 1) * burst + swing), mult, "", mega);
     if (hits[index]) hits[index].sparksAfter = u.sparks;
     if (mega && u.held === "fizzy_pop" && !u.spent)
       used(
@@ -417,6 +443,18 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
 
     const mA = familyMultiplier(a.family, b.family);
     const mB = familyMultiplier(b.family, a.family);
+    // Rarity specials fire as both Finis square up, before either swings, so neither side goes first.
+    for (const u of [a, b]) {
+      if (!u.specialReady) continue;
+      u.specialReady = false;
+      if (u.special === "rainbow") {
+        u.burstNow = true;
+        notes.push(`🌈 ${u.name}'s Rainbow Burst! Double strength`);
+      } else if (u.special === "crown") {
+        for (const f of sideOf(u) === "you" ? you : them) if (f.hp > 0) f.hp = Math.min(f.maxHp, f.hp + 2);
+        notes.push(`👑 ${u.name}'s Crown Cheer healed the team +2 ♥`);
+      }
+    }
     const dealtA = strike(a, b, mA);
     const dealtB = strike(b, a, mB);
 
@@ -437,8 +475,6 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     pushFrame();
   }
 
-  // Resolution is deterministic. Keep the seed in the public API for replays.
-  void seed;
   const youAlive = you.some((u) => u.hp > 0);
   const themAlive = them.some((u) => u.hp > 0);
   const outcome: DojoBattleResult["outcome"] =
@@ -524,16 +560,21 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       const fin = endFrame?.you[i];
       return fin?.spent ? { ...u, held: null, spent: false } : { ...u, spent: false };
     });
-    const rival = generateRival(
+    const generated = generateRival(
       wins + 1,
       createRng(state.seed ^ 0x5f37),
       team.map((u) => u.tokenId),
     );
+    // The last win of a cup is against the island's boss, who leads two of the round's rivals.
+    const boss = wins + 1 >= TOTAL_ROUNDS ? bossFor(state.tier) : null;
+    const rival = boss
+      ? { team: [{ ...boss.unit }, ...generated.team.slice(1)], label: boss.title }
+      : generated;
     return {
       ...state,
       round,
       ghostRounds,
-      matched: undefined,
+      matched: boss ? "boss" : undefined,
       wins,
       hearts,
       streak,

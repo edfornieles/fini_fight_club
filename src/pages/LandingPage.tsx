@@ -1,4 +1,5 @@
 import { asset } from "../lib/assetUrl";
+import { DailyPanel } from "../components/DailyPanel";
 import { ExploreSection } from "../components/ExploreSection";
 import { FooterSection } from "../components/FooterSection";
 import { StoreSection } from "../components/StoreSection";
@@ -60,6 +61,8 @@ export function LandingPage() {
       </section>
       )}
 
+
+      {accountId && starters?.length ? <DailyPanel /> : null}
 
       <FightClubSection />
 

@@ -86,6 +86,7 @@ export const useEnergy = create<State>((set, get) => {
       if (before >= MAX_ENERGY) return 0;
       const mark = withEnergy(energy[id], now, PANTRY_SNACKS[kind].energy);
       write({ pantry: { ...pantry, [kind]: (pantry[kind] ?? 0) - 1 }, energy: { ...energy, [id]: mark } });
+      void import("./dailyStore").then((m) => m.useDaily.getState().bump("feed"));
       return Math.min(MAX_ENERGY, energyNow(mark, now)) - before;
     },
     addSnacks: (list) => {
@@ -105,6 +106,7 @@ export const useEnergy = create<State>((set, get) => {
       if (ids.every((id) => energyNow(energy[id], now) >= MAX_ENERGY)) return false;
       for (const id of ids) next[id] = withEnergy(next[id], now, PANTRY_SNACKS[kind].energy);
       write({ pantry: { ...pantry, [kind]: (pantry[kind] ?? 0) - 1 }, energy: next });
+      void import("./dailyStore").then((m) => m.useDaily.getState().bump("feed"));
       return true;
     },
     buySnack: (kind) => {

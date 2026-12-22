@@ -2,6 +2,8 @@ import { isOnline } from "../lib/supabase";
 import { StarsChip } from "../components/StarsChip";
 import { useEnergy } from "../state/energyStore";
 import { drawSnacks, PANTRY_SNACKS, type SnackKind } from "../game/energy";
+import { bossFor } from "../game/dojo/bosses";
+import { useDaily } from "../state/dailyStore";
 import { cupPrize } from "../game/dojo/cupPrize";
 import { GEAR } from "../game/gear";
 import { applyGear } from "../game/gear";
@@ -561,6 +563,7 @@ function Tournament() {
       if (next !== run) {
         setRun(next);
         setSelectedOffer(null);
+        if (!practice) useDaily.getState().bump("camp");
       }
       return;
     }
@@ -596,7 +599,11 @@ function Tournament() {
     recordBattleResult(run, next);
     // Snacks are earned by playing: one per win, and a cup pays a big hamper plus gear.
     const pantry = useEnergy.getState();
-    if (run.battle.outcome === "you") pantry.addSnacks(drawSnacks(run.seed * 31 + run.round, 1));
+    if (run.battle.outcome === "you") {
+      pantry.addSnacks(drawSnacks(run.seed * 31 + run.round, 1));
+      useDaily.getState().bump("win1");
+      useDaily.getState().bump("win2");
+    }
     if (next.phase === "won") {
       const prize = cupPrize(run.tier, run.seed);
       pantry.addSnacks(prize.snacks);
@@ -872,7 +879,7 @@ function Tournament() {
           {run.phase === "camp" && <WinChance team={run.team} rival={run.rival} />}
           {!practice && (
             <small className="cup-source">
-              {tournament.name} · {run.matched === "player" ? "Player team" : "Practice rival"}
+              {tournament.name} · {run.matched === "boss" ? `👑 Boss: ${bossFor(run.tier).intro}` : run.matched === "player" ? "Player team" : "Practice rival"}
             </small>
           )}
           <div className="duel-rivals__row">
