@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { Group, type Object3D } from "three";
+import { Group, type AnimationClip, type Object3D } from "three";
+import { clipUrl, loadClips } from "../../lib/clipCache";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
-import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, ALL_MOOD_CLIP_URLS, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
+import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
 import { applyMoodFace, applyExpression, readExpression } from "../../lib/finiFaceMood";
 import { useFrame } from "@react-three/fiber";
 import { applyGhibliToon } from "../../lib/finiToon";
@@ -38,7 +39,23 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
   const anims = useGLTF(FINI_ANIMATIONS_URL);
   // The whole mood-clip library, loaded once and cached globally by drei, so
   // any token can play any of its tier's animations.
-  const moodGltfs = useGLTF(ALL_MOOD_CLIP_URLS);
+  // Only the move this Fini is about to play is fetched (in the background, so the
+  // Fini appears at once with its built-in idle and then starts the move).
+  const bodyMoodForClip = mood === "angry" ? "sad" : mood;
+  const wantedClip = clip ?? (bodyMoodForClip ? (workout ? WORKOUT_MOOD_CLIP[bodyMoodForClip] : pickMoodClip(tokenId, bodyMoodForClip, compact)) : undefined);
+  const [extraClips, setExtraClips] = useState<AnimationClip[]>([]);
+  useEffect(() => {
+    const url = clipUrl(wantedClip);
+    if (!url) return;
+    let live = true;
+    void loadClips(url).then((got) => {
+      if (!live || !got.length) return;
+      setExtraClips((have) => (got.every((c) => have.some((h) => h.name === c.name)) ? have : [...have, ...got.filter((c) => !have.some((h) => h.name === c.name))]));
+    });
+    return () => {
+      live = false;
+    };
+  }, [wantedClip]);
 
   // Clone so the same token can render in several canvases at once (e.g. a
   // clan-card thumb and the big viewer) — a THREE object has one parent, so
@@ -78,9 +95,9 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
     () => [
       ...char.animations,
       ...anims.animations,
-      ...moodGltfs.flatMap(g => g.animations),
+      ...extraClips,
     ],
-    [char.animations, anims.animations, moodGltfs],
+    [char.animations, anims.animations, extraClips],
   );
 
   const { actions, names } = useAnimations(mergedClips, groupRef);
