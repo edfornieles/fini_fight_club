@@ -54,6 +54,8 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
   useEffect(() => { setHost(document.querySelector(stage)); }, [stage]);
 
   const queue = useRef<number[]>([]);
+  /** Rough length of a part's babble, so the next bubble waits for it. */
+  const ms0 = (p: string) => ((p.match(/[aeiouy]+|[!?]/gi) ?? []).length * 140) + 1200;
   /** Long answers are said a little at a time: one short bubble after another. */
   const speak = (text: string) => {
     queue.current.forEach((t) => window.clearTimeout(t));
@@ -64,11 +66,11 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
     parts.forEach((part, i) => {
       queue.current.push(window.setTimeout(() => {
         const ms = speakCute(part, tokenId, "happy");
-        const stay = Math.max(1800, part.split(/\s+/).length * 330, ms + 600);
+        const stay = Math.max(3000, part.split(/\s+/).length * 550, ms + 1200);
         setBubble({ text: part, key: Date.now() + i, ms: stay });
         if (i === parts.length - 1) hideTimer.current = window.setTimeout(() => setBubble(null), stay + 900);
       }, at));
-      at += Math.max(1800, part.split(/\s+/).length * 330) + 250;
+      at += Math.max(3000, part.split(/\s+/).length * 550, ms0(part)) + 600;
     });
   };
 

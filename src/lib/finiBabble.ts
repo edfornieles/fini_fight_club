@@ -15,7 +15,8 @@ export function voiceFor(tokenId: number) {
 /** Speak a line as babble. Returns how long it lasts in ms. Quietly does nothing if sound is blocked. */
 export function babble(text: string, tokenId: number, mood: "happy" | "calm" | "sad" = "happy"): number {
   const syllables = text.toLowerCase().match(/[aeiouy]+|[!?]/g) ?? [];
-  const v = voiceFor(tokenId);
+  const v0 = voiceFor(tokenId);
+  const v = { ...v0, speed: v0.speed * 1.45 }; // a bit slower, easier to follow
   const n = Math.min(28, syllables.length);
   const ms = n * v.speed * 1000 + 150;
   if (voiceMuted() || !n) return ms;
@@ -42,7 +43,7 @@ export function babble(text: string, tokenId: number, mood: "happy" | "calm" | "
       g.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.95);
       o.connect(lp).connect(g).connect(out);
       o.start(t); o.stop(t + len);
-      t += len;
+      t += len + 0.03; // tiny breath between sounds
     });
   } catch { /* no audio on this device */ }
   return ms;
