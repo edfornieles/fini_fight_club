@@ -137,7 +137,8 @@ type AccountState = {
   sendLink: (email: string) => Promise<string | null>;
   playOnThisDevice: () => void;
   redealGuestPack: () => void;
-  keep: (ids: number[]) => void;
+  /** Choose the team of three. `rest` are other cards from the same pack that go in the binder. */
+  keep: (ids: number[], rest?: number[]) => void;
   swapWithBench: (activeId: number, benchId: number) => void;
 
   releaseToStars: (benchId: number) => number;
@@ -197,12 +198,13 @@ export const useAccount = create<AccountState>((set, get) => ({
     set({ id: GUEST, email: null, ...fresh });
   },
 
-  keep(ids) {
-    const { id, hand, email, bench, stars } = get();
+  keep(ids, rest = []) {
+    const { id, hand, email, stars } = get();
     const starters = validIds(ids, PICKS);
     if (!id || !starters || get().starters || !starters.every((x) => hand.includes(x))) return;
+    const bench = validBench([...get().bench, ...rest.filter((x) => hand.includes(x))], starters);
     write(recordKey(id), JSON.stringify({ hand, starters, bench, stars }));
-    set({ starters });
+    set({ starters, bench });
     if (email) void saveToUser(starters);
   },
 
@@ -298,9 +300,23 @@ export const useAccount = create<AccountState>((set, get) => ({
   },
 }));
 
-async function saveToUser(starters: number[]) {
-  const { error } = await supabase.auth.updateUser({ data: { starters } });
+async function saveToUser(starters: number[], bestBud?: number) {
+  const { error } = await supabase.auth.updateUser({ data: bestBud ? { starters, bestBud } : { starters } });
   if (error) console.warn("[account] starters not saved to the account yet:", error.message);
+}
+
+/** Playing first and signing in later must not cost anyone their Fini: move the rest of what
+ *  this device kept for the guest to the new account. Returns the guest's best bud. */
+function bringGuestThings(id: string): number | null {
+  for (const thing of ["friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
+    const from = `fini.account.${GUEST}.${thing}`, to = `fini.account.${id}.${thing}`;
+    const saved = read(from);
+    if (saved !== null && read(to) === null) write(to, saved);
+    write(from, null);
+  }
+  const bud = Number(read(`fini.account.${GUEST}.bestBud`));
+  clearBestBud(GUEST);
+  return bud || null;
 }
 
 function signedIn(user: User) {
@@ -314,8 +330,14 @@ function signedIn(user: User) {
   } else if (!saved) {
     // First sign-in: bring along what was dealt or chosen on this device.
     const guest = load(GUEST);
-    if (guest && !account.starters) Object.assign(account, guest);
-    if (account.starters) setTimeout(() => void saveToUser(account.starters!), 0);
+    let guestBud: number | null = null;
+    if (guest && !account.starters) {
+      Object.assign(account, guest);
+      guestBud = bringGuestThings(user.id);
+    }
+    const bud = guestBud && account.starters?.includes(guestBud) ? guestBud : undefined;
+    if (bud) restoreBestBud(user.id, bud);
+    if (account.starters) setTimeout(() => void saveToUser(account.starters!, bud), 0);
     write(recordKey(GUEST), null);
   }
   write(recordKey(user.id), JSON.stringify(account));
@@ -344,7 +366,7 @@ export function pendingCredits(id: string): Credit[] {
 }
 export function applyCollection(id: string, cards: number[], balance: number, claimed: Credit[]) {
   const current = useAccount.getState();
-  if (current.id !== id || !validIds(cards, cards.length) || cards.length < 3 || cards.length > 9) return;
+  if (current.id !== id || !validIds(cards, cards.length) || cards.length < PICKS || cards.length > PICKS + MAX_BENCH) return;
   const left = pendingCredits(id).filter((c) => !claimed.some((v) => v.id === c.id));
   const stars = balance + left.reduce((n, c) => n + c.amount, 0);
   const starters = cards.slice(0, 3),

@@ -7,6 +7,7 @@ import { SiteNav } from "./components/SiteNav";
 import { NotificationToasts } from "./components/NotificationToasts";
 import { TermsGate } from "./components/TermsGate";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
+const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
 const StartPage = lazy(() => import("./pages/StartPage").then(m => ({ default: m.StartPage })));
 const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => ({ default: m.FiniProfilePage })));
 const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ default: m.FiniWidgetPage })));
@@ -92,7 +93,7 @@ export default function App() {
 function MainApp() {
   const { pathname } = useLocation();
   const isWidget = pathname.startsWith("/widget");
-  const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt");
+  const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/meet" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt");
   return (
     <>
       <Suspense fallback={null}>
@@ -108,11 +109,13 @@ function MainApp() {
         </Suspense>
       )}
       {!isWidget && <NotificationToasts />}
-      {!isWidget && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
+      {/* /meet carries the same notice on its first button. */}
+      {!isWidget && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/meet" element={<MeetPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<TradePage />} />

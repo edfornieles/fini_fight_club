@@ -4,9 +4,9 @@ import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy policy" updated="22 December 2026">
+    <PolicyPage title="Privacy policy" updated="23 December 2026">
       <PolicySection title="The short version">
-        <p>If you make an account, Fini stores your name, your email address and the three Finis you chose. We don't show adverts, use tracking tools or sell your information.</p>
+        <p>If you make an account, Fini stores your name, your email address, the Finis you chose and your friendship with them. We don't show adverts, use tracking tools or sell your information.</p>
         <p>Fini is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
       </PolicySection>
 
@@ -15,6 +15,8 @@ export function PrivacyPage() {
           <li><b>Your email address</b>, so you can log in.</li>
           <li><b>Your name</b>, if you log in with Google. Google also sends us your Google account ID and a link to your profile picture. We don't show these to other players.</li>
           <li><b>Your three chosen Finis</b>, so you can see them on another device.</li>
+          <li><b>Your friendship with your Finis</b>: the names you give them, how you’ve cared for them, and their diary. The diary is written by the game about things you did together, and it can mention the team or place you linked. Only you can see these.</li>
+          <li><b>The sports team or city you connect</b>, so your Fini feels the same on every device.</li>
           <li><b>Login records</b>, such as when you logged in and your internet (IP) address. These help keep accounts safe.</li>
           <li>Your weekly league points, how many battles you played and your three Finis, if you play while logged in. Other players in your league group see these under a made-up team name, never yours.</li>
         </ul>
@@ -22,7 +24,7 @@ export function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="What stays on your device">
-        <p>Your browser keeps the names you give your Finis, how you've cared for them, your battle results, and any sports team or city you connect. It also remembers that you're logged in.</p>
+        <p>If you play without an account, everything stays in your browser. With an account, your browser still keeps your battle results, what you tell your Finis when you chat, and the nickname they call you. It also remembers that you're logged in.</p>
         <p>This stays in your browser after you log out. To remove it, clear the site data for fini.boo in your browser settings. If you do this without an account, your Finis will be lost.</p>
       </PolicySection>
 

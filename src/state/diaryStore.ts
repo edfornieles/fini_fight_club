@@ -8,9 +8,14 @@ const owner = () => useAccount.getState().id ?? "guest";
 const key = (o: string) => `fini.account.${o}.diary`;
 const load = (o: string): Entry[] => { try { return JSON.parse(localStorage.getItem(key(o)) ?? "[]") ?? []; } catch { return []; } };
 
-export const useDiary = create<{ owner: string; entries: Entry[]; write: (icon: string, text: string) => void }>((set, get) => ({
+export const useDiary = create<{ owner: string; entries: Entry[]; write: (icon: string, text: string) => void; absorb: (entries: Entry[]) => void }>((set, get) => ({
   owner: owner(),
   entries: load(owner()),
+  /** Take in the merged copy from the account (state/bondSync.ts). */
+  absorb: (entries) => {
+    set({ entries });
+    try { localStorage.setItem(key(get().owner), JSON.stringify(entries)); } catch { /* full */ }
+  },
   write: (icon, text) => {
     const entries = [{ at: Date.now(), icon, text }, ...get().entries].slice(0, 60);
     set({ entries });

@@ -6,7 +6,7 @@ import { CUTE_MODE } from "../config/cuteMode";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { BestBudHero } from "../components/BestBudHero";
-import { RipPackBanner } from "../components/RipPackBanner";
+import { MeetBanner } from "../components/MeetBanner";
 import { useEffect } from "react";
 import "./landing.css";
 import { FightClubSection, RallySection } from "../components/GameSections";
@@ -23,8 +23,8 @@ export function LandingPage() {
   const myBud = starters && bestBud && starters.includes(bestBud) ? bestBud : null;
   return (
     <div style={S}>
-      {/* Not signed in yet: rip-a-pack banner above the intro */}
-      {(!accountId || visitorPreview) && <RipPackBanner />}
+      {/* No Fini yet: the invitation to meet one, above the intro */}
+      {(!starters || visitorPreview) && <MeetBanner />}
       {/* ── Hero: your best bud's room once you have one, otherwise the intro ── */}
       {myBud ? <BestBudHero tokenId={myBud} /> : (
       <section className="hero-section" style={{

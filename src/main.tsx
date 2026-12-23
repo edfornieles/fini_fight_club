@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { CUTE_MODE } from "./config/cuteMode";
 import "./index.css";
+import "./state/bondSync"; // friendship, diary and names follow the account
 
 import { reloadForNewVersion, STALE } from "./lib/staleReload";
 window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadForNewVersion(); });

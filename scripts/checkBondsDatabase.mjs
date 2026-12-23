@@ -1,0 +1,35 @@
+import { PGlite } from "@electric-sql/pglite";
+import fs from "node:fs";
+import assert from "node:assert/strict";
+// Checks migration 0037 in memory, with no link to the hosted project. Setup: see DOJO_SYNC.md.
+const db = new PGlite();
+const [a, b] = [1, 2].map((i) => "00000000-0000-4000-8000-00000000000" + i);
+const q = async (sql, args = []) => (await db.query(sql, args)).rows;
+await db.exec(`create schema auth; create role anon; create role authenticated; create table auth.users(id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+  grant usage on schema auth to anon,authenticated;`);
+for (const id of [a, b]) await q("insert into auth.users values($1)", [id]);
+await db.exec(fs.readFileSync(process.argv[2] ?? "supabase/migrations/0037_fini_bonds.sql", "utf8"));
+const as = (role, id = "") => db.exec(`reset role; set test.uid='${id}'; set role ${role};`);
+const put = (id, diary = [], names = {}) =>
+  q("insert into fini_bonds(player,diary,names) values($1,$2,$3) on conflict(player) do update set diary=excluded.diary,names=excluded.names", [id, JSON.stringify(diary), JSON.stringify(names)]);
+await as("anon");
+await assert.rejects(put(a));
+await assert.rejects(q("select * from fini_bonds"));
+await as("authenticated", a);
+await put(a, [{ at: 1, text: "hi", icon: "x" }], { 1077: "Biscuit" });
+await put(a, [], { 1077: "Crumb" });
+await assert.rejects(put(b));
+await assert.rejects(put(a, Array(61).fill({ at: 1 })));
+await assert.rejects(put(a, { not: "a list" }));
+await assert.rejects(put(a, [], { 1: "x".repeat(5000) }));
+await as("authenticated", b);
+assert.equal((await q("select * from fini_bonds")).length, 0);
+await q("update fini_bonds set names='{}'");
+await q("delete from fini_bonds");
+await as("authenticated", a);
+assert.equal((await q("select names from fini_bonds"))[0].names[1077], "Crumb");
+await db.exec("reset role");
+await q("delete from auth.users where id=$1", [a]);
+assert.equal((await q("select * from fini_bonds")).length, 0);
+console.log("Bond table checks passed: private to each player, size-limited, removed with the account.");

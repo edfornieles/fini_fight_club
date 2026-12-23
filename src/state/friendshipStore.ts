@@ -1,5 +1,6 @@
 /** Friendship with each Fini: battles together (from the dojo journal) plus care at home —
- *  feeding (up to 3 a day) and a daily visit. Saved per account on this device. */
+ *  feeding (up to 3 a day) and a daily visit. Saved per account on this device, and to the
+ *  account itself for signed-in players (bondSync.ts). */
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
 import { useDojoCareer } from "./dojoStore";
@@ -12,7 +13,9 @@ export const LEVELS: Level[] = [
   { at: 20, name: "Soulmates", icon: "✨", unlock: "Can Awaken: rise one rarity and wake a hidden talent" },
 ];
 type Saved = { care: Record<number, number>; fedToday: Record<number, number>; day: string; visited: Record<number, string>; lastSeen: number | null; nickname: string };
-type State = Saved & { owner: string; feed: (id: number) => void; visit: (id: number) => void; seen: () => void; setNickname: (n: string) => void };
+type State = Saved & { owner: string; feed: (id: number) => void; visit: (id: number) => void; seen: () => void; setNickname: (n: string) => void;
+  /** Take in the merged copy from the account (state/bondSync.ts). */
+  absorb: (c: Pick<Saved, "lastSeen"> & { care: Record<string, number>; visited: Record<string, string> }) => void };
 
 const today = () => new Date().toISOString().slice(0, 10);
 const owner = () => useAccount.getState().id ?? "guest";
@@ -46,6 +49,7 @@ export const useFriendship = create<State>((set, get) => {
       write({ visited: { ...get().visited, [id]: today() }, care: { ...get().care, [id]: (get().care[id] ?? 0) + 1 } });
     },
     seen: () => write({ lastSeen: Date.now() }),
+    absorb: ({ care, visited, lastSeen }) => write({ care, visited, lastSeen }),
     setNickname: (nickname) => write({ nickname: nickname.slice(0, 16) }),
   };
 });

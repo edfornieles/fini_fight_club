@@ -45,6 +45,8 @@ type FiniStageProps = {
   aura?: boolean;
   /** Real-time 3D ball throw or snack toss in the Fini's own room. */
   toy?: FiniToyAction | null;
+  /** Keep each frame readable, so the page can turn it into a picture. */
+  capture?: boolean;
   /** Physical food + ball the user can drag (Fini page). */
   play?: PlayHandlers;
 };
@@ -54,7 +56,7 @@ type FiniStageProps = {
 // bounds report the bind pose, which made Bounds zoom onto heads.
 const LOOK_AT: [number, number, number] = [0, 0.85, 0];
 
-export default function FiniStage({ tokenId, clip, interactive = true, timeScale = 1, mood, compact = false, workout = false, prop, rain = false, rainSurface = "dark", fireworks = false, sunny = false, aura = false, toy = null, play }: FiniStageProps) {
+export default function FiniStage({ tokenId, clip, interactive = true, timeScale = 1, mood, compact = false, workout = false, prop, rain = false, rainSurface = "dark", fireworks = false, sunny = false, aura = false, toy = null, play, capture = false }: FiniStageProps) {
   // Resolve the body clip HERE (same logic FiniModel uses, but lifted up) so we
   // can also attach the clip's prop scene (watchingtv / forest / walk) and its
   // clip-driven VFX (cold / storm). FiniModel honours this explicit clip.
@@ -70,6 +72,7 @@ export default function FiniStage({ tokenId, clip, interactive = true, timeScale
     <Canvas
       camera={{ fov: 40, position: [0, 1.0, 4.2] }}
       dpr={[1, 1.5]}
+      gl={{ preserveDrawingBuffer: capture }}
       style={{ width: "100%", height: "100%" }}
       onCreated={({ camera }) => camera.lookAt(...LOOK_AT)}
     >

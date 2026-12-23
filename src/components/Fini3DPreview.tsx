@@ -21,7 +21,7 @@ const FiniStage = lazy(() => import("./three/FiniStage"));
  * (and unmounts when it leaves), so a wallet collection of hundreds of Finis
  * never spawns hundreds of live GL contexts — only the visible handful render.
  */
-export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy, play }: {
+export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy, play, capture }: {
   tokenId: string | number;
   /** Optional explicit clip override (lets the habitat cycle living behaviors). */
   clip?: string;
@@ -35,6 +35,8 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
    *  of the move modulate intensity within a mood. */
   timeScale?: number;
   play?: PlayHandlers;
+  /** Keep each frame readable, so the page can turn it into a picture. */
+  capture?: boolean;
   /** Optional emote/seasonal accessory beside the Fini. */
   prop?: FiniPropKind | null;
   /** Rain VFX (drops + floor ripples + droplets on the body). */
@@ -72,7 +74,7 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
         <ArenaErrorBoundary fallback={fallback} resetKey={tokenId}>
           <Suspense fallback={loading}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} play={play} />
+              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} play={play} capture={capture} />
             </div>
           </Suspense>
         </ArenaErrorBoundary>
