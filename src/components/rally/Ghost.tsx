@@ -19,8 +19,9 @@ export function Ghost({ race, trace }: { race: Race; trace: Trace }) {
     g.visible = gap > 1.6 && gap < 80;
     const p = courses[race.track].road(sample.distance, sample.lane);
     g.position.set(p.x, p.y + sample.height, p.z);
-    g.rotation.set(0, p.yaw, slope(p.x), "ZXY");
-    g.rotateZ(Math.atan(p.bank));
+    g.rotation.set(0, p.yaw, p.pitch ? 0 : slope(p.x), "ZXY");
+    if (p.pitch) g.rotateX(-p.pitch);
+    g.rotateZ(p.roll);
   });
   const material = <meshBasicMaterial color="#96ffff" transparent opacity={0.43} depthWrite={false} />;
   return (

@@ -11,6 +11,7 @@ import { Atmosphere } from "./Atmosphere";
 import { Effects } from "./Effects";
 import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
+import { flyOn, flyStep } from "./flyCam";
 import * as T from "three";
 import { Kart, altitude, hopHeight, leanCamera } from "./Kart";
 import { Valley } from "./Valley";
@@ -118,6 +119,9 @@ export function Circuit({
 }) {
   const front = useMemo(() => new T.PerspectiveCamera(34, 2, 0.1, 120), []);
   const surge = useRef(0);
+  const fwd = useMemo(() => new T.Vector3(), []),
+    upGoal = useMemo(() => new T.Vector3(), []),
+    camUp = useMemo(() => new T.Vector3(0, 1, 0), []);
   const player = useRef<T.Group>(null);
   const rivals = useRef<T.Group>(null);
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -138,7 +142,9 @@ export function Circuit({
     const fov = preview ? 36 : (portrait ? 69 : 56) + push * 8;
     cam.fov = preview ? fov : T.MathUtils.damp(cam.fov, fov, 9, dt);
     cam.updateProjectionMatrix();
-    if (preview) {
+    if (flyOn && !preview) {
+      flyStep(cam, dt, { x: p.x, y: p.y, z: p.z, yaw: p.yaw });
+    } else if (preview) {
       const a = 0.49 + (reduced ? 0 : 0.105 * Math.sin(clock.elapsedTime * 0.55)),
         d = portrait
           ? Math.max(7.6, (4.95 * size.height) / size.width)
@@ -157,6 +163,25 @@ export function Circuit({
       const span = d / Math.max(1, Math.hypot(dx, dz));
       const armX = T.MathUtils.lerp(p.dx * d, dx * span, edge);
       const armZ = T.MathUtils.lerp(p.dz * d, dz * span, edge);
+      if (race.track === "star") {
+        // Anti-gravity camera: always straight behind the kart along the road's own direction and "up",
+        // so tunnel walls and the loop feel like the floor. The up eases in so it never snaps.
+        const f0 = courses[race.track].road(car.distance - 0.6, car.lane),
+          f1 = courses[race.track].road(car.distance + 0.6, car.lane);
+        fwd.set(f1.x - f0.x, f1.y - f0.y, f1.z - f0.z).normalize();
+        upGoal.set(p.up[0], p.up[1], p.up[2]);
+        camUp.lerp(upGoal, 1 - Math.exp(-dt * 6)).normalize();
+        const dist = d,
+          lift = 3.0 + height * 0.65;
+        cam.up.copy(camUp);
+        cam.position.set(
+          p.x - fwd.x * dist + camUp.x * lift,
+          p.y - fwd.y * dist + camUp.y * lift,
+          p.z - fwd.z * dist + camUp.z * lift,
+        );
+        cam.lookAt(p.x + fwd.x * 5 + camUp.x * 1.1, p.y + fwd.y * 5 + camUp.y * 1.1, p.z + fwd.z * 5 + camUp.z * 1.1);
+      } else {
+      cam.up.set(0, 1, 0);
       cam.position.set(
         p.x - armX,
         elevation(p.x - armX) - p.bank * car.lane + 3.36 - push * 0.22 + height * 0.65,
@@ -167,6 +192,7 @@ export function Circuit({
         p.y + (ahead.y - p.y) * 0.61 + 1.08 + height * 0.52,
         p.z + T.MathUtils.lerp(ahead.z - p.z, armZ, edge * 0.78) * 0.61,
       );
+      }
       if (!reduced) cam.rotateZ(leanCamera(car.slide));
     }
     // Keep a kart that has just been passed from driving through the chase camera.

@@ -86,8 +86,9 @@ export function Kart({
     shield.current!.rotation.y = t * 4;
     body.current!.scale.setScalar(car.tiny ? 0.68 : car.phase ? 0.86 : 1);
     base.current!.position.set(p.x, p.y, p.z);
-    base.current!.rotation.set(0, p.yaw, slope(p.x), "ZXY");
-    base.current!.rotateZ(Math.atan(p.bank));
+    base.current!.rotation.set(0, p.yaw, p.pitch ? 0 : slope(p.x), "ZXY");
+    if (p.pitch) base.current!.rotateX(-p.pitch);
+    base.current!.rotateZ(p.roll);
     const b = body.current!,
       drift = !index && race.drifting,
       boost = index ? car.turbo > 0 : race.boost > 0;

@@ -1,9 +1,10 @@
 /** /leaderboard in cute mode: this week's league season, your group, the league ladder,
- *  and your own Finis ranked by battle stars. Rivals are practice teams until online play. */
+ *  and your own Finis ranked by battle stars. Real players' teams fill your group as they join; practice teams fill the rest. */
 import { standings as raceStandings } from "../game/rally/records";
 import {clock} from "../game/rally/race";
 import { lazy, useEffect, useRef, useState, Suspense, useMemo, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { courses,type Track } from "../game/rally/course";
+import { Link,useLocation } from "react-router-dom";
 import { roster } from "../game/run/roster";
 import { careerLevel } from "../game/run";
 import { CUTE_FAMILY } from "../lib/familyTheme";
@@ -13,8 +14,11 @@ import { useTeamStore } from "../state/teamStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import {
   BATTLE_CAP, CUP_BONUS, DRAW_PTS, GROUP, RUNGS, WIN_PTS,
-  TROPHY_COINS, cupName, currentLeague, heldCup, mightiest, standings, weekEnds,
+  TROPHY_COINS, cupName, currentLeague, heldCup, mightiest, seatName, standings, weekEnds,
 } from "../game/dojo/league";
+import { useLeagueGroup } from "../hooks/useLeagueGroup";
+import { useRallyBoard } from "../lib/rallyBoard";
+import { isFounder } from "../state/founder";
 import "./start.css";
 import "./finiLeaderboard.css";
 import { AcornPacks } from "../components/AcornPacks";
@@ -26,11 +30,18 @@ const Portrait = lazy(() => import("../components/three/RunPortraits").then((m) 
 
 const ORD = (n: number) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
 
-type RallyRow = { f: (typeof roster)[number]; book: { best: number; races: number; wins: number; place: number } };
+type RallyRow = { f: (typeof roster)[number]; book: { best: number; races: number; wins: number; place?: number }; you?: boolean };
+const KNOWN = new Set(roster.map((f) => f.tokenId));
 
 /** Fini Rally: the three fastest drivers on chequered-flag podiums with the Rally cup,
  *  then everyone else who has raced. The 3D stage only wakes up when it scrolls into view. */
-function RallyPodium({ times, canOpen }: { times: RallyRow[]; canOpen: boolean }) {
+function RallyPodium({ times: mine, canOpen,track }: { track:Track; times: RallyRow[]; canOpen: boolean }) {
+  // Everyone's best times once anyone has raced signed in; this device's own times until then.
+  const board = useRallyBoard(track, KNOWN);
+  const shared = !!board?.length;
+  const times: RallyRow[] = shared
+    ? board!.flatMap((r) => { const f = roster.find((x) => x.tokenId === r.token); return f ? [{ f, book: r, you: r.you }] : []; })
+    : mine;
   const stage = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -44,10 +55,11 @@ function RallyPodium({ times, canOpen }: { times: RallyRow[]; canOpen: boolean }
     <section id="rally" className="rally-podium ench-panel">
       <header>
         <div>
-          <span className="rally-podium__eyebrow">🏁 Acornwood Circuit · fastest three laps</span>
+          <span className="rally-podium__eyebrow">🏁 {courses[track].name} · {shared ? "everyone’s fastest three laps" : "fastest three laps"}</span>
           <h2>Fini Rally champions</h2>
         </div>
-        <Link className="league-btn" to="/race">Race now →</Link>
+        <Link className="league-btn" to={"/race?track="+track}>Race now →</Link>
+        <Link to={track==="wood"?"/leaderboard?track=cove#rally":"/leaderboard#rally"}>View {track==="wood"?"Coral Cove":"Acornwood"} times →</Link>
       </header>
       {times.length === 0 ? (
         <p className="rally-podium__empty">No one has crossed the finish line yet. Finish a race and your driver takes the top step!</p>
@@ -64,7 +76,7 @@ function RallyPodium({ times, canOpen }: { times: RallyRow[]; canOpen: boolean }
             {times.slice(0, 3).map(({ f, book }, i) => (
               <li key={f.tokenId} className={`is-${i + 1}`}>
                 <span>{["🥇", "🥈", "🥉"][i]}</span>
-                <strong>{displayFiniName(f)}</strong>
+                <strong>{displayFiniName(f)}{times[i].you && <small> (yours)</small>}</strong>
                 <b>{clock(book.best)}</b>
                 <small>{book.wins} {book.wins === 1 ? "win" : "wins"} · {book.races} {book.races === 1 ? "race" : "races"}</small>
               </li>
@@ -80,13 +92,13 @@ function RallyPodium({ times, canOpen }: { times: RallyRow[]; canOpen: boolean }
                       <Suspense fallback={null}><Portrait f={f} dance={false} /></Suspense>
                     </span>
                     <span className="fini-board__name"><strong>{displayFiniName(f)}</strong><small>{book.races} {book.races === 1 ? "race" : "races"} · {book.wins} {book.wins === 1 ? "win" : "wins"}</small></span>
-                    <span className="fini-board__xp"><strong>{clock(book.best)}</strong><small>Best finish · {ORD(book.place)}</small></span>
+                    <span className="fini-board__xp"><strong>{clock(book.best)}</strong><small>{book.place ? `Best finish · ${ORD(book.place)}` : `${book.wins} ${book.wins === 1 ? "win" : "wins"}`}</small></span>
                   </Link>
                 </li>
               ))}
             </ol>
           )}
-          <p className="rally-podium__note">Fastest times from races played on this device.</p>
+          <p className="rally-podium__note">{shared ? "Best times from every signed-in player. Sign in and race to put your Finis on the board." : "Fastest times from races played on this device. Sign in to race on the shared board."}</p>
         </>
       )}
     </section>
@@ -96,9 +108,12 @@ function RallyPodium({ times, canOpen }: { times: RallyRow[]; canOpen: boolean }
 export function FiniLeaderboardPage() {
   const starters = useAccount((s) => s.starters);
   const account=useAccount(s=>s.id);
-  const times=useMemo(()=>raceStandings(starters?.length?account??"guest":"loaner",roster),[account,starters]);
+  const track=new URLSearchParams(useLocation().search).get("track")==="cove"?"cove":"wood"
+  const times=useMemo(()=>raceStandings(starters?.length?account??"guest":"loaner",roster,track),[account,starters,track]);
   useEffect(()=>{if(location.hash==="#rally")document.getElementById("rally")?.scrollIntoView()},[]);
   const career = useDojoCareer();
+  const signedIn = useAccount((s) => s.email);
+  useLeagueGroup();
   const { xpByToken, starsByToken } = career;
   const teamName = useTeamStore((s) => s.teamName);
   useFiniNames((s) => s.namesByToken);
@@ -109,7 +124,7 @@ export function FiniLeaderboardPage() {
   const rows = useMemo(
     () => standings(league, roster.map((f) => f.tokenId), { name: teamName, finis: squad }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [league.week, league.rung, league.points, teamName, squad.join()],
+    [league.week, league.rung, league.points, league.group, teamName, squad.join()],
   );
   const myPlace = rows.findIndex((r) => r.you) + 1;
   const daysLeft = Math.max(0, Math.ceil((weekEnds(league.week).getTime() - Date.now()) / 864e5));
@@ -186,12 +201,18 @@ export function FiniLeaderboardPage() {
                       return f ? <i key={k} style={{ background: CUTE_FAMILY[f.family].color }} title={CUTE_FAMILY[f.family].name}>{CUTE_FAMILY[f.family].emoji}</i> : null;
                     })}
                   </span>
-                  <span className="league-table__name">{r.name}{r.you && <small> (you)</small>}</span>
+                  <span className="league-table__name">{r.name}{r.you && <small> (you)</small>}{r.you && isFounder() && <small> 💛 Founder</small>}{r.real && <small> · player</small>}</span>
                   <strong>{r.points}</strong>
                 </li>
               ))}
             </ol>
-            <p className="league-note">The other teams are practice rivals for now. Soon they’ll be real players’ teams.</p>
+            <p className="league-note">
+              {league.group
+                ? `Teams marked “player” belong to real people. Practice teams fill the empty places. Nobody sees your team name: in this group you’re ${seatName(league.week, league.group.seat)}.`
+                : signedIn
+                  ? "Play a cup battle and real players’ teams will join your group. Practice teams fill the empty places."
+                  : "These are practice teams. Sign in to play in a group with real players’ teams."}
+            </p>
           </section>
 
           <section className="league-rules ench-panel">
@@ -213,7 +234,7 @@ export function FiniLeaderboardPage() {
           </section>
         </div>
 
-        <RallyPodium times={times} canOpen={!!starters?.length} />
+        <RallyPodium key={track} track={track} times={times} canOpen={!!starters?.length} />
 
         <AcornPacks practice={import.meta.env.DEV && new URLSearchParams(location.search).get("pack") === "demo"} />
 

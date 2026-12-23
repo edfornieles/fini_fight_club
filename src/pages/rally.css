@@ -550,7 +550,8 @@
 .rally .portrait-layer {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  /* Above .race-title (z 3) so the driver cards' backgrounds don't cover the Fini portraits. */
+  z-index: 4;
   pointer-events: none;
 }
 .rally .portrait-layer * {
@@ -1040,3 +1041,15 @@
 .rally-unlocked { margin: 0 0 6px; padding: 6px 12px; border-radius: 999px; background: #ffc94d; color: #3a2200; font-weight: 800; font-size: 13px; animation: rallyPop .5s ease; }
 .rally-map.is-new { border-color: #ffc94d; animation: rallyPop .6s ease 2; }
 @keyframes rallyPop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.rally-map.is-space:not(:disabled) { background: linear-gradient(160deg, #1b1442, #3a2a7a); color: #f3eaff; }
+.race-title .rally-map.is-space:not(:disabled) small { color: #e7dcff; }
+.rally-maps { flex-wrap: wrap; justify-content: center; }
+.race-title { z-index: 3; }
+.race-title .rally-maps, .race-title .rally-drivers, .race-title .cup-select { pointer-events: auto; }
+.rally .kart-gear {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 116px;
+  padding-inline: 14px;
+}
+.rally .kart-gear { font-size: 1.35em; line-height: 1; }

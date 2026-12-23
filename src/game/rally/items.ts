@@ -32,6 +32,14 @@ export const items = {
 } as const;
 export type Item = keyof typeof items;
 export function itemLook(kind: Item, track: Race["track"]) {
+  if (track === "star" && (kind === "Acorn" || kind === "Oak")) {
+    return {
+      name: kind === "Acorn" ? "Moon Pebble" : "Pebble Trio",
+      description: kind === "Acorn" ? "Fire a bouncy moon pebble." : "Fire three moon pebbles, one at a time.",
+      color: "#b9a8ff",
+      ball: true,
+    };
+  }
   if (track === "cove" && (kind === "Acorn" || kind === "Oak")) {
     return {
       name: kind === "Acorn" ? "Beach Ball" : "Ball Trio",

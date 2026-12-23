@@ -1,5 +1,8 @@
 import { driftTier, driftColors } from "../game/rally/handling";
-import { cupSlot, trackBook, ghostAt, cups, paints, prizes, settle, type Trace } from "../game/rally/career";
+import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, puffedOut, BONUS, RACE_ENERGY, type Payline, type Trace } from "../game/rally/career";
+import { charms, trails, readCloset, saveCloset, hasItem, itemId, type Charm, type TrailStyle } from "../game/rally/closet";
+import { useEnergy } from "../state/energyStore";
+import { PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
 import { altitude } from "../components/rally/Kart";
@@ -31,6 +34,11 @@ const mapPath = (track: Track) =>
 /** Coral Cove opens once any Fini has finished a race on Acornwood. */
 const COVE_KEY = "fini.rally.coveOpen";
 const coveOpenSaved = () => { try { return localStorage.getItem(COVE_KEY) === "1"; } catch { return false; } };
+/** Starlight Loop opens once any Fini has finished a race on Coral Cove. */
+const STAR_KEY = "fini.rally.starOpen";
+const starOpenSaved = () => { try { return localStorage.getItem(STAR_KEY) === "1"; } catch { return false; } };
+const MAP_INK: Record<Track, [string, string]> = { wood: ["#5b3a1e", "#ffe7a8"], cove: ["#1f6f8b", "#bdf1ff"], star: ["#2b2160", "#ff9fe0"] };
+const MAP_NOTE: Record<Track, string> = { wood: "Orchard hill & waterfall", cove: "Beach, waves & tide boosts", star: "A glowing road through space" };
 const mapBox = (track: Track) => {
   const pts = Array.from({ length: 150 }, (_, i) => courses[track].road((i / 150) * length));
   const xs = pts.map((p) => -p.x), zs = pts.map((p) => -p.z);
@@ -76,11 +84,14 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const [coveOpen, setCoveOpen] = useState(
     () => coveOpenSaved() || team.some((f) => (trackBook(readRecord(recordKey(owner, f.tokenId)), "wood")?.races ?? 0) > 0),
   );
-  const [justOpened, setJustOpened] = useState(false);
-  const track: Track = search.get("track") === "cove" && coveOpen ? "cove" : "wood";
+  const [starOpen, setStarOpen] = useState(
+    () => (import.meta.env.DEV && new URLSearchParams(location.search).has("unlock")) || starOpenSaved() || team.some((f) => (trackBook(readRecord(recordKey(owner, f.tokenId)), "cove")?.races ?? 0) > 0),
+  );
+  const [justOpened, setJustOpened] = useState<Track | null>(null);
+  const asked = search.get("track");
+  const track: Track = asked === "star" && starOpen ? "star" : asked === "cove" && coveOpen ? "cove" : "wood";
   const [race] = useState(() => newRace(1, 0, track));
   const path = useMemo(() => mapPath(track), [track]);
-  const stats = trackBook(book, track);
   function selectTrack(value: Track) {
     Object.assign(race, newRace(1, cup, value));
     changeSearch({ track: value }, { replace: true });
@@ -89,6 +100,29 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     [paint, setPaint] = useState(book?.paint ?? 0),
     [ghost, setGhost] = useState(true);
   const [reward, setReward] = useState(0);
+  const [paylines, setPaylines] = useState<Payline[]>([]);
+  const [prizeSnack, setPrizeSnack] = useState<SnackKind | null>(null);
+  const [puffed, setPuffed] = useState(false);
+  // Owned drivers pay ⚡ to race for Stars; tired or borrowed Finis practise for records only.
+  const paid = useRef(false);
+  // Kept for the rewards logic; the results screen now shows only places.
+  void [paylines, prizeSnack, puffed, PANTRY_SNACKS];
+  const [closet, setCloset] = useState(() => readCloset(owner));
+  const books = team.flatMap((f) => readRecord(recordKey(owner, f.tokenId)) ?? []);
+  const charm: Charm = hasItem(closet, books, "charm", closet.charm) ? closet.charm : "none";
+  const trailStyle: TrailStyle = hasItem(closet, books, "trail", closet.trail) ? closet.trail : "classic";
+  const ownsDriver = useAccount((s) => s.id === owner && !!s.starters?.includes(driver.tokenId));
+  function wear(kind: "charm" | "trail", id: string) {
+    const goal = kind === "charm" ? charms[id as Charm] : trails[id as TrailStyle];
+    let next = closet;
+    if (!hasItem(closet, books, kind, id)) {
+      if (!goal.stars || !useAccount.getState().spendStars(goal.stars)) return;
+      next = { ...next, owned: [...next.owned, itemId(kind, id)] };
+    }
+    next = kind === "charm" ? { ...next, charm: id as Charm } : { ...next, trail: id as TrailStyle };
+    setCloset(next);
+    saveCloset(owner, next);
+  }
   const [unlockText, setUnlockText] = useState("");
   const balance = useAccount((s) => s.stars);
   const garage = useRef<HTMLDialogElement>(null);
@@ -149,12 +183,17 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   }
   function start() {
     if (sound) unlock();
+    // Same ⚡ pool as cups: entering costs energy, a tired Fini races as practice.
+    paid.current = ownsDriver && !useEnergy.getState().enterCup([driver.tokenId]).length;
     replay.current = ghost ? (prior?.trace ?? []) : [];
     trace.current = [[0, 0, 0, 0]];
     Object.assign(
       race,
       newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track),
     );
+    // Local testing only: ?at=440 starts every kart that many metres into the lap.
+    const jump = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get("at")) : 0;
+    if (jump) for (const k of race.cars) k.distance += jump;
     clear();
     timer.current = 3;
     pending.current = 0;
@@ -313,14 +352,30 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     }
     if (race.finished) {
       clear();
-      const { book: result, amount, firstPodium, best } = settle(book, race, trace.current, paintIndex);
+      const ghostTime = replay.current.length ? replay.current[replay.current.length - 1][0] : 0;
+      const { book: result, amount, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime);
       const account = useAccount.getState();
-      const earned = account.id === owner && account.starters?.includes(driver.tokenId) ? amount : 0;
-      if (earned) account.addStars(earned);
+      const earned = paid.current && account.id === owner && account.starters?.includes(driver.tokenId) ? amount : 0;
+      if (earned) {
+        account.addStars(earned);
+        if (pay.snack) useEnergy.getState().addSnacks([pay.snack]);
+        if (pay.tired) useEnergy.getState().loseCup([driver.tokenId]);
+      }
       setReward(earned);
+      setPaylines(paid.current ? pay.lines : []);
+      setPrizeSnack(earned ? pay.snack : null);
+      setPuffed(!!earned && pay.tired);
+      const after = [
+        ...team.filter((f) => f.tokenId !== driver.tokenId).flatMap((f) => readRecord(recordKey(owner, f.tokenId)) ?? []),
+        result,
+      ];
+      const newlyEarned = [
+        ...Object.values(charms).filter((c) => c.check && !c.check(books) && c.check(after)).map((c) => c.icon + " " + c.name + " charm"),
+        ...Object.values(trails).filter((c) => c.check && !c.check(books) && c.check(after)).map((c) => c.name + " trail"),
+      ];
       setUnlockText(
         [
-          firstPodium ? "First podium" + (earned ? " · 25 bonus included" : "") : "",
+          ...newlyEarned.map((n) => n + " earned"),
           ...cups.filter((c) => c.unlock === result.races).map((c) => c.name + " Cup unlocked"),
           ...paints.filter((c) => c.unlock === result.races).map((c) => c.name + " paint unlocked"),
         ]
@@ -333,9 +388,14 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         localStorage.setItem(key, JSON.stringify(result));
         saveFailed(false);
         if (track === "wood") {
-          if (!coveOpen) setJustOpened(true);
+          if (!coveOpen) setJustOpened("cove");
           localStorage.setItem(COVE_KEY, "1");
           setCoveOpen(true);
+        }
+        if (track === "cove") {
+          if (!starOpen) setJustOpened("star");
+          localStorage.setItem(STAR_KEY, "1");
+          setStarOpen(true);
         }
         if (account.id === owner && account.starters?.includes(driver.tokenId))
           void submitRally(track, driver.tokenId, trackBook(result, track));
@@ -363,6 +423,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       >
         <Circuit
           paint={paints[paintIndex].hex}
+          charm={charm}
+          trailStyle={trailStyle}
           trace={replay.current}
           race={race}
           preview={!racing}
@@ -390,7 +452,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <br />
               <span>Rally</span>
             </h1>
-            <p><b className="rally-step">1</b> {team.length ? "Choose your Fini" : "Guest driver · " + name}</p>
+            {!team.length && <p>Guest driver · {name}</p>}
             {team.length > 0 && (
               <div className="rally-drivers" role="group" aria-label="Choose your driver">
                 {team.map((f) => (
@@ -410,42 +472,27 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 ))}
               </div>
             )}
-            <p><b className="rally-step">2</b> Choose a course</p>
-            {justOpened && <div className="rally-unlocked">🎉 New course unlocked: Coral Cove!</div>}
+            {justOpened && <div className="rally-unlocked">🎉 New course unlocked: {courses[justOpened].name}!</div>}
             <div className="rally-maps" role="group" aria-label="Choose a course">
-              {(["wood", "cove"] as const).map((t) => {
-                const locked = t === "cove" && !coveOpen;
+              {(["wood", "cove", "star"] as const).map((t) => {
+                const locked = (t === "cove" && !coveOpen) || (t === "star" && !starOpen);
                 return (
-                  <button key={t} className={`rally-map${t === "cove" && justOpened ? " is-new" : ""}`} aria-pressed={track === t} disabled={locked} onClick={() => { setJustOpened(false); selectTrack(t); }}>
+                  <button key={t} className={`rally-map${justOpened === t ? " is-new" : ""}${t === "star" ? " is-space" : ""}`} aria-pressed={track === t} disabled={locked} onClick={() => { setJustOpened(null); selectTrack(t); }}>
                     <svg viewBox={mapBox(t)} aria-hidden="true">
-                      <polygon points={mapPath(t)} fill="none" stroke={t === "cove" ? "#1f6f8b" : "#5b3a1e"} strokeWidth="16" strokeLinejoin="round" />
-                      <polygon points={mapPath(t)} fill="none" stroke={t === "cove" ? "#bdf1ff" : "#ffe7a8"} strokeWidth="9" strokeLinejoin="round" />
+                      <polygon points={mapPath(t)} fill="none" stroke={MAP_INK[t][0]} strokeWidth="16" strokeLinejoin="round" />
+                      <polygon points={mapPath(t)} fill="none" stroke={MAP_INK[t][1]} strokeWidth="9" strokeLinejoin="round" />
                       {(() => { const p = courses[t].road(0); return <circle cx={-p.x} cy={-p.z} r="9" fill="#ff3156" stroke="#fff" strokeWidth="3" />; })()}
                     </svg>
                     <b>{courses[t].name}</b>
-                    <small>{locked ? "🔒 Finish Acornwood to unlock" : t === "cove" ? "Beach, waves & tide boosts" : "Orchard hill & waterfall"}</small>
+                    <small>{locked ? (t === "star" ? "🔒 Finish Coral Cove to unlock" : "🔒 Finish Acornwood to unlock") : MAP_NOTE[t]}</small>
                   </button>
                 );
               })}
             </div>
-            {stats && (
-              <div className="race-record">
-                {medal[stats.place] ?? ordinal[stats.place]} · Best {clock(stats.best)} · {stats.wins} wins
-              </div>
-            )}
             <button className="race-btn race-start" onClick={start}>
               Start race <span>➜</span>
             </button>
-            <small>
-              {laps} laps · {prior?.trace.length && ghost ? "Personal ghost on" : "Free entry"} · No energy cost
-            </small>
           </section>
-          <button className="race-btn cup-select" onClick={() => garage.current?.showModal()}>
-            {activeCup.name} Cup · Kart ›
-          </button>
-          <button className="race-btn rally-book" onClick={() => guide.current?.showModal()}>
-            Items
-          </button>
           <div className="race-guide">
             <span>
               <b>↑</b> Gas　<b>← →</b> Steer
@@ -564,7 +611,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                         ? "TURBO"
                         : !race.throttle
                           ? "HOLD ↑ OR GAS"
-                          : Math.abs(car.lane) > 5.7
+                          : Math.abs(car.lane) > 5.7 && track !== "star"
                             ? "BACK TO THE ROAD"
                             : race.charge === 1
                               ? "RELEASE DRIFT"
@@ -631,6 +678,16 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           ♫ {sound ? "On" : "Off"}
         </button>
       )}
+      {!racing && (
+        <button
+          className="race-btn kart-gear"
+          aria-label={`Kart and cup settings (${activeCup.name} Cup)`}
+          title="Kart & cup"
+          onClick={() => garage.current?.showModal()}
+        >
+          ⚙
+        </button>
+      )}
       {(mode === "paused" || mode === "results") && (
         <div className="race-cover">
           <section>
@@ -676,41 +733,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                   {clock(race.elapsed)}{" "}
                   {record ? "· New cup best!" : prior && "· Cup best " + clock(prior.time)}
                 </b>
-                <div className="rally-winnings">
-                  {reward ? (
-                    <>
-                      <strong>
-                        +{reward} Stars · {balance} saved
-                      </strong>
-                      <progress max={PACK_COST_STARS} value={Math.min(balance, PACK_COST_STARS)} />
-                      <Link to="/trade">
-                        {balance >= PACK_COST_STARS
-                          ? "Visit card packs"
-                          : PACK_COST_STARS - balance + " more Stars for a pack"}{" "}
-                        →
-                      </Link>
-                    </>
-                  ) : (
-                    <Link to="/start">Choose your own team to earn Stars →</Link>
-                  )}
-                  {unlockText && <p>{unlockText}</p>}
-                  {race.place > 3 && (
-                    <p>
-                      {car.coins < 24
-                        ? "Follow a line of three stars for a turbo."
-                        : track === "cove"
-                          ? "Try the turquoise shortcut on the right. Dodge the beach ball!"
-                          : "Try the turquoise shortcut on the right. Dodge the acorn!"}
-                    </p>
-                  )}
-                  {replay.current.length > 0 && (
-                    <p>
-                      {record
-                        ? "Beat your ghost!"
-                        : "Ghost time " + clock(replay.current[replay.current.length - 1][0])}
-                    </p>
-                  )}
-                </div>
+                {reward > 0 && <p className="rally-earned">+{reward} ⭐{unlockText ? " · " + unlockText : ""}</p>}
                 <ol className="rally-ranking" aria-label="Race results">
                   {race.cars
                     .map((kart, i) => ({ kart, i }))
@@ -756,7 +779,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 Back to grid
               </button>
             )}
-            <Link to={track === "cove" ? "/leaderboard?track=cove#rally" : "/leaderboard#rally"}>
+            <Link to={track === "wood" ? "/leaderboard#rally" : `/leaderboard?track=${track}#rally`}>
               Race leaderboard →
             </Link>
             <Link to="/start">My Guys</Link>
@@ -772,12 +795,17 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         </header>
         <h3>{courses[track].name}</h3>
         <p>
-          {track === "cove"
+          {track === "star"
+            ? "Swoop past the ringed planet and dodge moon pebbles. Don't fall off the edge!"
+            : track === "cove"
             ? "Ride the banked turns and aim for orange tide boosts on the causeway."
             : "Climb the orchard hill and fly through the falls."}
         </p>
         <h3>Cup</h3>
-        <p>Every finish earns Stars, even 5th. Racing never uses energy.</p>
+        <p>
+          Racing your own Fini costs {RACE_ENERGY} ⚡, the same energy as cups. Tired Finis can still practise for
+          records. Harder cups pay more.
+        </p>
         {cups.map((c, i) => (
           <button key={c.name} aria-pressed={cup === i} disabled={runs < c.unlock} onClick={() => setCup(i)}>
             {c.name} ·{" "}
@@ -813,10 +841,53 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
             {runs < p.unlock ? " · 🔒 " + (p.unlock - runs) + (p.unlock - runs === 1 ? " more race" : " more races") : ""}
           </button>
         ))}
-        <h3>Stars for finishing</h3>
-        <p>{prizes.map((v, i) => ordinal[i + 1] + " +" + v).join(" · ")} Stars</p>
+        <h3>Collectibles</h3>
+        <p>Charms and trails are shared by all your Finis. Earn some by racing, buy the rest with Stars.</p>
+        <div className="rally-closet" role="group" aria-label="Antenna charm">
+          {(Object.keys(charms) as Charm[]).map((id) => {
+            const c = charms[id],
+              owned = hasItem(closet, books, "charm", id);
+            return (
+              <button
+                key={id}
+                aria-pressed={charm === id}
+                disabled={!owned && (!c.stars || !team.length || balance < c.stars)}
+                onClick={() => wear("charm", id)}
+              >
+                <i>{c.icon}</i>
+                {c.name}
+                {!owned && <small>{c.stars ? c.stars + " ⭐" : "🔒 " + c.earn}</small>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="rally-closet" role="group" aria-label="Turbo trail">
+          {(Object.keys(trails) as TrailStyle[]).map((id) => {
+            const c = trails[id],
+              owned = hasItem(closet, books, "trail", id);
+            return (
+              <button
+                key={id}
+                aria-pressed={trailStyle === id}
+                disabled={!owned && (!c.stars || !team.length || balance < c.stars)}
+                onClick={() => wear("trail", id)}
+              >
+                <i style={{ background: `linear-gradient(90deg, ${c.colors.join(",")})` }} />
+                {c.name} trail
+                {!owned && <small>{c.stars ? c.stars + " ⭐" : "🔒 " + c.earn}</small>}
+              </button>
+            );
+          })}
+        </div>
+        <h3>Prizes · {activeCup.name} Cup</h3>
+        <p>{[1, 2, 3, 4, 5].map((p) => ordinal[p] + " +" + placePrize(p, cup)).join(" · ")} ⭐</p>
         <p>
-          Bonus: +25 Stars the first time each Fini finishes in the top 3 of a cup.
+          First win +{BONUS.firstWin} · first podium +{BONUS.firstPodium} · new cup record +{BONUS.personalBest} · beat
+          your ghost +{BONUS.ghost}. Winners find a 🍪, podiums a 🍓.{" "}
+          {puffedOut(5, cup)
+            ? "Finishing last here costs 1 extra ⚡."
+            : "Meadow is gentle: last place never costs extra energy."}{" "}
+          A 3-card pack is {PACK_COST_STARS} ⭐.
         </p>
         {!team.length && <Link to="/start">Guest practice · Choose a team to earn Stars →</Link>}
       </dialog>

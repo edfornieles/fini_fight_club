@@ -178,7 +178,7 @@
 }
 
 /* Fini Rally podium: chequered flags, three steps and the Rally cup. */
-.rally-podium { position: relative; overflow: hidden; padding: 0 !important;
+.rally-podium { scroll-margin-top: 104px; position: relative; overflow: hidden; padding: 0 !important;
   background: linear-gradient(180deg, #fff3c4 0%, #ffe4d6 100%); }
 .rally-podium::before { content: ""; display: block; height: 14px;
   background: repeating-conic-gradient(#1d1d1f 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
@@ -189,7 +189,7 @@
 .rally-podium__steps { list-style: none; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 10px; margin: -20px 18px 14px; padding: 0; position: relative; }
 .rally-podium__steps li { display: grid; justify-items: center; gap: 2px; padding: 12px 8px; border-radius: 16px; background: rgba(255,255,255,.92);
   box-shadow: 0 3px 0 rgba(0,0,0,.08); text-align: center; }
-.rally-podium__steps li.is-1 { order: 2; outline: 3px solid #f2c14e; }
+.rally-podium__steps li.is-1 { grid-column: 2; grid-row: 1; order: 2; outline: 3px solid #f2c14e; }
 .rally-podium__steps li.is-2 { order: 1; } .rally-podium__steps li.is-3 { order: 3; }
 .rally-podium__steps span { font-size: 26px; } .rally-podium__steps strong { font-size: 15px; }
 .rally-podium__steps b { font-variant-numeric: tabular-nums; color: #c2410c; } .rally-podium__steps small { font-size: 11px; color: #6b5a44; font-weight: 700; }

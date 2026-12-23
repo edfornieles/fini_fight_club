@@ -1,22 +1,19 @@
-import { lazy, Suspense, Component, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, Component, type ReactNode } from "react";
 import { reloadForNewVersion, STALE } from "./lib/staleReload";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { CUTE_MODE } from "./config/cuteMode";
-import { useCoinStore } from "./state/coinStore";
+import { sharePath } from "./game/dojo/shareLinks";
 import { SiteNav } from "./components/SiteNav";
 import { NotificationToasts } from "./components/NotificationToasts";
 import { TermsGate } from "./components/TermsGate";
-import { useBattleResolver } from "./hooks/useBattleResolver";
-import { useStrategyExecutor } from "./hooks/useStrategyExecutor";
-import { useSharedPriceStream } from "./hooks/useSharedPriceStream";
-import { LandingPage } from "./pages/LandingPage";
-import { StartPage } from "./pages/StartPage";
-import { FiniProfilePage } from "./pages/FiniProfilePage";
-import { FiniWidgetPage } from "./pages/FiniWidgetPage";
-import { AdoptPage } from "./pages/AdoptPage";
-import { TermsPage } from "./pages/TermsPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { ProductPage } from "./pages/ProductPage";
+const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
+const StartPage = lazy(() => import("./pages/StartPage").then(m => ({ default: m.StartPage })));
+const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => ({ default: m.FiniProfilePage })));
+const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ default: m.FiniWidgetPage })));
+const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m.AdoptPage })));
+const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
+const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ default: m.ProductPage })));
 
 // Lazy-loaded so the initial mobile / plushie QR load stays tiny.
 const WalletSync = CUTE_MODE ? null : lazy(() => import("./components/WalletSync").then(m => ({ default: m.WalletSync })));
@@ -32,6 +29,7 @@ const LeaderboardOverlay = lazy(() => import("./components/LeaderboardOverlay").
 const RallyPage = lazy(() => import("./pages/RallyPage").then(m => ({ default: m.RallyPage })));
 const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
 const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default: m.PantryPage })));
+const DiscordPage = lazy(() => import("./pages/DiscordPage").then(m => ({ default: m.DiscordPage })));
 const PlayPage = lazy(() => import("./pages/PlayPage").then(m => ({ default: m.PlayPage })));
 const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
 const CryptoArenaPage = lazy(() => import("./pages/CryptoArenaPage").then(m => ({ default: m.CryptoArenaPage })));
@@ -49,6 +47,9 @@ const TournamentPage = lazy(() => import("./pages/TournamentPage").then(m => ({ 
 const StrategiesPage = lazy(() => import("./pages/StrategiesPage").then(m => ({ default: m.StrategiesPage })));
 const AdminBotsPage = lazy(() => import("./pages/AdminBotsPage").then(m => ({ default: m.AdminBotsPage })));
 const Fini3DTestPage = lazy(() => import("./pages/Fini3DTestPage").then(m => ({ default: m.Fini3DTestPage })));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
+// Price feeds and battle timers exist only in the crypto build.
+const CryptoRuntime = CUTE_MODE ? null : lazy(() => import("./components/CryptoRuntime").then(m => ({ default: m.CryptoRuntime })));
 const AnimLabPage = lazy(() => import("./pages/AnimLabPage").then(m => ({ default: m.AnimLabPage })));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -70,6 +71,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
 
 export default function App() {
   const { pathname } = useLocation();
+  // Normally api/share.js answers these; this covers local dev and other hosts.
+  const shared = sharePath(pathname);
+  if (shared) return <Navigate to={shared} replace />;
   if (CUTE_MODE && /^\/race\/?$/.test(pathname)) {
     return <ErrorBoundary><Suspense fallback={<p>Getting the grid ready…</p>}><RallyPage /></Suspense></ErrorBoundary>;
   }
@@ -86,19 +90,13 @@ export default function App() {
 }
 
 function MainApp() {
-  // Crypto hooks no-op automatically when CUTE_MODE is true.
-  useBattleResolver();
-  useStrategyExecutor();
-  useSharedPriceStream();
-  useEffect(() => {
-    if (!CUTE_MODE) useCoinStore.getState().loadEconomy();
-  }, []);
   const { pathname } = useLocation();
   const isWidget = pathname.startsWith("/widget");
   const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt");
   return (
     <>
       <Suspense fallback={null}>
+        {CryptoRuntime && <CryptoRuntime />}
         {WalletSync && <WalletSync />}
         {GuestSync && <GuestSync />}
         {!isWidget && !(CUTE_MODE && isWelcome) && <WelcomeClaimModal />}
@@ -120,6 +118,7 @@ function MainApp() {
             <Route path="/collection" element={<TradePage />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/play" element={<PlayPage />} />
+            <Route path="/discord" element={<DiscordPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
@@ -141,7 +140,7 @@ function MainApp() {
             )}
             {CUTE_MODE ? (
               <>
-                {["/account", "/profile", "/fight-club/*", "/p/:wallet", "/challenge", "/strategies", "/tournament", "/admin/bots"].map((p) => (
+                {["/account", "/profile", "/fight-club/*", "/p/:wallet", "/challenge", "/strategies", "/tournament"].map((p) => (
                   <Route key={p} path={p} element={<Navigate to={p.startsWith("/fight-club") ? "/run" : "/start"} replace />} />
                 ))}
               </>
@@ -154,16 +153,18 @@ function MainApp() {
                 <Route path="/challenge" element={<ChallengePage />} />
                 <Route path="/strategies" element={<StrategiesPage />} />
                 <Route path="/tournament" element={<TournamentPage />} />
-                <Route path="/admin/bots" element={<AdminBotsPage />} />
               </>
             )}
+            {import.meta.env.DEV && <Route path="/admin/bots" element={<AdminBotsPage />} />}
             <Route path="/leaderboard" element={CUTE_MODE ? <FiniLeaderboardPage /> : <LeaderboardPage />} />
             <Route path="/fini/:tokenId" element={<FiniProfilePage />} />
             <Route path="/widget/:tokenId" element={<FiniWidgetPage />} />
             <Route path="/adopt" element={<AdoptPage />} />
             <Route path="/adopt/:code" element={<AdoptPage />} />
-            <Route path="/fini-3d-test" element={<Fini3DTestPage />} />
-            <Route path="/anim-lab" element={<AnimLabPage />} />
+            {/* Test pages: local development only. */}
+            {import.meta.env.DEV && <Route path="/fini-3d-test" element={<Fini3DTestPage />} />}
+            {import.meta.env.DEV && <Route path="/anim-lab" element={<AnimLabPage />} />}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </ErrorBoundary>

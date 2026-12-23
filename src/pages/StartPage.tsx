@@ -259,8 +259,20 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
 function Pick({ onKept }: { onKept: () => void }) {
   const { hand, keep, email, logOut } = useAccount();
   const cards = finis(hand);
-  const [packState, setPackState] = useState<"sealed" | "ripping" | "open">("sealed");
-  const [revealed, setRevealed] = useState<number[]>([]);
+  // Remember an opened pack (and flipped cards) across reloads, for this exact hand only.
+  const packKey = "fini-pack-open:" + cards.map((f) => f.tokenId).join(",");
+  const saved = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(packKey) ?? "null") as number[] | null;
+    } catch {
+      return null;
+    }
+  })();
+  const [packState, setPackState] = useState<"sealed" | "ripping" | "open">(saved ? "open" : "sealed");
+  const [revealed, setRevealed] = useState<number[]>(saved ?? []);
+  useEffect(() => {
+    if (packState === "open") localStorage.setItem(packKey, JSON.stringify(revealed));
+  }, [packState, revealed, packKey]);
   const [picked, setPicked] = useState<number[]>([]);
   const left = PICKS - picked.length;
   const heading = useRef<HTMLHeadingElement>(null);

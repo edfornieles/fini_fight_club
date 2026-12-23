@@ -1,3 +1,4 @@
+import { StarlightLoop } from "./StarlightLoop";
 import { frondGeometry, paintedFinish, orchard, roadside } from "./Storybook";
 import { harbour, Lagoon } from "./CoralCove";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -19,6 +20,7 @@ import {
   nearTrack,
   ramp,
   road,
+  inStarPipe,
 } from "../../game/rally/course";
 
 import { paintGround, paintBackdrop, paintLeaves } from "../three/PaintedMeadow";
@@ -115,7 +117,8 @@ function Sky({ cup, coast }: { cup: number; coast: boolean }) {
 
 function makeRoad(course: Track) {
   const { road } = courses[course];
-  const coast = course === "cove";
+  const coast = course === "cove" || course === "star";
+  const space = course === "star";
   const pos: number[] = [],
     colors: number[] = [];
   const paint = new T.Color();
@@ -143,12 +146,27 @@ function makeRoad(course: Track) {
   }
   for (let s = 0; s < length; s++) {
     const grove = s > 388 && s < 522;
+    if (space) {
+      // Shimmering glass tiles: pastel hues drift along and across the road, with fine grid seams.
+      const glass = new T.Color();
+      const tube = inStarPipe(s) || inStarPipe(s + 1);
+      for (let k = -6; k < 6; k++) {
+        const hue = (((s * 1.3 + k * 9) % 360) + 360) % 360 / 360;
+        glass.setHSL(hue, 0.55, s % 4 === 0 ? 0.6 : 0.76);
+        // Inside the tube, cut each tile into thin slices so the walls curve as a true circle.
+        if (tube) for (let q = 0; q < 4; q++) strip(s, k + 0.04 + q * 0.23, k + 0.27 + q * 0.23, 0.01, "#" + glass.getHexString());
+        else strip(s, k + 0.04, k + 0.96, 0.01, "#" + glass.getHexString());
+        strip(s, k - 0.04, k + 0.04, 0.012, "#f4f0ff");
+      }
+    } else
     strip(
       s,
       -6.1,
       6.1,
       0.01,
-      coast
+      space
+        ? ["#2b2160", "#30256b", "#2a2058"][s % 3]
+        : coast
         ? s > 98 && s < 205
           ? s % 2
             ? "#e3a482"
@@ -166,11 +184,20 @@ function makeRoad(course: Track) {
     );
     for (const side of [-1, 1]) {
       const band = (x: number, y: number, col: string, h = 0.018) => strip(s, side * x, side * y, h, col);
+      if (space) {
+        // Glowing lane lights, a bright rim, and a candy edge that pulses in two colours.
+        band(4.7, 5.5, "#3a2f86");
+        band(5.5, 5.72, "#b7f3ff");
+        band(5.72, 6.48, Math.floor(s / 3) % 2 ? "#ff8fd0" : "#8fb8ff");
+        band(6.48, 7.55, "#d9ccff");
+        if (s % 4 < 2) band(2.3, 2.45, "#8f7dff");
+      } else {
       band(4.7, 5.6, coast ? "#4e7288" : grove ? "#756b99" : "#d49a67");
       band(5.55, 5.72, "#fff5cc");
       band(5.72, 6.48, Math.floor(s / 2) % 2 ? "#fff5db" : grove ? "#3fc2c8" : "#ed6050");
+      }
       if (coast) {
-        band(6.48, 7.55, "#fbd894");
+        if (!space) band(6.48, 7.55, "#fbd894");
         const edge = [road(s, side * 7.55), road(s + 1, side * 7.55)];
         for (const [k, low] of [
           [0, 0],
@@ -181,20 +208,23 @@ function makeRoad(course: Track) {
           [1, 1],
         ]) {
           const q = edge[k];
-          pos.push(q.x, low ? -3 : q.y + 0.02, q.z);
-          colors.push(low ? 0.08 : 0.49, low ? 0.06 : 0.28, low ? 0.12 : 0.21);
+          const u = (space && "up" in q ? (q as { up: number[] }).up : [0, 1, 0]) as number[];
+          if (space) pos.push(q.x - (low ? u[0] * 1.2 : 0), q.y - (low ? u[1] * 1.2 : -0.02), q.z - (low ? u[2] * 1.2 : 0));
+          else pos.push(q.x, low ? -3 : q.y + 0.02, q.z);
+          if (space) colors.push(low ? 0.05 : 0.75, low ? 0.03 : 0.62, low ? 0.2 : 1);
+          else colors.push(low ? 0.08 : 0.49, low ? 0.06 : 0.28, low ? 0.12 : 0.21);
         }
       } else band(6.48, 6.8, "#98b151");
-      if (s % 6 < 3) band(0.02, 0.12, "#ffdb9d");
+      if (s % 6 < 3) band(0.02, 0.12, space ? "#fff1a8" : "#ffdb9d");
     }
-    if (coast)
+    if (coast && !space)
       for (const pad of tidePads) {
         if (s < pad.at - 5 || s >= pad.at) continue;
         strip(s, pad.lane - 1.55, pad.lane + 1.55, 0.06, (pad.at - s) % 2 ? "#ff7c37" : "#ffe79a");
       }
     const w = island(s + 0.5);
     if (w) {
-      strip(s, -w, w, 0.041, "#8aba44");
+      strip(s, -w, w, 0.041, space ? "#6b4fd8" : "#8aba44");
       strip(s, w, w + 0.16, 0.042, "#fffbc8");
       strip(s, -w - 0.16, -w, 0.042, "#fffbc8");
     }
@@ -203,7 +233,7 @@ function makeRoad(course: Track) {
       for (let k = s === 254 ? 2 : -6; k < 6; k++) strip(s, k, k + 1, 0.052, k % 2 ? "#ffcb25" : "#9c4b31");
     }
     if (s < 2) for (let i = -6; i < 6; i++) strip(s, i, i + 1, 0.04, (s + i) % 2 ? "#fff9d9" : "#3a4054");
-    if (s >= ramp - 7 && s < ramp)
+    if (!space && s >= ramp - 7 && s < ramp)
       strip(
         s,
         -2.9,
@@ -267,6 +297,7 @@ function landscape(course: Track) {
   ) {
     scene[type].push({ x, y, z, w, h, d, col, angle, lean });
   }
+  if (course === "star") return scene; // open space: no trees or fences
   roadside(course, put);
   if (course === "cove") {
     harbour((kind, x, y, z, ...rest) => put(kind, x, y - elevation(x), z, ...rest));
@@ -770,9 +801,9 @@ export function Valley({ cup, course }: { cup: number; course: Track }) {
   useEffect(() => () => paint.dispose(), [paint]);
   return (
     <>
-      <color attach="background" args={["#61bef9"]} />
-      <Sky cup={cup} coast={course === "cove"} />
-      {course === "cove" ? (
+      {course === "star" ? <StarlightLoop /> : <color attach="background" args={["#61bef9"]} />}
+      {course !== "star" && <Sky cup={cup} coast={course === "cove"} />}
+      {course === "star" ? null : course === "cove" ? (
         <Lagoon />
       ) : (
         <mesh receiveShadow rotation-x={-Math.PI / 2} position-y={-0.012} geometry={terrain}>
@@ -804,10 +835,14 @@ export function Valley({ cup, course }: { cup: number; course: Track }) {
           <Mill x={-118} z={20} yaw={0.15} />
         </>
       )}
-      <Balloon x={-25} y={16} z={64} color="#f64758" />
-      <Balloon x={-51} y={22} z={49} color="#ffb222" />
-      <Balloon x={-128} y={14} z={-41} color="#1ac7b5" />
-      <Gate />
+      {course !== "star" && (
+        <>
+          <Balloon x={-25} y={16} z={64} color="#f64758" />
+          <Balloon x={-51} y={22} z={49} color="#ffb222" />
+          <Balloon x={-128} y={14} z={-41} color="#1ac7b5" />
+        </>
+      )}
+      {course !== "star" && <Gate />}
     </>
   );
 }

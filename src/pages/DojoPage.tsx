@@ -18,7 +18,9 @@ import { SnackBag } from "../components/SnackBag";
 import { CupLadder } from "../components/CupLadder";
 import { cupFor } from "../game/dojo/ladder";
 import { useCupGhosts } from "../hooks/useCupGhosts";
+import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { DojoClub, type Practice } from "../components/DojoClub";
+import { scoreLink } from "../game/dojo/shareLinks";
 import { challengeScore } from "../game/dojo/challenges";
 import { signature } from "../game/dojo/signatures";
 import { squadKey, bondTitle } from "../state/dojoStore";
@@ -447,6 +449,28 @@ export function DojoPage() {
   const key = useAccount((s) => [s.id, ...(s.starters ?? [])].join("-"));
   return <Tournament key={key} />;
 }
+/** Shares a link whose preview is a picture of the score. */
+function ShareScore({ score, team }: { score: number; team: DojoRun["team"] }) {
+  const [copied, copy] = useState(false);
+  async function share() {
+    const url = scoreLink(score, team);
+    try {
+      if (navigator.share) return await navigator.share({ url });
+      await navigator.clipboard.writeText(url);
+      copy(true);
+    } catch {
+      /* Share sheet closed, or the clipboard is blocked. */
+    }
+  }
+  return (
+    <button type="button" className="dojo-btn light" onClick={share}>
+      {copied ? "Link copied ✓" : "Share score"}
+    </button>
+  );
+}
+/** Replays the coming fight many times with the team as it stands right now, so
+ *  every snack bought, item equipped or swap made shows up as a better or worse
+ *  chance. The real fight still uses its own seed: this is a forecast. */
 /** Your best bud says something out loud before and after a battle, if they're on the team. */
 function BattleBud({ team, moment }: { team: DojoRun["team"]; moment: Moment }) {
   const bud = useBestBud((s) => s.bestBud);
@@ -559,8 +583,8 @@ function Tournament() {
     save({ cup: chosen, resting: parked });
   }, [compatible, owner, cup, chosen, resting, save]);
   const setRun = (next: DojoRun) => (practice ? practiceWith({ ...practice, run: next }) : save({ cup: next }));
-  // A friend's invite opens the club over this screen; it must not count as entering a cup.
-  const [invited, setInvited] = useState(() => location.hash.startsWith("#v1."));
+  // A friend's invite or a puzzle link opens the club over this screen; it must not count as entering a cup.
+  const [invited, setInvited] = useState(() => /^#(v1\.|weekly$)/.test(location.hash));
   // Dev-only: /run?cups shows the cup screen without touching a run in progress.
   const cupsPreview = import.meta.env.DEV && new URLSearchParams(location.search).has("cups");
   const ladder =
@@ -571,6 +595,7 @@ function Tournament() {
     run.round === 1 &&
     !invited);
   useCupGhosts(run, !practice && !ladder && !!compatible);
+  useLeagueGroup();
   const [paused, pause] = useState(false);
   const [recap, expand] = useState(false);
   function switchMode(next: Practice | null) {
@@ -583,7 +608,15 @@ function Tournament() {
   }
   const [selectedOffer, setSelectedOffer] = useState<number | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
-  const [frameIdx, setFrameIdx] = useState(0);
+  // A battle already watched to the end opens on its result after a reload instead of replaying.
+  const watchedKey = run.battle ? `fini-dojo-watched:${run.round}:${run.wins}:${run.battle.frames.length}` : "";
+  const [frameIdx, setFrameIdx] = useState(() =>
+    run.phase === "battle" && run.battle && localStorage.getItem(watchedKey) ? run.battle.frames.length - 1 : 0,
+  );
+  useEffect(() => {
+    if (run.phase === "battle" && run.battle && watchedKey && frameIdx >= run.battle.frames.length - 1)
+      localStorage.setItem(watchedKey, "1");
+  }, [run.phase, run.battle, frameIdx, watchedKey]);
 
   useEffect(() => {
     if (paused || run.phase !== "battle" || !run.battle) return;
@@ -1007,6 +1040,7 @@ function Tournament() {
           {!practice && battleDone && beat.settled && run.battle && (
             <BattleBud team={run.team} moment={run.battle.outcome === "you" ? "won" : "lost"} />
           )}
+          {week && battleDone && beat.settled && <ShareScore score={score} team={run.team} />}
           {!(battleDone && beat.settled) ? (
             <button
               type="button"

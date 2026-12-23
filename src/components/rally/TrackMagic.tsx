@@ -2,7 +2,7 @@ import { beachBall, vinyl } from "./BeachBall";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
-import { courses, obstacles, obstacleLane, road, tunnel, waterfall } from "../../game/rally/course";
+import { courses, starLoop, starPipe, obstacles, obstacleLane, road, tunnel, waterfall } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
 
 // Sweep the arch along the actual racing line, including elevation on the bends.
@@ -83,7 +83,19 @@ function Roller({ at, race }: { at: number; race: Race }) {
         <circleGeometry args={[1.22, 24]} />
         <meshBasicMaterial transparent opacity={0.4} color="#5c2218" />
       </mesh>
-      {beach ? (
+      {race.track === "star" ? (
+        <group position-y={1.15}>
+          {/* A glowing, faceted space rock that tumbles slowly */}
+          <mesh rotation={[0.4, 0.2, 0.7]}>
+            <icosahedronGeometry args={[1.05, 0]} />
+            <meshStandardMaterial color="#6e58d8" emissive="#3b1f9e" emissiveIntensity={0.9} flatShading roughness={0.35} metalness={0.2} />
+          </mesh>
+          <mesh rotation={[0.4, 0.2, 0.7]} scale={1.18}>
+            <icosahedronGeometry args={[1.05, 0]} />
+            <meshBasicMaterial color="#c9b8ff" wireframe transparent opacity={0.5} />
+          </mesh>
+        </group>
+      ) : beach ? (
         <group position-y={1.08}>
           <mesh geometry={beachBall} material={vinyl} scale={1.08} rotation={[0.58, 0.18, 0]} />
         </group>
@@ -122,11 +134,13 @@ export function TrackMagic({ race }: { race: Race }) {
   const arch = useMemo(() => passage(courses[race.track].road), [race.track]);
   return (
     <>
-      <mesh geometry={arch}>
-        <meshBasicMaterial vertexColors side={T.DoubleSide} />
-      </mesh>
+      {race.track !== "star" && (
+        <mesh geometry={arch}>
+          <meshBasicMaterial vertexColors side={T.DoubleSide} />
+        </mesh>
+      )}
       {race.track === "wood" && <Falls race={race} />}
-      {obstacles.map(({ at }) => (
+      {obstacles.filter(({ at }) => race.track !== "star" || ((at < starLoop.at || at > starLoop.at + starLoop.n) && (at < starPipe.from || at > starPipe.to))).map(({ at }) => (
         <Roller key={at} at={at} race={race} />
       ))}
     </>

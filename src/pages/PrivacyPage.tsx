@@ -4,7 +4,7 @@ import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy policy" updated="21 December 2026">
+    <PolicyPage title="Privacy policy" updated="22 December 2026">
       <PolicySection title="The short version">
         <p>If you make an account, Fini stores your name, your email address and the three Finis you chose. We don't show adverts, use tracking tools or sell your information.</p>
         <p>Fini is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
@@ -16,6 +16,7 @@ export function PrivacyPage() {
           <li><b>Your name</b>, if you log in with Google. Google also sends us your Google account ID and a link to your profile picture. We don't show these to other players.</li>
           <li><b>Your three chosen Finis</b>, so you can see them on another device.</li>
           <li><b>Login records</b>, such as when you logged in and your internet (IP) address. These help keep accounts safe.</li>
+          <li>Your weekly league points, how many battles you played and your three Finis, if you play while logged in. Other players in your league group see these under a made-up team name, never yours.</li>
         </ul>
         <p>We never see your Google password, and we can't read your Gmail, contacts or files. You can also log in with an email link, or play without an account.</p>
       </PolicySection>
@@ -38,6 +39,7 @@ export function PrivacyPage() {
           <li><b>Finiliar's own server</b> provides details about each Fini.</li>
           <li><b>Open-Meteo</b>, <b>TheSportsDB</b> and <b>MAAS2</b> (Mars weather) are only contacted if you connect a Fini to them. They receive the city, location or team you chose, but not your name or email.</li>
           <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>
+          <li>Discord is only contacted if you’re an adult and choose to link your account. We tell it your Fini’s family, check once whether you have our original holder role, and don’t keep your Discord details.</li>
         </ul>
         <p>Some of these companies work outside the UK, including in the United States.</p>
       </PolicySection>

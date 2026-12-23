@@ -2,21 +2,95 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "crons": [
+    {
+      "path": "/api/daily",
+      "schedule": "0 9 * * *"
+    }
+  ],
+  "functions": {
+    "api/card.js": {
+      "includeFiles": "{public/og/*.jpg,public/fini-logo.png,api/_lib/*.ttf}"
+    }
+  },
   "rewrites": [
-    { "source": "/fini-assets/:path*", "destination": "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/team/:code",
+      "destination": "/api/share?code=:code"
+    },
+    {
+      "source": "/puzzle",
+      "destination": "/api/share?puzzle=1"
+    },
+    {
+      "source": "/puzzle/:score/:trio",
+      "destination": "/api/share?puzzle=1&score=:score&trio=:trio"
+    },
+    {
+      "source": "/fini-assets/:path*",
+      "destination": "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
+      ]
+    },
+    {
+      "source": "/((?!widget/).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/data/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=300, s-maxage=300, stale-while-revalidate=600" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+        }
       ]
     },
     {
       "source": "/(.*)\\.(svg|png|jpg|jpeg|gif|webp|mp4)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]

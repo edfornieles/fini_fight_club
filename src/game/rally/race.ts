@@ -8,6 +8,11 @@ import {
   courses,
   type Track,
   tidePads,
+  hoops,
+  starLoop,
+  starPipe,
+  inStarRing,
+  hoopRadius,
   length,
   ramp,
   stars,
@@ -129,6 +134,7 @@ function racingLine(r: Race, i: number) {
   if (skill >= 4 && at > 216 && at < 235) return 3.7;
   if (skill >= 3 && !car.shield && car.speed > 10) {
     for (const gate of obstacles) {
+      if (r.track === "star" && ((gate.at > starLoop.at && gate.at < starLoop.at + starLoop.n) || (gate.at > starPipe.from && gate.at < starPipe.to))) continue;
       const gap = gate.at - at;
       if (gap <= 0 || gap > 14) continue;
       const danger = obstacleLane(gate.at, r.elapsed + gap / (car.speed * (car.branch === 1 ? 1.24 : 1)));
@@ -196,7 +202,8 @@ export function step(r: Race, controls: Controls, dt: number) {
   const hero = r.cars[0];
   const { bend, pickups } = courses[r.track];
   const turn = bend(hero.distance);
-  const grass = Math.abs(hero.lane) > 5.7;
+  // Riding the half-pipe walls on Starlight Loop is the point, so they never count as off-road.
+  const grass = Math.abs(hero.lane) > 5.7 && r.track !== "star"; // space road has soft rails
   // Following a rival earns a pass, at the risk of running into their next drop.
   const target =
     r.elapsed > 2 && !grass && !hero.air && !hero.slow && !r.boost
@@ -274,7 +281,15 @@ export function step(r: Race, controls: Controls, dt: number) {
       car.slide += (slide - car.slide) * (1 - Math.exp(-dt * 9));
       car.steerYaw = car.slide * 0.015;
     }
-    car.lane = clamp(car.lane + car.slide * dt, -6.05, 6.05);
+    car.lane += car.slide * dt;
+    // In the fully round part of Starlight's tube you can go right round: over the ceiling and back down.
+    if (r.track === "star" && inStarRing(car.distance) && Math.abs(car.lane) > 6) car.lane -= Math.sign(car.lane) * 12;
+    else car.lane = clamp(car.lane, -6.05, 6.05);
+    // Leaving Starlight's tube: ease everyone back down off the wall before it flattens into road.
+    if (r.track === "star") {
+      const toEnd = starPipe.to - (((car.distance % length) + length) % length);
+      if (toEnd > 0 && toEnd < 44) car.lane *= Math.exp(-dt * 2.6);
+    }
     const at = wrap(car.distance);
     const divider = island(at);
     if (divider) {
@@ -303,7 +318,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         ? 0
         : car.slow
           ? Math.min(10, target)
-          : (target + car.dew * 0.32) * (i ? cups[r.cup].pace : 1) * (car.mist ? 0.86 : 1)) -
+          : (target + car.dew * 0.32) * (i ? cups[r.cup].pace : 1) * (car.mist ? 0.86 : 1) * (r.track === "star" ? 0.85 : 1)) -
         car.speed) *
       (1 - Math.exp(-dt * (i ? (car.turbo ? 4 : 2) : r.boost ? 5 : !target ? 1.5 : 2.4)));
     // The inside line covers less ground, but taking it too tightly costs speed on grass.
@@ -362,6 +377,7 @@ export function step(r: Race, controls: Controls, dt: number) {
       }
     }
     for (const gate of obstacles) {
+      if (r.track === "star" && ((gate.at > starLoop.at && gate.at < starLoop.at + starLoop.n) || (gate.at > starPipe.from && gate.at < starPipe.to))) continue;
       if (
         before < gate.at &&
         d >= gate.at &&
@@ -377,11 +393,22 @@ export function step(r: Race, controls: Controls, dt: number) {
         if (!i) {
           r.boost = 0;
           r.bump = 0.52;
-          announce(r, r.track === "cove" ? "Beach ball bump!" : "Acorn bump!");
+          announce(r, r.track === "cove" ? "Beach ball bump!" : r.track === "star" ? "Moon pebble bump!" : "Acorn bump!");
         }
       }
     }
     if (!i && before < 194 && d >= 194) announce(r, "Shortcut →");
+    if (r.track === "star")
+      for (const hoop of hoops) {
+        if (before < hoop.at && d >= hoop.at && Math.abs(car.lane - hoop.lane) < hoopRadius) {
+          r.pulses.push({ distance: car.distance, lane: car.lane, life: 0.6, radius: 3.4, color: "#ff8fe0" });
+          if (i) car.turbo = Math.max(car.turbo, 1.3);
+          else {
+            r.boost = Math.max(r.boost, 1.35);
+            announce(r, "Star hoop!");
+          }
+        }
+      }
     if (r.track === "cove" && !car.air)
       for (const pad of tidePads) {
         if (before < pad.at && d >= pad.at && Math.abs(car.lane - pad.lane) < 1.55) {
@@ -392,7 +419,7 @@ export function step(r: Race, controls: Controls, dt: number) {
           }
         }
       }
-    if (before < ramp && d >= ramp && Math.abs(car.lane) < 2.9) {
+    if (r.track !== "star" && before < ramp && d >= ramp && Math.abs(car.lane) < 2.9) {
       car.air = 1;
       car.soaring = true;
       r.pulses.push({ distance: car.distance, lane: car.lane, life: 0.48, radius: 3, color: "#51ffea" });

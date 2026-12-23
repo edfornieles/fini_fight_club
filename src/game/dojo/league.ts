@@ -22,6 +22,7 @@ export const WIN_PTS = 3;
 export const DRAW_PTS = 1;
 export const CUP_BONUS = 5;
 
+export interface LeagueGroup { seat: number; rivals: { seat: number; points: number; finis: number[] }[] }
 export interface LeagueState {
   week: string;
   rung: number;
@@ -35,6 +36,8 @@ export interface LeagueState {
   ribbons?: { week: string; rung: number; place: number }[];
   /** Won your group last week: you hold that league's cup for this week. */
   holds?: { week: string; rung: number };
+  /** Your seat and the real teams in your group, from the server. */
+  group?: LeagueGroup;
   /** Unopened Acorn Packs. */
   packs?: number;
   /** Extra coins waiting for your next cup run (from packs). */
@@ -81,7 +84,7 @@ export function addBattle(s: LeagueState, outcome: "you" | "them" | "draw", tier
   return { ...cur, damage, battles: cur.battles + 1, wins: cur.wins + Number(outcome === "you"), points: cur.points + pointsFor(outcome, tier, cupWon) };
 }
 
-// ── Practice rivals (until online leagues exist) ───────────────────────────
+// ── Rivals: real teams where players have joined, practice teams in the empty seats ───────────────────────────
 const NAMES = ["Puddle Pals", "Mochi Squad", "Starlight Trio", "Moss Gang", "Bun Brigade", "Tea Kettles", "Pebble Pack", "Cloud Hoppers", "Honey Bees", "Sprout Crew", "Pickle Club", "Sock Puppets", "Jelly Jam", "Comet Kids", "Button Bunch", "Wobble Team", "Petal Party", "Snuggle Force", "Nimbus Nine", "Paper Lanterns"];
 function rng(seed: number) {
   return () => {
@@ -94,16 +97,38 @@ function hash(s: string) {
   for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return h >>> 0;
 }
-export interface Row { name: string; points: number; you?: boolean; finis?: number[]; dmg?: number[] }
+/** Everyone in a group sees the same preset name for a seat, so nothing a player typed reaches a stranger. */
+export function seatName(week: string, seat: number): string {
+  const r = rng(hash("names:" + week));
+  const names = [...NAMES];
+  for (let i = names.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [names[i], names[j]] = [names[j], names[i]];
+  }
+  return names[seat];
+}
+/** Checks the server's reply before it is saved. */
+export function readGroup(data: unknown, known: Set<number>): LeagueGroup | null {
+  const d = data as LeagueGroup | null;
+  const seatOk = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < GROUP;
+  if (!d || !seatOk(d.seat) || !Array.isArray(d.rivals)) return null;
+  const rivals = d.rivals
+    .filter((r) => r && seatOk(r.seat) && r.seat !== d.seat && Number.isInteger(r.points) && r.points >= 0 &&
+      Array.isArray(r.finis) && r.finis.length === 3 && r.finis.every((id) => known.has(id)))
+    .map(({ seat, points, finis }) => ({ seat, points, finis }));
+  return { seat: d.seat, rivals };
+}
+export interface Row { name: string; points: number; you?: boolean; real?: boolean; finis?: number[]; dmg?: number[] }
 
-/** Your group of GROUP: you plus practice rivals whose points grow through the week. */
+/** Your group of GROUP: you, the real teams in it, and practice rivals whose points grow through the week. */
 export function standings(s: LeagueState, rosterIds: number[], you: { name: string; finis: number[] }, t = Date.now()): Row[] {
   const r = rng(hash(s.week + ":" + s.rung));
   const p = weekProgress(s.week, t);
-  const names = [...NAMES].sort(() => r() - 0.5);
+  const mySeat = s.group?.seat ?? GROUP - 1;
   // Higher leagues have stronger, busier rivals.
   const scale = 40 + s.rung * 18;
-  const rows: Row[] = names.slice(0, GROUP - 1).map((name) => {
+  const rows: Row[] = Array.from({ length: GROUP }, (_, seat): Row => {
+    const name = seatName(s.week, seat);
     const talent = 0.35 + r() * 0.9;
     const pick = () => rosterIds[Math.floor(r() * rosterIds.length)];
     const points = Math.round(scale * talent * Math.pow(p, 0.8));
@@ -111,6 +136,8 @@ export function standings(s: LeagueState, rosterIds: number[], you: { name: stri
     const sum = share[0] + share[1] + share[2];
     return { name, points, finis: [pick(), pick(), pick()], dmg: share.map((x) => Math.round(points * 2.4 * (x / sum))) };
   });
+  for (const { seat, points, finis } of s.group?.rivals ?? []) rows[seat] = { name: rows[seat].name, points, finis, real: true };
+  rows.splice(mySeat, 1);
   rows.push({ name: you.name, points: s.points, you: true, finis: you.finis, dmg: you.finis.map((id) => s.damage?.[id] ?? 0) });
   return rows.sort((a, b) => b.points - a.points || Number(!!b.you) - Number(!!a.you));
 }

@@ -10,15 +10,21 @@ function result(place: number, elapsed = 60, cup = 0) {
 }
 it("pays each place, with the first podium bonus once per driver and cup", () => {
   expect(() => settle(null, newRace(), [], 0)).toThrow();
-  for (const [i, pay] of [35, 28, 22, 16, 12].entries()) {
+  for (const [i, pay] of [30, 20, 14, 10, 6].entries()) {
     const first = settle(null, result(i + 1), [], 0);
-    expect(first.amount).toBe(pay + (i < 3 ? 25 : 0));
+    expect(first.amount).toBe(pay + (i === 0 ? 60 : i < 3 ? 25 : 0));
     expect(settle(first.book, result(i + 1), [], 0).amount).toBe(pay);
   }
-  const fifth = settle(null, result(5), [], 0);
-  const bronze = settle(fifth.book, result(3), [], 1);
-  expect(bronze.amount).toBe(47);
-  expect(settle(bronze.book, result(1, 55, 1), [], 1).amount).toBe(60);
+  const fifth = settle(null, result(5, 60, 1), [], 0);
+  expect(fifth.pay.tired).toBe(true);
+  expect(settle(null, result(5), [], 0).pay.tired).toBe(false);
+  const bronze = settle(fifth.book, result(3, 60, 1), [], 1);
+  expect(bronze.amount).toBe(18 + 25);
+  expect(bronze.pay.snack).toBe("strawberry");
+  // Win + new cup record + beaten ghost, at the Sunset purse.
+  const win = settle(bronze.book, result(1, 55, 1), [], 1, 58);
+  expect(win.amount).toBe(38 + 60 + 10 + 5);
+  expect(win.pay.snack).toBe("cookie");
 });
 it("keeps each cup's fastest trace even if a slower drive wins gold", () => {
   const trace = [

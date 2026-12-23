@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from "react";
-import { friendly, readSnapshot, snapshot, weekly, weekOf } from "../game/dojo/challenges";
+import { friendly, readSnapshot, weekly, weekOf } from "../game/dojo/challenges";
+import { teamLink } from "../game/dojo/shareLinks";
 import { useDojoCareer } from "../state/dojoStore";
 import type { DojoRun } from "../game/dojo";
 
@@ -7,17 +8,18 @@ export type Practice = { run: DojoRun; week?: string };
 export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { friends, save, best } = useDojoCareer();
-  const [input, edit] = useState(() => location.hash.slice(1));
+  const [input, edit] = useState(() => (location.hash.startsWith("#v1.") ? location.hash.slice(1) : ""));
   const [label, name] = useState("");
   const [copied, copy] = useState(false);
-  const code = input.trim().split("#").at(-1) ?? "";
+  const code = input.trim().split(/[#/]/).at(-1) ?? "";
   const team = readSnapshot(code);
-  const link = location.origin + "/run#" + snapshot(cup.team);
+  const link = teamLink(cup.team);
   const week = weekOf();
   useEffect(() => {
     const open = () => {
-      if (location.hash.startsWith("#v1.")) {
-        edit(location.hash.slice(1));
+      const invite = location.hash.startsWith("#v1.");
+      if (invite || location.hash === "#weekly") {
+        if (invite) edit(location.hash.slice(1));
         dialog.current?.showModal();
         history.replaceState(history.state, "", location.pathname + location.search);
       }

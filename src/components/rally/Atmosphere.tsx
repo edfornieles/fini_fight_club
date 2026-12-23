@@ -52,7 +52,7 @@ export function Atmosphere({ race, reduced }: { race: Race; reduced: boolean }) 
   const lights = useMemo(() => {
     const rng = createRng(396);
     return Array.from({ length: 450 }, (_, i) => {
-      const s = race.track === "cove" && i < 300 ? rng.range(0, length) : rng.range(383, 526);
+      const s = race.track !== "wood" && i < 300 ? rng.range(0, length) : rng.range(383, 526);
       return {
         ...courses[race.track].road(s, rng.range(4.6, 10) * (i % 2 ? 1 : -1)),
         s,
@@ -76,6 +76,16 @@ export function Atmosphere({ race, reduced }: { race: Race; reduced: boolean }) 
     sky.current!.color.lerpColors(race.cup === 1 ? amber : race.track === "cove" ? pearl : sunny, moon, dark);
     sun.current!.intensity = 2.12 - dark * 0.85;
     sun.current!.color.lerpColors(race.cup === 1 ? amber : race.track === "cove" ? pearl : sunny, moon, dark);
+    if (race.track === "star") {
+      // Deep space: violet haze far away, cool starlight, a soft pink key light.
+      mist.current!.color.set("#120d2e");
+      mist.current!.near = 60;
+      mist.current!.far = 320;
+      sky.current!.intensity = 1.25;
+      sky.current!.color.set("#b9a8ff");
+      sun.current!.intensity = 1.7;
+      sun.current!.color.set("#ffe2f4");
+    }
     const mesh = motes.current!,
       t = reduced ? 0 : race.elapsed;
     let n = 0;
