@@ -109,6 +109,9 @@ export function Circuit({
   advance,
   mirror,
 }: {
+  // Closet picks; accepted here but not drawn yet.
+  charm?: string;
+  trailStyle?: string;
   race: Race;
   ids: number[];
   paint: string;
