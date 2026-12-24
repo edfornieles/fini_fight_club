@@ -8,6 +8,7 @@ import { NotificationToasts } from "./components/NotificationToasts";
 import { TermsGate } from "./components/TermsGate";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
+const ErrandPage = lazy(() => import("./pages/ErrandPage").then(m => ({ default: m.ErrandPage })));
 const VisitPage = lazy(() => import("./pages/VisitPage").then(m => ({ default: m.VisitPage })));
 const StartPage = lazy(() => import("./pages/StartPage").then(m => ({ default: m.StartPage })));
 const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => ({ default: m.FiniProfilePage })));
@@ -118,6 +119,7 @@ function MainApp() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/meet" element={<MeetPage />} />
+            <Route path="/errand" element={<ErrandPage />} />
             <Route path="/visit/:fini?" element={<VisitPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
