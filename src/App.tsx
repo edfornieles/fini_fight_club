@@ -8,6 +8,7 @@ import { NotificationToasts } from "./components/NotificationToasts";
 import { TermsGate } from "./components/TermsGate";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
+const VisitPage = lazy(() => import("./pages/VisitPage").then(m => ({ default: m.VisitPage })));
 const StartPage = lazy(() => import("./pages/StartPage").then(m => ({ default: m.StartPage })));
 const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => ({ default: m.FiniProfilePage })));
 const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ default: m.FiniWidgetPage })));
@@ -93,7 +94,8 @@ export default function App() {
 function MainApp() {
   const { pathname } = useLocation();
   const isWidget = pathname.startsWith("/widget");
-  const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/meet" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt");
+  const isVisit = /^\/visit(\/|$)/.test(pathname);
+  const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/meet" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt") || isVisit;
   return (
     <>
       <Suspense fallback={null}>
@@ -109,13 +111,14 @@ function MainApp() {
         </Suspense>
       )}
       {!isWidget && <NotificationToasts />}
-      {/* /meet carries the same notice on its first button. */}
-      {!isWidget && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
+      {/* /meet and /visit carry the notice themselves. */}
+      {!isWidget && !isVisit && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/meet" element={<MeetPage />} />
+            <Route path="/visit/:fini?" element={<VisitPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<TradePage />} />

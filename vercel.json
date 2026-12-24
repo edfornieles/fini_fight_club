@@ -19,6 +19,10 @@
       "destination": "/api/share?code=:code"
     },
     {
+      "source": "/visit/:fini",
+      "destination": "/api/share?visit=:fini"
+    },
+    {
       "source": "/puzzle",
       "destination": "/api/share?puzzle=1"
     },

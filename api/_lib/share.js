@@ -88,6 +88,20 @@ export function readShare(params) {
       query: "puzzle=1",
     };
   }
+  if (params.has("visit")) {
+    // Only which Fini it is. The note stays after the # and never reaches us.
+    const id = params.get("visit") ?? "";
+    const known = Object.hasOwn(FINIS, id);
+    return {
+      ids: ["1077", "1207", "1034"],
+      title: known ? `${FINIS[id][0]} is at your door` : "A Fini is at your door",
+      text: "They've brought you a note.",
+      to: "/visit",
+      query: "",
+      image: known ? `/og/${id}.jpg` : "/og/home.png",
+      keepHash: true,
+    };
+  }
   return {
     ids: ["1077", "1207", "1034"],
     title: "Open a pack. Pick your three.",

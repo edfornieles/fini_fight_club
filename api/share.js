@@ -10,7 +10,7 @@ export function GET(request) {
   const url = new URL(request.url, "https://fini.boo");
   const share = readShare(url.searchParams);
   const origin = `https://${request.headers.get("x-forwarded-host") ?? url.host}`;
-  const image = esc(`${origin}/api/card?${share.query}`);
+  const image = esc(share.image ? origin + share.image : `${origin}/api/card?${share.query}`);
   const [title, text, to] = [share.title, share.text, share.to].map(esc);
   return new Response(
     `<!doctype html>
@@ -30,7 +30,10 @@ export function GET(request) {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="refresh" content="0;url=${to}">
+${share.keepHash
+  // A refresh would lose the note, which lives after the #.
+  ? `<script>location.replace(${JSON.stringify(share.to)}+location.hash)</script>`
+  : `<meta http-equiv="refresh" content="0;url=${to}">`}
 </head>
 <body><a href="${to}">Play on Fini</a></body>
 </html>`,
