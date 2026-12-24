@@ -8,12 +8,14 @@ const place = { name: "Somerset House", display_name: "Somerset House, Strand, L
 const day = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
 const show = (time: string, over = {}) => ({ cinema_id: 7, film_ids: [2], starts_at: `${day}T${time}:00+00:00`, sold_out: false, booking_link: `https://cinema.example/${time}`, chain: "Odd", ...over });
 let user: object | null;
+let adult: object[];
 let turns: object[][];
 let asked: { url: string; body?: any }[];
 let answers: Record<string, unknown>;
 
 beforeEach(() => {
   user = { email: "Ed@x.com", email_confirmed_at: "2026" };
+  adult = [{ adult: true }];
   asked = [];
   answers = {
     "nominatim.openstreetmap.org/search": [place],
@@ -26,6 +28,7 @@ beforeEach(() => {
     const url = String(input);
     asked.push({ url, body: init?.body && JSON.parse(init.body) });
     if (url.includes("/auth/v1/user")) return new Response(JSON.stringify(user ?? {}), { status: user ? 200 : 401 });
+    if (url.includes("/rest/v1/fini_adults")) return new Response(JSON.stringify(adult));
     if (url.includes("api.anthropic.com")) return new Response(JSON.stringify({ content: turns.shift() }));
     const hit = Object.keys(answers).find((k) => url.includes(k));
     return hit ? new Response(JSON.stringify(answers[hit])) : new Response("", { status: 500 });
@@ -53,6 +56,14 @@ describe("errands", () => {
     vi.stubEnv("FINI_ERRAND_EMAILS", "");
     user = { email: "", email_confirmed_at: "2026" };
     expect((await ask()).status).toBe(403);
+    expect(asked.some((a) => a.url.includes("anthropic"))).toBe(false);
+  });
+  it("only works for adults", async () => {
+    turns = [];
+    for (const rows of [[], [{ adult: false }], [{ adult: "true" }]]) {
+      adult = rows;
+      expect(await ask()).toEqual({ status: 403, out: { error: "adults only" } });
+    }
     expect(asked.some((a) => a.url.includes("anthropic"))).toBe(false);
   });
   it("gets an Uber ready without booking it", async () => {

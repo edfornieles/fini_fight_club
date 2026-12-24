@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Fini3DPreview } from "../components/Fini3DPreview";
+import { AgeQuestion, Approval, BuyingSwitch } from "../components/FiniBuying";
 import { roster } from "../game/run/roster";
 import { speakCute } from "../lib/finiBabble";
+import { standing, waiting, type Purchase, type Standing } from "../lib/finiBuying";
 import { supabase } from "../lib/supabase";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
@@ -36,6 +38,17 @@ export function ErrandPage() {
   const [asked, setAsked] = useState("");
   const [busy, setBusy] = useState(false);
   const history = useRef<Line[]>([]);
+  const [me, setMe] = useState<Standing | null | "unknown">("unknown");
+  const [toApprove, setToApprove] = useState<Purchase[]>([]);
+  useEffect(() => {
+    let here = true;
+    if (!email) { setMe("unknown"); setToApprove([]); return; }
+    standing().then((s) => here && setMe(s), () => { /* stays unknown: the server still checks */ });
+    waiting().then((w) => here && setToApprove(w), () => {});
+    return () => { here = false; };
+  }, [email]);
+
+  const ready = me === "unknown" || me?.adult === true;
 
   async function ask(text: string) {
     if (!text.trim() || busy) return;
@@ -56,6 +69,7 @@ export function ErrandPage() {
         history.current = [...lines, { role: "assistant" as const, text: reply }].slice(-12);
       } else reply = PROBLEM[r.status] ?? reply;
     } catch { /* offline: the line above */ }
+    if (me !== "unknown" && me?.buying) setToApprove(await waiting().catch(() => []));
     setSays(reply); setBusy(false);
     speakCute(reply, fini.tokenId, "happy");
   }
@@ -68,6 +82,11 @@ export function ErrandPage() {
           fallback={<img className="visit__flat" src={`/og/${fini.tokenId}.jpg`} alt="" />} />
       </div>
       <section className="meet__panel">
+        {me === null && <AgeQuestion name={name} onDone={(adult) => setMe({ adult, buying: false })} />}
+        {me !== "unknown" && me?.adult === false && <p>Errands are for over-18s. {name} would still love to <Link to="/play">play</Link>.</p>}
+        {toApprove.map((p) => (
+          <Approval key={p.id} name={name} purchase={p} onDone={(line) => { setToApprove((all) => all.filter((x) => x.id !== p.id)); setSays(line); }} />
+        ))}
         {asked && <p className="visit__fine">You asked: “{asked}”</p>}
         {cards.map((c, i) => c.kind === "ride" ? (
           <div className="errand__card" key={i}>
@@ -88,11 +107,12 @@ export function ErrandPage() {
             <p className="visit__fine">Pick a time to choose seats and pay on the cinema's page.</p>
           </div>
         ))}
-        {!asked && <div className="errand__try">{TRY.map((t) => <button key={t} type="button" onClick={() => ask(t)}>{t}</button>)}</div>}
-        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(draft); }}>
+        {ready && !asked && !toApprove.length && <div className="errand__try">{TRY.map((t) => <button key={t} type="button" onClick={() => ask(t)}>{t}</button>)}</div>}
+        {ready && <form onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(draft); }}>
           <input value={draft} maxLength={300} placeholder={`Ask ${name}…`} aria-label={`Ask ${name}`} onChange={(e) => setDraft(e.target.value)} />
           <button className="meet__go" disabled={busy || !draft.trim()}>{busy ? `${name} is looking…` : "Ask"}</button>
-        </form>
+        </form>}
+        {me !== "unknown" && me?.adult && <BuyingSwitch name={name} now={me} onChange={(buying) => { setMe({ adult: true, buying }); if (!buying) setToApprove([]); }} />}
         {!email && <p className="visit__fine">You need to be <Link to="/start">signed in</Link>.</p>}
         <p className="visit__fine">Places from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
       </section>

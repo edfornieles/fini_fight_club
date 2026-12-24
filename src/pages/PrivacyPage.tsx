@@ -32,6 +32,12 @@ export function PrivacyPage() {
         <p>Fini only uses your location if you connect a Fini to the weather near you and your browser asks you to allow it. Your location then goes to Open-Meteo, a weather service, to get the forecast. We don't save it. You can type a city instead, or turn location off in your browser at any time.</p>
       </PolicySection>
 
+      <PolicySection title="If your Fini runs errands">
+        <p>Errands are for over-18s. We ask for your date of birth and keep only whether you're 18 or over, not the date.</p>
+        <p>What you ask for goes to Anthropic, whose AI works out what you want. Places you name go to OpenStreetMap to be found, and film searches go to Showtimes API. We don't send them your name or email.</p>
+        <p>If you let your Fini buy things, we keep a list of what it asked to buy, from whom, the price and your answer. Your Fini never sees your card.</p>
+      </PolicySection>
+
       <PolicySection title="Who helps us run Fini">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>

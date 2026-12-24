@@ -2,7 +2,7 @@
  * POST /api/errand  { fini: { name }, history: [{ role, text }] }  ->  { text, cards }
  * A Fini that helps: gets an Uber ready, finds cinema times. The player always makes the last tap.
  *
- * Private for now. Needs, in Vercel:
+ * Adults only, and private for now. Needs migration 0039 and, in Vercel:
  *   ANTHROPIC_API_KEY
  *   FINI_ERRAND_EMAILS    who may use it, comma separated. Empty means nobody.
  *   SHOWTIMES_API_KEY     cinema listings (showtimes-api.com)
@@ -15,15 +15,19 @@ const MODEL = "claude-haiku-5-5";
 const ROUNDS = 4;
 const clip = (v, n) => String(v ?? "").slice(0, n);
 
-/** The signed-in player, if they're on the list. The address must come from Supabase, not the request. */
-async function allowed(req, env) {
+/** "ok" for a signed-in adult on the list, otherwise why not. All of it comes from Supabase, never from the request. */
+async function standing(req, env) {
   const list = (env.FINI_ERRAND_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
   const token = /^Bearer (\S+)$/.exec(req.headers?.authorization ?? "")?.[1];
-  if (!token || !list.length || !env.VITE_SUPABASE_URL) return false;
-  const r = await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/user`, { headers: { authorization: `Bearer ${token}`, apikey: env.VITE_SUPABASE_ANON_KEY ?? "" } });
-  if (!r.ok) return false;
+  if (!token || !list.length || !env.VITE_SUPABASE_URL) return "not on the list";
+  const headers = { authorization: `Bearer ${token}`, apikey: env.VITE_SUPABASE_ANON_KEY ?? "" };
+  const r = await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/user`, { headers });
+  if (!r.ok) return "not on the list";
   const user = await r.json();
-  return Boolean(user.email_confirmed_at) && list.includes(String(user.email ?? "").toLowerCase());
+  if (!user.email_confirmed_at || !list.includes(String(user.email ?? "").toLowerCase())) return "not on the list";
+  // Their own row, answered once through fini_check_age (migration 0039).
+  const a = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/fini_adults?select=adult`, { headers });
+  return a.ok && (await a.json())[0]?.adult === true ? "ok" : "adults only";
 }
 
 const system = (name) => `You are ${name}, a tiny, cute creature called a Fini, helping your person with a real errand. They are an adult.
@@ -39,7 +43,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   if (!env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "not set up" });
   try {
-    if (!(await allowed(req, env))) return res.status(403).json({ error: "not on the list" });
+    const who = await standing(req, env);
+    if (who !== "ok") return res.status(403).json({ error: who });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body ?? {};
     const messages = (Array.isArray(body.history) ? body.history : []).slice(-12)
       .filter((m) => (m?.role === "user" || m?.role === "assistant") && m.text)
