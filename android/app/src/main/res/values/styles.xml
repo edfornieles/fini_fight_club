@@ -1,0 +1,8 @@
+<resources>
+    <style name="Fini" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#A0D7F5</item>
+        <item name="android:colorAccent">#7A3FC2</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
