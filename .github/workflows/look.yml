@@ -1,0 +1,31 @@
+name: Temporary look at the real Finis
+on:
+  push:
+    branches: [claude/project-thread-5ic0ph]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [compare, 0, 1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npx vite --port 5199 & 
+          if [ "${{ matrix.part }}" = compare ]; then
+            git worktree add /tmp/base origin/fini-phone && ln -s $PWD/node_modules /tmp/base/node_modules
+            (cd /tmp/base && VITE_USE_TMP_CACHE=1 npx vite --port 5198 &)
+          fi
+          sleep 8
+          if [ "${{ matrix.part }}" = compare ]; then node scripts/look/look.mjs compare; else node scripts/look/look.mjs trios ${{ matrix.part }}; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "look-${{ matrix.part }}", path: shots }
