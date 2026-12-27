@@ -24,7 +24,7 @@ async function take(id: number) {
   scene.add(body, sun, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3));
   mixer.clipAction(await move(LOOP.happy.clip)).play();
   mixer.setTime(LOOP.happy.from);
-  for (let i = 0; !wear(body, "happy") && i < 40; i++) await new Promise((r) => setTimeout(r, 30));
+  wear(body, "happy");
   const box = measure(body), s = box.getSize(new Vector3()), m = box.getCenter(new Vector3()), v = Math.max(s.x, s.y) * 1.08;
   const cam = new OrthographicCamera(-v / 2, v / 2, v / 2, -v / 2, 0.1, 20);
   cam.position.set(m.x + 1.2, m.y + 0.5, 6);

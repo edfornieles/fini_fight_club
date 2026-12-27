@@ -51,7 +51,7 @@ async function pose(id: number) {
     const { clip, from, length } = LOOP[mood];
     mixer.stopAllAction();
     mixer.clipAction(await move(clip)).reset().play();
-    for (let tries = 0; !wear(body, mood) && tries < 60; tries++) await breathe();
+    wear(body, mood);
     for (let i = 0; i < FRAMES; i++) {
       const began = performance.now();
       mixer.setTime(from + (length * i) / FRAMES);

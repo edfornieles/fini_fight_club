@@ -1,4 +1,4 @@
-/** Gathers what the app ships with into widget/.public: Fini models, the moves it uses, faces, fonts and painted worlds.
+/** Gathers what the app ships with into widget/.public: Fini models, the moves it uses, fonts and painted worlds.
  *  Models come from the same place fini.boo gets them, and are kept in widget/.models between runs.
  *  `--stand-in file.glb` uses one model for every Fini, for working where that place can't be reached. */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -18,7 +18,6 @@ const clips = [...readFileSync(at("../web/src/clips.ts"), "utf8").matchAll(/"(fi
 rmSync(out, { recursive: true, force: true });
 for (const d of [out + "characters", out + "anim", models]) mkdirSync(d, { recursive: true });
 cpSync(at("../web/public/"), out, { recursive: true });
-cpSync(site + "face", out + "face", { recursive: true });
 cpSync(at("../../node_modules/three/examples/jsm/libs/draco/gltf/"), out + "draco", { recursive: true });
 for (const c of new Set(clips)) cpSync(`${site}anim/${c}.glb`, `${out}anim/${c}.glb`);
 

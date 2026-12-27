@@ -3,9 +3,9 @@ import { type AnimationClip, type Box3, type Group, type Mesh, type Object3D, Ve
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { applyExpression, type FaceExpression } from "../../../src/lib/finiFaceMood";
 import { applyGhibliToon, hideGlazeShell } from "../../../src/lib/finiToon";
 import { measure } from "../../../src/lib/finiFit";
+import { type Look, wearLook } from "./faces";
 import type { Mood } from "./native";
 
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath("/draco/"));
@@ -53,23 +53,24 @@ export function fit(box: Box3, tall = 1.95, across = 2) {
   return Math.min(1.12, tall / s.y, across / s.x);
 }
 
-// Eyes, mouth and brows, by place in public/face (see src/lib/faceExpressions.ts).
-const EYES = { own: 0, happy: 1, closed: 2, sleepy: 3, wide: 4, hearts: 6, stars: 7, sad: 8 }, MOUTH = { own: 0, open: 1, munch: 2, flat: 3, frown: 4, o: 5, grin: 7, wavy: 9 };
-export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh";
-const FACE: Record<FaceName, FaceExpression> = {
-  thrilled: { eyes: EYES.happy, mouth: MOUTH.grin, brows: 1 },
-  happy: { eyes: 0, mouth: MOUTH.grin, brows: 0 },
-  calm: { eyes: 0, mouth: MOUTH.flat, brows: 0 },
-  sleepy: { eyes: EYES.sleepy, mouth: MOUTH.o, brows: 0 },
-  sad: { eyes: EYES.sad, mouth: MOUTH.frown, brows: 3 },
-  poorly: { eyes: EYES.sleepy, mouth: MOUTH.wavy, brows: 3 },
-  love: { eyes: EYES.hearts, mouth: MOUTH.grin, brows: 0 },
-  open: { eyes: EYES.wide, mouth: MOUTH.open, brows: 1 },
-  munch: { eyes: EYES.happy, mouth: MOUTH.munch, brows: 0 },
-  blink: { eyes: EYES.closed, mouth: MOUTH.grin, brows: 0 },
-  laugh: { eyes: EYES.happy, mouth: MOUTH.open, brows: 1 },
-  wow: { eyes: EYES.stars, mouth: MOUTH.open, brows: 1 },
+export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh" | "asleep" | "cross" | "smug" | "smile";
+const FACE: Record<FaceName, Look> = {
+  thrilled: { eyes: "happy", mouth: "grin", brows: "raised" },
+  happy: { eyes: "own", mouth: "grin", brows: "none" },
+  smile: { eyes: "own", mouth: "smile", brows: "none" },
+  calm: { eyes: "own", mouth: "flat", brows: "none" },
+  sleepy: { eyes: "sleepy", mouth: "o", brows: "none" },
+  asleep: { eyes: "asleep", mouth: "snooze", brows: "none" },
+  sad: { eyes: "sad", mouth: "frown", brows: "worried" },
+  poorly: { eyes: "sleepy", mouth: "wavy", brows: "worried" },
+  cross: { eyes: "cross", mouth: "frown", brows: "cross" },
+  smug: { eyes: "closed", mouth: "smug", brows: "raised" },
+  love: { eyes: "hearts", mouth: "grin", brows: "none" },
+  open: { eyes: "wide", mouth: "open", brows: "raised" },
+  munch: { eyes: "happy", mouth: "munch", brows: "none" },
+  blink: { eyes: "closed", mouth: "grin", brows: "none" },
+  laugh: { eyes: "happy", mouth: "open", brows: "raised" },
+  wow: { eyes: "stars", mouth: "open", brows: "raised" },
 };
-/** False while the face pictures are still loading: ask again next frame. */
-export const wear = (root: Object3D, face: FaceName, blinking = false) =>
-  applyExpression(root, blinking ? { ...FACE[face], eyes: EYES.closed } : FACE[face]);
+export const FACES = Object.keys(FACE) as FaceName[];
+export const wear = (root: Object3D, face: FaceName, blinking = false) => wearLook(root, blinking ? { ...FACE[face], eyes: "closed" } : FACE[face]);
