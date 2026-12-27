@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { part: [golden, rain, night, snow, wide, cup, cup-phone] }
+      matrix: { part: [golden, rain, night, snow, wide] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +20,7 @@ jobs:
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
       - uses: actions/cache@v4
         with: { path: widget/.models, key: fini-models-1 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: npm run widget:prepare
       - run: |
           sed -i 's,SHOWN: readonly LandName\[\] = \[\],SHOWN: readonly LandName[] = ["london"],' src/components/three/landscapes/scenes.ts
