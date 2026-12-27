@@ -1,0 +1,29 @@
+# Temporary. ed asked for the old Fight Club picture to be copied from the live site onto this branch.
+name: Temporary copy of the old Fight Club picture
+on:
+  push:
+    branches: [claude/project-thread-neidbv]
+    paths: [.github/workflows/hero.yml]
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/b public/hero-art; cd /tmp/b
+          curl -sSL https://fini.boo/ -o index.html
+          grep -oE '/assets/[^"]+\.js' index.html | sort -u | while read -r f; do curl -sS "https://fini.boo$f" -o "$(basename "$f")"; done
+          # The home page may be a separate piece that the main script names.
+          for f in $(grep -ohE '[A-Za-z0-9_]+-[A-Za-z0-9_-]{8}\.js' *.js | sort -u | head -150); do [ -f "$f" ] || curl -sS "https://fini.boo/assets/$f" -o "$f"; done
+          grep -ohE '.{0,60}hero/fight_club\.(webp|png)' *.js | head -5 || true
+          HOSTS=$(grep -ohE 'https://[A-Za-z0-9.-]+\.(r2\.dev|fini\.boo)(/[A-Za-z0-9_-]+)*' *.js | sort -u | head -8 || true); echo "hosts: $HOSTS"
+          for h in $HOSTS https://fini.boo; do
+            code=$(curl -sSL -o pic -w '%{http_code} %{content_type}' "$h/hero/fight_club.webp"); echo "$h $code"
+            case "$code" in "200 image/"*) cp pic "$GITHUB_WORKSPACE/public/hero-art/fight-club.webp"; break;; esac
+          done
+          cd "$GITHUB_WORKSPACE"; ls -l public/hero-art; test -s public/hero-art/fight-club.webp
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/hero-art; git commit -qm "The old Fight Club picture, from fini.boo"; git push -q
