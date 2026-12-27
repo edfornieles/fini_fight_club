@@ -21,6 +21,6 @@ if (what === "desk" || what === "phone") {
   const n = +what, three = ALL.slice(n * 3, n * 3 + 3), p = await open(three, 1280, 800, false);
   for (let i = 0; i < 40; i++) await p.clock.runFor(33);
   for (let k = 0; k < 3; k++) { await press(p); for (let i = 0; i < 50; i++) { await p.clock.runFor(33); if (i % 10 === 0) await p.waitForTimeout(400); } }
-  for (let s = 0; s < 3; s++) { for (let i = 0; i < 14; i++) await p.clock.runFor(33); await p.screenshot({ path: `look/out/all-${String(n).padStart(2, "0")}-${s}.jpg`, type: "jpeg", quality: 80, clip: { x: 290, y: 230, width: 700, height: 440 } }); }
+  for (let s = 0; s < 2; s++) { for (let i = 0; i < 14; i++) await p.clock.runFor(33); await p.screenshot({ path: `look/out/all-${String(n).padStart(2, "0")}-${s}.jpg`, type: "jpeg", quality: 80, timeout: 150000, clip: { x: 290, y: 230, width: 700, height: 440 } }); }
 }
 await b.close();
