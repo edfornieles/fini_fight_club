@@ -308,7 +308,7 @@ async function saveToUser(starters: number[], bestBud?: number) {
 /** Playing first and signing in later must not cost anyone their Fini: move the rest of what
  *  this device kept for the guest to the new account. Returns the guest's best bud. */
 function bringGuestThings(id: string): number | null {
-  for (const thing of ["friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
+  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
     const from = `fini.account.${GUEST}.${thing}`, to = `fini.account.${id}.${thing}`;
     const saved = read(from);
     if (saved !== null && read(to) === null) write(to, saved);
@@ -363,6 +363,15 @@ export function pendingCredits(id: string): Credit[] {
   } catch {
     return [];
   }
+}
+/** Stars that were earned with an id of their own (homeStore.ts), so the server can tell if they came twice. */
+export function queueCredits(id: string, list: Credit[]) {
+  const s = useAccount.getState();
+  if (s.id !== id || id === GUEST || !list.length) return;
+  write(creditKey(id), JSON.stringify([...pendingCredits(id), ...list]));
+  const stars = s.stars + list.reduce((n, c) => n + c.amount, 0);
+  write(recordKey(id), JSON.stringify({ hand: s.hand, starters: s.starters, bench: s.bench, stars }));
+  useAccount.setState({ stars });
 }
 export function applyCollection(id: string, cards: number[], balance: number, claimed: Credit[]) {
   const current = useAccount.getState();

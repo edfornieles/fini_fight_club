@@ -1,62 +1,27 @@
 /** The offering tray in the team room: a low lacquered table under a paper lantern, holding the
  *  pantry's treats as little 3D foods. Tap a treat and it floats, glowing, to a Fini, who eats it. */
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import type { Group } from "three";
+import { Mesh, type Group, type Material } from "three";
+import { itemModel } from "./itemModels";
 import { PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 
-export function Food({ kind }: { kind: SnackKind }) {
-  switch (kind) {
-    case "strawberry":
-      return (
-        <group>
-          <mesh position={[0, 0.07, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.075, 0.15, 14]} /><meshStandardMaterial color="#ff3b5c" roughness={0.45} /></mesh>
-          <mesh position={[0, 0.15, 0]}><coneGeometry args={[0.06, 0.035, 6]} /><meshStandardMaterial color="#3fae4a" /></mesh>
-        </group>
-      );
-    case "cookie":
-      return (
-        <group>
-          <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.1, 0.1, 0.035, 20]} /><meshStandardMaterial color="#d99a55" roughness={0.9} /></mesh>
-          {[[0.03, 0.02], [-0.04, -0.01], [0.0, -0.05], [-0.02, 0.05]].map(([x, z], i) => (
-            <mesh key={i} position={[x, 0.05, z]}><sphereGeometry args={[0.014, 8, 8]} /><meshStandardMaterial color="#4a2a17" /></mesh>
-          ))}
-        </group>
-      );
-    case "honeycake":
-      return (
-        <group>
-          <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.1, 0.11, 0.1, 22]} /><meshStandardMaterial color="#f4d9a8" /></mesh>
-          <mesh position={[0, 0.105, 0]}><cylinderGeometry args={[0.103, 0.103, 0.02, 22]} /><meshStandardMaterial color="#ffc21a" roughness={0.2} /></mesh>
-        </group>
-      );
-    case "jelly":
-      return (
-        <group>
-          {["#ff7ab0", "#ffd36b", "#7fe0c4"].map((c, i) => (
-            <mesh key={i} position={[0, 0.03 + i * 0.045, 0]}><cylinderGeometry args={[0.085 - i * 0.012, 0.09 - i * 0.012, 0.045, 20]} /><meshPhysicalMaterial color={c} transmission={0.4} roughness={0.15} /></mesh>
-          ))}
-        </group>
-      );
-    case "picnic":
-      return (
-        <group>
-          <mesh position={[0, 0.06, 0]}><boxGeometry args={[0.2, 0.11, 0.14]} /><meshStandardMaterial color="#c98a4b" roughness={0.95} /></mesh>
-          <mesh position={[0, 0.125, 0]}><boxGeometry args={[0.21, 0.02, 0.15]} /><meshStandardMaterial color="#e94b4b" /></mesh>
-        </group>
-      );
-  }
+/** The same model as in battles, small enough for a tray. */
+export function Food({ kind, size = 0.2 }: { kind: SnackKind; size?: number }) {
+  const model = useMemo(() => itemModel(kind), [kind]);
+  useEffect(() => () => model.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as Material).dispose(); } }), [model]);
+  return <primitive object={model} position={[0, size / 2, 0]} scale={size} />;
 }
 
 const SPOTS: [number, number][] = [[-0.42, 0], [-0.21, 0.04], [0, 0], [0.21, 0.04], [0.42, 0]];
 
 /** Low table + lantern, with one of each treat you have on it. `big` (phones) makes the treats
  *  large enough to tap and spreads them out, so their counts don't cover each other. */
-export function OfferingShrine({ pantry, onOffer, position = [0, 0, 1.55], big = false }: { big?: boolean;  pantry: Partial<Record<SnackKind, number>>; onOffer: (kind: SnackKind) => void; position?: [number, number, number] }) {
+export function OfferingShrine({ pantry, onOffer, position = [0, 0, 1.55], big = false, loved }: { big?: boolean; /** Favourites go on the tray first when there isn't room for everything. */ loved?: SnackKind[]; pantry: Partial<Record<SnackKind, number>>; onOffer: (kind: SnackKind) => void; position?: [number, number, number] }) {
   const lantern = useRef<Group>(null);
   useFrame(({ clock }) => { if (lantern.current) lantern.current.rotation.z = Math.sin(clock.elapsedTime * 0.8) * 0.04; });
-  const kinds = (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((k) => (pantry[k] ?? 0) > 0).slice(0, 5);
+  const kinds = (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((k) => (pantry[k] ?? 0) > 0).sort((a, b) => Number(loved?.includes(b) ?? false) - Number(loved?.includes(a) ?? false)).slice(0, 5);
   const gap = Math.min(0.42, 0.92 / Math.max(1, kinds.length - 1));
   return (
     <group position={position} scale={big ? 1.6 : 1}>

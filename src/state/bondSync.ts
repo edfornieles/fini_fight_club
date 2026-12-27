@@ -1,23 +1,18 @@
-/** Saves friendship and the diary to the signed-in player's account, so a new phone
- *  or a cleared browser doesn't lose them. This device stays the source while playing: every
- *  sync reads the account, merges, and writes back only if something changed.
- *  Names are kept by worldSync.ts, because the apps share them.
- *  Left out on purpose: what the player told their Fini in chat, and their own nickname. */
+/** Saves the diary to the signed-in player's account, so a new phone or a cleared browser doesn't lose it.
+ *  This device stays the source while playing: every sync reads the account, merges, and writes back only if something
+ *  changed. Friendship is kept by homeStore.ts and names by worldSync.ts, because the apps share those. */
 import { isOnline, supabase } from "../lib/supabase";
 import { cleanBond, mergeBond, sameBond, type Bond } from "../game/bond";
 import { useAccount } from "./accountStore";
 import { useDiary } from "./diaryStore";
-import { useFriendship } from "./friendshipStore";
-
 
 /** The signed-in player's id once every store has switched to them, or null. */
 function player(): string | null {
   const { id, email } = useAccount.getState();
-  return id && email && useFriendship.getState().owner === id && useDiary.getState().owner === id ? id : null;
+  return id && email && useDiary.getState().owner === id ? id : null;
 }
 function here(): Bond {
-  const { care, visited, lastSeen } = useFriendship.getState();
-  return cleanBond({ care: { care, visited, lastSeen }, diary: useDiary.getState().entries, names: {} });
+  return cleanBond({ diary: useDiary.getState().entries });
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -39,7 +34,6 @@ export async function syncBond(): Promise<void> {
     const remote = cleanBond(data ?? {});
     const merged = mergeBond(here(), remote, null, []);
     applying = true;
-    useFriendship.getState().absorb(merged.care);
     useDiary.getState().absorb(merged.diary);
     applying = false;
     if (!data || !sameBond(merged, remote)) {
@@ -70,7 +64,6 @@ if (isOnline && typeof window !== "undefined") {
   };
   useAccount.subscribe(signedIn);
   signedIn();
-  useFriendship.subscribe(() => soon());
   useDiary.subscribe(() => soon());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && Date.now() - last > 60_000) soon(50);
