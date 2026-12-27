@@ -94,15 +94,16 @@ export function Fireworks({ time, onBang }: { time: Time; onBang?: (at: Vector3,
         // Going up: a short trail. Then out, slowing in the air, and falling as they go cold.
         vec3 p = c + position * of.y * 1.9 * (1. - exp(-b * 2.6)) + vec3(0., -b * b * .32, 0.);
         if (u < rise) { float q = u / rise; p = c - vec3(sin(q * 9.) * .03, (1. - q) * (1. - q) * 5. + of.w * .5 * (1. - q), 0.); }
-        vec3 one = .5 + .5 * cos(6.283 * (h(k + 2.) + vec3(0., .33, .67))), two = vec3(1., .86, .55);
-        vC = mix(mix(vec3(1.), mix(one, vec3(1.), .12), smoothstep(0., .07, b)), two, step(.72, of.w));
+        vec3 one = clamp(abs(fract(h(k + 2.) + vec3(0., .667, .333)) * 6. - 3.) - 1., 0., 1.), two = vec3(1., .72, .3); // one clear colour each, with gold in it
+        one = mix(vec3(1.), one, .8);
+        vC = mix(mix(vec3(1.), one, smoothstep(0., .12, b)), two, step(.72, of.w));
         float twinkle = .65 + .35 * sin(uTime * 26. + of.w * 60.);
         vA = (t < 0.) ? 0. : u < rise ? .35 * step(of.w, .25) : (.45 + .75 * smoothstep(0., .5, b)) * exp(-b * .95) * mix(1., twinkle, smoothstep(.6, 1.6, b)) * smoothstep(3.4, 2.4, b);
         vec4 e = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * e;
         gl_PointSize = (u < rise ? .1 : .15 * (1. + .5 * of.w) * exp(-b * .2)) * uTall * projectionMatrix[1][1] / -e.z;
       }`,
-    fragmentShader: "varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .0, r); gl_FragColor = vec4(mix(vC, vec3(1.), smoothstep(.4, 0., r) * .35 * vA), a * vA); }",
+    fragmentShader: "varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .0, r); gl_FragColor = vec4(mix(vC, vec3(1.), smoothstep(.3, 0., r) * .3 * vA), a * vA); }",
   }), [time]);
   useFrame(({ gl }) => { tall.value = gl.domElement.height * 0.5; });
   const was = useRef(0), at = useMemo(() => new Vector3(), []);

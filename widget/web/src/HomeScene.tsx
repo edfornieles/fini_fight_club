@@ -203,7 +203,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
-      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} gust={gust} />
+      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} gust={gust} season={year.season} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
