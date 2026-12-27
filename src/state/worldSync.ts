@@ -62,12 +62,13 @@ function soon(ms = 1500) {
 if (isOnline && typeof window !== "undefined") {
   let who: string | null = null, cards = "";
   const changed = () => {
-    const id = player(), { starters, bench } = useAccount.getState();
+    const id = player(), { starters, bench, hand } = useAccount.getState();
     const now = [...(starters ?? []), ...bench].sort().join();
     if (id && (id !== who || now !== cards)) {
       soon(50);
-      // Puts the collection on the server the first time, so an app they sign in to finds all of it.
-      if (id !== who) void sendTrade();
+      // Puts the collection on the server the first time, so an app they sign in to finds all of it. A browser
+      // that only knows the team from the account must not do that: the rest of their cards are on another device.
+      if (id !== who && starters) void sendTrade({ action: "view" }, !bench.length && !starters.every((x) => hand.includes(x)));
     }
     who = id;
     cards = now;

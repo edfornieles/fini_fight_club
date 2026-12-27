@@ -40,7 +40,8 @@ export function closeOffer() {
   store.setState((s) => ({ linked: null, offers: privateOffers(s.offers, null) }));
 }
 
-export async function sendTrade(command: Command = { action: "view" }) {
+/** `peek` never starts a collection on the server, for a device that may not know all of their cards. */
+export async function sendTrade(command: Command = { action: "view" }, peek = false) {
   const { id, email, starters, bench, stars } = useAccount.getState();
   if (!id || !email || !starters || store.getState().busy) return;
   store.setState({ busy: true, owner: id });
@@ -51,12 +52,16 @@ export async function sendTrade(command: Command = { action: "view" }) {
       ...(command.action === "view" && asked ? { listing: asked } : {}),
       ...command,
       account: id,
-      initial: [...starters, ...bench],
+      initial: peek ? null : [...starters, ...bench],
       balance: stars - credits.reduce((n, c) => n + c.amount, 0),
       credits,
     })
     .abortSignal(AbortSignal.timeout(8000));
   if (useAccount.getState().id !== id) return;
+  if (peek && error?.message === "Check your team") {
+    store.setState({ busy: false }); // nothing on the server yet
+    return;
+  }
   if (error || !data) {
     store.setState({
       busy: false,
