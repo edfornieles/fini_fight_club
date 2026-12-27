@@ -41,7 +41,7 @@ async function eat(team, item, name) {
   try {
     await p.goto(A + "/run"); await p.waitForTimeout(3000); await tap(p.locator(".cup-isle__plate button")); await tap(p.getByRole("button", { name: "Pack for me" })); await tap(p.getByRole("button", { name: /Set off/ })); await p.locator(".coach").first().waitFor(); await p.waitForTimeout(1500);
     await edit(p, "(c, i) => { c.team[0].held = i; c.team[0].hp += 6; }", item); await p.reload(); await p.locator(".coach").first().waitFor(); await settle(p, 6000);
-    await tap(p.getByRole("button", { name: /^Do battle/ })); await p.locator(".arena-snack").first().waitFor({ timeout: 60000 }); for (const t of ["", "2", "3"]) { await p.waitForTimeout(120); await shot(p, name + t); }
+    await tap(p.getByRole("button", { name: /^Do battle/ })); await p.locator(".arena-snack").first().waitFor({ timeout: 60000 }); for (const t of ["", "2", "3", "4"]) { await p.waitForTimeout(900); await shot(p, name + t); }
   } catch (e) { console.log("FAIL", name, e.message.slice(0, 300)); process.exitCode = 1; await shot(p, `${name}-FAIL`).catch(() => {}); }
   await p.context().close();
 }
