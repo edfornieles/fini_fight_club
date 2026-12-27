@@ -6,7 +6,7 @@ import { BURST, SwapFx } from "./SwapFx";
 
 function Fitted({ ids, onTime }: { ids: [number, number]; onTime: (s: number) => void }) {
   const { width, height } = useThree((s) => s.viewport);
-  return <group scale={Math.min(width * 0.3, height * 0.24)}><SwapFx ids={ids} once onTime={onTime} /></group>;
+  return <group scale={Math.min(width * 0.3, height * 0.2)}><SwapFx ids={ids} once onTime={onTime} /></group>;
 }
 
 /** `onBurst`: the two cards are gone, so the page can put the new one where the light is. */

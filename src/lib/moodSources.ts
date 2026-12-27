@@ -12,6 +12,8 @@
  * flaky network never breaks the Fini. Adding a new feed = add one entry here.
  */
 import type { FiniLiveMood } from "./finiMood";
+import type { Game } from "../components/three/football/days";
+import { gameOf } from "./football";
 import { aboutWeather, weatherKind, type WeatherKind } from "./weather";
 
 export interface DiaryEntry {
@@ -36,6 +38,8 @@ export interface MoodReading {
   spot?: { lat: number; lng: number };
   /** A football team, rather than some other sport. */
   football?: boolean;
+  /** What the football ground shows today. */
+  game?: Game;
   /** Recent important events for the diary, newest first. */
   diary?: DiaryEntry[];
   detail?: string;
@@ -273,7 +277,8 @@ const sportsSource: MoodSource = {
     const t = teamRow;
     if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
     const football = /^soccer$/i.test(String(t.strSport ?? results[0]?.strSport ?? ""));
-    if (!results.length) return { ...neutral(`${t.strTeam}: no recent games`), subject: t.strTeam, football };
+    const game = football ? gameOf(t, results, nextEvent) : undefined;
+    if (!results.length) return { ...neutral(`${t.strTeam}: no recent games`), subject: t.strTeam, football, game };
     const read = (ev: any) => {
       const home = ev.strHomeTeam === t.strTeam;
       const us = Number(home ? ev.intHomeScore : ev.intAwayScore);
@@ -317,7 +322,7 @@ const sportsSource: MoodSource = {
         mood: mood === "happy" ? "happy" : mood === "sad" ? "sad" : "neutral",
       });
     }
-    return { mood, football, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+    return { mood, football, game, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
   },
 };
 

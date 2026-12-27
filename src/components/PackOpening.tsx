@@ -63,7 +63,7 @@ export function PackOpening({ open, onClose }: { open: () => Promise<number[]> |
   const middle = (ids.length - 1) / 2, spot = (i: number) => (i - middle) * GAP;
   const f = turned.includes(focus) ? byId.get(ids[focus]) : undefined;
   const cast: Standing[] = ids.flatMap((tokenId, i) => !turned.includes(i) ? [] : [{ tokenId, x: spot(i), z: 0.1, turn: (middle - i) * 0.1, jump: true, onPress: () => press(i), picked: all ? i === focus : undefined }]);
-  const aim: Aim = stage !== "out" ? { x: 0.5, y: 0.72, tall: narrow ? 0.36 : 0.46, across: 2.6 } : narrow ? { x: 0.5, y: 0.54, tall: 0.42, across: landed ? 3.1 : 5.4, at: landed ? spot(focus) : 0 } : { x: 0.5, y: 0.6, tall: 0.46, across: 6.4 };
+  const aim: Aim = stage !== "out" ? { x: 0.5, y: 0.72, tall: narrow ? 0.36 : 0.46, across: 2.6 } : narrow ? { x: 0.5, y: 0.58, tall: 0.38, across: landed ? 3.4 : 5.4, at: landed ? spot(focus) : 0 } : { x: 0.5, y: 0.645, tall: 0.355, across: 6.4 };
 
   return (
     <div {...swipe} className={`home home-hero pack-open${stage === "out" ? " home-hero--out" : ""}`} role="dialog" aria-modal="true" aria-label="Opening a pack" style={{ "--fb-theirs": clanColor(f?.clan) } as CSSProperties}>
