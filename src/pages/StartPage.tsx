@@ -1,843 +1,194 @@
-import { createPortal } from "react-dom";
+/** My Guys: the room your three live in. You pass through it on the way to every game. */
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { BannerPicker } from "../components/TeamBanner";
-import {useTradeMat} from "../state/tradeMat";
-import { useEnergy } from "../state/energyStore";
-import { drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
-import { ItemIcon } from "../components/ItemIcon";
-import { SuggestInput } from "../components/SuggestInput";
-import { FiniTile } from "../components/FiniTile";
-import "./trade.css";
-import { useBestBud } from "../state/bestBud";
-/** Onboarding: sign in, rip open a 10-Fini booster pack, pick your official three, name them. */
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { GameButtons } from "../components/GameButtons";
+import { FeedSheet, MoveSheet, NameSheet } from "../components/GuysSheets";
+import { SignInDialog } from "../components/SignInDialog";
+import { TeamRecord } from "../components/TeamRecord";
+import type { Treat, View } from "../components/three/TeamRoom3D";
+import { energyNow, formatWait, msToNext, PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
-import { ROLE_META } from "../game/familyRoles";
-import { CUTE_FAMILY } from "../lib/familyTheme";
-import { packLuckSummary, rarityForFini } from "../lib/packRarity";
-import { MOOD_SOURCES, moodSourceById } from "../lib/moodSources";
-import { useAccount, PICKS } from "../state/accountStore";
+import { useNarrow } from "../hooks/useNarrow";
+import { currentPhase } from "../lib/daylight";
+import { babble } from "../lib/finiBabble";
+import type { Game } from "../lib/games";
+import { remember } from "../state/diaryStore";
+import { useAccount } from "../state/accountStore";
+import { useBestBud } from "../state/bestBud";
+import { useEnergy } from "../state/energyStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
-import { useMoodLinks, type MoodLink } from "../state/moodLinkStore";
+import { useFriendship } from "../state/friendshipStore";
 import { readTeamSummary, useTeamStore } from "../state/teamStore";
-import { TeamChronicle } from "../components/TeamChronicle";
+import { useTradeMat } from "../state/tradeMat";
+import { favouriteFood } from "../world/home";
+import "../styles/finiboo.css";
 import "./start.css";
 
-const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
-/** Snacks found in the starter pack, shown on the naming step. */
-let packSnacks: SnackKind[] = [];
-const finis = (ids: number[]) => ids.map((id) => byId.get(id)!);
-// Shown on the teaser board before anyone signs up: position → Fini.
-
-// One shared 3D canvas draws every tile, loaded apart from the landing bundle.
-const PortraitCanvas = lazy(() =>
-  import("../components/three/RunPortraits").then((m) => ({ default: m.PortraitCanvas })),
-);
-const Portrait = lazy(() => import("../components/three/RunPortraits").then((m) => ({ default: m.Portrait })));
 const TeamRoom3D = lazy(() => import("../components/three/TeamRoom3D"));
 
-function Tile({
-  f,
-  dance,
-  picked,
-  showRarity,
-}: {
-  f: Fini;
-  dance?: boolean;
-  picked?: boolean;
-  showRarity?: boolean;
-}) {
-  const rarity = rarityForFini(f);
-  return (
-    <span className="starter-art" style={{ "--family": CUTE_FAMILY[f.family].color } as CSSProperties}>
-      <Suspense fallback={null}>
-        <Portrait f={f} dance={dance} />
-      </Suspense>
-      {picked && <i aria-hidden="true">✓</i>}
-      {showRarity && rarity.stars >= 2 && (
-        <span className="rarity-pill" style={{ background: rarity.bg, color: rarity.fg }}>
-          {rarity.emoji} {rarity.label}
-        </span>
-      )}
-    </span>
-  );
-}
-
 export function StartPage() {
-  const {unread,linked}=useTradeMat();
-  const { id, email, starters, playOnThisDevice } = useAccount();
+  const { id, email, starters } = useAccount();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [naming, setNaming] = useState(false);
-  const [linking, setLinking] = useState(false);
-
-  // `/start?pack=1` lets anyone jump straight into a guest booster pack for testing.
-  useEffect(() => {
-    if (params.get("pack") === "1" && !id) {
-      playOnThisDevice();
-      const next = new URLSearchParams(params);
-      next.delete("pack");
-      setParams(next, { replace: true });
-    }
-  }, [params, id, playOnThisDevice, setParams]);
-
-  // `/start?login=1` (the menu's Log in button) opens the sign-in box over any step.
-  function showSignIn(open: boolean) {
-    const next = new URLSearchParams(params);
-    if (open) next.set("login", "1");
-    else next.delete("login");
-    setParams(next, { replace: true });
+  // `/start?login=1` is the menu's Log in button.
+  const asked = params.get("login") === "1" && !email;
+  function close() {
+    if (!useAccount.getState().id) return navigate("/");
+    setParams((p) => { p.delete("login"); return p; }, { replace: true });
   }
-
-  const step = !id ? 1 : !starters ? 2 : naming ? 3 : linking ? 4 : null;
-  const isRoom = !!id && !!starters && !naming && !linking;
+  // No team yet: the first pack is where it starts.
+  if (!starters && !asked) return id ? <Navigate to="/meet" replace /> : <Navigate to="/" replace />;
   return (
-    <main className={`starter${isRoom ? " starter--room" : ""}`}>
-      {!isRoom && (
-        <Suspense fallback={null}>
-          <PortraitCanvas />
-        </Suspense>
-      )}
-      <div>
-        {isRoom && unread && <Link className="trade-alert" to="/trade">✦ Trade complete · See who joined →</Link>}
-        {isRoom && !unread && linked && linked.status !== "gone" && <Link className="trade-alert" to="/trade">✦ A friend sent you a swap · Take a look →</Link>}
-        {step && id && <Steps now={step} />}
-        {!id ? null : !starters ? (
-          <Pick onKept={() => setNaming(true)} />
-        ) : naming ? (
-          <Name
-            starters={starters}
-            onDone={() => {
-              setNaming(false);
-              setLinking(true);
-            }}
-          />
-
-        ) : linking ? (
-          <Connect starters={starters} onDone={() => setLinking(false)} />
-        ) : (
-          <Team starters={starters} onEditLinks={() => setLinking(true)} />
-        )}
-      </div>
-      {(!id || params.get("login") === "1") && !email && (
-        <SignInDialog onClose={() => (useAccount.getState().id ? showSignIn(false) : navigate("/"))} />
-      )}
+    <main className="guys">
+      {starters && <Room starters={starters} />}
+      {asked && <SignInDialog onClose={close} />}
     </main>
   );
 }
 
-function Steps({ now }: { now: number }) {
-  return (
-    <ol className="starter-steps" aria-label="Getting started">
-      {["Sign in", "Open your pack", "Name & favourite", "Link their world"].map((label, i) => (
-        <li key={label} aria-current={now === i + 1 ? "step" : undefined}>
-          <span>{i + 1}</span>
-          {label}
-        </li>
-      ))}
-    </ol>
-  );
-}
+const byId = new Map(roster.map((f) => [f.tokenId, f]));
+const CUDDLES = ["fin_happy_jump", "fin_dance", "fin_hugesurprise", "fin_happy_butterfly"];
+const CUDDLE_WORDS = ["That tickles.", "Go on, again.", "I like you. Don't tell anyone.", "All right, one more.", "Hug?"];
+const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-function SignIn({ action, sentNote }: { action: string; sentNote: string }) {
-  const { sendLink, withGoogle } = useAccount();
-  const [email, setEmail] = useState("");
-  const [sentTo, setSentTo] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+function Room({ starters }: { starters: number[] }) {
+  useFiniNames((s) => s); // re-render on rename
+  const navigate = useNavigate(), narrow = useNarrow(), phase = useMemo(currentPhase, []);
+  const teamName = useTeamStore((s) => s.teamName), accountId = useAccount((s) => s.id);
+  const { unread, linked } = useTradeMat(), { bestBud, load, choose } = useBestBud(), energy = useEnergy();
+  useEffect(() => load(accountId), [accountId, load]);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    const problem = await sendLink(email.trim());
-    setBusy(false);
-    if (problem) setError(problem);
-    else setSentTo(email.trim());
+  const [picked, setPicked] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<"feed" | "move" | "name" | "banner" | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [woken, setWoken] = useState<number[]>([]);
+  const [doing, setDoing] = useState<Record<number, string>>({});
+  const [flying, setFlying] = useState<Treat | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  // The favourite stands in the middle. The order they fight in stays as it was.
+  const order = bestBud && starters[1] !== bestBud && starters.includes(bestBud) ? starters.map((id, i) => (i === 1 ? bestBud : id === bestBud ? starters[1] : id)) : starters;
+  const team = order.map((id) => byId.get(id)).filter((f): f is Fini => !!f);
+  const who = team.find((f) => f.tokenId === picked);
+  const left = (id: number) => energyNow(energy.energy[id], Date.now());
+  // Worn out: asleep until they have some energy. At night the outer two sleep as well, until you go to them.
+  const asleep = (id: number) => !left(id) || (phase === "night" && id !== team[1]?.tokenId && !woken.includes(id));
+
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (ms: number, then: () => void) => { timers.current.push(window.setTimeout(then, ms)); };
+  const act = (ids: number[], clip: string | null) => setDoing((d) => {
+    const next = { ...d };
+    for (const id of ids) if (clip) next[id] = clip; else delete next[id];
+    return next;
+  });
+
+  // Worn-out ones wake by themselves after a while.
+  const [, look] = useState(0);
+  useEffect(() => { const t = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
+
+  function press(id: number) {
+    if (leaving) return;
+    setNote(null);
+    if (!woken.includes(id)) setWoken([...woken, id]);
+    if (id !== picked) return setPicked(id);
+    if (sheet || doing[id] || !left(id)) return;
+    act([id], pickOne(CUDDLES));
+    babble(pickOne(CUDDLE_WORDS), id);
+    useFriendship.getState().cuddle(id);
+    later(2600, () => act([id], null));
+  }
+  /** Feeding and moving are always about someone: whoever you were with, or whoever needs it most. */
+  function open(which: "feed" | "move", id?: number) {
+    if (leaving) return;
+    setNote(null);
+    if (id) setPicked(id);
+    else if (!who) setPicked(which === "feed" ? [...team].sort((a, b) => left(a.tokenId) - left(b.tokenId))[0].tokenId : team[team.length - 1].tokenId);
+    setSheet(which);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function close() { setSheet(null); setPicked(null); setNote(null); }
+
+  function feed(kind: SnackKind) {
+    if (flying || !who) return;
+    const id = who.tokenId, name = displayFiniName(who), ids = PANTRY_SNACKS[kind].team ? team.map((f) => f.tokenId) : [id];
+    setNote(null);
+    setFlying({ kind, to: id, n: Date.now() });
+    later(1150, () => {
+      const got = PANTRY_SNACKS[kind].team ? energy.feedTeam(ids) : energy.feed(id, kind);
+      setFlying(null);
+      if (!got) { setNote(`${name} is full. Save it for later.`); act([id], "fin_neutral_wave"); return later(2600, () => act([id], null)); }
+      const snack = PANTRY_SNACKS[kind].name.toLowerCase();
+      remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${snack} on the mat. I bowed. Then I ate it.`, ids);
+      setWoken((w) => [...new Set([...w, ...ids])]);
+      setNote(ids.length > 1 ? "All three got some." : kind === favouriteFood(id) ? `${name}'s favourite. You remembered.` : `${name} ate it in three bites.`);
+      act(ids, "fin_custom_eat");
+      later(2700, () => act(ids, "fin_superhappy_jumpwave"));
+      later(4900, () => act(ids, null));
+    });
   }
 
-  async function google() {
-    setBusy(true);
-    setError("");
-    const problem = await withGoogle();
-    if (problem) {
-      setError(problem);
-      setBusy(false);
-    }
+  function leave(game: Game) {
+    if (leaving) return;
+    setSheet(null); setPicked(null); setLeaving(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1900, () => navigate(game.to));
   }
 
-  if (sentTo)
-    return (
-      <div className="starter-sent" role="status">
-        <b>Check your email</b>
-        <span>
-          We sent a sign-in link to {sentTo}. {sentNote}
-        </span>
-        <button type="button" className="starter-link" onClick={() => setSentTo("")}>
-          Use a different email
-        </button>
-      </div>
-    );
+  const about = who && (!left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
+  const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
+
+  const view: View = leaving ? "leaving" : sheet && sheet !== "banner" ? "over-panel" : who ? "close" : "all";
+  const loved = team.map((f) => favouriteFood(f.tokenId) as SnackKind);
+  const treats = (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((k) => (energy.pantry[k] ?? 0) > 0 && !PANTRY_SNACKS[k].team).sort((a, b) => +loved.includes(b) - +loved.includes(a)).slice(0, 3);
+
   return (
     <>
-      <button type="button" className="starter-google" disabled={busy} onClick={() => void google()}>
-        <GoogleMark />
-        Continue with Google
-      </button>
-      <p className="starter-or">or use your email</p>
-      <form onSubmit={submit}>
-        <input
-          id="join-email"
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="Your email"
-          aria-label="Your email"
-          aria-describedby={error ? "join-error" : undefined}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <button className="starter-button light" disabled={busy}>
-          {action}
-        </button>
-      </form>
-      {error && (
-        <p id="join-error" className="starter-error" role="alert">
-          {error}
-        </p>
-      )}
+      <h1 className="sr-only">{teamName}</h1>
+      <section className={`guys-room is-${view}`} aria-label={teamName}>
+        <Suspense fallback={null}>
+          <TeamRoom3D team={team} picked={sheet === "name" ? null : picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
+            treats={treats} flying={flying} onPick={press} onName={() => !leaving && setSheet("name")} onTreats={() => open("feed")} />
+        </Suspense>
+        {!leaving && !sheet && (
+          <>
+            {who && accountId && (
+            <button type="button" className="guys-star" aria-pressed={who.tokenId === bestBud} aria-label={who.tokenId === bestBud ? `${displayFiniName(who)} is your favourite` : `Make ${displayFiniName(who)} my favourite`} onClick={() => choose(accountId, who.tokenId)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.800 2.700 5.900 6.400.700-4.800 4.300 1.400 6.300L12 16.800 6.300 20l1.400-6.300L2.900 9.400l6.400-.700Z" /></svg>
+            </button>
+            )}
+            {who && (
+              <div className="guys-foot">
+                <div>
+                  <h2>{displayFiniName(who)}</h2>
+                  <p>{about}</p>
+                </div>
+                <div className="guys-go"><Link className="fb-button fb-button--light" to={`/fini/${who.tokenId}`}>Go to {displayFiniName(who)}</Link><button type="button" className="fb-button is-over" onClick={() => setPicked(null)}>Back</button></div>
+              </div>
+            )}
+            <div className="guys-dock">
+              <Icon label="Feed" onClick={() => open("feed")} d="M12 21C7 19 3.500 14.500 3.500 10.500 3.500 8 5 6.500 7.500 6.600 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3" />
+              <Icon label="Change who lives here" onClick={() => open("move")} d="M4 8.500h14M14.500 5 18 8.500 14.500 12M20 15.500H6M9.500 12 6 15.500 9.500 19" />
+            </div>
+            {/* The room itself can only be pressed with a finger or a mouse. */}
+            <div className="guys-keys">{team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}`}</button>)}</div>
+          </>
+        )}
+        {sheet === "feed" && who && <FeedSheet team={team} who={who} note={note} busy={!!flying} onWho={(id) => { setNote(null); setPicked(id); }} onFeed={feed} onClose={close} />}
+        {sheet === "move" && who && <MoveSheet team={team} who={who} onWho={setPicked} onMoved={(id) => { setPicked(id); setWoken((w) => [...w, id]); act([id], "fin_happy_jumpwave"); later(2600, () => act([id], null)); }} onClose={close} />}
+        {sheet === "name" && <NameSheet onBanner={() => setSheet("banner")} onClose={close} />}
+        {sheet === "banner" && <BannerPicker name={teamName} xp={readTeamSummary(starters).totalXp} onClose={close} />}
+      </section>
+      <GameButtons team={team} onGo={leave} onFeed={(id) => open("feed", id)} onMove={(id) => open("move", id)} />
+      {swapNews && <Link className="guys-link guys-news" to="/trade">{swapNews}</Link>}
+      <TeamRecord team={team} />
     </>
   );
 }
 
-function GoogleMark() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
-
-function SignInDialog({ onClose }: { onClose: () => void }) {
-  const { id, playOnThisDevice } = useAccount();
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  return createPortal(
-    <div className="auth-modal-backdrop" onClick={onClose}>
-      <div className="auth-modal" role="dialog" aria-modal="true" aria-label="Log in or sign up" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="auth-modal__close" aria-label="Close" onClick={onClose}>
-          ✕
-        </button>
-        <h2>Log in or sign up</h2>
-        <p className="auth-modal__sub">
-          {id ? "Keep your Finiboos safe and see them on any device." : "Save your official three across devices, or skip for now and try on this device."}
-        </p>
-        <SignIn action="Email me a link" sentNote="Open it on this device to carry on." />
-        <button
-          type="button"
-          className="starter-link auth-modal__guest"
-          onClick={() => {
-            // Start the guest account first, so closing keeps them here at the pack instead of going home.
-            if (!id) playOnThisDevice();
-            onClose();
-          }}
-        >
-          Continue on this device without signing in →
-        </button>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-function Pick({ onKept }: { onKept: () => void }) {
-  const { hand, keep, email, logOut } = useAccount();
-  const cards = finis(hand);
-  // Remember an opened pack (and flipped cards) across reloads, for this exact hand only.
-  const packKey = "fini-pack-open:" + cards.map((f) => f.tokenId).join(",");
-  const saved = (() => {
-    try {
-      return JSON.parse(localStorage.getItem(packKey) ?? "null") as number[] | null;
-    } catch {
-      return null;
-    }
-  })();
-  const [packState, setPackState] = useState<"sealed" | "ripping" | "open">(saved ? "open" : "sealed");
-  const [revealed, setRevealed] = useState<number[]>(saved ?? []);
-  useEffect(() => {
-    if (packState === "open") localStorage.setItem(packKey, JSON.stringify(revealed));
-  }, [packState, revealed, packKey]);
-  const [picked, setPicked] = useState<number[]>([]);
-  const left = PICKS - picked.length;
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
-
-  function ripPack() {
-    if (packState !== "sealed") return;
-    setPackState("ripping");
-    setTimeout(() => setPackState("open"), 520);
-  }
-
-  function flipCard(tokenId: number) {
-    setRevealed((cur) => (cur.includes(tokenId) ? cur : [...cur, tokenId]));
-  }
-
-  function revealAll() {
-    const hidden = cards.map((f) => f.tokenId).filter((id) => !revealed.includes(id));
-    hidden.forEach((id, i) => {
-      setTimeout(() => {
-        setRevealed((cur) => (cur.includes(id) ? cur : [...cur, id]));
-      }, i * 75);
-    });
-  }
-
-  const allRevealed = revealed.length >= cards.length;
-
-  if (packState !== "open") {
-    return (
-      <div className="pack-stage">
-        <h1 ref={heading} tabIndex={-1}>
-          Your booster pack is ready!
-        </h1>
-        <p className="starter-lead">
-          Ten random Finiboos are sealed inside. Rip it open and pick the three you love most — you'll discover their rarity only after you choose.
-        </p>
-        <button
-          type="button"
-          className={`booster-pack${packState === "ripping" ? " is-ripping" : ""}`}
-          onClick={ripPack}
-          aria-label="Rip open starter pack"
-        >
-          <div className="booster-pack__top">TEAR HERE ✂</div>
-          <div className="booster-pack__body">
-            <span className="booster-pack__tag">SERIES 1</span>
-            <div className="booster-pack__emblem" aria-hidden="true">✨</div>
-            <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
-            <div className="booster-pack__stars">10 random cards · keep 3</div>
-          </div>
-        </button>
-        <button type="button" className="starter-button" onClick={ripPack} disabled={packState === "ripping"}>
-          {packState === "ripping" ? "Opening…" : "Rip open pack →"}
-        </button>
-        {!email && (
-          <p className="starter-fine starter-centre">
-            Already have an account?{" "}
-            <button type="button" className="starter-link" onClick={() => void logOut()}>
-              Log in
-            </button>
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="starter-pick">
-      <div className="pack-toolbar">
-        <div>
-          <h1 ref={heading} tabIndex={-1} style={{ fontSize: "clamp(32px, 4.4vw, 52px)" }}>
-            {allRevealed ? "Choose your three" : "Tap cards to reveal"}
-          </h1>
-          <p className="starter-lead" style={{ margin: "8px 0 0" }}>
-            {allRevealed
-              ? "Pick the three you love most — their rarity stays a surprise until you lock them in."
-              : "Flip them one by one or reveal all to meet all ten Finiboos inside."}
-          </p>
-        </div>
-        {!allRevealed && (
-          <button type="button" className="starter-button light" onClick={revealAll}>
-            Reveal all ({cards.length - revealed.length})
-          </button>
-        )}
-      </div>
-
-      <div className="starter-hand">
-        {cards.map((f) => {
-          const isRevealed = revealed.includes(f.tokenId);
-          const on = picked.includes(f.tokenId);
-          return (
-            <button
-              key={f.tokenId}
-              type="button"
-              className={`starter-card pack-card${isRevealed ? " is-revealed" : ""}`}
-              aria-pressed={on}
-              disabled={isRevealed && !on && left === 0}
-              onClick={() => {
-                if (!isRevealed) {
-                  flipCard(f.tokenId);
-                  return;
-                }
-                setPicked(on ? picked.filter((x) => x !== f.tokenId) : [...picked, f.tokenId]);
-              }}
-            >
-              <div className="pack-card-inner">
-                <div className="pack-face pack-face--back" aria-hidden="true">
-                  <span>★</span>
-                  <img src="/finiboo-logo.svg" alt="" />
-                </div>
-                <div className="pack-face pack-face--front">
-                  {isRevealed && (
-                    <div className="mystery-card">
-                      <div className="mystery-card__top">
-                        <b>{f.name}</b>
-                        <span title={ROLE_META[f.role].name}>{ROLE_META[f.role].icon}</span>
-                      </div>
-                      <div className="mystery-card__art"><Tile f={f} dance={on} picked={on} /></div>
-                      <div className="mystery-card__kind">{CUTE_FAMILY[f.family].name} · {ROLE_META[f.role].name}</div>
-                      <div className="mystery-card__stats" aria-label="Stats are a surprise until you keep this card">
-                        <span>❤️ ?</span><span>⚔️ ?</span><span>✨ ???</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              {!isRevealed && (
-                <>
-                  <strong>???</strong>
-                  <small>Tap to flip</small>
-                </>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="starter-confirm">
-        <span role="status">
-          {!allRevealed && picked.length === 0
-            ? `Flip cards (${revealed.length}/${cards.length})`
-            : left === 0
-              ? finis(picked).map((f) => f.name).join(", ")
-              : left === PICKS
-                ? "Choose three"
-                : `Choose ${left} more`}
-        </span>
-        <button
-          type="button"
-          className="starter-button"
-          disabled={left > 0}
-          onClick={() => {
-            keep(picked);
-            const snacks = drawSnacks(Date.now(), 3);
-            useEnergy.getState().addSnacks(snacks);
-            packSnacks = snacks;
-            onKept();
-            window.scrollTo(0, 0);
-          }}
-        >
-          Keep these three
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) {
-  const setName = useFiniNames((s) => s.setName);
-  const accountId = useAccount((s) => s.id);
-  const chooseBud = useBestBud((s) => s.choose);
-  const [bud, setBud] = useState<number | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
-
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!bud || !accountId) return;
-    chooseBud(accountId, bud);
-    const names = new FormData(e.currentTarget);
-    for (const f of finis(starters)) {
-      const name = String(names.get(String(f.tokenId)) ?? "").trim();
-      setName(f.tokenId, name === f.name ? "" : name);
-    }
-    onDone();
-    window.scrollTo(0, 0);
-  }
-
-  const chosen = finis(starters);
-  const luckText = packLuckSummary(chosen);
-
-  return (
-    <form className="starter-naming" onSubmit={submit}>
-      <h1 ref={heading} tabIndex={-1}>
-        Name your companions, and pick your favourite
-      </h1>
-      <p className="starter-lead">
-        {luckText}
-        {packSnacks.length > 0 && <> Your pack also had {packSnacks.map((k, i) => <ItemIcon key={i} id={k} />)} for the pantry!</>}{" "}
-        Keep the names they came with, or choose your own. Then choose your favourite: your
-        true Finiboo. They're the face of your account, and they can never be lost, traded or put up in a duel.
-      </p>
-      <div className="starter-names starter-names--cards">
-        {chosen.map((f) => {
-          const isBud = bud === f.tokenId;
-          return (
-            <div key={f.tokenId} className={`bud-pick${isBud ? " is-bud" : ""}`}>
-              <div
-                className="bud-pick__card"
-                role="radio"
-                aria-checked={isBud}
-                tabIndex={0}
-                aria-label={`Make ${displayFiniName(f)} your favourite`}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setBud(f.tokenId);
-                  }
-                }}
-              >
-                <FiniTile fini={f} selected={isBud} dance onClick={() => setBud(f.tokenId)} />
-                <span className="bud-pick__heart" aria-hidden="true">{isBud ? "💛" : "♡"}</span>
-              </div>
-              <input
-                className="bud-pick__name"
-                name={String(f.tokenId)}
-                defaultValue={displayFiniName(f)}
-                maxLength={24}
-                autoComplete="off"
-                aria-label={`Name for ${f.name}`}
-              />
-            </div>
-          );
-        })}
-      </div>
-      <p className="starter-fine">{bud ? "💛 Favourite chosen. Tap another card to change." : "Tap a card to make them your favourite."}</p>
-      <button className="starter-button" disabled={!bud}>
-        {bud ? "Next: link their world →" : "Pick your favourite to continue"}
-      </button>
-    </form>
-  );
-}
-
-const DEFAULT_STARTER_LINKS: MoodLink[] = [
-  { sourceId: "weather", config: { city: "London" } },
-  { sourceId: "sports", config: { team: "Arsenal" } },
-  { sourceId: "daycycle", config: {} },
-];
-
-function linkSummary(link?: MoodLink): string {
-  if (!link) return "💤 Unlinked";
-  const src = moodSourceById(link.sourceId);
-  if (!src) return "💤 Unlinked";
-  const val = Object.values(link.config)[0]?.trim();
-  return `${src.emoji} ${val || src.label}`;
-}
-
-function Connect({ starters, onDone }: { starters: number[]; onDone: () => void }) {
-  const existing = useMoodLinks((s) => s.linksByToken);
-  const setLink = useMoodLinks((s) => s.setLink);
-  const clearLink = useMoodLinks((s) => s.clearLink);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
-
-  const [drafts, setDrafts] = useState<Record<string, MoodLink | null>>(() => {
-    const init: Record<string, MoodLink | null> = {};
-    starters.forEach((id, i) => {
-      init[String(id)] = existing[String(id)] ?? DEFAULT_STARTER_LINKS[i] ?? { sourceId: "daycycle", config: {} };
-    });
-    return init;
-  });
-
-  function pickSource(tokenId: number, sourceId: string) {
-    const key = String(tokenId);
-    if (sourceId === "none") {
-      setDrafts((d) => ({ ...d, [key]: null }));
-      return;
-    }
-    const src = moodSourceById(sourceId);
-    const config: Record<string, string> = {};
-    if (src) {
-      for (const field of src.fields) {
-        const cur = drafts[key]?.sourceId === sourceId ? drafts[key]?.config[field.key] : "";
-        config[field.key] = cur || field.presets?.[0] || "";
-      }
-    }
-    setDrafts((d) => ({ ...d, [key]: { sourceId, config } }));
-  }
-
-  function updateField(tokenId: number, fieldKey: string, value: string) {
-    const key = String(tokenId);
-    const cur = drafts[key];
-    if (!cur) return;
-    setDrafts((d) => ({
-      ...d,
-      [key]: { ...cur, config: { ...cur.config, [fieldKey]: value } },
-    }));
-  }
-
-  function saveAll(e: FormEvent) {
-    e.preventDefault();
-    for (const id of starters) {
-      const chosen = drafts[String(id)];
-      if (!chosen) {
-        clearLink(id);
-        continue;
-      }
-      const src = moodSourceById(chosen.sourceId);
-      const missingRequired = src?.fields.some((field) => !(chosen.config[field.key] ?? "").trim());
-      if (missingRequired) clearLink(id);
-      else setLink(id, chosen);
-    }
-    onDone();
-    window.scrollTo(0, 0);
-  }
-
-  return (
-    <form className="starter-connect" onSubmit={saveAll}>
-      <h1 ref={heading} tabIndex={-1}>
-        Link their{" "}
-        <span className="starter-circled">
-          world
-          <img src="/doodle-circle.svg" alt="" />
-        </span>
-      </h1>
-      <p className="starter-lead">
-        Give each Finiboo something real to feel — local weather, your favourite team or your bedtime clock. You can change these anytime.
-      </p>
-
-      <div className="connect-grid">
-        {finis(starters).map((f) => {
-          const draft = drafts[String(f.tokenId)];
-          const activeSource = draft ? moodSourceById(draft.sourceId) : null;
-          return (
-            <div key={f.tokenId} className="connect-card">
-              <div className="connect-card__head">
-                <div className="connect-card__art">
-                  <Tile f={f} dance={!!draft} showRarity />
-                </div>
-                <div className="connect-card__title">
-                  <strong>{displayFiniName(f)}</strong>
-                  <small>{linkSummary(draft ?? undefined)}</small>
-                </div>
-              </div>
-
-              <div className="connect-sources" role="radiogroup" aria-label={`Data source for ${displayFiniName(f)}`}>
-                {MOOD_SOURCES.map((src) => {
-                  const on = draft?.sourceId === src.id;
-                  return (
-                    <button
-                      key={src.id}
-                      type="button"
-                      className={`connect-pill${on ? " is-on" : ""}`}
-                      aria-pressed={on}
-                      onClick={() => pickSource(f.tokenId, src.id)}
-                    >
-                      <span aria-hidden="true">{src.emoji}</span>
-                      {src.label}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  className={`connect-pill${!draft ? " is-on" : ""}`}
-                  aria-pressed={!draft}
-                  onClick={() => pickSource(f.tokenId, "none")}
-                >
-                  <span aria-hidden="true">💤</span>
-                  Just chill
-                </button>
-              </div>
-
-              {activeSource && activeSource.fields.length > 0 && draft ? (
-                <div className="connect-config">
-                  {activeSource.fields.map((field) => (
-                    <div key={field.key}>
-                      <SuggestInput
-                        value={draft.config[field.key] ?? ""}
-                        onChange={(v) => updateField(f.tokenId, field.key, v)}
-                        suggest={field.suggest}
-                        placeholder={field.placeholder}
-                        ariaLabel={`${field.label} for ${displayFiniName(f)}`}
-                      />
-                      {field.presets && field.presets.length > 0 && (
-                        <div className="connect-presets">
-                          {field.presets.map((preset) => {
-                            const selected = (draft.config[field.key] ?? "").toLowerCase() === preset.toLowerCase();
-                            return (
-                              <button
-                                key={preset}
-                                type="button"
-                                className={`connect-chip${selected ? " is-on" : ""}`}
-                                onClick={() => updateField(f.tokenId, field.key, preset)}
-                              >
-                                {preset}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="connect-blurb">
-                  {activeSource ? activeSource.blurb : "Leaves this Finiboo gently idling until you connect something later."}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="connect-footer">
-        <button type="submit" className="starter-button">
-          Enter Finiboo World →
-        </button>
-        <button
-          type="button"
-          className="starter-link"
-          onClick={() => {
-            onDone();
-            window.scrollTo(0, 0);
-          }}
-        >
-          Skip for now
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () => void }) {
-  const linksByToken = useMoodLinks((s) => s.linksByToken);
-  const { teamName, setTeamName } = useTeamStore();
-  const [editingTeam, setEditingTeam] = useState(false);
-  const [teamDraft, setTeamDraft] = useState(teamName);
-  const accountId = useAccount((s) => s.id);
-  const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
-  useEffect(() => loadBud(accountId), [accountId, loadBud]);
-  const [selectedId, setSelectedId] = useState<number | null>(bestBud ?? starters[0] ?? null);
-
-  const team = finis(starters);
-  const summary = readTeamSummary(starters);
-  const [bannerOpen, setBannerOpen] = useState(false);
-  const selectedFini = team.find((f) => f.tokenId === selectedId);
-  const selectedName = selectedFini ? displayFiniName(selectedFini) : null;
-
-  return (
-    <div className="room-page">
-    <div className="room-shell">
-      {/* Full-bleed interactive 3D world IS the page */}
-      <div className="room-canvas" aria-label="Your team room">
-        <Suspense fallback={<div className="my-guys__room-loading">Setting up the room…</div>}>
-          <TeamRoom3D team={team} selectedId={selectedId} onSelect={setSelectedId} teamName={teamName} onBanner={() => setBannerOpen(true)} />
-        </Suspense>
-      </div>
-
-      {/* Floating top HUD */}
-      <header className="room-top">
-        <div className="room-title-cluster">
-          {editingTeam ? (
-            <form
-              className="my-guys__rename-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setTeamName(teamDraft);
-                setEditingTeam(false);
-              }}
-            >
-              <input
-                autoFocus
-                value={teamDraft}
-                maxLength={28}
-                onChange={(e) => setTeamDraft(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Escape") setEditingTeam(false); }}
-                aria-label="Team name"
-                style={{ height: 42, fontSize: 16 }}
-              />
-              <button type="submit" className="room-pill-btn is-dark">Save</button>
-              <button type="button" className="room-pill-btn" onClick={() => setEditingTeam(false)}>Cancel</button>
-            </form>
-          ) : (
-            <div className="room-name-row">
-              <h1>{teamName}</h1>
-              <button
-                type="button"
-                className="room-icon-btn"
-                title="Rename team"
-                aria-label="Rename team"
-                onClick={() => { setTeamDraft(teamName); setEditingTeam(true); }}
-              >
-                ✏️
-              </button>
-            </div>
-          )}
-          {selectedFini && selectedFini.tokenId !== bestBud && accountId && (
-            <div className="room-stats-pills">
-              <button type="button" className="is-badge" onClick={() => chooseBud(accountId, selectedFini.tokenId)}>
-                💛 Make {selectedName} my favourite
-              </button>
-            </div>
-          )}
-        </div>
-
-        {bannerOpen && <BannerPicker name={teamName} xp={summary.totalXp} onClose={() => setBannerOpen(false)} />}
-        <div className="room-top-actions">
-          <Link className="room-pill-btn" to="/race">Race →</Link>
-          <Link className="room-pill-btn is-dark" to="/run">
-            Do battle →
-          </Link>
-          {import.meta.env.DEV && (
-            <button
-              type="button"
-              className="room-pill-btn"
-              title="Local testing only: wipes this account's team and best bud"
-              onClick={() => {
-                if (window.confirm("Start over? This wipes this account's team and best bud (testing only)."))
-                  void useAccount.getState().startOver();
-              }}
-            >
-              Start over (dev)
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* Quiet floating walk hint only — team cards & stats live in the Dojo Chronicle below */}
-      <div className="room-bottom">
-        <div className="room-walk-hint" aria-live="polite">
-          {selectedName
-            ? <><span className="room-hint-more">{selectedName}: </span>tap again for a cuddle · pick a treat<span className="room-hint-more"> from the tray · tap the floor to walk</span></>
-            : "Tap a Finiboo to be with them"}
-        </div>
-      </div>
-    </div>
-
-    <TeamChronicle
-      top={<TeamEnergyStrip team={team} selectedId={selectedId} onSelect={setSelectedId} />}
-      teamName={teamName}
-      team={team}
-      linksByToken={linksByToken}
-      onEditLinks={onEditLinks}
-    />
-    </div>
-  );
-}
-
-/** Each Fini's energy as a power bar, in a row just under the room. */
-function TeamEnergyStrip({ team, selectedId, onSelect }: { team: { tokenId: number; name?: string }[]; selectedId: number | null; onSelect: (id: number) => void }) {
-  const energy = useEnergy((s) => s.energy);
-  useFiniNames((s) => s); // re-render on rename
-  if (!team.length) return null;
-  return (
-    <div className="energy-strip" aria-label="Energy">
-      {team.map((f) => {
-        const e = Math.max(0, Math.min(MAX_ENERGY, energyNow(energy[f.tokenId], Date.now())));
-        const pct = (e / MAX_ENERGY) * 100;
-        return (
-          <button key={f.tokenId} type="button" className={`energy-strip__item${selectedId === f.tokenId ? " is-on" : ""}`} onClick={() => onSelect(f.tokenId)}>
-            <span className="energy-strip__name">{displayFiniName(f)}</span>
-            <span className="energy-strip__bar"><span style={{ width: `${pct}%`, background: pct > 60 ? "#5fd38a" : pct > 30 ? "#ffc94d" : "#ff7a7a" }} /></span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const Icon = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
+  <button type="button" aria-label={label} title={label} onClick={onClick}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  </button>
+);

@@ -77,6 +77,9 @@ export async function onRequest({ request, env }) {
       team: {
         idTeam: t.idTeam,
         strTeam: t.strTeam,
+        strSport: t.strSport || null,
+        strColour1: t.strColour1 || null,
+        strColour2: t.strColour2 || null,
         strLeague: t.strLeague || null,
         strBadge: t.strBadge || null,
       },

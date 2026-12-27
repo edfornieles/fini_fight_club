@@ -1,71 +1,29 @@
-import { asset } from "../lib/assetUrl";
 import { ExploreSection } from "../components/ExploreSection";
 import { FooterSection } from "../components/FooterSection";
 import { StoreSection } from "../components/StoreSection";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
-import { BestBudHero } from "../components/BestBudHero";
-import { MeetBanner } from "../components/MeetBanner";
 import { useEffect } from "react";
-import "./landing.css";
-import { FightClubSection, RallySection } from "../components/GameSections";
-
-const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
+import { HomeHero } from "../components/home/HomeHero";
+import { HomeApp } from "../components/home/HomeApp";
+import { HomeGames } from "../components/home/HomeGames";
+import "../styles/finiboo.css";
+import "../components/home/home.css";
 
 export function LandingPage() {
   const starters = useAccount((s) => s.starters);
+  const bench = useAccount((s) => s.bench);
   const accountId = useAccount((s) => s.id);
-  // Local dev only: /?visitor=1 previews the home page as a signed-out visitor sees it.
-  const visitorPreview = import.meta.env.DEV && new URLSearchParams(location.search).has("visitor");
   const { bestBud, load: loadBud } = useBestBud();
   useEffect(() => loadBud(accountId), [accountId, loadBud]);
-  const myBud = starters && bestBud && starters.includes(bestBud) ? bestBud : null;
+  const myBud = starters && bestBud && [...starters, ...bench].includes(bestBud) ? bestBud : null;
   return (
-    <div style={S}>
-      {/* No Fini yet: the invitation to meet one, above the intro */}
-      {(!starters || visitorPreview) && <MeetBanner />}
-      {/* ── Hero: your best bud's room once you have one, otherwise the intro ── */}
-      {myBud ? <BestBudHero tokenId={myBud} /> : (
-      <section className="hero-section" style={{
-        background: "#c7f6fb", minHeight: "calc(100vh - 64px)",
-        display: "flex", alignItems: "center", padding: "0 48px",
-        overflow: "hidden", position: "relative",
-      }}>
-        <div style={{
-          display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40,
-          width: "100%", maxWidth: 1200, margin: "0 auto", alignItems: "center",
-        }}>
-          <div style={{ paddingBottom: 40 }}>
-            <h1 style={{ fontSize: "clamp(40px, 5.5vw, 76px)", fontWeight: 900, color: "#0a0a0a", lineHeight: 1.08, letterSpacing: "-2px", margin: 0 }}>
-              Digital cuties for{" "}
-              <span style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap" }}>
-                <span style={{ position: "relative", zIndex: 1 }}>everything that</span>
-                <svg aria-hidden style={{ position: "absolute", top: "-18%", left: "-4%", width: "108%", height: "136%", pointerEvents: "none" }} viewBox="0 0 340 80" preserveAspectRatio="none">
-                  <ellipse cx="170" cy="40" rx="165" ry="36" fill="none" stroke="#60a5fa" strokeWidth="5" strokeLinecap="round" />
-                </svg>
-              </span>
-              {" "}matters
-            </h1>
-            <p style={{ marginTop: 28, fontSize: 17, color: "#444", lineHeight: 1.6, maxWidth: 420, fontWeight: 500 }}>
-              Finiboos are digital beings that embody the emotional ties between people and the world around them.
-            </p>
-          </div>
-          <div className="hero-art" style={{ position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", minHeight: 480 }}>
-            <video autoPlay loop muted playsInline preload="auto" style={{ height: "88%", maxHeight: 480, width: "auto", objectFit: "contain", position: "relative", zIndex: 1, marginRight: "5%" }}>
-              <source src={asset("/hero/sunflower.mp4")} type="video/mp4" />
-            </video>
-          </div>
-        </div>
-      </section>
-      )}
-
-
-
-      <FightClubSection />
-
-      <RallySection driver={myBud??starters?.[0]??1214}/>
+    <div className="home">
+      <HomeHero favourite={myBud} />
+      <HomeApp />
+      <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
       <StoreSection />
-      <ExploreSection />
+      {!myBud && <ExploreSection />}
       <FooterSection />
     </div>
   );

@@ -3,9 +3,12 @@
  * Reached from My Collection, or straight from a friend's link (`/trade#offer=<id>`).
  * `/trade?give=<id>` starts an offer with that card already picked.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { FiniTile } from "../components/FiniTile";
+import { FiniCard } from "../components/cards/FiniCard";
+import { brightest } from "../components/cards/signs";
+import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
+import { ELEMENTS, elementsOf } from "../world/cards";
 import { roster, type Fini } from "../game/run/roster";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { useAccount } from "../state/accountStore";
@@ -13,32 +16,45 @@ import { useBestBud } from "../state/bestBud";
 import { displayFiniName } from "../state/finiNamesStore";
 import { offerFromHash, offerLink, type Offer } from "../state/tradeLinks";
 import { closeOffer, openOffer, sendTrade, useTradeMat } from "../state/tradeMat";
-import "./trade.css";
+import { SignInDialog } from "../components/SignInDialog";
+import "../styles/finiboo.css";
+import "./collection.css";
 
-const PortraitCanvas = lazy(() =>
-  import("../components/three/RunPortraits").then((m) => ({ default: m.PortraitCanvas })),
-);
+const SwapPlay = lazy(() => import("../components/cards/SwapPlay"));
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 
-function MatDeal({ offer, owned, labels, match, children }: {
-  offer: Offer;
-  owned: number[];
-  labels: [string, string];
-  match?: boolean;
-  children: React.ReactNode;
-}) {
+/** The whole page while a swap goes through. It stays until they have seen enough of who they got. */
+function Swapped({ gave, got, onClose }: { gave: number; got: number; onClose: () => void }) {
+  const [here, setHere] = useState(still), mine = byId.get(got)!;
+  // Nobody is kept waiting for a picture that can't be drawn.
+  useEffect(() => { const late = setTimeout(() => setHere(true), 6000); return () => clearTimeout(late); }, []);
+  const arrive = () => setHere(true);
   return (
-    <div className={`mat-deal${offer.mine ? " is-mine" : match ? " is-match" : ""}`}>
-      <div className="mat-deal__side">
-        <span className="mat-deal__label">{labels[0]}</span>
-        <FiniTile fini={byId.get(offer.give)!} owned={owned.includes(offer.give)} />
-      </div>
-      <span className="mat-deal__swap" aria-hidden="true">⇄</span>
-      <div className="mat-deal__side">
-        <span className="mat-deal__label">{labels[1]}</span>
-        <FiniTile fini={byId.get(offer.want)!} owned={owned.includes(offer.want)} />
-      </div>
-      <div className="mat-deal__action">{children}</div>
+    <main className={`cards-page swap-stage${here ? " is-here" : ""}`} style={{ "--glow": ELEMENTS[brightest(elementsOf(mine))].color } as CSSProperties}>
+      {here && (
+        <div className="swap-stage__got" role="status">
+          <h2>{mine.name} is yours</h2>
+          <FiniCard fini={mine} alive />
+          <p>{byId.get(gave)?.name} has gone to your friend.</p>
+          <button type="button" className="fb-button" onClick={onClose}>Done</button>
+        </div>
+      )}
+      {!still() && <ArenaErrorBoundary fallback={null}><Suspense fallback={null}><SwapPlay gave={gave} got={got} onBurst={arrive} /></Suspense></ArenaErrorBoundary>}
+    </main>
+  );
+}
+
+function Deal({ offer, labels, children }: { offer: Offer; labels: [string, string]; children: ReactNode }) {
+  return (
+    <div className="swap">
+      {[offer.give, offer.want].map((id, i) => (
+        <Fragment key={id}>
+          {i === 1 && <span>for</span>}
+          <div className="swap__side"><b>{labels[i]}</b><FiniCard fini={byId.get(id)!} tilt /></div>
+        </Fragment>
+      ))}
+      <div className="swap__go">{children}</div>
     </div>
   );
 }
@@ -62,6 +78,7 @@ export function TradePage() {
     openOffer(incoming);
     navigate(pathname, { replace: true });
   }, [incoming, navigate, pathname]);
+  const [signing, setSigning] = useState(false);
   const mat = useTradeMat();
   const locked = mat.online && (mat.busy || !mat.ready);
 
@@ -82,7 +99,7 @@ export function TradePage() {
     const link = offerLink(id, location.origin);
     try {
       await navigator.clipboard.writeText(link);
-      flash("Link copied! Send it to a friend you know.");
+      flash("Link copied. Send it to a friend you know.");
     } catch {
       window.prompt("Copy this link and send it to a friend:", link);
     }
@@ -116,14 +133,14 @@ export function TradePage() {
     if (await sendTrade({ action: listing ? "accept" : "list", listing, giving, wanted })) {
       setPickedGive(null);
       setWant(null);
-      flash(listing ? "Swap complete!" : "Offer ready! Copy its link and send it to a friend.");
+      flash(listing ? "That went through." : "Your offer is ready. Copy its link and send it to a friend.");
       // The new offer's link is what they need next, so bring it into view.
       const showLink = () => {
         if (!listing) setTimeout(() => document.getElementById("open-offers")?.scrollIntoView({ block: "start" }), 50);
       };
-      // The animation fades itself out, so with reduced motion it would only be a blank page.
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return showLink();
-      setShake({ give: giving, want: wanted, swap: !!listing });
+      if (listing) return setShake({ give: giving, want: wanted, swap: true });
+      if (still()) return showLink();
+      setShake({ give: giving, want: wanted, swap: false });
       setTimeout(() => {
         setShake(null);
         showLink();
@@ -133,223 +150,123 @@ export function TradePage() {
 
   if (!starters)
     return (
-      <main className="loft-page">
-        <div className="loft-inner loft-start">
-          <h1>Swap with a friend</h1>
-          <p className="loft-lead">
-            {mat.linked
-              ? "A friend sent you a swap! Open your starter pack and sign in first. The offer will be waiting here."
-              : "Open your starter pack first, so you have Finiboos to swap."}
-          </p>
-          <Link to="/start" className="loft-btn is-vermilion">
-            Go to starter pack →
-          </Link>
+      <main className="cards-page cards-page--empty">
+        <h1>Swap with a friend</h1>
+        <p>{mat.linked ? "A friend sent you a swap. Open your first pack and log in, and it will be waiting here." : "Open your first pack, so you have someone to swap."}</p>
+        <Link to="/" className="fb-button">Open a pack</Link>
+      </main>
+    );
+
+  // While a swap goes through nothing else is on the page.
+  if (shake?.swap) return <Swapped gave={shake.give} got={shake.want} onClose={() => { setShake(null); window.scrollTo({ top: 0, behavior: "instant" }); }} />;
+  if (shake)
+    return (
+      <main className="cards-page">
+        <div className="swap-done" role="status" onClick={() => setShake(null)}>
+          <h2>Ready to send</h2>
+          <div><FiniCard fini={byId.get(shake.give)!} alive /></div>
         </div>
       </main>
     );
 
-  // During the handshake nothing else is on the page, so no other card's 3D portrait shows through it.
-  if (shake)
-    return (
-      <main className="loft-page is-pack-open">
-        <Suspense fallback={null}>
-          <PortraitCanvas />
-        </Suspense>
-                <div className={`mat-shake${shake.swap ? " is-swap" : " is-post"}`} role="status" onClick={() => setShake(null)}>
-                  <div className="mat-shake__card is-give">
-                    <div className="mat-shake__face"><FiniTile fini={byId.get(shake.give)!} owned /></div>
-                    <div className="mat-shake__back">★ finiboo</div>
-                  </div>
-                  {shake.swap && (
-                    <div className="mat-shake__card is-want">
-                      <div className="mat-shake__face"><FiniTile fini={byId.get(shake.want)!} owned /></div>
-                    </div>
-                  )}
-                  <b className="mat-shake__title">{shake.swap ? `${byId.get(shake.want)?.name} is yours!` : "Offer ready to send!"}</b>
-                </div>
-      </main>
-    );
-
+  const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
   return (
-    <main className="loft-page">
-      <Suspense fallback={null}>
-        <PortraitCanvas />
-      </Suspense>
-      <div className="loft-inner">
-        <header className="loft-head">
-          <div>
-            <Link to="/collection" className="loft-back">
-              ← My Collection
-            </Link>
-            <h1>Swap with a friend</h1>
-            <p className="loft-lead">
-              Offer one of your cards for one you'd love, then send a friend the private link.
-            </p>
-          </div>
-          {mat.signed && (
-            <button className="loft-btn" disabled={mat.busy} onClick={() => void sendTrade()}>
-              Refresh ↻
-            </button>
-          )}
+    <main className="cards-page">
+      <div className="cards-page__in is-swaps">
+        <header className="swap-head">
+          <h1>Swap with a friend</h1>
+          <p>Offer one of yours for one you'd love, then send your friend the private link. <Link to="/collection">Back to your collection</Link></p>
         </header>
 
-        {mat.error && (
-          <p role="alert" className="mat-news">
-            {mat.error}
-          </p>
-        )}
-        {mat.signed && mat.activity.length > 0 && (
-          <div className="mat-news" role="status">
-            <b>Trade activity</b>
-            {mat.activity.slice(0, 3).map((a) => (
-              <span key={a.id}>
-                {byId.get(a.received)?.name} joined for {byId.get(a.sent)?.name} ·{" "}
-                {new Date(a.at).toLocaleString()}
-              </span>
-            ))}
-          </div>
-        )}
-        {toast && (
-          <div className="loft-toast" role="status">
-            {toast}
-          </div>
-        )}
+        {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
+        {toast && <p className="cards-news" role="status">{toast}</p>}
 
-        <section className="loft-section">
-          {!mat.signed ? (
-            <p className="loft-lead">
-              {mat.linked ? "A friend sent you a swap! Sign in and it will be waiting here." : "Swaps need a saved account."}{" "}
-              <Link to="/start?login=1">Sign in to trade →</Link>
-            </p>
-          ) : (
-            <>
-              {mat.linked && !invite && (
-                <div className="mat-news" role="status">
-                  <span>
-                    {mat.linked.status === "gone"
-                      ? "That swap has finished. Your friend cancelled it, or it was already taken."
-                      : "Finding your friend's offer…"}
-                  </span>
-                  <button className="loft-mini" onClick={closeOffer}>Close</button>
-                </div>
-              )}
-              {invite && (
-                <div className="mat-deals mat-invite">
-                  <h2 className="mat-mine">A friend sent you this swap</h2>
-                  <MatDeal
-                    offer={invite}
-                    owned={owned}
-                    match={canSwap}
-                    labels={["You'd get", canSwap ? "They want yours" : "They want"]}
-                  >
-                    <button
-                      className="loft-mini is-trade"
-                      disabled={locked || !canSwap}
-                      onClick={() => void confirmTrade(invite.want, invite.give, invite.id)}
-                    >
-                      {owned.includes(invite.give)
-                        ? "You already have this one"
-                        : canSwap
-                          ? `Swap your ${byId.get(invite.want)?.name} for ${byId.get(invite.give)?.name} →`
-                          : invite.want === bestBud
-                            ? `${byId.get(invite.want)?.name} is your favourite and stays with you`
-                            : `You need ${byId.get(invite.want)?.name} to accept`}
-                    </button>
-                    <button className="loft-mini" onClick={closeOffer}>No thanks</button>
-                  </MatDeal>
-                </div>
-              )}
-              <h2 className="mat-mine">{invite ? "Or make your own offer" : "Make an offer"}</h2>
-              <div className={`mat-table${give && want ? " is-ready" : ""}`}>
-                <div className="mat-table__top">
-                  <div className="mat-table__slot is-give">
-                    <span className="mat-table__label">You throw down</span>
-                    {give ? (
-                      <div key={give} className="mat-table__card is-left"><FiniTile fini={byId.get(give)!} owned /></div>
-                    ) : (
-                      <button type="button" className="mat-table__ghost" onClick={() => document.getElementById("mat-give")?.focus()}>
-                        <b>🃏</b>Pick one of your cards
-                      </button>
-                    )}
-                  </div>
-                  <div className="mat-table__middle" aria-hidden="true">
-                    {give && want ? <span className="mat-table__stamp">Deal?</span> : <span className="mat-table__swap">⇄</span>}
-                  </div>
-                  <div className="mat-table__slot is-want">
-                    <span className="mat-table__label">You ask for</span>
-                    {want ? (
-                      <div key={want} className="mat-table__card is-right"><FiniTile fini={byId.get(want)!} /></div>
-                    ) : (
-                      <button type="button" className="mat-table__ghost" onClick={() => document.getElementById("mat-want")?.focus()}>
-                        <b>❓</b>Choose a Finiboo you'd love
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="mat-compose">
-                <label>
-                  Offer
-                  <select id="mat-give" value={give ?? ""} onChange={(e) => setPickedGive(Number(e.target.value) || null)}>
-                    <option value="">Choose yours</option>
-                    {offerable.map((f) => (
-                      <option key={f.tokenId} value={f.tokenId}>
-                        {displayFiniName(f)} #{f.tokenId}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <span>⇄</span>
-                <label>
-                  Ask for
-                  <select id="mat-want" value={want ?? ""} onChange={(e) => setWant(Number(e.target.value) || null)}>
-                    <option value="">Choose a friend</option>
-                    {roster
-                      .filter((f) => !owned.includes(f.tokenId))
-                      .map((f) => (
-                        <option key={f.tokenId} value={f.tokenId}>
-                          {f.name} · {CUTE_FAMILY[f.family].name} #{f.tokenId}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <button
-                  className="loft-btn is-vermilion"
-                  disabled={locked || !give || !want || mat.offers.some((o) => o.mine && o.give === give)}
-                  onClick={() => give && want && void confirmTrade(give, want)}
-                >
-                  Make offer
-                </button>
-              </div>
-              <p className="loft-lead">
-                Your offer is private. You get a link to send to a friend you know, and only someone with that link
-                can see the offer. The first person to accept it gets the swap, so don't post it in public. You can
-                cancel an open offer. Your medals and memories stay with you.
+        {!mat.signed ? (
+          <section>
+            <header><h2>Log in to swap</h2></header>
+            <p>{mat.linked ? "A friend sent you a swap. Log in and it will be waiting here." : "Swaps need an account, so your cards are safe while you wait. It's free."}</p>
+            <div className="swap__go is-alone" style={{ marginTop: 20 }}><button type="button" className="fb-button" onClick={() => setSigning(true)}>Log in</button></div>
+            {signing && <SignInDialog why="Swaps need an account, so your cards are safe while you wait. It's free." onClose={() => setSigning(false)} />}
+          </section>
+        ) : (
+          <>
+            {mat.linked && !invite && (
+              <p className="cards-news" role="status">
+                {mat.linked.status === "gone" ? "That swap has finished. Your friend cancelled it, or it was already taken." : "Finding your friend's offer."}{" "}
+                <button type="button" className="swap-quiet" onClick={closeOffer}>Close</button>
               </p>
-              {give && (
-                <p className="mat-picked">Offering <b>{displayFiniName(byId.get(give)!)}</b>. Now choose who you'd like in return.</p>
-              )}
-              <h2 className="mat-mine" id="open-offers">Your open offers</h2>
-              {mat.ready && !mine.length && <p>No open offers. Make one above and send the link to a friend.</p>}
-              <div className="mat-deals">
+            )}
+            {invite && (
+              <section>
+                <header><h2>A friend wants to swap</h2></header>
+                <Deal offer={invite} labels={["You'd get", canSwap ? "They want yours" : "They want"]}>
+                  <button type="button" className="fb-button" disabled={locked || !canSwap} onClick={() => void confirmTrade(invite.want, invite.give, invite.id)}>
+                    {owned.includes(invite.give) ? "You already have this one"
+                      : canSwap ? `Swap ${nameOf(invite.want)} for ${byId.get(invite.give)?.name}`
+                      : invite.want === bestBud ? `${nameOf(invite.want)} is your favourite and stays with you`
+                      : `You need ${byId.get(invite.want)?.name} to accept`}
+                  </button>
+                  <button type="button" className="swap-quiet" onClick={closeOffer}>No thanks</button>
+                </Deal>
+              </section>
+            )}
+
+            <section>
+              <header><h2>{invite ? "Or make your own offer" : "Make an offer"}</h2></header>
+              <div className="swap">
+                <div className="swap__side">
+                  <label>You give
+                    <select value={give ?? ""} onChange={(e) => setPickedGive(Number(e.target.value) || null)}>
+                      <option value="">Choose one of yours</option>
+                      {offerable.map((f) => <option key={f.tokenId} value={f.tokenId}>{displayFiniName(f)} #{f.tokenId}</option>)}
+                    </select>
+                  </label>
+                  {give ? <FiniCard key={give} fini={byId.get(give)!} tilt /> : <div className="swap__empty">Anyone but your favourite</div>}
+                </div>
+                <span>for</span>
+                <div className="swap__side">
+                  <label>You get
+                    <select value={want ?? ""} onChange={(e) => setWant(Number(e.target.value) || null)}>
+                      <option value="">Choose who you'd love</option>
+                      {roster.filter((f) => !owned.includes(f.tokenId)).map((f) => <option key={f.tokenId} value={f.tokenId}>{f.name}, {CUTE_FAMILY[f.family].name} #{f.tokenId}</option>)}
+                    </select>
+                  </label>
+                  {want ? <FiniCard key={want} fini={byId.get(want)!} tilt /> : <div className="swap__empty">Someone your friend has</div>}
+                </div>
+                <div className="swap__go">
+                  <p className="swap-small">
+                    Your offer is private: only someone with the link can see it, and the first person to accept gets the swap, so don't post it in public.
+                    You can cancel an open offer. Your medals and memories stay with you.
+                  </p>
+                  <button type="button" className="fb-button" disabled={locked || !give || !want || mat.offers.some((o) => o.mine && o.give === give)} onClick={() => give && want && void confirmTrade(give, want)}>Make the offer</button>
+                </div>
+              </div>
+            </section>
+
+            <section id="open-offers">
+              <header>
+                <h2>Your open offers</h2>
+                <button type="button" className="swap-quiet" disabled={mat.busy} onClick={() => void sendTrade()}>Check for news</button>
+              </header>
+              {mat.ready && !mine.length && <p className="cards-page__none">None open. Make one above and send the link to a friend.</p>}
+              <div className="swap-list">
                 {mine.map((o) => (
-                  <MatDeal key={o.id} offer={o} owned={owned} labels={["You're offering", "You want"]}>
-                    <button className="loft-mini is-trade" onClick={() => void copyLink(o.id)}>
-                      Copy link for a friend
-                    </button>
-                    <button
-                      className="loft-mini"
-                      disabled={locked}
-                      onClick={() => void sendTrade({ action: "cancel", listing: o.id })}
-                    >
-                      Cancel this offer
-                    </button>
-                  </MatDeal>
+                  <Deal key={o.id} offer={o} labels={["You give", "You get"]}>
+                    <button type="button" className="fb-button" onClick={() => void copyLink(o.id)}>Copy the link</button>
+                    <button type="button" className="swap-quiet" disabled={locked} onClick={() => void sendTrade({ action: "cancel", listing: o.id })}>Cancel this offer</button>
+                  </Deal>
                 ))}
               </div>
-            </>
-          )}
-        </section>
+            </section>
+
+            {mat.activity.length > 0 && (
+              <section className="swap-news">
+                <header><h2>Done</h2></header>
+                {mat.activity.slice(0, 3).map((a) => <p key={a.id}>{byId.get(a.received)?.name} joined, {byId.get(a.sent)?.name} left. {new Date(a.at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</p>)}
+              </section>
+            )}
+          </>
+        )}
       </div>
     </main>
   );

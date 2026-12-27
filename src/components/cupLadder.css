@@ -146,3 +146,4 @@
 @media (max-width: 720px) and (max-height: 700px) {
   .cup-isles > .cup-isle .cup-isle__scene { height: 175px; }
 }
+.cup-isle__plate button:disabled { opacity: 0.45; cursor: default; translate: none; }

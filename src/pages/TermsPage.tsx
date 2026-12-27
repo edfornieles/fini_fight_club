@@ -5,10 +5,10 @@ import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function TermsPage() {
   return (
-    <PolicyPage title="The Finiboo rules" updated="21 December 2026">
-      <PolicySection title="Hello!">
+    <PolicyPage title="The Finiboo rules" updated="27 December 2026">
+      <PolicySection title="Hello">
         <p>These are the terms for using Finiboo. They say what you can expect from us, and what we ask from you. By playing, you agree to them.</p>
-        <p>If you're under 18, read them with a parent or guardian. If you're under 13, ask them before you make an account.</p>
+        <p>Finiboo is for people of 14 and over. If you're under 18, read these with a parent or guardian.</p>
       </PolicySection>
 
       <PolicySection title="Playing is free">

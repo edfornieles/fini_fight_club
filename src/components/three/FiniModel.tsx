@@ -9,6 +9,7 @@ import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, WORKOUT_MOOD_CLIP, pickMoodClip, f
 import { applyMoodFace, applyExpression, readExpression } from "../../lib/finiFaceMood";
 import { useFrame } from "@react-three/fiber";
 import { applyGhibliToon, hideGlazeShell } from "../../lib/finiToon";
+import { mendPaint } from "../../lib/mendPaint";
 import type { FiniLiveMood } from "../../lib/finiMood";
 
 useGLTF.preload(FINI_ANIMATIONS_URL);
@@ -65,10 +66,11 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
   // sharing char.scene directly makes the last mount steal it from the first.
   const sceneClone = useMemo(() => {
     const cloned = SkeletonUtils.clone(char.scene);
+    mendPaint(cloned, tokenId);
     applyGhibliToon(cloned);
     hideGlazeShell(cloned);
     return cloned;
-  }, [char.scene]);
+  }, [char.scene, tokenId]);
 
   // Big hats and wings: shrink to fit the window, once and again whenever its shape changes.
   const fitRef = useRef<Group>(null);
