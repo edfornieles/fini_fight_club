@@ -70,7 +70,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
       - if: failure()
         run: free -m; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
