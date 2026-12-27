@@ -1,5 +1,8 @@
 /** How weather works, for when someone asks why. Each is short enough for a speech bubble. */
 export const FACTS: [RegExp, string][] = [
+  [/\b(red|amber|orange|yellow)\b.*\bwarnings?\b/, "In the UK, yellow means be aware, amber means be prepared, and red means act now, because there could be danger to life. Other countries have their own."],
+  [/\bfogg?y?\b|\bmist\b/, "Fog is a cloud that touches the ground. On a clear, still night the ground cools the damp air until tiny drops hang in it."],
+  [/\bdark\b.*\bearly\b|\b(days?|nights?)\b.*\b(longer|shorter|lighter)\b|\b(shortest|longest) day\b|\bsolstice\b/, "The shortest day is around 21 December in the northern half of the world, and 21 June in the south. After that, each day gets a little longer."],
   [/sky.*\bblue\b|\bblue\b.*sky/, "Sunlight is every colour mixed up. Air scatters the blue bits the most, so blue comes at you from everywhere."],
   [/(sunset|sunrise|sky).*\b(red|orange|pink)\b|\b(red|orange|pink)\b.*(sunset|sunrise|sky)/, "Low sun shines through much more air. The blue gets scattered away on the journey, and the reds and pinks get through."],
   [/rainbow/, "Sunlight bends inside raindrops and splits into its colours. Stand with the sun behind you and the rain in front, and look up."],
@@ -9,6 +12,7 @@ export const FACTS: [RegExp, string][] = [
   [/lightning/, "Ice bumping about inside a big cloud builds up electricity. Lightning is the spark when there's too much of it."],
   [/petrichor|smell.*rain|rain.*smell/, "It's called petrichor. Rain on dry ground throws up tiny drops that carry plant oils and a smell made by soil bacteria."],
   [/freezing rain/, "Rain that freezes the moment it touches something cold. It turns roads and paths to ice."],
+  [/(hail.*sleet|sleet.*hail)/, "Hail is balls of ice from thunderclouds, and it can fall in summer. Sleet is snow that half melts on the way down."],
   [/sleet/, "Snow that half melts on the way down. It couldn't decide."],
   [/hail/, "Raindrops thrown back up inside a storm cloud. They freeze, gather layers of ice, and fall when they get too heavy."],
   [/snow.*(above (zero|freezing)|warm)/, "Yes. If the air high up is cold enough, flakes can reach you when it's 1 or 2°C, or a bit more in dry air."],
@@ -19,7 +23,6 @@ export const FACTS: [RegExp, string][] = [
   [/(kinds?|types?|names?).*cloud|cloud.*(called|kinds?|types?|names?)/, "Cirrus are the high wispy ones, cumulus are the puffy ones, stratus are the flat grey ones. Cumulonimbus is the one with thunder in."],
   [/cloud.*(float|stay up|fall|weigh)|weigh.*cloud/, "The drops are so tiny that rising air holds them up. All together, one puffy cloud can weigh hundreds of tonnes."],
   [/cloud/, "Lots of tiny water drops or bits of ice. Damp air goes up, cools down, and the water gathers on specks of dust."],
-  [/\bfog\b|\bmist\b/, "A cloud that's sitting on the ground. If you can see less than a kilometre it's fog. More than that, it's mist."],
   [/\bdew\b(?! point)/, "On clear nights the grass gets cold, and water from the air settles on it."],
   [/dew point/, "The temperature where the air can't hold its water any more, so you get dew, mist or cloud. When it's high, it feels sticky."],
   [/black ice/, "Clear ice on a road or path. It's so thin that you see the ground through it, which makes it hard to spot."],

@@ -5,12 +5,13 @@
  * because the forecast can't see that. Those questions go to the official service for the place.
  */
 import { DAYS, type Forecast, forecastFor, type Look, places, type Town } from "./forecast";
+import { meant } from "./typing";
 import { FACTS } from "./weatherFacts";
 
 export type Topic = "danger" | "unseen" | "rain" | "snow" | "ice" | "storm" | "fog" | "temp" | "wind" | "sunrise" | "sunset" | "daylight" | "sun" | "cloud" | "stars" | "rainbow" | "humid" | "uv" | "umbrella" | "wear" | "washing" | "outside" | "most" | "all";
 type When = { from: number; to: number; label: string; now?: boolean; /** Chosen for them, because they didn't say. */ guess?: boolean };
 /** What was asked last, so "and tomorrow?" makes sense. */
-export type Before = { topic: Topic; words: string; town?: Town };
+export type Before = { topic: Topic; words: string; town?: Town; /** The words that said when. */ when?: string; /** How many days ahead that was. */ day?: number; /** The clock when it was asked. */ at?: number };
 export type Said = { text: string; before?: Before; /** Where to check for real warnings. */ link?: { label: string; url: string } };
 export type Asked = { town: Town | null; now: number; look: Look; before?: Before; /** The simulated phone's chosen weather. */ change?: (f: Forecast) => Forecast };
 /** A real sky question, for a Finiboo that watches something else. */
@@ -19,21 +20,24 @@ export const aboutSky = (text: string) => NOUNS.test(plain(text).toLowerCase()) 
 // -------------------------------------------------------------- what was asked
 
 const QUESTION = /\?\s*$|^(and |so |ok |hey |hi |please |but )*(what|when|where|why|who|how|which|is|isn'?t|are|am|will|won'?t|would|could|can|do|does|did|should|shall|was|were|has|any|tell me|give me|show me|need)\b/;
-const NOUNS = /\b(weather|forecast|rain\w*|umbrella|brolly|drizzl\w*|shower|showers|pouring|downpour|snow\w*|sleet|blizzard|hail\w*|hailstones?|thunder\w*|lightning|storm\w*|fogg?y?|mist|misty|wind|winds|windy|breez[ey]\w*|gusts?|gale\w*|gusty|temperature|degrees|celsius|fahrenheit|sunny|sunshine|sunrise|sunset|cloud\w*|overcast|humid\w*|dew point|icy|frost\w*|uv|sun ?cream|sunscreen|sunblock|sunburn|rainbows?|tornado\w*|twister|hurricane\w*|typhoon|cyclone|flood\w*|heat ?waves?|monsoon|jet stream|el ni[nñ]o|la ni[nñ]a|northern lights|aurora|pollen|air quality|climate|petrichor|snowflakes?|drought|wildfires?|evacuat\w*|daylight)\b/;
-const SOFT = /\b(hot|hotter|hottest|cold|colder|coldest|warm|warmer|warmest|cool|cooler|chilly|freezing|boiling|mild|wet|wetter|wettest|dry|dryer|drier|driest|dark|light|bright|sky|sun|ice|coat|jacket|jumper|gloves|scarf|hat|shorts|t-?shirt|wellies|boots|sandals|wear|outside|outdoors|stars|moon|stargaz\w*|tides?|season|seasons|pressure|visibility|seasick|dangerous|safe|nice out|nice day|raincoat|sunglasses|washing|laundry|picnic|bbq|barbecue|how long is the day)\b/;
-const OUT = /\b(washing|laundry|picnic|bbq|barbecue|beach|walk|hike|hiking|run|jog|cycle|cycling|bike|swim|swimming|camp|camping|garden|gardening|football|tennis|cricket|golf|park|kite|sail|sailing|surf|surfing|ski|skiing|barbie|drive|driving|travel|fly|outside|outdoors)\b/;
+const NOUNS = /\b(weather|forecast|rain\w*|umbrella|brolly|drizzl\w*|shower|showers|pouring|downpour|snow\w*|sleet|blizzard|hail\w*|hailstones?|thunder\w*|lightning|storm\w*|fogg?y?|mist|misty|wind|winds|windy|breez[ey]\w*|gusts?|gale\w*|gusty|temperature|degrees|celsius|fahrenheit|sunny|sunshine|sunrise|sunset|cloud\w*|overcast|humid\w*|dew point|icy|frost\w*|uv|sun ?cream|sunscreen|sunblock|sunburn|rainbows?|tornado\w*|twister|hurricane\w*|typhoon|cyclone|flood\w*|heat ?waves?|monsoon|jet stream|el ni[nñ]o|la ni[nñ]a|northern lights|aurora|pollen|air quality|climate|petrichor|snowflakes?|drought|wildfires?|evacuat\w*|daylight|sun (come|comes|coming) out|brighten\w*|white christmas|surf\w*|high tide|low tide|waves|air pressure|barometer|meteors?|meteor showers?|shooting stars?|heatwaves?|global warming|(red|amber|yellow) warnings?|shortest day|longest day|solstice|days? (get|getting|start getting) (longer|shorter|lighter))\b/;
+const SOFT = /\b(hot|hotter|hottest|cold|colder|coldest|warm|warmer|warmest|cool|cooler|chilly|freezing|boiling|mild|wet|wetter|wettest|dry|dryer|drier|driest|dark|light|bright|sky|sun|ice|coat|jacket|jumper|gloves|scarf|hat|shorts|t-?shirt|wellies|boots|sandals|wear|outside|outdoors|stars|moon|stargaz\w*|tides?|season|seasons|pressure|visibility|seasick|dangerous|safe|nice out|nice day|raincoat|sunglasses|washing|laundry|picnic|bbq|barbecue|how long is the day|feels like|pack|windscreen|my plants|the plants|muggy|sticky|frizz\w*|heating|window open|windows open|fan on|better than|frozen)\b/;
+const OUT = /\b(washing|laundry|picnic|bbq|barbecue|beach|walk|hike|hiking|run|jog|cycle|cycling|bike|swim|swimming|camp|camping|garden|gardening|football|tennis|cricket|golf|park|kite|sail|sailing|surf|surfing|ski|skiing|barbie|drone|sunbathe|sunbathing|mow|mowing|the lawn|the fence|the shed|the (house|walls) outside|(wash|clean) (the|my) (car|windows)|dog|go out|going out|match|cricket|drive|driving|travel|fly|outside|outdoors)\b/;
 
 const TOPICS: [Topic, RegExp][] = [
   ["danger", /\b(safe|safely|unsafe|dangerous|danger|warnings?|alerts?|evacuat\w*|tornado\w*|twister|hurricane\w*|typhoon|cyclone|flood\w*|wildfires?|tsunami|avalanche|emergency)\b/],
-  ["all", /\bwhat'?s it like (out|outside)\b/],
-  ["unseen", /\b(pollen|hay ?fever|air quality|pollution|smog|tides?|waves|sea temperature|water temperature|sea warm|moon|eclipse|earthquakes?|northern lights|aurora|drought)\b/],
+  ["all", /\bwhat'?s it (like|doing) (out|outside)\b|\bis it (really |a bit |still )?(shit|crap|rubbish|horrible|grim|miserable|gorgeous|lovely|nice|bad|awful|minging) out(side)?\b/],
+  ["ice", /\b(bring|take|cover|protect)\b.*\b(plants?|car|windscreen)\b|\bscrap(e|ing)\b|\bde-?ice\b/],
+  ["outside", /\b(best|good) time (to|for)\b|\bdrone\b|\bkite\b/],
+  ["snow", /\bwhite christmas\b/],
+  ["unseen", /\b(pollen|hay ?fever|air quality|pollution|smog|tides?|waves|sea temperature|water temperature|sea warm|moon|eclipse|meteors?|meteor showers?|shooting stars?|surf|surfing|air pressure|barometer|earthquakes?|northern lights|aurora|drought)\b/],
   ["umbrella", /\b(umbrella|brolly|raincoat|mac|waterproofs?)\b/],
   ["washing", /\b(washing|laundry|clothes (out|dry))\b/],
-  ["wear", /\b(wear|coat|jacket|jumper|gloves|scarf|hat|shorts|t-?shirt|wellies|boots|sandals|dress)\b/],
+  ["wear", /\b(wear|coat|jacket|jumper|gloves|scarf|hat|shorts|t-?shirt|wellies|boots|sandals|dress|pack)\b/],
   ["uv", /\b(uv|sun ?cream|sunscreen|sunblock|sunburn\w*|burn|sunglasses)\b/],
   ["most", /\b(hottest|coldest|warmest|wettest|driest|windiest|sunniest|best|nicest|worst)\b/],
   ["rainbow", /\brainbows?\b/],
-  ["sunrise", /\b(sunrise|sun ?up|sun (come|comes|coming|rise|rises|rising) ?(up)?|get(s|ting)? light|dawn)\b/],
+  ["sunrise", /\b(sunrise|sun ?up|sun (come|comes|coming|rise|rises|rising)\b(?! out)( up)?|get(s|ting)? light|dawn)\b/],
   ["sunset", /\b(sunset|sun ?down|sun (go|goes|going|set|sets|setting) ?(down)?|(get|gets|getting|be) dark|is it (still |already )?(dark|light)|dusk)\b/],
   ["daylight", /\b(daylight|how long is the day|day length|hours of light)\b/],
   ["storm", /\b(storm\w*|thunder\w*|lightning|hail\w*)\b/],
@@ -42,19 +46,19 @@ const TOPICS: [Topic, RegExp][] = [
   ["ice", /\b(icy|ice|frost\w*|slippery)\b/],
   ["fog", /\b(fogg?y?|mist|misty|visibility)\b/],
   ["wind", /\b(wind|winds|windy|breez[ey]\w*|gusts?|gusty|gale\w*|blowing)\b/],
-  ["humid", /\b(humid\w*|muggy|sticky|dew point)\b/],
+  ["humid", /\b(humid\w*|muggy|sticky|frizz\w*|dew point)\b/],
   ["stars", /\b(stars|stargaz\w*|clear night)\b/],
-  ["temp", /\b(hot|hotter|cold|colder|warm|warmer|cool|cooler|chilly|freezing|boiling|mild|temperature|degrees|celsius|fahrenheit|feels? like|heat ?wave)\b/],
+  ["temp", /\b(heating|windows? open|fan on|low|high|hot|hotter|cold|colder|warm|warmer|cool|cooler|chilly|freezing|boiling|mild|temperature|degrees|celsius|fahrenheit|feels? like|heat ?wave)\b/],
   ["outside", OUT],
   ["cloud", /\b(cloud\w*|overcast|grey|gray)\b/],
-  ["sun", /\b(sun|sunny|sunshine|bright|clear)\b/],
+  ["sun", /\b(brighten\w*|sun|sunny|sunshine|bright|clear)\b/],
 ];
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, couple: 2 };
 const MONTH = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 /** Words that end a place name: "in Paris tomorrow". */
-const AFTER = /\s+\b(right now|now|today|tonight|tomorrow|tmrw|yesterday|this|next|on|at|in|over|later|please|like|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thurs|fri|sat|sun|weekend|is|be|going|and|or|currently|week|all|for|during|because|if|when|until|after|before|today's|christmas|than|vs|too|yet|still|already|again|instead|between|sunny|rainy|cold|hot|snowing|raining|warm|windy)\b.*$/i;
+const AFTER = /\s+\b(right now|now|today|tonight|tomorrow|tmrw|yesterday|this|next|on|at|in|over|later|please|like|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thurs|fri|sat|sun|weekend|is|be|going|and|or|currently|week|all|for|during|because|if|when|until|after|before|today's|christmas|than|vs|too|yet|still|already|again|instead|between|sunny|rainy|cold|hot|snowing|raining|warm|windy|what|will|should|do|does|can)\b.*$/i;
 const NOT_PLACES = /^(the|a|an|my|your|our|this|that|these|those|it|its|here|there|home|school|work|general|total|case|bed|celsius|fahrenheit|centigrade|degrees|summer|winter|spring|autumn|fall|half|about|\d.*|one|two|three|four|five|six|seven|eight|nine|ten|\w+day|weekend|christmas|night|noon|midday|midnight|lunch\w*|dawn|dusk|sunset|sunrise|me|us|you|walks?|walking|football|lunch|dinner|breakfast|tea|now|today|tonight|tomorrow|later|next|sure|all|any|some|and|space|shorts|spring|rain|snow|sun|wind|fog|clouds?|air|water|charge|jan\w*|feb\w*|march|april|may|june|july|august|sept\w*|oct\w*|nov\w*|dec\w*|new year.*|boxing.*|easter|least|most|once|time|what|how|running|swimming|cycling|driving|flying|going)$/i;
 
 const plain = (s: string) => s.replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
@@ -63,7 +67,7 @@ export function placeIn(text: string): string | undefined {
   const s = plain(text).replace(/[?!.]+$/, "");
   const tidy = (p: string) => {
     let name = p;
-    for (let cut = ""; cut !== name; ) { cut = name; name = name.replace(AFTER, "").trim(); }
+    for (let cut = ""; cut !== name; ) { cut = name; name = name.replace(AFTER, "").replace(/[,.\s-]+$/, ""); }
     name = name.replace(/^(the city of)\s+/i, "").replace(/['"]/g, (c) => (c === "'" ? c : ""));
     const first = name.split(" ")[0];
     return name.length > 1 && name.split(" ").length <= 4 && !NOT_PLACES.test(name) && (!NOT_PLACES.test(first) || /^(new|the hague|los|las|san|la)\b/i.test(name)) ? name : undefined;
@@ -73,6 +77,10 @@ export function placeIn(text: string): string | undefined {
     // "for a walk", "to rain": only "in" is sure to be followed by a place, so the others need a capital letter.
     if (p && (/^in/i.test(m[0]) || /^\p{Lu}/u.test(p))) return p;
   }
+  // "I'm off to edinburgh tomorrow": no capital needed when they say they're going there.
+  const trip = s.match(/(?:^|\b(?:i'?m|we'?re|i am|we are|am i|are we|and|but|so)\s+)(?:going|off|travell?ing|flying|heading|driving|moving) to\s+(?!(?:be|go|get|take|have|do|wear|walk|run|play|see|bring|need|use|work|bed|make|eat|try|sleep|stay|start|call|buy|the)\b)([\p{L}][\p{L}'., -]+)/iu)?.[1];
+  const plans = trip ?? s.match(/\b(?:trip|holiday|flight|journey) to\s+([\p{L}][\p{L}'., -]+)/iu)?.[1];
+  if (plans) { const p = tidy(plans); if (p) return p; }
   const front = s.match(/^(?:what'?s |what is |how'?s |how is )?(?:the )?([\p{L}][\p{L}' -]+?)(?:'s)? (?:weather|forecast)\b/iu)?.[1] ?? s.match(/^(?:(?:and )?(?:what|how) about|and) (.+)$/i)?.[1] ?? s.match(/^(?:weather|forecast) (.+)$/i)?.[1];
   if (!front) return;
   const p = tidy(front);
@@ -82,14 +90,23 @@ const topicOf = (s: string): Topic | undefined => TOPICS.find(([, r]) => r.test(
 
 /** Is this about the weather at all? "I'm cold" is a chat. "Is it cold?" is a question. */
 export function isWeather(text: string, before?: Before): boolean {
-  const s = plain(text).toLowerCase(), asks = QUESTION.test(s) || /\b(wonder|want to know|need to know)\b/.test(s) || /\b(will|is|does|do|can|should|could) (it|there|i|we)\b/.test(s);
+  const s = plain(text).toLowerCase(), asks = QUESTION.test(s) || /\b(what|how|when|which)\b.*\b(weather|forecast)\b|\bi?\s?(think|bet|hope|reckon) (it|it'?s)\b/.test(s) || /\bbest time (to|for)\b/.test(s) || /\b(ever|on earth|in the world|on record)\b/.test(s) || /\b(wonder|want to know|need to know)\b/.test(s) || /\b(will|is|does|do|can|should|could) (it|there|i|we)\b/.test(s);
+  if (URGENT.some(([r]) => r.test(s)) || (before && /^(and |so |but )?(the )?day after( that)?\W*$/.test(s))) return true;
+  if (/\b(cover|scrape|de-?ice) (the|my) (car|windscreen)\b/.test(s)) return true;
+  if (/\bjoke\b|^(ugh|argh|urgh|yay|woo\w*|look at)\b|\bnice weather (we'?re|we are|for ducks)\b/.test(s)) return false;
+  if (/\b(do|have|are|did|can) (you|u) (ever |really )?(get|go|seen|scared|afraid|been|sleep|know what (rain|snow|wind|sun|thunder|fog|ice) is)\b/.test(s)) return false;
+  if (CONVERT.test(s) || SPACE.test(s) && NOUNS.test(s) || /^(the )?(overnight |today'?s |tonight'?s )?(low|high)( today| tonight| tomorrow)?\W*$/.test(s) || /\b(weather|random|cloud|rain|snow) facts?\b|\btell me (something|a fact) about\b.*\b(weather|clouds?|rain|snow|wind|thunder|lightning|storms?|fog)\b/.test(s)) return true;
+  if (/\bcompare\b.*\b(today|tomorrow|\w+day)\b/.test(s)) return true;
+  if (before && (MORE.test(s) || /^((and|or|but|so) )*(what about |how about )?(here|there)\W*$/.test(s))) return true;
+  if (MOAN.test(s) && !/\?/.test(s)) return false;
+  if (/\bwill (i|we) (get )?(burn|burnt|sunburnt)\b/.test(s) || LOOKING.test(s)) return true;
   if (!asks && /^(i|i'm|im|i've|my|we|you|you're|he|she|they)\b/.test(s)) return false; // telling, not asking
   if (/\b(are|do|did|can|have|would) (you|u)\b/.test(s) && !NOUNS.test(s)) return false;
   if (/\b(you|your)\b.*\b(favou?rite|like|love|hate|scared|afraid|feel)\b/.test(s)) return false;
   if (/\b(in|out) the (dark|cold) about\b|\bcool (name|hat|one|story|thanks)\b|\b(brain|train)storm|under the weather/.test(s)) return false;
   if (NOUNS.test(s)) return asks || s.split(" ").length <= 5 || /\b(weather|forecast)\b/.test(s);
   if (asks && SOFT.test(s) && !/\b(i|we) (was|were|am|feel)\b/.test(s)) return true;
-  if (asks && OUT.test(s) && /\b(good|nice|ok|okay|fine|should (i|we)|can (i|we))\b/.test(s)) return true;
+  if (asks && OUT.test(s) && /\b(good|nice|ok|okay|fine|should (i|we)|can (i|we)|best time|is it (still )?on|be (on|off|cancelled|rained off|called off))\b/.test(s)) return true;
   if (/\b(which|what) day (is|will be|looks) (the )?(best|nicest|worst)\b/.test(s)) return true;
   if (/\bwhat (will|is) it (be )?like\b|\bwhat'?s it like (out|outside|today|tomorrow|there)\b/.test(s)) return true;
   if (asks && TIMES.test(s) && /\b(nice|lovely|looking)\b/.test(s)) return true;
@@ -98,9 +115,27 @@ export function isWeather(text: string, before?: Before): boolean {
   return follows(s) && (!!before || !/^\W*(good )?(morning|afternoon|evening|night|night night|now|later|today)\W*$/.test(s));
 }
 const TIMES = new RegExp(`\\b(now|today|tonight|tomorrow|tmrw|yesterday|later|morning|afternoon|evening|night|weekend|week|overnight|lunchtime|midnight|midday|noon|${WEEKDAYS.join("|")}|\\d{1,2} ?(am|pm)|\\d{1,2}:\\d{2}|christmas|new year)\\b`);
+/** "What's tomorrow like", "how's Friday looking". */
+const LOOKING = new RegExp(`^(and |so |ok )?(what|how)('s| is| does)? (the )?(rest of )?(the |this |next )?(today|tonight|tomorrow|weekend|week|morning|afternoon|evening|${WEEKDAYS.join("|")})( \\w+)? ?(look|looks|looking|like|look like|looking like|shaping up)\\W*$`);
+/** "When?" and "how much?", about the thing just said. */
+const MORE = /^(and |so |but )*(when|what time|how much|how long|how long for|until when)\W*$/;
+const CONVERT = /(-?\d{1,3}) ?(?:°|degrees|deg)? ?(c|celsius|centigrade|f|fahrenheit)? (?:in|to|into) (c|celsius|centigrade|f|fahrenheit)\b/;
+const SPACE = /\b(mars|venus|mercury|jupiter|saturn|uranus|neptune|pluto|on the moon|in space)\b/;
+/** Said to someone, not asked about somewhere. */
+const NOT_ALONE = /^(thanks|thank|cheers|ok|okay|cool|nice|great|good|really|why|when|how|what|who|where|yes|yeah|yep|no|nope|nah|hello|hi|hey|bye|wow|omg|lol|haha|sure|sorry|same|work|school|exam|exams|busy|party|please|maybe|right|fine|sweet|perfect|brilliant|love|hate|sad|happy|bored|tired|hungry|pizza|football|help|stop|joke|story|play|ball|food|sleep|bed|home|here|there|me|you|and|true|sick|ill|sunny|again|night|morning|friend|friends|mum|dad|cat|dog)\b/i;
+/** Grumbling about the weather, or loving it, isn't asking for the forecast. */
+export const MOAN = /\b(weather|rain|cold|heat|snow|wind)\b.*\b(depress\w*|sad|down|miserable|rubbish|awful|horrible|crap|shit|sucks|annoying|gorgeous|lovely|beautiful)\b|\b(hate|love|sick of|fed up (of|with)) (this|the) (weather|rain|cold|heat|snow|wind)\b/;
+/** They are in it now. What to do first, then who to listen to. */
+const URGENT: [RegExp, string][] = [
+  [/\b(there'?s|there is|we have|we'?ve got|i can see|i see|here comes) (a |the )?(tornado|twister)\b|^(?!is |are |will |could |might |any )(.* )?(tornado|twister)( is|'s)? (coming|here|outside|near)\b(?!.*\?)/, "Get inside now, to a basement or a small inside room on the lowest floor, away from windows. If you're in danger, call your emergency number."],
+  [/\b(house|home|street|road|garden|kitchen|car|river) (is|'s) (flooding|flooded|under water)\b|\bwater('s| is) (coming in|getting in|rising)\b|\bthere'?s a flood\b|\b(stuck|trapped) in (a |the )?flood\b/, "Get somewhere high, and don't walk or drive through the water. If you're in danger, call your emergency number now."],
+  [/\b(stuck|trapped|lost) in (a |the |this )?(snow|blizzard|storm|fog)\b/, "Stay put if you're somewhere sheltered, keep warm, and tell someone exactly where you are. If you're in danger, call your emergency number now."],
+  [/\b(frozen|icy|iced over)\b.*\b(lake|pond|river|canal|sea|reservoir)\b|\b(walk|walking|skate|skating|go|step|stand) on (the )?ice\b|\bice\b.*\b(walk on|skate on|hold me|thick enough)\b/, "Stay off it. Ice on a pond, lake or river can look solid and still break. If someone falls in, call your emergency number and don't go in after them."],
+  [/\b(there'?s|there is|i can hear|i can see|i hear|we have|we'?ve got) (loads of |lots of |some )?(thunder|lightning|a thunderstorm)\b|\b(bath|shower|swim\w*)\b.*\b(thunder\w*|lightning)\b|\b(thunder\w*|lightning)\b.*\b(bath|shower|swim\w*)\b/, "If you can hear thunder, get indoors and away from windows. Stay out of baths, showers and pools until half an hour after the last rumble."],
+];
 /** Nothing but a time: "tonight?", "on Saturday", "the next 3 days". */
 const BARE = new RegExp(`^(on |at |in |for |over |the |this |next |all |tomorrow |${WEEKDAYS.join(" |")} |\\d+ |few |three |two )*(now|today|tonight|tomorrow|yesterday|later|morning|afternoon|evening|night|weekend|week|days|hours|hour|overnight|lunchtime|midnight|midday|noon|${WEEKDAYS.join("|")}|\\d{1,2} ?(am|pm)|\\d{1,2}:\\d{2}|christmas|new year)\\W*$`);
-const follows = (s: string) => /^((and|or|but|ok|okay|so) )*((what|how) about|and|then)\b/.test(s) ? TIMES.test(s) || !!placeIn(s) : BARE.test(s);
+const follows = (s: string) => /^((and|or|but|ok|okay|so) )*((what|how) about|and|then)\b/.test(s) ? TIMES.test(s) || /\bday after\b/.test(s) || !!placeIn(s) : BARE.test(s) || /^(the )?day after( that)?\W*$/.test(s);
 
 // ------------------------------------------------------------- when they mean
 
@@ -129,6 +164,13 @@ export function whenIn(text: string, c: Clock): When | "far" | "old" {
   const n1 = s.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ${MONTH}\\b`)), n2 = s.match(new RegExp(`\\b${MONTH} (\\d{1,2})(?:st|nd|rd|th)?\\b`)), nth = s.match(/\bthe (\d{1,2})(?:st|nd|rd|th)\b/);
   const wd = WEEKDAYS.findIndex((d) => new RegExp(`\\b${d}(?:'?s)?\\b|\\b${d.slice(0, 3)}\\b`).test(d === "sunday" ? s.replace(/\bsun\b/g, "") : d === "saturday" ? s.replace(/\bsat (?!urday)(on|in|out|down)\b/g, "") : s));
 
+  const pair = s.match(new RegExp(`\\b(today|tomorrow|${WEEKDAYS.join("|")})\\b.{0,8}?\\b(and|or|to|until|till|than|then|through|with)\\b (?:on )?(today|tomorrow|${WEEKDAYS.join("|")})\\b`));
+  if (pair) {
+    const n = (d: string) => (d === "today" ? 0 : d === "tomorrow" ? 1 : (WEEKDAYS.indexOf(d) - weekday(date) + 7) % 7 || 7), a = Math.min(n(pair[1]), n(pair[3])), b = Math.max(n(pair[1]), n(pair[3])), called = (k: number) => (k === 0 ? "today" : k === 1 ? "tomorrow" : Day(addDays(date, k)));
+    if (b > a) return { from: a ? t + a * 24 : c.at, to: t + (b + 1) * 24, label: b === a + 1 || !/^(to|until|till|through)$/.test(pair[2]) ? `${a > 1 ? "on " : ""}${called(a)} and ${called(b)}` : `from ${called(a)} to ${called(b)}` };
+  }
+  const year = s.match(/\b(?:in|of) ((?:19|20)\d\d)\b/);
+  if (year && Number(year[1]) !== Number(date.slice(0, 4))) return Number(year[1]) < Number(date.slice(0, 4)) ? "old" : "far";
   if (/\bright now\b|\bat the moment\b|\bcurrently\b/.test(s)) return { from: c.at, to: c.at + 1, label: "right now", now: true };
   if (/\bnext (year|month|summer|winter|spring|autumn)\b|\bin (summer|winter|spring|autumn)\b|\bnext christmas\b|\b\d+ (months|years)\b/.test(s)) return "far";
   if (/\blast (week|month|year|summer|winter|night|christmas|\w+day)\b|\b\d+ (days|weeks|years) ago\b/.test(s)) return /\blast night\b/.test(s) ? { from: t - 6, to: t + 6, label: "last night" } : "old";
@@ -324,15 +366,16 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
         const dry = x.spell((i) => !rains(x)(i) && !rains(x)(i + 1), c.at + 1, end - 1);
         return dry ? `It should ease off around ${x.hour(dry.a)}.` : "Not for as far as I can see. Sorry.";
       }
-      if (/\b(when|next)\b/.test(s) && w.guess) {
+      if (/\b(when|next|(what|which) day)\b/.test(s) && w.guess) {
         if (wantsDry) { const d = x.spell((i) => [0, 1, 2].every((k) => !rains(x)(i + k)), c.at, end - 3); return d ? (d.a <= c.at ? "It looks dry right now." : `The next dry spell looks like ${x.hour(d.a)}.`) : "I can't see a dry spell yet."; }
         if (raining) { const dry = x.spell((i) => !rains(x)(i) && !rains(x)(i + 1), c.at + 1, end - 1); return `Now! It's raining already${dry ? `. It should ease off around ${x.hour(dry.a)}` : ""}.`; }
         const next = x.spell(rains(x), c.at + 1, end);
         return next ? `The next proper rain looks like ${x.hour(next.a)}. ${x.at("precipitation_probability", next.a)}% chance.` : `None that I can see for the next ${Math.floor((end - c.at) / 24)} days.`;
       }
       const mm = x.sum("precipitation");
-      if (x.gone) return mm >= 0.2 ? `Yes, it rained ${L}: about ${mm < 1 ? "a millimetre or less" : `${Math.round(mm)}mm`}.` : `No, it stayed dry ${L}.`;
+      if (x.gone) return mm >= 0.2 ? `${/\bhow much\b/.test(s) ? "It" : "Yes, it"} rained ${L}: about ${mm < 1 ? "a millimetre or less" : `${Math.round(mm)}mm`}.` : `No, it stayed dry ${L}.`;
       if (/\bhow much\b/.test(s)) return mm < 0.2 ? `Hardly any ${L}, if it rains at all.` : `About ${mm < 1 ? "1mm" : `${Math.round(mm)}mm`} ${L}${mm >= 20 ? ". That's a lot" : mm < 3 ? ". Not much" : ""}.`;
+      if (/\bhow long\b/.test(s) && !raining) { const run = x.spell(rains(x)); return run ? `From ${x.hour(run.a)} to ${oclock(run.b)}${w.guess ? "" : ` ${L}`}, by the look of it.` : `I can't see any proper rain ${L}.`; }
       if (raining && today) {
         const dry = x.spell((i) => !rains(x)(i) && !rains(x)(i + 1), c.at + 1, end - 1);
         return `${brolly ? "Yes, take it. It's" : wantsDry ? "No, it's" : "Yes, it's"} raining in ${town.name} right now${dry ? `. It should ease off around ${x.hour(dry.a)}` : ""}.`;
@@ -355,6 +398,11 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
       if (x.gone) return snow >= 0.1 ? `Yes, about ${snow < 1 ? "a dusting" : `${Math.round(snow)}cm`} ${L}.` : `No snow ${L}.`;
       if (snowing && (today || w.now)) return `Yes! It's snowing in ${town.name} right now, and it's ${T(now.temperature_2m ?? 0)}.`;
       if (w.now) return `No snow in ${town.name} right now. It's ${T(now.temperature_2m ?? 0)}.`;
+      const t = now.temperature_2m ?? 0;
+      if (/\b(melt|thaw)\w*/.test(s)) { const warm = x.spell((i) => x.at("temperature_2m", i) >= 2, c.at, end); return t >= 2 ? `It's ${T(t)} in ${town.name}, so any snow should be melting now.` : warm ? `It should start around ${x.hour(warm.a)}, when it gets above freezing.` : "Not for as far as I can see. It stays too cold."; }
+      if (/\bcold enough\b/.test(s)) return `${t <= 2 ? "Yes, just about" : "Not right now"}. It's ${T(t)}, and snow usually needs about 2°C or less.`;
+      if (/\b(settle|stick|lie)\b/.test(s)) { const i = x.spell((k) => x.at("snowfall", k) >= 0.1, c.at, end)?.a; if (i !== undefined) return x.at("temperature_2m", i) <= 1 ? `It might. The next snow is ${x.hour(i)}, at ${T(x.at("temperature_2m", i))}.` : `Probably not. The next snow is ${x.hour(i)}, but it's ${T(x.at("temperature_2m", i))}.`; }
+      if (/\bhow (much|deep)\b/.test(s) && snow >= 0.1) return `${snow < 1 ? "Just a dusting" : `About ${Math.round(snow)}cm`} ${L}.`;
       if (snow >= 0.1) { const run = x.spell((i) => x.at("snowfall", i) > 0); return `Yes, snow's in the forecast ${L}: ${snow < 1 ? "just a dusting" : `about ${Math.round(snow)}cm`}${run && !x.one ? `, starting around ${x.hour(run.a)}` : ""}.`; }
       const next = x.spell((i) => x.at("snowfall", i) >= 0.1, c.at, end);
       if (w.guess) return next ? `Not ${L}. The next snow I can see is ${x.hour(next.a)}.` : `No snow that I can see for the next ${Math.floor((end - c.at) / 24)} days. I've got boots ready anyway.`;
@@ -384,6 +432,9 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
       return run ? `Yes, fog is in the forecast ${x.one || w.now ? L : `${L}, around ${x.hour(run.a)}`}.` : `No fog in the forecast ${L}.`;
     }
     case "temp": {
+      if (/\binside\b/.test(s)) return `I can't feel what it's like inside. Outside it's ${T(now.temperature_2m ?? 0)}.`;
+      if (/\bheat ?wave/.test(s)) { const ds = Array.from({ length: 10 }, (_, i) => c.day + i), hot = ds.filter((d) => x.daily("temperature_2m_max", d) >= 27), top = ds.reduce((a, b) => (x.daily("temperature_2m_max", b) > x.daily("temperature_2m_max", a) ? b : a)); return `${hot.length >= 3 ? "It could be" : "Not that I can see"}. The warmest it gets in the next ten days is ${T(x.daily("temperature_2m_max", top))} ${dayAt(x, top)}.`; }
+      if (/^(the )?(overnight |today'?s |tonight'?s )?(low|high)\b/.test(s)) { const low = /\blow\b/.test(s); return `The ${low ? "lowest" : "highest"} is ${T(low ? x.min("temperature_2m") : x.max("temperature_2m"))} ${/overnight/.test(s) ? "overnight" : L}.`; }
       if (/\b(than|compared|warmer|colder|hotter|cooler)\b/.test(s)) {
         const other = /\bthan yesterday\b|\byesterday\b/.test(s) ? -1 : 0, mine = Math.floor(w.from / 24) - c.day, a = mine === other ? (other === 0 ? 1 : 0) : mine, d = x.daily("temperature_2m_max", c.day + a) - x.daily("temperature_2m_max", c.day + other), who = [x.name(c.day + a), x.name(c.day + other)];
         const verb = a < 0 ? "was" : a > 0 ? "will be" : "is";
@@ -420,7 +471,7 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
         if (dark) return `The sun's gone down in ${town.name}. The sky is ${cover < 30 ? "clear" : cover < 70 ? "partly cloudy" : "cloudy"}.`;
         return `${topic === "sun" ? (cover < 40 ? "Yes. " : "Not much. ") : cover >= 60 ? "Yes. " : "Not much. "}About ${Math.round(cover / 10) * 10}% of the sky is cloud in ${town.name}, and it's ${T(now.temperature_2m ?? 0)}.`;
       }
-      if (x.w.guess && /\bwhen\b/.test(s)) { const run = x.spell((i) => x.at("cloud_cover", i) < 40 && !x.dark(i) && x.at("weather_code", i) <= 3, c.at, end); return run ? `The next proper sun looks like ${x.hour(run.a)}.` : "I can't see any proper sun coming yet. I'll keep looking."; }
+      if (x.w.guess && /\bwhen|(what|which) day\b/.test(s)) { const run = x.spell((i) => x.at("cloud_cover", i) < 40 && !x.dark(i) && x.at("weather_code", i) <= 3, c.at, end); return run ? `The next proper sun looks like ${x.hour(run.a)}.` : "I can't see any proper sun coming yet. I'll keep looking."; }
       const ds = x.days(), h = (d: number) => Math.round(x.daily("sunshine_duration", d) / 3600);
       if (ds.length > 1 && w.to - w.from > 24) return `Hours of sun: ${list(ds.slice(0, 5).map((d) => `${x.name(d)} ${h(d)}`))}.`;
       if (w.to - w.from >= 24) return h(ds[0]) < 1 ? `Hardly any sun ${L}. Mostly cloud.` : `About ${h(ds[0])} hour${h(ds[0]) === 1 ? "" : "s"} of sun ${L}.`;
@@ -458,11 +509,20 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
     case "outside": {
       const why = [...(chance >= RAINY ? [`${an(chance)}% chance of rain`] : []), ...(x.max("wind_gusts_10m") >= 50 ? [`gusts of ${wind(x.max("wind_gusts_10m"))}`] : []), ...(toasty <= 1 ? [`it only feels like ${T(toasty)}`] : []), ...(toasty >= 30 ? [`it feels like ${T(toasty)}`] : [])];
       if (/\bwater(ing)? (the|my)\b/.test(s)) return chance >= RAINY ? `No need. Rain is likely ${L}, ${chance}% chance.` : `Yes, if it looks thirsty. ${chance ? `Only ${an(chance)}% chance of` : "No"} rain ${L}.`;
+      const fixture = /\b(match|game|football|cricket|tennis|golf)\b.*\b(on|off|cancelled|postponed)\b/.test(s) ? "I can't see fixtures, only the weather. " : "", gust = x.max("wind_gusts_10m");
+      if (/\bdrone\b/.test(s)) return `Gusts reach ${wind(gust)} ${L}${chance >= 20 ? `, with ${an(chance)}% chance of rain` : ""}. Check what your drone can take, and the rules where you are.`;
+      if (/\bkite\b/.test(s)) return `${gust >= 55 ? "Too gusty for a kite" : x.max("wind_speed_10m") < 11 ? "There's not much wind to lift it" : "Good wind for a kite"} ${L}: up to ${wind(x.max("wind_speed_10m"))}, gusts of ${wind(gust)}${chance >= RAINY ? `. ${cap(an(chance))}% chance of rain, though` : ""}.`;
+      if (/\b(best|good) time\b|^when\b|\bwhen should\b/.test(s)) {
+        const ok = (i: number) => !x.dark(i) && (f.hourly.precipitation_probability[i] ?? 0) < 30 && x.at("wind_gusts_10m", i) < 50 && x.at("precipitation", i) < 0.1;
+        let best: { a: number; b: number } | null = null, warm = -99;
+        for (const [a, b] of w.guess ? [[c.at, (c.day + 1) * 24], [(c.day + 1) * 24, (c.day + 2) * 24]] : [[Math.max(w.from, c.at), w.to]]) if (!best) for (let i = a; i < b; i++) if (ok(i) && x.at("apparent_temperature", i) > warm) { warm = x.at("apparent_temperature", i); best = { a: i, b: i + 1 }; }
+        return best ? `Around ${x.hour(best.a)} looks best: dry, light, and it feels like ${T(warm)}.` : `I can't see a dry, light spell ${w.guess ? "today or tomorrow" : L}.`;
+      }
       const beach = /\b(beach|swim|swimming|picnic|bbq|barbecue|barbie)\b/.test(s);
       if (/\b(drive|driving|travel|fly|sail|sailing)\b/.test(s)) return `${L1}: ${skyWord(x.code())}, gusts up to ${wind(x.max("wind_gusts_10m"))}, ${span(x.min("temperature_2m"), x.max("temperature_2m"))}. Check for official warnings before you set off.`;
-      if (why.length) return `Not the best weather for it ${L}: ${list(why)}.`;
+      if (why.length) return `${fixture}Not the best weather for it ${L}: ${list(why)}.`;
       if (beach && toasty < 18) return `It looks dry ${L}, but it only feels like ${T(toasty)}. A flask might help.`;
-      return `It looks good for it ${L}: ${skyWord(x.code(), w.to - w.from < 13 && x.dark(w.from))}, ${span(awake.min("temperature_2m"), awake.max("temperature_2m"))}${chance >= 20 ? `, ${chance}% chance of rain` : ", and probably dry"}.`;
+      return `${fixture}It looks good for it ${L}: ${skyWord(x.code(), w.to - w.from < 13 && x.dark(w.from))}, ${span(awake.min("temperature_2m"), awake.max("temperature_2m"))}${chance >= 20 ? `, ${chance}% chance of rain` : ", and probably dry"}.`;
     }
     case "most": {
       const whole = w.guess || x.days().length < 2, ds = whole ? Array.from({ length: 7 }, (_, i) => c.day + i) : x.days(), over = whole ? "over the next week" : L;
@@ -476,7 +536,7 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
       return `I'd pick ${x.name(d)}: ${usual(d)}, with ${an(x.daily("precipitation_probability_max", d))}% chance of rain.`;
     }
     default: {
-      if (today) {
+      if (today && !/ and /.test(L)) {
         const code = now.weather_code ?? 0, t = now.temperature_2m ?? 0, dark = x.dark(c.at), later = !w.now && !wet(code) && !snowy(code) ? x.spell(rains(x)) : null;
         return `${cap(skyWord(code, dark))} in ${town.name}, and it's ${T(t)}${Math.abs((now.apparent_temperature ?? t) - t) >= 3 ? `, feeling like ${T(now.apparent_temperature ?? t)}` : ""}.${later ? ` Rain is likely around ${x.hour(later.a)}.` : w.now ? "" : ` ${cap(x.name(c.day + 1))}: ${usual(c.day + 1)}.`}`;
       }
@@ -485,7 +545,7 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
         const n = ds.filter((d) => x.daily("precipitation_probability_max", d) >= RAINY && x.daily("precipitation_sum", d) >= 0.5), hi = ds.reduce((a, b) => (x.daily("temperature_2m_max", b) > x.daily("temperature_2m_max", a) ? b : a)), lo = ds.reduce((a, b) => (x.daily("temperature_2m_min", b) < x.daily("temperature_2m_min", a) ? b : a));
         return `${L1} in ${town.name}: ${n.length ? `rain likely ${n.length > 3 ? `on ${n.length} of ${ds.length} days` : list(n.map((d) => x.name(d)))}` : "mostly dry"}. Warmest ${dayAt(x, hi)} at ${T(x.daily("temperature_2m_max", hi))}, coldest ${dayAt(x, lo)} at ${T(x.daily("temperature_2m_min", lo))}.`;
       }
-      if (ds.length === 2 && w.to - w.from > 24) return `${ds.map((d) => `${cap(x.name(d))}: ${usual(d)}`).join(". ")}.`;
+      if (ds.length === 2 && (w.to - w.from > 24 || / and /.test(L))) return `${ds.map((d) => `${cap(x.name(d))}: ${usual(d)}`).join(". ")}.`;
       return `${L1}${town.name ? ` in ${town.name}` : ""}: ${skyWord(x.code(), w.to - w.from < 13 && x.dark(w.from))}, ${span(x.min("temperature_2m"), x.max("temperature_2m"))}${chance >= 20 && !x.gone && !x.one ? `, ${chance}% chance of ${snowy(x.code()) ? "snow" : "rain"}` : ""}.`;
     }
   }
@@ -498,27 +558,52 @@ const ABOUT_NOW = /\b(what (is|are)|what'?s) (the|today'?s|tomorrow'?s)? ?(weath
 
 export function fact(text: string): string | null {
   const s = plain(text).toLowerCase(), record = /\b(ever|on record|in the world|on earth)\b/.test(s);
+  if (/\b(climate change|global warming)\b/.test(s)) return "It's real. The world has warmed by more than 1°C since the 1800s, mostly from burning coal, oil and gas.";
+  if (/\b(shortest|longest) day\b|\bsolstice\b|\bdays? (get|getting|start getting) (longer|shorter|lighter)\b/.test(s)) return FACTS.find(([r]) => r.test(s))?.[1] ?? null;
   if (!WHY.test(s) || (!record && !/\bwhy\b|\bmean\b/.test(s) && (ABOUT_NOW.test(s) || TIMES.test(s)))) return null;
   return FACTS.find(([r]) => r.test(s))?.[1] ?? null;
 }
 
 const UNSEEN: [RegExp, string][] = [
-  [/pollen|hay ?fever/, "pollen"], [/air quality|pollution|smog/, "air quality"], [/tide|waves|sea|water temp/, "the sea"], [/moon|eclipse/, "the moon"],
+  [/pollen|hay ?fever/, "pollen"], [/air quality|pollution|smog/, "air quality"], [/tide|waves|sea|surf|water temp/, "the sea"], [/moon|eclipse/, "the moon"], [/meteor|shooting/, "meteor showers"], [/pressure|barometer/, "air pressure"],
   [/quake/, "earthquakes"], [/northern lights|aurora/, "the northern lights"], [/drought/, "droughts"],
 ];
 
 /** The answer to a weather question, or null when it isn't one. */
-export async function weatherAnswer(text: string, { town, now, look, before, change = (f) => f }: Asked): Promise<Said | null> {
+export async function weatherAnswer(typed: string, { town, now, look, before, change = (f) => f }: Asked): Promise<Said | null> {
+  const text = meant(typed), about = plain(text).toLowerCase();
+  if (/\b(where do you (get|find)|how do you know|do you (actually |really |even )*know)\b.*\b(weather|forecast|rain|it)\b|\bwhere('s| is) (the|your) (weather|forecast) from\b/.test(about)) return { text: "From Open-Meteo, which collects forecasts from national weather services. I check it when you ask.", before };
+  if (/\bhow (accurate|reliable|good) (are you|is (it|this|that|the forecast|your forecast))\b|\b(can|should) i trust (you|the forecast)\b/.test(about) || (before && /^(are|r) you sure\W*$/.test(about))) return { text: "It's the real forecast, but a forecast is a good guess, not a promise. The next few days are usually close. After a week, less so.", before };
+  if (/\byou (said|told me)\b.*\b(rain|snow|sun|dry|wet|warm|cold|hot|weather)\w*|\b(you were|you got|that was|forecast was) (\w+ )?wrong\b/.test(about)) return { text: "Sorry. A forecast is a good guess, not a promise. Tell me what it's doing and I'll look again.", before };
+  const lately = !!before?.town && now - (before.at ?? 0) < 180_000, bare = about.replace(TIMES, "").replace(/\b(on|at|in|this|next)\b|[?!.\d]/g, "").trim();
+  // "Rome?" after a weather question means the weather in Rome.
+  const alone = lately && !isWeather(text, before) && /^[\p{L}' -]{3,25}$/u.test(bare) && bare.split(" ").length <= 2 && !NOT_ALONE.test(bare) && (/\?\s*$/.test(text) || TIMES.test(about) || /^\p{Lu}/u.test(typed.trim())) ? bare : "";
+  if (alone) {
+    try { const [found] = await places(alone, look); if (found && found.name.toLowerCase() === alone) return weatherAnswer(`and in ${found.name}${TIMES.test(about) ? ` ${about.replace(alone, "").trim()}` : ""}`, { town, now, look, before, change }); } catch { /* then it's just chat */ }
+  }
   if (!isWeather(text, before)) return null;
-  const s = plain(text).toLowerCase(), known = fact(text);
+  const sum = about.match(CONVERT);
+  if (sum) { const v = Number(sum[1]), toF = sum[3][0] === "f"; if (sum[2]?.[0] !== sum[3][0]) return { text: toF ? `${v}°C is ${Math.round(v * 1.8 + 32)}°F.` : `${v}°F is ${Math.round((v - 32) / 1.8)}°C.`, before }; }
+  if (SPACE.test(about)) return { text: "I only watch the sky over Earth. It keeps me busy enough.", before };
+  if (/\bfacts?\b|\btell me something about\b/.test(about)) return { text: (FACTS.find(([r]) => r.test(about)) ?? FACTS[Math.floor(now / 1000) % FACTS.length])[1], before };
+  const s = plain(text).toLowerCase(), urgent = URGENT.find(([r]) => r.test(s))?.[1], known = urgent ? null : fact(text), recent = !!before?.town && now - (before.at ?? 0) < 180_000;
   if (known) return { text: known, before };
-  const follow = !!before && !topicOf(s) && follows(s), topic = follow ? before.topic : topicOf(s) ?? "all", words = follow ? before.words : s;
-  const place = placeIn(text);
-  let where = follow && !place ? before.town ?? town : town;
-  const versus = plain(text).replace(/^is it (colder|warmer|hotter|cooler) in ([^?]+?)\W*$/i, "$2 $1 than here").match(/^(?:is )?(?:it )?(.+?) (?:is )?(colder|warmer|hotter|cooler) than (?:in |it is in )?([^?]+?)\W*$/i);
+  const more = !!before && MORE.test(s), spot = !!before && /^((and|or|but|so) )*(what about |how about )?(here|there)\W*$/.test(s), follow = !!before && (more || spot || (!topicOf(s) && follows(s))), topic = follow ? before.topic : topicOf(s) ?? "all", words = more ? `${s} ${before.words}` : follow ? before.words : s;
+  const place = placeIn(text), here = /\b(here|home)\b/.test(s);
+  // Still talking about the same place, until they say otherwise.
+  let where = !place && !here && (follow || recent) ? before?.town ?? town : town;
+  const vs = /\b(colder|warmer|hotter|cooler)\b/.test(s) && s.match(/^(?:is it |which is |where is it |where'?s )?(colder|warmer|hotter|cooler)(?: in|:|,)? (.+?) or (.+?)\W*$/);
+  const versus = plain(text).replace(/^is it (colder|warmer|hotter|cooler) in (.+?) than (?:in )?(.+?)\W*$/i, "$2 $1 than $3").replace(/^is (that|it)( there)? (colder|warmer|hotter|cooler) than (here|home)\W*$/i, "there $3 than here").replace(/^is it (colder|warmer|hotter|cooler) in ([^?]+?)\W*$/i, "$2 $1 than here").match(/^(?:is )?(?:it )?(.+?) (?:is )?(colder|warmer|hotter|cooler) than (?:in |it is in )?([^?]+?)\W*$/i);
   try {
+    if (vs) {
+      const [a, b] = await Promise.all([vs[2], vs[3]].map(async (p) => (await places(p, look))[0]));
+      if (a && b) {
+        const [x, y] = await Promise.all([a, b].map(async (p) => Math.round((await forecastFor(p.at, look)).current.temperature_2m ?? 0))), first = /cold|cool/.test(vs[1]) ? x < y : x > y;
+        return { text: x === y ? `They're the same right now: ${deg(x)}.` : `${first ? a.name : b.name}. It's ${deg(x)} in ${a.name} and ${deg(y)} in ${b.name} right now.`, before };
+      }
+    }
     if (versus && !TIMES.test(s) && !/^(it|today)$/i.test(versus[1])) {
-      const find = async (p: string) => (/^(it|here|this)$/i.test(p) || p.toLowerCase() === town?.name.toLowerCase() ? town : (await places(p.replace(/^in /i, ""), look))[0]), pair = [await find(versus[1]), await find(versus[3])];
+      const find = async (p: string) => (/^(there|that)$/i.test(p) ? before?.town ?? null : /^(it|here|this)$/i.test(p) || p.toLowerCase() === town?.name.toLowerCase() ? town : (await places(p.replace(/^in /i, ""), look))[0]), pair = [await find(versus[1]), await find(versus[3])];
       if (pair[0] && pair[1]) {
         const [a, b] = await Promise.all(pair.map(async (p) => (await forecastFor(p!.at, look)).current.temperature_2m ?? 0)), d = Math.round(a) - Math.round(b), cooler = /cold|cool/i.test(versus[2]);
         return { text: d === 0 ? `They're the same right now: ${deg(a)}.` : `${d < 0 === cooler ? "Yes" : "No"}. It's ${deg(a)} in ${pair[0].name} and ${deg(b)} in ${pair[1].name}.`, before };
@@ -527,24 +612,31 @@ export async function weatherAnswer(text: string, { town, now, look, before, cha
     if (place && place.toLowerCase() !== town?.name.toLowerCase()) {
       const [found] = await places(place, look);
       if (!found) return { text: `I can't find ${place} on my map. Is it spelled right?`, before };
+      if (found.whole) return { text: `${found.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       where = found;
     }
     if (!where) return { text: "Which town? Ask me about a place, like Leeds or Lisbon.", before };
-    const remember: Before = { topic, words, town: where };
+    const remember: Before = { topic, words: more ? before!.words : words, town: where, at: now };
     if (topic === "unseen") return { text: `I can't see ${UNSEEN.find(([r]) => r.test(s))?.[1] ?? "that"} from here, only the weather. I'd rather not guess.`, before };
-    const real = await forecastFor(where.at, look), f = where === town || where.at === town?.at ? change(real) : real, c = clockIn(f, now), w = whenIn(s, c), o = official(f.timezone, where.country), link = { label: o.label, url: o.url };
+    const real = await forecastFor(where.at, look), f = where === town || where.at === town?.at ? change(real) : real, c = clockIn(f, now), after = !!before?.when && /\bday after\b(?! tomorrow)/.test(s), when = after ? `in ${(before.day ?? 0) + 1} days` : follow && !TIMES.test(s) && before.when ? before.when : s, w = whenIn(when, c), o = official(f.timezone, where.country), link = { label: o.label, url: o.url };
+    if (TIMES.test(when) || after) { remember.when = when; remember.day = typeof w === "string" ? before?.day : Math.floor(w.from / 24) - c.day; }
+    if (urgent) return { text: `${urgent} Follow ${o.name}'s advice.`, link, before: remember };
     if (w === "far" || w === "old") return topic === "danger" ? { text: `I can't see that. Please check ${o.name}.`, link, before: remember } : { text: w === "far" ? FAR : "I only remember as far back as yesterday.", before: remember };
     const x = new Stretch(f, c, { ...w, to: Math.min(w.to, f.hourly.time.length) });
     if (!x.list("temperature_2m").length) return { text: FAR, before: remember };
     const bad = nasty(x);
     if (topic === "danger") return { text: `${/\bsafe|dangerous\b/.test(s) ? "I can't tell you if it's safe." : "I can't see official warnings from here."}${bad ? ` The forecast ${w.guess ? "" : `for ${w.label.replace(/^(on|at) /, "")} `}has ${bad} in it.` : ""} Please check ${o.name} and follow their advice.`, link, before: remember };
     const calmly = /^(sunrise|sunset|daylight|humid|uv|stars|rainbow|most|cloud|sun)$/.test(topic);
-    if (/^(it'?s|it is) (still |so |really |very )*(rain|snow|pour|hail|sunny|foggy|windy|cold|hot|freezing|boiling|warm|wet|cloudy|chilly)/.test(s) && !/\?/.test(s)) { // they have a window
+    if (/^(?!is |will |what |when |how |if ).*\b(it'?s|it is) (still |so |really |very )*(rain|snow|pour|cold|hot|freezing|boiling|warm|wet|chilly)/.test(s) && !/\?/.test(s)) {
+      const n = f.current, code = n.weather_code ?? 0, feels = n.apparent_temperature ?? 10;
+      if (/\b(cold|freezing|chilly)\b/.test(s) ? feels <= 9 : /\b(hot|boiling|warm)\b/.test(s) ? feels >= 20 : /snow/.test(s) ? snowy(code) : wet(code)) return { text: `It is. ${cap(skyWord(code, x.dark(c.at)))} and ${deg(n.temperature_2m ?? 0)} in ${where.name}${Math.abs(feels - (n.temperature_2m ?? feels)) >= 2 ? `, and it feels like ${deg(feels)}` : ""}.`, before: remember };
+    }
+    if (/^(?!is |will |what |when |how |if |do |should |can ).*\b(it'?s|it is) (still |so |really |very )*(rain|snow|pour|hail|sunny|foggy|windy|cold|hot|freezing|boiling|warm|wet|cloudy|chilly)/.test(s) && !/\?/.test(s)) { // they have a window
       const n = f.current, code = n.weather_code ?? 0;
       return { text: `Is it? The forecast for ${where.name} says ${skyWord(code, x.dark(c.at))} and ${deg(n.temperature_2m ?? 0)}. You're nearer the window.`, before: remember };
     }
     const far = Math.floor(w.from / 24) - c.day, said = answer(topic, words, x, where);
-    const elsewhere = where !== town && !said.includes(where.name) ? `${where.name}: ` : "";
+    const elsewhere = (where.at !== town?.at || where.name !== town.name) && !said.includes(where.name) ? `${where.name}: ` : "";
     return {
       text: `${elsewhere}${said}${far >= 7 ? " It's a long way off, so that could change." : ""}${bad && !calmly && !/check/i.test(said) ? /thunder|gusts|freezing/i.test(said) ? ` Check ${o.name} for warnings.` : ` There could be ${bad} too, so check ${o.name} for warnings.` : ""}`,
       ...((bad && !calmly) || /There could be (thunder|very)|official warnings/.test(said) ? { link } : {}), before: remember,

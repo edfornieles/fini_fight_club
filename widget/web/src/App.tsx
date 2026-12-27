@@ -642,7 +642,7 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
       const who = g.finis.find((f) => g.links[f]?.source === "weather" && g.links[f].config.label);
       return { text: notMySky(who ? { name: nameOf(who, g.names), place: g.links[who].config.label! } : undefined) };
     }
-    const own = reply(asked, { name, reading, told: g.told, full, hour: clock().getHours(), hearts, last: said.current.filter((l) => !l.me).pop()?.text });
+    const own = reply(asked, { name, reading, told: g.told, full, hour: clock().getHours(), date: clock().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), hearts, last: said.current.filter((l) => !l.me).pop()?.text });
     if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
     if (online) {
       try {

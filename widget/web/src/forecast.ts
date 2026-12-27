@@ -32,8 +32,8 @@ export function forecastFor(at: string, look: Look): Promise<Forecast> {
   return f;
 }
 
-type Found = { latitude: number; longitude: number; name: string; country?: string; country_code?: string };
-export async function places(name: string, look: Look, count = 1): Promise<(Town & { where: string })[]> {
+type Found = { latitude: number; longitude: number; name: string; country?: string; country_code?: string; feature_code?: string };
+export async function places(name: string, look: Look, count = 1): Promise<(Town & { where: string; /** A whole country, not a town. */ whole?: boolean })[]> {
   const got = (await look(`${PLACES}count=${count}&name=${encodeURIComponent(name)}`)) as { results?: (Found & { admin1?: string })[] };
-  return (got.results ?? []).map((p) => ({ at: `${p.latitude},${p.longitude}`, name: p.name, country: p.country_code, where: [p.admin1, p.country].filter(Boolean).join(", ") }));
+  return (got.results ?? []).map((p) => ({ at: `${p.latitude},${p.longitude}`, name: p.name, country: p.country_code, whole: /^PCL/.test(p.feature_code ?? ""), where: [p.admin1, p.country].filter(Boolean).join(", ") }));
 }

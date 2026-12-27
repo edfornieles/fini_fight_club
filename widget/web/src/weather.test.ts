@@ -110,6 +110,36 @@ describe("dangerous weather", () => {
   it.each([["Europe/London", "", "the Met Office"], ["Europe/Paris", "", "Meteoalarm"], ["America/Chicago", "", "the National Weather Service"], ["America/Toronto", "", "Environment Canada"], ["Australia/Sydney", "", "the Bureau of Meteorology"], ["Asia/Tokyo", "", "your country's official weather service"], ["America/Bogota", "CO", "your country's official weather service"], ["Europe/London", "GB", "the Met Office"]])("knows who to ask in %s", (zone, country, name) => expect(official(zone, country).name).toBe(name));
 });
 
+describe("the way people really type", () => {
+  const known = /^(paris|london|rome|edinburgh|leeds)$/i;
+  const talk = async (...lines: string[]) => { // a conversation, with only a few towns on the map
+    let before: Before | undefined, said: Awaited<ReturnType<typeof weatherAnswer>> = null;
+    for (const q of lines) {
+      said = await weatherAnswer(q, { town: { ...LEEDS, at: `${n},1` }, now: Date.parse("2026-12-27T13:20Z"), before, look: async (url) => (!url.includes("geocoding") ? sky : known.test(decodeURIComponent(url.split("name=")[1])) ? { results: [{ latitude: 41, longitude: -n, name: decodeURIComponent(url.split("name=")[1]).replace(/^./, (c) => c.toUpperCase()), country_code: "FR" }] } : {}) });
+      before = said?.before ?? before;
+    }
+    return said?.text ?? null;
+  };
+  it.each<[string, RegExp]>([
+    ["wats the wether like", /^Sunshine in Leeds/], ["whats it doing outside", /^Sunshine in Leeds/], ["weather tmrw", /^Tomorrow in Leeds/], ["whats tomorrow like", /^Tomorrow in Leeds/], ["whats the temp", /^It's 8°C/], ["is it raining in paris rn", /dry in Paris/],
+    ["going to rome on friday what should i pack", /^Rome: It feels like/], ["is the sun coming out today", /sky/], ["how long will the rain last tomorrow", /^From 2pm to 7pm/], ["can i paint the fence tomorrow", /^Not the best/], ["when should i walk the dog", /^Around 2pm looks best/],
+    ["weather for tuesday and wednesday", /^Tuesday: fog.*Wednesday: snow/], ["20c in f", /^20°C is 68°F/], ["what does amber warning mean", /be prepared/], ["is climate change real", /^It's real/], ["it's freezing", /^It is\./], ["its snowing!!!", /^Is it\?/], ["what was the weather in 1990", /yesterday/], ["where do you get your weather from", /Open-Meteo/],
+  ])("%s", async (q, a) => expect(await talk(q)).toMatch(a));
+  it("keeps hold of the place, the day and the question", async () => {
+    expect(await talk("will it rain?", "when")).toMatch(/^The next proper rain looks like 2pm tomorrow/);
+    expect(await talk("weather in paris", "tomorrow?", "and rome?")).toMatch(/^Tomorrow in Rome/);
+    expect(await talk("will it rain?", "rome?")).toMatch(/^Rome: No/);
+    expect(await talk("what's tomorrow like", "and the day after?")).toMatch(/^On Tuesday in Leeds/);
+    expect(await talk("weather in paris", "and here?")).toMatch(/Leeds/);
+  });
+  it.each(["thanks", "Cool", "really?", "lol", "work tomorrow"])("doesn't look for a town called %s", async (q) => expect(await talk("will it rain?", q)).toBeNull());
+  it.each<[string, RegExp]>([["can i walk on the frozen lake", /^Stay off it/], ["my street is flooding", /somewhere high/], ["theres lightning should i get out of the bath", /baths/], ["there's a tornado what do i do", /^Get inside now/], ["i'm stuck in the snow", /emergency number/]])("puts safety first: %s", async (q, a) => { const said = await ask(q); expect(said!.text).toMatch(a); expect(said!.link).toBeTruthy(); });
+  it("asks which town when it's a whole country", async () => {
+    expect((await weatherAnswer("weather in spain", { town: LEEDS, now: Date.parse("2026-12-27T13:20Z"), look: async () => ({ results: [{ latitude: 40, longitude: -4, name: "Spain", country_code: "ES", feature_code: "PCLI" }] }) }))!.text).toMatch(/Which town/);
+  });
+  it.each(["this weather is depressing", "do you like the rain", "where do you go when it rains", "weather joke", "im going to be late"])("leaves chat alone: %s", (q) => expect(isWeather(q)).toBe(false));
+});
+
 describe("whatever they ask", () => {
   it("answers in words, short enough for a bubble, at any hour", async () => {
     const topics = ["weather", "will it rain", "will it snow", "is it icy", "will there be thunder", "is it foggy", "how cold will it be", "how windy will it be", "when is sunrise", "when is sunset", "how long is the day", "will it be sunny", "will it be cloudy", "can I see the stars", "will there be a rainbow", "how humid is it", "do I need sun cream", "do I need an umbrella", "what should I wear", "can I dry the washing outside", "good day for a run", "which day is best", "is it safe"];
