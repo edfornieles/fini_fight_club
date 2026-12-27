@@ -79,7 +79,7 @@ final class Store {
 
     String name(int fini) {
         JSONObject names = stateJson().optJSONObject("called");
-        return names == null ? "Fini" : names.optString(String.valueOf(fini), "Fini");
+        return names == null ? "Finiboo" : names.optString(String.valueOf(fini), "Finiboo");
     }
 
     /** Its own town if it watches the weather, or the town another of your Finis watches, or null. */

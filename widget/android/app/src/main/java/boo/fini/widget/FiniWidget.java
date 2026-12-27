@@ -116,7 +116,7 @@ public class FiniWidget extends AppWidgetProvider {
 
         if (fini == 0) { // no pack opened yet
             v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, new ArrayList<>(), Sun.part(now, null), w, h, corner));
-            v.setTextViewText(R.id.name, "Fini");
+            v.setTextViewText(R.id.name, "Finiboo");
             v.setTextViewText(R.id.headline, "Tap to open your pack");
             v.setTextViewText(R.id.say, "Is it time?");
             v.setTextViewText(R.id.detail, "");
@@ -168,10 +168,10 @@ public class FiniWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. */
+    /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. Weather can wait till morning. */
     private static String pose(Reading r, int hour) {
         boolean night = hour >= 23 || hour < 6;
-        return night && !r.mood.equals(Reading.THRILLED) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
+        return night && (!r.mood.equals(Reading.THRILLED) || !r.sky.isEmpty()) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
     }
 
     /** A widget may only hold so many pixels, 1.5 screens' worth. Take less than that, whatever the phone. */
