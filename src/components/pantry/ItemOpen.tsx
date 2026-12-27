@@ -1,5 +1,6 @@
 /** One thing off the shelf, with everything you can do with it: get it, feed it to somebody, or put it on them. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { GEAR, type GearId } from "../../game/gear";
 import { MAX_ENERGY, PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 import type { Fini } from "../../game/run/roster";
@@ -24,13 +25,13 @@ const GLOW: Record<Thing, string> = {
 
 export function ItemOpen({ id, team, others, onClose }: { id: Thing; team: Fini[]; others: Fini[]; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), stars = useAccount((s) => s.stars), e = useEnergy();
-  const [pop, setPop] = useState(0), [news, setNews] = useState("");
+  const [pop, setPop] = useState(0), [news, setNews] = useState(""), [bought, setBought] = useState(false);
   useEffect(() => { box.current?.showModal(); }, []);
   const gear = isGear(id) ? GEAR[id] : null, treat = isGear(id) ? null : PANTRY_SNACKS[id];
   const { name, price } = (gear ?? treat)!, have = isGear(id) ? e.gear[id] ?? 0 : e.pantry[id] ?? 0;
   const done = (words: string, yes = true) => { setNews(words); if (yes) setPop((n) => n + 1); };
 
-  const get = () => { if (isGear(id) ? e.buyGear(id) : e.buySnack(id)) done(isGear(id) ? "It's yours. Who should wear it?" : "It's yours. Who's hungry?"); };
+  const get = () => { if (!(isGear(id) ? e.buyGear(id) : e.buySnack(id))) return; setBought(true); done(isGear(id) ? "It's yours. Who should wear it?" : "It's yours, and it's on the table in My Guys."); };
   const share = () => { if (treat) { const ate = e.feedTeam(team.map((f) => f.tokenId)); done(ate ? `They shared it. +${treat.energy} energy each.` : "They're all full. Keep it for later.", ate); } };
   const give = (f: Fini) => {
     const who = displayFiniName(f);
@@ -79,6 +80,7 @@ export function ItemOpen({ id, team, others, onClose }: { id: Thing; team: Fini[
               })}
             </ul>
           )}
+          {bought && treat && team.length > 0 && <Link className="item-open__room" to="/start">Go to My Guys</Link>}
         </div>
         <button type="button" className="item-open__shut" aria-label="Put it back" onClick={() => box.current?.close()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
       </div>
