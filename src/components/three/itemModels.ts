@@ -3,6 +3,7 @@
  * Battles show the snacks themselves; lists show pictures of these, made by scripts/item-icons/shoot.mjs.
  */
 import { CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type BufferGeometry, type Material } from "three";
+import { paintedItems } from "./paintedItems";
 import type { MoveId, SnackId } from "../../game/dojo/types";
 
 type V3 = [number, number, number];
@@ -195,4 +196,5 @@ const make: Record<ItemId, () => Group> = {
   },
 };
 export const ITEM_MODELS = Object.keys(make) as ItemId[];
-export const itemModel = (id: ItemId) => make[id]();
+/** The painted ones come first; the others are still waiting for their turn. */
+export const itemModel = (id: ItemId) => (id in paintedItems ? paintedItems[id as keyof typeof paintedItems]() : make[id]());

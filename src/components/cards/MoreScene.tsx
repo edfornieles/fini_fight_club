@@ -1,8 +1,7 @@
 /** Two cards trading places, and treats that can't keep still. One picture lies over both panels, so a phone draws it once. */
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { type BufferGeometry, Group, type Material, Mesh } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Group } from "three";
 import { useOnScreen } from "../../hooks/useOnScreen";
 import { Foil, useStudio } from "../home/foil";
 import { useCardBack, useCardFront, useCardShape } from "../home/PackCards";
@@ -67,22 +66,8 @@ const PILE: [ItemId, x: number, y: number, z: number, size: number, lean: number
   ["honey", 0, 0.05, 0, 1.15, 0.04], ["fizzy_pop", -0.98, 0.1, -0.3, 1.05, 0.2], ["shell_up", 1, 0.12, -0.35, 1, -0.16],
   ["berry", -0.56, -0.52, 0.7, 0.72, 0.3], ["acorn", 0.62, -0.5, 0.7, 0.72, -0.28], ["chili", 0.5, 0.72, -0.6, 0.8, -0.3],
 ];
-/** A model as one mesh for each colour, because some have dozens of small parts. */
-function light(id: ItemId) {
-  const whole = itemModel(id), by = new Map<Material, BufferGeometry[]>(), out = new Group();
-  whole.updateMatrixWorld(true);
-  whole.traverse((o) => {
-    const m = o as Mesh;
-    if (!m.isMesh) return;
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), mat = m.material as Material;
-    for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal") g.deleteAttribute(name);
-    by.set(mat, [...(by.get(mat) ?? []), g.applyMatrix4(m.matrixWorld)]);
-  });
-  by.forEach((gs, mat) => out.add(new Mesh(mergeGeometries(gs), mat)));
-  return out;
-}
 function Treats() {
-  const all = useMemo(() => PILE.map(([id]) => light(id)), []), at = useRef<(Group | null)[]>([]);
+  const all = useMemo(() => PILE.map(([id]) => itemModel(id)), []), at = useRef<(Group | null)[]>([]);
   useFrame(({ clock }) => {
     const t = calm() ? 0 : clock.elapsedTime;
     at.current.forEach((g, i) => {
