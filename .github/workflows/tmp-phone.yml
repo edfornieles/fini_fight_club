@@ -1,0 +1,40 @@
+name: Temporary phone comparison
+on: { push: { branches: ["claude/project-thread-57wy72"], paths: [".github/workflows/tmp-phone.yml"] } }
+permissions: { contents: read, actions: read }
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # The last build with the old pack, and the first with the new one, three times each.
+        from: ["52148550845", "52151490200"]
+        go: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: fini-widget, path: /tmp/apk, run-id: "${{ matrix.from }}", github-token: "${{ github.token }}" }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+          sudo sysctl -w kernel.core_pattern=/tmp/core.%e.%p kernel.print-fatal-signals=1
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash widget/scripts/tmp-watch.sh
+      - if: always()
+        run: |
+          tail -40 /tmp/mem.txt; sudo dmesg | grep -iE "segfault|trap|killed|oom|qemu|signal" | tail -20
+          ls -la /tmp/core.* 2>/dev/null; find /tmp /home/runner/.android -name "*.dmp" 2>/dev/null | head
+          for c in /tmp/core.*; do [ -f "$c" ] && (which gdb >/dev/null || sudo apt-get install -y gdb >/dev/null) && sudo gdb -batch -ex bt "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless" "$c" 2>&1 | tail -40; done; true
