@@ -192,7 +192,7 @@ export type PackCard =
   | { kind: "xp"; tokenId: number; amount: number }
   | { kind: "bond"; tokenId: number; amount: number }
   | { kind: "coins"; amount: number }
-  | { kind: "snack"; snack: "strawberry" | "cookie"; amount: number };
+  | { kind: "snack"; snack: "berry" | "acorn"; amount: number };
 
 /** Three cards. About one pack in six has a souvenir you don't own yet. */
 export function openPack(seed: number, squad: number[], unowned: { id: string; label: string; emoji: string }[]): PackCard[] {

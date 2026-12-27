@@ -1,6 +1,6 @@
 /**
- * The battle snacks and moves as little 3D models, all from simple shapes. Each is about 1 tall and centred on the origin.
- * Battles show the snacks themselves; lists show pictures of these, made by scripts/item-icons.mjs.
+ * The snacks and moves as little 3D models, all from simple shapes. Each is about 1 tall and centred on the origin.
+ * Battles show the snacks themselves; lists show pictures of these, made by scripts/item-icons/shoot.mjs.
  */
 import { CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type BufferGeometry, type Material } from "three";
 import type { MoveId, SnackId } from "../../game/dojo/types";
@@ -42,7 +42,8 @@ const starPoints = (n: number, out: number, inn: number, sharp = 1, turn = 0): [
     return [Math.sin(a + turn) * r, Math.cos(a + turn) * r];
   });
 
-const make: Record<SnackId | MoveId, () => Group> = {
+export type ItemId = SnackId | MoveId | "picnic";
+const make: Record<ItemId, () => Group> = {
   berry() {
     const g = new Group(), prof: [number, number][] = [[0, -0.5], [0.1, -0.47], [0.25, -0.31], [0.38, -0.07], [0.42, 0.12], [0.35, 0.27], [0.18, 0.33], [0, 0.33]];
     add(g, turned(prof), paint("#ff3650", 0.22, 1));
@@ -180,6 +181,18 @@ const make: Record<SnackId | MoveId, () => Group> = {
     add(g, puffy(bang(0.3), 0.04, 0.02), paint("#fffbe6", 0.4, 0.6, 0.35), [0, 0, 0.11]);
     return g;
   },
+  picnic() {
+    const g = new Group(), wicker = paint("#c98a4b", 0.75, 0.15), dark = paint("#a86a32", 0.8, 0.1), cloth = paint("#f2415a", 0.6, 0.2), white = paint("#fff6ea", 0.6, 0.2);
+    add(g, turned([[0, -0.42], [0.3, -0.42], [0.36, -0.36], [0.43, -0.12], [0.47, 0.06], [0.43, 0.06], [0, 0.02]]), wicker, [0, 0, 0], [0, 0, 0], [1, 1, 0.78]);
+    for (let row = 0; row < 4; row++) { const r = 0.37 + row * 0.027; add(g, new TorusGeometry(r, 0.022, 10, 60), dark, [0, -0.33 + row * 0.12, 0], [Math.PI / 2, 0, 0], [1, 0.78, 1]); }
+    // The cloth hangs over the front in soft points, checked red and white.
+    add(g, ball, cloth, [0, 0.05, 0], [0, 0, 0], [0.45, 0.13, 0.35]);
+    for (let i = 0; i < 7; i++) { const a = ((i - 3) / 7) * Math.PI * 0.95; add(g, ball, i % 2 ? white : cloth, [Math.sin(a) * 0.45, -0.02, Math.cos(a) * 0.35], [0, a, 0], [0.1, 0.13, 0.035]); }
+    add(g, tapered([[-0.42, 0.04, 0], [-0.36, 0.34, 0], [0, 0.5, 0], [0.36, 0.34, 0], [0.42, 0.04, 0]], () => 0.036), dark);
+    add(g, ball, paint("#ff3650", 0.2, 1), [-0.13, 0.17, 0.06], [0, 0, 0.3], [0.1, 0.12, 0.1]);
+    add(g, ball, paint("#ffc83d", 0.3, 0.8), [0.13, 0.17, 0.04], [0, 0, 0], [0.14, 0.09, 0.12]);
+    return g;
+  },
 };
-export const ITEM_MODELS = Object.keys(make) as (SnackId | MoveId)[];
-export const itemModel = (id: SnackId | MoveId) => make[id]();
+export const ITEM_MODELS = Object.keys(make) as ItemId[];
+export const itemModel = (id: ItemId) => make[id]();
