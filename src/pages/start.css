@@ -59,13 +59,13 @@
 .guys-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; }
 .guys-game { position: relative; display: block; height: 340px; margin-top: 44px; border-radius: 28px; color: #fff; text-decoration: none; transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
   background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.5), transparent 46%), repeating-conic-gradient(from 4deg at 50% 46%, var(--ray) 0 9deg, var(--ray2) 9deg 18deg); }
-.guys-game img { position: absolute; left: 4%; right: 4%; bottom: 13%; width: 92%; height: 102%; object-fit: contain; object-position: 50% 100%; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.guys-game__art { position: absolute; left: 4%; right: 4%; bottom: 13%; width: 92%; height: 102%; object-fit: contain; object-position: 50% 100%; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .guys-game b { position: absolute; left: 20px; bottom: 34px; font-size: 92px; line-height: 0.8; letter-spacing: -0.05em; transform: rotate(-4deg); transform-origin: 0 100%; -webkit-text-stroke: 14px var(--fb-ink); paint-order: stroke fill; stroke-linejoin: round; }
 .guys-game small { position: absolute; right: 18px; bottom: 16px; padding: 5px 12px; border-radius: 99px; background: var(--fb-ink); font-size: 16px; font-weight: 600; }
 .guys a.guys-game, .guys .guys-game small { color: #fff; }
 .guys-game.is-shut { background: #cfcad8; }
-.guys-game.is-shut img { filter: grayscale(1); opacity: 0.45; }
-@media (hover: hover) { a.guys-game:hover { transform: translateY(-4px); } a.guys-game:hover img { transform: scale(1.05); } }
+.guys-game.is-shut .guys-game__art { filter: grayscale(1); opacity: 0.45; }
+@media (hover: hover) { a.guys-game:hover { transform: translateY(-4px); } a.guys-game:hover .guys-game__art { transform: scale(1.05); } }
 a.guys-game:active { transform: scale(0.97); }
 .guys-news { display: flex; justify-content: center; margin-top: 18px; }
 
@@ -135,7 +135,7 @@ a.guys-game:active { transform: scale(0.97); }
   .guys-game b { left: 12px; bottom: 16px; font-size: 54px; -webkit-text-stroke-width: 9px; }
   .guys-game small { left: 8px; right: 8px; bottom: 8px; padding: 4px 6px; font-size: 13px; text-align: center; }
   .guys-game.is-shut b { bottom: 40px; }
-  .guys-game img { left: -4%; right: auto; width: 108%; height: 106%; bottom: 9%; }
+  .guys-game__art { left: -4%; right: auto; width: 108%; height: 106%; bottom: 9%; }
   .guys-record { padding: 14px 16px 64px; gap: 64px; }
   .guys-under { gap: 40px; }
   .guys-shelf { min-height: 510px; border-radius: 20px; }
