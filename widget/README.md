@@ -19,6 +19,8 @@ npm run widget:build       # then: gradle -p widget/android assembleDebug
 
 In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
 
+`scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them.
+
 GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then uses it on an emulated Pixel 4 with real taps (`scripts/phone.mjs`).
 
 ## Where the readings come from
