@@ -582,7 +582,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
   // "Rome?" after a weather question means the weather in Rome.
   const alone = lately && !isWeather(text, before) && /^[\p{L}' -]{3,25}$/u.test(bare) && bare.split(" ").length <= 2 && !NOT_ALONE.test(bare) && (/\?\s*$/.test(text) || TIMES.test(about) || /^\p{Lu}/u.test(typed.trim())) ? bare : "";
   if (alone) {
-    try { const found = await likely(alone, look); if (found && found.name.toLowerCase() === alone) return weatherAnswer(`and in ${found.name}${TIMES.test(about) ? ` ${about.replace(alone, "").trim()}` : ""}`, { town, now, look, before, change }); } catch { /* then it's just chat */ }
+    try { const found = await likely(alone, look, town?.at); if (found && found.name.toLowerCase() === alone) return weatherAnswer(`and in ${found.name}${TIMES.test(about) ? ` ${about.replace(alone, "").trim()}` : ""}`, { town, now, look, before, change }); } catch { /* then it's just chat */ }
   }
   if (!isWeather(text, before)) return null;
   const sum = about.match(CONVERT);
@@ -599,7 +599,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
   const versus = plain(text).replace(/^is it (colder|warmer|hotter|cooler) in (.+?) than (?:in )?(.+?)\W*$/i, "$2 $1 than $3").replace(/^is (that|it)( there)? (colder|warmer|hotter|cooler) than (here|home)\W*$/i, "there $3 than here").replace(/^is it (colder|warmer|hotter|cooler) in ([^?]+?)\W*$/i, "$2 $1 than here").match(/^(?:is )?(?:it )?(.+?) (?:is )?(colder|warmer|hotter|cooler) than (?:in |it is in )?([^?]+?)\W*$/i);
   try {
     if (vs) {
-      const [a, b] = await Promise.all([vs[2], vs[3]].map((p) => likely(p, look)));
+      const [a, b] = await Promise.all([vs[2], vs[3]].map((p) => likely(p, look, town?.at)));
       const vast = [a, b].find((p) => p?.whole);
       if (vast) return { text: `${vast.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       if (a && b) {
@@ -608,7 +608,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
       }
     }
     if (versus && !TIMES.test(s) && !/^(it|today)$/i.test(versus[1])) {
-      const find = async (p: string) => (/^(there|that)$/i.test(p) ? before?.town ?? null : /^(it|here|this)$/i.test(p) || p.toLowerCase() === town?.name.toLowerCase() ? town : await likely(p.replace(/^in /i, ""), look)), pair = [await find(versus[1]), await find(versus[3])];
+      const find = async (p: string) => (/^(there|that)$/i.test(p) ? before?.town ?? null : /^(it|here|this)$/i.test(p) || p.toLowerCase() === town?.name.toLowerCase() ? town : await likely(p.replace(/^in /i, ""), look, town?.at)), pair = [await find(versus[1]), await find(versus[3])];
       const vast = pair.find((p) => p && "whole" in p && p.whole);
       if (vast) return { text: `${vast.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       if (pair[0] && pair[1]) {
@@ -617,7 +617,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
       }
     }
     if (place && place.toLowerCase() !== town?.name.toLowerCase()) {
-      const found = await likely(place, look);
+      const found = await likely(place, look, town?.at);
       if (!found) return { text: `I can't find ${place} on my map. Is it spelled right?`, before };
       if (found.whole) return { text: `${found.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       where = found;

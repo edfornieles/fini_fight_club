@@ -42,12 +42,15 @@ const bald = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 const SHORT: Record<string, string> = { la: "Los Angeles", ny: "New York", sf: "San Francisco", vegas: "Las Vegas", philly: "Philadelphia", bali: "Denpasar", hk: "Hong Kong", kl: "Kuala Lumpur" };
 /** Places too big for one answer. The map only knows towns, and would offer Cornwall in Pennsylvania. */
 export const BIG = /^(uk|u k|gb|united kingdom|great britain|britain|england|scotland|wales|northern ireland|usa|us|america|united states|the states|uae|europe|asia|africa|scandinavia|middle east|caribbean|lake district|peak district|cotswolds|highlands|midlands|yorkshire dales|dales|east anglia|home counties|(north|south|east|west|mid)? ?(yorkshire|sussex|wales)|cornwall|devon|dorset|somerset|kent|surrey|essex|sussex|suffolk|norfolk|cumbria|lancashire|cheshire|derbyshire|hampshire|northumberland|yorkshire|wiltshire|gloucestershire|oxfordshire|shropshire|staffordshire|leicestershire|lincolnshire|nottinghamshire|warwickshire|worcestershire|herefordshire|hertfordshire|bedfordshire|buckinghamshire|berkshire|cambridgeshire|northamptonshire|merseyside|pembrokeshire|alabama|alaska|arizona|arkansas|california|colorado|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new (england|hampshire|jersey|mexico)|(north|south) (carolina|dakota)|ohio|oklahoma|oregon|pennsylvania|tennessee|texas|utah|vermont|virginia|west virginia|wisconsin|wyoming|new south wales|victoria|tasmania|ontario|british columbia|alberta|tuscany|provence|normandy|brittany|bavaria|andalusia|catalonia|sicily|sardinia|crete|alps|algarve|balearics|canaries|canary islands)$/;
-/** The one they most likely mean: the right name first, then the one most people live in. */
-export async function likely(name: string, look: Look): Promise<(Town & { whole?: boolean }) | undefined> {
+/** The one they most likely mean: the right name first, then the one most people live in,
+ *  leaning towards home: in Leeds, Newcastle isn't the one in Australia. */
+export async function likely(name: string, look: Look, home = ""): Promise<(Town & { whole?: boolean }) | undefined> {
   const n = bald(name).replace(/^the /, "");
-  if (BIG.test(n)) return { at: "", name: /^(uk|gb|usa|us|uae)$/.test(n) ? `The ${n.toUpperCase()}` : n.replace(/(^| )\p{L}/gu, (c) => c.toUpperCase()), whole: true };
+  if (BIG.test(n)) return { at: "", name: /^(uk|gb|usa|us|uae)$/.test(n) ? `The ${n.toUpperCase()}` : n.replace(/(^| )\p{L}/gu, (c) => c.toUpperCase()).replace(/^(?=.*(District|Highlands|Dales|Cotswolds|Midlands|Alps|Algarve|Balearics|Canaries|Islands|Counties|States|East|Caribbean)$)/, "The "), whole: true };
   const asked = SHORT[n] ?? name, got = ((await look(`${PLACES}count=10&name=${encodeURIComponent(asked)}`)) as { results?: Found[] }).results ?? [];
-  const same = got.filter((p) => bald(p.name) === bald(asked)), town = same.filter((p) => !/^PCL/.test(p.feature_code ?? "")), from = town.some((p) => (p.population ?? 0) > 100_000) || !same.length ? town : same;
-  const p = (from.length ? from : got).reduce<Found | undefined>((a, b) => (!a || (!!from.length && (b.population ?? 0) > (a.population ?? 0)) ? b : a), undefined);
+  const [lat, lon] = home.split(",").map(Number);
+  const people = (p: Found) => (p.population ?? 0) * (Math.abs(p.latitude - lat) < 6 && Math.abs(p.longitude - lon) < 8 ? 5 : 1);
+  const same = got.filter((p) => bald(p.name).replace(/ (upon|on|under|by) .+$/, "") === bald(asked).replace(/ (upon|on|under|by) .+$/, "")), town = same.filter((p) => !/^PCL/.test(p.feature_code ?? "")), from = town.some((p) => (p.population ?? 0) > 100_000) || !same.length ? town : same;
+  const p = (from.length ? from : got).reduce<Found | undefined>((a, b) => (!a || (!!from.length && people(b) > people(a)) ? b : a), undefined);
   return p && { at: `${p.latitude},${p.longitude}`, name: p.name, country: p.country_code, whole: /^PCL/.test(p.feature_code ?? "") };
 }

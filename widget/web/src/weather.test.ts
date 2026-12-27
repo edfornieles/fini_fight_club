@@ -137,6 +137,9 @@ describe("the way people really type", () => {
   it("picks the place they mean, not the first of that name", async () => {
     const map: Look = async () => ({ results: [{ latitude: 1, longitude: 1, name: "Perth", country_code: "GB", population: 47000 }, { latitude: 2, longitude: 2, name: "Perth", country_code: "AU", population: 2000000 }] });
     expect(await likely("Perth", map)).toMatchObject({ country: "AU" });
+    const two: Look = async () => ({ results: [{ latitude: -33, longitude: 152, name: "Newcastle", country_code: "AU", population: 322000 }, { latitude: 55, longitude: -1.6, name: "Newcastle", country_code: "GB", population: 192000 }] });
+    expect(await likely("newcastle", two, "53.8,-1.5")).toMatchObject({ country: "GB" });
+    expect(await likely("newcastle", two, "-33.8,151.2")).toMatchObject({ country: "AU" });
     for (const big of ["cornwall", "scotland", "the uk", "the lake district", "california"]) expect((await ask(`weather in ${big}`))!.text).toMatch(/Which town/);
     expect((await ask("is it warmer in scotland or paris"))!.text).toMatch(/Which town/);
   });
