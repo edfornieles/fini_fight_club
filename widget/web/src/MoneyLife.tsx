@@ -214,7 +214,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       {cloud ? <Brood time={time} high={cloud.h} low={cloud.l} light={cloud.g} rush={money === "bigdown" && !quiet ? 0.9 : 0.16} />
         : money === "swing" ? <Windy phase={phase} time={time} gust={gust} calm={quiet} />
           : dark ? <Starry time={time} when={phase === "evening" ? "evening" : "night"} />
-            : money !== "shut" && <Sunny phase={phase} time={time} calm={quiet || money === "level"} beams={money === "bigup" ? 1.3 : money === "level" ? 0.4 : 1} />}
+            : money !== "shut" && <Sunny phase={phase} time={time} calm={quiet || money === "level"} beams={money === "level" ? 0.4 : 1} />}
       {(money === "level" || money === "shut" || money === "down") && <Mist time={time} colour={dark ? "#7f92cf" : phase === "day" || phase === "morning" ? "#eef5f2" : "#ffdfe0"} thick={money === "level" ? 0.4 : 0.6} />}
       {money === "rebound" && <Blooms time={time} />}
       {money === "bigup" && dark && !quiet && <Fireworks time={time} from={show} />}
