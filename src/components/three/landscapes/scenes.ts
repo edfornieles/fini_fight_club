@@ -18,6 +18,8 @@ export type Scene = {
   grass?: { colours: [string, string, string]; flowers: string[]; tall: number };
   /** Small things that move. */
   smoke?: [number, number, number][]; glints?: { z: number; y0: number; y1: number; x0: number; x1: number }; birds?: { y: number; z: number };
+  /** Where lamplight falls from, onto whoever is standing here. */
+  lamps?: [number, number, number][];
 };
 
 const SKY: Area = { x0: -68, x1: 68, y0: -6, y1: 27 }, SKY_FINE: Area = { x0: -17, x1: 17, y0: 0, y1: 18 };
@@ -161,7 +163,7 @@ const alps: Scene = {
   ],
   floor: { back: -10.6, paint: (g, l, x0, x1, z0, z1) => turf(g, l, x0, x1, z0, z1, ["#5f9f55", "#93c65a", "#c5dc78"], "#d3e08e") },
   grass: { colours: ["#5f9f55", "#93c65a", "#c5dc78"], flowers: ["#ffffff", "#8f9cff", "#ffe37a", "#c7a4f0"], tall: 1 },
-  smoke: [[2.98, 2.7, -10.3]], glints: { z: -24.9, y0: -3, y1: 0.9, x0: -11, x1: 11 }, birds: { y: 7.4, z: -26 },
+  smoke: [[2.98, 2.7, -10.3]], glints: { z: -24.9, y0: -3, y1: 0.9, x0: -11, x1: 11 }, birds: { y: 7.4, z: -26 }, lamps: [[2.8, 1.5, -2.6]],
 };
 
 /* ------------------------------------------------------------------ old town */
@@ -227,7 +229,7 @@ const town: Scene = {
     },
   ],
   floor: { back: -22, paint: cobbles },
-  smoke: [[-4.7, 5.45, -12.5], [3.35, 6, -12.5]], birds: { y: 7.6, z: -24 },
+  smoke: [[-4.7, 5.45, -12.5], [3.35, 6, -12.5]], birds: { y: 7.6, z: -24 }, lamps: [[-2.6, 2.4, -2.2], [2.9, 2.2, -2.4]],
 };
 
 /* ------------------------------------------------------------------ big city */
@@ -281,7 +283,7 @@ const city: Scene = {
     },
   ],
   floor: { back: -6.3, paint: deck },
-  birds: { y: 6.6, z: -24 },
+  birds: { y: 6.6, z: -24 }, lamps: [[-1.8, 3, -2], [2, 3, -2]],
 };
 
 /* ------------------------------------------------------------------ what is underfoot */

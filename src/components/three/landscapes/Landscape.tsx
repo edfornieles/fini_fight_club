@@ -33,6 +33,8 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
       </mesh>
       <directionalLight castShadow intensity={0.001} position={SUN_FROM[phase] ?? [-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
       {scene.grass && <Grass grass={scene.grass} back={scene.floor.back} l={l} shade={shade} wind={wind} count={light ? 9000 : 15000} />}
+      {/* After dark, lamplight catches the edge of whoever is standing here. */}
+      {l.mix.lamp > 0 && scene.lamps?.map((at, i) => <pointLight key={i} position={at} color="#ffb45e" intensity={9 * l.mix.lamp} distance={7} decay={1.6} />)}
       <Life scene={scene} l={l} shade={shade} time={wind} calm={light} />
     </>
   );
