@@ -2,6 +2,7 @@ name: Temporary look at the home page
 on:
   push:
     branches: [claude/project-thread-neidbv]
+    paths-ignore: [scripts/mic.mjs, .github/workflows/mic.yml, look-shots/**]
 concurrency:
   group: look-home
   cancel-in-progress: true
@@ -14,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["mic", "desk-rip", "phone-rip"]
+        part: ["desk-rip", "phone-rip"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,21 +27,6 @@ jobs:
           VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
           sleep 6
           node scripts/look.mjs "${{ matrix.part }}"
-      - if: matrix.part == 'mic'
-        run: |
-          sudo apt-get install -y -q pulseaudio pulseaudio-utils xvfb espeak-ng ffmpeg > /dev/null
-          pip install -q piper-tts && python3 -m piper.download_voices en_GB-alan-medium || true
-          echo "What did you do today" | python3 -m piper -m en_GB-alan-medium -f raw.wav || espeak-ng -v en-gb -s 140 -w raw.wav "What did you do today"
-          ffmpeg -loglevel error -y -i raw.wav -af "adelay=300:all=1,apad=pad_dur=1" -ar 48000 -ac 1 say.wav
-          ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=48000:cl=mono -t 4 silence.wav
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=mic
-          pactl load-module module-null-sink sink_name=speakers
-          pactl set-default-sink speakers
-          pactl set-default-source mic.monitor
-          VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
-          sleep 6
-          xvfb-run -a -s "-screen 0 1280x900x24" node scripts/mic.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
