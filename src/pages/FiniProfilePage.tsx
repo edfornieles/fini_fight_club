@@ -88,7 +88,7 @@ function Them({ tokenId }: { tokenId: number }) {
 
   // ---- what it says
   const hello = useHello(), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
-  const hush = useRef<number>();
+  const hush = useRef<number>(), chatting = useRef(false);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
   const say = useCallback((text: string) => {
     window.clearTimeout(hush.current);
@@ -96,7 +96,7 @@ function Them({ tokenId }: { tokenId: number }) {
     speakCute(text, tokenId, "happy");
     hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), bubbles(text).reduce((ms, b) => ms + readingTime(b), 2800));
   }, [tokenId]);
-  const reply = useCallback((text: string) => { window.clearTimeout(hush.current); setSaid(text); }, []);
+  const reply = useCallback((text: string) => { chatting.current = true; window.clearTimeout(hush.current); setSaid(text); }, []);
   useEffect(() => () => window.clearTimeout(hush.current), []);
   const words = said ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
 
@@ -107,7 +107,7 @@ function Them({ tokenId }: { tokenId: number }) {
     useFriendship.getState().visit(tokenId);
     const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);
     const found = isBud && !asleep.current ? useEnergy.getState().claimBudGift(tokenId) : null;
-    const tell = found && window.setTimeout(() => say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`), 7000);
+    const tell = found && window.setTimeout(() => { if (!chatting.current) say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`); }, 7000);
     return () => { window.clearTimeout(t); if (tell) window.clearTimeout(tell); };
   }, [mine, isBud, tokenId, say]);
 
