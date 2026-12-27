@@ -48,6 +48,7 @@ import {
   loves,
   recapItems,
   type DojoFrame,
+  type DojoOffer,
   type ItemUse,
   type DojoRun,
   type DojoUnit,
@@ -254,6 +255,12 @@ function CoachDetail({ unit, rival, index }: { unit: DojoUnit; rival: DojoUnit; 
   );
 }
 
+/** What this item would push out, shown before giving so nobody loses one by surprise. */
+const replaced = (u: DojoUnit, o: DojoOffer) =>
+  o.kind === "move"
+    ? u.move !== o.item.id && MOVES[u.move]
+    : !!o.item.held && !!u.held && u.held !== o.item.id && SNACKS[u.held];
+
 type Give = { offer: number; target: number; gain: number };
 
 /** How much each item would change the win chance on each of your three. Null where it can't be given. */
@@ -337,11 +344,7 @@ function ItemSheet({
             </div>
             {run.team.map((u, k) => {
               const given = giveItem(u, o);
-              // Show what would be traded in, so nobody loses an item by surprise.
-              const old =
-                o.kind === "move"
-                  ? u.move !== o.item.id && MOVES[u.move]
-                  : o.item.held && u.held && u.held !== o.item.id && SNACKS[u.held];
+              const old = replaced(u, o);
               return (
                 <button
                   type="button"
@@ -826,6 +829,7 @@ function Tournament() {
   /** Weekly puzzles and friendlies are for working out alone, so they get no hints. */
   const gains = useGains(run, !practice && !ladder);
   const tip = bestOf(gains);
+  const swapped = tip && replaced(run.team[tip.target], run.shop[tip.offer]!);
   // Any other change (a swap, new items) makes the undo out of date.
   const undo = lastGift?.after === run ? lastGift : null;
   const income = run.income;
@@ -1195,6 +1199,7 @@ function Tournament() {
                         </b>
                         <small>
                           Win chance +{Math.round(tip.gain)}% · 🪙 {run.shop[tip.offer]!.item.cost}
+                          {swapped && ` · replaces ${swapped.name}`}
                         </small>
                       </span>
                       <button type="button" className="dojo-btn camp-note__give" onClick={() => give(tip.offer, tip.target)}>

@@ -44,7 +44,7 @@ if (mode === "compare") {
   const team = [1077, 1068, 1052];
   await tour("http://localhost:5198", "i13", team, "before", 2, "all");
   await tour("http://localhost:5199", "i13", team, "after", 2, "all");
-  await tour("http://localhost:5199", "small", [1077, 1068, ids[24]], "aftersmall", 2, "all");
+  await tour("http://localhost:5199", "i13", [1077, 1068, ids[24]], "steps", 2, "all");
 } else for (const t of [+part * 2, +part * 2 + 1]) {
   for (const s of ["i13", "small"]) await tour("http://localhost:5199", s, trios[t], `t${t}-${s}`, 1, "");
   for (const r of [1, 2]) await tour("http://localhost:5199", "i13", [...trios[t].slice(r), ...trios[t].slice(0, r)], `t${t}-lead${r}`, 1, "fight");
