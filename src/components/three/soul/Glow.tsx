@@ -48,7 +48,7 @@ export function Breath({ time, full, on }: { time: Time; full: Time; on: Time })
         vec2 p = (vUv - .5) * 4.4; float r = length(p), at = mix(.52, 1.62, uFull), a = atan(p.y, p.x);
         float line = exp(-pow((r - at) / .045, 2.)) * .95 + exp(-pow((r - at) / .22, 2.)) * .42, inside = smoothstep(at, at - .9, r) * .0 + smoothstep(at + .02, 0., r) * .16;
         float bead = exp(-pow((r - at) / .07, 2.)) * pow(.5 + .5 * sin(a * 14. + uTime * .7), 14.);
-        vec3 c = mix(vec3(.46, .84, 1.), vec3(1., .78, .93), uFull); gl_FragColor = vec4(c * (line + inside + bead) * uOn, 1.);
+        vec3 c = mix(vec3(.46, .84, 1.), vec3(1., .78, .93), uFull); gl_FragColor = vec4(c * (line + inside + bead) * uOn * .72, 1.);
       }`,
   }), [uniforms]);
   const bubble = useDrawn(() => new ShaderMaterial({
