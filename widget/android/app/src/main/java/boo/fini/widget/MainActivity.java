@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
             case "css": return "text/css";
             case "wasm": return "application/wasm";
             case "webp": return "image/webp";
+            case "svg": return "image/svg+xml";
             case "png": return "image/png";
             case "svg": return "image/svg+xml";
             case "woff2": return "font/woff2";

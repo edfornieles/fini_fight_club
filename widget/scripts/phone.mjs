@@ -83,10 +83,10 @@ try {
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
   shot("01-pack");
-  // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
+  // Pressing the pack rips it. Once it's open, another press would turn the first card over, so give a slow phone time to show it.
   const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
   for (let i = 0; i < 4 && !(await page(card)); i++) {
-    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    touch(W / 2, H * 0.42);
     await until(card, 15000);
     note(`rip ${i + 1}: ${await says()}`);
     shot(`02-rip${i + 1}`);

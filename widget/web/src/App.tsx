@@ -23,6 +23,7 @@ import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
 import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
+import type { RipApi } from "../../../src/components/home/RipPack";
 import { PackScene } from "./PackScene";
 import { isDark } from "../../../src/lib/dayparts";
 import { lightAt } from "./light";
@@ -57,7 +58,7 @@ export function App() {
   const [gift, setGift] = useState<{ find: FindId | null; treats: Treat[] } | null>(null);
   const [aside, setAside] = useState(""); // what the visitor is saying
   const [fresh, setFresh] = useState(0); // counts the times to look at everything again
-  const actor = useRef<ActorApi | null>(null), guestActor = useRef<ActorApi | null>(null);
+  const sealed = useRef<RipApi>(null), actor = useRef<ActorApi | null>(null), guestActor = useRef<ActorApi | null>(null);
 
   // ---- the time, who is out and who has dropped in
   const [now, setNow] = useState(clock);
@@ -270,7 +271,7 @@ export function App() {
     <div className="app" style={space} data-screen={screen} data-night={night}>
       <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
-          <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} say={setSay} />
+          <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} pack={sealed} />
         ) : at === "choose" ? (
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
@@ -320,7 +321,7 @@ export function App() {
 
       {screen === "pack" && (
         <section className="foot">
-          {card.step < 0 ? <h1 key="rip">{say || "Rip it open"}</h1> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
+          {card.step < 0 ? <button className="unseen" onClick={() => sealed.current?.rip()}>Rip the pack open</button> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
             <div key={card.step} className="reveal">
               <b className={`rare r-${rarity(cardFini).id}`}>{rarity(cardFini).label}</b>
               <button className="go" onClick={nextCard}>{card.step + 1 < pack.length ? "Next card" : g.finis.length ? "Take them home" : "Meet them all"}</button>
