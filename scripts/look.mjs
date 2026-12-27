@@ -16,8 +16,8 @@ for (const [name, ctx, url, store, more] of jobs) {
   const c = await b.newContext(ctx); await c.addInitScript((s) => { for (const k in s) localStorage.setItem(k, s[k]); }, store);
   const p = await c.newPage(); p.on("pageerror", (e) => console.log(name, "ERR", e.message.slice(0, 200))); p.on("requestfailed", (r) => /fini-assets|hero\//.test(r.url()) && console.log("FAILED", r.url()));
   const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.jpg`, type: "jpeg", quality: 88, timeout: 120000 }); console.log(n); };
-  await p.goto(at + url); await p.waitForSelector("canvas").catch(() => {}); await p.waitForLoadState("networkidle", { timeout: 40000 }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name);
-  if (more) for (const s of [".home-team", ".home-games", ".fini-shop"]) { await p.locator(s).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY)); await p.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name + s.replace(".", "-")); }
+  await p.goto(at + url); await p.waitForSelector("canvas").catch(() => {}); await p.waitForLoadState("networkidle", { timeout: +(process.env.IDLE ?? 40000) }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name);
+  if (more) for (const s of [".home-team", ".home-games", ".fini-shop"]) { await p.locator(s).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY)); await p.waitForLoadState("networkidle", { timeout: +(process.env.IDLE ?? 25000) }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name + s.replace(".", "-")); }
   await c.close();
 }
 await b.close();

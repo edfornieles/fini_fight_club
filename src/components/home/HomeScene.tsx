@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type PerspectiveCamera } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { FiniModel } from "../three/FiniModel";
+import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
 
 export type Standing = { tokenId: number; x: number; z?: number; turn?: number; clip?: string };
@@ -22,9 +23,9 @@ export default function HomeScene({ cast, phase, aim }: { cast: Standing[]; phas
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
       {cast.map((c) => (
-        <Suspense key={c.tokenId} fallback={null}>
-          <Someone {...c} />
-        </Suspense>
+        <ArenaErrorBoundary key={c.tokenId} fallback={null} resetKey={c.tokenId}>
+          <Suspense fallback={null}><Someone {...c} /></Suspense>
+        </ArenaErrorBoundary>
       ))}
     </Canvas>
   );
