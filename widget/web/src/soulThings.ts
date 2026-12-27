@@ -34,7 +34,7 @@ export const cushion = () => group([0, 0, 0], m(soft(0.62, 0.17, 0.52, 0.085), s
 export type Leaf = "far" | "soon" | "today" | "over";
 const W = 0.46, H = 0.5;
 /** What is on a page. There is never a number: it knows how long it is, and you do too. */
-function page(what: Leaf | "blank") {
+function page(what: Leaf | "next") {
   return drawn(368, 400, (c) => {
     c.fillStyle = "#fffaf0"; c.fillRect(0, 0, 368, 400);
     c.fillStyle = what === "today" ? "#ffb52e" : what === "over" ? "#ff8fb4" : "#6f8df0"; c.fillRect(0, 0, 368, 84);
@@ -49,7 +49,7 @@ function page(what: Leaf | "blank") {
     if (what === "today") { c.fillStyle = "#ffe9a3"; shape(184, 246, 142, false); c.fillStyle = "#ffb52e"; shape(184, 246, 112, false); c.fillStyle = "#fff"; c.beginPath(); c.arc(146, 214, 12, 0, 7); c.fill(); }
     else if (what === "over") { c.fillStyle = "#ffd5e2"; shape(184, 244, 112, true); c.fillStyle = "#ff6f9f"; shape(184, 244, 84, true); }
     else { // little days, crossed off as they go
-      const done = what === "blank" ? 0 : what === "far" ? 3 : 14;
+      const done = what === "far" ? 3 : what === "soon" ? 14 : 15;
       for (let i = 0; i < 16; i++) {
         const x = 66 + (i % 4) * 79, y = 134 + Math.floor(i / 4) * 68;
         if (i === 15) { c.fillStyle = "#ffb52e"; shape(x, y, 27, false); continue; }
@@ -60,12 +60,12 @@ function page(what: Leaf | "blank") {
     }
   });
 }
-const paper = (what: Leaf | "blank", at: number) => { const g = new PlaneGeometry(W, H, 10, 12); g.translate(0, -H / 2, 0); const o = m(g, new MeshBasicMaterial({ map: page(what), side: 2, toneMapped: false }), [0, H / 2, at]); o.castShadow = false; return o; };
+const paper = (what: Leaf | "next", at: number) => { const g = new PlaneGeometry(W, H, 10, 12); g.translate(0, -H / 2, 0); const o = m(g, new MeshBasicMaterial({ map: page(what), side: 2, toneMapped: false }), [0, H / 2, at]); o.castShadow = false; return o; };
 /** On a post, at the height of a paw. The page that comes off is called "page". */
 export function calendar(what: Leaf): Group {
   const top = paper(what, 0.047), wood = "#b9835a";
   top.name = "page";
-  return group([0, 0, 0], m(rod(0.028, 0.72), wood, [0, 0.3, -0.03]), m(soft(W + 0.09, H + 0.09, 0.05, 0.02), wood, [0, 0.72, 0]), m(new PlaneGeometry(W, H), new MeshBasicMaterial({ map: page(what === "soon" ? "soon" : what), toneMapped: false }), [0, 0.72, 0.033]),
+  return group([0, 0, 0], m(rod(0.028, 0.72), wood, [0, 0.3, -0.03]), m(soft(W + 0.09, H + 0.09, 0.05, 0.02), wood, [0, 0.72, 0]), m(new PlaneGeometry(W, H), new MeshBasicMaterial({ map: page(what === "soon" ? "next" : what), toneMapped: false }), [0, 0.72, 0.033]),
     (() => { const g = group([0, 0.72, 0], top); g.name = "hook"; return g; })(), ...[-1, 1].map((k) => m(ring(0.03, 0.009), "#8f96ad", [k * 0.12, 0.72 + H / 2 + 0.005, 0.045], [0, Math.PI / 2, 0])),
     ...(what === "today" ? [-1, 1].map((k) => m(cut(star(0.07), 0.02), skin("#ffd84d", 0.3, 0.4), [k * 0.27, 1, 0.03], [0, 0, k * -0.25])) : []));
 }
