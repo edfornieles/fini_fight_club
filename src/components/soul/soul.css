@@ -29,14 +29,15 @@
 .soul__all { position: absolute; inset: 0; z-index: 2; overflow-y: auto; padding: 96px 24px 24px; background: color-mix(in srgb, var(--deep) 78%, transparent); color: #fff; text-align: center; animation: soul-in 0.2s; }
 .soul__all ul { list-style: none; margin: 0 auto 12px; padding: 0; width: min(760px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
 .soul__all li button { width: 100%; min-height: 56px; padding: 6px 4px; border: 0; background: none; color: inherit; font: 600 clamp(19px, 2.6vw, 28px)/1.12 var(--fb-font); letter-spacing: -0.02em; cursor: pointer; }
-.soul__all li button:hover, .soul__all [aria-current] { color: var(--fb-star); }
+.soul__all [aria-current] { color: var(--fb-star); }
+@media (hover: hover) { .soul__all li button:hover { color: var(--fb-star); } }
 @keyframes soul-in { from { opacity: 0; } }
 
 .soul__find { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .soul__find input { width: 100%; min-height: 54px; box-sizing: border-box; padding: 0 18px; border: 0; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 500 18px var(--fb-font); }
 .soul__find ul { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; max-height: 212px; overflow-y: auto; }
 .soul__find li button { min-height: 46px; padding: 6px 14px; border: 0; border-radius: var(--fb-radius-small); background: color-mix(in srgb, var(--mid) 30%, #fff); color: inherit; font: 600 17px/1.2 var(--fb-font); cursor: pointer; }
-.soul__find li button:hover { background: var(--fb-star); }
+@media (hover: hover) { .soul__find li button:hover { background: var(--fb-star); } }
 .soul__find ul[data-found] { display: block; }
 .soul__find ul[data-found] button { width: 100%; margin-bottom: 4px; text-align: left; }
 .soul__find small { display: block; font-size: 15px; font-weight: 400; }
@@ -49,6 +50,9 @@
 
 .soul__words { position: absolute; inset: auto 0 max(64px, 9%); padding: 0 28px; text-align: center; color: #fff; font-size: clamp(27px, 4vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; text-shadow: 0 1px 22px color-mix(in srgb, var(--deep) 85%, transparent), 0 0 3px color-mix(in srgb, var(--deep) 60%, transparent); }
 .soul__skip { position: absolute; right: 20px; bottom: 16px; color: #fff; text-shadow: 0 0 6px var(--deep); }
+/* The light has come back, so the words turn dark. */
+.soul__words, .soul__skip { transition: color 0.5s, text-shadow 0.5s; }
+.soul:is([data-seen="burst"], [data-seen="land"]) :is(.soul__words, .soul__skip) { color: var(--deep); text-shadow: 0 0 16px color-mix(in srgb, var(--low) 60%, #fff), 0 0 5px color-mix(in srgb, var(--low) 60%, #fff); }
 .soul__veil { position: absolute; inset: 0; z-index: 3; background: color-mix(in srgb, var(--glow) 35%, #fff); opacity: 0; pointer-events: none; transition: opacity 0.6s; }
 .soul[data-leaving] .soul__veil { opacity: 1; }
 .soul :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
