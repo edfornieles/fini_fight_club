@@ -7,7 +7,7 @@ import { Food } from "../components/three/OfferingShrine";
 import { PaintedMeadow } from "../components/three/PaintedMeadow";
 import { createRng } from "../game/rng";
 import type { DayPhase } from "../lib/daylight";
-import { Flat, Glow, mix, paint, TINT } from "./HomeTree";
+import { Flat, Glow, mix, paint } from "./HomeTree";
 
 type V = [number, number, number];
 const BACK = -3.6, TOP = 5.1, RAIL = 3.55;
@@ -56,15 +56,6 @@ function Plank({ text, tint }: { text: string; tint: string }) {
   }), [text]);
   return <mesh position={[0, 4.33, BACK + 0.12]}><planeGeometry args={[2.5, 0.71]} /><meshBasicMaterial map={map} color={tint} transparent toneMapped={false} /></mesh>;
 }
-/** The way out: stepping stones down to the grass and off over the meadow. */
-const STONES = [[0, -4.9, 0.5], [0.3, -5.75, 0.46], [-0.05, -6.65, 0.48], [0.4, -7.5, 0.42], [0.85, -8.3, 0.4], [1.0, -9.15, 0.38], [0.75, -10, 0.36], [0.35, -10.8, 0.34], [0.1, -11.7, 0.32]];
-function Path({ tint }: { tint: string }) {
-  return <group position-y={-0.34}>{STONES.map(([x, z, r], i) => <group key={i} position={[x, 0, z]} rotation-y={i * 1.3}>
-    <mesh position={[0, 0.02, 0.03]} rotation-x={-Math.PI / 2} scale={[r * 1.12, r * 0.92, 1]}><circleGeometry args={[1, 24]} /><Flat c="#5f9a48" tint={tint} /></mesh>
-    <mesh position-y={0.05} scale={[r, 0.09, r * 0.8]}><cylinderGeometry args={[1, 1.06, 1, 24]} /><Flat c="#a9a3b0" tint={tint} /></mesh>
-    <mesh position-y={0.098} rotation-x={-Math.PI / 2} scale={[r, r * 0.8, 1]}><circleGeometry args={[0.97, 24]} /><Flat c={i % 2 ? "#ded8dc" : "#d3ccd4"} tint={tint} /></mesh></group>)}</group>;
-}
-
 export function DojoRoom({ phase, open, colours, name, spots, table, half = 2.35, gone = false }: { /** Half as wide as the way out. */ half?: number; gone?: boolean; phase: DayPhase; open: boolean; colours: string[]; name: string; spots: V[]; table: V }) {
   const t = INSIDE[phase], lit = phase === "day" ? 0 : phase === "dusk" ? 0.6 : 1, paper = phase === "night" ? "#6f7fc0" : phase === "dusk" ? "#ffcfa8" : "#ffffff";
   const [tatami, shoji, scroll, boards, wall] = useMemo(() => { const w = paintWall(); w.wrapS = w.wrapT = RepeatWrapping; return [paintTatami(), paintShoji(), paintScroll(), paintBoards(), w]; }, []);
@@ -93,7 +84,6 @@ export function DojoRoom({ phase, open, colours, name, spots, table, half = 2.35
       {[-1.9, -0.1, 1.7, 3.5].map((z) => <Box key={z} at={[0, TOP - 0.12, z]} size={[16, 0.24, 0.24]} c={DEEP} tint={t} />)}
       {[-1, 1].map((k) => <mesh key={k} position={[k * 7.2, TOP / 2, 0.6]} rotation-y={-k * Math.PI / 2}><planeGeometry args={[9, TOP]} /><meshBasicMaterial map={wall} color={mix(t, "#c49a70", 0.2)} toneMapped={false} /></mesh>)}
       <Plank text={name} tint={mix(t, "#ffffff", 0.3)} />
-      <Path tint={TINT[phase]} />
       <Lamp at={[-half + 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={0} /><Lamp at={[half - 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={2} /><Lamp at={[-half - 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={3} /><Lamp at={[half + 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={5} />
       {!gone && spots.map((s, i) => <Cushion key={i} at={[s[0], 0, s[1] + 0.02]} colour={paint(colours[i])} tint={t} />)}
       {!gone && <Table at={table} tint={mix(t, "#ffffff", 0.25)} />}
