@@ -20,6 +20,8 @@
   --fb-font: "Familjen Grotesk", system-ui, sans-serif;
   --fb-tight: -0.04em;        /* letter spacing of names and big headings */
 
+  --fb-card: 4 / 7; /* The shape of a Finiboo card. The painted ones have it from CARD in paintCard.ts. */
+
   --fb-radius: 14px;          /* cards, message box */
   --fb-radius-small: 10px;    /* buttons, chips */
   --fb-radius-bubble: 16px;   /* messages, with one 4px corner on the speaker's side */
