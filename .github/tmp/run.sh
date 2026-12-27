@@ -8,3 +8,4 @@ case $1 in
  cup) node .github/tmp/cup.mjs 1280 760 1207 1068 1095;;
  cup-phone) node .github/tmp/cup.mjs 390 844 1077 1024 1214;;
 esac
+# again

@@ -25,6 +25,7 @@ import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, LEAF, PEER, STAMP, SWELTER
 import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
+import { Skyline } from "../../../src/components/three/weather/Starry";
 import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
@@ -238,7 +239,7 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
   if (kind !== "wind" && kind !== "storm" && kind !== "tornado" && !money) gust.value = 0;
   const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst, sees, fond };
   return (
-    <>
+    <Skyline.Provider value={!!land && !money}>
       <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
       <Place land={money ? null : land} name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} gust={gust} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
@@ -267,6 +268,6 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
       <Finds out={kind === "storm" || kind === "tornado" ? INDOORS : out} />
       {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
       <Bursts ref={burst} />
-    </>
+    </Skyline.Provider>
   );
 }
