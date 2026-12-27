@@ -7,6 +7,7 @@ import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
+import { specialAt } from "./seasons";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
 import { desk, LEEDS, MARKETS, SKIES } from "./pretend";
@@ -206,7 +207,7 @@ const lightIn = (scene: string, phase: DayPhase) => {
 const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
 
 function World({ source, scene, light, reading: r, phase, finds, seen }: { source: string; scene: string; light: number[]; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
-  const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = /-(storm|tornado)$/.test(scene) ? "" : finds.join();
+  const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = /-(storm|tornado)$/.test(scene) ? "" : finds.join(), hung = specialAt(clock()) === "lights";
   useLayoutEffect(() => {
     let live = true;
     const el = at.current!, w = (el.width = el.offsetWidth * 2), h = (el.height = el.offsetHeight * 2), c = el.getContext("2d")!, unit = Math.min(w, h) / 100;
@@ -239,6 +240,17 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
           c.fillStyle = "#5a4450"; c.fillRect(x - q * 0.36, y + 2, q * 0.72, 5);
         });
       }
+      if (place !== "garden" && hung) {
+        const spans = wide ? 4 : 3, top = y0 + high * (wide ? 0.03 : 0.25), step = (across * 1.04) / spans / 20, sag = high * 0.075;
+        const wire = Array.from({ length: spans * 20 + 1 }, (_, i) => { const u = (i % 20) / 20; return [x0 - across * 0.02 + step * i, top + sag * 4 * u * (1 - u)]; });
+        c.strokeStyle = "#3f4a45"; c.lineWidth = 3; c.beginPath(); wire.forEach(([x, y]) => c.lineTo(x, y)); c.stroke();
+        wire.forEach(([x, y], i) => {
+          if (i % 4 !== 2) return;
+          const colour = ["#ffd36b", "#ff8f8f", "#8fe0ff", "#a8f0a0", "#ffb0e0"][((i / 4) | 0) % 5];
+          if (phase !== "day") { const l = c.createRadialGradient(x, y + 11, 0, x, y + 11, 40); l.addColorStop(0, colour + "90"); l.addColorStop(1, colour + "00"); c.fillStyle = l; c.beginPath(); c.arc(x, y + 11, 40, 0, 7); c.fill(); }
+          c.fillStyle = colour; c.beginPath(); c.ellipse(x, y + 11, 9, 11, 0, 0, 7); c.fill();
+        });
+      }
       c.filter = lit;
       const lo = Math.min(...v), hi = Math.max(...v);
       beds.forEach(({ bed, i }, j) => { const f = flowers[j], [x, y, size] = BEDS[bed], q = (size / 250) * (0.75 + 0.75 * (hi === lo ? 0.5 : (v[i] - lo) / (hi - lo))); if (f) c.drawImage(f, x - 120 * q, y - 320 * q, 240 * q, 400 * q); });
@@ -257,6 +269,6 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place, scene, phase, r, put, seen]);
+  }, [place, scene, phase, r, put, seen, hung]);
   return <canvas ref={at} className="world" aria-hidden="true" />;
 }

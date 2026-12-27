@@ -2,7 +2,9 @@ package boo.fini.widget;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.time.Instant;
 import org.junit.Test;
@@ -20,5 +22,13 @@ public class SunTest {
         assertArrayEquals(new double[] {53.8, -1.55}, Sun.town("53.8,-1.55"), 0);
         assertNull(Sun.town(""));
         assertNull(Sun.town("a,b"));
+    }
+
+    /** The same days as widget.test.ts has for the app. */
+    @Test public void coloursAreHungUpAtTheDarkEndOfTheYear() {
+        assertFalse(World.lightsUp(java.time.LocalDate.of(2026, 12, 17)));
+        assertTrue(World.lightsUp(java.time.LocalDate.of(2026, 12, 18)));
+        assertTrue(World.lightsUp(java.time.LocalDate.of(2027, 1, 5)));
+        assertFalse(World.lightsUp(java.time.LocalDate.of(2027, 1, 6)));
     }
 }
