@@ -1,4 +1,4 @@
-/** Packs the whole app into one web page, drawn at phone size, for trying on a computer: widget/dist/fini-on-your-laptop.html.
+/** Packs a whole phone into one web page, home screen, widget and app, for trying on a computer: widget/dist/fini-on-your-laptop.html.
  *  Run it after `widget:prepare`. The readings in it are made up, because only the phone can fetch real ones. */
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -6,15 +6,16 @@ import { build } from "vite";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const web = at("../dist/laptop/"), page = at("../dist/fini-on-your-laptop.html");
+process.env.DESK = "1"; // the phone around the app (Desk.tsx)
 await build({
   configFile: at("../web/vite.config.ts"), logLevel: "warn",
   build: { outDir: web, rollupOptions: { output: { inlineDynamicImports: true } } },
 });
 
-const kinds = { glb: "model/gltf-binary", png: "image/png", woff2: "font/woff2", js: "text/javascript", wasm: "application/wasm", json: "application/json" };
+const kinds = { glb: "model/gltf-binary", png: "image/png", webp: "image/webp", woff2: "font/woff2", js: "text/javascript", wasm: "application/wasm", json: "application/json" };
 const all = readdirSync(web, { recursive: true }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(web + f).isFile());
 const data = [], where = {};
-for (const f of all.filter((f) => !/^assets|^worlds|\.html$|encoder/.test(f))) {
+for (const f of all.filter((f) => !/^assets|\.html$|encoder/.test(f))) {
   const b = readFileSync(web + f).toString("base64"), seen = data.indexOf(b);
   where["/" + f] = [seen < 0 ? data.push(b) - 1 : seen, kinds[f.split(".").pop()] ?? "application/octet-stream"];
 }
@@ -31,29 +32,14 @@ const files = `(() => {
   const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");
   Object.defineProperty(HTMLImageElement.prototype,"src",{...src,set(u){ const b=file(u); src.set.call(this,b?URL.createObjectURL(b):u); }});
   try { localStorage.getItem("fini"); } catch { const kept={}; Object.defineProperty(window,"localStorage",{value:{getItem:(k)=>kept[k]??null,setItem:(k,v)=>{kept[k]=v},removeItem:(k)=>{delete kept[k]}}}); }
-  // Always a Pixel 4's screen, drawn smaller when the window is short.
-  const fit=()=>document.documentElement.style.setProperty("--fit",Math.min(1,(innerHeight-40)/830)); fit(); addEventListener("resize",fit);
-  document.getElementById("again").onclick=()=>{ localStorage.removeItem("fini"); location.reload(); };
 })();`;
 const safe = (js) => js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
 writeFileSync(page, `<!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fini Widget on your laptop</title>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fini phone</title>
 <style>${css}</style>
-<style>
-.beside { display: none; }
-@media (min-width: 700px) {
-  html, body { background: #3a2b4d; }
-  body { display: flex; min-height: 0; align-items: center; justify-content: center; gap: 48px; }
-  /* A transform makes the app's fixed layers fill this box, not the window. */
-  #root { flex: none; width: 393px; height: 830px; transform: scale(var(--fit)); margin: calc(415px * (var(--fit) - 1)) calc(196px * (var(--fit) - 1)); border-radius: 44px; box-shadow: 0 0 0 10px #1d1428, 0 24px 60px rgba(0, 0, 0, .4); }
-  .beside { display: block; width: 260px; color: #fff; }
-  .beside h2 { margin: 0 0 8px; font: 600 28px/1.1 Fredoka, sans-serif; }
-  .beside button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #d92f76; color: #fff; font: 600 17px Fredoka, sans-serif; cursor: pointer; }
-}
-</style></head>
+</head>
 <body><div id="root"></div>
-<aside class="beside"><h2>Fini Widget</h2><p>Use the mouse as your finger. Drag across the top of the pack to rip it.</p><p>The weather, scores and prices here are made up, and the home screen widget only exists on an Android phone.</p><button id="again">Start again</button></aside>
 <script type="application/json" id="files">${JSON.stringify({ data, where })}</script>
 <script>${files}</script>
 <script type="module">${safe(asset(".js"))}</script>

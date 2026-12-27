@@ -8,6 +8,7 @@ import { FAMILY, rarity } from "./families";
 import { type BallId, BALLS, nextBall, won } from "./balls";
 import type { BallNews } from "./BallGame";
 import { clock, jump } from "./clock";
+import { desk } from "./pretend";
 import { ROOM } from "./Finds";
 import { byId, drawPack, HEARTS_PER_PACK, nameOf, NEXT_PACK, PACK, shelves, useGame } from "./game";
 import { HomeScene, type Panel } from "./HomeScene";
@@ -27,6 +28,7 @@ const NO_LINK: Link = { source: "daylight", config: {} };
 
 export function App() {
   const g = useGame();
+  const [asleep, setAsleep] = useState(false); // out of sight, so draw nothing
   const [phone, setPhone] = useState<Status>(status);
   const [screen, setScreen] = useState<Screen>(() => (!g.adult ? "age" : !g.finis.length ? "pack" : !g.favourite ? "choose" : "home"));
   const [wanted, setShowing] = useState(() => phone.fini || g.favourite);
@@ -70,6 +72,10 @@ export function App() {
   useEffect(() => onNative((what) => {
     const s = status();
     setPhone(s);
+    setNow(clock());
+    setAsleep(what === "pause");
+    if (what === "pause") return pauseSound();
+    if (what === "time") return setFresh((n) => n + 1);
     if (what === "resume" || what === "open") {
       useGame.getState().reload();
       if (s.fini && useGame.getState().favourite) { setShowing(s.fini); setScreen("home"); setSheet(""); }
@@ -88,7 +94,7 @@ export function App() {
     };
   }, [linking, gift, sheet, panel, screen, showing, g.links]);
   useEffect(() => setQuiet(g.quiet), [g.quiet]);
-  useEffect(() => { if (!g.quiet && screen !== "age") return music(night); }, [night, g.quiet, screen]);
+  useEffect(() => { if (!g.quiet && !asleep && screen !== "age") return music(night); }, [night, g.quiet, screen, asleep]);
   useEffect(() => {
     const f = () => { if (document.hidden) pauseSound(); };
     document.addEventListener("visibilitychange", f);
@@ -209,7 +215,7 @@ export function App() {
 
   return (
     <div className="app" style={space} data-screen={screen} data-night={night}>
-      <Canvas flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
+      <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
           <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} say={setSay} />
         ) : at === "choose" ? (
@@ -324,7 +330,7 @@ export function App() {
           {!panel && !gift && home === "back" ? (
             <section className="foot found-it"><button className="go" onClick={unwrap}>See what {name} found</button></section>
           ) : !panel && !gift && g.favourite > 0 && (
-            <button className="trip" onClick={() => { sound.tap(); setSheet("finds"); }}><Icon d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21ZM12 7.200a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600" />{
+            <button className="trip" onClick={() => { sound.tap(); setSheet("finds"); }}><Icon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6" />{
               away ? `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
           )}
           {gift && (
@@ -360,7 +366,7 @@ export function App() {
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
         </Sheet>
       )}
-      {!inApp && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}
+      {!inApp && !desk.on && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 /** Talks to the phone. In a plain browser (for working on the look) a stand-in answers with made-up readings. */
-import { news } from "./pretend";
+import { desk, news } from "./pretend";
 
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
@@ -53,7 +53,7 @@ const pretend = (): Native => {
   return {
     load: () => localStorage.getItem("fini") ?? "{}",
     save: (j) => localStorage.setItem("fini", j),
-    status: () => JSON.stringify({ fini: 0, panel: p.get("panel") ?? "", top: 24, bottom: 16, keyboard: 0, widgets: 0, canPin: true, chat: false, hearts: Object.values(care).reduce((n, c) => n + c.hearts, 0) }),
+    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, hearts: Object.values(care).reduce((n, c) => n + c.hearts, 0) }),
     care: (fini, kind, amount) => {
       const c = (care[fini] ??= { hearts: 0, full: 2 });
       let earned = 0;
@@ -64,14 +64,15 @@ const pretend = (): Native => {
       return JSON.stringify({ earned, ...c, all: Object.values(care).reduce((n, x) => n + x.hearts, 0) });
     },
     haptic: () => {},
-    frames: () => 99,
-    pin: () => {},
+    frames: (fini, mood) => (desk.on ? desk.count(fini, mood) : 99),
+    pin: () => desk.pinned(),
     call: (id, method, json) => {
       const a = JSON.parse(json);
+      if (method === "frame") desk.keep(a.fini, a.mood, a.i, a.data);
       const out = method === "read"
         ? { mood: "calm", pose: "", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...news(a.source, a.config), ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
         : method === "search" ? [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser" }] : true;
-      setTimeout(() => window.__finiReply!(id, out), 500);
+      setTimeout(() => window.__finiReply!(id, out), method === "frame" ? 0 : 500);
     },
   };
 };
