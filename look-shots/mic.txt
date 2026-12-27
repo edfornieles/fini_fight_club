@@ -1,5 +1,10 @@
+live-chrome | microphone itself: NotFoundError
 live-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: 
-new-old-setting-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: I had a thought earlier. It's gone, but it was a good one. / The microphone is blocked. Allow it in your browser's settings for this site.
-new-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: Oh good, it's you. / The microphone is blocked. Allow it in your browser's settings for this site.
-new-edge | browser 159.0.4402.55 | events: error:not-allowed, end | sent:  | reply:  | on screen: I was about to start talking to the trees. / The microphone is blocked. Allow it in your browser's settings for this site.
-new-silence-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: Oh good, it's you. / The microphone is blocked. Allow it in your browser's settings for this site.
+new-old-setting-chrome | microphone itself: NotFoundError
+new-old-setting-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: Oh good, it's you. / The microphone is blocked. Allow it in your browser's settings for this site.
+new-chrome | microphone itself: NotFoundError
+new-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: I was about to start talking to the trees. / The microphone is blocked. Allow it in your browser's settings for this site.
+new-edge | microphone itself: NotFoundError
+new-edge | browser 159.0.4402.55 | events: error:not-allowed, end | sent:  | reply:  | on screen: Oh good, it's you. / The microphone is blocked. Allow it in your browser's settings for this site.
+new-silence-chrome | microphone itself: NotFoundError
+new-silence-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: I had a thought earlier. It's gone, but it was a good one. / The microphone is blocked. Allow it in your browser's settings for this site.
