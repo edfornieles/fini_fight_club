@@ -9,12 +9,13 @@ import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
 import { landSound } from "../../lib/packSound";
 
 export type Standing = {
-  tokenId: number; x: number; z?: number; turn?: number; clip?: string;
+  tokenId: number; x: number; z?: number; turn?: number;
+  /** What to do over and over, instead of a hello and then quiet things. */
+  clips?: string[];
   /** Tells two of the same Finiboo apart: one watching the pack, one jumping out of it. */
   key?: string;
-  /** Jumps out of the pack to its place. */
+  /** Steps out of the card behind it. */
   jump?: boolean;
-  onLand?: () => void;
   onPress?: () => void;
   /** One of a row to choose from: true steps forward into the light, false waits a little behind. */
   picked?: boolean;
@@ -76,26 +77,25 @@ function useOnScreen() {
 
 const JUMP = 0.62, SQUASH = 0.22;
 
-function Someone({ tokenId, x, z = 0, turn = 0, clip, jump = false, onLand, onPress, picked }: Standing) {
+function Someone({ tokenId, x, z = 0, turn = 0, clips, jump = false, onPress, picked }: Standing) {
   const [step, setStep] = useState(jump ? 0 : -1);
   const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0), since = useRef(jump && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 9), landed = useRef(false);
   useEffect(() => {
-    if (clip) return;
-    const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 ? HELLO_MS : IDLE_MS);
+    const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 || clips ? HELLO_MS : IDLE_MS);
     return () => window.clearTimeout(t);
-  }, [step, clip]);
+  }, [step, clips]);
   useEffect(() => { if (picked) setStep(-1); }, [picked]); // a wave for whoever chose them
   useEffect(() => () => { document.body.style.cursor = ""; }, []);
   useLayoutEffect(() => { body.current!.traverse((m) => { m.castShadow = true; }); }, []);
   useFrame((_, dt) => {
     const g = body.current!, t = (since.current += Math.min(dt, 0.05)), u = Math.min(1, t / JUMP);
-    if (u >= 1 && !landed.current) { landed.current = true; if (jump) landSound(); onLand?.(); }
-    // Out of the pack in an arc, one turn on the way, and knees bent on landing.
-    const bend = Math.sin(Math.min(1, Math.max(0, t - JUMP) / SQUASH) * Math.PI) * 0.16, size = (0.35 + 0.65 * u) * (1 + lean.current * 0.12);
+    if (u >= 1 && !landed.current) { landed.current = true; if (jump) landSound(); }
+    // Out of the card in a hop, and knees bent on landing.
+    const bend = Math.sin(Math.min(1, Math.max(0, t - JUMP) / SQUASH) * Math.PI) * 0.16, size = (0.2 + 0.8 * u) * (1 + lean.current * 0.12);
     lean.current += ((picked === undefined ? 0 : picked ? 1 : -0.6) - lean.current) * Math.min(1, dt * 9);
     if (light.current) light.current.scale.setScalar(Math.max(0.001, lean.current));
-    g.position.set(x * u, (1 - u) * 1.5 + Math.sin(u * Math.PI) * 1.1, z + (1 - u) * 0.5 + lean.current * 0.35);
-    g.rotation.y = turn + (1 - u) * -Math.PI * 2;
+    g.position.set(x, (1 - u) * 0.5 + Math.sin(u * Math.PI) * 0.6, z - (1 - u) * 0.5 + lean.current * 0.35);
+    g.rotation.y = turn;
     g.scale.set(size * (1 + bend * 0.6), size * (1 - bend), size * (1 + bend * 0.6));
   });
   return (
@@ -104,7 +104,7 @@ function Someone({ tokenId, x, z = 0, turn = 0, clip, jump = false, onLand, onPr
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
       {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
-      <FiniModel tokenId={tokenId} mood="happy" clip={clip ?? (step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length])} compact />
+      <FiniModel tokenId={tokenId} mood="happy" clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact />
     </group>
   );
 }

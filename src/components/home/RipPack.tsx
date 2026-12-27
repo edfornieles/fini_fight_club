@@ -1,32 +1,13 @@
 /** The sealed pack, floating over the grass. Press it, or pull along the top, and it tears open. */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type Group, MathUtils, Mesh, MeshBasicMaterial,
-  PMREMGenerator, Scene, SRGBColorSpace, type Texture, Vector2,
-} from "three";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, type Group, MathUtils, type Mesh, type MeshBasicMaterial, Vector2 } from "three";
 import { burstSound, tearSound } from "../../lib/packSound";
+import { canvas, Foil, picture, useStudio } from "./foil";
 import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
 
 const W = 1.9, H = 2.7, SEAM = 0.98, COLS = 48;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function canvas(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  paint(c.getContext("2d")!);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-const picture = (src: string) => new Promise<HTMLImageElement | null>((done) => {
-  const i = new Image();
-  i.onload = () => done(i);
-  i.onerror = () => done(null);
-  i.src = src;
-});
 
 /** A sheet that follows the pack's puffed-up shape, between two heights. */
 function sheet(y0: number, y1: number, side: 1 | -1) {
@@ -48,30 +29,6 @@ function sheet(y0: number, y1: number, side: 1 | -1) {
   g.computeVertexNormals();
   return g;
 }
-
-/** Softboxes for the foil to reflect. Only the foil sees them, so the Finiboos keep their own light. */
-function useStudio() {
-  const { gl } = useThree();
-  const target = useMemo(() => {
-    const room = new Scene(), box = new BoxGeometry();
-    room.background = new Color("#8d86b5");
-    ([[0, 5, 4, 9, 1, 1, "#ffffff", 5], [-5, 0, 4, 1, 9, 1, "#ffd1ec", 3], [5, 0, 4, 1, 9, 1, "#c9f0ff", 3], [0, -5, 4, 9, 1, 1, "#fff0c4", 1.6]] as const).forEach(([x, y, z, w, h, d, c, k]) => {
-      const m = new Mesh(box, new MeshBasicMaterial({ color: new Color(c).multiplyScalar(k), toneMapped: false }));
-      m.position.set(x, y, z);
-      m.scale.set(w, h, d);
-      room.add(m);
-    });
-    const maker = new PMREMGenerator(gl), made = maker.fromScene(room, 0.03);
-    maker.dispose();
-    return made;
-  }, [gl]);
-  useEffect(() => () => target.dispose(), [target]);
-  return target.texture;
-}
-
-const Foil = ({ map, env }: { map?: Texture; env: Texture }) => (
-  <meshPhysicalMaterial map={map} color={map ? "#ffffff" : "#dcd6f2"} envMap={env} metalness={0.08} roughness={0.26} iridescence={0.75} iridescenceIOR={1.5} iridescenceThicknessRange={[180, 520]} envMapIntensity={0.42} toneMapped={false} side={DoubleSide} />
-);
 
 export type RipApi = { rip: () => void };
 
@@ -129,11 +86,11 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
     st.shown += (st.torn - st.shown) * Math.min(1, d * 22);
     if (st.gone) st.gone += d;
     const drop = Math.max(0, st.gone - 0.25), shake = st.gone ? 0 : st.shown;
-    g.position.y = 1.78 + bob * 0.11 - drop * drop * 9;
+    g.position.y = 1.78 + bob * 0.17 - drop * drop * 9;
     g.position.z = 0.4;
     g.rotation.y += (st.tilt.x * 0.3 + (calm() ? 0 : Math.sin(t * 0.75) * 0.24) - g.rotation.y) * d * 5;
     g.rotation.x += (-st.tilt.y * 0.12 - g.rotation.x) * d * 5;
-    g.rotation.z = -0.05 + bob * 0.025 + Math.sin(t * 44) * 0.022 * shake;
+    g.rotation.z = -0.05 + bob * 0.035 + Math.sin(t * 44) * 0.022 * shake;
     g.scale.setScalar(0.95 * (1 + shake * 0.05 + (st.gone ? 0.1 * Math.sin(Math.min(1, st.gone * 6) * Math.PI) : 0)) * Math.max(0.001, 1 - drop * 1.6));
     if (shade.current) {
       shade.current.scale.setScalar((1 - bob * 0.09) * Math.max(0.001, 1 - drop * 2));
