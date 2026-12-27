@@ -65,7 +65,7 @@ void main(){
 }`;
 const HALO = `varying vec2 p; uniform vec3 one; uniform float power;
 void main(){
-  vec2 q = abs(p * vec2(1.66, 2.)) - vec2(.83, 1.162) + .12;
+  vec2 q = abs(p * vec2(1.66, 2.3)) - vec2(.83, 1.4525) + .12;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .12;
   float g = d < 0. ? 0. : exp(-d * 6.5) * smoothstep(1., .8, max(abs(p.x), abs(p.y)));
   gl_FragColor = vec4(mix(one, vec3(1.), .25 * power) * g * power * 1.5, 0.);
@@ -238,7 +238,7 @@ export function SwapFx({ ids, once = false, still = false, onTime, onDim }: { id
       if (!fast) return;
       for (let k = 0; k <= STEPS; k++) {
         place(Math.max(s < OUT ? WHIRL : OUT, s - k * 0.0085), i, turn.current, v);
-        const half = 0.62 * (1 - (k / STEPS) * 0.55);
+        const half = 0.76 * (1 - (k / STEPS) * 0.55);
         p.setXYZ(k * 2, v.x, v.y - half, v.z - 0.06);
         p.setXYZ(k * 2 + 1, v.x, v.y + half, v.z - 0.06);
       }
@@ -257,7 +257,7 @@ export function SwapFx({ ids, once = false, still = false, onTime, onDim }: { id
           <mesh geometry={shape}><Foil map={front} env={env} cut /></mesh>
           <mesh geometry={shape} rotation-y={Math.PI} position-z={-0.012}><Foil map={logo} env={env} cut /></mesh>
           {[0, 1].map((k) => <mesh key={k} geometry={shape} rotation-y={k * Math.PI} position-z={k ? -0.02 : 0.008}><meshBasicMaterial ref={(m) => { whites.current[i * 2 + k] = m; }} color={fx.glow[i]} transparent opacity={0} toneMapped={false} depthWrite={false} /></mesh>)}
-          <mesh material={fx.halos[i]} position-z={-0.006}><planeGeometry args={[3.32, 4]} /></mesh>
+          <mesh material={fx.halos[i]} position-z={-0.006}><planeGeometry args={[3.32, 4.6]} /></mesh>
         </group>
       ))}
       <mesh position-z={1.1} material={fx.flash} renderOrder={5}><planeGeometry args={[5.6, 5.6]} /></mesh>
