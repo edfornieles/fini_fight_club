@@ -1,5 +1,5 @@
 /**
- * Per-Fini custom nicknames. Keyed by tokenId (works for real NFTs and off-chain
+ * Per-Fini custom nicknames. Keyed by tokenId (works for real Finis and
  * game-Finis alike), persisted locally. A nickname overrides the Fini's default
  * generated name wherever `displayFiniName` is used.
  */

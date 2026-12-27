@@ -7,8 +7,7 @@
  *   sad    — gloomy / losing / cold
  *   sick   — rough / stormy  (rare; strongest downbeat)
  *
- * The mood feeds the exact same animation pipeline the crypto build used, so a
- * linked Fini bounces when its thing is happy and mopes when it isn't. All
+ * The mood feeds the animation pipeline, so a linked Fini bounces when its thing is happy and mopes when it isn't. All
  * feeds are free, no-API-key, child-friendly, and fail soft to "neutral" so a
  * flaky network never breaks the Fini. Adding a new feed = add one entry here.
  */

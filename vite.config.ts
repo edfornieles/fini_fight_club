@@ -3,16 +3,10 @@ import react from "@vitejs/plugin-react";
 import path from "node:path";
 
 // Dev-only: execute the Cloudflare Pages Functions (functions/api/*) under
-// `vite dev` so /api/markets, /api/market-chart and /api/prices return real data
-// locally — exactly like production. Without this the browser has to call
-// CoinGecko directly, which ad blockers and per-IP rate limits frequently break
-// (the batched markets feed goes null and smaller coins stop reacting). Routing
-// through the dev server does the fetch server-side, sidestepping both.
+// `vite dev` so /api/sports and /api/voice return real data locally, exactly
+// like production.
 function devApiFunctions(): PluginOption {
   const ROUTES: Record<string, string> = {
-    "/api/markets": "markets",
-    "/api/market-chart": "market-chart",
-    "/api/prices": "prices",
     "/api/sports": "sports",
     "/api/voice": "voice",
   };
