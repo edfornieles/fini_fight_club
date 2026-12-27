@@ -146,9 +146,11 @@ a.guys-game:active { transform: scale(0.97); }
   .guys-play { padding: 14px 16px 0; }
   .guys-games { grid-template-columns: 1fr 1fr; gap: 12px; }
   .guys-game { height: 196px; margin-top: 22px; border-radius: 20px; }
-  .guys-game b { left: 10px; bottom: 34px; font-size: 50px; -webkit-text-stroke-width: 9px; }
+  .guys-game:not(.is-shut) small { display: none; }
+  .guys-game b { left: 12px; bottom: 16px; font-size: 54px; -webkit-text-stroke-width: 9px; }
   .guys-game small { left: 8px; right: 8px; bottom: 8px; padding: 4px 6px; font-size: 13px; text-align: center; }
-  .guys-game img { left: -4%; right: auto; width: 108%; height: 98%; bottom: 14%; }
+  .guys-game.is-shut b { bottom: 40px; }
+  .guys-game img { left: -4%; right: auto; width: 108%; height: 106%; bottom: 9%; }
   .guys-record { padding: 40px 16px 64px; gap: 64px; }
   .guys-three { gap: 8px; }
   .guys-book { --rule: 34px; --margin: 68px; width: calc(100% - 10px); font-size: 25.5px; }
