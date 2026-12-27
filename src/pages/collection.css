@@ -11,7 +11,7 @@
 .cards-page--empty p { max-width: 30em; font-size: 19px; }
 
 /* ── The binder ── The whole page is one open binder: the front cover at the top, its pages, and the back cover with the next pack in it. */
-.cards-page.is-binder { --in: max(40px, calc((100% - max(860px, calc((100svh - 150px) * 1.4))) / 2)); background: var(--fb-pack); color: #fff; }
+.cards-page.is-binder { --in: max(40px, calc((100% - max(860px, calc((100svh - 246px) * 8 / 7 + 196px))) / 2)); background: var(--fb-pack); color: #fff; }
 .is-binder > .cards-news { margin: 0 var(--in) 24px; color: var(--fb-ink); }
 .is-binder > .cards-top { padding: 40px var(--in) 32px; }
 .is-binder .cards-top a { display: flex; align-items: center; min-height: 44px; font-size: 19px; font-weight: 600; }
@@ -65,7 +65,7 @@
 .swap__side > b { font-size: 19px; }
 .swap__side label { display: grid; gap: 10px; font-size: 19px; font-weight: 700; }
 .swap__side select { width: 100%; }
-.swap__empty { aspect-ratio: 5 / 7; display: grid; place-items: center; padding: 20px; box-sizing: border-box; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-quiet); font-size: 17px; text-align: center; }
+.swap__empty { aspect-ratio: var(--fb-card); display: grid; place-items: center; padding: 20px; box-sizing: border-box; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-quiet); font-size: 17px; text-align: center; }
 .swap__go { align-self: center; display: flex; flex-wrap: wrap; gap: 8px; max-width: 400px; margin-left: 40px; }
 .swap__go > .swap-small { flex-basis: 100%; }
 .swap__go.is-alone { margin-left: 0; }
@@ -86,7 +86,7 @@
 .swap-done { min-height: calc(100svh - 64px); overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 32px; background: var(--fb-paper); cursor: pointer; }
 .swap-done h2 { font-size: clamp(44px, 7vw, 96px); letter-spacing: -0.045em; }
 .swap-done > div { display: flex; justify-content: center; gap: 24px; }
-.swap-done .fc { width: min(300px, 40vw); }
+.swap-done .fc { width: min(300px, 40vw, 36svh); }
 .swap-done .fc { animation: swap-in 0.7s cubic-bezier(0.2, 1.1, 0.3, 1) both; }
 @keyframes swap-in { from { transform: translateX(var(--from, 0)); opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .swap-done .fc { animation: none; } }
@@ -98,7 +98,7 @@
 .swap-stage__got { position: relative; display: grid; justify-items: center; gap: 18px; padding: 24px 20px 32px; }
 .swap-stage__got > h2, .swap-stage__got > p { text-align: center; }
 .swap-stage__got > h2 { font-size: clamp(40px, 7vw, 84px); letter-spacing: -0.045em; line-height: 0.95; }
-.swap-stage__got .fc { width: min(320px, 66vw, 40svh); animation: swap-got 0.7s cubic-bezier(0.2, 1.5, 0.35, 1) both; }
+.swap-stage__got .fc { width: min(320px, 66vw, 34svh); animation: swap-got 0.7s cubic-bezier(0.2, 1.5, 0.35, 1) both; }
 .swap-stage__got > p { font-size: 18px; font-weight: 600; }
 .swap-stage__got > :not(.fc) { animation: swap-words 0.4s 0.5s both; }
 @keyframes swap-got { from { transform: scale(0.35) rotate(-14deg); } }
