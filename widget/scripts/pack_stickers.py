@@ -1,6 +1,6 @@
 """Turns the frames from stickers.mjs into what WhatsApp takes. Needs Pillow and ffmpeg.
    python3 widget/scripts/pack_stickers.py
-Writes widget/stickers/pack/ (the stickers, their tray picture and contents.json, as the app and WhatsApp read them), out/gifs/, and
+Writes widget/stickers/app/stickers/ (the stickers, their tray picture and contents.json, as the app and WhatsApp read them), out/gifs/, and
 out/finiboo.wastickers, the same pack as one file for sticker apps.
 WhatsApp's rules (github.com/WhatsApp/stickers): 512x512, 500 KB at most when moving, 10 seconds at most, 3 to 30 in a pack, a still 96x96 tray picture under 50 KB."""
 import io, json, subprocess, sys, zipfile
@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent.parent / "stickers"
-OUT, PACK, GIFS = HERE / "out", HERE / "pack", HERE / "out" / "gifs"
+OUT, PACK, GIFS = HERE / "out", HERE / "app" / "stickers", HERE / "out" / "gifs"
 FPS, MOST = 15, 480_000
 moments = json.loads((HERE / "moments.json").read_text())
 only = set(sys.argv[1].split(",")) if len(sys.argv) > 1 else None

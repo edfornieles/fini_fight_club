@@ -21,7 +21,7 @@ import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
-import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
+import { addStickers, call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
 import type { RipApi } from "../../../src/components/home/RipPack";
 import { onTheWay, useComing } from "./coming";
@@ -434,7 +434,7 @@ export function App() {
       )}
 
       {sheet === "finis" && (
-        <Collection showing={showing} stars={stars} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packReady ? () => void anotherPack() : undefined} />
+        <Collection stickers={phone.stickers} showing={showing} stars={stars} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packReady ? () => void anotherPack() : undefined} />
       )}
       {sheet === "finds" && <FindsSheet onClose={() => setSheet("")} />}
       {sheet === "today" && <Sheet title="Today" onClose={() => setSheet("")}><Today onOpen={packReady ? () => void anotherPack() : undefined} /></Sheet>}
@@ -497,7 +497,7 @@ function Ready() {
 }
 
 /** Your binder, the same one as on the website: a pocket for every Finiboo there is. Take a card out to read it and to do things with whoever is on it. */
-function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
+function Collection({ stickers, showing, stars, onClose, onShow, onOpen }: { /** There is a WhatsApp on this phone. */ stickers?: boolean; showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
   const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
   // Packs hold only the first thirty until there is an account to keep the others on.
   const all = g.account ? roster : firstThirty;
@@ -518,6 +518,7 @@ function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: numb
       {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < 30 && (
         <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} stars to your next pack</small></div>
       )}
+      {stickers && <button className="quiet" onClick={() => { sound.tap(); addStickers(); }}>Add Finiboo stickers to WhatsApp</button>}
       {at >= 0 && (
         <CardOpen slot={yours[at]} onClose={() => setChosen(0)} onStep={yours.length > 1 ? (n) => { sound.swish(); setChosen(yours[(at + n + yours.length) % yours.length].fini.tokenId); } : undefined}>
           <CardMenu key={chosen} id={chosen} here={chosen === showing} onShow={() => onShow(chosen)} />
