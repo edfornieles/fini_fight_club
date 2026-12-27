@@ -23,7 +23,7 @@ export const PANTRY_SNACKS: Record<SnackKind, { name: string; energy: number; pr
   lucky_charm: { name: "Lucky Charm", energy: 3, price: 15, blurb: "Tastes of clover and good news." },
   honey: { name: "Honey", energy: 4, price: 25, blurb: "Golden, sticky and very filling." },
   fizzy_pop: { name: "Fizzy Pop", energy: 5, price: 40, blurb: "Fizzes them all the way back to full." },
-  picnic: { name: "Picnic Basket", energy: 2, price: 45, blurb: "+2 ⚡ for your whole team at once.", team: true },
+  picnic: { name: "Picnic Basket", energy: 2, price: 45, blurb: "Enough for all three of them.", team: true },
 };
 export const START_PANTRY: Partial<Record<SnackKind, number>> = { berry: 3, acorn: 1 };
 
