@@ -4,7 +4,7 @@ import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
 import { PANTRY_SNACKS, drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
 import { SuggestInput } from "../components/SuggestInput";
-import { FiniTile } from "./TradePage";
+import { FiniTile } from "../components/FiniTile";
 import "./trade.css";
 import { useBestBud } from "../state/bestBud";
 /** Onboarding: sign in, rip open a 10-Fini booster pack, pick your official three, name them. */
@@ -63,7 +63,7 @@ function Tile({
 }
 
 export function StartPage() {
-  const {unread}=useTradeMat();
+  const {unread,linked}=useTradeMat();
   const { id, email, starters, playOnThisDevice } = useAccount();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -99,6 +99,7 @@ export function StartPage() {
       )}
       <div>
         {isRoom && unread && <Link className="trade-alert" to="/trade">✦ Trade complete · See who joined →</Link>}
+        {isRoom && !unread && linked && linked.status !== "gone" && <Link className="trade-alert" to="/trade">✦ A friend sent you a swap · Take a look →</Link>}
         {step && id && <Steps now={step} />}
         {!id ? null : !starters ? (
           <Pick onKept={() => setNaming(true)} />
