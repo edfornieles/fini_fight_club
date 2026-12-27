@@ -105,24 +105,24 @@ export async function fetchShopProducts(limit = 3): Promise<ShopProduct[]> {
 /** The products from the Figma design — shown until Shopify is configured. */
 export const SAMPLE_PRODUCTS: ShopProduct[] = [
   {
-    id: "sample-plush", handle: "fini-plushie", title: "Fini Plushie", price: "£20.00", available: true,
+    id: "sample-plush", handle: "fini-plushie", title: "Finiboo Plushie", price: "£20.00", available: true,
     image: "/shop/plush.jpg", hoverImage: "/shop/plush-stars.webp", url: "/shop/fini-plushie", checkout: productUrl("fini-plushie"),
     bg: "#ffdfea", accent: "#ffb8d2", extraImages: ["/shop/plush-back.png"],
-    blurb: "A soft, squishy Fini to hug, nap with and take on adventures. Same happy face as your Finis in the game.",
+    blurb: "A soft, squishy Finiboo to hug, nap with and take on adventures. Same happy face as your Finiboos in the game.",
     details: ["Super-soft plush", "Just the right size for a cuddle", "UK postage included"],
   },
   {
     id: "sample-tee-black", handle: "what-is-better-tee", title: "What Is Better? Tee", price: "£20.00", available: true,
     image: "/shop/tee-black.webp", hoverImage: "/shop/tee-black-stars.webp", url: "/shop/what-is-better-tee", checkout: productUrl("what-is-better-tee"),
     bg: "#d2c3f2", accent: "#b8a4f0", sizes: ["S", "M", "L"],
-    blurb: "A black tee with a big Fini question on the front. Comfy enough for every day.",
+    blurb: "A black tee with a big Finiboo question on the front. Comfy enough for every day.",
     details: ["Soft cotton tee", "Sizes S, M and L", "UK postage included"],
   },
   {
-    id: "sample-tee-white", handle: "strawberry-fini-tee", title: "Strawberry Fini Tee", price: "£20.00", available: true,
+    id: "sample-tee-white", handle: "strawberry-fini-tee", title: "Strawberry Finiboo Tee", price: "£20.00", available: true,
     image: "/shop/tee-white.webp", hoverImage: "/shop/tee-white-stars.webp", url: "/shop/strawberry-fini-tee", checkout: productUrl("strawberry-fini-tee"),
     bg: "#fbe29b", accent: "#f7cf62", sizes: ["S", "M", "L"],
-    blurb: "A white tee with a sweet strawberry Fini. Bright, cheerful and very wearable.",
+    blurb: "A white tee with a sweet strawberry Finiboo. Bright, cheerful and very wearable.",
     details: ["Soft cotton tee", "Sizes S, M and L", "UK postage included"],
   },
 ];

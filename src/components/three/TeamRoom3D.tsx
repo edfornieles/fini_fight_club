@@ -289,7 +289,7 @@ function RoomScene({
       <OfferingShrine pantry={pantry} onOffer={offer} big={narrow} position={[0, 0, tray]} />
       {hint && (
         <Html position={[0, 0.75, tray]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
-          <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Fini first, then pick a treat 🍓</span>
+          <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Finiboo first, then pick a treat 🍓</span>
         </Html>
       )}
       {flying && <FlyingSnack kind={flying.kind} from={[0, 0.4, tray]} to={flying.to} start={flying.start} />}

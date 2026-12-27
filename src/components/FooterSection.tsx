@@ -13,8 +13,8 @@ export function FooterSection() {
     }}>
       {/* Logo + arrow */}
       <div style={{ position: "relative", display: "inline-block" }}>
-        {/* Bubble "fini" logo */}
-        <img src="/fini-logo.png" alt="Fini" width={164} height={78} style={{ display: "block", height: 78, width: "auto" }} />
+        {/* Bubble "finiboo" logo */}
+        <img src="/finiboo-logo.svg" alt="Finiboo" width={241} height={60} style={{ display: "block", height: 60, width: "auto" }} />
 
         {/* Hand-drawn swooping arrow (SVG) */}
         <svg

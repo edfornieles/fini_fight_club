@@ -174,7 +174,7 @@ export type SpecialPerkDef = {
 export const SPECIAL_PERKS: Record<SpecialPerkId, SpecialPerkDef> = {
   DIAMOND_HANDS: {
     id: "DIAMOND_HANDS", displayName: "Diamond Hands",
-    description: "Immune to market-down penalties on this Fini's family.",
+    description: "Immune to market-down penalties on this Finiboo's family.",
     dStr: 0, dHp: 0, dSpd: 0, dDef: 3,
   },
   WHALE_ECHO: {
@@ -234,7 +234,7 @@ export const SPECIAL_PERKS: Record<SpecialPerkId, SpecialPerkDef> = {
   },
   HALVENING: {
     id: "HALVENING", displayName: "The Halvening",
-    description: "Every other round this Fini's strength doubles for that round.",
+    description: "Every other round this Finiboo's strength doubles for that round.",
     dStr: 2, dHp: 0, dSpd: 0, dDef: 0,
   },
   DEFI_DRAIN: {
@@ -259,17 +259,17 @@ export const SPECIAL_PERKS: Record<SpecialPerkId, SpecialPerkDef> = {
   },
   SOFT_FORK: {
     id: "SOFT_FORK", displayName: "Soft Fork",
-    description: "On any level-up this run: +3 to this Fini's lowest stat.",
+    description: "On any level-up this run: +3 to this Finiboo's lowest stat.",
     dStr: 0, dHp: 2, dSpd: 0, dDef: 1,
   },
   NFT_ROYALTY: {
     id: "NFT_ROYALTY", displayName: "NFT Royalty",
-    description: "Heals 1 HP whenever any enemy attacks (not just this Fini).",
+    description: "Heals 1 HP whenever any enemy attacks (not just this Finiboo).",
     dStr: 0, dHp: 3, dSpd: 0, dDef: 0,
   },
   BLOCK_REWARD: {
     id: "BLOCK_REWARD", displayName: "Block Reward",
-    description: "If this Fini is the last one standing on your team: +3 strength.",
+    description: "If this Finiboo is the last one standing on your team: +3 strength.",
     dStr: 2, dHp: 0, dSpd: 0, dDef: 0,
   },
   GENESIS_MINT: {
@@ -279,7 +279,7 @@ export const SPECIAL_PERKS: Record<SpecialPerkId, SpecialPerkDef> = {
   },
   PAPER_HANDS: {
     id: "PAPER_HANDS", displayName: "Paper Hands",
-    description: "Market penalties land 20% harder on this Fini. A rare curse.",
+    description: "Market penalties land 20% harder on this Finiboo. A rare curse.",
     dStr: 0, dHp: 0, dSpd: 0, dDef: -1,
   },
   LEVERAGE_TRADE: {
@@ -351,12 +351,12 @@ export const MYTHICAL_PERKS: Record<MythicalPerkId, MythicalPerkDef> = {
   },
   THE_MERGE: {
     id: "THE_MERGE", displayName: "The Merge",
-    description: "At battle start, absorbs one benched teammate's full stat block. That teammate sits out but powers this Fini.",
+    description: "At battle start, absorbs one benched teammate's full stat block. That teammate sits out but powers this Finiboo.",
     dStr: 3, dHp: 3, dSpd: 0, dDef: 0,
   },
   NAKAMOTO: {
     id: "NAKAMOTO", displayName: "Nakamoto",
-    description: "This Fini's family counts as ALL families for counter purposes. It is never at a matchup disadvantage.",
+    description: "This Finiboo's family counts as ALL families for counter purposes. It is never at a matchup disadvantage.",
     dStr: 2, dHp: 2, dSpd: 2, dDef: 2,
   },
 };

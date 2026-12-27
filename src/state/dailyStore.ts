@@ -10,7 +10,7 @@ export type JobId = "win1" | "win2" | "feed" | "bud" | "camp";
 export const JOBS: Record<JobId, { icon: string; text: string; need: number }> = {
   win1: { icon: "🏆", text: "Win a cup battle", need: 1 },
   win2: { icon: "🏆", text: "Win 2 cup battles", need: 2 },
-  feed: { icon: "🍓", text: "Feed a Fini a snack", need: 1 },
+  feed: { icon: "🍓", text: "Feed a Finiboo a snack", need: 1 },
   bud: { icon: "💛", text: "Visit your best bud", need: 1 },
   camp: { icon: "🛍️", text: "Buy 2 things in cup camp", need: 2 },
 };

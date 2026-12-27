@@ -34,7 +34,7 @@ export const CUTE_FAMILY: Record<string, FamilyTheme> = {
 
 /** Display name for a family code — cute theme in cute mode, raw code otherwise. */
 export function familyLabel(code: string | undefined | null): string {
-  if (!code) return "Finiliar";
+  if (!code) return "Finiboo";
   if (CUTE_MODE) return CUTE_FAMILY[code]?.name ?? code;
   return code;
 }

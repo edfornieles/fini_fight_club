@@ -48,7 +48,7 @@ export function LandingPage() {
               {" "}matters
             </h1>
             <p style={{ marginTop: 28, fontSize: 17, color: "#444", lineHeight: 1.6, maxWidth: 420, fontWeight: 500 }}>
-              Finis are digital beings that embody the emotional ties between people and the world around them.
+              Finiboos are digital beings that embody the emotional ties between people and the world around them.
             </p>
           </div>
           <div className="hero-art" style={{ position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", minHeight: 480 }}>

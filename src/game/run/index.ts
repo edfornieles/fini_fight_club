@@ -5,7 +5,7 @@ export * from "./roster";
 
 export type Offer = { item: Fini | Treat; frozen: boolean; free?: boolean };
 export const plans = {
-  guard: ["Guard", "Shield the first unprotected Fini"],
+  guard: ["Guard", "Shield the first unprotected Finiboo"],
   rally: ["Rally", "Everyone gets +1 attack"],
   flank: ["Flank", "Reverse the rival line"],
 } as const;

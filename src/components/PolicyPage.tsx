@@ -12,7 +12,7 @@ export function PolicyPage({ title, updated, children }: { title: string; update
         <h1>{title}</h1>
         <p className="policy-date">Last updated {updated}</p>
         {children}
-        <Link to="/" className="policy-back">← Back to Fini</Link>
+        <Link to="/" className="policy-back">← Back to Finiboo</Link>
       </div>
     </main>
   );

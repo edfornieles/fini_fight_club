@@ -16,7 +16,7 @@ export function Fini3DTestPage() {
 
   return (
     <div style={{ padding: 24, fontFamily: "system-ui, sans-serif", color: "#111" }}>
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Fini 3D Test</h1>
+      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Finiboo 3D Test</h1>
       <p style={{ marginTop: 4, color: "#555", fontSize: 13 }}>
         Token 0–9999. Switch clips to verify shared-animation retargeting.
       </p>

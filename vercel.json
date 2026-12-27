@@ -10,7 +10,7 @@
   ],
   "functions": {
     "api/card.js": {
-      "includeFiles": "{public/og/*.jpg,public/fini-logo.png,api/_lib/*.ttf}"
+      "includeFiles": "{public/og/*.jpg,public/finiboo-logo.png,api/_lib/*.ttf}"
     }
   },
   "rewrites": [

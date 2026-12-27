@@ -43,7 +43,7 @@ export function MoodSourcePicker({ tokenId }: { tokenId: number }) {
   return (
     <div style={card}>
       <div style={{ fontWeight: 800, fontSize: 16, color: "#3a2a33", marginBottom: 2 }}>
-        Connect your Fini to something ✨
+        Connect your Finiboo to something ✨
       </div>
       <div style={{ fontSize: 13, color: "#8a7a83", marginBottom: 14 }}>
         Link it to a piece of data and it'll feel it — happy, sad, sleepy. Leave it

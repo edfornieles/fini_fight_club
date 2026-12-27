@@ -27,8 +27,8 @@ export function StoreSection() {
         <h2 className="fini-shop__title">Shop 💫</h2>
         <p className="fini-shop__sub">
           {CUTE_MODE
-            ? "Cosy things for Fini friends — wear your favourite creature."
-            : "Finis are emotionally connected to the performance of financial assets."}
+            ? "Cosy things for Finiboo friends — wear your favourite creature."
+            : "Finiboos are emotionally connected to the performance of financial assets."}
         </p>
       </div>
       <div className="fini-shop__grid">

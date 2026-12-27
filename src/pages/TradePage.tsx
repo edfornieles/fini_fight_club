@@ -357,7 +357,7 @@ export function TradePage() {
       <main className="loft-page">
         <div className="loft-inner" style={{ textAlign: "center", paddingTop: 96 }}>
           <h1>Tea Loft & Trade Mat</h1>
-          <p className="loft-lead">Open your starter pack first so your three Finis have a home upstairs.</p>
+          <p className="loft-lead">Open your starter pack first so your three Finiboos have a home upstairs.</p>
           <Link to="/start" className="loft-btn is-vermilion">
             Go to starter pack →
           </Link>
@@ -376,7 +376,7 @@ export function TradePage() {
                 <div className={`mat-shake${shake.swap ? " is-swap" : " is-post"}`} role="status" onClick={() => setShake(null)}>
                   <div className="mat-shake__card is-give">
                     <div className="mat-shake__face"><FiniTile fini={byId.get(shake.give)!} owned /></div>
-                    <div className="mat-shake__back">★ fini</div>
+                    <div className="mat-shake__back">★ finiboo</div>
                   </div>
                   {shake.swap && (
                     <div className="mat-shake__card is-want">
@@ -395,7 +395,7 @@ export function TradePage() {
         </Suspense>
         <PackOpening
           open={openPack}
-          label={`${BONUS_PACK_SIZE} new Finis`}
+          label={`${BONUS_PACK_SIZE} new Finiboos`}
           renderCard={(id) => <FiniTile fini={byId.get(id)!} owned dance />}
           onClose={(added) => {
             setOpening(false);
@@ -424,8 +424,8 @@ export function TradePage() {
           <div className="booster-pack__body">
             <span className="booster-pack__tag">SERIES 1</span>
             <div className="booster-pack__emblem" aria-hidden="true">{canBuyPack ? "✨" : "🔒"}</div>
-            <div className="booster-pack__logo">fini</div>
-            <div className="booster-pack__stars">{BONUS_PACK_SIZE} random Finis</div>
+            <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
+            <div className="booster-pack__stars">{BONUS_PACK_SIZE} random Finiboos</div>
           </div>
         </button>
         <div className="pack-shop__text">
@@ -433,10 +433,10 @@ export function TradePage() {
           <h2>{canBuyPack ? "A pack is ready to rip!" : benchFull ? "Your binder is full" : packBlocked ? "Packs are napping" : "Save up for a pack"}</h2>
           <p>
             {packBlocked
-              ? "We can't reach the card keeper right now, so packs are paused to keep your new Finis safe. Try again in a moment."
+              ? "We can't reach the card keeper right now, so packs are paused to keep your new Finiboos safe. Try again in a moment."
               : benchFull
               ? "Make room in your binder (trade or retire a card) to open another pack."
-              : `Three random Finis inside, of any rarity. Earn ⭐ by battling, winning cups and getting great grades.`}
+              : `Three random Finiboos inside, of any rarity. Earn ⭐ by battling, winning cups and getting great grades.`}
           </p>
           <div className="loft-pack-bar" aria-label="Progress toward next pack">
             <div className="loft-pack-bar__meta">
@@ -465,7 +465,7 @@ export function TradePage() {
             </Link>
             <h1>My Collection</h1>
             <p className="loft-lead">
-              Every Fini you own lives here. Pick your team of three, keep up to {MAX_BENCH} more in your binder,
+              Every Finiboo you own lives here. Pick your team of three, keep up to {MAX_BENCH} more in your binder,
               open packs with the stars you earn in battles, and swap cards with other players.
             </p>
           </div>
@@ -564,7 +564,7 @@ export function TradePage() {
               <div>
                 <strong>Your binder is empty</strong>
                 <p>
-                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to open a pack of {BONUS_PACK_SIZE} new Finis.
+                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to open a pack of {BONUS_PACK_SIZE} new Finiboos.
                   New cards land here, and you can put them on your team anytime.
                 </p>
               </div>
@@ -662,7 +662,7 @@ export function TradePage() {
                       <div key={want} className="mat-table__card is-right"><FiniTile fini={byId.get(want)!} /></div>
                     ) : (
                       <button type="button" className="mat-table__ghost" onClick={() => document.getElementById("mat-want")?.focus()}>
-                        <b>❓</b>Choose a Fini you'd love
+                        <b>❓</b>Choose a Finiboo you'd love
                       </button>
                     )}
                   </div>
@@ -703,7 +703,7 @@ export function TradePage() {
                 </button>
               </div>
               <p className="loft-lead">
-                Anyone with the requested Fini can accept instantly. You can cancel an open offer. Your medals
+                Anyone with the requested Finiboo can accept instantly. You can cancel an open offer. Your medals
                 and memories stay with you.
               </p>
               {give && (

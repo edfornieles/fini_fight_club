@@ -293,7 +293,7 @@ export function FiniProfilePage() {
     return (
       <div style={{ ...S, minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, background: "#f8f9fa" }}>
         <div style={{ fontSize: 48 }}>🔍</div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: "#111" }}>Fini not found</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: "#111" }}>Finiboo not found</div>
         <div style={{ fontSize: 14, color: "#888" }}>That token ID isn't valid.</div>
         <Link to="/" style={{ marginTop: 8, fontSize: 14, color: "#f472b6", fontWeight: 700, textDecoration: "none" }}>← Back home</Link>
       </div>
@@ -305,7 +305,7 @@ export function FiniProfilePage() {
   const clanName = live?.traits.clan ?? "";
   const family = CUTE_MODE
     ? { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" }
-    : (FAMILY_INFO[famCode] ?? { name: famCode || "Finiliar", color: "#888", emoji: "🪙" });
+    : (FAMILY_INFO[famCode] ?? { name: famCode || "Finiboo", color: "#888", emoji: "🪙" });
   const power = computeFiniPower(record);
   const tier = tierFor(power);
   const xpInfo = xpToNextLevel(record.xp);
@@ -433,14 +433,14 @@ export function FiniProfilePage() {
         )}
       {onMyTeam && (
         <div className="hab-talk">
-          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weatherKind === "clear" ? (timePeriod === "night" ? "clear night with stars" : "clear and sunny") : weatherKind, tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
+          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Finiboo"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weatherKind === "clear" ? (timePeriod === "night" ? "clear night with stars" : "clear and sunny") : weatherKind, tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
         </div>
       )}
 
       </section>
       {!isResting && (
         <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
-          <span className="hab-tray__hint">Grab one and drag it to {CUTE_MODE ? "your Fini" : "them"}: feed treats to their mouth, flick the ball to throw</span>
+          <span className="hab-tray__hint">Grab one and drag it to {CUTE_MODE ? "your Finiboo" : "them"}: feed treats to their mouth, flick the ball to throw</span>
           {onMyTeam && (
             <span className={`hab-energy${myEnergy === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Snacks refill it.">
               {"⚡".repeat(myEnergy)}<i>{"⚡".repeat(MAX_ENERGY - myEnergy)}</i>
@@ -495,7 +495,7 @@ export function FiniProfilePage() {
                       if (e.key === "Enter") { setName(tokenId, draftName); setEditingName(false); }
                       if (e.key === "Escape") setEditingName(false);
                     }}
-                    placeholder={`Fini #${tokenId}`}
+                    placeholder={`Finiboo #${tokenId}`}
                     style={{ padding: "8px 12px", borderRadius: 12, border: "1.5px solid #f0c8dc", fontSize: 18, fontWeight: 800, fontFamily: "inherit", outline: "none", width: 220 }}
                   />
                   <button onClick={() => { setName(tokenId, draftName); setEditingName(false); }}
@@ -506,7 +506,7 @@ export function FiniProfilePage() {
               ) : (
                 <>
                   <h1 style={{ fontSize: "clamp(28px, 3.6vw, 36px)", fontWeight: 900, color: "#111", margin: 0, lineHeight: 1.05 }}>
-                    {nickname || `Fini #${tokenId}`}
+                    {nickname || `Finiboo #${tokenId}`}
                   </h1>
                   <span style={{ fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "1e", color: family.color }}>
                     {family.emoji} {CUTE_MODE ? (famCode ? familyLabel(famCode) : "…") : (famCode || "…")}
@@ -519,7 +519,7 @@ export function FiniProfilePage() {
                     >✏️ Rename</button>
                   )}
                   {isMyBud ? (
-                    <span title="Your true Fini. Can't be lost, traded or put up in a duel."
+                    <span title="Your true Finiboo. Can't be lost, traded or put up in a duel."
                       style={{ fontSize: 12, fontWeight: 800, padding: "5px 11px", borderRadius: 999, background: "#ffe58a", border: "1.5px solid #f5c542", color: "#5a4300" }}>
                       💛 Best bud
                     </span>
@@ -588,13 +588,13 @@ export function FiniProfilePage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {isMyBud && (
             <div className="bud-own">
-              <FriendMeter tokenId={tokenId} name={nickname || `Fini #${tokenId}`} />
+              <FriendMeter tokenId={tokenId} name={nickname || `Finiboo #${tokenId}`} />
               <DailyPanel budId={tokenId} />
               <BudDiary budId={tokenId} />
             </div>
           )}
-          <FiniDiary name={nickname || `Fini #${tokenId}`} linked={linkedMood} />
-          <Card title="Battle Record" subtitle="Lifetime stats for this Fini">
+          <FiniDiary name={nickname || `Finiboo #${tokenId}`} linked={linkedMood} />
+          <Card title="Battle Record" subtitle="Lifetime stats for this Finiboo">
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
               <Stat label="Wins"   value={record.wins}    color="#16a34a" />
               <Stat label="Losses" value={record.losses}  color="#dc2626" />
@@ -629,7 +629,7 @@ export function FiniProfilePage() {
               </div>
             </div>
             <div style={{ fontSize: 11, color: "#888", lineHeight: 1.6, marginTop: 10 }}>
-              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns.{CUTE_MODE ? " Your Fini keeps everything it learns, forever." : <> <strong>XP follows the NFT</strong> through every sale.</>}
+              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Finiboo hits harder and tanks more — and higher levels shorten rest cooldowns.{CUTE_MODE ? " Your Finiboo keeps everything it learns, forever." : <> <strong>XP follows the NFT</strong> through every sale.</>}
             </div>
           </Card>
           {/* On-chain marketplace links — crypto build only. */}
@@ -646,14 +646,14 @@ export function FiniProfilePage() {
             </Card>
           )}
 
-          <Card title="Rest Cooldown" subtitle="When this Fini can battle next">
+          <Card title="Rest Cooldown" subtitle="When this Finiboo can battle next">
             {isResting ? (
               <div style={{ background: "linear-gradient(135deg, #dbeafe, #bfdbfe)", borderRadius: 12, padding: "16px 18px", textAlign: "center" }}>
                 <div style={{ fontSize: 24, marginBottom: 6 }}>💤</div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: "#1e40af" }}>Resting</div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: "#111", marginTop: 4, fontFamily: "monospace" }}>{fmtRestTime(restMs)}</div>
                 <div style={{ fontSize: 11, color: "#1e40af", marginTop: 8, fontWeight: 600 }}>
-                  Only losing Finis rest. Winners stay fresh and can battle again immediately.
+                  Only losing Finiboos rest. Winners stay fresh and can battle again immediately.
                 </div>
               </div>
             ) : (
