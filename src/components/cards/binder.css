@@ -85,5 +85,6 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .card-pick :focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
 @media (max-width: 820px) {
   .card-pick > header { padding: 14px 16px 6px; gap: 10px; }
+  .card-pick h2 { flex: 1 1 0; font-size: 27px; }
   .card-pick input[type="search"] { order: 1; flex: 1 0 100%; }
 }
