@@ -2,7 +2,7 @@
  * My Collection (`/collection`).
  *
  * - The binder: every Finiboo there is, with a gap for each one still to find.
- *   Take a card out to read it, put it on the team, offer it to a friend
+ *   Take a card out to read it, offer it to a friend
  *   (which opens `/trade`), or retire it for Stars toward a pack.
  * - Below it the next pack with a bar of your Stars towards it, then two panels that lead to swapping and to the pantry.
  */
@@ -44,13 +44,10 @@ export function CollectionPage() {
     starters,
     bench,
     stars,
-    swapWithBench,
-
     releaseToStars,
   } = useAccount();
 
   const [openId, setOpenId] = useState<number | null>(null);
-  const [making, setMaking] = useState(false);
   const [mine, setMine] = useState(false);
   const [sort, setSort] = useState<Sort>("family");
   const [find, setFind] = useState("");
@@ -72,7 +69,6 @@ export function CollectionPage() {
   const [opening, setOpening] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const activeTeam = (starters ?? []).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
@@ -93,18 +89,6 @@ export function CollectionPage() {
   function flash(msg: string) {
     setToast(msg);
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3200);
-  }
-
-  async function handleSwap(activeId: number) {
-    if (openId === null) return;
-    const a = byId.get(activeId);
-    const b = byId.get(openId);
-    if (mat.online) {
-      if (locked || !(await sendTrade({ action: "swap", giving: activeId, wanted: openId }))) return;
-    } else swapWithBench(activeId, openId);
-    setMaking(false);
-    setOpenId(null);
-    if (a && b) flash(`${displayFiniName(b)} is in, ${displayFiniName(a)} takes a break.`);
   }
 
   async function handleRelease(benchId: number) {
@@ -170,7 +154,6 @@ export function CollectionPage() {
   const taken = openId === null ? undefined : slots.find((x) => x.fini.tokenId === openId) ?? { fini: byId.get(openId)!, have: true };
   const yours = slots.filter((x) => x.have);
   function step(by: 1 | -1) {
-    setMaking(false);
     const i = yours.findIndex((x) => x.fini.tokenId === openId);
     setOpenId(yours[(i + by + yours.length) % yours.length].fini.tokenId);
   }
@@ -240,23 +223,12 @@ export function CollectionPage() {
       <MoreCards news={swapNews} waiting={waiting} mine={bestBud ?? starters[0]} theirs={theirs} treats={treats} narrow={narrow} />
 
       {taken && (
-        <CardOpen slot={taken} onStep={yours.length > 1 ? step : undefined} onClose={() => { setOpenId(null); setMaking(false); }}>
-          {making ? (
-            <div className="card-open__do">
-              <p>Who makes room for {displayFiniName(taken.fini)}?</p>
-              {activeTeam.map((f) => <button key={f.tokenId} type="button" className="fb-button fb-button--light" disabled={locked} onClick={() => void handleSwap(f.tokenId)}>{displayFiniName(f)}</button>)}
-              <button type="button" className="fb-button is-quiet" onClick={() => setMaking(false)}>Nobody, leave it</button>
-            </div>
-          ) : (
-            <>
-              <p>{about(taken.fini)}</p>
-              <div className="card-open__do">
-                {!starters.includes(taken.fini.tokenId) && <button type="button" className="fb-button fb-button--light" onClick={() => setMaking(true)}>Put in your three</button>}
-                {mat.signed && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" onClick={() => offerCard(taken.fini.tokenId)}>Offer to a friend</button>}
-                {bench.includes(taken.fini.tokenId) && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" disabled={locked} onClick={() => void handleRelease(taken.fini.tokenId)}>Retire for {STARS_BY_RARITY[rarityForFini(taken.fini).id]} Stars</button>}
-              </div>
-            </>
-          )}
+        <CardOpen slot={taken} onStep={yours.length > 1 ? step : undefined} onClose={() => setOpenId(null)}>
+          <p>{about(taken.fini)}</p>
+          <div className="card-open__do">
+            {mat.signed && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" onClick={() => offerCard(taken.fini.tokenId)}>Offer to a friend</button>}
+            {bench.includes(taken.fini.tokenId) && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" disabled={locked} onClick={() => void handleRelease(taken.fini.tokenId)}>Retire for {STARS_BY_RARITY[rarityForFini(taken.fini).id]} Stars</button>}
+          </div>
         </CardOpen>
       )}
     </main>

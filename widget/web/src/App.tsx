@@ -287,7 +287,7 @@ export function App() {
         ) : at === "choose" ? (
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
-          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} phase={phase} year={year} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
+          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} game={reading?.game} phase={phase} year={year} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
             sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
             onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
             onStroke={() => { act({ do: "cuddle", fini: showing }); if (home === "back") unwrap(); }}
@@ -333,7 +333,7 @@ export function App() {
 
       {screen === "pack" && (
         <section className="foot">
-          {card.step < 0 ? <button className="unseen" onClick={() => sealed.current?.rip()}>Rip the pack open</button> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
+          {card.step < 0 ? <><h1>Press the pack to open it</h1><button className="unseen" onClick={() => sealed.current?.rip()}>Rip the pack open</button></> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
             <div key={card.step} className="reveal">
               <b className={`rare r-${rarity(cardFini).id}`}>{rarity(cardFini).label}</b>
               <button className="go" onClick={nextCard}>{card.step + 1 < pack.length ? "Next card" : g.finis.length ? "Take them home" : "Meet them all"}</button>
@@ -492,7 +492,7 @@ function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: numb
   }, [g.finis, g.favourite, by, only]);
   const yours = pockets.filter((s): s is Slot => !!s?.have), at = yours.findIndex((s) => s.fini.tokenId === chosen);
   return (
-    <Sheet title={`Your binder, ${g.finis.length} of ${roster.length}`} className="tall" onClose={onClose}>
+    <Sheet title={`Your binder, ${g.finis.length} of ${roster.length}`} className="tall is-binder" onClose={onClose}>
       <div className="sort">
         <div role="group" aria-label="Group by">
           {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}
@@ -605,7 +605,7 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
           <ul className="found">{found.map((f) => (
             <li key={f.value}><button type="button" onClick={() => {
               sound.tap();
-              if (source.kind === "search") return onDone({ value: f.value, label: f.label });
+              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}) });
               if (!own.some((h) => h.value === f.value)) setOwn([...own, { value: f.value, label: f.label, shares: 1 }]);
               setText("");
             }}><b>{f.label}</b><small>{f.detail}</small></button></li>
