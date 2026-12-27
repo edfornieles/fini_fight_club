@@ -220,7 +220,7 @@ export function SwapFx({ ids, once = false, act, still = false, onTime, onDim, o
   const tall = useThree((s) => s.size.height * s.viewport.dpr);
   const all = useRef<Group>(null), cards = useRef<(Group | null)[]>([]), whites = useRef<(MeshBasicMaterial | null)[]>([]), time = useRef(act ? 0 : once ? -0.45 : -REST), turn = useRef(0);
   // How many half turns each card still has to make to show its face, and how long ago it did.
-  const show = useRef([0, 1].map((i) => ({ id: act && !still ? null : ids[i], left: act && (!still || ids[i] === null) ? 1 : 0, since: 9 }))).current, tied = useRef(0), dark = useRef(0);
+  const show = useRef([0, 1].map((i) => ({ id: act && !still ? null : ids[i], left: act && (!still || ids[i] === null) ? 1 : 0, since: 9 }))).current, tied = useRef(0), dark = useRef(act === "rest" ? 0 : 1);
   const staged = !!act;
   const [paints] = useState(() => {
     const shared = { one: { value: new Color() }, two: { value: new Color() }, t: { value: 0 }, charge: { value: 0 }, age: { value: -1 } };
