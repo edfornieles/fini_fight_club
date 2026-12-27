@@ -23,38 +23,46 @@ export function measure(root: Object3D): Box3 {
   return all;
 }
 
-const sizes = new Map<string, Box3>();
-/** Its size standing in `clip`, feet at zero. Measured once per Fini. Call it before the model joins a scene. */
-export function standingBox(tokenId: number | string, root: Object3D, clip: AnimationClip | undefined): Box3 {
-  const key = String(tokenId), known = sizes.get(key);
+const outlines = new Map<string, Vector3[]>();
+/**
+ * Points all over the Fini standing in `clip`, feet at zero. A box would do for a tall hat but not a
+ * round one: its corners stick out where there is no hat. Worked out once per Fini.
+ */
+export function standingOutline(tokenId: number | string, root: Object3D, clip: AnimationClip | undefined): Vector3[] {
+  const key = String(tokenId), known = outlines.get(key);
   if (known) return known;
   const mixer = new AnimationMixer(root);
   if (clip) {
     mixer.clipAction(clip).play();
     mixer.setTime(0.4);
   }
-  const box = measure(root);
+  root.updateWorldMatrix(true, true);
+  const points: Vector3[] = [];
+  root.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh || !m.visible) return;
+    const count = m.geometry.attributes.position.count, step = Math.max(1, Math.floor(count / 1500));
+    for (let i = 0; i < count; i += step) points.push(m.getVertexPosition(i, new Vector3()).applyMatrix4(m.matrixWorld));
+  });
   mixer.stopAllAction();
   mixer.uncacheRoot(root);
-  sizes.set(key, box);
-  return box;
+  outlines.set(key, points);
+  return points;
 }
 
-const corner = new Vector3();
+const at = new Vector3();
 /** The largest size up to 1, scaled from the feet, at which the whole Fini is on screen with a little air around it. */
-export function fitScale(box: Box3, holder: Object3D, camera: PerspectiveCamera, edge = 0.93): number {
+export function fitScale(points: Vector3[], holder: Object3D, camera: PerspectiveCamera, edge = 0.92): number {
   holder.parent?.updateWorldMatrix(true, false);
   camera.updateMatrixWorld();
-  for (let s = 1; s > 0.45; s -= 0.03) {
-    let fits = true;
-    for (let i = 0; i < 8 && fits; i++) {
-      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : Math.max(0, box.min.y), i & 4 ? box.max.z : box.min.z).multiplyScalar(s);
-      if (holder.parent) corner.applyMatrix4(holder.parent.matrixWorld);
-      corner.project(camera);
-      // Only the top and sides: scaling from the feet can't change where the feet are.
-      fits = Math.abs(corner.x) <= edge && corner.y <= edge;
-    }
-    if (fits) return s;
-  }
-  return 0.45;
+  // Only the top and sides: scaling from the feet can't change where the feet are.
+  const fits = (s: number) => points.every((p) => {
+    at.copy(p).multiplyScalar(s);
+    if (holder.parent) at.applyMatrix4(holder.parent.matrixWorld);
+    at.project(camera);
+    return Math.abs(at.x) <= edge && at.y <= edge;
+  });
+  let s = 1;
+  while (s > 0.45 && !fits(s)) s -= 0.02;
+  return s;
 }

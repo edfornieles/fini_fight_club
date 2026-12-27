@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { hideGlazeShell } from "../../lib/finiToon";
 import { Group, Vector3, AnimationClip, Mesh, Material, type PerspectiveCamera } from "three";
-import { fitScale, standingBox } from "../../lib/finiFit";
+import { fitScale, standingOutline } from "../../lib/finiFit";
 import { useFrame } from "@react-three/fiber";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
@@ -101,15 +101,15 @@ export function FiniFighter({
 
   // Big hats and wings: shrink to fit the window, once and again whenever its shape changes.
   const fitRef = useRef<Group>(null);
-  const box = useMemo(
-    () => (fit ? standingBox(tokenId, sceneClone, [...char.animations, ...anims.animations].find((c) => c.name === FINI_IDLE_CLIP)) : null),
+  const outline = useMemo(
+    () => (fit ? standingOutline(tokenId, sceneClone, [...char.animations, ...anims.animations].find((c) => c.name === FINI_IDLE_CLIP)) : null),
     [fit, tokenId, sceneClone, char.animations, anims.animations],
   );
   const fitted = useRef("");
   useFrame(({ camera, size }) => {
     const shape = `${sceneClone.uuid} ${(size.width / size.height).toFixed(2)}`;
-    if (!box || !fitRef.current || shape === fitted.current) return;
-    fitRef.current.scale.setScalar(fitScale(box, fitRef.current, camera as PerspectiveCamera));
+    if (!outline || !fitRef.current || shape === fitted.current) return;
+    fitRef.current.scale.setScalar(fitScale(outline, fitRef.current, camera as PerspectiveCamera));
     fitted.current = shape;
   });
 

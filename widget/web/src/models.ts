@@ -1,10 +1,11 @@
 /** Loads a Fini once and hands out copies. Everything comes from inside the app. */
-import { AnimationClip, Box3, type Group, type Mesh, type Object3D, type SkinnedMesh, Vector3 } from "three";
+import { type AnimationClip, type Box3, type Group, type Mesh, type Object3D, Vector3 } from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { applyExpression, type FaceExpression } from "../../../src/lib/finiFaceMood";
 import { applyGhibliToon, hideGlazeShell } from "../../../src/lib/finiToon";
+import { measure } from "../../../src/lib/finiFit";
 import type { Mood } from "./native";
 
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath("/draco/"));
@@ -45,24 +46,7 @@ export const move = (name: string) =>
     return animations.find((a) => a.name === name) ?? animations[0];
   });
 
-/** How much room a Fini takes up as it is posed now: some have mushroom hats, some have horns. */
-export function measure(root: Object3D): Box3 {
-  const all = new Box3(), one = new Box3();
-  root.updateWorldMatrix(true, true);
-  root.traverse((o) => {
-    const m = o as SkinnedMesh;
-    if (!m.isMesh) return;
-    if (m.isSkinnedMesh) {
-      m.computeBoundingBox();
-      one.copy(m.boundingBox!);
-    } else {
-      m.geometry.computeBoundingBox();
-      one.copy(m.geometry.boundingBox!);
-    }
-    all.union(one.applyMatrix4(m.matrixWorld));
-  });
-  return all;
-}
+export { measure };
 /** Shrinks the big ones so every Fini fits the same space. */
 export function fit(box: Box3, tall = 1.95, across = 2) {
   const s = box.getSize(new Vector3());
