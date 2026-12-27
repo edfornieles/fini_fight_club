@@ -8,16 +8,13 @@ import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { useOnScreen } from "../../hooks/useOnScreen";
 import { type DayPart, isDark, partLight } from "../../lib/dayparts";
-import { landSound } from "../../lib/packSound";
 
 export type Standing = {
   tokenId: number; x: number; z?: number; /** Off the ground, on something. */ y?: number; turn?: number;
   /** What to do over and over, instead of a hello and then quiet things. */
   clips?: string[];
-  /** Tells two of the same Finiboo apart: one watching the pack, one jumping out of it. */
+  /** Tells it apart from the same Finiboo standing elsewhere: one watching the pack, one chosen from it. */
   key?: string;
-  /** Steps out of the card behind it. */
-  jump?: boolean;
   onPress?: () => void;
   /** One of a row to choose from: true steps forward into the light, false waits a little behind. */
   picked?: boolean;
@@ -66,11 +63,9 @@ function Meadow({ phase, wood }: { phase: DayPart; wood: boolean }) {
   return <group ref={all}>{wood ? <AcornWood phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
 }
 
-const JUMP = 0.62, SQUASH = 0.22;
-
-function Someone({ tokenId, x, y = 0, z = 0, turn = 0, clips, jump = false, onPress, picked }: Standing) {
-  const [step, setStep] = useState(jump ? 0 : -1);
-  const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0), since = useRef(jump && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 9), landed = useRef(false);
+function Someone({ tokenId, x, y = 0, z = 0, turn = 0, clips, onPress, picked }: Standing) {
+  const [step, setStep] = useState(-1);
+  const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0);
   useEffect(() => {
     const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 || clips ? HELLO_MS : IDLE_MS);
     return () => window.clearTimeout(t);
@@ -79,15 +74,12 @@ function Someone({ tokenId, x, y = 0, z = 0, turn = 0, clips, jump = false, onPr
   useEffect(() => () => { document.body.style.cursor = ""; }, []);
   useLayoutEffect(() => { body.current!.traverse((m) => { m.castShadow = true; }); }, []);
   useFrame((_, dt) => {
-    const g = body.current!, t = (since.current += Math.min(dt, 0.05)), u = Math.min(1, t / JUMP);
-    if (u >= 1 && !landed.current) { landed.current = true; if (jump) landSound(); }
-    // Out of the card in a hop, and knees bent on landing.
-    const bend = Math.sin(Math.min(1, Math.max(0, t - JUMP) / SQUASH) * Math.PI) * 0.16, size = (0.2 + 0.8 * u) * (1 + lean.current * 0.12);
-    lean.current += ((picked === undefined ? 0 : picked ? 1 : -0.6) - lean.current) * Math.min(1, dt * 9);
+    const g = body.current!;
+    lean.current += ((picked === undefined ? 0 : picked ? 1 : -0.6) - lean.current) * Math.min(1, Math.min(dt, 0.05) * 9);
     if (light.current) light.current.scale.setScalar(Math.max(0.001, lean.current));
-    g.position.set(x, y + (1 - u) * 0.5 + Math.sin(u * Math.PI) * 0.6, z - (1 - u) * 0.5 + lean.current * 0.35);
+    g.position.set(x, y, z + lean.current * 0.35);
     g.rotation.y = turn;
-    g.scale.set(size * (1 + bend * 0.6), size * (1 - bend), size * (1 + bend * 0.6));
+    g.scale.setScalar(1 + lean.current * 0.12);
   });
   return (
     <group ref={body} position={[x, y, z]} rotation-y={turn} onClick={onPress && ((e) => { if (e.delta < 12) { e.stopPropagation(); onPress(); } })}

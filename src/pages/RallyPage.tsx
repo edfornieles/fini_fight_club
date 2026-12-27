@@ -784,7 +784,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 Back to grid
               </button>
             )}
-            <Link to={track === "wood" ? "/leaderboard#rally" : `/leaderboard?track=${track}#rally`}>
+            <Link to={track === "wood" ? "/leaderboard?board=race" : `/leaderboard?track=${track}#rally`}>
               Race leaderboard →
             </Link>
             <Link to="/start">My Guys</Link>

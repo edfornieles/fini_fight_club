@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addBattle, BATTLE_CAP, freshLeague, rollover, standings, weekOf, GROUP } from "./league";
+import { addBattle, BATTLE_CAP, freshLeague, rollover, standings, weekOf, GROUP, type LeagueState } from "./league";
 
 const MON = new Date(2026, 11, 21, 10).getTime();
 const NEXT = new Date(2026, 11, 28, 10).getTime();
+
+/** One other real team. */
+const group: LeagueState["group"] = { seat: 1, rivals: [{ seat: 0, points: 8, finis: [1, 2, 3] }] };
 
 describe("leagues", () => {
   it("starts the week on Monday", () => {
@@ -27,43 +30,42 @@ describe("leagues", () => {
     }
   });
   it("keeps everyone in Acorn while it is the only league", () => {
-    const s = { ...freshLeague(MON), battles: 5 };
+    const s = { ...freshLeague(MON), battles: 5, group };
     expect(rollover(s, NEXT, () => 1).rung).toBe(0);
     expect(rollover(s, NEXT, () => GROUP).rung).toBe(0);
     expect(rollover(s, NEXT, () => 2).ribbons).toHaveLength(1);
   });
-  it("puts you in a group of 16 that is the same on every visit", () => {
-    const s = freshLeague(MON);
-    const a = standings(s, [1, 2, 3], { name: "You", finis: [1, 2, 3] }, MON);
-    expect(a).toHaveLength(GROUP);
-    expect(a.filter((r) => r.you)).toHaveLength(1);
-    expect(standings(s, [1, 2, 3], { name: "You", finis: [1, 2, 3] }, MON)).toEqual(a);
+  it("shows nobody who isn't real", () => {
+    const s = freshLeague(MON), you = { name: "You", finis: [1, 2, 3] };
+    expect(standings(s, you)).toEqual([{ name: "You", points: 0, you: true, finis: [1, 2, 3] }]);
+    expect(standings({ ...s, group }, you).map((r) => r.points)).toEqual([8, 0]);
   });
 });
 
 import { heldCup } from "./league";
 describe("league cups", () => {
   it("lets the group winner hold the cup for the next week only", () => {
-    const s = { ...freshLeague(MON), battles: 3 };
+    const s = { ...freshLeague(MON), battles: 3, group };
     const next = rollover(s, NEXT, () => 1);
     expect(heldCup(next, NEXT)).toBe(0);
     expect(heldCup(next, NEXT + 7 * 864e5)).toBeNull();
     expect(heldCup(rollover(s, NEXT, () => 2), NEXT)).toBeNull();
   });
+  it("gives no cup for beating nobody", () => {
+    const alone = rollover({ ...freshLeague(MON), battles: 3, points: 9 }, NEXT, () => 1);
+    expect(heldCup(alone, NEXT)).toBeNull();
+    expect(alone.ribbons).toHaveLength(0);
+  });
 });
 
 import { openPack, packsFor } from "./league";
-describe("acorn packs", () => {
-  it("rewards the top five and everyone who played ten battles", () => {
-    expect(packsFor(1, 3)).toBe(3);
-    expect(packsFor(2, 12)).toBe(3);
-    expect(packsFor(5, 0)).toBe(1);
-    expect(packsFor(9, 10)).toBe(1);
-    expect(packsFor(9, 4)).toBe(0);
+describe("treat packs", () => {
+  it("come from points, whatever anyone else does", () => {
+    expect([0, 9, 10, 24, 25, 45, 300].map(packsFor)).toEqual([0, 0, 1, 1, 2, 3, 3]);
   });
-  it("hands out packs when a season ends", () => {
-    const s = { ...freshLeague(MON), battles: 12 };
-    expect(rollover(s, NEXT, () => 1).packs).toBe(4);
+  it("arrive when the week ends, on top of the ones you have", () => {
+    const s = { ...freshLeague(MON), battles: 12, points: 30, packs: 1 };
+    expect(rollover(s, NEXT, () => 16).packs).toBe(3);
   });
   it("always has three cards and at most one souvenir", () => {
     const unowned = [{ id: "tv", label: "Cozy TV", emoji: "📺" }];
