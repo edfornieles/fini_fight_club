@@ -8,6 +8,8 @@ import { ATLAST } from "./clips";
 import { haptic } from "./native";
 import { sound } from "./sound";
 
+/** Something worth looking at. */
+export type Sees = { at: Vector3 } | null;
 export type Life = {
   actor: MutableRefObject<ActorApi | null>; phase: DayPart;
   /** Living in the weather. Otherwise its paws are busy, and the weather carries on without it. */
@@ -18,6 +20,8 @@ export type Life = {
   still: boolean;
   /** How long this weather has lasted. */
   spell: Spell;
+  /** The liveliest thing around, for it to look at. */
+  sees: MutableRefObject<Sees>;
   living: MutableRefObject<OnMove>; burst: MutableRefObject<BurstApi | null>;
 };
 /** "long": it has gone on longer than it usually does there. "over": something new at last, after a long run. "rainbow": the same, and the run was rain. "first": the first in months. */
@@ -30,17 +34,18 @@ export const passed = (from: number, to: number) => (t: number) => (to >= from ?
 
 /** The special thing it does every so often, or at once when you ask. Call `tick` each frame.
  *  On the day the weather changes it celebrates that first, and is slower to do anything special when it has gone on too long. */
-export function useTreat({ actor, holding, still, spell }: Life, clip: string, first: number, again: number, start?: () => void) {
-  const st = useRef({ wait: isParty(spell) ? 1.2 : spell === "long" ? first * 2 : first, on: false, party: isParty(spell) }).current, quiet = useRef(calm()).current;
-  const play = useCallback((clip: string) => {
+export function useTreat({ actor, holding, still, spell }: Life, treats: string | { clip: string; secs?: number }[], first: number, again: number, start?: () => void) {
+  const list = useRef(typeof treats === "string" ? [{ clip: treats, secs: undefined }] : treats).current, clip = list[0].clip;
+  const st = useRef({ wait: isParty(spell) ? 1.2 : spell === "long" ? first * 2 : first, on: false, party: isParty(spell), turn: 0 }).current, quiet = useRef(calm()).current;
+  const play = useCallback((clip: string, secs?: number) => {
     const a = actor.current;
     if (!a || st.on || !holding) return;
     st.on = true;
     if (clip !== ATLAST.clip) start?.();
-    void a.act(clip).then(() => { st.on = false; st.wait = again + Math.random() * 8; });
+    void a.act(clip, 1, secs).then(() => { st.on = false; st.wait = again + Math.random() * 8; });
   }, [actor, holding, st, again, start]);
   const go = useCallback(() => play(clip), [play, clip]);
-  const tick = (d: number) => { if (holding && !still && !quiet && !st.on && (st.wait -= d) < 0) { play(st.party ? ATLAST.clip : clip); st.party = false; } };
+  const tick = (d: number) => { if (holding && !still && !quiet && !st.on && (st.wait -= d) < 0) { if (st.party) play(ATLAST.clip); else { const next = list[st.turn++ % list.length]; play(next.clip, next.secs); } st.party = false; } };
   return { go, tick, st };
 }
 

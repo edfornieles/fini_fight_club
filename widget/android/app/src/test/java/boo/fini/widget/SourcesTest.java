@@ -177,6 +177,14 @@ public class SourcesTest {
         }
     }
 
+    @Test public void heatAndFrostNeedAClearSky() {
+        assertEquals("hot", Sources.felt("clear", 30, false));
+        assertEquals("clear", Sources.felt("clear", 31, true));
+        assertEquals("clear", Sources.felt("clear", 29, false));
+        assertEquals("frost", Sources.felt("clear", 0, true));
+        for (String sky : new String[] {"rain", "snow", "fog", "storm", "wind", "cloud"}) assertEquals(sky, Sources.felt(sky, -5, false));
+    }
+
     @Test public void windShowsOnlyWhenNothingFallsOrHides() {
         assertEquals("wind", Sources.windy("clear", 40, 0));
         assertEquals("wind", Sources.windy("cloud", 20, 65));

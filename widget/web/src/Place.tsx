@@ -5,6 +5,8 @@ import { RoundedBox } from "@react-three/drei";
 import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, Object3D, SRGBColorSpace } from "three";
 import { type Gust, PaintedMeadow } from "../../../src/components/three/PaintedMeadow";
 import { rainShade } from "../../../src/components/three/weather/Rain";
+import { frostShade, hoar } from "../../../src/components/three/weather/Frosty";
+import { heatShade } from "../../../src/components/three/weather/Heat";
 import { frost, snowShade } from "../../../src/components/three/weather/Snowy";
 import { fogShade } from "../../../src/components/three/weather/Foggy";
 import { windShade } from "../../../src/components/three/weather/Windy";
@@ -18,8 +20,8 @@ export const placeFor = (source: string): PlaceName =>
 
 export function Place({ name, phase, sky, series, bare = false, alive = false, gust }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** How hard it blows this moment. */ gust?: Gust }) {
   const light = partLight(phase), dim = isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
-  const meadow = useRef<Group>(null), white = alive && sky === "snow";
-  useLayoutEffect(() => { if (white) frost(meadow.current!, phase); }, [white, phase]);
+  const meadow = useRef<Group>(null), white = alive && (sky === "snow" || sky === "frost");
+  useLayoutEffect(() => { if (white) frost(meadow.current!, phase, sky === "frost" ? hoar(phase) : undefined); }, [white, phase, sky]);
   useLayoutEffect(() => { // the site looks from further away: up close, the nearest flowers are only big white blobs
     meadow.current!.traverse((m) => {
       const f = m as InstancedMesh;
@@ -30,7 +32,7 @@ export function Place({ name, phase, sky, series, bare = false, alive = false, g
   }, []);
   return (
     <>
-      <group ref={meadow}><PaintedMeadow key={white ? `snow ${phase}` : "grass"} phase={phase} light gust={gust} shade={sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
+      <group ref={meadow}><PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} shade={sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />

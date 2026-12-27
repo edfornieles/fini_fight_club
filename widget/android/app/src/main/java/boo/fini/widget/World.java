@@ -130,6 +130,27 @@ final class World {
                 g.drawLine(x, y, x + l, y, p);
                 g.drawArc(x + l - c, y - 2 * c, x + l + c, y, 90, -250, false, p);
             }
+        } else if (sky.equals("hot")) {
+            g.drawColor(0x2effc046);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.3f * unit);
+            for (int i = 0; i < 5; i++) { // the air wobbles
+                p.setColor(0x66fff6d6);
+                Path wave = new Path();
+                float y = h * (0.5f + i * 0.05f);
+                wave.moveTo(0, y);
+                for (int x = 0; x < 8; x++) wave.quadTo(w * (x + 0.5f) / 8, y + (x % 2 == 0 ? 2.2f : -2.2f) * unit, w * (x + 1f) / 8, y);
+                g.drawPath(wave, p);
+            }
+        } else if (sky.equals("frost")) {
+            g.drawColor(0x59e6f2ff);
+            p.setColor(0xf2ffffff);
+            p.setStrokeWidth(0.5f * unit);
+            for (int i = 0; i < 26; i++) { // ice dust, winking
+                float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h, l = (0.8f + rnd.nextFloat() * 2f) * unit;
+                g.drawLine(x - l, y, x + l, y, p);
+                g.drawLine(x, y - l, x, y + l, p);
+            }
         } else if (sky.equals("cloud")) g.drawColor(0x26708096);
         else if (sky.equals("fog")) g.drawColor(0x80e8eef2);
     }

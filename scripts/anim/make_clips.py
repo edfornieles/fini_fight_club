@@ -1274,7 +1274,7 @@ def stamp(arm):
     checks(arm, "Fin_Bone_Hand_L", (10, 90, 126)); checks(arm, "Fin_Bone_Foot_L", (4,))
     return P.act
 
-SLIP = dict(on=38, off=132, far=.62)
+SLIP = dict(on=38, off=132, far=.54)
 def slip(arm):
     """Finds the puddle has frozen. Tries it with a toe (f14), hops on (f38), and goes: arms going round like windmills (f46-86),
     leans right back, saves it, and glides the rest on one foot, arms out, as if it had meant to (f94-126). Hops off, bows."""
@@ -1309,6 +1309,7 @@ def slip(arm):
         # Out across the ice, a long way, and back again at the end in small steps.
         x = B["far"] * (ease((f - 34) / 60) * -1 + 2 * ease((f - 52) / 78)) * (1 - ease((f - 172) / 34))
         walk = math.sin((f - 172) / 5 * math.pi) * bell(f, 170, 208)
+        out = -.42 * ease((f - 31) / 8) * (1 - ease((f - 126) / 10))   # forward on to the ice, and back
         hop = bell(f, 32, 42) * .14 + bell(f, 126, 136) * .10
         rots = {
             "Fin_Bone_UpperArm_L": [(Y, -D(lo) - math.sin(mill) * amp * D(34)), (X, D(lf) + math.cos(mill) * amp * D(40))], "Fin_Bone_ForeArm_L": [(X, D(fore))],
@@ -1326,7 +1327,7 @@ def slip(arm):
             rots[f"Fin_Bone_Leg_{s}"] = [(X, cp * D(62) + w * D(56) + (glide * D(14) if s == "R" else 0))]
             rots[f"Fin_Bone_Ankle_{s}"] = [(X, -cp * D(28) - min(cr, 0) * D(50) + tap * .3)]
         sq = 1 - cp * .12 - min(cr, 0) * .25
-        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((x, 0, hop - cp * .07 - min(cr, 0) * .06 + abs(walk) * .015))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((x, out, hop - cp * .07 - min(cr, 0) * .06 + abs(walk) * .015))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
     checks(arm, "Fin_Bone_Pelvis", (0, 38, 60, 80, 100, 130, 150, 190, 210)); checks(arm, "Fin_Bone_Foot_R", (110,))
     return P.act
 

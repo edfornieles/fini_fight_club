@@ -220,6 +220,18 @@ function glow(size: number, colour: string) {
   return o;
 }
 
+/** Its lolly. The top is called "bite", so that can go. */
+export const iceLolly = () => {
+  const top = m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.absarc(0, 0.03, 0.085, 0, Math.PI, false); }, 0.07, 0.02), skin("#fff0a8", 0.25), [0, 0.3, 0]);
+  top.name = "bite";
+  return group([0, 0, 0], m(rod(0.018, 0.2), "#e8c592", [0, 0.05, 0]), m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.09); s.lineTo(-0.085, 0.09); }, 0.07, 0.02), skin("#ff6f8d", 0.25), [0, 0.12, 0]),
+    m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.07); s.quadraticCurveTo(0.04, 0.045, 0, 0.07); s.quadraticCurveTo(-0.04, 0.045, -0.085, 0.07); }, 0.07, 0.02), skin("#ffb14e", 0.25), [0, 0.22, 0]), top);
+};
+/** A round paper fan with a sun on it. */
+export const paperFan = () => group([0, 0, 0], m(rod(0.015, 0.24), WOOD, [0, 0.04, 0]), m(cut((s) => { s.absarc(0, 0, 0.17, 0, Math.PI * 2, false); }, 0.006, 0.006), "#fff6dc", [0, 0.29, 0]),
+  m(cut((s) => { s.absarc(0, 0, 0.075, 0, Math.PI * 2, false); }, 0.004, 0.002), "#ff8f6b", [0, 0.29, 0.012]), m(ring(0.17, 0.011), "#ff8f6b", [0, 0.29, 0]),
+  ...Array.from({ length: 10 }, (_, i) => m(soft(0.014, 0.04, 0.006, 0.003), "#ff8f6b", [Math.sin(i * 0.6283) * 0.115, 0.29 + Math.cos(i * 0.6283) * 0.115, 0.012], [0, 0, -i * 0.6283])));
+
 /** A kite on a short string, for the widget's pictures. */
 const kite = () => group([0, 0, 0], m(tube(0.008, [0, 0, 0], [0.1, 0.2, 0], [0.2, 0.52, 0]), "#ffffff"),
   m(cut((s) => { s.moveTo(0, 0.22); s.lineTo(0.18, 0.06); s.lineTo(0, -0.24); s.lineTo(-0.18, 0.06); }, 0.02, 0.012), "#ff8fb4", [0.24, 0.64, 0], [0, 0, -0.35]),
@@ -349,6 +361,8 @@ export const POSES = {
   storm: { clip: "fin_neutral_littlecold", face: "poorly", props: ["brave"] },
   snow: { clip: "fin_dance", face: "thrilled", props: ["woolly", "snowman"] },
   cold: { clip: "fin_neutral_idle", face: "munch", props: ["woolly", "mug"] },
+  /** Out in the frost with its paws free. */
+  frosty: { clip: "fin_custom_stamp", face: "smile", props: ["woolly"] },
   hot: { clip: "fin_neutral_idle", face: "smug", props: ["shades", "lolly"] },
   sun: { clip: "fin_happy_idle2", face: "happy", props: ["sunflower"] },
   toast: { clip: "fin_neutral_idle", face: "smile", props: ["toast"] },
