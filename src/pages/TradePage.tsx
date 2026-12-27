@@ -3,11 +3,13 @@
  * Reached from My Collection, or straight from a friend's link (`/trade#offer=<id>`).
  * `/trade?give=<id>` starts an offer with that card already picked.
  */
-import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CardPicker } from "../components/cards/CardPicker";
+import { CardOpen } from "../components/cards/CardOpen";
 import { FiniCard } from "../components/cards/FiniCard";
 import { brightest } from "../components/cards/signs";
+import type { Act } from "../components/cards/SwapFx";
+import { flyTo, SwapTray } from "../components/cards/SwapTray";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { ELEMENTS, elementsOf } from "../world/cards";
 import { roster, type Fini } from "../game/run/roster";
@@ -19,8 +21,10 @@ import { closeOffer, openOffer, sendTrade, useTradeMat } from "../state/tradeMat
 import { SignInDialog } from "../components/SignInDialog";
 import "../styles/finiboo.css";
 import "./collection.css";
+import "./trade.css";
 
 const SwapPlay = lazy(() => import("../components/cards/SwapPlay"));
+const SwapStage = lazy(() => import("../components/cards/SwapStage"));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 
@@ -45,25 +49,49 @@ function Swapped({ gave, got, onClose }: { gave: number; got: number; onClose: (
   );
 }
 
-/** One side of a new offer: a card, or the empty pocket to press for one. */
-function Choose({ who, empty, note, onChoose }: { who: number | null; empty: string; note: string; onChoose: () => void }) {
-  return who ? <><FiniCard key={who} fini={byId.get(who)!} tilt /><button type="button" className="swap-quiet" onClick={onChoose}>Change</button></>
-    : <button type="button" className="swap__empty" onClick={onChoose}><b>{empty}</b><span>{note}</span></button>;
+/** Where the cards are drawn if they can't be 3D, and until they are. */
+function FlatCard({ id }: { id: number | null }) {
+  return id ? <FiniCard fini={byId.get(id)!} tilt /> : <FiniCard fini={roster[0]} back />;
 }
 
-function Deal({ offer, labels, children }: { offer: Offer; labels: [string, string]; children: ReactNode }) {
+type Pair = [number | null, number | null];
+
+/** The first screen: two cards, their light, and what to say and do about them. */
+function Room({ ids, act, title, children, actions, onCard, labels, onBurst, dark }: {
+  ids: Pair; act?: Act; title: string; children?: ReactNode; actions?: ReactNode;
+  onCard?: (side: 0 | 1) => void; labels?: [string, string]; onBurst?: () => void;
+  /** Nothing to say while the cards whirl. */ dark?: boolean;
+}) {
+  const spot = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false), [startsDark] = useState(act !== "rest");
+  const colour = (id: number | null, none: string) => (id ? ELEMENTS[brightest(elementsOf(byId.get(id)!))].color : none);
   return (
-    <div className="swap">
-      {[offer.give, offer.want].map((id, i) => (
-        <Fragment key={id}>
-          {i === 1 && <span>for</span>}
-          <div className="swap__side"><b>{labels[i]}</b><FiniCard fini={byId.get(id)!} tilt /></div>
-        </Fragment>
-      ))}
-      <div className="swap__go">{children}</div>
-    </div>
+    <section className={`swap-room${ready ? " is-3d" : ""}${dark ? " is-whirling" : ""}${startsDark ? " starts-dark" : ""}${act === "rest" && onCard ? " is-choosing" : ""}`} style={{ "--one": colour(ids[0], "#ff6fbd"), "--two": colour(ids[1], "#3fb4f5") } as CSSProperties}>
+      <i className="swap-room__one" /><i className="swap-room__two" /><i className="swap-room__dark" />
+      <ArenaErrorBoundary fallback={null}><Suspense fallback={null}><SwapStage ids={ids} act={act} still={still()} spot={spot} onReady={() => setReady(true)} onBurst={() => onBurst?.()} /></Suspense></ArenaErrorBoundary>
+      <div className="swap-room__words" role="status"><h1>{title}</h1>{children}</div>
+      <div ref={spot} className="swap-spot">
+        {([0, 1] as const).map((side) => onCard
+          ? <button key={side} type="button" aria-label={labels?.[side]} onClick={() => onCard(side)}><FlatCard id={ids[side]} /></button>
+          : <div key={side}><FlatCard id={ids[side]} /></div>)}
+      </div>
+      <div className="swap-room__do">{actions}</div>
+    </section>
   );
 }
+
+/** The last word before a swap. It can't be pressed by a second tap on the button that was there before it. */
+function Sure({ yes, busy, onYes, onNo }: { yes: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+  const [soon, setSoon] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setSoon(false), 900); return () => clearTimeout(t); }, []);
+  return (
+    <>
+      <button type="button" className="fb-button swap-yes" disabled={soon || busy} onClick={onYes}><span>{busy ? "One moment" : yes}</span></button>
+      <button type="button" className="swap-quiet" disabled={busy} onClick={onNo}>Not yet</button>
+    </>
+  );
+}
+
+const DAY = 24 * 60 * 60 * 1000;
 
 export function TradePage() {
   const { id: accountId, starters, bench } = useAccount();
@@ -74,7 +102,6 @@ export function TradePage() {
   const [params] = useSearchParams();
   const [pickedGive, setPickedGive] = useState<number | null>(Number(params.get("give")) || null);
   const [requested, setWant] = useState<number | null>(null);
-  const [choosing, setChoosing] = useState<"give" | "want" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // A friend's link: remember the offer, then tidy the address so a refresh or a copied URL doesn't carry it.
   const { hash, pathname } = useLocation();
@@ -87,11 +114,12 @@ export function TradePage() {
   }, [incoming, navigate, pathname]);
   const [signing, setSigning] = useState(false);
   const mat = useTradeMat();
+  const busy = useRef(false);
+  busy.current = mat.busy;
   const locked = mat.online && (mat.busy || !mat.ready);
 
   const owned = [...(starters ?? []), ...bench];
   const offerable = owned.filter((id) => id !== bestBud).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
-  const missing = roster.filter((f) => !owned.includes(f.tokenId));
   const give = pickedGive && pickedGive !== bestBud && owned.includes(pickedGive) ? pickedGive : null;
   const want = requested && !owned.includes(requested) ? requested : null;
   const mine = mat.offers.filter((o) => o.mine);
@@ -103,171 +131,237 @@ export function TradePage() {
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3200);
   }
 
+  const [copied, setCopied] = useState<string | null>(null);
+  /** The link itself, where the browser won't copy it for them. */
+  const [byHand, setByHand] = useState<string | null>(null);
+  // On a phone the link goes straight to whoever they pick.
+  const canShare = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
   async function copyLink(id: string) {
     const link = offerLink(id, location.origin);
     try {
       await navigator.clipboard.writeText(link);
-      flash("Link copied. Send it to a friend you know.");
+      setCopied(id);
+      setTimeout(() => setCopied(null), 2600);
     } catch {
-      window.prompt("Copy this link and send it to a friend:", link);
+      setByHand(link);
+    }
+  }
+  async function shareLink(id: string) {
+    try {
+      await navigator.share({ title: "Swap Finiboos with me", url: offerLink(id, location.origin) });
+    } catch (e) {
+      // Closing the phone's own list of friends isn't a problem.
+      if ((e as Error).name !== "AbortError") await copyLink(id);
     }
   }
 
-  const [shake, setShake] = useState<{ give: number; want: number; swap: boolean } | null>(null);
-  // Dev-only: /trade?shakedemo=swap|post plays the handshake without trading.
+  const [shake, setShake] = useState<{ give: number; want: number } | null>(null);
+  // Dev-only: /trade?shakedemo=swap plays a finished swap without trading.
   useEffect(() => {
     const demo = import.meta.env.DEV && new URLSearchParams(location.search).get("shakedemo");
-    if (demo && starters) setShake({ give: starters[1], want: starters[2], swap: demo === "swap" });
+    if (demo && starters) setShake({ give: starters[1], want: starters[2] });
   }, [starters]);
-  async function confirmTrade(giving: number, wanted: number, listing?: string) {
-    const a = byId.get(giving)!,
-      b = byId.get(wanted)!;
-    const prompt = listing ? "Swap now?" : "Make this offer? A friend with your link can accept while you’re away.";
-    if (
-      !window.confirm(
-        prompt +
-          "\nGive " +
-          displayFiniName(a) +
-          " #" +
-          giving +
-          " for " +
-          b.name +
-          " #" +
-          wanted +
-          ". Completed swaps are final.",
-      )
-    )
-      return;
-    if (await sendTrade({ action: listing ? "accept" : "list", listing, giving, wanted })) {
-      setPickedGive(null);
-      setWant(null);
-      flash(listing ? "That went through." : "Your offer is ready. Copy its link and send it to a friend.");
-      // The new offer's link is what they need next, so bring it into view.
-      const showLink = () => {
-        if (!listing) setTimeout(() => document.getElementById("open-offers")?.scrollIntoView({ block: "start" }), 50);
-      };
-      if (listing) return setShake({ give: giving, want: wanted, swap: true });
-      if (still()) return showLink();
-      setShake({ give: giving, want: wanted, swap: false });
-      setTimeout(() => {
-        setShake(null);
-        showLink();
-      }, 2600);
-    }
+  // A friend said yes, just now or while they were away: they see it happen too.
+  const latest = mat.activity[0], news = !!latest && mat.unread && Date.now() - +new Date(latest.at) < 3 * DAY;
+  useEffect(() => {
+    if (news && byId.has(latest.sent) && byId.has(latest.received)) setShake({ give: latest.sent, want: latest.received });
+    // Once for each swap: `news` is only true until it has been seen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest?.id]);
+
+  /** The last question before anything is sent. */
+  const [sure, setSure] = useState<{ give: number; want: number; listing?: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  /** One of your open offers, on the stage. `fresh`: it has only just been made. */
+  const [shown, setShown] = useState<{ id: string; fresh?: boolean; whirling?: boolean } | null>(null);
+  const [side, setSide] = useState<0 | 1>(give ? 1 : 0);
+  const [reading, setReading] = useState<{ id: number; side?: 0 | 1 } | null>(null);
+  const flying = useRef(false);
+  // A friend's cards lie face down for a moment, then turn over.
+  const inviteId = invite?.id, [turnedOver, setTurnedOver] = useState<string | null>(null);
+  useEffect(() => {
+    if (!inviteId) return;
+    const t = setTimeout(() => setTurnedOver(inviteId), still() ? 0 : 1100);
+    return () => clearTimeout(t);
+  }, [inviteId]);
+  const toTop = () => window.scrollTo({ top: 0, behavior: still() ? "instant" : "smooth" });
+
+  async function goAhead() {
+    if (!sure) return;
+    const { give: giving, want: wanted, listing } = sure;
+    setSending(true);
+    // The regular look for news may be under way, and only one request goes out at a time.
+    for (let i = 0; i < 90 && busy.current; i++) await new Promise((go) => setTimeout(go, 100));
+    const result = await sendTrade({ action: listing ? "accept" : "list", listing, giving, wanted });
+    setSending(false);
+    setSure(null);
+    if (!result) return flash("We couldn't confirm that. Check your cards before you try again.");
+    setPickedGive(null);
+    setWant(null);
+    setSide(0);
+    if (listing) return setShake({ give: giving, want: wanted });
+    const made = result.offers.find((o) => o.mine && o.give === giving && o.want === wanted);
+    if (made) setShown({ id: made.id, fresh: true, whirling: !still() });
   }
 
+  async function pick(id: number, card?: HTMLElement) {
+    if (flying.current) return;
+    const to = document.querySelectorAll<HTMLElement>(".swap-spot > *")[side]?.getBoundingClientRect();
+    if (!to || to.bottom < to.height / 2 + 64) toTop();
+    else if (card && !still()) {
+      flying.current = true;
+      await flyTo(card, to);
+      flying.current = false;
+    }
+    if (side) setWant(id);
+    else setPickedGive(id);
+    if (side ? !give : !want) setSide(side ? 0 : 1);
+    else toTop();
+  }
+
+  const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
+  // Somebody to show to a person who can't swap yet.
+  const lovely = roster.find((f) => !owned.includes(f.tokenId))?.tokenId ?? roster[0].tokenId;
   if (!starters)
     return (
-      <main className="cards-page cards-page--empty">
-        <h1>Swap with a friend</h1>
-        <p>{mat.linked ? "A friend sent you a swap. Open your first pack and log in, and it will be waiting here." : "Open your first pack, so you have someone to swap."}</p>
-        <Link to="/" className="fb-button">Open a pack</Link>
+      <main className="cards-page swap-page">
+        <Room ids={mat.linked ? [null, null] : [roster[1].tokenId, roster[6].tokenId]} act={mat.linked ? "pull" : undefined} title={mat.linked ? "A friend sent you a swap" : "Swap with a friend"}
+          actions={<Link to="/" className="fb-button">Open a pack</Link>}>
+          <p>{mat.linked ? "Open your first pack and log in, and it will be waiting here." : "Open your first pack, so you have someone to swap."}</p>
+        </Room>
       </main>
     );
 
   // While a swap goes through nothing else is on the page.
-  if (shake?.swap) return <Swapped gave={shake.give} got={shake.want} onClose={() => { setShake(null); window.scrollTo({ top: 0, behavior: "instant" }); }} />;
-  if (shake)
+  if (shake) return <Swapped gave={shake.give} got={shake.want} onClose={() => { setShake(null); setShown(null); window.scrollTo({ top: 0, behavior: "instant" }); }} />;
+
+  const why = "Swaps need an account, so your cards are safe while you wait. It's free.";
+  if (!mat.signed)
     return (
-      <main className="cards-page">
-        <div className="swap-done" role="status" onClick={() => setShake(null)}>
-          <h2>Ready to send</h2>
-          <div><FiniCard fini={byId.get(shake.give)!} alive /></div>
-        </div>
+      <main className="cards-page swap-page">
+        <Room ids={mat.linked ? [null, null] : [bestBud ?? owned[0], lovely]} act={mat.linked ? "pull" : undefined} title={mat.linked ? "A friend sent you a swap" : "Swap with a friend"}
+          actions={<button type="button" className="fb-button" onClick={() => setSigning(true)}>Log in to swap</button>}>
+          <p>{mat.linked ? "Log in to turn the cards over. It will be waiting here." : why}</p>
+        </Room>
+        {signing && <SignInDialog why={why} onClose={() => setSigning(false)} />}
       </main>
     );
 
-  const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
-  return (
-    <main className="cards-page">
-      {choosing === "give" && <CardPicker title="Who will you give?" from={offerable} onPick={setPickedGive} onClose={() => setChoosing(null)} />}
-      {choosing === "want" && <CardPicker title="Who would you love?" from={missing} onPick={setWant} onClose={() => setChoosing(null)} />}
-      <div className="cards-page__in is-swaps">
-        <header className="swap-head">
-          <h1>Swap with a friend</h1>
-          <p>Offer one of yours for one you'd love, then send your friend the private link. <Link to="/collection">Back to your collection</Link></p>
-        </header>
+  const offer = shown && mine.find((o) => o.id === shown.id);
+  const quiet = (text: string, go: () => void, disabled = false) => <button type="button" className="swap-quiet" disabled={disabled} onClick={go}>{text}</button>;
+  const both = (o: Offer) => `${nameOf(o.give)} for ${byId.get(o.want)?.name}`;
+  const readOne = (ids: Pair) => (at: 0 | 1) => { const id = ids[at]; if (id) setReading({ id }); };
+  const read = (ids: Pair): [string, string] => [0, 1].map((i) => (ids[i] ? `Read ${nameOf(ids[i]!)}'s card` : "Face down")) as [string, string];
+  const note = (toast || mat.error) && <p className="swap-note" role="alert">{toast ?? mat.error}</p>;
 
-        {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
-        {toast && <p className="cards-news" role="status">{toast}</p>}
-
-        {!mat.signed ? (
-          <section>
-            <header><h2>Log in to swap</h2></header>
-            <p>{mat.linked ? "A friend sent you a swap. Log in and it will be waiting here." : "Swaps need an account, so your cards are safe while you wait. It's free."}</p>
-            <div className="swap__go is-alone" style={{ marginTop: 20 }}><button type="button" className="fb-button" onClick={() => setSigning(true)}>Log in</button></div>
-            {signing && <SignInDialog why="Swaps need an account, so your cards are safe while you wait. It's free." onClose={() => setSigning(false)} />}
-          </section>
-        ) : (
+  let room: ReactNode, choosing = false;
+  if (sure) {
+    const ids: Pair = [sure.give, sure.want];
+    room = (
+      <Room ids={ids} act="ask" title={sure.listing ? "Swap now?" : "Make this offer?"}
+        actions={<Sure yes={sure.listing ? "Yes, swap" : "Yes, make it"} busy={sending} onYes={() => void goAhead()} onNo={() => setSure(null)} />}>
+        <p>You give {nameOf(sure.give)} #{sure.give} and get {byId.get(sure.want)?.name} #{sure.want}. {sure.listing ? "" : "A friend with your link can accept while you're away. "}Completed swaps are final.</p>
+      </Room>
+    );
+  } else if (offer) {
+    const ids: Pair = [offer.give, offer.want];
+    room = (
+      <Room ids={ids} act={shown.whirling ? "seal" : "sealed"} dark={shown.whirling} onBurst={() => setShown({ id: offer.id, fresh: true })} onCard={readOne(ids)} labels={read(ids)}
+        title={shown.fresh ? "Now send it to your friend" : both(offer)}
+        actions={
           <>
-            {mat.linked && !invite && (
-              <p className="cards-news" role="status">
-                {mat.linked.status === "gone" ? "That swap has finished. Your friend cancelled it, or it was already taken." : "Finding your friend's offer."}{" "}
-                <button type="button" className="swap-quiet" onClick={closeOffer}>Close</button>
-              </p>
-            )}
-            {invite && (
-              <section>
-                <header><h2>A friend wants to swap</h2></header>
-                <Deal offer={invite} labels={["You'd get", canSwap ? "They want yours" : "They want"]}>
-                  <button type="button" className="fb-button" disabled={locked || !canSwap} onClick={() => void confirmTrade(invite.want, invite.give, invite.id)}>
-                    {owned.includes(invite.give) ? "You already have this one"
-                      : canSwap ? `Swap ${nameOf(invite.want)} for ${byId.get(invite.give)?.name}`
-                      : invite.want === bestBud ? `${nameOf(invite.want)} is your favourite and stays with you`
-                      : `You need ${byId.get(invite.want)?.name} to accept`}
-                  </button>
-                  <button type="button" className="swap-quiet" onClick={closeOffer}>No thanks</button>
-                </Deal>
-              </section>
-            )}
+            {canShare && <button type="button" className="fb-button" onClick={() => void shareLink(offer.id)}>Send the link</button>}
+            <button type="button" className={canShare ? "swap-quiet" : "fb-button"} onClick={() => void copyLink(offer.id)}>{copied === offer.id ? "Copied" : "Copy the link"}</button>
+            {quiet("Make another", () => { setShown(null); setSide(0); })}
+            {quiet("Cancel this offer", () => { void sendTrade({ action: "cancel", listing: offer.id }); setShown(null); }, locked)}
+          </>
+        }>
+        <p>{shown.fresh ? "" : "Waiting for your friend to say yes. "}Only someone with the link can see it, and the first person to accept gets the swap, so don't post it in public.</p>
+        {byHand && <input className="swap-link" readOnly value={byHand} aria-label="The link" ref={(e) => e?.select()} onFocus={(e) => e.target.select()} />}
+        {note}
+      </Room>
+    );
+  } else if (mat.linked) {
+    const open = !!invite && turnedOver === invite.id, ids: Pair = open ? [invite.want, invite.give] : [null, null];
+    const gone = mat.linked.status === "gone";
+    room = gone ? (
+      <Room ids={[null, null]} act="rest" title="That swap has finished" actions={<button type="button" className="fb-button" onClick={closeOffer}>Make your own offer</button>}>
+        <p>Your friend cancelled it, or it was already taken.</p>
+      </Room>
+    ) : (
+      <Room ids={ids} act="pull" onCard={readOne(ids)} labels={read(ids)}
+        title={!open ? "A friend sent you a swap" : canSwap ? `${nameOf(invite.want)} for ${byId.get(invite.give)?.name}?` : `Your friend offers ${byId.get(invite.give)?.name}`}
+        actions={open && (
+          <>
+            {canSwap && <button type="button" className="fb-button" disabled={locked} onClick={() => setSure({ give: invite.want, want: invite.give, listing: invite.id })}>Swap</button>}
+            {quiet(canSwap ? "No thanks" : "Close", closeOffer)}
+          </>
+        )}>
+        {open && <p>{canSwap ? `You give ${nameOf(invite.want)} and ${byId.get(invite.give)?.name} is yours.`
+          : owned.includes(invite.give) ? "You already have this one."
+          : invite.want === bestBud ? `They want ${nameOf(invite.want)}, who is your favourite and stays with you.`
+          : `They want ${byId.get(invite.want)?.name}. You need that card to accept.`}</p>}
+        {note}
+      </Room>
+    );
+  } else {
+    choosing = true;
+    const offered = !!give && mine.some((o) => o.give === give);
+    room = (
+      <Room ids={[give, want]} act={give && want ? "pull" : "rest"}
+        title={give && want ? `${nameOf(give)} for ${byId.get(want)?.name}` : give ? `${nameOf(give)} for who?` : want ? `Who for ${byId.get(want)?.name}?` : "Swap with a friend"}
+        onCard={(at) => { const id = [give, want][at]; setSide(at); if (id) setReading({ id, side: at }); }}
+        labels={[give ? `You give ${nameOf(give)}` : "Choose who you give", want ? `You get ${byId.get(want)?.name}` : "Choose who you'd get"]}
+        actions={give && want && <button type="button" className="fb-button" disabled={locked || offered} onClick={() => setSure({ give, want })}>Make the offer</button>}>
+        <p>{offered ? `${nameOf(give!)} is already in an open offer.` : give && want ? "Your medals and memories stay with you." : side ? "Choose someone your friend has." : "Choose one of yours to give."}</p>
+        {note}
+      </Room>
+    );
+  }
 
+  return (
+    <main className="cards-page swap-page">
+      {room}
+      {choosing && (
+        <SwapTray side={side} onSide={setSide} chosen={side ? want : give} onPick={(id, card) => void pick(id, card)}
+          empty={side ? "You have everyone there is." : "Nobody to give yet. Your favourite always stays with you, so open another pack first."}
+          choices={side ? roster.filter((f) => !owned.includes(f.tokenId)).map((fini) => ({ fini })) : offerable.map((fini) => ({ fini, not: mine.some((o) => o.give === fini.tokenId) ? "Offered" : undefined }))} />
+      )}
+      {!sure && (mine.length > 0 || mat.activity.length > 0) && (
+        <div className="swap-after">
+          {mine.length > 0 && (
             <section>
-              <header><h2>{invite ? "Or make your own offer" : "Make an offer"}</h2></header>
-              <div className="swap">
-                <div className="swap__side">
-                  <b>You give</b>
-                  <Choose who={give} empty="Choose one of yours" note="Anyone but your favourite" onChoose={() => setChoosing("give")} />
-                </div>
-                <span>for</span>
-                <div className="swap__side">
-                  <b>You get</b>
-                  <Choose who={want} empty="Choose who you'd love" note="Someone your friend has" onChoose={() => setChoosing("want")} />
-                </div>
-                <div className="swap__go">
-                  <p className="swap-small">
-                    Your offer is private: only someone with the link can see it, and the first person to accept gets the swap, so don't post it in public.
-                    You can cancel an open offer. Your medals and memories stay with you.
-                  </p>
-                  <button type="button" className="fb-button" disabled={locked || !give || !want || mat.offers.some((o) => o.mine && o.give === give)} onClick={() => give && want && void confirmTrade(give, want)}>Make the offer</button>
-                </div>
-              </div>
-            </section>
-
-            <section id="open-offers">
-              <header>
-                <h2>Your open offers</h2>
-                <button type="button" className="swap-quiet" disabled={mat.busy} onClick={() => void sendTrade()}>Check for news</button>
-              </header>
-              {mat.ready && !mine.length && <p className="cards-page__none">None open. Make one above and send the link to a friend.</p>}
-              <div className="swap-list">
+              <header><h2>Waiting for a friend</h2>{quiet("Check for news", () => void sendTrade(), mat.busy)}</header>
+              <div className="swap-pairs">
                 {mine.map((o) => (
-                  <Deal key={o.id} offer={o} labels={["You give", "You get"]}>
-                    <button type="button" className="fb-button" onClick={() => void copyLink(o.id)}>Copy the link</button>
-                    <button type="button" className="swap-quiet" disabled={locked} onClick={() => void sendTrade({ action: "cancel", listing: o.id })}>Cancel this offer</button>
-                  </Deal>
+                  <button key={o.id} type="button" aria-pressed={offer?.id === o.id} onClick={() => { setShown({ id: o.id }); toTop(); }}>
+                    <span><FiniCard fini={byId.get(o.give)!} /><FiniCard fini={byId.get(o.want)!} /></span>
+                    <b>{both(o)}</b>
+                  </button>
                 ))}
               </div>
             </section>
-
-            {mat.activity.length > 0 && (
-              <section className="swap-news">
-                <header><h2>Done</h2></header>
-                {mat.activity.slice(0, 3).map((a) => <p key={a.id}>{byId.get(a.received)?.name} joined, {byId.get(a.sent)?.name} left. {new Date(a.at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</p>)}
-              </section>
-            )}
-          </>
-        )}
-      </div>
+          )}
+          {mat.activity.length > 0 && (
+            <section>
+              <header><h2>Swapped</h2></header>
+              <div className="swap-pairs is-done">
+                {mat.activity.slice(0, 3).map((a) => byId.has(a.received) && (
+                  <div key={a.id}>
+                    <FiniCard fini={byId.get(a.received)!} />
+                    <p><b>{byId.get(a.received)?.name} joined</b>{byId.get(a.sent)?.name} left. {new Date(a.at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+      {reading && (
+        <CardOpen slot={{ fini: byId.get(reading.id)!, have: owned.includes(reading.id) }} onClose={() => setReading(null)}>
+          {reading.side !== undefined && <div className="card-open__do"><button type="button" className="fb-button fb-button--light" onClick={() => { if (reading.side) setWant(null); else setPickedGive(null); setSide(reading.side!); setReading(null); }}>Choose someone else</button></div>}
+        </CardOpen>
+      )}
     </main>
   );
 }

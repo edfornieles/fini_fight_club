@@ -16,16 +16,23 @@ const wheels = Object.fromEntries(TRACKS.map((t) => [t, () => raceWheel(t)])) as
 type Kept = OnShelf & { name: string; about: string };
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
+/** The race record of every Finiboo they have. */
+function useBooks() {
+  const { owner, races } = useDojoCareer(), hand = useAccount((s) => s.hand);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new race means new records
+  return useMemo(() => hand.map((id) => readRecord(recordKey(owner, id))), [owner, hand, races]);
+}
+export const useRaceWins = () => useBooks().reduce((n, b) => n + (b?.wins ?? 0), 0);
+
 function useShelf(): Kept[][] {
-  const { tierWins, souvenirs } = useDojoCareer(), owner = useAccount((s) => s.id) ?? "guest", hand = useAccount((s) => s.hand);
+  const { tierWins, souvenirs } = useDojoCareer(), books = useBooks();
   return useMemo(() => {
-    const books = hand.map((id) => readRecord(recordKey(owner, id)));
     return [
       cups.map((c): Kept => { const n = tierWins[c.id as Tier] ?? 0; return { id: c.id, make: CUPS[c.id], have: n > 0, n, name: `${c.name} Cup`, about: n ? `Won ${times(n)}.` : "Win it in battle." }; }),
       TRACKS.map((t): Kept => { const n = books.reduce((sum, b) => sum + (trackBook(b, t)?.wins ?? 0), 0); return { id: t, make: wheels[t], have: n > 0, n, name: courses[t].name, about: n ? `Came first ${times(n)}.` : "Come first in a race there." }; }),
       SOUVENIRS.flatMap((s): Kept[] => { if (s.id === "cup") return []; const have = souvenirs.includes(s.id); return [{ id: s.id, make: KEEPSAKES[s.id as Keepsake], have, n: Number(have), name: s.label, about: have ? "It came home with a cup." : "Might come home with a cup." }]; }),
     ];
-  }, [tierWins, souvenirs, owner, hand]);
+  }, [tierWins, souvenirs, books]);
 }
 
 export function TeamShelf() {

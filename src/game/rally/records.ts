@@ -55,6 +55,14 @@ export function readRecord(key: string): Career | null {
     return null;
   }
 }
+/** Everything this player's drivers have done, including any not on the team now. */
+export function careers(owner: string): Career[] {
+  const start = recordKey(owner, 0).slice(0, -1), keys: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i) ?? "");
+  } catch { /* blocked */ }
+  return keys.filter((k) => k.startsWith(start)).flatMap((k) => readRecord(k) ?? []);
+}
 /** The leaderboard for the drivers on this device. Times raced in gear stay off it, as they do on the shared one. */
 export function standings<T extends { tokenId: number }>(owner: string, drivers: T[], track?: Track) {
   return drivers

@@ -1,7 +1,7 @@
 /** One thing off the shelf, with everything you can do with it: get it, feed it to somebody, or put it on them. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { GEAR, type GearId } from "../../game/gear";
+import { GEAR, GEAR_RACES, type GearId } from "../../game/gear";
 import { MAX_ENERGY, PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 import type { Fini } from "../../game/run/roster";
 import { useAccount } from "../../state/accountStore";
@@ -57,7 +57,7 @@ export function ItemOpen({ id, team, others, onClose }: { id: Thing; team: Fini[
         <div className="item-open__side">
           <h2>{name}</h2>
           {gear ? <GearDoes id={gear.id} /> : <p className="item-open__effect">{effect}</p>}
-          <p className="item-open__news" role="status">{news || (treat ? treat.blurb : "Race in it all you like. One battle cup uses it up.")}</p>
+          <p className="item-open__news" role="status">{news || (treat ? treat.blurb : `Lasts one battle cup or ${GEAR_RACES} races.`)}</p>
           <button type="button" className="item-open__get" disabled={stars < price} onClick={get}>
             {stars < price ? `${price - stars} more Stars to get one` : <>Get one <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.800 5.900 6.500.9-4.700 4.500 1.100 6.400L12 17.200l-5.700 3.100 1.100-6.400L2.700 9.400l6.500-.9Z" /></svg>{price}<i className="sr-only"> Stars</i></span></>}
           </button>

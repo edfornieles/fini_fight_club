@@ -21,7 +21,6 @@
 .meet p { margin: 0; }
 .meet__panel :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 54px; padding: 0 16px; border: 0; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-ink); font: 500 18px var(--fb-font); }
 .meet__panel textarea { padding: 14px 16px; resize: vertical; }
-/* Suggestions open upwards: the field sits at the bottom of the screen. */
 .meet__go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; box-sizing: border-box; padding: 8px 24px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: var(--fb-paper); font: 600 18px var(--fb-font); text-decoration: none; cursor: pointer; }
 .meet__go:hover:enabled, a.meet__go:hover { background: var(--fb-star); color: var(--fb-ink); }
 .meet__go:disabled { opacity: 0.45; cursor: default; }

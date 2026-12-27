@@ -179,11 +179,11 @@
 .rally:is(.is-paused, .is-results)::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(var(--dusk), 0.4), transparent 30%, transparent 48%, rgba(var(--dusk), 0.85)); }
 .race-panel h2 { margin-bottom: 8px; text-align: center; font-size: clamp(60px, 19vw, 92px); transform: rotate(-4deg); }
 .race-place { position: absolute; z-index: 2; top: calc(var(--safe-t) + 14px); left: 0; right: 0; text-align: center; font-size: clamp(88px, 27vw, 190px); color: var(--fb-star); transform: rotate(-5deg); -webkit-text-stroke-width: 0.12em; animation: race-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.race-prize { display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 1px 10px rgba(var(--dusk), 0.9); }
+.race-prize { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 1px 10px rgba(var(--dusk), 0.9); }
 .race-prize b { display: inline-flex; align-items: center; gap: 7px; }
 .race-prize svg { width: 36px; height: 36px; color: var(--fb-star); }
 .race-prize img { width: 40px; height: 40px; }
-.race-prize span { display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.race-prize span { display: grid; gap: 4px; flex-basis: 100%; justify-items: center; font-variant-numeric: tabular-nums; }
 .race-prize small { font-size: 15px; font-weight: 600; letter-spacing: 0; }
 .race-order { display: grid; overflow: hidden; border-radius: 18px; background: rgba(255, 255, 255, 0.95); color: var(--fb-ink); }
 .race-order li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 6px 16px; }
@@ -237,6 +237,7 @@
   .race-panel h2 { text-align: left; }
   .race-place { left: 6vw; right: auto; top: calc(var(--safe-t) + 3vh); font-size: clamp(110px, 24vh, 220px); }
   .race-prize { justify-content: flex-start; }
+  .race-prize span { justify-items: start; }
   .race-extras { justify-content: flex-start; }
   .race-sheet .race-extras { justify-content: center; }
 }
@@ -268,6 +269,7 @@
   .race-place { left: auto; right: 7vw; font-size: 92px; }
   .race-order li { padding-block: 1px; }
   .race-prize { font-size: 24px; }
+  .race-prize span { flex-basis: auto; }
   .race-side > svg { display: none; }
   .race-shout { top: 27%; font-size: 84px; }
   .race-drift { width: 98px; height: 98px; }

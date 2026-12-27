@@ -3,6 +3,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { formatWait, MAX_ENERGY, msToNext } from "../game/energy";
 import { FAVES, SNACKS } from "../game/dojo";
+import { courses } from "../game/rally/course";
+import { clock } from "../game/rally/race";
 import type { Fini } from "../game/run/roster";
 import { moodSourceById } from "../lib/moodSources";
 import { useBestBud } from "../state/bestBud";
@@ -15,8 +17,10 @@ import { useMoodLinks } from "../state/moodLinkStore";
 import { CardOpen } from "./cards/CardOpen";
 import { FiniCard } from "./cards/FiniCard";
 import { ItemIcon } from "./ItemIcon";
-import { TeamShelf } from "./TeamShelf";
+import { TeamShelf, useRaceWins } from "./TeamShelf";
 import "./notebook.css";
+
+const PLACE = ["1st", "2nd", "3rd", "4th", "5th"];
 
 export function TeamRecord({ team, games }: { team: Fini[]; games: ReactNode }) {
   const career = useDojoCareer(), energy = useEnergy();
@@ -24,11 +28,22 @@ export function TeamRecord({ team, games }: { team: Fini[]; games: ReactNode }) 
   const links = useMoodLinks((s) => s.linksByToken);
   const records = team.map((f) => recordFor(career, f.tokenId));
   const history = (career.history ?? []).filter((h) => team.some((f) => h.ids.includes(f.tokenId)));
+  const raced = (career.races ?? []).filter((r) => team.some((f) => f.tokenId === r.fini)), raceWins = useRaceWins();
   const nameOf = (id: number) => { const f = team.find((x) => x.tokenId === id); return f ? displayFiniName(f) : "A friend"; };
   const [openId, setOpenId] = useState<number | null>(null);
   const at = team.findIndex((f) => f.tokenId === openId), open = team[at];
   const level = (f: Fini) => levelFromXp(career.xpByToken[String(f.tokenId)] ?? 0);
   const played = career.matchesWon + career.matchesLost;
+  /** The newest four lines of the notebook, battles and races together. */
+  const lines = [
+    ...history.map((h) => ({ at: h.at, how: h.outcome === "you" ? "Won" : h.outcome === "them" ? "Lost" : "Draw", won: h.outcome === "you", what: h.rival, more: `Round ${h.round}. ${nameOf(h.star)} stood out.` })),
+    ...raced.map((r) => ({ at: r.at, how: PLACE[r.place - 1] ?? "", won: r.place === 1, what: courses[r.track].name, more: `${nameOf(r.fini)}, ${clock(r.time)}.` })),
+  ].sort((a, b) => b.at - a.at).slice(0, 4);
+  const sum = [
+    played > 0 && `${career.matchesWon} won, ${career.matchesLost} lost.`,
+    career.cupsWon > 0 ? `${career.cupsWon} ${career.cupsWon === 1 ? "cup" : "cups"} so far.` : played > 0 && "No cup yet. It'll come.",
+    raceWins > 0 && `${raceWins} ${raceWins === 1 ? "race" : "races"} won.`,
+  ].filter(Boolean).join(" ") || (lines.length ? "No wins yet. It'll come." : "Nothing written down yet. Someone has to win something first.");
 
   /** The one thing each is known for in this team. */
   const known = (r: FiniRecord, i: number) => {
@@ -84,14 +99,14 @@ export function TeamRecord({ team, games }: { team: Fini[]; games: ReactNode }) 
 
       <div className="guys-kept">
         <Notebook>
-          <p className="guys-book__sum">{played ? `${career.matchesWon} won, ${career.matchesLost} lost. ` : ""}{career.cupsWon ? `${career.cupsWon} ${career.cupsWon === 1 ? "cup" : "cups"} so far.` : played ? "No cup yet. It'll come." : "Nothing written down yet. Someone has to win something first."}</p>
-          {history.length > 0 && (
+          <p className="guys-book__sum">{sum}</p>
+          {lines.length > 0 && (
             <ol>
-              {history.slice(0, 4).map((h) => (
-                <li key={h.at}>
-                  <b className={`is-${h.outcome}`}>{h.outcome === "you" ? "Won" : h.outcome === "them" ? "Lost" : "Draw"}</b>
-                  <span>{h.rival}</span>
-                  <small>Round {h.round}. {nameOf(h.star)} stood out.</small>
+              {lines.map((l) => (
+                <li key={`${l.at} ${l.what}`}>
+                  <b className={l.won ? "is-you" : ""}>{l.how}</b>
+                  <span>{l.what}</span>
+                  <small>{l.more}</small>
                 </li>
               ))}
             </ol>

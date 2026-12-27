@@ -1,7 +1,7 @@
 /** The little world inside each soul, about one unit from its middle to its edge. The same one hangs huge in the sky once it has moved in. */
 import { useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { AdditiveBlending, BackSide, Color, DoubleSide, type Group, type Mesh, RepeatWrapping, ShaderMaterial, Shape, TextureLoader, Vector2, Vector3 } from "three";
+import { AdditiveBlending, BackSide, DoubleSide, type Group, type Mesh, RepeatWrapping, ShaderMaterial, Shape, TextureLoader, Vector2, Vector3 } from "three";
 import type { Quake } from "../../lib/moreSources";
 import { FLAT, NOISE, rgb, useDrawn } from "../three/weather/kit";
 

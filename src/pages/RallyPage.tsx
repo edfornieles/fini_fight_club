@@ -1,13 +1,13 @@
 import { driftTier } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, RACE_ENERGY, type Trace } from "../game/rally/career";
 import { useEnergy } from "../state/energyStore";
-import { GEAR } from "../game/gear";
+import { GEAR, GEAR_RACES, type GearId } from "../game/gear";
 import { ItemIcon as GearPicture } from "../components/ItemIcon";
 import { formatWait, MAX_ENERGY, msToNext, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
 import { altitude } from "../components/rally/Kart";
-import { readRecord, recordKey } from "../game/rally/records";
+import { careers, readRecord, recordKey } from "../game/rally/records";
 import { submitRally } from "../lib/rallyBoard";
 import { RaceButtons, ThumbSteering, useTouch, type Lesson } from "../components/rally/RaceControls";
 import { Glitter, icons, ItemGuide, RaceSheet } from "../components/rally/RaceMenus";
@@ -18,6 +18,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
+import { useDaily } from "../state/dailyStore";
+import { remember } from "../state/diaryStore";
+import { useDojoCareer } from "../state/dojoStore";
+import { syncLeague } from "../hooks/useLeagueGroup";
 import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
 import { launch, clock, laps, newRace, step } from "../game/rally/race";
@@ -111,15 +115,19 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     [paint, setPaint] = useState(book?.paint ?? 0),
     [ghost, setGhost] = useState(true);
   const [reward, setReward] = useState(0);
+  const [points, setPoints] = useState(0);
   const [prizeSnack, setPrizeSnack] = useState<SnackKind | null>(null);
   // Your own drivers pay ⚡ to race for Stars. A borrowed one, before you have a team, practises for records only.
   const paid = useRef(false);
   const ownsDriver = useAccount((s) => s.id === owner && !!s.starters?.includes(driver.tokenId));
   const energy = useEnergy(), tired = ownsDriver && !energy.energyOf(driver.tokenId);
   const asleep = `${name} is asleep. Up in ${formatWait(msToNext(energy.energy[driver.tokenId], Date.now()))}, or sooner with a treat.`;
-  // Racing doesn't use gear up; a battle cup does.
+  // A battle cup uses gear up; in races it lasts for GEAR_RACES.
   const worn = ownsDriver ? energy.equipped[driver.tokenId] : undefined,
-    wearing = worn ? GEAR[worn].race : null;
+    wearing = worn ? GEAR[worn].race : null,
+    lasts = worn ? GEAR_RACES - (energy.worn[worn] ?? 0) : 0;
+  // What they set off in, so its last race still shows it.
+  const [raceGear, setRaceGear] = useState<GearId>();
   const [unlockText, setUnlockText] = useState("");
   const garage = useRef<HTMLDialogElement>(null);
   const trace = useRef<Trace>([]),
@@ -201,6 +209,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       race,
       newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track, wearing ?? {}),
     );
+    setRaceGear(worn);
+    if (worn) energy.raceInGear(driver.tokenId);
     // Local testing only: ?at=440 starts every kart that many metres into the lap.
     const jump = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get("at")) : 0;
     if (jump) for (const k of race.cars) k.distance += jump;
@@ -380,10 +390,21 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     if (race.finished) {
       clear();
       const ghostTime = replay.current.length ? replay.current[replay.current.length - 1][0] : 0;
-      const { book: result, amount, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime);
+      const { book: result, amount, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime, careers(owner));
       const account = useAccount.getState();
-      const earned = paid.current && account.id === owner && account.starters?.includes(driver.tokenId) ? amount : 0;
-      if (earned) {
+      const counts = paid.current && account.id === owner && !!account.starters?.includes(driver.tokenId),
+        earned = counts ? amount : 0;
+      setPoints(counts ? useDojoCareer.getState().recordRace({ at: Date.now(), fini: driver.tokenId, track, cup, place: race.place, time: race.elapsed }) : 0);
+      if (counts) {
+        if (race.place === 1) {
+          useDaily.getState().bump("win1");
+          useDaily.getState().bump("win2");
+        }
+        const where = COURSE[track].name;
+        if (race.place === 1) remember("race-win", "🏁", `I won the race at ${where} today. I had my eyes open for most of it.`, [driver.tokenId]);
+        else if (race.place <= 3) remember("race", "🏁", `Came ${race.place === 2 ? "second" : "third"} at ${where}. The kart wanted to go left. I wanted to go right. We talked it over.`, [driver.tokenId]);
+        else remember("race-loss", "🏁", `Came ${race.place === 4 ? "fourth" : "last"} at ${where}. I saw more of the scenery than anyone.`, [driver.tokenId]);
+        void syncLeague();
         account.addStars(earned);
         if (pay.snack) useEnergy.getState().addSnacks([pay.snack]);
         if (pay.tired) useEnergy.getState().loseCup([driver.tokenId]);
@@ -472,7 +493,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           race={race}
           view={mode === "menu" ? "menu" : mode === "paused" ? "paused" : mode === "results" ? "won" : "race"}
           ids={ids}
-          gear={worn}
+          gear={mode === "menu" ? worn : raceGear}
           advance={advance}
           mirror={mirror}
         />
@@ -549,7 +570,10 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
             </div>
             {wearing && !tired && (
               <p className="race-worn">
-                <GearPicture id={worn!} /> {wearing.words}
+                <GearPicture id={worn!} />
+                <span>
+                  {wearing.words} <small>{lasts === 1 ? "Last race" : `${lasts} races left`}</small>
+                </span>
               </p>
             )}
             {feedThem}
@@ -693,9 +717,15 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                   <img src={`/items/${prizeSnack}.webp`} alt={prizeSnack === "acorn" ? "Acorn" : "Berry"} /> +1
                 </b>
               )}
+              {points > 0 && (
+                <b>
+                  {icons.cup} +{points}
+                  <i className="sr-only"> points this week</i>
+                </b>
+              )}
               <span>
                 {clock(race.elapsed)}
-                <small>{Object.keys(race.gear).length > 0 ? "In gear, so not on the leaderboard" : record ? "Your best yet" : prior ? "Best " + clock(prior.time) : ""}</small>
+                <small>{Object.keys(race.gear).length > 0 ? "Best times are set without gear" : record ? "Your best yet" : prior ? "Best " + clock(prior.time) : ""}</small>
               </span>
             </div>
             <ol className="race-order" aria-label="How everyone finished">
