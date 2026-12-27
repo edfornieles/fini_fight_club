@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [phone-hungry, phone-feed-hungry, phone-feed-full, desk-play] } }
+    strategy: { fail-fast: false, matrix: { what: [phone-hungry, phone-feed-hungry] } }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

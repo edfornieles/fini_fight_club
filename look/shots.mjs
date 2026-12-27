@@ -28,7 +28,7 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
     put("fini.account.guest.v1", { hand: [1207, 1563, 1081, 1145, 121, 1052, 10, 1095, 1030, 1029], starters: [1207, 1145, 1081], bench: [1563, 121, 1052, 10], stars: 300 });
     put("fini.account.guest.diary", [["2026-12-27T20:00Z", "We lost to Player team. It's okay. Next time I'll try even harder."], ["2026-12-27T18:00Z", "We beat Player team together. I think I'm getting braver."], ["2026-12-23T18:00Z", "You gave me a strawberry at the offering tray. Yum!"]].map(([d, text]) => ({ at: Date.parse(d), icon: "", text })));
     put("fini.account.guest.friendship", { care: { 1207: 9, 1081: 9 } });
-    put("fini.account.guest.energy", { energy: { 1081: { e: 2, at: Date.now() } }, pantry: { berry: 3, acorn: 2, honey: 1, chili: 1 }, gear: {}, equipped: {}, budGiftDay: "2026-12-28" }); put("fini.woke.1207", new Date().toDateString());
+    put("fini.account.guest.energy", { energy: { 1081: { e: 2, at: Date.parse("2026-12-28T12:20Z") } }, pantry: { berry: 3, acorn: 2, honey: 1, chili: 1 }, gear: {}, equipped: {}, budGiftDay: "2026-12-28" }); put("fini.woke.1207", new Date().toDateString());
     put("fini-mood-links-v1", { state: { linksByToken: Object.fromEntries(Object.entries(links).map(([k, [sourceId, config]]) => [k, { sourceId, config }])) }, version: 0 });
   }, [links]);
   if (process.env.STANDIN) await p.route(/\/characters\/\d+\.glb/, (r) => r.fulfill({ path: process.env.STANDIN, contentType: "model/gltf-binary" }));
