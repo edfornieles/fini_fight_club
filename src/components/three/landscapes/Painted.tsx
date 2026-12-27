@@ -1,0 +1,49 @@
+/** One flat of scenery: painted once in code, stood up at its own distance like the flats of a pop-up book. */
+import { useEffect, useMemo } from "react";
+import { CanvasTexture, CustomBlending, LinearMipmapLinearFilter, MeshBasicMaterial, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor } from "three";
+import type { G } from "./brush";
+
+export type Paint = (g: G) => void;
+type Area = { x0: number; x1: number; y0: number; y1: number };
+
+function canvasFor({ x0, x1, y0, y1 }: Area, dots: number, paint: Paint) {
+  const c = document.createElement("canvas"), g = (c.width = Math.round((x1 - x0) * dots), c.height = Math.round((y1 - y0) * dots), c.getContext("2d")!);
+  g.setTransform(dots, 0, 0, -dots, -x0 * dots, y1 * dots);
+  g.lineCap = g.lineJoin = "round";
+  paint(g);
+  const t = new CanvasTexture(c);
+  t.premultiplyAlpha = true; // soft edges stay clean when the picture is shrunk
+  t.colorSpace = NoColorSpace;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.anisotropy = 4;
+  return t;
+}
+function skin(map: CanvasTexture) {
+  const m = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false, premultipliedAlpha: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", `
+      vec4 paint = texture2D(map, vMapUv);
+      if (paint.a < .004) discard;
+      diffuseColor *= vec4(pow(paint.rgb / paint.a, vec3(2.2)), paint.a);`);
+  };
+  m.customProgramCacheKey = () => "painted flat";
+  return m;
+}
+
+/** `fine` is the part people look at most, painted again at full sharpness. */
+export function Painted({ z, area, fine, dots = 28, sharp = 84, paint, shade }: { z: number; area: Area; fine?: Area; dots?: number; sharp?: number; paint: Paint; shade: string }) {
+  const made = useMemo(() => [{ a: area, m: skin(canvasFor(area, dots, paint)), lift: 0 }, ...(fine ? [{ a: fine, m: skin(canvasFor(fine, sharp, paint)), lift: 0.01 }] : [])],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paint, dots, sharp]);
+  useEffect(() => () => made.forEach(({ m }) => { m.map!.dispose(); m.dispose(); }), [made]);
+  made.forEach(({ m }) => m.color.set(shade));
+  return (
+    <>
+      {made.map(({ a, m, lift }) => (
+        <mesh key={lift} position={[(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2, z + lift]} material={m} raycast={() => null}>
+          <planeGeometry args={[a.x1 - a.x0, a.y1 - a.y0]} />
+        </mesh>
+      ))}
+    </>
+  );
+}
