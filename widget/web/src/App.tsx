@@ -634,7 +634,7 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
     /* once, on opening */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   /** The real forecast first, then the AI if there is one, then the lines kept on the phone. */
-  async function think(asked: string): Promise<{ text: string; link?: Said["link"] }> {
+  async function think(asked: string): Promise<{ text: string; link?: Said["link"]; gentle?: boolean }> {
     if (town) {
       const sky = await weatherAnswer(asked, { town, now: clock().getTime(), look: (url) => call("look", { url }), before: before.current, change: asPretended });
       if (sky) { before.current = sky.before; return sky; }
@@ -646,7 +646,7 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
     if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
     if (online) {
       try {
-        return { text: await call<string>("chat", { name, mood: reading?.mood ?? "happy", subject: reading?.subject ?? "", headline: reading?.headline ?? "", told: g.told.slice(-8), history: said.current.slice(-8) }) };
+        return { gentle: own.gentle, text: await call<string>("chat", { name, mood: reading?.mood ?? "happy", subject: reading?.subject ?? "", headline: reading?.headline ?? "", told: g.told.slice(-8), history: said.current.slice(-8) }) };
       } catch { /* the phone's own answer will do */ }
     } else await new Promise((r) => setTimeout(r, 500 + own.text.length * 9));
     return own;
@@ -674,8 +674,8 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
     said.current.push({ me: false, text: answer.text });
     setThinking(false);
     setCheck(answer.link);
-    actor.current?.boing(0.22);
-    actor.current?.face(answer.link ? "calm" : "happy", 1500);
+    if (!answer.gentle) actor.current?.boing(0.22);
+    actor.current?.face(answer.link || answer.gentle ? "calm" : "happy", answer.gentle ? 5000 : 1500);
     onSay(answer.text, 0);
   }
   return (

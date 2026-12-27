@@ -13,7 +13,7 @@ export const inCrisis = (text: string) => CRISIS.some((r) => r.test(text.replace
 export const CARE_LINE = "I'm really glad you told me. You matter, and this is too big for just us. Please talk to a person now.";
 
 export type Talk = { name: string; reading: Reading | null; told: string[]; full: number; hour: number; hearts: number; /** What it said last. */ last?: string };
-type Answer = { text: string; remember?: string };
+type Answer = { text: string; remember?: string; /** Not a moment for a grin. */ gentle?: boolean };
 
 /** Asked about the sky, a Finiboo that watches something else says who to ask. */
 export const notMySky = (watcher?: { name: string; place: string }) => (watcher ? `Ask ${watcher.name}. ${watcher.name} watches the sky over ${watcher.place}.` : "I don't watch the sky. Link me to the weather and I will.");
@@ -97,7 +97,7 @@ export function reply(text: string, t: Talk, seed = Math.random() * 1e6): Answer
   }
   if (about(/\b(do you remember|you remember|know about me|what do i (like|love))\b/)) return { text: t.told.length ? `I remember: ${pick(t.told, seed)}. It's on my leaf.` : "Nothing yet! Tell me something you love." };
   const serious = SAYINGS.slice(0, 9).find(([re]) => about(re));
-  if (serious) return say(serious[1]);
+  if (serious) return { ...say(serious[1]), gentle: true };
   if (r && about(NEWS) && !about(/\bi (won|lost|win)\b/)) return { text: r.problem ? "I tried to look, but I can't see it just now." : `${r.subject ? `${r.subject}: ` : ""}${lower(r.headline, !!r.subject)}.${r.detail ? ` ${r.detail}.` : ""}` };
   const found = SAYINGS.find(([re]) => about(re));
   if (found) return say(found[1]);

@@ -169,6 +169,10 @@ describe("chat", () => {
     ["what are you doing", /leaf|standing|come by/i], ["are you real?", /made-up/i], ["I'm good thanks", /good|lovely/i], ["I've got an exam tomorrow", /minutes|know more/i], ["I'm tired", /small day|rest/i], ["I passed my driving test!", /yes!|brilliant/i],
     ["my stepdad hits me", /0800 1111/], ["my chest hurts and I can't breathe", /999/], ["I'm being bullied", /not your fault|your side/i], ["what's the capital of Peru?", /don't know|no idea/i], ["good night", /night|sleep well/i],
   ])("makes sense for: %s", (q, a) => { for (let i = 0; i < 6; i++) expect(chat.reply(q, calm, i).text).toMatch(a); });
+  it("doesn't grin at bad news", () => {
+    for (const q of ["i feel sick", "I'm sad", "my dog died"]) expect(chat.reply(q, calm, 1).gentle).toBe(true);
+    expect(chat.reply("how are you", calm, 1).gentle).toBeFalsy();
+  });
   it("never answers a feeling with the news, and never says the same thing twice running", () => {
     for (const q of ["how are you", "i feel sick", "are you ok", "hey", "what's up"]) for (let i = 0; i < 9; i++) expect(chat.reply(q, calm, i).text).not.toMatch(/boots|snow/i);
     for (let i = 0; i < 9; i++) { const last = chat.reply("how are you", calm, i).text; expect(chat.reply("how are you", { ...calm, last }, i).text).not.toBe(last); }
