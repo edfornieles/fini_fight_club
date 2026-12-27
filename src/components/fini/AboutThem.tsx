@@ -16,6 +16,7 @@ import { levelFor, useFriendPoints, useFriendship } from "../../state/friendship
 import { useMoodLinks } from "../../state/moodLinkStore";
 import { favouriteFood } from "../../world/home";
 import { GEAR } from "../../game/gear";
+import { Stitches } from "./Stitches";
 import { CardOpen } from "../cards/CardOpen";
 import { FiniCard } from "../cards/FiniCard";
 import "../notebook.css";
@@ -59,8 +60,8 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
         <div>
           <dt>Energy</dt>
           <dd>
-            <span className="them__energy" role="img" aria-label={`${left} of ${MAX_ENERGY}`}>{Array.from({ length: MAX_ENERGY }, (_, n) => <i key={n} className={n < left ? "is-on" : ""} />)}</span>
-            <small>{left < MAX_ENERGY ? `One more in ${formatWait(msToNext(energy.energy[tokenId], Date.now()))}` : "Full of beans"}</small>
+            <Stitches left={left} />
+            <small>{left < MAX_ENERGY ? `One more in ${formatWait(msToNext(energy.energy[tokenId], Date.now()))}` : "Full"}</small>
           </dd>
         </div>
         <div><dt>Loves</dt><dd>{PANTRY_SNACKS[loves].name}</dd></div>
