@@ -119,7 +119,7 @@ final class Sources {
         switch (r.sky) {
             case "storm": word = "Stormy"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
             case "snow": word = "Snowing"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
-            case "rain": word = "Raining"; r.mood = Reading.SAD; r.say = "It's raining. I'm under a leaf."; break;
+            case "rain": word = "Raining"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
             case "fog": word = "Foggy"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
             case "cloud": word = "Cloudy"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
             default: word = "Clear"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";

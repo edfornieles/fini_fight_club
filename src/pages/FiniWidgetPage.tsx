@@ -59,6 +59,7 @@ export function FiniWidgetPage() {
     mood: shownMood,
     sourceId: linked.sourceId,
     subject: linked.subject,
+    weather: linked.weather,
     headline: linked.headline,
     care: cheer?.action ?? null,
     variant: tapCount,
@@ -77,7 +78,7 @@ export function FiniWidgetPage() {
       ctrl.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenId, shownMood, linked.sourceId, linked.subject, cheer?.key, tapCount]);
+  }, [tokenId, shownMood, linked.sourceId, linked.subject, linked.weather, cheer?.key, tapCount]);
 
   useEffect(() => {
     if (!cheer) return;
@@ -162,7 +163,7 @@ export function FiniWidgetPage() {
             aria-label={`Pet ${name}`}
           >
             <Suspense fallback={<div style={{ color: "#c0a8b4", fontSize: 13, textAlign: "center" }}>Loading…</div>}>
-              <Fini3DPreview tokenId={tokenId} mood={shownMood} interactive={false} aura />
+              <Fini3DPreview tokenId={tokenId} mood={shownMood} interactive={false} aura weather={linked.weather} />
             </Suspense>
             {cheer && <CareBurst key={cheer.key} action={cheer.action} />}
           </button>

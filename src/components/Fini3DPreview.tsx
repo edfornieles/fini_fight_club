@@ -3,6 +3,7 @@ import { ArenaErrorBoundary } from "./three/ArenaErrorBoundary";
 import { MOOD_META, type FiniLiveMood } from "../lib/finiMood";
 import { CUTE_MODE } from "../config/cuteMode";
 import type { FiniPropKind } from "./three/FiniProps";
+import type { WeatherKind } from "../lib/weather";
 import type { FiniToyAction } from "./three/FiniToys";
 import type { PlayHandlers } from "./three/FiniPlayItems";
 
@@ -21,7 +22,7 @@ const FiniStage = lazy(() => import("./three/FiniStage"));
  * (and unmounts when it leaves), so a wallet collection of hundreds of Finis
  * never spawns hundreds of live GL contexts — only the visible handful render.
  */
-export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy, play, capture }: {
+export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, mood, workout = false, timeScale, prop, rain, rainSurface, fireworks, sunny, aura, toy, play, capture, weather }: {
   tokenId: string | number;
   /** Optional explicit clip override (lets the habitat cycle living behaviors). */
   clip?: string;
@@ -47,7 +48,9 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
   fireworks?: boolean;
   /** Super-sunny environment — warm god-ray shafts + dust motes. */
   sunny?: boolean;
-  /** Gentle mood aura (showcase views): happy glows, sad/sick get a soft drizzle. */
+  /** The real weather this Fini is linked to: the only thing that makes it rain, blow or storm here. */
+  weather?: WeatherKind | null;
+  /** Gentle mood aura (showcase views): happy glows, sad/sick get a dim blue halo. */
   aura?: boolean;
   /** Triggered 3D toy / snack toss in the Fini's own room. */
   toy?: FiniToyAction | null;
@@ -74,7 +77,7 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
         <ArenaErrorBoundary fallback={fallback} resetKey={tokenId}>
           <Suspense fallback={loading}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} play={play} capture={capture} />
+              <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} play={play} capture={capture} weather={weather} />
             </div>
           </Suspense>
         </ArenaErrorBoundary>
