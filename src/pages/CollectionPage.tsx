@@ -246,9 +246,13 @@ export function CollectionPage() {
           {canBuyPack ? <button type="button" className="fb-button fb-button--light" onClick={() => setOpening(true)}>Open it</button>
             : !packBlocked && !benchFull && <Link to="/play" className="fb-button fb-button--light">Win some Stars</Link>}
         </div>
-        <button type="button" className="pack-band__pack" disabled={!canBuyPack} onClick={() => setOpening(true)} aria-label="Open a pack" tabIndex={-1}>
-          <Suspense fallback={null}><PackStage idle /></Suspense>
-        </button>
+        {canBuyPack ? (
+          <button type="button" className="pack-band__pack" onClick={() => setOpening(true)} aria-label="Open a pack" tabIndex={-1}>
+            <Suspense fallback={null}><PackStage idle /></Suspense>
+          </button>
+        ) : (
+          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut /></Suspense></div>
+        )}
       </section>
 
       <div className="cards-page__in">
