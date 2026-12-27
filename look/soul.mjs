@@ -80,7 +80,7 @@ const J = {
       await p.waitForTimeout(3000); await auto(s, false); await roll(s, 1400); await tap(p.locator("a[href*='meet?link']").first());
     }
     await auto(s, true); await steady(s, 10000); await auto(s, false); await roll(s, short ? 500 : 1200);
-    for (let i = 0; i < Math.abs(turn); i++) { const y = H * 0.56, a = W / 2 + Math.sign(turn) * Math.min(W * 0.3, 160), b2 = W / 2 - Math.sign(turn) * Math.min(W * 0.3, 160); await m.move(a, y); await m.down(); await roll(s, 320, async (t) => { const x = a + (b2 - a) * Math.min(1, (t + 40) / 320); await m.move(x, y); await dot(x, y, true); }); await m.up(); await dot(b2, y, false); await roll(s, 760); }
+    for (let i = 0; i < Math.abs(turn); i++) { const y = H * 0.56, one = Math.min(190, W * 0.32) / 2, a = W / 2 + Math.sign(turn) * one, b2 = W / 2 - Math.sign(turn) * one; await m.move(a, y); await m.down(); await roll(s, 320, async (t) => { const x = a + (b2 - a) * Math.min(1, (t + 40) / 320); await m.move(x, y); await dot(x, y, true); }); await m.up(); await dot(b2, y, false); await roll(s, 760); }
     await roll(s, 700); await tap(button("This one")); await roll(s, 500);
     if (FIRST[id]) { await roll(s, 900); await tap(button(FIRST[id])); }
     await auto(s, true); await p.waitForSelector(".soul__hold:enabled", { timeout: 25000 }); await auto(s, false); await roll(s, 1500);
