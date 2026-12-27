@@ -6,7 +6,6 @@
  * battle (kept for next round if unused!). Each Fini has one move that can
  * level up from ★1 → ★2 → ★3 when you buy a matching scroll.
  */
-import { familyMultiplier } from "./matchups";
 import type {
   DojoBattleResult,
   DojoOffer,
@@ -115,33 +114,6 @@ export function giveItem(unit: DojoUnit, offer: DojoOffer): { unit: DojoUnit; re
   }
   if (loves(unit, offer)) next.hp += FAVE_HP;
   return { unit: next, refund: offer.item.held && unit.held ? TRADE_IN : 0 };
-}
-
-/** One short line on how well this would suit a Fini facing `rival`. */
-export function advice(unit: DojoUnit, offer: DojoOffer, rival: DojoUnit): { text: string; good: boolean } {
-  const id = offer.item.id;
-  const plus = (text: string, good = true) => ({ text, good });
-  if (offer.kind === "move" && unit.move === id) {
-    const lv = unit.moveLv ?? 1;
-    return lv >= 3 ? plus("Max level (★★★)", false) : plus(`Power up to ★${lv + 1}!`);
-  }
-  const had =
-    offer.kind === "move" ? MOVES[unit.move] : offer.item.held && unit.held ? SNACKS[unit.held] : null;
-  if (had?.id === id) return plus("Already holding it", false);
-  if (loves(unit, offer)) return plus(`Favourite! Extra +${FAVE_HP} ♥`);
-  if ((id === "acorn" && unit.move === "shell_up") || (id === "shell_up" && unit.held === "acorn"))
-    return plus("Two shields!");
-  if (id === "tag_back" || id === "cheer")
-    return plus(id === "cheer" ? "Best going first" : "Best not going last");
-  if ((id === "chili" || id === "honey") && familyMultiplier(unit.family, rival.family) > 1)
-    return plus(`Extra strong on ${rival.name}`);
-  const danger = Math.max(1, Math.round(rival.atk * familyMultiplier(rival.family, unit.family)));
-  if (id === "chamomile" && danger >= unit.hp) return plus("Too fragile to sip it", false);
-  if (id === "acorn" || id === "shell_up") return plus(`Would stop ${danger} from ${rival.name}`);
-  if (id === "fizzy_pop" && danger * 2 >= unit.hp) return plus("May not last to a Mega", false);
-  if (offer.kind === "snack" && offer.item.held)
-    return had ? plus(`Swaps out ${had.icon} ${had.name}`) : plus("1-use · kept if unused");
-  return had ? plus(`Swaps out ${had.icon} ${had.name}`) : plus("Lasts all cup");
 }
 
 export interface RecapRow {

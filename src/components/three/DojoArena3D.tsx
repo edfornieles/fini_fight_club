@@ -177,7 +177,6 @@ function ArenaFighter({
   campMode,
   shooters,
   selected,
-  targetable,
   onSelect,
 }: {
   unit: DojoUnit;
@@ -196,7 +195,6 @@ function ArenaFighter({
   campMode: boolean;
   shooters: Shooters;
   selected?: boolean;
-  targetable?: boolean;
   onSelect?: () => void;
 }) {
   const ref = useRef<Group>(null);
@@ -329,11 +327,11 @@ function ArenaFighter({
       }
     >
       <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
-        <ringGeometry args={[0.52, selected || targetable ? 0.68 : 0.58, 40]} />
+        <ringGeometry args={[0.52, selected ? 0.68 : 0.58, 40]} />
         <meshBasicMaterial
-          color={selected ? "#ffd84a" : targetable ? "#fff6c9" : team}
+          color={selected ? "#ffd84a" : team}
           transparent
-          opacity={ko ? 0.25 : selected || targetable || isFront ? 0.95 : 0.55}
+          opacity={ko ? 0.25 : selected || isFront ? 0.95 : 0.55}
           depthWrite={false}
           toneMapped={false}
         />
@@ -381,7 +379,7 @@ function ArenaFighter({
           zIndexRange={[10, 0]}
         >
           <div
-            className={`arena-tag${isFront || selected ? " is-front" : ""}${targetable ? " is-targetable" : ""}`}
+            className={`arena-tag${isFront || selected ? " is-front" : ""}`}
             style={{ pointerEvents: onSelect ? "auto" : "none", cursor: onSelect ? "pointer" : "default" }}
             onClick={onSelect}
           >
@@ -446,7 +444,6 @@ export default function DojoArena3D({
   outcome,
   mode = "battle",
   selectedSlot = null,
-  targetable = false,
   onSelectUnit,
   onFace,
 }: {
@@ -459,7 +456,6 @@ export default function DojoArena3D({
   outcome: "you" | "them" | "draw";
   mode?: "camp" | "battle";
   selectedSlot?: number | null;
-  targetable?: boolean;
   onSelectUnit?: (index: number) => void;
   /** Called with a picture of each Fini's face once its model is ready. */
   onFace: (tokenId: number, url: string) => void;
@@ -498,7 +494,6 @@ export default function DojoArena3D({
         campMode={isCamp}
         shooters={shooters}
         selected={side === "you" && isCamp && selectedSlot === i}
-        targetable={side === "you" && isCamp && targetable}
         onSelect={side === "you" && isCamp && onSelectUnit ? () => onSelectUnit(i) : undefined}
       />
     ));

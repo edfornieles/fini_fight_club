@@ -27,6 +27,12 @@ async function tour(base, size, team, name, dpr, full) {
     if (full !== "fight") { await p.goto(base + "/start"); await settle(p, 7000); await shot(p, `${name}-room`); }
     await p.goto(base + "/run"); await tap(p.locator(".cup-isle__plate button")); await p.locator(".coach").first().waitFor(); await settle(p, 6000);
     if (full !== "fight") await shot(p, `${name}-camp`);
+    if (full === "all" && await p.locator(".item-row, .camp-note").count()) {
+      if (await p.locator(".camp-note__give").count()) { await tap(p.locator(".camp-note__give")); await p.waitForTimeout(1500); await shot(p, `${name}-given`); await tap(p.getByRole("button", { name: "Undo" })); }
+      await tap(p.getByRole("button", { name: /Items$/ })); await p.waitForTimeout(1500); await shot(p, `${name}-items`);
+      await tap(p.locator(".item-row__to.is-best, .item-row__to:not(:disabled)")); await p.waitForTimeout(1500); await shot(p, `${name}-gave`);
+      await tap(p.getByRole("button", { name: /^Done/ })); await tap(p.locator(".coach").nth(1)); await p.waitForTimeout(1500); await shot(p, `${name}-detail`); await tap(p.locator(".coach").nth(1));
+    }
     await tap(p.getByRole("button", { name: /^Do battle/ })); await p.waitForTimeout(3500);
     await tap(p.getByRole("button", { name: /Pause/ })); await p.waitForTimeout(3500); await shot(p, `${name}-fight`);
     if (full === "all") { for (const k of [1, 2]) { await tap(p.getByRole("button", { name: /^Next/ })); await p.waitForTimeout(4500); await shot(p, `${name}-fight${k}`); }
@@ -38,6 +44,7 @@ if (mode === "compare") {
   const team = [1077, 1068, 1052];
   await tour("http://localhost:5198", "i13", team, "before", 2, "all");
   await tour("http://localhost:5199", "i13", team, "after", 2, "all");
+  await tour("http://localhost:5199", "small", [1077, 1068, ids[24]], "aftersmall", 2, "all");
 } else for (const t of [+part * 2, +part * 2 + 1]) {
   for (const s of ["i13", "small"]) await tour("http://localhost:5199", s, trios[t], `t${t}-${s}`, 1, "");
   for (const r of [1, 2]) await tour("http://localhost:5199", "i13", [...trios[t].slice(r), ...trios[t].slice(0, r)], `t${t}-lead${r}`, 1, "fight");
