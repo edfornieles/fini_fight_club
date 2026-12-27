@@ -28,7 +28,7 @@ const back = (u: number) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
 /** What the two cards are doing, when they wait for someone: lying ready, drawn to each other, holding their breath,
  *  whirling into one offer, or tied together until a friend says yes. */
 export type Act = "rest" | "pull" | "ask" | "seal" | "sealed";
-const WAITS: Record<Act, number> = { rest: 0, pull: 0.45, ask: 0.8, seal: LAND + 1, sealed: LAND + 1 };
+const WAITS: Record<Act, number> = { rest: 0, pull: 0.45, ask: 0.8, seal: LAND + 3, sealed: LAND + 3 };
 
 /** Half turns around the middle: an odd number in all, so they end up swapped. One fewer brings them back to their own places. */
 const turned = (s: number, home: boolean) => -0.08 * smooth(part(s, 0, 0.8)) + (home ? 1.58 : 2.58) * part(s, WHIRL, BURST) ** 2.2 + 0.5 * (1 - (1 - part(s, OUT, LAND)) ** 3);

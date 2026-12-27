@@ -6,7 +6,8 @@
 .swap-room__one { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2.6px, transparent 3px) 0 0 / 15px 15px color-mix(in srgb, var(--one) 62%, #fff); }
 .swap-room__two { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2.6px, transparent 3px) 0 0 / 15px 15px color-mix(in srgb, var(--two) 62%, #fff); clip-path: polygon(calc(var(--cx) + 7%) 0, 100% 0, 100% 100%, calc(var(--cx) - 7%) 100%); }
 .swap-room > .swap-room__dark { z-index: -1; background: radial-gradient(ellipse 85% 100% at var(--cx) 50%, #170b3d 45%, rgba(27, 12, 72, 0.93) 75%, rgba(38, 16, 92, 0.86)); opacity: var(--dim, 0); transition: none; }
-.swap-room__scene { position: absolute; inset: 0; pointer-events: none; }
+/* As tall as the screen from the start, so the picture is not cut short for a moment when the room grows. */
+.swap-room__scene { position: absolute; inset: 0 0 auto; height: max(100%, 100svh); pointer-events: none; }
 .swap-room__words { grid-area: words; position: relative; z-index: 1; }
 .swap-room h1 { font-size: clamp(44px, 5.4vw, 88px); letter-spacing: -0.045em; line-height: 0.92; overflow-wrap: break-word; }
 .swap-room__words p { margin-top: 18px; max-width: 24em; font-size: 19px; font-weight: 600; }
