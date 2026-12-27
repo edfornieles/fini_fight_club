@@ -5,14 +5,11 @@ import { formatWait, MAX_ENERGY, msToNext, PANTRY_SNACKS } from "../../game/ener
 import type { Fini } from "../../game/run/roster";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import { RARITY_PERKS, rarityForTier } from "../../lib/packRarity";
-import { useAccount } from "../../state/accountStore";
 import { useAwaken } from "../../state/awakenStore";
-import { useBestBud } from "../../state/bestBud";
 import { ALL_JOBS_BONUS, JOB_STARS, JOBS, STREAK_GIFTS, useDaily } from "../../state/dailyStore";
 import { remember, useDiary } from "../../state/diaryStore";
 import { recordFor, useDojoCareer } from "../../state/dojoStore";
 import { useEnergy } from "../../state/energyStore";
-import { useFiniNames } from "../../state/finiNamesStore";
 import { levelFromXp } from "../../state/finiRecords";
 import { levelFor, useFriendPoints, useFriendship } from "../../state/friendshipStore";
 import { useMoodLinks } from "../../state/moodLinkStore";
@@ -41,7 +38,7 @@ export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
           <p className="them__lore">{loreOf(tokenId, fini?.family, name)}</p>
           {!mine && <p className="them__quiet">{name} keeps a diary. It's locked, and {name} is sitting on it.</p>}
         </section>
-        {mine && <YouTwo tokenId={tokenId} fini={fini} name={name} isBud={isBud} linked={linked} level={level!} />}
+        {mine && <YouTwo tokenId={tokenId} fini={fini} name={name} linked={linked} level={level!} />}
         {isBud && <Today name={name} />}
       </div>
     </div>
@@ -50,24 +47,16 @@ export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
   );
 }
 
-function YouTwo({ tokenId, fini, name, isBud, linked, level }: { tokenId: number; fini?: Fini; name: string; isBud: boolean; linked: LinkedMood; level: number }) {
+function YouTwo({ tokenId, fini, name, linked, level }: { tokenId: number; fini?: Fini; name: string; linked: LinkedMood; level: number }) {
   const points = useFriendPoints(tokenId), { level: bond, index, next } = levelFor(points);
   const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId);
-  const accountId = useAccount((s) => s.id), nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
-  const [editing, setEditing] = useState<"" | "name" | "you">("");
+  const nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
+  const [editing, setEditing] = useState(false);
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const text = String(new FormData(e.currentTarget).get("text") ?? "").trim();
-    if (editing === "name") useFiniNames.getState().setName(tokenId, text === fini?.name ? "" : text);
-    else useFriendship.getState().setNickname(text);
-    setEditing("");
+    useFriendship.getState().setNickname(String(new FormData(e.currentTarget).get("text") ?? "").trim());
+    setEditing(false);
   };
-  const edit = (label: string, was: string, most: number) => (
-    <form onSubmit={save}>
-      <input name="text" autoFocus defaultValue={was} maxLength={most} aria-label={label} autoComplete="off" onKeyDown={(e) => { if (e.key === "Escape") setEditing(""); }} />
-      <button className="fb-button">Save</button>
-    </form>
-  );
   return (
     <section>
       <h2>You and {name}</h2>
@@ -84,12 +73,13 @@ function YouTwo({ tokenId, fini, name, isBud, linked, level }: { tokenId: number
         <div><dt>Battles won</dt><dd>{record.fought ? `${record.won} of ${record.fought}` : "None yet"}<small>{battleLore(record.won, record.fought, name)} Level {level}{record.knockouts > 0 && `, ${record.knockouts} ${record.knockouts === 1 ? "knockout" : "knockouts"}`}.</small></dd></div>
         <div><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}<small>{linkLore(linked.linked ? linked.sourceId : null, name)}</small>
           <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change it" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
-        <div><dt>Name</dt><dd>{editing === "name" ? edit("Their name", name, 24) : <>{name}<span className="them__acts"><button type="button" onClick={() => setEditing("name")}>Rename</button></span></>}</dd></div>
-        {index >= 1 && <div><dt>Calls you</dt><dd>{editing === "you" ? edit("What they call you", nickname, 16) : <>{nickname || "Nothing yet"}<span className="them__acts"><button type="button" onClick={() => setEditing("you")}>{nickname ? "Change it" : "Pick something"}</button></span></>}</dd></div>}
+        {index >= 1 && <div><dt>Calls you</dt><dd>{editing ? (
+          <form onSubmit={save}>
+            <input name="text" autoFocus defaultValue={nickname} maxLength={16} aria-label="What they call you" autoComplete="off" onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} />
+            <button className="fb-button">Save</button>
+          </form>
+        ) : <>{nickname || "Nothing yet"}<span className="them__acts"><button type="button" onClick={() => setEditing(true)}>{nickname ? "Change it" : "Pick something"}</button></span></>}</dd></div>}
       </dl>
-      <p className="them__more">
-        {isBud ? <span>{name} is your favourite. Nobody can win it, swap it or tempt it away with honey.</span> : accountId && <button type="button" className="fb-button" onClick={() => useBestBud.getState().choose(accountId, tokenId)}>Make {name} my favourite</button>}
-      </p>
     </section>
   );
 }
