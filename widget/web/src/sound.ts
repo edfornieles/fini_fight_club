@@ -100,13 +100,40 @@ export const sound = {
   splash: (hard = 1) => { hiss(0, 0.1 + hard * 0.12, 0.3 + hard * 0.25, 900, 2600, 0.7); hiss(0.05, 0.3 + hard * 0.35, 0.16 + hard * 0.12, 3200, 1100, 0.6); tone(170, 0, 0.16, 0.2 * hard + 0.05, "sine", 0.45); for (let i = 0; i < 3 + hard * 5; i++) plip(0.16 + Math.random() * 0.5, 0.05); },
   /** One drop caught in a paw. */
   plip: () => plip(0, 0.16),
+  /** Wings by your ear. */
+  flutter: () => { for (let i = 0; i < 6; i++) hiss(i * 0.055, 0.04, 0.05, 1500, 900, 1.5); pluck(note(7), 0.05, 0.05); },
+  giggle: () => { [6, 8, 7, 9].forEach((s, i) => pluck(note(s), i * 0.11, 0.05)); },
+  /** One long breath out. */
+  sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
+  /** A star going over. */
+  shoot: () => { for (let i = 0; i < 14; i++) tone(note(14 - (i % 7)) * 1.5, i * 0.085, 0.5, 0.02 * (1 - i / 18)); hiss(0, 1.3, 0.03, 5200, 1500, 0.8); },
+  wish: () => { [5, 7, 9, 12].forEach((s, i) => pluck(note(s), i * 0.16, 0.07)); },
+  /** Patting snow. */
+  crunch: () => { for (let i = 0; i < 4; i++) hiss(i * 0.022, 0.05, 0.16, 1900 - i * 260, 700, 1.1); tone(140, 0, 0.09, 0.12, "sine", 0.6); },
+  poof: () => { hiss(0, 0.5, 0.2, 2400, 500, 0.5); },
+  /** A flake turning into a drop. */
+  melt: () => { tone(1900, 0, 0.35, 0.035); tone(2540, 0.07, 0.4, 0.025); },
   cheer: () => { [0, 2, 4, 5, 4, 5, 7].forEach((s, i) => pluck(note(s), i * 0.09, 0.15)); },
 };
 
 export const speak = (text: string, fini: number, mood: "happy" | "calm" | "sad") => (quiet ? 0 : babble(text, fini, mood));
 
-/** Rain on grass, and drops tapping on a leaf. Returns a way to stop it. */
-export function rainfall() {
+/** What a place sounds like when nothing is happening: a soft bed of air, and small things over the top of it. */
+type Air = { from: number; to: number; loud: number; every: [number, number]; also: () => void };
+const AIR = {
+  /** Rain on grass, and drops tapping on a leaf. */
+  rain: { from: 700, to: 5200, loud: 0.028, every: [180, 440], also: () => { for (let i = 0; i < 2; i++) tone(240 + Math.random() * 190, Math.random() * 0.3, 0.05, 0.012 + Math.random() * 0.02, "triangle", 0.7); } },
+  /** A warm breeze, and birds a little way off. */
+  sun: { from: 250, to: 900, loud: 0.012, every: [1800, 4200], also: () => { const f = 2500 + Math.random() * 1300, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.14), i * 0.13, 0.09, 0.011, "sine", i % 2 ? 0.86 : 1.2); } },
+  /** Crickets, taking turns. */
+  stars: { from: 180, to: 600, loud: 0.009, every: [650, 1500], also: () => { const f = 4100 + Math.random() * 350; for (let i = 0; i < 4; i++) tone(f, i * 0.055, 0.035, 0.007, "triangle"); } },
+  /** Snow makes a hush. */
+  snow: { from: 120, to: 520, loud: 0.02, every: [2600, 5200], also: () => { hiss(0, 1.8, 0.012, 380, 760, 1.6); } },
+} satisfies Record<string, Air>;
+export type Weather = keyof typeof AIR;
+/** Returns a way to stop it. */
+export function ambience(kind: Weather) {
+  const air: Air = AIR[kind];
   let bed: { s: AudioBufferSourceNode; g: GainNode } | null = null;
   const go = () => {
     const a = document.hidden ? null : audio();
@@ -115,17 +142,17 @@ export function rainfall() {
       s.buffer = noise;
       s.loop = true;
       high.type = "highpass";
-      high.frequency.value = 700;
+      high.frequency.value = air.from;
       low.type = "lowpass";
-      low.frequency.value = 5200;
+      low.frequency.value = air.to;
       g.gain.setValueAtTime(0.0001, a.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.028, a.currentTime + 2.5);
+      g.gain.exponentialRampToValueAtTime(air.loud, a.currentTime + 2.5);
       s.connect(high).connect(low).connect(g).connect(out);
       s.start();
       bed = { s, g };
     }
-    if (a && a.state === "running") for (let i = 0; i < 2; i++) tone(240 + Math.random() * 190, Math.random() * 0.3, 0.05, 0.012 + Math.random() * 0.02, "triangle", 0.7);
-    timer = setTimeout(go, 180 + Math.random() * 260);
+    if (a && a.state === "running") air.also();
+    timer = setTimeout(go, air.every[0] + Math.random() * (air.every[1] - air.every[0]));
   };
   let timer = setTimeout(go, 400);
   return () => {

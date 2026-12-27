@@ -1,33 +1,24 @@
 /** A rainy day with your Fini: it stands under a big leaf, catches a drip, and every so often can't resist the puddle.
  *  Tap the puddle and it goes at once. */
-import { type MutableRefObject, useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Mesh, Vector3, Vector4 } from "three";
 import { Leaf, type LeafPose, Rain, type SplashApi } from "../../../src/components/three/weather/Rain";
-import type { DayPhase } from "../../../src/lib/daylight";
-import type { ActorApi, OnMove } from "./Actor";
 import { LEAF, PUDDLE } from "./clips";
 import { haptic } from "./native";
-import { rainfall, sound } from "./sound";
+import { calm, type Life } from "./life";
+import { ambience, sound } from "./sound";
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FIRST = 7, AGAIN = 16; // seconds between puddles
 const v = new Vector3(), paw = new Vector3();
 
-export function RainLife({ actor, phase, holding, still, living }: {
-  actor: MutableRefObject<ActorApi | null>; phase: DayPhase;
-  /** Holding the leaf. Otherwise its paws are busy, and the leaf stands in the grass beside it. */
-  holding: boolean;
-  /** Stay put: someone is talking to it. */
-  still: boolean;
-  living: MutableRefObject<OnMove>;
-}) {
+export function RainLife({ actor, phase, holding, still, living }: Life) {
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), shelter = useMemo(() => new Vector4(0, 9, 0, 0), []);
   const splash = useRef<SplashApi>(null), drip = useRef<Mesh>(null);
   const leaf = useRef<LeafPose>({ grip: new Vector3(-0.5, 0.8, 0.1), over: new Vector3(0.4, 1.3, 0.05), radius: 1, shown: false });
   const st = useRef({ wait: FIRST, jumping: false, drip: -1, planted: 0 }).current;
 
-  useEffect(rainfall, []);
+  useEffect(() => ambience("rain"), []);
   const jump = useCallback(() => {
     const a = actor.current;
     if (!a || st.jumping || !holding) return;

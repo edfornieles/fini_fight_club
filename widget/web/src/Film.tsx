@@ -9,7 +9,8 @@ import { Actor, type ActorApi } from "./Actor";
 import { Camera } from "./camera";
 import { HomeScene, type Panel } from "./HomeScene";
 import { move } from "./models";
-import { sound } from "./sound";
+import { sound, type Weather } from "./sound";
+import { lifeFor } from "./HomeScene";
 import type { Mood } from "./native";
 import type { Pose } from "./props";
 import type { FindId } from "./trips";
@@ -19,14 +20,14 @@ const NONE: string[] = [];
 declare global { interface Window { __ready?: () => boolean; __to?: (seconds: number, draw: boolean) => void; __long?: number; __listen?: (seconds: number) => Promise<string>; __shot?: (type?: string, quality?: number) => string } }
 
 /** Plays the film's sounds again with the clock worked by hand, into a WAV file. */
-async function listen(seconds: number, raining: boolean) {
+async function listen(seconds: number, air: Weather | null) {
   const rate = 44100, a = new OfflineAudioContext(2, seconds * rate, rate), later: { at: number; run: () => void }[] = [], real = { Audio: window.AudioContext, wait: window.setTimeout };
   let now = 0;
   Object.defineProperties(a, { currentTime: { get: () => now }, state: { get: () => "running" } });
-  const { sound: again, rainfall } = (await import(/* @vite-ignore */ `/src/sound.ts?${"film"}`)) as typeof import("./sound");
+  const { sound: again, ambience } = (await import(/* @vite-ignore */ `/src/sound.ts?${"film"}`)) as typeof import("./sound");
   window.AudioContext = function () { return a; } as never;
   window.setTimeout = ((run: () => void, ms: number) => later.push({ at: now + ms / 1000, run })) as never;
-  if (raining) rainfall();
+  if (air) ambience(air);
   for (const h of heard) later.push({ at: h.at, run: () => (again[h.name] as (...x: unknown[]) => void)(...h.args) });
   while (later.length) {
     later.sort((x, y) => x.at - y.at);
@@ -60,7 +61,7 @@ export function Film() {
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
         window.__to = (s, d) => { drawing = d; clock = s; advance(s); };
-        window.__listen = (s) => listen(s, (p.get("sky") ?? "rain") === "rain");
+        window.__listen = (s) => listen(s, lifeFor("weather", p.get("sky") ?? "rain", (p.get("phase") ?? "day") as DayPhase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>
       {only ? (

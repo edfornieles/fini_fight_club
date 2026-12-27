@@ -5,14 +5,15 @@
  *
  * Colours in these shaders are written as they should look on screen.
  */
-import { forwardRef, type MutableRefObject, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { forwardRef, type MutableRefObject, useImperativeHandle, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, type Group, InstancedBufferAttribute, InstancedBufferGeometry,
+  BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, type Group,
   type InstancedMesh, type Mesh, MeshLambertMaterial, Object3D, ShaderMaterial, SRGBColorSpace, TubeGeometry, Vector3, Vector4,
 } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPhase } from "../../../lib/daylight";
+import { cards, FLAT, NOISE, Overcast, rgb, type Time, useDrawn } from "./kit";
 
 const TINT: Record<DayPhase, { shade: string; high: string; low: string; drop: string; mist: string; pool: string; sky: string }> = {
   day: { shade: "#95b1c4", high: "#8398ae", low: "#dbe6ea", drop: "#f3fbff", mist: "#e4eff0", pool: "#4d7a8c", sky: "#e2eff4" },
@@ -24,69 +25,10 @@ export const rainShade = (phase: DayPhase) => TINT[phase].shade;
 
 /** What keeps the rain off: a disc in the world (x, y, z, radius). */
 export type Shelter = Vector4;
-type Time = { value: number };
-
-const NOISE = /* glsl */ `
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 7.1; a *= .5; } return s; }`;
-
-const rgb = (c: string) => { const o = { r: 0, g: 0, b: 0 }; new Color(c).getRGB(o, SRGBColorSpace); return new Vector3(o.r, o.g, o.b); };
-const seeds = (n: number, seed: number) => {
-  const rng = createRng(seed), a = new Float32Array(n * 4);
-  for (let i = 0; i < a.length; i++) a[i] = rng.next();
-  return new InstancedBufferAttribute(a, 4);
-};
-/** Many copies of one flat card. */
-function cards(n: number, seed: number) {
-  const g = new InstancedBufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
-  g.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
-  g.setAttribute("seed", seeds(n, seed));
-  g.instanceCount = n;
-  return g;
-}
-function useDrawn<T extends { dispose(): void }>(make: () => T, on: unknown[]): T {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const it = useMemo(make, on);
-  useEffect(() => () => it.dispose(), [it]);
-  return it;
-}
-
-/* ------------------------------------------------------------------ the sky */
-function Overcast({ time, phase }: { time: Time; phase: DayPhase }) {
-  const t = TINT[phase];
-  const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: time, uHigh: { value: rgb(t.high) }, uLow: { value: rgb(t.low) } },
-    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uHigh, uLow; ${NOISE}
-      void main(){
-        // Heaps of cloud in rows, the near ones bigger and higher. Each is lit along its crown and dark in the belly.
-        float up = smoothstep(.1, .42, vUv.y);
-        vec3 c = mix(uLow, uHigh, up * .8);
-        for (int i = 0; i < 5; i++) {
-          float k = float(i), size = 124. - k * 17., base = .085 + k * .048;
-          float x = vUv.x * size + uTime * (.012 + k * .007) * 2. + k * 17.3;
-          float heap = fbm(vec2(x * .55, k * 5.)) * .105 + abs(sin(x * 1.9 + noise(vec2(x, k)) * 3.)) * .015 + noise(vec2(x * 3.3, k)) * .01;
-          float above = base + heap - vUv.y;                            // how far below its crown this point is
-          float body = smoothstep(0., .0025, above);
-          float depth = clamp(above / .085, 0., 1.);
-          vec3 crown = mix(uLow, vec3(1.), .4 - k * .06), belly = mix(uHigh, uLow, .3 - k * .075);
-          float dab = (noise(vec2(x * 2.6, vUv.y * 130.)) - .5) * .16;
-          c = mix(c, mix(crown, belly, smoothstep(0., .8, depth + dab)), body * (.92 - depth * .12));
-        }
-        gl_FragColor = vec4(c, smoothstep(.0, .2, vUv.y));
-      }`,
-  }), [phase, time]);
-  return <mesh position={[0, 12.6, -31]} material={m} raycast={() => null}><planeGeometry args={[136, 26]} /></mesh>;
-}
-
 function Mist({ time, phase }: { time: Time; phase: DayPhase }) {
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(TINT[phase].mist) } },
-    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    vertexShader: FLAT,
     fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uC; ${NOISE}
       void main(){
         float n = fbm(vec2(vUv.x * 9. + uTime * .05, vUv.y * 2.4 - uTime * .02));
@@ -467,7 +409,7 @@ export const Rain = forwardRef<SplashApi, { phase: DayPhase; shelter: Shelter; t
     const pool = { time, hits, shelter, phase };
     return (
       <>
-        <Overcast time={time} phase={phase} />
+        <Overcast time={time} high={TINT[phase].high} low={TINT[phase].low} />
         <Mist time={time} phase={phase} />
         <Puddle at={[-2.0, -1.9]} size={[1.7, 0.95]} seed={2.2} {...pool} />
         <Puddle at={[2.1, -1.1]} size={[1.5, 0.8]} seed={4.9} {...pool} />

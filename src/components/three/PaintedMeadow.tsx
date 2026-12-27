@@ -3,10 +3,10 @@
  * backdrop (sky, cumulus, hazy hills) behind a small 3D diorama of leafy trees
  * and wind-blown grass. Everything is painted in code, so nothing downloads.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, SRGBColorSpace, Vector3,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, SRGBColorSpace, Vector3, type WebGLProgramParametersWithUniforms,
 } from "three";
 import { createRng, type RNG } from "../../game/rng";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
@@ -191,6 +191,15 @@ function Grass({ tint, wind, count }: { tint: string; wind: WindRef; count: numb
     return g;
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const blow = useCallback((shader: WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uWind = wind;
+    shader.vertexShader = "uniform float uWind;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+ float gust = sin(uWind * 1.3 - instanceMatrix[3].x * .55 + instanceMatrix[3].z * .3);
+ transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;`,
+    );
+  }, [wind]);
 
   useLayoutEffect(() => {
     const mesh = ref.current!, rng = createRng(4040), o = new Object3D(), color = new Color();
@@ -217,15 +226,7 @@ function Grass({ tint, wind, count }: { tint: string; wind: WindRef; count: numb
         color={tint}
         side={DoubleSide}
         toneMapped={false}
-        onBeforeCompile={(shader) => {
-          shader.uniforms.uWind = wind;
-          shader.vertexShader = "uniform float uWind;\n" + shader.vertexShader.replace(
-            "#include <begin_vertex>",
-            `#include <begin_vertex>
- float gust = sin(uWind * 1.3 - instanceMatrix[3].x * .55 + instanceMatrix[3].z * .3);
- transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;`,
-          );
-        }}
+        onBeforeCompile={blow}
       />
     </instancedMesh>
   );

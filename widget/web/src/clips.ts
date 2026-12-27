@@ -15,6 +15,14 @@ export const WAVE = "fin_wave", JUMP = "fin_happy_jump", EAT = "fin_custom_eat",
 export const LEAF = { clip: "fin_custom_leaf", up: 62 / 30, down: 92 / 30, drip: 100 / 30, plip: 112 / 30, settled: 140 / 30 };
 export const PUDDLE = { clip: "fin_custom_puddle", spots: 10 / 30, go: 34 / 30, land: 51 / 30, stomps: [70 / 30, 80 / 30, 90 / 30], proud: 96 / 30, home: 121 / 30, reach: 0.6 };
 
+/** Clear skies and snow. Same rule: seconds, matching make_clips.py. */
+export const BASK = { clip: "fin_custom_bask", full: 70 / 30, sigh: 84 / 30 };
+export const FLUTTER = { clip: "fin_custom_butterfly", sees: 14 / 30, lands: 48 / 30, giggles: 56 / 30, leaves: 98 / 30, hops: [116 / 30, 134 / 30], wave: 143 / 30 };
+export const GAZE = { clip: "fin_custom_stargaze" };
+export const WISH = { clip: "fin_custom_wish", spots: 10 / 30, across: 46 / 30, folds: 64 / 30, wished: 112 / 30, eee: 118 / 30 };
+export const FLAKE = { clip: "fin_custom_snowflake", out: 50 / 30, lands: 84 / 30, looks: 97 / 30, melts: 118 / 30 };
+export const SNOWPLAY = { clip: "fin_custom_snowplay", pats: [22 / 30, 34 / 30, 46 / 30], admires: 60 / 30, scoop: 82 / 30, throws: 92 / 30, under: 104 / 30, shakes: [138 / 30, 146 / 30], done: 156 / 30 };
+
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
 export const LOOP: Record<Mood | "rain", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },
