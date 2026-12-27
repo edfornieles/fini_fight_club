@@ -1,0 +1,5 @@
+film:short-weather:phone:1052:moon:weather:1 FAILED locator.boundingBox: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'London', exact: true }).first()
+
+film:short-weather:phone:1052:moon:weather:1 110 s
