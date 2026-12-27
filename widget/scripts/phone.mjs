@@ -30,13 +30,14 @@ async function attach() {
         if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") note("console: " + d.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 300));
         waiting.get(d.id)?.(d.result);
       };
+      socket.onclose = () => { for (const f of waiting.values()) f({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); };
       send("Runtime.enable");
       return;
     } catch { await wait(1500); }
   }
   throw new Error("the page never opened");
 }
-const send = (method, params = {}) => new Promise((r) => { waiting.set(++asked, r); socket.send(JSON.stringify({ id: asked, method, params })); });
+const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); waiting.set(++asked, r); socket.send(JSON.stringify({ id: asked, method, params })); });
 const page = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
 async function until(expression, ms = 60000) { for (const end = Date.now() + ms; Date.now() < end;) { if (await page(expression)) return true; await wait(500); } return false; }
 let dpr = 1;
@@ -200,7 +201,8 @@ try {
   check("the whole run", false, e.stack);
   try { shot("99-stopped"); } catch { /* no phone */ }
 }
-const log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n");
+let log = "";
+try { log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n"); } catch { check("the phone is still running", false); }
 note("---- errors in the phone's log\n" + log);
 check("no crash", !/FATAL EXCEPTION/.test(log));
 note(failed.length ? `${failed.length} FAILED: ${failed.join("; ")}` : "ALL PASSED");

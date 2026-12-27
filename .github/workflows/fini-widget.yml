@@ -62,6 +62,8 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
+      - if: failure()
+        run: free -m; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fini-widget-pictures, path: widget/shots }
