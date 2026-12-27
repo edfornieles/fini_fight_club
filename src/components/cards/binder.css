@@ -15,7 +15,7 @@ button.pocket { cursor: pointer; }
 button.pocket::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, 0.24), transparent 26% 62%, rgba(255, 255, 255, 0.13) 70%, transparent 82%); }
 button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .pocket:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
-.pocket > b { position: absolute; z-index: 1; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--fb-star); color: var(--fb-ink); font-size: clamp(11px, 8.5cqw, 15px); line-height: 1.2; white-space: nowrap; }
+.pocket > b { position: absolute; z-index: 1; left: 50%; bottom: 14%; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--fb-star); color: var(--fb-ink); font-size: clamp(11px, 8.5cqw, 15px); line-height: 1.2; white-space: nowrap; }
 /* The first of a family or a clan carries its name. */
 .pocket > em { position: absolute; z-index: 2; left: -3px; top: -10px; max-width: calc(100% + 4px); box-sizing: border-box; padding: 3px 9px; border-radius: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--group) 62%, #fff); color: var(--fb-ink); font-size: clamp(11px, 8.5cqw, 15px); font-style: normal; font-weight: 700; line-height: 1.2; }
 /* Who is missing: their shape, and their number. */
