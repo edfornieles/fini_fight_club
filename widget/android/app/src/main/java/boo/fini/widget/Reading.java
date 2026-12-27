@@ -19,7 +19,9 @@ final class Reading {
     String detail = "";
     /** What the Fini says about it. */
     String say = "";
-    /** clear, cloud, rain, snow, storm or fog. Only the weather link sets it. */
+    /** There is something dangerous about, and the headline says what. Nobody sleeps through it, and nobody is funny about it. */
+    boolean warn;
+    /** clear, cloud, rain, snow, storm, fog, wind, hot, frost or tornado. Only the weather link sets it. */
     String sky = "";
     /** How long the weather has lasted: see {@link Spell}. */
     String spell = "";
@@ -43,7 +45,7 @@ final class Reading {
             JSONArray s = new JSONArray();
             for (double v : series) s.put(v);
             return new JSONObject().put("mood", mood).put("pose", pose).put("subject", subject).put("headline", headline).put("detail", detail)
-                .put("say", say).put("sky", sky).put("spell", spell).put("series", s).put("at", at).put("problem", problem);
+                .put("say", say).put("sky", sky).put("spell", spell).put("warn", warn).put("series", s).put("at", at).put("problem", problem);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
@@ -59,6 +61,7 @@ final class Reading {
         r.say = o.optString("say");
         r.sky = o.optString("sky");
         r.spell = o.optString("spell");
+        r.warn = o.optBoolean("warn");
         r.at = o.optLong("at");
         r.problem = o.optString("problem");
         JSONArray s = o.optJSONArray("series");

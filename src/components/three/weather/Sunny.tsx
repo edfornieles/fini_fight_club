@@ -41,10 +41,10 @@ function Sun({ time, phase }: { time: Time; phase: DayPart }) {
 }
 
 /** Sunbeams: broad soft slants that brighten and fade as leaves move somewhere out of sight. */
-function Beams({ time, phase }: { time: Time; phase: DayPart }) {
+function Beams({ time, phase, soft }: { time: Time; phase: DayPart; soft: number }) {
   const t = tint(phase);
   const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uTime: time, uC: { value: rgb(t.beam) }, uK: { value: t.strength } }, vertexShader: FLAT,
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uTime: time, uC: { value: rgb(t.beam) }, uK: { value: t.strength * soft } }, vertexShader: FLAT,
     fragmentShader: `varying vec2 vUv; uniform float uTime, uK; uniform vec3 uC; ${NOISE}
       void main(){
         // They fan out from the sun, up and to the left of the picture.
@@ -54,7 +54,7 @@ function Beams({ time, phase }: { time: Time; phase: DayPart }) {
         float edge = smoothstep(0., .3, vUv.y) * smoothstep(1., .72, vUv.y) * smoothstep(0., .12, vUv.x) * smoothstep(1., .6, vUv.x);
         gl_FragColor = vec4(uC, b * edge * .17 * uK);
       }`,
-  }), [phase, time]);
+  }), [phase, time, soft]);
   return (
     <>
       <mesh position={[0, 3.2, -3.4]} material={m} raycast={() => null} renderOrder={3}><planeGeometry args={[9, 7.2]} /></mesh>
@@ -165,14 +165,14 @@ function Others({ time }: { time: Time }) {
 /** The sun comes up on one side and goes down on the other. */
 const RISING: Partial<Record<DayPart, true>> = { first: true, morning: true };
 
-export function Sunny({ phase, time, calm = false }: { phase: DayPart; time: Time; calm?: boolean }) {
+export function Sunny({ phase, time, calm = false, beams = 1 }: { phase: DayPart; time: Time; calm?: boolean; /** How strongly its light shows in the air. */ beams?: number }) {
   useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
   const count = useMemo(() => (calm ? 30 : 110), [calm]);
   return (
     <>
       <group scale-x={RISING[phase] ? -1 : 1}>
         <Sun time={time} phase={phase} />
-        <Beams time={time} phase={phase} />
+        <Beams time={time} phase={phase} soft={beams} />
       </group>
       <Motes time={time} phase={phase} count={count} />
       {phase === "first" && <Mist time={time} colour="#ffe9ec" thick={0.85} />}

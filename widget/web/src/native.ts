@@ -5,7 +5,7 @@ import { livePlaces, liveReading, spotOf } from "./pretendWeather";
 
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
-  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; series: number[]; at: number; problem: string;
+  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; /** Something dangerous: the headline is a warning. */ warn?: boolean; series: number[]; at: number; problem: string;
 };
 export type Holding = { value: string; label: string; shares: number };
 export type Config = { value?: string; label?: string; holdings?: Holding[] };
@@ -37,7 +37,8 @@ declare global {
 }
 
 const waiting = new Map<number, (v: unknown) => void>();
-let next = 1;
+// A page that has just been reloaded can still hear answers meant for the one before it: they mustn't share numbers.
+let next = 1 + Math.floor(Math.random() * 1e6) * 1000;
 window.__finiReply = (id, value) => {
   waiting.get(id)?.(value);
   waiting.delete(id);

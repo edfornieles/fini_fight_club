@@ -7,7 +7,7 @@ export type Source = {
   ask?: string; hint?: string; kind?: "search" | "text" | "date" | "holdings"; note?: string;
 };
 export const SOURCES: Source[] = [
-  { id: "weather", icon: "🌦️", name: "Weather", blurb: "Real rain, real sun", ask: "Which town or city?", hint: "Leeds, Tokyo, Lisbon…", kind: "search", note: "Weather by Open-Meteo.com" },
+  { id: "weather", icon: "🌦️", name: "Weather", blurb: "Real rain, real sun", ask: "Which town or city?", hint: "Leeds, Tokyo, Lisbon…", kind: "search", note: "Weather by Open-Meteo.com. Not a warning service." },
   { id: "football", icon: "⚽", name: "Football", blurb: "Your team's results", ask: "Which team?", hint: "Arsenal, Celtic…", kind: "search", note: "Results by TheSportsDB.com" },
   { id: "company", icon: "🏢", name: "A company", blurb: "One share price", ask: "Which company?", hint: "Tesco, Nintendo…", kind: "search", note: "Prices can be 15 minutes behind." },
   { id: "investments", icon: "🌱", name: "Investments", blurb: "Everything you own", ask: "What do you own?", hint: "Search for a share or fund", kind: "holdings", note: "What you own stays on this phone. Not financial advice." },
@@ -22,7 +22,7 @@ export const about = (id: string, c: Config) => (id === "investments" ? `${c.hol
 
 /** Every pose a link can lead to: only these need photographing. Sources.java picks one of them each time it looks. */
 const POSES_OF: Record<string, Pose[]> = {
-  weather: ["rain", "sun", "toast", "fog", "snow", "cold", "hot", "storm", "evening"],
+  weather: ["rain", "sun", "toast", "fog", "wind", "snow", "cold", "hot", "storm", "evening"],
   football: ["match", "win", "loss", "bigwin"],
   company: ["up", "down", "level", "bigup"],
   investments: ["up", "down", "level", "bigup"],

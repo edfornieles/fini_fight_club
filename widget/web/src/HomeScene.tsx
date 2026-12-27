@@ -4,32 +4,43 @@ import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type DayPart, isDark } from "../../../src/lib/dayparts";
 import { Actor, type ActorApi, type OnMove } from "./Actor";
+import { FogLife } from "./FogLife";
+import { FrostLife } from "./FrostLife";
+import { HeatLife } from "./HeatLife";
 import { RainLife } from "./RainLife";
 import { SnowLife } from "./SnowLife";
 import { StarLife } from "./StarLife";
+import { StormLife } from "./StormLife";
 import { SunLife } from "./SunLife";
+import { TwisterLife } from "./TwisterLife";
+import { WindLife } from "./WindLife";
 import { Bursts, type BurstApi } from "./Bursts";
 import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FEDUP, FLAKE, GAZE, LEAF, WILT } from "./clips";
-import type { Spell } from "./life";
+import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, HUM, LEAF, PEER, PLOP, SNEEZE, STAMP, SWELTER, WILT } from "./clips";
+import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
 import { Finds, Unwrapped } from "./Finds";
 import type { Pose } from "./props";
+import { useSenses } from "./senses";
 import { useSlowly } from "./slowly";
 import { sound, type Weather } from "./sound";
+import { fondOf } from "./taste";
+import { useTouch, Warmth } from "./touch";
 import type { FindId } from "./trips";
+import type { Year } from "./seasons";
 import { Visitor } from "./Visitor";
+import { YearLife } from "./YearLife";
 
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
   fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
-  phase: DayPart;
+  phase: DayPart; year: Year;
   /** How long the weather has lasted. */
   spell: Spell;
   actor: React.MutableRefObject<ActorApi | null>;
@@ -45,68 +56,51 @@ type Props = {
   ball: BallId; onBall: (n: BallNews) => void;
   /** What stands about the place, and the thing being unwrapped. */
   out: FindId[]; gift: FindId | null;
-  /** In bed, and which kind of waking up it will be. `visit` changes each time you come to look. */
+  /** Asleep, and which kind of waking up it will be. `visit` changes each time you come to look. */
   sleep: Sleep; visit: string; onSees: () => void; onUp: () => void;
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
 export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
-  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" ? "snow" : sky !== "clear" ? null : isDark(phase) ? "stars" : "sun";
+  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "storm" || sky === "tornado" || sky === "snow" || sky === "wind" || sky === "fog" || sky === "frost" || (sky === "hot" && !isDark(phase)) ? sky : sky !== "clear" && sky !== "hot" ? null : isDark(phase) ? "stars" : "sun";
 /** How it stands there, when its paws are free, and the news that has it standing so. */
 const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [number, number, number]; look: [number, number, number]; across: number }> = {
   rain: { clip: LEAF.clip, news: [undefined, "rain"], at: [0, 2.25, 6.6], look: [0, 1.05, 0], across: 2.7 },
   sun: { clip: BASK.clip, news: [undefined, "sun", "evening"], at: [0, 1.25, 6.6], look: [0, 1.12, 0], across: 2.7 },
-  stars: { clip: GAZE.clip, news: [undefined, "sun", "evening"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
+  stars: { clip: GAZE.clip, news: [undefined, "sun", "evening", "hot"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
+  wind: { clip: GALE.clip, news: [undefined, "wind"], at: [0.3, 1.1, 6.6], look: [0.3, 1.25, 0], across: 3.1 },
+  fog: { clip: PEER.clip, news: [undefined, "fog"], at: [0.22, 1.35, 6.6], look: [0.22, 1.05, 0], across: 2.9 },
+  storm: { clip: HUDDLE.clip, news: [undefined, "storm"], at: [0, 1.3, 6.6], look: [0, 1.16, 0], across: 3.4 },
+  tornado: { clip: HUDDLE.clip, news: [undefined, "storm"], at: [-0.95, 1.5, 7], look: [-0.95, 1.5, 0], across: 4.8 },
+  hot: { clip: SWELTER.clip, news: [undefined, "hot"], at: [0.1, 1.2, 6.6], look: [0.1, 1.22, 0], across: 3.1 },
+  frost: { clip: STAMP.clip, news: [undefined, "cold"], at: [0, 2.3, 6.6], look: [0, 1, 0], across: 3 },
   snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
 };
+/** What it does between one thing and the next, where its paws are free. */
+const ANYTIME = [HUM.clip, PLOP.clip], NONE: string[] = [];
+const PASTIMES: Partial<Record<Weather, string[]>> = { sun: [SNEEZE.clip, HUM.clip, PLOP.clip], stars: [PLOP.clip, HUM.clip], snow: [SNEEZE.clip, HUM.clip], frost: [SNEEZE.clip] };
 /** When it has gone on longer than it usually does there. */
 const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
+/** Everything is brought in before a storm. */
+const INDOORS: FindId[] = [];
 /** Side by side in front of it, up to five kinds. */
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
-  const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
+export function HomeScene({ fini, mood, source, sky: above, series, panel, lift, phase: light, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+  const { camera, gl } = useThree(), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted }), [light, above, lasted]);
+  // The evening comes on slowly. Weather turns while you watch.
+  const { phase, sky, spell } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
     const r = gl.domElement.getBoundingClientRect();
     ray.setFromCamera(ndc.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
     return ray.ray.intersectPlane(finger, hit);
   };
-  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
-  const wake = () => { actor.current?.boing(0.35); bed.nudge(); };
-
-  // ---- stroking
-  const rub = useRef({ on: false, far: 0, x: 0, y: 0, count: 0 }).current;
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      if (!rub.on) return;
-      rub.far += Math.hypot(e.clientX - rub.x, e.clientY - rub.y);
-      rub.x = e.clientX;
-      rub.y = e.clientY;
-      if (rub.far < 90) return;
-      rub.far = 0;
-      const a = actor.current, p = at(e.clientX, e.clientY);
-      if (!a || !p) return;
-      a.face("love", 1300);
-      a.boing(rub.count % 2 ? 0.1 : -0.12);
-      burst.current?.("heart", p, 2, 0.8);
-      sound.heart(rub.count);
-      sound.purr();
-      haptic("tick");
-      if (rub.count++ % 5 === 0) onStroke();
-    };
-    const up = () => { rub.on = false; };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-    addEventListener("pointercancel", up);
-    return () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
-  });
-  const touch = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    Object.assign(rub, { on: true, far: 40, x: e.clientX, y: e.clientY });
-    wake();
-    sound.tap();
-  };
+  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
+  const kindNow = lifeFor(source, sky, phase), fond = fondOf(fini, kindNow);
+  const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at, pastimes: panel || gift || !bed.up ? NONE : kindNow ? (LIVES[kindNow].news.includes(pose) && PASTIMES[kindNow]) || NONE : pose ? NONE : ANYTIME });
+  const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: onStroke, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
+  handHeld.current = touch.held;
 
   // ---- feeding
   const offer = treats.slice(0, 5), had = useRef(new Set<Treat>()).current;
@@ -197,21 +191,31 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     });
   });
 
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
-  const bedside = useRef<OnMove>(bed.beats);
-  bedside.current = bed.beats;
+  const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
+  bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
-  const its = { actor, phase, spell, holding: living, tucked: !!bed.pose, still: chat, living: beats, burst };
+  if (!kind || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
+  const gust = useRef({ value: 0 }).current;
+  if (kind !== "wind" && kind !== "storm" && kind !== "tornado") gust.value = 0;
+  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
   return (
     <>
-      <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
-      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
+      <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
+      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} gust={gust} season={year.season} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "wind" && <WindLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "fog" && <FogLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "storm" && <StormLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "tornado" && <TwisterLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
-      <group onPointerDown={touch}>
+      <YearLife year={year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={kind ? kind === "sun" || kind === "stars" || kind === "wind" : source !== "weather"} />
+      <group onPointerDown={touch.down}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
       </group>
@@ -223,8 +227,9 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
       ))}
       <BallGame actor={actor} guest={guestActor} burst={burst} on={panel === "play"} ball={ball} onNews={onBall} />
       {guest > 0 && !chat && !gift && <Visitor key={guest} fini={guest} mood={guestMood} actor={guestActor} onPoke={onPoke} />}
-      <Finds out={out} />
+      <Finds out={kind === "storm" || kind === "tornado" ? INDOORS : out} />
       {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
+      <Warmth of={touch.st} />
       <Bursts ref={burst} />
     </>
   );

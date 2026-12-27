@@ -3,19 +3,26 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { type StarApi, Starry } from "../../../src/components/three/weather/Starry";
-import { WISH } from "./clips";
+import { TWIRL, WISH } from "./clips";
 import { type Life, passed, useTreat } from "./life";
 import { haptic } from "./native";
 import { ambience, sound } from "./sound";
 
+const TREATS = [{ clip: WISH.clip }, { clip: TWIRL.clip }];
 const l = new Vector3(), r = new Vector3();
 export function StarLife(life: Life) {
   const { actor, phase, living, burst } = life, time = useMemo(() => ({ value: 0 }), []), star = useRef<StarApi>(null);
-  const { go, tick } = useTreat(life, WISH.clip, 4.6, 15);
+  const { go, tick } = useTreat(life, TREATS, 4.6, 15);
   useEffect(() => ambience("stars"), []);
   living.current = (clip, from, to) => {
     const a = actor.current, on = passed(from, to);
-    if (!a || clip !== WISH.clip) return;
+    if (!a) return;
+    if (clip === TWIRL.clip) { // nobody dances like nobody is watching, except under stars
+      if (on(0.1)) { a.face("smug", 1900); sound.wish(); }
+      TWIRL.spins.forEach((t, i) => { if (on(t)) { a.face(i % 2 ? "laugh" : "love", 1500); sound.heart(i + 2); if (a.paw(i % 2 ? "L" : "R", l)) burst.current?.("star", l, 4, 0.6); if (i === 2) { star.current?.(); sound.shoot(); } } });
+      if (on(TWIRL.ends)) { a.face("thrilled", 900); sound.cheer(); }
+    }
+    if (clip !== WISH.clip) return;
     if (on(0.12)) { star.current?.(); sound.shoot(); }
     if (on(WISH.spots)) { a.face("wow", 1500); haptic("tick"); }
     if (on(WISH.folds - 0.15)) { a.face("smug", 1700); sound.wish(); }

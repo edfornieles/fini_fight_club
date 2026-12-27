@@ -135,9 +135,9 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
 
   const trip = fini === g.favourite ? tripNow(fini, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped) : null, away = trip?.state === "away", here = away ? sitter(fini, g.finis, trip.day) : fini;
   const packing = trip?.state === "packing", parcel = trip?.state === "back" && minute < trip.back + 180;
-  const told = away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
-  const night = (hour >= 23 || hour < 6) && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
-  let guest = size === "small" || pose === "asleep" ? 0 : guestOf(here, g.finis, now);
+  const told = r?.warn ? null : away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
+  const night = (hour >= 23 || hour < 6) && !r?.warn && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (r?.warn ? r.pose : away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
+  let guest = size === "small" || pose === "asleep" || r?.warn ? 0 : guestOf(here, g.finis, now);
   if (away && guest === fini) guest = 0;
   const bond = guest ? bondOf(here, guest) : 0, line = react?.line ?? told ?? (!r ? "Ooh. Let me look." : guest ? LINES[bond][slot(now) % 3].replaceAll("%s", nameOf(guest)) : r.say);
   const words = (
@@ -214,9 +214,27 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
         for (const [x, y, q] of [[0.18, 0.93, 0.15], [0.8, 0.95, 0.2]]) { c.beginPath(); c.ellipse(w * x, h * y, w * q, w * q * 0.2, 0, 0, 7); c.fill(); }
         c.strokeStyle = "#e6f4ffb3"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
         for (let i = 0; i < 70; i++) { const x = rnd() * w * 1.1, y = rnd() * h, l = (5 + rnd() * 6) * unit; c.beginPath(); c.moveTo(x, y); c.lineTo(x - l * 0.25, y + l); c.stroke(); }
+      } else if (sky === "tornado") {
+        wash("#46526273");
+        for (let i = 0; i <= 80; i++) {
+          const u = i / 80, half = w * (0.022 + 0.09 * u * u + 0.2 * u ** 6), x = w * (0.17 + 0.025 * Math.sin(u * 5) + 0.07 * u * u), y = h * (0.6 - 0.6 * u);
+          c.fillStyle = "#4a5666"; c.beginPath(); c.ellipse(x, y, half, h * 0.012, 0, 0, 7); c.fill();
+          c.fillStyle = "#aeb7ad38"; c.beginPath(); c.ellipse(x - half * 0.475, y, half * 0.375, h * 0.008, 0, 0, 7); c.fill();
+        }
+        c.fillStyle = "#b9c0ac99";
+        for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(w * (0.08 + 0.03 * i), h * 0.6, (2.5 + rnd() * 2.5) * unit, 0, 7); c.fill(); }
       } else if (sky === "snow") {
         wash("#ffffff30"); c.fillStyle = "#fffffff2";
         for (let i = 0; i < 80; i++) { c.beginPath(); c.arc(rnd() * w, rnd() * h, (0.7 + rnd() * 1.5) * unit, 0, 7); c.fill(); }
+      } else if (sky === "wind") {
+        c.strokeStyle = "#ffffffcc"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
+        for (const [x, y, l] of [[0.06, 0.3, 0.34], [0.52, 0.2, 0.3], [0.6, 0.62, 0.32], [0.02, 0.74, 0.24]]) { const q = 5 * unit, ex = w * (x + l); c.beginPath(); c.moveTo(w * x, h * y); c.lineTo(ex, h * y); c.arc(ex, h * y - q, q, Math.PI / 2, Math.PI / 2 - 4.36, true); c.stroke(); }
+      } else if (sky === "hot") {
+        wash("#ffc0462e"); c.strokeStyle = "#fff6d666"; c.lineWidth = 1.3 * unit;
+        for (let i = 0; i < 5; i++) { const y = h * (0.5 + i * 0.05); c.beginPath(); c.moveTo(0, y); for (let x = 0; x < 8; x++) c.quadraticCurveTo((w * (x + 0.5)) / 8, y + (x % 2 ? -2.2 : 2.2) * unit, (w * (x + 1)) / 8, y); c.stroke(); }
+      } else if (sky === "frost") {
+        wash("#e6f2ff59"); c.strokeStyle = "#fffffff2"; c.lineWidth = 0.5 * unit;
+        for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, l = (0.8 + rnd() * 2) * unit; c.beginPath(); c.moveTo(x - l, y); c.lineTo(x + l, y); c.moveTo(x, y - l); c.lineTo(x, y + l); c.stroke(); }
       } else if (sky === "cloud") wash("#70809626"); else if (sky === "fog") wash("#e8eef280");
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 60; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 3.4 * unit, 1.7 * unit); c.restore(); }
     });

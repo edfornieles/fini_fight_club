@@ -116,10 +116,52 @@ final class World {
                 float x = rnd.nextFloat() * w * 1.1f, y = rnd.nextFloat() * h, l = (5 + rnd.nextFloat() * 6) * unit;
                 g.drawLine(x, y, x - l * 0.25f, y + l, p);
             }
+        } else if (sky.equals("tornado")) { // a long way off, over the hills
+            g.drawColor(0x73465262);
+            for (int i = 0; i <= 80; i++) {
+                float u = i / 80f, half = w * (0.022f + 0.09f * u * u + 0.2f * (float) Math.pow(u, 6)), x = w * (0.17f + 0.025f * (float) Math.sin(u * 5) + 0.07f * u * u), y = h * (0.6f - 0.6f * u);
+                p.setColor(0xff4a5666);
+                g.drawOval(x - half, y - h * 0.012f, x + half, y + h * 0.012f, p);
+                p.setColor(0x38aeb7ad); // lit down one side
+                g.drawOval(x - half * 0.85f, y - h * 0.008f, x - half * 0.1f, y + h * 0.008f, p);
+            }
+            p.setColor(0x99b9c0ac);
+            for (int i = 0; i < 7; i++) g.drawCircle(w * (0.08f + 0.03f * i), h * 0.6f, (2.5f + rnd.nextFloat() * 2.5f) * unit, p);
         } else if (sky.equals("snow")) {
             g.drawColor(0x30ffffff);
             p.setColor(0xf2ffffff);
             for (int i = 0; i < 80; i++) g.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.7f + rnd.nextFloat() * 1.5f) * unit, p);
+        } else if (sky.equals("wind")) {
+            p.setColor(0xccffffff);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(1.1f * unit);
+            for (float[] a : new float[][] {{0.06f, 0.3f, 0.34f}, {0.52f, 0.2f, 0.3f}, {0.6f, 0.62f, 0.32f}, {0.02f, 0.74f, 0.24f}}) { // a line with a curl at its end
+                float x = w * a[0], y = h * a[1], l = w * a[2], c = 5 * unit;
+                g.drawLine(x, y, x + l, y, p);
+                g.drawArc(x + l - c, y - 2 * c, x + l + c, y, 90, -250, false, p);
+            }
+        } else if (sky.equals("hot")) {
+            g.drawColor(0x2effc046);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.3f * unit);
+            for (int i = 0; i < 5; i++) { // the air wobbles
+                p.setColor(0x66fff6d6);
+                Path wave = new Path();
+                float y = h * (0.5f + i * 0.05f);
+                wave.moveTo(0, y);
+                for (int x = 0; x < 8; x++) wave.quadTo(w * (x + 0.5f) / 8, y + (x % 2 == 0 ? 2.2f : -2.2f) * unit, w * (x + 1f) / 8, y);
+                g.drawPath(wave, p);
+            }
+        } else if (sky.equals("frost")) {
+            g.drawColor(0x59e6f2ff);
+            p.setColor(0xf2ffffff);
+            p.setStrokeWidth(0.5f * unit);
+            for (int i = 0; i < 26; i++) { // ice dust, winking
+                float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h, l = (0.8f + rnd.nextFloat() * 2f) * unit;
+                g.drawLine(x - l, y, x + l, y, p);
+                g.drawLine(x, y - l, x, y + l, p);
+            }
         } else if (sky.equals("cloud")) g.drawColor(0x26708096);
         else if (sky.equals("fog")) g.drawColor(0x80e8eef2);
     }
