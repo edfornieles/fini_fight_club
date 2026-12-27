@@ -53,8 +53,8 @@ export function sky(g: G, l: Light, x0: number, x1: number, top: number, horizon
   if (!l.starry) { const x = l.from * 4.6; for (const [r, k] of [[22, 0.3], [9, 0.24]]) { const h = g.createRadialGradient(x, horizon + 3.5, 0, x, horizon + 3.5, r), w = rgb(l.mix.cloud[2]); h.addColorStop(0, css(w, k)); h.addColorStop(0.5, css(w, k * 0.4)); h.addColorStop(1, css(w, 0)); g.fillStyle = h; g.fillRect(x - r, horizon + 3.5 - r, r * 2, r * 2); } }
   if (!l.starry) return;
   const rng = createRng(77);
-  for (let i = 0; i < 900 * l.starry; i++) {
-    const r = 0.018 + rng.next() ** 5 * 0.06;
+  for (let i = 0; i < 2600 * l.starry; i++) {
+    const r = 0.02 + rng.next() ** 6 * 0.075;
     g.globalAlpha = rng.range(0.25, 0.95);
     dot(g, rng.range(x0, x1), horizon + 3 + rng.next() * (top - horizon), r, "#fff8dc");
   }

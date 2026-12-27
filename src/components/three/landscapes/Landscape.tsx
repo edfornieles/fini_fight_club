@@ -90,7 +90,7 @@ function Grass({ grass, back, l, shade, wind, count }: { grass: NonNullable<Scen
       o.scale.set(0.8 + thick * 0.6, (0.06 + thick * rng.range(0.14, 0.36) * (0.7 + noise(x * 0.8, z * 0.8) * 0.7)) * grass.tall, 0.8);
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);
-      mesh.setColorAt(i, c.set(css(l.tone(turfAt(x, z, grass.colours), 0.9))).multiplyScalar(rng.range(0.9, 1.07)));
+      mesh.setColorAt(i, c.set(css(l.grass(turfAt(x, z, grass.colours), l.open))).multiplyScalar(rng.range(0.9, 1.07)));
     }
     o.rotation.set(0, 0, 0);
     for (let i = 0; i < dots.count; i++) {

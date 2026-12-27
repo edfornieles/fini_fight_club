@@ -9,6 +9,7 @@ type Home = {
   /** Dark beams across the plaster. */ beams?: string; shutters?: string; door?: boolean; flowers?: boolean; chimney?: boolean;
   /** Whether the ridge runs across the picture, or the gable end faces you. */ along?: boolean;
   floors?: number; bays?: number; shop?: string;
+  /** Somebody is always in. */ lived?: boolean;
 };
 
 export function pane(g: G, l: Light, rng: RNG, x: number, y: number, w: number, h: number, o: { far?: number; frame?: string; arch?: boolean; on?: number } = {}) {
@@ -92,7 +93,7 @@ export function home(g: G, l: Light, o: Home) {
       box(g, cx + s * ww * 0.82 - ww * 0.22, wy - ww * 0.05, ww * 0.44, wh + ww * 0.1, l.of(o.shutters, 0.55 + s * sunny * 0.16, far));
       for (let k = 1; k < 6; k++) box(g, cx + s * ww * 0.82 - ww * 0.17, wy + (wh * k) / 6, ww * 0.34, wh * 0.025, l.of(o.shutters, 0.1, far));
     }
-    pane(g, l, rng, cx - ww / 2, wy, ww, wh, { far });
+    pane(g, l, rng, cx - ww / 2, wy, ww, wh, { far, on: o.lived ? l.mix.lamp * 2 : undefined });
     if (o.flowers) {
       box(g, cx - ww * 0.72, wy - ww * 0.3, ww * 1.44, ww * 0.24, l.of("#a5684a", 0.55, far));
       for (let k = 0; k < 26; k++) dot(g, cx + rng.range(-0.76, 0.76) * ww, wy - ww * rng.range(-0.1, 0.3), ww * rng.range(0.06, 0.12), l.of(k < 13 ? rng.pick(["#4f9150", "#7db956"]) : l.snow ? "#f4f8ff" : rng.pick(["#ff7d92", "#ffd25e", "#ffffff", "#f25a78"]), rng.range(0.5, 1), far));

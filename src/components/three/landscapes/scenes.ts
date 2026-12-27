@@ -152,7 +152,7 @@ const alps: Scene = {
         stand.sort((a, b) => b[2] - a[2]).forEach(([x, y, h], i) => fir(g, l, x, y - 0.3, h, { colours: FIR, seed: 40 + i }));
         g.save(); g.globalCompositeOperation = "source-atop"; box(g, -19, -1.4, 38, 5, fade(g, 3.4, -0.4, css(rgb(l.mix.haze), 0), css(rgb(l.mix.haze), 0.42))); g.restore();
         // Somebody's cabin, with the stove lit.
-        home(g, l, { x: 2.15, y: -0.2, w: 2.7, h: 1.75, roof: 1.35, seed: 8, wall: "#c98d5e", tile: "#8f5548", floors: 1, bays: 3, door: true, flowers: true, shutters: "#4f8a78", chimney: true, beams: "#8a5a40" });
+        home(g, l, { x: 2.15, y: -0.2, w: 2.7, h: 1.75, roof: 1.35, seed: 8, wall: "#c98d5e", tile: "#8f5548", floors: 1, bays: 3, door: true, flowers: true, shutters: "#4f8a78", chimney: true, beams: "#8a5a40", lived: true });
         for (let k = 0; k < 7; k++) for (let j = 0; j < 4 - (k % 2); j++) { dot(g, 5.02 + j * 0.17 + (k % 2) * 0.08, -0.08 + k * 0.14, 0.082, l.of("#8a5a40", 0.5)); dot(g, 5.02 + j * 0.17 + (k % 2) * 0.08, -0.08 + k * 0.14, 0.062, l.of("#edc790", 0.85)); }
         for (const [x, r] of [[-2.7, 0.42], [-4.2, 0.6], [6.6, 0.55], [-8, 0.7], [9, 0.6]]) { dot(g, x, -0.1, r, l.of("#8f94a8", 0.35), r * 0.7); dot(g, x + r * 0.14 * l.from, 0.02, r * 0.8, l.of(l.snow ? "#f4f8ff" : "#c3c4cd", 0.85), r * 0.5); dot(g, x - r * 0.2, -0.05 + r * 0.1, r * 0.3, l.of("#9dbb6a", 0.8, 0, 0.8), r * 0.16); }
         for (let x = -19; x < 19; x += 0.7) leaves(g, l, x, -0.32 + rng.range(-0.06, 0.06), rng.range(0.26, 0.46), { colours: GREEN, seed: Math.round(x * 100) + 7000, many: 0.45, leaf: 0.15, blooms: rng.chance(0.55) ? [rng.pick(["#a99cff", "#ffffff", "#ffd766", "#ff9fbe"])] : undefined });
@@ -292,9 +292,9 @@ export function turfAt(x: number, z: number, [deep, fresh, sun]: string[]) {
 }
 function turf(g: G, l: Light, x0: number, x1: number, z0: number, z1: number, colours: string[], dust: string) {
   const step = 0.16;
-  for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) box(g, x, z, step * 1.3, step * 1.3, l.of(turfAt(x, z, colours), 0.86 + noise(x * 0.7, z * 0.9 + 30) * 0.2));
+  for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) box(g, x, z, step * 1.3, step * 1.3, css(l.grass(turfAt(x, z, colours), l.open - 0.04 + noise(x * 0.7, z * 0.9 + 30) * 0.2)));
   const rng = createRng(14);
-  for (let i = 0; i < 2600; i++) { const x = rng.range(-8, 8), z = rng.range(-5, 5), d = Math.hypot(x / 6.1, z / 3.7); if (d < 1.05) dot(g, x, z, rng.range(0.05, 0.22), l.of(rng.chance(0.5) ? dust : colours[1], rng.range(0.8, 1.05), 0, 0.3), rng.range(0.015, 0.05), rng.range(-0.3, 0.3)); }
+  for (let i = 0; i < 2600; i++) { const x = rng.range(-8, 8), z = rng.range(-5, 5), d = Math.hypot(x / 6.1, z / 3.7); if (d < 1.05) dot(g, x, z, rng.range(0.05, 0.22), css(l.grass(rgb(rng.chance(0.5) ? dust : colours[1]), l.open + rng.range(-0.1, 0.15)), l.starry ? 0.16 : 0.3), rng.range(0.015, 0.05), rng.range(-0.3, 0.3)); }
   dapple(g, l, [[-5.4, 3.4, 3], [5.8, 3.8, 3], [-7.4, -2.4, 3], [7.6, -2, 3]], "#3f7a58");
 }
 /** The shadow of leaves somewhere overhead. */

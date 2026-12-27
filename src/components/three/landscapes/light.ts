@@ -35,6 +35,8 @@ export function rgb(c: string): RGB {
 export const css = ([r, g, b]: RGB, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 export const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
+const GRASS: Partial<Record<DayPart, [string, number]>> = { first: ["#8fdc8c", 0.4], dusk: ["#8ed878", 0.42], evening: ["#58c8a4", 0.72], night: ["#58c8a0", 0.45] };
+
 export class Light {
   readonly mix: Mix;
   /** The side the sun is on: it comes up on the right and goes down on the left. */
@@ -46,6 +48,13 @@ export class Light {
     this.sun = rgb(this.mix.sun); this.dark = rgb(this.mix.dark); this.haze = rgb(this.mix.haze);
   }
   get starry() { return this.part === "night" ? 1 : this.part === "evening" ? 0.45 : 0; }
+  /** How much of that light reaches open ground. */
+  get open() { return this.starry ? 0.58 : this.part === "first" || this.part === "dusk" ? 0.76 : 0.9; }
+  /** Grass by a purple or pink light would go to mud, so it is painted greener or bluer to begin with. */
+  grass(own: RGB, k: number) {
+    const [c, much] = GRASS[this.part] ?? ["#ffffff", 0];
+    return this.tone(mix(own, rgb(c), much), k);
+  }
   /** `k` is how much sun it gets, 0 (shade) to 1; `far` how much air is in front of it, 0 to 1. */
   tone(c: string | RGB, k: number, far = 0): RGB {
     const own = typeof c === "string" ? rgb(c) : c, l = mix(this.dark, this.sun, Math.max(0, Math.min(1, k)));
