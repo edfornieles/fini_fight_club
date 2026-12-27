@@ -48,3 +48,7 @@
   .board-list em { font-size: 17px; padding-right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .board-pick button { transition: none; } }
+.board h2 { margin: 0; font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); }
+.board-how { max-width: 712px; margin: 64px auto 0; padding: 0 24px; }
+.board-how p { margin: 14px 0 0; max-width: 34em; font-size: 17px; line-height: 1.4; }
+.board-note { max-width: 712px; margin: 24px auto 0; padding: 0 24px; font-size: 17px; line-height: 1.4; }

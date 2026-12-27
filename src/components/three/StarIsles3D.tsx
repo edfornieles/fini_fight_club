@@ -1,6 +1,6 @@
 /** The leaderboard: three small islands above the clouds, under a star that hangs there like a moon.
  *  Whoever is first stands highest. Painted flat, like the meadow and My Guys, with nothing to download. */
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   AdditiveBlending, BufferAttribute, CanvasTexture, Color, DoubleSide, ExtrudeGeometry, LatheGeometry, MathUtils, Object3D, Shape, SRGBColorSpace, Vector2,
@@ -20,6 +20,7 @@ const PLACES: Record<"wide" | "narrow", Place[]> = {
 };
 /** Gold, moonlight and rose: what each place's star is made of. */
 const METAL = [["#ffd95f", "#f0a42a"], ["#d5e4ff", "#8fa5e6"], ["#ffb79a", "#d9707c"]] as const;
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CLIPS = ["fin_superhappy_jumpwave", "fin_happy_jumpwave", "fin_neutral_wave"];
 
 function paint(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
@@ -133,12 +134,14 @@ function Isle({ n, place, spot, glow }: { n: number; place: Place; spot?: Spot; 
   const all = useRef<Group>(null), hop = useRef<Group>(null), born = useRef<number | null>(null);
   const stone = useMemo(() => rock(n * 2.1 + 1), [n]), dais = useMemo(() => new ExtrudeGeometry(starShape(0.86), { depth: 0.07, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.03, bevelSegments: 3, curveSegments: 8 }), []);
   const number = usePaint(paintNumber(n), [n]), beam = usePaint(paintBeam), words = usePaint(paintWords(spot?.name ?? "Free", spot?.score ?? "", spot?.you), [spot?.name, spot?.score, spot?.you]);
+  // Everything on the front of the rock leans in, so that from here it looks centred.
+  const lean = -place.at[0] * 0.12;
   useEffect(() => () => { stone.dispose(); dais.dispose(); }, [stone, dais]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime, g = all.current!;
     born.current ??= t;
     // Up through the clouds: third, second, then first.
-    const k = MathUtils.clamp((t - born.current - (2 - n) * 0.45) / 1.15, 0, 1), up = 1 - Math.pow(1 - k, 3) * Math.cos(k * 5);
+    const k = STILL ? 1 : MathUtils.clamp((t - born.current - (2 - n) * 0.45) / 1.15, 0, 1), up = 1 - Math.pow(1 - k, 3) * Math.cos(k * 5);
     g.position.set(place.at[0], place.at[1] - (1 - up) * 6 + Math.sin(t * 0.7 + n * 2) * 0.05, place.at[2]);
     if (hop.current) hop.current.position.y = 0.16 + Math.max(0, Math.sin(MathUtils.clamp((k - 0.62) / 0.38, 0, 1) * Math.PI)) * 0.5;
   });
@@ -156,8 +159,8 @@ function Isle({ n, place, spot, glow }: { n: number; place: Place; spot?: Spot; 
           <ArenaErrorBoundary fallback={null}><Suspense fallback={null}><FiniModel tokenId={spot.tokenId} mood="happy" compact clip={CLIPS[n]} timeScale={0.95 + n * 0.05} /></Suspense></ArenaErrorBoundary>
         </group>
       )}
-      <mesh position={[0, -0.42, 1.3]} renderOrder={5}><planeGeometry args={[0.92, 0.92]} /><meshBasicMaterial map={number} transparent depthWrite={false} depthTest={false} toneMapped={false} /></mesh>
-      <mesh position={[0, -1.2, 1.3]} renderOrder={5}><planeGeometry args={[1.78, 0.742]} /><meshBasicMaterial map={words} transparent depthWrite={false} depthTest={false} toneMapped={false} /></mesh>
+      <mesh position={[lean, -0.42, 1.3]} renderOrder={5}><planeGeometry args={[0.92, 0.92]} /><meshBasicMaterial map={number} transparent depthWrite={false} depthTest={false} toneMapped={false} /></mesh>
+      <mesh position={[lean, -1.2, 1.3]} renderOrder={5}><planeGeometry args={[1.78, 0.742]} /><meshBasicMaterial map={words} transparent depthWrite={false} depthTest={false} toneMapped={false} /></mesh>
     </group>
   );
 }
@@ -221,16 +224,19 @@ function Framing({ narrow }: { narrow: boolean }) {
 }
 
 export default function StarIsles3D({ spots, board, narrow }: { spots: Spot[]; /** A new board brings the islands up again. */ board: string; narrow: boolean }) {
+  const box = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(true);
+  // Rests while you are down in the list.
+  useEffect(() => { const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting)); o.observe(box.current!); return () => o.disconnect(); }, []);
   return (
-    <ArenaErrorBoundary fallback={null} resetKey={board}>
-      <Canvas dpr={[1, 2]} camera={{ fov: 40, position: [0, 1.15, 9] }} style={{ position: "absolute", inset: 0 }}>
+    <div ref={box} style={{ position: "absolute", inset: 0 }}><ArenaErrorBoundary fallback={null} resetKey={board}>
+      <Canvas frameloop={seen ? "always" : "never"} dpr={[1, 2]} camera={{ fov: 40, position: [0, 1.15, 9] }} style={{ position: "absolute", inset: 0 }}>
         <Framing narrow={narrow} />
         <Scene spots={spots} board={board} narrow={narrow} />
         <hemisphereLight args={["#ffe9f4", "#b48ae0", 1.25]} />
         <directionalLight position={[2.5, 5, 6]} intensity={1.8} color="#ffeccf" />
         <directionalLight position={[-3, 3.5, -4]} intensity={1.7} color="#ffb3dc" />
       </Canvas>
-    </ArenaErrorBoundary>
+    </ArenaErrorBoundary></div>
   );
 }
 

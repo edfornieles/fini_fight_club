@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [phone-battle phone-race, phone-list phone-new, desk-battle desk-race] } }
+    strategy: { fail-fast: false, matrix: { what: [phone-battle phone-race, phone-list phone-full, desk-battle desk-full, film-battle, film-race] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +20,9 @@ jobs:
       - run: |
           VITE_SUPABASE_URL=http://localhost:5198 VITE_SUPABASE_ANON_KEY=look npx vite --port 5199 &
           sleep 6
-          WAIT=15000 timeout 400 node look/shots.mjs ${{ matrix.what }} || true
+          case "${{ matrix.what }}" in
+            film-*) which="${{ matrix.what }}"; FILM=${which#film-} SECS=5 timeout 700 node look/shots.mjs phone-film || true; sudo apt-get install -qy ffmpeg >/dev/null; mkdir -p look/out; ffmpeg -loglevel error -framerate 24 -i /tmp/phone-film/%04d.jpg -c:v libx264 -crf 20 -pix_fmt yuv420p look/out/$which.mp4 ;;
+            *) WAIT=20000 timeout 400 node look/shots.mjs ${{ matrix.what }} || true ;;
+          esac
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f look/out; git commit -qm "Temporary pictures"; for i in 1 2 3 4 5 6; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 5 + 1)); done

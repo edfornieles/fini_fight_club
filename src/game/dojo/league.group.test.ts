@@ -1,18 +1,13 @@
-import { GROUP, finalPlace, freshLeague, readGroup, rollover, seatName, standings, weekEnds } from "./league";
+import { finalPlace, freshLeague, readGroup, rollover, seatName, standings, weekEnds } from "./league";
 
 const known = new Set([1077, 1029, 1081]);
 const finis = [1077, 1029, 1081];
 const you = { name: "My Guys", finis };
 
 describe("real league rivals", () => {
-  it("replaces practice teams seat by seat and always fills the group", () => {
+  it("lists you and the real teams, by the names of their seats", () => {
     const s = { ...freshLeague(), points: 20, battles: 5, group: { seat: 2, rivals: [{ seat: 0, points: 50, finis }, { seat: 1, points: 7, finis }] } };
-    const rows = standings(s, finis, you);
-    expect(rows).toHaveLength(GROUP);
-    expect(rows.filter((r) => r.real)).toHaveLength(2);
-    expect(rows.find((r) => r.name === seatName(s.week, 0))).toMatchObject({ points: 50, real: true });
-    expect(rows.some((r) => r.name === seatName(s.week, 2))).toBe(false);
-    expect(new Set(rows.map((r) => r.name)).size).toBe(GROUP);
+    expect(standings(s, you).map((r) => [r.name, r.points])).toEqual([[seatName(s.week, 0), 50], ["My Guys", 20], [seatName(s.week, 1), 7]]);
   });
   it("judges the final place against real teams, then clears the group", () => {
     const s = { ...freshLeague(), points: 9999, battles: 5, group: { seat: 1, rivals: [{ seat: 0, points: 10000, finis }] } };
