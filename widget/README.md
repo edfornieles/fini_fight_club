@@ -30,6 +30,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 
 | Link | From | Before selling the app |
 | --- | --- | --- |
+| Weather warnings, US only | National Weather Service (api.weather.gov) | Free for any use |
 | Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
 | Football | TheSportsDB, shared test key | Needs their paid key |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |

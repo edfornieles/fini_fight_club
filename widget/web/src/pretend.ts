@@ -71,6 +71,7 @@ export const SKIES: Record<string, News> = {
   Storm: { mood: "poorly", pose: "storm", headline: "Stormy, 7°C", say: "There's a storm. Hold my paw.", sky: "storm" },
   Hot: { mood: "calm", pose: "hot", headline: "Clear, 33°C", say: "Too hot. I am mostly soup.", sky: "hot" },
   Frost: { mood: "calm", pose: "cold", headline: "Clear, -4°C", say: "It's freezing. Can I live in your sleeve?", sky: "frost" },
+  "Tornado warning": { mood: "poorly", pose: "storm", headline: "Tornado warning", detail: "Until 18:45. Follow the National Weather Service.", say: "This one's real. Please listen to the weather service, not to me.", sky: "tornado", warn: true },
   "Day 6 of rain": { mood: "calm", pose: "rain", headline: "Raining, 8°C", say: "Rain, day 6. Even my ears are wrinkly.", sky: "rain", spell: "long" },
   "Sun at last": { mood: "thrilled", pose: "sun", headline: "Clear, 14°C", say: "SUN! After 6 days of rain! EVERYBODY OUT!", sky: "clear", spell: "rainbow" },
   "Day 9 of sun": { mood: "calm", pose: "sun", headline: "Clear, 27°C", say: "Sun, day 9. I am mostly toast.", sky: "clear", spell: "long" },

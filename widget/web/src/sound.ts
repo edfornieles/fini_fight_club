@@ -150,6 +150,8 @@ const AIR = {
   frost: { from: 140, to: 480, loud: 0.012, every: [1500, 3600], also: () => { const f = 2300 + Math.random() * 1700; tone(f, 0, 0.7, 0.012); tone(f * 1.5, 0.09, 0.6, 0.007); } },
   /** Rain on a blanket roof, and wind round it. */
   storm: { from: 260, to: 3400, loud: 0.034, every: [700, 2200], also: () => { hiss(0, 1.6, 0.03, 260, 720, 1.4); for (let i = 0; i < 4; i++) tone(170 + Math.random() * 90, Math.random() * 0.6, 0.06, 0.018, "triangle", 0.7); } },
+  /** A long low roar, a very long way off. */
+  tornado: { from: 40, to: 420, loud: 0.07, every: [1400, 3200], also: () => { hiss(0, 2.4, 0.05, 110, 260, 1); hiss(0.4, 1.5, 0.025, 300, 760, 1.4); } },
   /** Snow makes a hush. */
   snow: { from: 120, to: 520, loud: 0.02, every: [2600, 5200], also: () => { hiss(0, 1.8, 0.012, 380, 760, 1.6); } },
   /** Wind that comes and goes, and whistles a little round the corners. */

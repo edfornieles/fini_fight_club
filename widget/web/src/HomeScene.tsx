@@ -12,6 +12,7 @@ import { SnowLife } from "./SnowLife";
 import { StarLife } from "./StarLife";
 import { StormLife } from "./StormLife";
 import { SunLife } from "./SunLife";
+import { TwisterLife } from "./TwisterLife";
 import { WindLife } from "./WindLife";
 import { Bursts, type BurstApi } from "./Bursts";
 import { type Sleep, useBedtime } from "./bedtime";
@@ -56,7 +57,7 @@ type Props = {
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
 export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
-  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "storm" || sky === "snow" || sky === "wind" || sky === "fog" || sky === "frost" || (sky === "hot" && !isDark(phase)) ? sky : sky !== "clear" && sky !== "hot" ? null : isDark(phase) ? "stars" : "sun";
+  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "storm" || sky === "tornado" || sky === "snow" || sky === "wind" || sky === "fog" || sky === "frost" || (sky === "hot" && !isDark(phase)) ? sky : sky !== "clear" && sky !== "hot" ? null : isDark(phase) ? "stars" : "sun";
 /** How it stands there, when its paws are free, and the news that has it standing so. */
 const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [number, number, number]; look: [number, number, number]; across: number }> = {
   rain: { clip: LEAF.clip, news: [undefined, "rain"], at: [0, 2.25, 6.6], look: [0, 1.05, 0], across: 2.7 },
@@ -65,12 +66,15 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
   wind: { clip: GALE.clip, news: [undefined, "wind"], at: [0.3, 1.1, 6.6], look: [0.3, 1.25, 0], across: 3.1 },
   fog: { clip: PEER.clip, news: [undefined, "fog"], at: [0.22, 1.35, 6.6], look: [0.22, 1.05, 0], across: 2.9 },
   storm: { clip: HUDDLE.clip, news: [undefined, "storm"], at: [0, 1.3, 6.6], look: [0, 1.16, 0], across: 3.4 },
+  tornado: { clip: HUDDLE.clip, news: [undefined, "storm"], at: [-0.95, 1.5, 7], look: [-0.95, 1.5, 0], across: 4.8 },
   hot: { clip: SWELTER.clip, news: [undefined, "hot"], at: [0.1, 1.2, 6.6], look: [0.1, 1.22, 0], across: 3.1 },
   frost: { clip: STAMP.clip, news: [undefined, "cold"], at: [0, 2.3, 6.6], look: [0, 1, 0], across: 3 },
   snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
 };
 /** When it has gone on longer than it usually does there. */
 const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
+/** Everything is brought in before a storm. */
+const INDOORS: FindId[] = [];
 /** Side by side in front of it, up to five kinds. */
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
@@ -218,11 +222,11 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
   if (!kind || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
-  if (kind !== "wind" && kind !== "storm") gust.value = 0;
+  if (kind !== "wind" && kind !== "storm" && kind !== "tornado") gust.value = 0;
   const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst, sees };
   return (
     <>
-      <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
+      <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} gust={gust} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
@@ -230,6 +234,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
       {kind === "wind" && <WindLife key={`${visit} ${spell}`} {...its} gust={gust} />}
       {kind === "fog" && <FogLife key={`${visit} ${spell}`} {...its} />}
       {kind === "storm" && <StormLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "tornado" && <TwisterLife key={`${visit} ${spell}`} {...its} gust={gust} />}
       {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
       {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
@@ -245,7 +250,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
       ))}
       <BallGame actor={actor} guest={guestActor} burst={burst} on={panel === "play"} ball={ball} onNews={onBall} />
       {guest > 0 && !chat && !gift && <Visitor key={guest} fini={guest} mood={guestMood} actor={guestActor} onPoke={onPoke} />}
-      <Finds out={out} />
+      <Finds out={kind === "storm" || kind === "tornado" ? INDOORS : out} />
       {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
       <Bursts ref={burst} />
     </>

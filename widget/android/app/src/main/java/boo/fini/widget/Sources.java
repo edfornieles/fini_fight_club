@@ -135,8 +135,37 @@ final class Sources {
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
         r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
         if (highs.length() > today + 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(today + 1))) + ", " + Math.round(highs.getDouble(today + 1)) + "°C";
+        warn(r, Double.parseDouble(at[0]), Double.parseDouble(at[1]), w.optString("timezone"), current.optDouble("wind_gusts_10m", 0));
         return r;
     }
+
+    /** Serious weather takes over from the rest of the news. Official warnings where there are any, and very strong wind everywhere. */
+    private void warn(Reading r, double lat, double lon, String zone, double gusts) {
+        Instant now = this.now.atZone(ZoneId.systemDefault()).toInstant();
+        Warning w = null;
+        if (Warning.covers(lat, lon)) try {
+            w = Warning.worst(json(Warning.url(lat, lon)), now);
+        } catch (IOException | JSONException e) { /* the ordinary weather is still worth having */ }
+        if (w == null && gusts < DANGEROUS) return;
+        r.warn = true;
+        r.spell = "";
+        r.mood = Reading.POORLY;
+        r.pose = "storm";
+        if (w != null) {
+            if (w.tornado()) r.sky = "tornado";
+            r.headline = w.what;
+            r.detail = w.until(now, zone) + ". Follow the National Weather Service.";
+            r.say = "This one's real. Please listen to the weather service, not to me.";
+        } else {
+            r.sky = r.sky.equals("storm") ? "storm" : r.sky.equals("rain") || r.sky.equals("snow") ? r.sky : "wind";
+            if (!r.sky.equals("storm")) r.pose = r.sky.equals("wind") ? "wind" : r.sky;
+            r.headline = "Very strong wind";
+            r.detail = "Gusts of " + Math.round(gusts) + " km/h. Check your local weather warnings.";
+            r.say = "That's a LOT of wind. Please check the warnings.";
+        }
+    }
+    /** Gusts in km/h that bring down branches and slates. */
+    private static final double DANGEROUS = 90;
 
     /** How it feels about today depends on the days before. Fed up is funny, never miserable. */
     private static void remember(Reading r, Spell s) {

@@ -1400,6 +1400,37 @@ def thunder(arm):
     checks(arm, "Fin_Bone_Hand_L", (0, 110, 190)); checks(arm, "Fin_Bone_Head", (110,))
     return P.act
 
+def brace(arm):
+    """It hears it (f6). Down, paws over its head, small as it can be (f34-130). One careful look, both ways (f138), and back to holding itself."""
+    n = 200
+    K = [  # frame, arms out, fwd, fore, spine, nod, turn, tilt, down
+        (0,   -27, -72, -80,  9,   5,   0,  4, 0),
+        (10,  -20, -66, -76, -6, -16, -12, -4, -.15),
+        (28,  -20, -66, -76, -6, -16, -12, -4, -.15),
+        (42,  -14, -172, -92, 34,  2,  0,  0, 1),
+        (128, -14, -172, -92, 36,  4,  0,  0, 1),
+        (142, -16, -150, -80, 30,  2, -14, -6, .6),
+        (156, -16, -150, -80, 30,  2, -14, -6, .6),
+        (164, -16, -150, -80, 28,  2,  14,  6, .55),
+        (174, -16, -150, -80, 28,  2,  14,  6, .55),
+        (200, -27, -72, -80,  9,   5,   0,  4, 0),
+    ]
+    P = Pose(arm, "fin_custom_brace", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, nod, turn, tilt, down = keyed(K, f)
+        br, brr = sin(f / n * 5), math.sin(f / 1.5 * math.pi) * bell(f, 36, 136) ** .5 if 36 < f < 136 else 0
+        rots = {
+            "Fin_Bone_UpperArm_L": [(Y, -D(out) + brr * D(1.2)), (X, D(fwd))], "Fin_Bone_ForeArm_L": [(X, D(fore))],
+            "Fin_Bone_UpperArm_R": [(Y, D(out) + brr * D(1.2)), (X, D(fwd))], "Fin_Bone_ForeArm_R": [(X, D(fore))],
+            "Fin_Bone_Spine001": [(X, D(sp) + br * D(1)), (Y, brr * D(1.2))],
+            "Fin_Bone_Head": [(X, D(nod)), (Z, D(turn) + brr * D(1.4)), (Y, D(tilt))],
+            "Fin_Bone_Belly_001": [(X, br * D(3))], **sitting(brr * .4, br),
+        }
+        sq = 1 - max(down, 0) * .16 - min(down, 0) * .2
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((0, max(down, 0) * .03, -SEAT))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .7, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_L", (0, 90)); checks(arm, "Fin_Bone_Head", (90,))
+    return P.act
+
 def checks(arm, bone, frames):
     for f in frames:
         bpy.context.scene.frame_set(f)
@@ -1454,7 +1485,7 @@ if "puddle" in WANT:
 for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", stargaze), ("wish", wish), ("snowflake", snowflake), ("snowplay", snowplay),
                    ("fedup", fedup), ("wilt", wilt), ("atlast", atlast), ("slumber", slumber), ("nestle", nestle), ("rouse", rouse), ("stretch", stretch), ("wash", wash),
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
-                   ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip), ("huddle", huddle), ("thunder", thunder)):
+                   ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip), ("huddle", huddle), ("thunder", thunder), ("brace", brace)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():
