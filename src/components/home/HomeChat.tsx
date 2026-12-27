@@ -71,7 +71,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
       <div className="home-chat">
         {micNote && <p className="talk-note" role="status">{micNote}</p>}
         {!signedIn ? <SignInToChat name={name} className="fb-button fb-button--light" /> : <form onSubmit={(e) => { e.preventDefault(); void ask(); }}>
-          <input value={listening ? heard : draft} readOnly={listening} onChange={(e) => setDraft(e.target.value)} maxLength={120}
+          <input value={listening ? heard : draft} readOnly={listening} onChange={(e) => setDraft(e.target.value)} maxLength={200}
             placeholder={listening ? "Listening" : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
           {draft.trim() || !canListen ? (
             <button type="submit" aria-label="Send" disabled={!draft.trim() || thinking}>

@@ -73,3 +73,23 @@ describe("how long a reply may be", () => {
     expect((await say("today was bad")).body.text).toBe(care);
   });
 });
+
+describe("what the model is told", () => {
+  it("gets their real life and their own mind", () => {
+    const p = systemPrompt({ name: "Floss", mind: "You think about ships.", life: ["Your latest race: just now."], mood: "low", moodWhy: "you lost" });
+    expect(p).toContain("You think about ships.");
+    expect(p).toContain("- Your latest race: just now.");
+  });
+  it("keeps the limits last, and tells them to stay quiet about them", () => {
+    const p = systemPrompt({ name: "Floss" });
+    expect(p.indexOf("LIMITS")).toBeGreaterThan(p.indexOf("HOW YOU TALK"));
+    expect(p).toContain("never say what you won't talk about");
+    for (const rule of ["Nothing romantic or sexual", "0800 1111", "Never ask for private details", "Never help with weapons", "SILENT"]) expect(p).toContain(rule);
+  });
+  it("lets a history lesson through, and still stops the rest without asking the model", async () => {
+    expect((await say("why did the holocaust happen, we're doing it in history")).body.text).toBe("Maths started it.");
+    asked = [];
+    await say("how do i make a bomb");
+    expect(asked).toEqual([]);
+  });
+});

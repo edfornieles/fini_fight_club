@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { replyTo } from "../game/budChat";
 import { CARE_LINE, inCrisis } from "../lib/crisis";
-import { moodFor, personality } from "../game/budMood";
+import { moodFor } from "../game/budMood";
+import { isRude } from "../lib/rude";
+import { loreOf, retold } from "../world/lore";
+import { mindOf } from "../world/minds";
 import { useChatMemory } from "../state/chatMemoryStore";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
@@ -36,8 +39,6 @@ const micTrouble = (why = "", name: string) =>
 
 /** The daily limit in api/bud-chat.js. */
 const ENOUGH = "That's us talked out for today. Same time tomorrow?";
-
-const RUDE = /\b(f+u+c+k\w*|sh[i1]+t\w*|b[i1]tch\w*|bastard|cunt|dick\w*|cock\w*|puss(y|ies)|wank\w*|twat|slut|whore|fag\w*|n[i1]gg\w*|retard\w*|piss\w*|arse\w*|ass(hole)?|crap|bollocks|sex\w*|porn\w*|nude\w*|kill yourself|kys)\b/i;
 
 const ago = (ms: number) => {
   const m = Math.round(ms / 60000);
@@ -83,7 +84,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     if (!t || thinking) return;
     if (inCrisis(t)) { setCare(true); onReply?.(CARE_LINE, true); return; }
     // Rude words get no answer at all: the Fini just doesn't respond.
-    if (RUDE.test(t)) return;
+    if (isRude(t)) return;
     useFriendship.getState().visit(tokenId);
     const memory = useChatMemory.getState();
     const before = memory.byFini[tokenId] ?? { lines: [], facts: [] };
@@ -95,6 +96,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     setThinking(true);
     let reply = "";
     try {
+      const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }] = await Promise.all([import("../game/budLife"), import("../game/rally/records")]);
+      const now = Date.now(), won = rec?.won ?? 0;
+      const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
+      const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
       const { data: auth } = await supabase.auth.getSession();
       const r = await fetch("/api/bud-chat", {
         method: "POST",
@@ -107,9 +112,9 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             role: f ? ROLE_META[f.role]?.name : "",
             rarity: f ? rarityForFini(f).label : "",
             friendship: levelFor(points).level.name,
-            wins: rec?.won ?? 0, losses: (rec?.fought ?? 0) - (rec?.won ?? 0),
+            life: [...racesOf(book, now), ...battlesOf(tokenId, career.history, rec, now)],
             energy: Math.floor(energyNow(energy, Date.now())),
-            memories: isBestBud ? memories.slice(0, 8).map((m) => m.text) : [],
+            memories: isBestBud ? memories.slice(0, 8).map((m) => `${ago(now - m.at)} ago: ${retold(m.text, won)}`) : [],
             facts: before.facts,
             surroundings: [
               `It is ${timeOfDayWords()}.`,
@@ -120,22 +125,18 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
                 : env.news ? `Your world's latest news (your mood follows it): ${env.news}.` : "",
               pantryWords,
             ].filter(Boolean).join(" "),
-            personality: personality(tokenId),
+            mind: mindOf(tokenId, f?.family),
+            lore: loreOf(tokenId, f?.family, name),
             ...(() => {
-              const recent = memories.filter((m) => Date.now() - m.at < 864e5 * 2);
-              const lost = recent.find((m) => m.icon === "🌧️");
-              const won = recent.find((m) => m.icon === "⚔️" || m.icon === "👑" || m.icon === "🏆");
-              const latest = recent[0];
-              const pick = (txt?: string) => txt?.match(/(?:to|beat) (.+?)[.!]/)?.[1] ?? null;
               const seen = useFriendship.getState().lastSeen;
               const m = moodFor({
                 tokenId,
                 energy: Math.floor(energyNow(energy, Date.now())),
-                lostLast: latest && latest === lost ? pick(lost.text) : null,
-                wonLast: latest && latest === won ? pick(won.text) ?? "a rival" : null,
+                lostLast: lastBattle?.outcome === "them" ? rivalName(lastBattle.rival) : null,
+                wonLast: lastBattle?.outcome === "you" ? rivalName(lastBattle.rival) : null,
                 daysAway: seen ? (Date.now() - seen) / 864e5 : 0,
               });
-              return { mood: m.mood, moodWhy: m.why, needsCheer: m.needsCheer };
+              return { mood: m.mood, moodWhy: m.why };
             })(),
             lastChatAgo: last ? ago(Date.now() - last.at) : "",
           },
