@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { CoinFamily } from "../game/types";
-import type { FiniArtwork } from "../game/wallet";
+import type { FiniArtwork } from "../game/wallet/types";
 import { FiniAvatar, type FiniMood } from "./FiniAvatar";
 
 /**
- * Shows a Fini's *actual* wallet artwork: the animated mp4 first (small, streams
+ * Shows a Fini's *actual* artwork: the animated mp4 first (small, streams
  * fast), falling back to the gif, then to the cute SVG face. Each media type
  * walks an ordered list of Arweave gateways on error, so a single slow/404
  * gateway never blanks the card.

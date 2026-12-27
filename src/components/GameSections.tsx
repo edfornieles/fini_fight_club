@@ -3,7 +3,6 @@
 import { Link } from "react-router-dom";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { asset } from "../lib/assetUrl";
-import { CUTE_MODE } from "../config/cuteMode";
 import "../pages/landing.css";
 
 export function FightClubSection() {
@@ -26,7 +25,7 @@ export function FightClubSection() {
         </h2>
         <p style={{ marginTop: 16, fontSize: 16, color: "#555", fontWeight: 600 }}>Build a team of Finis, battle, and win rewards.</p>
         <Link
-          to={CUTE_MODE ? "/run" : "/fight-club"}
+          to="/run"
           style={{ display: "inline-block", marginTop: 28, background: "#0a0a0a", color: "#fff", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, textDecoration: "none" }}
         >Enter the arena →</Link>
       </div>

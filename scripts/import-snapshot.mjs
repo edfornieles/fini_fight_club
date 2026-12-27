@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One-off: load the existing public/data/ownership.json into the
+ * One-off: load the existing data/ownership.json into the
  * `holder_snapshots` table for a claim campaign.
  *
  * Usage:
@@ -11,7 +11,7 @@
  *
  * Defaults:
  *   campaignId   = '00000000-0000-0000-0000-000000000001'  (the Genesis claim seeded in 0003_claims.sql)
- *   snapshotPath = 'public/data/ownership.json'
+ *   snapshotPath = 'data/ownership.json'
  *
  * The ownership.json format we accept is:
  *   { "tokenOwners": { "0": "0xabc…", "1": "0xdef…", … } }
@@ -35,7 +35,7 @@ if (!url || !key) {
 }
 
 const campaignId = process.argv[2] ?? "00000000-0000-0000-0000-000000000001";
-const snapshotPath = process.argv[3] ?? "public/data/ownership.json";
+const snapshotPath = process.argv[3] ?? "data/ownership.json";
 
 const raw = readFileSync(resolve(process.cwd(), snapshotPath), "utf-8");
 const data = JSON.parse(raw);

@@ -6,14 +6,11 @@ import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
 import { fetchOwnedFini } from "../game/wallet/metadata";
 import type { OwnedFini } from "../game/wallet/types";
-import { useUIStore } from "../state/uiStore";
-import { useWalletRoster } from "../hooks/useWalletRoster";
 import { useFiniNames } from "../state/finiNamesStore";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
 import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext } from "../game/energy";
-import { CUTE_MODE } from "../config/cuteMode";
 import { familyLabel, familyEmoji, familyColor } from "../lib/familyTheme";
 import { MoodSourcePicker } from "../components/MoodSourcePicker";
 import { useLinkedMood } from "../hooks/useLinkedMood";
@@ -37,21 +34,6 @@ import "./finiProfile.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
 
-const FAMILY_INFO: Record<string, { name: string; color: string; emoji: string }> = {
-  BTC:  { name: "Bitcoin",   color: "#f7931a", emoji: "👑" },
-  ETH:  { name: "Ethereum",  color: "#627eea", emoji: "🔮" },
-  SOL:  { name: "Solana",    color: "#9945ff", emoji: "⚡" },
-  DOGE: { name: "Dogecoin",  color: "#c3a634", emoji: "🐕" },
-  LINK: { name: "Chainlink", color: "#2a5ada", emoji: "🔗" },
-  UNI:  { name: "Uniswap",   color: "#ff007a", emoji: "🦄" },
-  AVAX: { name: "Avalanche", color: "#e84142", emoji: "🏔" },
-  BNB:  { name: "BNB",       color: "#f3ba2f", emoji: "⭕" },
-  MATIC:{ name: "Polygon",   color: "#8247e5", emoji: "🔷" },
-  XTZ:  { name: "Tezos",     color: "#a6e000", emoji: "🧊" },
-};
-
-const CONTRACT_ADDR = "0x5a0121a0a21232ec0d024dab9017314509026480"; // real Finiliar contract
-
 function slugify(s: string) { return s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
 
 export function FiniProfilePage() {
@@ -67,29 +49,8 @@ export function FiniProfilePage() {
   // Data-linked mood (the companion layer). Unlinked Finis idle happily.
   const linkedMood = useLinkedMood(tokenId);
 
-  // Nickname — only the owner can set one; it replaces the number in Fight Club.
-  // Ownership is checked against the SAME canonical source Fight Club uses
-  // (/data/ownership.json → tokenOwners), so any Fini in your Fight Club roster
-  // is nameable here. Falls back to the on-chain roster provider.
-  const { walletAddress } = useUIStore();
-  const { roster } = useWalletRoster(walletAddress);
-  const [ownsSnapshot, setOwnsSnapshot] = useState(false);
-  useEffect(() => {
-    if (!walletAddress) { setOwnsSnapshot(false); return; }
-    let on = true;
-    fetch("/data/ownership.json")
-      .then(r => r.json())
-      .then((own: { tokenOwners?: Record<string, string> }) => {
-        if (!on) return;
-        const owner = own.tokenOwners?.[String(tokenId)];
-        setOwnsSnapshot(!!owner && owner.toLowerCase() === walletAddress.toLowerCase());
-      })
-      .catch(() => { if (on) setOwnsSnapshot(false); });
-    return () => { on = false; };
-  }, [walletAddress, tokenId]);
-  const owns = ownsSnapshot || !!roster?.some(f => Number(f.tokenId) === tokenId);
   const starters = useAccount((s) => s.starters);
-  const canEdit = owns || (CUTE_MODE && (!starters || starters.includes(tokenId)));
+  const canEdit = !starters || starters.includes(tokenId);
   const accountId = useAccount((s) => s.id);
   const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
   useEffect(() => loadBud(accountId), [accountId, loadBud]);
@@ -276,7 +237,7 @@ export function FiniProfilePage() {
   const activeClip = interaction?.clip ?? clipPool[clipIdx % clipPool.length];
   const liftScale = Math.max(0.45, 1 + dragOffset.y / 180);
 
-  // Real metadata from the public Finiliar API (family/clan), not a mock map.
+  // Family and clan from the public Fini details API.
   const [live, setLive] = useState<OwnedFini | null>(null);
   useEffect(() => {
     let on = true;
@@ -294,7 +255,7 @@ export function FiniProfilePage() {
       <div style={{ ...S, minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, background: "#f8f9fa" }}>
         <div style={{ fontSize: 48 }}>🔍</div>
         <div style={{ fontSize: 20, fontWeight: 800, color: "#111" }}>Fini not found</div>
-        <div style={{ fontSize: 14, color: "#888" }}>That token ID isn't valid.</div>
+        <div style={{ fontSize: 14, color: "#888" }}>That Fini number isn't valid.</div>
         <Link to="/" style={{ marginTop: 8, fontSize: 14, color: "#f472b6", fontWeight: 700, textDecoration: "none" }}>← Back home</Link>
       </div>
     );
@@ -303,16 +264,12 @@ export function FiniProfilePage() {
   // Real family/clan from the metadata API; neutral placeholders until it loads.
   const famCode = live?.traits.family ?? "";
   const clanName = live?.traits.clan ?? "";
-  const family = CUTE_MODE
-    ? { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" }
-    : (FAMILY_INFO[famCode] ?? { name: famCode || "Finiliar", color: "#888", emoji: "🪙" });
+  const family = { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" };
   const power = computeFiniPower(record);
   const tier = tierFor(power);
   const xpInfo = xpToNextLevel(record.xp);
   const totalBattles = record.wins + record.losses + record.draws;
   const winRate = totalBattles > 0 ? Math.round((record.wins / totalBattles) * 100) : 0;
-  const openseaUrl = `https://opensea.io/assets/ethereum/${CONTRACT_ADDR}/${tokenId}`;
-  const etherscanUrl = `https://etherscan.io/token/${CONTRACT_ADDR}?a=${tokenId}`;
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
@@ -329,8 +286,8 @@ export function FiniProfilePage() {
 
         <div className="hab-inner">
           <div className="hab-topbar">
-            <Link to={CUTE_MODE ? "/start" : "/fight-club"} className="hab-back">
-              {CUTE_MODE ? "← My Guys" : "← Back to your Fight Club team"}
+            <Link to="/start" className="hab-back">
+              ← My Guys
             </Link>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {linkedMood.tempC != null && (
@@ -440,7 +397,7 @@ export function FiniProfilePage() {
       </section>
       {!isResting && (
         <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
-          <span className="hab-tray__hint">Grab one and drag it to {CUTE_MODE ? "your Fini" : "them"}: feed treats to their mouth, flick the ball to throw</span>
+          <span className="hab-tray__hint">Grab one and drag it to your Fini: feed treats to their mouth, flick the ball to throw</span>
           {onMyTeam && (
             <span className={`hab-energy${myEnergy === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Snacks refill it.">
               {"⚡".repeat(myEnergy)}<i>{"⚡".repeat(MAX_ENERGY - myEnergy)}</i>
@@ -509,7 +466,7 @@ export function FiniProfilePage() {
                     {nickname || `Fini #${tokenId}`}
                   </h1>
                   <span style={{ fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "1e", color: family.color }}>
-                    {family.emoji} {CUTE_MODE ? (famCode ? familyLabel(famCode) : "…") : (famCode || "…")}
+                    {family.emoji} {famCode ? familyLabel(famCode) : "…"}
                   </span>
                   {canEdit && (
                     <button
@@ -559,22 +516,20 @@ export function FiniProfilePage() {
             }}>
               Open widget ↗
             </Link>
-            {(owns || CUTE_MODE) && (
-              <button
-                type="button"
-                onClick={() => setShowDataEditor((v) => !v)}
-                style={{
-                  fontSize: 12.5, fontWeight: 700, color: "#6b7280",
-                  padding: "8px 14px", borderRadius: 999,
-                  background: "#fff", border: "1.5px solid #e5e7eb", cursor: "pointer",
-                }}
-              >
-                {showDataEditor ? "Done editing" : "Change data"}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowDataEditor((v) => !v)}
+              style={{
+                fontSize: 12.5, fontWeight: 700, color: "#6b7280",
+                padding: "8px 14px", borderRadius: 999,
+                background: "#fff", border: "1.5px solid #e5e7eb", cursor: "pointer",
+              }}
+            >
+              {showDataEditor ? "Done editing" : "Change data"}
+            </button>
           </div>
         </div>
-        {showDataEditor && (owns || CUTE_MODE) && (
+        {showDataEditor && (
           <div className="fini-data-drawer">
             <MoodSourcePicker tokenId={tokenId} />
           </div>
@@ -629,23 +584,9 @@ export function FiniProfilePage() {
               </div>
             </div>
             <div style={{ fontSize: 11, color: "#888", lineHeight: 1.6, marginTop: 10 }}>
-              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns.{CUTE_MODE ? " Your Fini keeps everything it learns, forever." : <> <strong>XP follows the NFT</strong> through every sale.</>}
+              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns. Your Fini keeps everything it learns, forever.
             </div>
           </Card>
-          {/* On-chain marketplace links — crypto build only. */}
-          {!CUTE_MODE && (
-            <Card title="External Links" subtitle="Full transfer history & traits live on-chain">
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <ExtLink href={openseaUrl}  icon="🌊" label="View on OpenSea"        sub="Marketplace listing & traits" />
-                <ExtLink href={etherscanUrl} icon="⛓" label="View on Etherscan"      sub="Transaction history" />
-                <ExtLink href={`https://looksrare.org/collections/${CONTRACT_ADDR}/${tokenId}`} icon="👁" label="View on LooksRare" sub="Alternative marketplace" />
-              </div>
-              <div style={{ fontSize: 10, color: "#bbb", marginTop: 12, fontFamily: "monospace", wordBreak: "break-all", padding: "8px 10px", background: "#f9fafb", borderRadius: 8 }}>
-                Contract: {CONTRACT_ADDR}<br />Token ID: {tokenId}
-              </div>
-            </Card>
-          )}
-
           <Card title="Rest Cooldown" subtitle="When this Fini can battle next">
             {isResting ? (
               <div style={{ background: "linear-gradient(135deg, #dbeafe, #bfdbfe)", borderRadius: 12, padding: "16px 18px", textAlign: "center" }}>
@@ -690,23 +631,3 @@ function Stat({ label, value, color }: { label: string; value: number; color: st
   );
 }
 
-function ExtLink({ href, icon, label, sub }: { href: string; icon: string; label: string; sub: string }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" style={{
-      display: "flex", alignItems: "center", gap: 12,
-      padding: "12px 14px", borderRadius: 12,
-      background: "#f9fafb", border: "1.5px solid transparent",
-      textDecoration: "none", transition: "all 0.12s",
-    }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#fdf0f7"; (e.currentTarget as HTMLElement).style.borderColor = "#f472b6"; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "#f9fafb"; (e.currentTarget as HTMLElement).style.borderColor = "transparent"; }}
-    >
-      <span style={{ fontSize: 22 }}>{icon}</span>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>{label}</div>
-        <div style={{ fontSize: 11, color: "#888" }}>{sub}</div>
-      </div>
-      <span style={{ color: "#bbb" }}>↗</span>
-    </a>
-  );
-}

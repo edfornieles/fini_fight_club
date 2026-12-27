@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { asset } from "../lib/assetUrl";
 import { fetchShopProducts, SAMPLE_PRODUCTS, type ShopProduct } from "../lib/shopify";
-import { CUTE_MODE } from "../config/cuteMode";
 
 const PHOTO_BGS = ["#d1d7d5", "#dcdbd7", "#dcdbd7"];
 const src = (u: string | null) => (u && u.startsWith("/") ? asset(u) : u ?? undefined);
@@ -26,9 +25,7 @@ export function StoreSection() {
       <div className="fini-shop__head">
         <h2 className="fini-shop__title">Shop 💫</h2>
         <p className="fini-shop__sub">
-          {CUTE_MODE
-            ? "Cosy things for Fini friends — wear your favourite creature."
-            : "Finis are emotionally connected to the performance of financial assets."}
+          Cosy things for Fini friends — wear your favourite creature.
         </p>
       </div>
       <div className="fini-shop__grid">
