@@ -22,7 +22,7 @@
 .fc__art::after { content: ""; position: absolute; z-index: 0; left: 24%; right: 24%; bottom: 3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 10, 70, 0.45), transparent); }
 .fc__art img { position: absolute; z-index: 1; left: 4%; right: 4%; bottom: 5%; width: 92%; height: 98%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0.6cqw 1.4cqw rgba(30, 10, 60, 0.35)); transform: translate(calc(var(--rx, 0) * 1.6cqw), calc(var(--ry, 0) * 0.8cqw)); transition: opacity 0.3s; }
 .fc__art img.is-out { opacity: 0; }
-.fc__alive { position: absolute !important; z-index: 1; left: 0; right: 0; top: -6%; bottom: 0; height: 106% !important; pointer-events: none; }
+.fc__alive { position: absolute !important; z-index: 1; left: 0; right: 0; top: -12%; height: 118% !important; pointer-events: none; }
 /* Light running through the picture, behind whoever is standing in it. */
 .fc__light { position: absolute; inset: 0; border-radius: inherit; }
 .fc:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .fc__light { mix-blend-mode: color-dodge; opacity: 0.4; background: linear-gradient(115deg, transparent 18%, #ff7ad0 32%, #ffe27a 42%, #7dffd9 52%, #7ab4ff 62%, transparent 78%) calc(50% + var(--rx, 0) * 60%) calc(50% + var(--ry, 0) * 45%) / 260% 260%; }
