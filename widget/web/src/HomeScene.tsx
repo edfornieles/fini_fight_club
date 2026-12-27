@@ -201,10 +201,10 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
-      {kind === "rain" && <RainLife key={`${fini} ${spell}`} {...its} />}
-      {kind === "sun" && <SunLife key={`${fini} ${spell}`} {...its} />}
-      {kind === "stars" && <StarLife key={`${fini} ${spell}`} {...its} />}
-      {kind === "snow" && <SnowLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
       <group onPointerDown={touch}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
