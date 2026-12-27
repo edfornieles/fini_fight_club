@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { what: [race.mjs phone-menu phone-garage phone-results, race.mjs phone-race, race.mjs desk-menu desk-results, race.mjs side-race, race.mjs desk-race, film.mjs 0 110, film.mjs 110 220, film.mjs 220 330, film.mjs 330 440, film.mjs 440 550, film.mjs 550 660] } }
+    strategy: { fail-fast: false, matrix: { what: [race.mjs phone-gear, race.mjs desk-menu desk-results] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
