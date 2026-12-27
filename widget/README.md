@@ -18,9 +18,9 @@ npm run widget:build       # then: gradle -p widget/android assembleDebug
 npm run widget:laptop      # a whole phone in one web page: home screen, widget and app
 ```
 
-`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Visits` and `Trips` are worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers.
+`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Trips` is worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers. The widget only ever shows your own Finiboo; others drop in now and then inside the app (`visits.ts`).
 
-In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
+In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. The widget's backgrounds are photographs of the app's own scenes with nobody in them. After changing how a scene looks, run `node widget/scripts/worlds.mjs` (or with a name, such as `rain`) to take them again.
 
 `scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them.
 

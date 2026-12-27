@@ -1,0 +1,26 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const jobs = [
+  ["before", 150, ["Weather/Rain/Midday/Big", "Weather/Clear/Night/Big", "Weather/Snow/Midday/Wide"]],
+  ["after", 240, ["Weather/Rain/Midday/Big", "Weather/Clear/Midday/Big", "Weather/Snow/Midday/Big", "Weather/Storm//Big", "Weather/Fog//Big", "Weather/Clear/Night/Big", "Weather/Clear/Sunset/Big", "Weather/Snow/Midday/Wide", "Weather/Clear/Midday/Wide", "Weather/Rain/Midday/Small", "Weather/Clear/Midday/Small"]],
+  ["money", 200, ["Investments/Way up//Big", "Investments/Way down//Big"]],
+];
+await Promise.all(jobs.map(async ([name, first, list]) => {
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
+  p.on("pageerror", (e) => console.log(name, e.message.slice(0, 300)));
+  await p.goto(`file:///tmp/${name === "before" ? "before" : "after"}.html`);
+  await p.waitForSelector('[aria-label="Weather"]');
+  let n = 0;
+  for (const j of list) {
+    const [g, t, time, size] = j.split("/");
+    await p.locator(`[aria-label="${g}"] button`).getByText(t, { exact: true }).click();
+    if (time) await p.locator('[aria-label="Time of day"] button').getByText(time, { exact: true }).click();
+    if (!(await p.locator(".homescreen").count())) await p.click(".homebar");
+    await p.waitForSelector(".widget");
+    await p.locator('[aria-label="Widget size"] button').getByText(size, { exact: true }).click();
+    await p.waitForTimeout(n ? 6000 : first * 1000);
+    await p.locator(".phone").screenshot({ path: `widget/look/${name}-${n}.jpg`, type: "jpeg", quality: 88, timeout: 120000 });
+    console.log(name, n++, j);
+  }
+}));
+await b.close();

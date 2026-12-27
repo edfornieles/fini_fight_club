@@ -10,29 +10,31 @@ import { placeFor } from "./Place";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
 import { desk, LEEDS, MARKETS, SKIES } from "./pretend";
-import { clockTime, minuteOf, sitter, tripNow } from "./trips";
-import { bondOf, guestOf, RIVALS, slot } from "./visits";
+import { clockTime, minuteOf, tripNow } from "./trips";
 import "./desk.css";
 
 /** The parts of the day, and for bed the time it is always asleep by. */
 const TIMES: [DayPart | "bed", string][] = [["first", "First light"], ["morning", "Morning"], ["day", "Midday"], ["golden", "Golden hour"], ["dusk", "Sunset"], ["evening", "Evening"], ["night", "Night"], ["bed", "Asleep"]];
 type Size = "large" | "wide" | "small";
 const SIZES: [Size, string][] = [["large", "Big"], ["wide", "Wide"], ["small", "Small"]];
-const LINES = [ // Visits.java
-  ["%s came round. We have the same feet!", "%s is telling the story about the spoon again.", "Family lunch. %s ate my half."],
-  ["%s is here! We're doing the dance.", "%s brought a stick. It's a really good stick.", "Me and %s are building a den."],
-  ["%s says they're taller. It's the hat.", "%s is in my spot. My SPOT.", "We're having a staring contest. %s blinked."],
-  ["%s is hiding behind me. Hello, %s.", "%s waved! Tiny wave. Huge news.", "%s doesn't say much. We're looking at a beetle."],
-];
+/** The same lines as res/drawable/ic_*.xml: white, with a soft edge so they show on snow. */
+const LINE = {
+  feed: "M12,21C7,19 3.5,14.5 3.5,10.5C3.5,8 5,6.5 7.5,6.6C9.3,6.7 10.8,7.4 12,7.4C13.2,7.4 14.7,6.7 16.5,6.6C19,6.5 20.5,8 20.5,10.5C20.5,14.5 17,19 12,21ZM12,7C12,5 13,3.5 15,3",
+  play: "M12,3A9,9 0,1 0,12 21A9,9 0,1 0,12 3ZM3.5,9.5C9,12.1 15,12.1 20.5,9.5M3.5,14.5C9,11.9 15,11.9 20.5,14.5",
+  chat: "M12,4C7,4 3.5,7 3.5,11C3.5,13.3 4.7,15.2 6.5,16.4L6,20L9.9,17.7C10.6,17.8 11.3,17.9 12,17.9C17,17.9 20.5,14.9 20.5,10.9C20.5,6.9 17,4 12,4Z",
+  menu: "M7.5,4.8A2.7,2.7 0,1 0,7.5 10.2A2.7,2.7 0,1 0,7.5 4.8ZM16.5,4.8A2.7,2.7 0,1 0,16.5 10.2A2.7,2.7 0,1 0,16.5 4.8ZM7.5,13.8A2.7,2.7 0,1 0,7.5 19.2A2.7,2.7 0,1 0,7.5 13.8ZM16.5,13.8A2.7,2.7 0,1 0,16.5 19.2A2.7,2.7 0,1 0,16.5 13.8Z",
+};
 const ICONS = {
-  feed: <><path fill="#FF5D7E" d="M12,22C7,20 3,15 3,10.5C3,7.5 5,6 7.5,6.2C9.3,6.3 10.8,7 12,7C13.2,7 14.7,6.3 16.5,6.2C19,6 21,7.5 21,10.5C21,15 17,20 12,22Z" /><path fill="#4FA95B" d="M12,7.6C9.5,7.8 7.4,6.6 6.6,4.6C8.6,4 10.4,4.4 11.4,5.4L11.4,2L12.8,2L12.8,5.4C13.8,4.4 15.6,4 17.4,4.6C16.6,6.6 14.5,7.8 12,7.6Z" /></>,
-  play: <><circle cx="12" cy="12" r="9.5" fill="#7C6BF2" /><path fill="#fff" d="M4,8.6C9,11 15,11 20,8.6L20.9,11C15.4,13.6 8.6,13.6 3.1,11Z" /></>,
-  chat: <><path fill="#2BA7C9" d="M12,3C6.5,3 2.5,6.4 2.5,10.8C2.5,13.3 3.8,15.4 5.8,16.8L5,21L9.3,18.3C10.2,18.5 11.1,18.6 12,18.6C17.5,18.6 21.5,15.2 21.5,10.8C21.5,6.4 17.5,3 12,3Z" /><g fill="#fff"><circle cx="7.6" cy="11" r="1.4" /><circle cx="12" cy="11" r="1.4" /><circle cx="16.4" cy="11" r="1.4" /></g></>,
-  menu: <g fill="#16121D"><circle cx="7.5" cy="7.5" r="3.5" /><circle cx="16.5" cy="7.5" r="3.5" /><circle cx="7.5" cy="16.5" r="3.5" /><circle cx="16.5" cy="16.5" r="3.5" /></g>,
   close: <path fill="none" stroke="#16121D" strokeWidth="2.6" d="M5.5,5.5L18.5,18.5M18.5,5.5L5.5,18.5" />,
   more: <path fill="none" stroke="#16121D" strokeWidth="2.6" d="M7.7,5.5L14.2,12L7.7,18.5" />,
 };
 const Btn = ({ icon, label, onClick }: { icon: keyof typeof ICONS; label: string; onClick: () => void }) => <button className="wbtn" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg></button>;
+const Pic = ({ icon, label, onClick }: { icon: keyof typeof LINE; label: string; onClick: () => void }) => (
+  <button className="wicon" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={LINE[icon]} stroke="#182444" strokeOpacity=".45" strokeWidth="4.2" /><path d={LINE[icon]} stroke="#fff" strokeWidth="2.1" /></svg></button>
+);
+/** What moves in the air: the phone's own files. */
+const AIR = import.meta.glob<string>("../../android/app/src/main/res/drawable-nodpi/air_*.webp", { eager: true, query: "?inline", import: "default" });
+const airOf = (kind: string) => Object.keys(AIR).filter((k) => k.includes(`air_${kind}_`)).sort().map((k) => AIR[k]);
 
 export function Desk({ children }: { children: ReactNode }) {
   const g = useGame(), [, tick] = useState(0), again = () => tick((n) => n + 1);
@@ -66,6 +68,7 @@ export function Desk({ children }: { children: ReactNode }) {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
     if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
     if (what === "weather") { desk.market = ""; if (!live) desk.sky ||= "Clear"; } else desk.sky = "";
+    desk.shown = who === g.favourite ? 0 : who; // and on the home screen, when you go back there
     go(true, who);
     again();
   };
@@ -135,40 +138,34 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   useEffect(() => { let live = true; void call<Reading>("read", { fini, ...link }).then((x) => { if (live) setReading(x); }); return () => { live = false; }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [fini, JSON.stringify(link), half]);
   useEffect(() => { if (!react) return; const t = setTimeout(() => setReact(null), 2600); return () => clearTimeout(t); }, [react]);
 
-  const trip = fini === g.favourite ? tripNow(fini, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped) : null, away = trip?.state === "away", here = away ? sitter(fini, g.finis, trip.day) : fini;
+  const trip = fini === g.favourite ? tripNow(fini, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped) : null, away = trip?.state === "away";
   const packing = trip?.state === "packing", parcel = trip?.state === "back" && minute < trip.back + 180;
   const told = r?.warn ? null : away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
-  const night = (hour >= 23 || hour < 6) && !r?.warn && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (r?.warn ? r.pose : away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
-  let guest = size === "small" || pose === "asleep" || r?.warn ? 0 : guestOf(here, g.finis, now);
-  if (away && guest === fini) guest = 0;
-  const bond = guest ? bondOf(here, guest) : 0, line = react?.line ?? told ?? (!r ? "Ooh. Let me look." : guest ? LINES[bond][slot(now) % 3].replaceAll("%s", nameOf(guest)) : r.say);
+  const night = (hour >= 23 || hour < 6) && !r?.warn && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (r?.warn ? r.pose : away || packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
+  const phase = PAINTING[lightAt(now, link, g.links)], scene = sceneOf(link.source, r), air = airIn(scene, phase), light = lightIn(scene, phase), line = react?.line ?? told ?? (r ? r.say : "Ooh. Let me look.");
+  const say = <button className="say" onClick={() => open(fini, "")}>{line}</button>;
   const words = (
     <button className="words" onClick={() => open(fini, "")}>
       {size !== "small" && <small>{away ? `${nameOf(fini)} is out` : r?.subject ? `${nameOf(fini)} · ${r.subject}` : nameOf(fini)}</small>}
       <b>{r?.headline ?? "Having a look"}</b>
       {size === "large" && <small>{r?.detail}</small>}
-      {size !== "small" && <span>{line}</span>}
     </button>
   );
-  const pat = () => { act({ do: "cuddle", fini: here }); setReact({ pose: "love", line: "Ooh. Left a bit." }); };
+  const pat = () => { act({ do: "cuddle", fini }); setReact({ pose: "love", line: "Ooh. Left a bit." }); };
   const feed = () => { // Care.java
-    const treat = treatsFor(homeOf(g.kept), here).find((t) => t !== "picnic"), ate = !!treat && act({ do: "feed", fini: here, treat }).ok;
+    const treat = treatsFor(homeOf(g.kept), fini).find((t) => t !== "picnic"), ate = !!treat && act({ do: "feed", fini, treat }).ok;
     setReact({ pose: ate ? "eat" : "happy", line: ate ? "Nom nom nom!" : treat ? "I'm full! Save it for later." : "The cupboard's empty! Come and see me." });
   };
   const per = size === "large" ? 6 : 4, pages = Math.ceil(g.finis.length / per), page = Math.min(menu, pages - 1);
-  const fed = <Btn icon="feed" label="Feed" onClick={feed} />, pick = <Btn icon="menu" label="Choose another Finiboo" onClick={() => setMenu(0)} />;
+  const fed = <Pic icon="feed" label="Feed" onClick={feed} />, pick = <Pic icon="menu" label="Choose another Finiboo" onClick={() => setMenu(0)} />;
+  const body = <button className="pat" aria-label={`Pat ${nameOf(fini)}`} onClick={pat}><Frames key={fini} fini={fini} pose={pose} late={0} fast={!!react} /></button>;
   return (
     <section className={`widget ${size}`} aria-label="Finiboo widget">
-      <World source={link.source} reading={r} phase={PAINTING[lightAt(now, link, g.links)]} finds={g.out.slice(0, size === "large" ? 4 : 2)} seen={desk.count(0, g.out[0] ?? "")} />
-      {size === "large" && words}
-      <button className="pat" aria-label={`Pat ${nameOf(here)}`} onClick={pat}>
-        <span className={guest ? "two" : ""}>
-          {guest > 0 && <Frames key={`g${guest}`} fini={guest} pose={react && bond !== RIVALS ? "love" : bond === RIVALS ? "sulk" : bond === 3 ? "calm" : "love"} late={3} fast={!!react} />}
-          <Frames key={here} fini={here} pose={pose} late={0} fast={!!react} />
-        </span>
-      </button>
-      {size === "large" ? <div className="wbar">{fed}<Btn icon="play" label="Play" onClick={() => open(fini, "play")} /><Btn icon="chat" label="Chat" onClick={() => open(fini, "chat")} />{pick}</div>
-        : size === "wide" ? <div className="side">{words}<div className="wbar">{fed}{pick}</div></div> : <>{words}<div className="wbar">{fed}{pick}</div></>}
+      <svg width="0" height="0" className="light"><filter id="lit" colorInterpolationFilters="sRGB"><feColorMatrix values={light.map((x, i) => [0, 1, 2, 3, 4].map((k) => (k === i ? x : 0)).join(" ")).join(" ") + " 0 0 0 1 0"} /></filter></svg>
+      <World source={link.source} scene={scene} light={light} reading={r} phase={phase} finds={g.out.slice(0, size === "large" ? 4 : 2)} seen={desk.count(0, g.out[0] ?? "")} />
+      {air && <Air key={air} kind={air} />}
+      {size === "large" ? <>{words}{say}<i className="tail" />{body}<div className="wicons">{fed}<Pic icon="play" label="Play" onClick={() => open(fini, "play")} /><Pic icon="chat" label="Chat" onClick={() => open(fini, "chat")} />{pick}</div></>
+        : size === "wide" ? <>{body}<div className="side"><div>{words}{say}</div><div className="wicons">{fed}{pick}</div></div></> : <>{words}{body}<div className="wicons">{fed}{pick}</div></>}
       {menu >= 0 && (
         <div className="picker">
           <div>{g.finis.slice(page * per, page * per + per).map((id) => <button key={id} aria-pressed={id === fini} onClick={() => { desk.shown = id === g.favourite ? 0 : id; setMenu(-1); setReact(null); }}><Frames fini={id} pose="happy" late={0} still />{nameOf(id)}</button>)}</div>
@@ -187,9 +184,29 @@ function Frames({ fini, pose, late, fast = false, still = false }: { fini: numbe
   return n ? <img src={all[k < n ? k : 2 * n - 2 - k] ?? all[0]} alt="" draggable={false} /> : <span className="waiting">Getting ready</span>;
 }
 
-/** World.java, for a canvas. */
-function World({ source, reading: r, phase, finds, seen }: { source: string; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
-  const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = finds.join();
+function Air({ kind }: { kind: string }) {
+  const all = airOf(kind), [i, setI] = useState(0);
+  useEffect(() => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setI((x) => x + 1), kind === "rain" ? 150 : 300); return () => clearInterval(t); }, [kind]);
+  return <img className="air" src={all[i % all.length]} alt="" draggable={false} />;
+}
+
+// ---- World.java, for a canvas
+const W = 1200, H = 800, STAND = 400, FEET = 696;
+const sceneOf = (source: string, r: Reading | null) => {
+  const place = placeFor(source);
+  if (place === "meadow" && /^(clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost)$/.test(r?.sky ?? "")) return `${place}-${r!.sky}`;
+  if (place === "garden" && /^(bigup|up|level|down|bigdown|rebound|swing|shut)$/.test(r?.pose ?? "")) return `${place}-${r!.pose}`;
+  return place;
+};
+const airIn = (scene: string, phase: DayPhase) => (/-(rain|storm)$/.test(scene) ? "rain" : scene.endsWith("-snow") ? "snow" : phase === "day" || /-(cloud|fog|tornado|wind)$/.test(scene) ? "" : "glow");
+const lightIn = (scene: string, phase: DayPhase) => {
+  const by = scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
+  return ({ day: [1, 1, 1], dusk: [1, 0.9, 0.86], night: [0.7, 0.74, 0.96] } as Record<DayPhase, number[]>)[phase].map((x, i) => x * by[i]);
+};
+const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
+
+function World({ source, scene, light, reading: r, phase, finds, seen }: { source: string; scene: string; light: number[]; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
+  const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = /-(storm|tornado)$/.test(scene) ? "" : finds.join();
   useLayoutEffect(() => {
     let live = true;
     const el = at.current!, w = (el.width = el.offsetWidth * 2), h = (el.height = el.offsetHeight * 2), c = el.getContext("2d")!, unit = Math.min(w, h) / 100;
@@ -197,63 +214,43 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
     const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, load = (src: string) => new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
     c.fillStyle = phase === "night" ? "#33509a" : phase === "dusk" ? "#eda8b4" : "#8fd0f4";
     c.fillRect(0, 0, w, h);
-    void Promise.all([load(`/worlds/${place}-${phase}.webp`), ...put.split(",").map((id) => { const f = id && desk.frames(0, id); return f ? load(f[0]) : null; })]).then(([b, ...things]) => {
+    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, before = r?.series[r.series.length - n - 1], sorted = [0, 5, 1, 4, 2, 3].reverse();
+    const beds = sorted.map((bed) => ({ bed, i: bed - 7 + n })).filter(({ i }) => i >= 0 && n > 1).map(({ bed, i }) => ({ bed, i, src: `/worlds/flower-${bed}${v[i] < (i ? v[i - 1] : before ?? v[i]) ? "-sad" : ""}.webp` }));
+    void Promise.all([load(`/worlds/${scene}-${phase}.webp`), Promise.all(beds.map((b) => load(b.src))), Promise.all(put.split(",").map((id) => { const f = id && desk.frames(0, id); return f ? load(f[0]) : null; }))]).then(([b, flowers, things]) => {
       if (!live) return;
-      if (b) { const k = Math.max(w / b.width, h / b.height); c.drawImage(b, (w - b.width * k) / 2, h - b.height * k, b.width * k, b.height * k); }
-      const v = r?.series.slice(-7) ?? [], lo = Math.min(...v), hi = Math.max(...v);
-      const kind = r?.pose ?? "", wash = (col: string) => { c.fillStyle = col; c.fillRect(0, 0, w, h); };
-      const curls = () => {
-        c.strokeStyle = "#ffffffcc"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
-        for (const [x, y, l] of [[0.06, 0.3, 0.34], [0.52, 0.2, 0.3], [0.6, 0.62, 0.32], [0.02, 0.74, 0.24]]) { const q = 5 * unit, ex = w * (x + l); c.beginPath(); c.moveTo(w * x, h * y); c.lineTo(ex, h * y); c.arc(ex, h * y - q, q, Math.PI / 2, Math.PI / 2 - 4.36, true); c.stroke(); }
-      };
-      if (place === "garden" && v.length > 1) {
-        const tint = ({ bigup: "#ffd45c2e", down: "#50608833", bigdown: "#35436866", shut: "#705aa026" } as Record<string, string>)[kind];
-        if (tint) wash(tint);
-        if (kind === "swing") curls();
-        const m = r!.series.slice(-22), least = Math.min(...m), most = Math.max(...m), lit = phase !== "day" || kind === "shut", spot = (x: number, i: number) => [w * (-0.01 + (1.02 * i) / (m.length - 1)), h * (0.17 - 0.11 * (most === least ? 0.5 : (x - least) / (most - least)))];
-        if (m.length > 7) {
-          c.strokeStyle = "#5a4a4899"; c.lineWidth = 0.5 * unit; c.beginPath(); m.forEach((x, i) => { const [px, py] = spot(x, i); if (i) c.lineTo(px, py); else c.moveTo(px, py); }); c.stroke();
-          m.forEach((x, i) => { const [px, py] = spot(x, i), last = i === m.length - 1, q = (last ? 2.6 : 1.7) * unit, ball = (rad: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(px, py + q, rad, 0, 7); c.fill(); }; if (lit || last) ball(q * 2.2, "#ffd27a40"); ball(q, lit ? "#ffecb0" : ["#ff99a8", "#ffe09e", "#b8a8ff"][i % 3]); });
-        }
+      const shape = w / h, wide = shape > 1.4;
+      let high = wide ? 590 : shape > 0.95 ? 680 : H, across = high * shape;
+      if (across > W) { across = W; high = W / shape; }
+      const x0 = Math.max(0, Math.min(W - across, STAND - across * (wide ? 0.26 : 0.5))), y0 = Math.max(0, Math.min(H - high, FEET - high * 0.88)), k = w / across, lit = light.some((x) => x < 1) ? "url(#lit)" : "none";
+      c.save();
+      c.scale(k, k);
+      c.translate(-x0, -y0);
+      if (b) c.drawImage(b, 0, 0, W, H);
+      if (place === "garden" && r && r.series.length > 7) {
+        const m = r.series.slice(-22), lo = Math.min(...m), hi = Math.max(...m), glow = phase !== "day" || r.pose === "shut", top = y0 + high * (wide ? 0.04 : 0.25);
+        const spot = (p: number, i: number) => [x0 + across * (-0.01 + (1.02 * i) / (m.length - 1)), top + high * 0.11 * (1 - (hi === lo ? 0.5 : (p - lo) / (hi - lo)))];
+        c.strokeStyle = "#5a4a48cc"; c.lineWidth = 2.5; c.beginPath(); m.forEach((p, i) => { const [x, y] = spot(p, i); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
+        const round = (x: number, y: number, q: number, a: string, z: string) => { const l = c.createRadialGradient(x, y, 0, x, y, q); l.addColorStop(0, a); l.addColorStop(1, z); return l; };
+        m.forEach((p, i) => {
+          const [x, y] = spot(p, i), last = i === m.length - 1, on = glow || last, q = last ? 17 : 11, cy = y + 5 + q;
+          if (on) { c.fillStyle = round(x, cy, q * 3, "#ffc46a70", "#ffc46a00"); c.beginPath(); c.arc(x, cy, q * 3, 0, 7); c.fill(); }
+          c.fillStyle = round(x - q * 0.25, cy - q * 0.3, q * 1.3, on ? "#fff6cf" : ["#ff99a8", "#ffe09e", "#b8a8ff"][i % 3], on ? "#ffb65c" : ["#e0708a", "#eab95c", "#8f7be0"][i % 3]);
+          c.beginPath(); c.ellipse(x, cy, q, q * 0.92, 0, 0, 7); c.fill();
+          c.fillStyle = "#5a4450"; c.fillRect(x - q * 0.36, y + 2, q * 0.72, 5);
+        });
       }
-      if (place === "garden" && v.length > 1) v.forEach((x, i) => {
-        const t = hi === lo ? 0.5 : (x - lo) / (hi - lo), hang = (kind === "bigdown" ? 7 : kind === "down" ? 4.2 : 0) * unit, foot = w * (0.06 + (0.88 * i) / (v.length - 1)), high = h * 0.88 - h * (0.12 + 0.34 * t), px = foot + hang, top = high + hang * 0.9, dot = (dx: number, dy: number, q: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(px + dx, top + dy, q * unit, 0, 7); c.fill(); };
-        c.strokeStyle = "#4c9a55"; c.lineWidth = 2.2 * unit; c.beginPath(); c.moveTo(foot, h * 0.88); c.lineTo(foot, high + hang); if (hang) c.quadraticCurveTo(foot, high - hang * 0.4, foot + hang, high + hang * 0.5); c.stroke();
-        for (let k = 0; k < 6; k++) dot(Math.cos((k * Math.PI) / 3) * 4.2 * unit, Math.sin((k * Math.PI) / 3) * 4.2 * unit, 3.4, ["#ff7eb6", "#ffc94d", "#a98bff"][i % 3]);
-        dot(0, 0, 3.2, "#fff3c4");
-      });
-      const wide = w > h * 1.4, big = wide ? h * 0.5 : Math.min(w, h) * 0.34, ground = h * (wide ? 0.86 : 0.78), right = wide ? w * 0.5 : w, spots = [[0.13, 0], [0.87, 0], [0.3, 0.09], [0.7, 0.09]];
-      for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], z = big * (1 - spots[i][1] * 2); if (q) c.drawImage(q, right * spots[i][0] - z / 2, ground - h * spots[i][1] - z, z, z); }
-      const sky = r?.sky ?? "";
-      if (sky === "rain" || sky === "storm") {
-        wash(sky === "storm" ? "#35436866" : "#476a9240");
-        c.fillStyle = "#d3ecfb8c";
-        for (const [x, y, q] of [[0.18, 0.93, 0.15], [0.8, 0.95, 0.2]]) { c.beginPath(); c.ellipse(w * x, h * y, w * q, w * q * 0.2, 0, 0, 7); c.fill(); }
-        c.strokeStyle = "#e6f4ffb3"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
-        for (let i = 0; i < 70; i++) { const x = rnd() * w * 1.1, y = rnd() * h, l = (5 + rnd() * 6) * unit; c.beginPath(); c.moveTo(x, y); c.lineTo(x - l * 0.25, y + l); c.stroke(); }
-      } else if (sky === "tornado") {
-        wash("#46526273");
-        for (let i = 0; i <= 80; i++) {
-          const u = i / 80, half = w * (0.022 + 0.09 * u * u + 0.2 * u ** 6), x = w * (0.17 + 0.025 * Math.sin(u * 5) + 0.07 * u * u), y = h * (0.6 - 0.6 * u);
-          c.fillStyle = "#4a5666"; c.beginPath(); c.ellipse(x, y, half, h * 0.012, 0, 0, 7); c.fill();
-          c.fillStyle = "#aeb7ad38"; c.beginPath(); c.ellipse(x - half * 0.475, y, half * 0.375, h * 0.008, 0, 0, 7); c.fill();
-        }
-        c.fillStyle = "#b9c0ac99";
-        for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(w * (0.08 + 0.03 * i), h * 0.6, (2.5 + rnd() * 2.5) * unit, 0, 7); c.fill(); }
-      } else if (sky === "snow") {
-        wash("#ffffff30"); c.fillStyle = "#fffffff2";
-        for (let i = 0; i < 80; i++) { c.beginPath(); c.arc(rnd() * w, rnd() * h, (0.7 + rnd() * 1.5) * unit, 0, 7); c.fill(); }
-      } else if (sky === "wind") curls();
-      else if (sky === "hot") {
-        wash("#ffc0462e"); c.strokeStyle = "#fff6d666"; c.lineWidth = 1.3 * unit;
-        for (let i = 0; i < 5; i++) { const y = h * (0.5 + i * 0.05); c.beginPath(); c.moveTo(0, y); for (let x = 0; x < 8; x++) c.quadraticCurveTo((w * (x + 0.5)) / 8, y + (x % 2 ? -2.2 : 2.2) * unit, (w * (x + 1)) / 8, y); c.stroke(); }
-      } else if (sky === "frost") {
-        wash("#e6f2ff59"); c.strokeStyle = "#fffffff2"; c.lineWidth = 0.5 * unit;
-        for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, l = (0.8 + rnd() * 2) * unit; c.beginPath(); c.moveTo(x - l, y); c.lineTo(x + l, y); c.moveTo(x, y - l); c.lineTo(x, y + l); c.stroke(); }
-      } else if (sky === "cloud") wash("#70809626"); else if (sky === "fog") wash("#e8eef280");
-      if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 60; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 3.4 * unit, 1.7 * unit); c.restore(); }
+      c.filter = lit;
+      const lo = Math.min(...v), hi = Math.max(...v);
+      beds.forEach(({ bed, i }, j) => { const f = flowers[j], [x, y, size] = BEDS[bed], q = (size / 250) * (0.75 + 0.75 * (hi === lo ? 0.5 : (v[i] - lo) / (hi - lo))); if (f) c.drawImage(f, x - 120 * q, y - 320 * q, 240 * q, 400 * q); });
+      for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], [x, y, z] = SPOTS[i]; if (q) c.drawImage(q, x - z / 2, y - z, z, z); }
+      c.restore();
+      if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 44; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); const far = 0.5 + rnd() * 0.6; c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 2.6 * far * unit, 1.4 * far * unit); c.restore(); }
+      const shade = wide ? c.createLinearGradient(w * 0.36, 0, w * 0.72, 0) : c.createLinearGradient(0, h * 0.44, 0, 0); // white words can be read over anything, even snow
+      shade.addColorStop(0, "#18244400"); shade.addColorStop(1, wide ? "#1824448c" : "#18244494");
+      c.fillStyle = shade; c.fillRect(0, 0, w, h);
     });
     return () => { live = false; };
-  }, [place, phase, r, put, seen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place, scene, phase, r, put, seen]);
   return <canvas ref={at} className="world" aria-hidden="true" />;
 }

@@ -12,7 +12,7 @@ import { type BallId, BALLS, nextBall, won } from "./balls";
 import type { BallNews } from "./BallGame";
 import { clock, jump } from "./clock";
 import { desk } from "./pretend";
-import { ROOM } from "./Finds";
+import { ROOM } from "./Found";
 import { byId, drawPack, nameOf, NEXT_PACK, PACK, PACK_STARS, shelves, useGame } from "./game";
 import { HomeScene, lifeFor, type Panel } from "./HomeScene";
 import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, starsOf, type Treat, treatsFor } from "./care";
@@ -33,7 +33,7 @@ import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
-import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, sitter, tripNow } from "./trips";
+import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow } from "./trips";
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
 type Screen = "age" | "young" | "pack" | "choose" | "link" | "pin" | "home";
@@ -63,16 +63,16 @@ export function App() {
   const [now, setNow] = useState(clock);
   useEffect(() => { const t = setInterval(() => setNow(clock()), 15_000); return () => clearInterval(t); }, []);
   const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
-  const showing = away && wanted === g.favourite ? sitter(g.favourite, g.finis, trip.day) : wanted, home = showing === g.favourite ? trip.state : "home";
+  const showing = wanted, home = showing === g.favourite ? trip.state : "home";
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
   desk.looking = showing;
-  const caller = screen === "home" && !sleep && !reading?.warn ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
+  const guest = screen === "home" && home !== "away" && !sleep && !reading?.warn ? guestOf(showing, g.finis, now) : 0, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const care = homeOf(g.kept), stars = starsOf(g), treats = treatsFor(care, showing), full = !hungry(care, showing, now.getTime());
   const [opening, setOpening] = useState(false), giftReady = giftNow(care, now.getTime()).ready, packReady = stars >= PACK_STARS && g.finis.length < 30 && !opening;
 
@@ -385,7 +385,7 @@ export function App() {
             <section className="foot found-it"><button className="go" onClick={unwrap}>See what {name} found</button></section>
           ) : !panel && !gift && g.favourite > 0 && !reading?.warn && (
             <button className="trip" onClick={() => { sound.tap(); setSheet("finds"); }}><Icon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6" />{
-              away ? `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
+              away ? home === "away" ? `Out exploring together. Home about ${clockTime(trip.back)}` : `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
           )}
           {gift && (
             <section className="foot card gift-card">

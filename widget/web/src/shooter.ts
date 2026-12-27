@@ -141,8 +141,8 @@ function shadow() {
   l.addColorStop(1, "rgba(35,70,80,0)");
   g.fillStyle = l;
   g.fillRect(0, 0, 128, 128);
-  const m = new Mesh(new PlaneGeometry(1.7, 1), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2 + 0.35; // tipped towards the camera, which looks almost straight ahead
+  const m = new Mesh(new PlaneGeometry(1.7, 0.5), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2 + 0.35; // tipped towards the camera, which looks almost straight ahead, and shallow enough to fit under its feet
   m.position.y = 0.01;
   return m;
 }

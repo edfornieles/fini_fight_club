@@ -30,11 +30,6 @@ export function tripNow(fini: number, now: number, met: number, opened: number):
   if (today && now < today.leaves && now >= today.leaves - SOON) return at("packing", today);
   return at("home", today && now < today.leaves ? today : outing(fini, day + 1, met));
 }
-/** Who looks after the place while it's out. */
-export function sitter(fini: number, all: number[], day: number) {
-  const others = all.filter((f) => f !== fini);
-  return others.length ? others[mix(fini, day, 6) % others.length] : 0;
-}
 export const clockTime = (minute: number) => `${Math.floor((minute % DAY) / 60)}:${String(minute % 60).padStart(2, "0")}`;
 
 type Find = { name: string; from: string[]; when: Pose[]; story: string };

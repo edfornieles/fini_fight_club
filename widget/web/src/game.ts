@@ -53,7 +53,7 @@ export const useGame = create<Game>((put, get) => ({
     put(change);
     const s = get();
     // The widget can only read what is saved, so it gets everyone's name and family, and what's in the cupboard.
-    save({ larder: larder(s.finis, s.kept), ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])), kin: Object.fromEntries(s.finis.map((id) => [id, byId.get(id)?.family])) });
+    save({ larder: larder(s.finis, s.kept), ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])) });
   },
   reload: () => put(read()),
 }));
