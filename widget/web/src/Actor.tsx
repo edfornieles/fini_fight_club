@@ -232,7 +232,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       if (st.face && st.t > st.faceUntil) st.face = null;
       if (st.hand && st.t > st.handUntil) st.hand = null;
       if (st.t > st.blinkAt + 0.13) st.blinkAt = st.t + 1.8 + Math.random() * 3.6;
-      const face = st.hand ?? st.face ?? (pose && pose !== "fan" ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
+      const face = st.hand ?? st.face ?? (pose && pose !== "fan" && pose !== "wrapped" ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
       if (key !== st.worn) { wear(root, face, blink); st.worn = key; }
     });
 
