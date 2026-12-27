@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { what: [phone-menu phone-garage, phone-items, phone-race, phone-results desk-results, desk-menu desk-race, side-race side-menu] } }
+    strategy: { fail-fast: false, matrix: { what: [race.mjs phone-menu phone-garage phone-results, race.mjs phone-race, race.mjs desk-menu desk-results, race.mjs side-race, race.mjs desk-race, film.mjs 0 110, film.mjs 110 220, film.mjs 220 330, film.mjs 330 440, film.mjs 440 550, film.mjs 550 660] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +20,6 @@ jobs:
       - run: |
           npx vite --port 5199 &
           sleep 6
-          WAIT=15000 timeout 600 node look/race.mjs ${{ matrix.what }} || true
+          WAIT=15000 timeout 1000 node look/${{ matrix.what }} || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f look/out; git commit -qm "Temporary pictures"; for i in 1 2 3 4 5 6; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 5 + 1)); done
