@@ -149,7 +149,7 @@ export function ExploreSection() {
       setLookupStatus("idle");
     } catch (e) {
       setLookupStatus("error");
-      setLookupError(e instanceof Error ? e.message : "Failed to load this Fini.");
+      setLookupError(e instanceof Error ? e.message : "Failed to load this Finiboo.");
     }
   }, []);
 
@@ -189,7 +189,7 @@ export function ExploreSection() {
           <h2 style={{ fontSize: 42, fontWeight: 800, color: "#111", lineHeight: 1.15, letterSpacing: "-0.5px", margin: 0 }}>
             {CUTE_MODE ? "Meet the " : "Track your favorite "}
             <span style={{ position: "relative", display: "inline-block" }}>
-              <span style={{ position: "relative", zIndex: 1 }}>{CUTE_MODE ? "Finis" : "coins"}</span>
+              <span style={{ position: "relative", zIndex: 1 }}>{CUTE_MODE ? "Finiboos" : "coins"}</span>
               <svg aria-hidden style={{ position: "absolute", top: "-10px", left: "-12px", width: "calc(100% + 24px)", height: "calc(100% + 20px)", pointerEvents: "none" }} viewBox="0 0 130 50" preserveAspectRatio="none">
                 <ellipse cx="65" cy="25" rx="62" ry="22" fill="none" stroke="#f472b6" strokeWidth="3.5" strokeLinecap="round" />
               </svg>
@@ -197,8 +197,8 @@ export function ExploreSection() {
           </h2>
           <p style={{ fontSize: 15, color: "#777", marginTop: 10 }}>
             {CUTE_MODE
-              ? "Browse the whole collection — every clan, every Fini, in 3D."
-              : "Finis are emotionally connected to the performance of financial assets."}
+              ? "Browse the whole collection — every clan, every Finiboo, in 3D."
+              : "Finiboos are emotionally connected to the performance of financial assets."}
           </p>
         </div>
       </div>
@@ -214,7 +214,7 @@ export function ExploreSection() {
             boxShadow: tab === t ? "0 1px 4px rgba(0,0,0,0.10)" : "none",
             transition: "all 0.15s",
           }}>
-            {t === "browse" ? "Browse clans" : "Look up a Fini"}
+            {t === "browse" ? "Browse clans" : "Look up a Finiboo"}
           </button>
         ))}
       </div>
@@ -281,7 +281,7 @@ export function ExploreSection() {
                             <span style={{ fontSize: 10, fontWeight: 700, color: active ? (vc.isSpecial ? "#b8860b" : vc.isMythical ? "#7c3aed" : familyColor) : "#333", display: "block", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                               {clan.clan}
                             </span>
-                            <span style={{ fontSize: 9, color: "#bbb", display: "block" }}>{clan.count} Finis</span>
+                            <span style={{ fontSize: 9, color: "#bbb", display: "block" }}>{clan.count} Finiboos</span>
                           </div>
                         </button>
                       );
@@ -355,7 +355,7 @@ export function ExploreSection() {
             {!fini && lookupStatus === "idle" && (
               <div style={{ borderRadius: 20, background: "#f9f9f9", padding: "40px 32px", textAlign: "center", color: "#bbb" }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>&#x1F5C2;&#xFE0F;</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#888" }}>Search any of the 10,000 Finis</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "#888" }}>Search any of the 10,000 Finiboos</div>
                 <div style={{ fontSize: 13, marginTop: 6 }}>{CUTE_MODE ? "See stats, matchups, owner, and battle record." : "See stats, matchups, owner, price, and battle record."}</div>
               </div>
             )}
@@ -484,7 +484,7 @@ function CodexStats({ fini, snapshot, record, onNav }: {
         <InfoPanel label="Owner">
           {owner
             ? <><div style={{ fontSize: 12, fontFamily: "monospace", color: "#333" }}>{shortAddr(owner)}</div>
-                <div style={{ fontSize: 11, color: "#aaa" }}>holds {ownerHoldings} Finis</div></>
+                <div style={{ fontSize: 11, color: "#aaa" }}>holds {ownerHoldings} Finiboos</div></>
             : <div style={{ fontSize: 12, color: "#aaa" }}>{snapshot ? "unknown" : "loading..."}</div>
           }
         </InfoPanel>
@@ -627,7 +627,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
         {token && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, background: "rgba(255,255,255,0.92)", borderRadius: 14, padding: "8px 14px" }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: "#222" }}>Fini #{token}</span>
+              <span style={{ fontSize: 13, fontWeight: 800, color: "#222" }}>Finiboo #{token}</span>
               {!CUTE_MODE && displayDelta != null && (
                 <span title={`${timeTab} change${mood ? ` · ${MOOD_META[mood].label}` : ""}`} style={{ fontSize: 12, fontWeight: 800, color: deltaUp ? "#16a34a" : "#dc2626" }}>
                   {deltaUp ? "↗" : "↘"} {fmtDeltaPct(displayDelta)}
@@ -695,7 +695,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, familyColor, tokens, 
       </div>
       {!CUTE_MODE && tokens.length > 0 && (
         <div style={{ textAlign: "center", paddingBottom: 8, fontSize: 11, color: "rgba(0,0,0,0.35)", fontWeight: 600 }}>
-          Fini {finiIdx + 1} of {tokens.length} in clan
+          Finiboo {finiIdx + 1} of {tokens.length} in clan
           {!CUTE_MODE && mood && <> &middot; {MOOD_META[mood].emoji} {MOOD_META[mood].label}</>}
           {passiveLabel && <> &middot; {passiveLabel}</>}
         </div>

@@ -27,7 +27,7 @@ test("a missing team or town is caught", () => {
   expect(linkFailed('Couldn\'t find "asdf"')).toBe(true);
   expect(linkFailed("☀️ Sunny · 22°C in Leeds")).toBe(false);
 });
-test("the first pack is five different Finis with every role, whatever the deal", () => {
+test("the first pack is five different Finiboos with every role, whatever the deal", () => {
   const role = (id: number) => roster.find((f) => f.tokenId === id)!.role;
   for (let i = 0; i < 30; i++) {
     const deck = [...roster.slice(i), ...roster.slice(0, i)];

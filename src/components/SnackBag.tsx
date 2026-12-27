@@ -78,7 +78,7 @@ export function SnackBag({ team, title = "Snack bag", compact }: { team: { token
       ) : (
         <p className="snack-bag__empty">No treats yet. <Link to="/pantry">Visit the Pantry →</Link></p>
       )}
-      <small className="snack-bag__hint" role="status">{note || (allFull ? "" : pick ? (PANTRY_SNACKS[pick].team ? "Tap anyone to share the picnic" : "Now tap who to feed") : owned.length ? "Pick a treat, then tap a Fini" : "")}</small>
+      <small className="snack-bag__hint" role="status">{note || (allFull ? "" : pick ? (PANTRY_SNACKS[pick].team ? "Tap anyone to share the picnic" : "Now tap who to feed") : owned.length ? "Pick a treat, then tap a Finiboo" : "")}</small>
     </aside>
   );
 }

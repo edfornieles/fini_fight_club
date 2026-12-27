@@ -28,7 +28,7 @@ export function StoreSection() {
         <p className="fini-shop__sub">
           {CUTE_MODE
             ? "The plush and the tees. You need to be 18 or over to buy."
-            : "Finis are emotionally connected to the performance of financial assets."}
+            : "Finiboos are emotionally connected to the performance of financial assets."}
         </p>
       </div>
       <div className="fini-shop__grid">

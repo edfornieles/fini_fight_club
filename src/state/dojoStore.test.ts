@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { useDojoCareer } from "./dojoStore";
 import type { DojoRun } from "../game/dojo/types";
 
-it("gives the battle's star to the Fini who did the most damage", () => {
+it("gives the battle's star to the Finiboo who did the most damage", () => {
   const run = {
     phase: "camp",
     team: [{ tokenId: 1 }, { tokenId: 2 }, { tokenId: 3 }],

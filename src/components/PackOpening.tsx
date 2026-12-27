@@ -11,7 +11,7 @@ import "./packOpening.css";
 const Portrait = lazy(() => import("./three/RunPortraits").then((m) => ({ default: m.Portrait })));
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 
-export function PackOpening({ open, onClose, label = "3 new Finis", renderCard }: {
+export function PackOpening({ open, onClose, label = "3 new Finiboos", renderCard }: {
   /** Draws the full card for the front face (falls back to a portrait). */
   renderCard?: (id: number) => ReactNode;
   open: () => Promise<number[]> | number[];
@@ -48,7 +48,7 @@ export function PackOpening({ open, onClose, label = "3 new Finis", renderCard }
             <div className="booster-pack__body">
               <span className="booster-pack__tag">SERIES 1</span>
               <div className="booster-pack__emblem" aria-hidden="true">✨</div>
-              <div className="booster-pack__logo">fini</div>
+              <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
               <div className="booster-pack__stars">{label}</div>
             </div>
           </button>
@@ -76,7 +76,7 @@ export function PackOpening({ open, onClose, label = "3 new Finis", renderCard }
                   aria-label={on ? `${f.name}, ${r.label}` : "Flip card"}
                 >
                   <div className="pack-card-inner">
-                    <div className="pack-face pack-face--back" aria-hidden="true"><span>★</span>fini</div>
+                    <div className="pack-face pack-face--back" aria-hidden="true"><span>★</span><img src="/finiboo-logo.svg" alt="" /></div>
                     <div className="pack-face pack-face--front">
                       {on && renderCard ? renderCard(id) : on && (
                         <span className="starter-art" style={{ "--family": CUTE_FAMILY[f.family].color } as CSSProperties}>

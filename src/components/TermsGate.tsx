@@ -25,11 +25,11 @@ export function TermsGate() {
     }}>
       <div style={{ background: "#fff", borderRadius: 20, maxWidth: 460, width: "100%", padding: "28px 28px 24px", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
         <div style={{ fontSize: 40, textAlign: "center" }}>🎮</div>
-        <h2 style={{ fontSize: 22, fontWeight: 900, color: "#111", textAlign: "center", margin: "8px 0 6px" }}>{CUTE_MODE ? "Welcome to Fini!" : "Welcome — quick heads up"}</h2>
+        <h2 style={{ fontSize: 22, fontWeight: 900, color: "#111", textAlign: "center", margin: "8px 0 6px" }}>{CUTE_MODE ? "Welcome to Finiboo!" : "Welcome — quick heads up"}</h2>
         <p style={{ fontSize: 14, color: "#444", lineHeight: 1.6, textAlign: "center", margin: "0 0 16px" }}>
           {CUTE_MODE ? (
             <>
-              Choose your <b>Finis</b>, look after them and battle. It's <b>free to play</b>,
+              Choose your <b>Finiboos</b>, look after them and battle. It's <b>free to play</b>,
               and any points are just for fun, not real money. Under 13? Ask a grown-up
               before you make an account. 🐾
             </>

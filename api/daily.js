@@ -22,12 +22,12 @@ export function messages(date) {
   const posts = [
     {
       embeds: [
-        { title: `Fini of the day: ${name}`, description: line, url: `${SITE}/fini/${id}`, color: 0xf4a6c4, image: { url: `${SITE}/og/${id}.jpg` } },
+        { title: `Finiboo of the day: ${name}`, description: line, url: `${SITE}/fini/${id}`, color: 0xf4a6c4, image: { url: `${SITE}/og/${id}.jpg` } },
       ],
     },
   ];
   if (date.getUTCDay() === 1)
-    posts.push({ content: `**New weekly puzzle!** Everyone gets the same three Finis and the same rival. Share your score below.\n${SITE}/puzzle` });
+    posts.push({ content: `**New weekly puzzle!** Everyone gets the same three Finiboos and the same rival. Share your score below.\n${SITE}/puzzle` });
   return posts.map((p) => ({ ...p, allowed_mentions: { parse: [] } }));
 }
 

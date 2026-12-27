@@ -62,7 +62,7 @@ export async function GET(request) {
       fetch(`${API}/users/@me/applications/${env.DISCORD_CLIENT_ID}/role-connection`, {
         method: "PUT",
         headers,
-        body: JSON.stringify({ platform_name: "Fini", metadata: { family: Number(saved[2]) } }),
+        body: JSON.stringify({ platform_name: "Finiboo", metadata: { family: Number(saved[2]) } }),
       }),
       fetch(`${API}/users/@me/guilds/${env.DISCORD_GUILD_ID}/member`, { headers }),
     ]);

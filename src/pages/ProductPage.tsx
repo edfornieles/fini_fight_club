@@ -42,7 +42,7 @@ export function ProductPage() {
           </section>
 
           <section className="pdp__info">
-            <span className="pdp__eyebrow">Fini shop</span>
+            <span className="pdp__eyebrow">Finiboo shop</span>
             <h1>{p.title}</h1>
             <p className="pdp__price">{p.price}</p>
             <p className="pdp__blurb">{p.blurb}</p>

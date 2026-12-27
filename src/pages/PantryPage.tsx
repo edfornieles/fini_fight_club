@@ -87,7 +87,7 @@ export function PantryPage() {
 
         <section className="pantry-section">
           <h2>🥄 Feeding time</h2>
-          <p className="pantry-lead">Pick a Fini, then tap a treat to feed them. Or feed them in their room by dragging a snack to their mouth.</p>
+          <p className="pantry-lead">Pick a Finiboo, then tap a treat to feed them. Or feed them in their room by dragging a snack to their mouth.</p>
           <div className="feed-who" role="radiogroup" aria-label="Who to feed">
             {everyone.map((f) => (
               <button

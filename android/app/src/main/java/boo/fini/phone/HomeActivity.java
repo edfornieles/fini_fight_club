@@ -78,7 +78,7 @@ public final class HomeActivity extends Activity implements Voice.Ears {
         voice = new Voice(this, this);
         FrameLayout root = new FrameLayout(this);
         fini = new FiniView(this, PICTURES[who()]);
-        fini.setContentDescription("Your Fini. Hold and talk, or double tap.");
+        fini.setContentDescription("Your Finiboo. Hold and talk, or double tap.");
         fini.setOnTouchListener(this::touched);
         fini.setOnClickListener(v -> startListening());
         root.addView(fini);
@@ -105,7 +105,7 @@ public final class HomeActivity extends Activity implements Voice.Ears {
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         Button more = button("•••", this::menu);
-        more.setContentDescription("Fini settings");
+        more.setContentDescription("Finiboo settings");
         root.addView(more, new FrameLayout.LayoutParams(dp(64), dp(48), Gravity.TOP | Gravity.END));
 
         drawer = new GridView(this);
@@ -414,10 +414,10 @@ public final class HomeActivity extends Activity implements Voice.Ears {
         int other = (who() + 1) % NAMES.length;
         m.put("Swap to " + NAMES[other], () -> { saved.edit().putInt("fini", other).apply(); fini.show(PICTURES[other]); done("Hi, I'm " + NAMES[other] + "!"); });
         m.put("Hold the power button to talk", () -> phone.go(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)));
-        m.put("Let Fini read out messages", () -> phone.go(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        if (!home()) m.put("Make Fini my home screen", this::moveIn);
+        m.put("Let Finiboo read out messages", () -> phone.go(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        if (!home()) m.put("Make Finiboo my home screen", this::moveIn);
         else if (!Owner.is(this)) m.put("Give me my old home screen back", () -> phone.go(new Intent(Settings.ACTION_HOME_SETTINGS)));
-        if (Owner.is(this)) m.put("Stop this being a Fini phone", () -> new AlertDialog.Builder(this).setMessage("This hands the whole phone back. To undo it you'd have to wipe the phone and use a computer.")
+        if (Owner.is(this)) m.put("Stop this being a Finiboo phone", () -> new AlertDialog.Builder(this).setMessage("This hands the whole phone back. To undo it you'd have to wipe the phone and use a computer.")
             .setPositiveButton("Hand it back", (d, w) -> { Owner.letGo(this); saved.edit().remove("settled").apply(); sorry("It's all yours again."); }).setNegativeButton("Stay", null).show());
         String[] labels = m.keySet().toArray(new String[0]);
         new AlertDialog.Builder(this).setItems(labels, (d, i) -> m.get(labels[i]).run()).show();

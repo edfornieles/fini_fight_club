@@ -37,5 +37,5 @@ export function finiNickname(tokenId: string | number): string | null {
 export function displayFiniName(fini: { id?: string | number; tokenId?: string | number; name?: string }): string {
   const key = fini.tokenId ?? fini.id;
   const nick = key != null ? finiNickname(key) : null;
-  return nick ?? fini.name ?? "Fini";
+  return nick ?? fini.name ?? "Finiboo";
 }

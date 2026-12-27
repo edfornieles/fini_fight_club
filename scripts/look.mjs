@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 const out = process.env.OUT ?? "shots", at = "http://localhost:5199"; fs.mkdirSync(out, { recursive: true });
 const only = process.argv[2];
-const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const now = Date.now(), chat = [["assistant", "Back already? I'd only just sat down."], ["user", "got my mock results. not great"], ["assistant", "Ah. That's a rubbish feeling. Which one's bugging you?"], ["user", "maths, obviously"], ["assistant", "Maths started it. Moan first, or make a plan?"]].map(([role, text], i) => ({ role, text, at: now - 60000 + i }));
 const seed = (bud, talk) => ({ "fini.account.active": "guest", "fini.account.guest.v1": JSON.stringify({ hand: [1207, 1083, 1095, 1068, 121, 1077, 1034, 1004, 1029, 1052], starters: [bud, ...[1083, 1095, 1068].filter((x) => x !== bud)].slice(0, 3), bench: [1068, 121, 1034].filter((x) => x !== bud), stars: 683 }), "fini.account.guest.bestBud": String(bud), cute_tos_accepted_v1: "1", "fini-mood-links-v1": JSON.stringify({ state: { linksByToken: { [bud]: { sourceId: "weather", config: { city: "Leeds" } } } }, version: 0 }), ...(talk ? { "fini.account.guest.chatmemory": JSON.stringify({ [bud]: { lines: chat, facts: [] } }) } : {}) });
 const D = { viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5 }, P = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };

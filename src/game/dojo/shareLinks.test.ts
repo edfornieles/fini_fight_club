@@ -32,9 +32,9 @@ describe("link previews", () => {
     expect(teamIds(snapshot([a, a, b]))).toBeNull();
     expect(teamIds(snapshot([a, b, c]) + '"><script>')).toBeNull();
     expect(q("code=v1.bad").to).toBe("/");
-    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Fini puzzle");
+    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Finiboo puzzle");
     expect(q("puzzle=1&score=117&trio=1-10-112").title).toContain("117");
-    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Fini puzzle");
+    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Finiboo puzzle");
   });
   it("sends puzzle links to the puzzle", () => {
     expect(sharePath("/puzzle")).toBe("/run#weekly");
