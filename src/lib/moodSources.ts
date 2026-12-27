@@ -7,12 +7,12 @@
  *   sad    — gloomy / losing / cold
  *   sick   — rough / stormy  (rare; strongest downbeat)
  *
- * The mood feeds the exact same animation pipeline the crypto build used, so a
- * linked Fini bounces when its thing is happy and mopes when it isn't. All
+ * The mood feeds the animation pipeline, so a linked Fini bounces when its thing is happy and mopes when it isn't. All
  * feeds are free, no-API-key, child-friendly, and fail soft to "neutral" so a
  * flaky network never breaks the Fini. Adding a new feed = add one entry here.
  */
 import type { FiniLiveMood } from "./finiMood";
+import { aboutWeather, weatherKind, type WeatherKind } from "./weather";
 
 export interface DiaryEntry {
   when: string;   // "Sat 20 Dec"
@@ -28,6 +28,8 @@ export interface MoodReading {
   subject?: string;
   /** Live numeric temperature (°C) when sourced from weather. */
   tempC?: number;
+  /** What the sky is doing. Only the weather link sets it. */
+  weather?: WeatherKind;
   /** Recent important events for the diary, newest first. */
   diary?: DiaryEntry[];
   detail?: string;
@@ -77,18 +79,6 @@ async function getJson(url: string, signal?: AbortSignal): Promise<any> {
 }
 
 /* ------------------------------------------------------------------ Weather */
-// WMO weather codes → mood. https://open-meteo.com/en/docs
-function weatherCodeMood(code: number, tempC: number): { mood: FiniLiveMood; icon: string; word: string } {
-  if (code >= 95) return { mood: "sick", icon: "⛈️", word: "Stormy" };
-  if (code >= 71 && code <= 77) return { mood: "sad", icon: "❄️", word: "Snowy" };
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { mood: "sad", icon: "🌧️", word: "Rainy" };
-  if (code === 45 || code === 48) return { mood: "neutral", icon: "🌫️", word: "Foggy" };
-  if (code === 2 || code === 3) return { mood: "neutral", icon: "⛅", word: "Cloudy" };
-  // clear-ish
-  if (tempC <= 2) return { mood: "sad", icon: "🥶", word: "Freezing" };
-  return { mood: "happy", icon: "☀️", word: "Sunny" };
-}
-
 function currentPosition(timeoutMs = 5000): Promise<{ latitude: number; longitude: number } | null> {
   if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -102,18 +92,22 @@ function currentPosition(timeoutMs = 5000): Promise<{ latitude: number; longitud
 
 async function fetchWeatherAt(latitude: number, longitude: number, placeName: string): Promise<MoodReading> {
   const w = await getJson(
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&past_days=6&forecast_days=1&timezone=auto`,
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max&past_days=6&forecast_days=1&timezone=auto`,
   );
   const cur = w?.current ?? {};
   const temp = Math.round(cur.temperature_2m ?? 0);
-  const { mood, icon, word } = weatherCodeMood(Number(cur.weather_code ?? 0), temp);
+  const weather = weatherKind({
+    code: Number(cur.weather_code ?? 0), tempC: temp, isDay: cur.is_day !== 0,
+    windKmh: Number(cur.wind_speed_10m ?? 0), gustKmh: Number(cur.wind_gusts_10m ?? 0),
+  });
+  const { mood, icon, word } = aboutWeather(weather);
   const days: string[] = w?.daily?.time ?? [];
   const diary: DiaryEntry[] = days.map((d, i) => {
     const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
-    const r = weatherCodeMood(Number(w.daily.weather_code?.[i] ?? 0), hi);
+    const r = aboutWeather(weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }));
     return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood };
   }).reverse();
-  return { mood, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+  return { mood, weather, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {
@@ -153,33 +147,6 @@ const weatherSource: MoodSource = {
     const place = geo?.results?.[0];
     if (!place) return neutral(`Couldn't find "${raw}"`);
     return fetchWeatherAt(place.latitude, place.longitude, place.name);
-  },
-};
-
-/* --------------------------------------------------------------------- Mars */
-const marsSource: MoodSource = {
-  id: "mars",
-  label: "Weather on Mars",
-  emoji: "🔴",
-  blurb: "Your Finiboo lives on the real Red Planet — warm Martian days lift it, dust storms get it down.",
-  fields: [],
-  async resolve() {
-    // Community Curiosity weather API (no key). Fails soft.
-    const d = await getJson("https://api.maas2.apollorion.com/");
-    const min = Number(d?.min_temp ?? NaN);
-    const max = Number(d?.max_temp ?? NaN);
-    const sol = d?.sol;
-    const opacity = String(d?.atmo_opacity ?? "").toLowerCase();
-    let mood: FiniLiveMood = "neutral";
-    let icon = "🔴";
-    if (opacity.includes("storm") || opacity.includes("dust")) { mood = "sick"; icon = "🌪️"; }
-    else if (opacity.includes("sunny")) { mood = "happy"; icon = "🌞"; }
-    const tempTxt = Number.isFinite(max) ? `${Math.round(max)}°/${Math.round(min)}°C` : "";
-    const diary: DiaryEntry[] = [{
-      when: `Sol ${sol ?? "?"}`, emoji: icon, mood,
-      text: `${d?.atmo_opacity ?? "Clear"} skies at Gale Crater, ${tempTxt}`,
-    }];
-    return { mood, subject: "Mars (Gale Crater)", headline: `${icon} Mars sol ${sol ?? "?"} · ${tempTxt}`.trim(), diary };
   },
 };
 
@@ -401,7 +368,6 @@ export const MOOD_SOURCES: MoodSource[] = [
   daycycleSource,
   weatherSource,
   sportsSource,
-  marsSource,
   gameSource,
 ];
 

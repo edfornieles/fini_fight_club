@@ -45,7 +45,7 @@ export function PrivacyPage() {
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
-          <li><b>Open-Meteo</b>, <b>TheSportsDB</b> and <b>MAAS2</b> (Mars weather) are only contacted if you connect a Finiboo to them. They receive the city, location or team you chose, but not your name or email.</li>
+          <li><b>Open-Meteo</b> and <b>TheSportsDB</b> are only contacted if you connect a Finiboo to them. They receive the city, location or team you chose, but not your name or email.</li>
           <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>
           <li>Discord is only contacted if you’re an adult and choose to link your account. We tell it your Finiboo’s family, check once whether you have our original holder role, and don’t keep your Discord details.</li>
         </ul>

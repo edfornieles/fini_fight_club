@@ -301,7 +301,7 @@ function WatchTvScene({ rigRef }: SceneProps) {
         tint={{ match: /Cushion/i, color: "#6f86b0" }}
       />
       <BoneAttached rigRef={rigRef} bone="Fin_Bone_Hand_L" url={asset("/props/remote.glb")} scale={0.3} offset={[0, 0.04, 0.04]} />
-      <FloatingScreen src={asset("/anim/tv_screen_happy.mp4")} position={TV_LOCATOR} />
+      <FloatingScreen src={asset("/anim/tv_cartoon.mp4")} position={TV_LOCATOR} />
     </>
   );
 }

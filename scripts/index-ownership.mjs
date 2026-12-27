@@ -8,7 +8,7 @@
  * the per-wallet roster + a real ownership snapshot.
  *
  * Usage:
- *   node scripts/index-ownership.mjs                 # full 0..9999 -> data + public copy
+ *   node scripts/index-ownership.mjs                 # full 0..9999 -> data/ownership.json
  *   START=0 COUNT=200 OUT=data/ownership.sample.json node scripts/index-ownership.mjs
  *
  * Env:
@@ -16,8 +16,7 @@
  *   COUNT  number of tokens (default 10000)
  *   BATCH  tokens per JSON-RPC batch (default 120)
  *   OUT    output path (default data/ownership.json)
- *   PUBLIC also copy to this path so Vite serves it (default public/data/ownership.json;
- *          set PUBLIC="" to skip)
+ *   PUBLIC also copy to this path (default: no copy; the site must not serve it)
  *
  * No dependencies — uses Node 18+ global fetch.
  */
@@ -43,7 +42,7 @@ const START = Number(process.env.START ?? 0);
 const COUNT = Number(process.env.COUNT ?? TOTAL_SUPPLY);
 const BATCH = Number(process.env.BATCH ?? 120);
 const OUT = process.env.OUT ?? "data/ownership.json";
-const PUBLIC = process.env.PUBLIC ?? "public/data/ownership.json";
+const PUBLIC = process.env.PUBLIC ?? "";
 
 let rpcIndex = 0;
 function nextRpc() {

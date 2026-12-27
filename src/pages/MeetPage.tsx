@@ -23,7 +23,6 @@ const LOVES = [
   { id: "sports", label: "My team", ask: "Which team?", key: "team" },
   { id: "weather", label: "The weather", ask: "Which town or city?", key: "city" },
   { id: "daycycle", label: "My day and night" },
-  { id: "mars", label: "Mars, the planet" },
 ] as const;
 type Love = (typeof LOVES)[number];
 
@@ -55,7 +54,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
 
   const waiting = step === "react" && linked.headline === null;
   const failed = step === "react" && !waiting && (!!linked.error || linkFailed(linked.headline));
-  const reaction = step === "react" && !waiting && !failed && link ? firstReaction(link.sourceId, linked.mood, linked.headline ?? "", linked.subject) : null;
+  const reaction = step === "react" && !waiting && !failed && link ? firstReaction(link.sourceId, linked.mood, linked.headline ?? "", linked.subject, linked.weather) : null;
   const reacted = reaction?.line;
   useEffect(() => {
     if (reacted && linked.subject) remember("link", "💫", `My person showed me something they love: ${linked.subject}.`, [tokenId]);

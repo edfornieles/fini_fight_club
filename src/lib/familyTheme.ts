@@ -1,12 +1,9 @@
 /**
- * Cute family themes.
- *
- * The 10 coin "families" (BTC, ETH, …) only add a small ±8% advantage cycle in
- * combat — the real matchup math is driven by a Fini's CLAN (see familyRoles.ts).
- * So in cute mode we relabel the families to cute themes for DISPLAY ONLY; the
- * underlying family codes in data and combat are untouched.
+ * Family themes: the name, emoji and colour players see for each of the 10
+ * families. The short codes (BTC, ETH, …) are only internal ids. They are in
+ * saved games, the database and the artwork data, so they stay, but must never
+ * be shown.
  */
-import { CUTE_MODE } from "../config/cuteMode";
 
 export interface FamilyTheme {
   name: string;
@@ -15,7 +12,7 @@ export interface FamilyTheme {
 }
 
 /**
- * Cute theme per coin family code. Each one matches what every clan in that
+ * Theme per family code. Each one matches what every clan in that
  * family really looks like: BNB are all dragons, UNI all have a unicorn horn,
  * AVAX are bubbly sweets, MATIC are mushrooms, LINK are sun, moon and cloud.
  */
@@ -32,17 +29,14 @@ export const CUTE_FAMILY: Record<string, FamilyTheme> = {
   XTZ:   { name: "Mosslings",    emoji: "🌲", color: "#34d399" }, // forest
 };
 
-/** Display name for a family code — cute theme in cute mode, raw code otherwise. */
+/** Display name for a family code. */
 export function familyLabel(code: string | undefined | null): string {
-  if (!code) return "Finiboo";
-  if (CUTE_MODE) return CUTE_FAMILY[code]?.name ?? code;
-  return code;
+  return (code && CUTE_FAMILY[code]?.name) || "Finiboo";
 }
 
-/** Emoji for a family code (cute mode only; empty string otherwise). */
+/** Emoji for a family code. */
 export function familyEmoji(code: string | undefined | null): string {
-  if (!code || !CUTE_MODE) return "";
-  return CUTE_FAMILY[code]?.emoji ?? "";
+  return (code && CUTE_FAMILY[code]?.emoji) || "";
 }
 
 /** Theme color for a family code, with a caller-supplied fallback. */

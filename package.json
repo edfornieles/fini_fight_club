@@ -15,23 +15,22 @@
     "index:ownership:sample": "START=0 COUNT=200 OUT=data/ownership.sample.json PUBLIC= node scripts/index-ownership.mjs",
     "index:taxonomy": "node scripts/index-taxonomy.mjs",
     "index:finis": "node scripts/index-finis.mjs",
-    "simulate": "vite-node scripts/simulate.ts"
+    "widget:prepare": "node widget/scripts/prepare.mjs",
+    "widget:dev": "vite --config widget/web/vite.config.ts --port 5199",
+    "widget:test": "vitest run --config widget/web/vite.config.ts",
+    "widget:laptop": "node widget/scripts/laptop.mjs",
+    "widget:build": "tsc -p widget/web && vite build --config widget/web/vite.config.ts"
   },
   "dependencies": {
-    "@rainbow-me/rainbowkit": "^2.2.11",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "@supabase/supabase-js": "^2.106.2",
-    "@tanstack/react-query": "^5.100.14",
     "@vercel/og": "^1.4.0",
     "playwright": "^1.66.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.16.0",
-    "siwe": "^3.0.0",
     "three": "^0.169.0",
-    "viem": "^2.52.0",
-    "wagmi": "^3.6.16",
     "zustand": "^4.5.5"
   },
   "devDependencies": {

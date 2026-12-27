@@ -1,0 +1,225 @@
+/** Living with your Fini: stroke it, feed it by hand, or keep the ball up together. */
+import { useEffect, useMemo, useRef } from "react";
+import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { type DayPart, isDark } from "../../../src/lib/dayparts";
+import { Actor, type ActorApi, type OnMove } from "./Actor";
+import { RainLife } from "./RainLife";
+import { SnowLife } from "./SnowLife";
+import { StarLife } from "./StarLife";
+import { SunLife } from "./SunLife";
+import { Bursts, type BurstApi } from "./Bursts";
+import { type Sleep, useBedtime } from "./bedtime";
+import { BallGame, type BallNews } from "./BallGame";
+import type { BallId } from "./balls";
+import { Camera } from "./camera";
+import { BASK, EAT, FEDUP, FLAKE, GAZE, LEAF, WILT } from "./clips";
+import type { Spell } from "./life";
+import { haptic, type Mood } from "./native";
+import { Place, placeFor } from "./Place";
+import { type Snack, SnackModel, SNACKS } from "./Snacks";
+import { Finds, Unwrapped } from "./Finds";
+import type { Pose } from "./props";
+import { useSlowly } from "./slowly";
+import { sound, type Weather } from "./sound";
+import type { FindId } from "./trips";
+import { Visitor } from "./Visitor";
+
+export type Panel = "" | "feed" | "play" | "chat";
+type Props = {
+  fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
+  phase: DayPart;
+  /** How long the weather has lasted. */
+  spell: Spell;
+  actor: React.MutableRefObject<ActorApi | null>;
+  onStroke: () => void;
+  /** Returns false when it's too full. */
+  onFeed: (what: Snack, visitor: boolean) => boolean;
+  /** What it is doing about its news. Put down while you feed it or play. */
+  pose?: Pose;
+  /** Who has dropped in, if anyone. */
+  guest: number; guestMood: Mood; guestActor: React.MutableRefObject<ActorApi | null>; onPoke: () => void;
+  ball: BallId; onBall: (n: BallNews) => void;
+  /** What stands about the place, and the thing being unwrapped. */
+  out: FindId[]; gift: FindId | null;
+  /** In bed, and which kind of waking up it will be. `visit` changes each time you come to look. */
+  sleep: Sleep; visit: string; onSees: () => void; onUp: () => void;
+};
+/** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
+export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
+  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" ? "snow" : sky !== "clear" ? null : isDark(phase) ? "stars" : "sun";
+/** How it stands there, when its paws are free, and the news that has it standing so. */
+const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [number, number, number]; look: [number, number, number]; across: number }> = {
+  rain: { clip: LEAF.clip, news: [undefined, "rain"], at: [0, 2.25, 6.6], look: [0, 1.05, 0], across: 2.7 },
+  sun: { clip: BASK.clip, news: [undefined, "sun", "evening"], at: [0, 1.25, 6.6], look: [0, 1.12, 0], across: 2.7 },
+  stars: { clip: GAZE.clip, news: [undefined, "sun", "evening"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
+  snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
+};
+/** When it has gone on longer than it usually does there. */
+const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
+const HOMES: Record<Snack, [number, number, number]> = { strawberry: [-0.55, 0.24, 1.75], cookie: [0, 0.24, 1.95], cupcake: [0.55, 0.24, 1.75] };
+const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
+
+export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+  const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
+  const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
+  const at = (x: number, y: number) => {
+    const r = gl.domElement.getBoundingClientRect();
+    ray.setFromCamera(ndc.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
+    return ray.ray.intersectPlane(finger, hit);
+  };
+  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
+  const wake = () => { actor.current?.boing(0.35); bed.nudge(); };
+
+  // ---- stroking
+  const rub = useRef({ on: false, far: 0, x: 0, y: 0, count: 0 }).current;
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      if (!rub.on) return;
+      rub.far += Math.hypot(e.clientX - rub.x, e.clientY - rub.y);
+      rub.x = e.clientX;
+      rub.y = e.clientY;
+      if (rub.far < 90) return;
+      rub.far = 0;
+      const a = actor.current, p = at(e.clientX, e.clientY);
+      if (!a || !p) return;
+      a.face("love", 1300);
+      a.boing(rub.count % 2 ? 0.1 : -0.12);
+      burst.current?.("heart", p, 2, 0.8);
+      sound.heart(rub.count);
+      sound.purr();
+      haptic("tick");
+      if (rub.count++ % 5 === 0) onStroke();
+    };
+    const up = () => { rub.on = false; };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+    return () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+  });
+  const touch = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    Object.assign(rub, { on: true, far: 40, x: e.clientX, y: e.clientY });
+    wake();
+    sound.tap();
+  };
+
+  // ---- feeding
+  const foods = useRef<Partial<Record<Snack, Group | null>>>({});
+  const meal = useRef({ held: null as Snack | null, pos: new Vector3(), eating: null as Snack | null, who: null as ActorApi | null, near: null as ActorApi | null, t: 0, bites: 0, from: new Vector3() }).current;
+  const pick = (kind: Snack) => (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if (meal.held || meal.eating) return;
+    meal.held = kind;
+    meal.pos.copy(foods.current[kind]!.position);
+    sound.swish();
+    haptic("click");
+    const move = (ev: PointerEvent) => { const p = at(ev.clientX, ev.clientY); if (p) meal.pos.set(p.x, Math.max(0.2, p.y + 0.18), p.z); };
+    const up = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
+      const a = nearest(meal.pos);
+      meal.held = meal.near = null;
+      for (const x of [actor.current, guestActor.current]) { x?.look(null); x?.face(null); }
+      if (!a) return;
+      if (!onFeed(kind, a === guestActor.current)) { a.boing(-0.2); a.face("poorly", 1400); return; }
+      Object.assign(meal, { eating: kind, who: a, t: 0, bites: 0 });
+      meal.from.copy(meal.pos);
+      void a.act(EAT);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+  };
+  /** Near its face as you see it on the screen, whatever the depth. */
+  const nearest = (p: Vector3) => [actor.current, guestActor.current].find((a) => a && near(a, p)) ?? null;
+  const near = (who: ActorApi, p: Vector3) => {
+    const a = who.mouth(mouth).clone().project(camera), b = v.copy(p).project(camera), aspect = gl.domElement.clientWidth / gl.domElement.clientHeight;
+    return Math.hypot((a.x - b.x) * aspect, a.y - b.y) < 0.24;
+  };
+
+  useEffect(() => { actor.current?.look(null); guestActor.current?.look(null); }, [panel, fini, actor, guestActor]);
+
+  useFrame(({ clock }, dt) => {
+    const d = Math.min(dt, 0.05), t = clock.elapsedTime, a = actor.current;
+    SNACKS.forEach((k, i) => {
+      const g = foods.current[k];
+      if (!g) return;
+      const home = HOMES[k];
+      let size = 1;
+      if (meal.held === k) {
+        g.position.lerp(meal.pos, Math.min(1, d * 20));
+        g.rotation.z = Math.sin(t * 9) * 0.1;
+        size = 1.2;
+        const close = nearest(meal.pos);
+        a?.look(meal.pos);
+        guestActor.current?.look(meal.pos);
+        if (close !== meal.near) { meal.near?.face(null); meal.near = close; close?.face("open"); close?.boing(0.15); if (close) haptic("tick"); }
+      } else if (meal.eating === k && meal.who) {
+        const a = meal.who;
+        meal.t += d;
+        a.mouth(mouth);
+        mouth.z += 0.24;
+        mouth.y -= 0.05;
+        const u = Math.min(1, meal.t / 0.4), bites = [22 / 30, 34 / 30, 46 / 30], done = bites.filter((b) => meal.t >= b).length;
+        g.position.lerpVectors(meal.from, mouth, u * u * (3 - 2 * u));
+        if (done > meal.bites) {
+          meal.bites = done;
+          sound.munch();
+          haptic("tick");
+          a.boing(-0.12);
+          burst.current?.("crumb", g.position, 8, 0.7);
+        }
+        const coming = bites[done] !== undefined && meal.t > bites[done] - 0.26;
+        a.face(coming ? "open" : "munch");
+        size = 1.15 * (1 - done / 3);
+        if (meal.t > 2.3) {
+          meal.eating = null;
+          a.face("love", 1600);
+          burst.current?.("heart", a.top(v), 9);
+          sound.cheer();
+          g.position.set(home[0], -0.6, home[2]);
+        }
+      } else {
+        g.position.lerp(v.set(home[0], home[1] + Math.sin(t * 1.8 + i) * 0.02, home[2]), Math.min(1, d * 7));
+        g.rotation.set(0, Math.sin(t * 0.7 + i) * 0.5, 0);
+      }
+      const want = panel === "feed" || meal.eating === k ? size : 0;
+      g.scale.setScalar(Math.max(0.0001, g.scale.x + (want - g.scale.x) * Math.min(1, d * 12)));
+      g.visible = g.scale.x > 0.01;
+    });
+  });
+
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
+  const bedside = useRef<OnMove>(bed.beats);
+  bedside.current = bed.beats;
+  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
+  const its = { actor, phase, spell, holding: living, tucked: !!bed.pose, still: chat, living: beats, burst };
+  return (
+    <>
+      <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
+      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
+      {kind === "rain" && <RainLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "sun" && <SunLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "stars" && <StarLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "snow" && <SnowLife key={`${fini} ${spell}`} {...its} />}
+      <group onPointerDown={touch}>
+        {body}
+        <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
+      </group>
+      {SNACKS.map((k) => (
+        <group key={k} ref={(g) => void (foods.current[k] = g)} position={[HOMES[k][0], -0.6, HOMES[k][2]]} scale={0.0001} onPointerDown={pick(k)}>
+          <SnackModel kind={k} />
+          <mesh visible={false}><sphereGeometry args={[0.27, 8, 6]} /></mesh>
+        </group>
+      ))}
+      <BallGame actor={actor} guest={guestActor} burst={burst} on={panel === "play"} ball={ball} onNews={onBall} />
+      {guest > 0 && !chat && !gift && <Visitor key={guest} fini={guest} mood={guestMood} actor={guestActor} onPoke={onPoke} />}
+      <Finds out={out} />
+      {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
+      <Bursts ref={burst} />
+    </>
+  );
+}

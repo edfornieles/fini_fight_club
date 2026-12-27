@@ -99,7 +99,6 @@ describe("metadataToTraits", () => {
       clan: "Stickies",
     });
     expect(t.special).toBeUndefined();
-    expect(t.latestDelta).toBeCloseTo(-0.3418, 3);
   });
 
   it("normalizes #7777 (Ethereum/Hourly/Blades)", () => {
@@ -109,7 +108,7 @@ describe("metadataToTraits", () => {
 });
 
 describe("metadataToOwnedFini", () => {
-  it("resolves artwork + price into a display record", () => {
+  it("resolves artwork into a display record", () => {
     const f = metadataToOwnedFini(META_1, 1);
     expect(f.name).toBe("finiliar #1");
     expect(f.artwork.imageUrl).toContain(
@@ -120,6 +119,5 @@ describe("metadataToOwnedFini", () => {
       "/ggneCmg9gWZmdZHqWNKoHZeh26xSwd3lgZkeINli8MI/1.mp4",
     );
     expect(f.artwork.background).toBe("#fae3eb");
-    expect(f.latestPrice).toBeCloseTo(0.3245, 3);
   });
 });

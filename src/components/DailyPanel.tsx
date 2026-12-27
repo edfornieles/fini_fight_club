@@ -10,12 +10,9 @@ import "./dailyPanel.css";
 export function DailyPanel({ budId }: { budId?: number | null }) {
   const bud = budId ? roster.find((f) => f.tokenId === budId) : null;
   const budName = bud ? displayFiniName(bud) : null;
-  const { streak, lastClaim, jobs, progress, paid, claim } = useDaily();
+  const { gift, jobs, progress, paid, claim } = useDaily();
   const [got, setGot] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
-  const claimed = lastClaim === today;
-  const yesterday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  const nextDay = claimed ? streak : lastClaim === yesterday ? (streak % 7) + 1 : 1;
+  const claimed = !gift.ready, nextDay = gift.day;
   return (
     <section className="daily" aria-label="Today">
       <div className="daily__gift">
@@ -59,7 +56,7 @@ export function DailyPanel({ budId }: { budId?: number | null }) {
             );
           })}
         </ul>
-        <p className="daily__note">Finish all three for +{ALL_JOBS_BONUS}⭐ and a honey cake. New jobs every day.</p>
+        <p className="daily__note">Finish all three for +{ALL_JOBS_BONUS}⭐ and some honey. New jobs every day.</p>
       </div>
     </section>
   );

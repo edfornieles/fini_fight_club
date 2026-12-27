@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { hideGlazeShell } from "../../lib/finiToon";
-import { Group, Vector3, AnimationClip, Mesh, Material } from "three";
+import { Group, Vector3, AnimationClip, Mesh, Material, type PerspectiveCamera } from "three";
+import { fitScale, standingOutline } from "../../lib/finiFit";
 import { useFrame } from "@react-three/fiber";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
@@ -37,6 +38,8 @@ type FiniFighterProps = {
   intro?: { fromX: number; delayMs?: number } | null;
   /** Live mood — plays the matching body clip + face when no explicit clip. */
   mood?: FiniLiveMood;
+  /** Card portraits: draw the ones with big hats or wings smaller, so nothing is cut off. */
+  fit?: boolean;
 };
 
 // Opening-ceremony timings (ms): glide in, beat, bow down + up.
@@ -67,6 +70,7 @@ export function FiniFighter({
   ko = false,
   intro = null,
   mood,
+  fit = false,
 }: FiniFighterProps) {
   const groupRef = useRef<Group>(null);
   const innerRef = useRef<Group>(null);
@@ -94,6 +98,20 @@ export function FiniFighter({
     hideGlazeShell(c);
     return c;
   }, [char.scene]);
+
+  // Big hats and wings: shrink to fit the window, once and again whenever its shape changes.
+  const fitRef = useRef<Group>(null);
+  const outline = useMemo(
+    () => (fit ? standingOutline(tokenId, sceneClone, [...char.animations, ...anims.animations].find((c) => c.name === FINI_IDLE_CLIP)) : null),
+    [fit, tokenId, sceneClone, char.animations, anims.animations],
+  );
+  const fitted = useRef("");
+  useFrame(({ camera, size }) => {
+    const shape = `${sceneClone.uuid} ${(size.width / size.height).toFixed(2)}`;
+    if (!outline || !fitRef.current || shape === fitted.current) return;
+    fitRef.current.scale.setScalar(fitScale(outline, fitRef.current, camera as PerspectiveCamera));
+    fitted.current = shape;
+  });
 
   // KO → ghost out. transparent only while faded so normal render sorting is
   // untouched for living fighters.
@@ -212,7 +230,9 @@ export function FiniFighter({
       scale={scale}
     >
       <group ref={innerRef}>
-        <primitive object={sceneClone} />
+        <group ref={fitRef}>
+          <primitive object={sceneClone} />
+        </group>
       </group>
     </group>
   );

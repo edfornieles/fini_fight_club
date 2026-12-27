@@ -1,7 +1,6 @@
 import { ExploreSection } from "../components/ExploreSection";
 import { FooterSection } from "../components/FooterSection";
 import { StoreSection } from "../components/StoreSection";
-import { CUTE_MODE } from "../config/cuteMode";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEffect } from "react";
@@ -26,12 +25,6 @@ export function LandingPage() {
       <StoreSection />
       {!myBud && <ExploreSection />}
       <FooterSection />
-
-      {!CUTE_MODE && (
-        <div style={{ background: "#f9fafb", borderTop: "1px solid #e5e7eb", padding: "16px 48px", fontSize: 11, color: "#9ca3af", lineHeight: 1.6 }}>
-          CUTE$ is a non-transferable game currency. CUTE$ cannot be withdrawn or exchanged for money or crypto. This is a game, not financial advice. Crypto price data may be delayed or inaccurate. Do not use this site as a trading tool.
-        </div>
-      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useMoodLinks } from "../state/moodLinkStore";
 import { useFiniRecords } from "../state/finiRecords";
 import { moodSourceById, type MoodReading, type DiaryEntry } from "../lib/moodSources";
 import type { FiniLiveMood } from "../lib/finiMood";
+import type { WeatherKind } from "../lib/weather";
 
 const REFRESH_MS = 10 * 60 * 1000; // 10 min — these signals move slowly
 
@@ -25,6 +26,8 @@ export interface LinkedMood {
   subject: string | null;
   /** Live temperature (°C) when linked to weather. */
   tempC: number | null;
+  /** What the sky is doing, when linked to weather. */
+  weather: WeatherKind | null;
   diary: DiaryEntry[];
 }
 
@@ -35,11 +38,13 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
   error: null,
   subject: null,
   tempC: null,
+  weather: null,
   diary: [],
 };
 
 export function useLinkedMood(tokenId: number): LinkedMood {
-  const link = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
+  const saved = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
+  const link = saved && moodSourceById(saved.sourceId) ? saved : undefined; // a source we no longer offer counts as not linked
   const record = useFiniRecords((s) => s.records[tokenId]);
   const [reading, setReading] = useState<MoodReading | null>(null);
   const [loading, setLoading] = useState(false);
@@ -94,6 +99,7 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     error,
     subject: reading?.subject ?? null,
     tempC: reading?.tempC ?? null,
+    weather: reading?.weather ?? null,
     diary: reading?.diary ?? [],
   };
 }

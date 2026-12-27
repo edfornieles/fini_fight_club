@@ -377,6 +377,7 @@ export function Portrait({
             tokenId={f.tokenId}
             rotation={[0, 0.24, 0]}
             scale={1.24}
+            fit
             clip={dance ? "fin_dance" : undefined}
           />
         </Suspense>

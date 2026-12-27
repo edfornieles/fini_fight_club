@@ -34,7 +34,7 @@ export function payout(
   else if (flags.firstPodium) lines.push({ label: "First podium", stars: BONUS.firstPodium });
   if (flags.personalBest) lines.push({ label: "New cup record", stars: BONUS.personalBest });
   if (flags.ghostBeaten) lines.push({ label: "Beat your ghost", stars: BONUS.ghost });
-  const snack = place === 1 ? ("cookie" as const) : place <= 3 ? ("strawberry" as const) : null;
+  const snack = place === 1 ? ("acorn" as const) : place <= 3 ? ("berry" as const) : null;
   return { lines, total: lines.reduce((n, l) => n + l.stars, 0), snack, tired: puffedOut(place, cup) };
 }
 export type Trace = number[][]; // time, metres, lane, height

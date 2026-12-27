@@ -65,7 +65,7 @@ describe("friendly snapshots and weekly puzzles", () => {
     expect(code).not.toContain("private");
     const trial = friendly(r, code)!;
     expect(snapshot(trial.rival)).toBe(code);
-    expect(trial.coins).toBe(0);
+    expect(trial.bag).toEqual([]);
     expect(stepDojo(trial, { type: "fight" }).battle?.outcome).toBe("draw");
     expect(r.phase).toBe("camp");
   });

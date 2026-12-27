@@ -1,6 +1,6 @@
 /**
  * Per-Fini "connect to data" links. Each Fini can be linked to ONE mood source
- * (cozy clock, weather, Mars, a sports team, your own game record, …). The
+ * (cozy clock, weather, a sports team, your own game record, …). The
  * linked source drives that Fini's emotion wherever we render its mood — the
  * profile, and the standalone home-screen widget.
  *

@@ -1,7 +1,7 @@
 /**
  * Deterministic trait → battle stats mapper.
  *
- * Every Fini's stats flow from its on-chain traits in a publicly-known,
+ * Every Fini's stats flow from its traits in a publicly-known,
  * immutable formula. Same token always yields the same stats. No rerolls.
  *
  * Pipeline:
@@ -30,7 +30,7 @@ import type {
 // 1. Family base blocks
 //    Budget target: ~30 points (str+hp+spd+def) for most families.
 //    BTC is intentionally higher (~38) because all-in tank; that spread
-//    is balanced by the counter-triangle and market volatility affinity.
+//    is balanced by the counter-triangle.
 // ─────────────────────────────────────────────────────────────────────────
 
 type FamilyBase = {
@@ -51,16 +51,16 @@ const FAMILY_BASE: Record<CoinFamily, FamilyBase> = {
   ETH: { str: 5, hp: 18, spd: 4, def: 4, volAff: 0.40, cute: 0.65, passive: "COMPOUND", archetype: "Balanced" },
   // SPEED — high speed and attack, paper-thin defense. Glass cannon.
   SOL: { str: 7, hp: 13, spd: 9, def: 2, volAff: 0.75, cute: 0.55, passive: "HIGH_THROUGHPUT", archetype: "Speed" },
-  // VOLATILE — highest volatility affinity; swingy, punishes market reads.
-  DOGE: { str: 6, hp: 16, spd: 5, def: 2, volAff: 0.95, cute: 1.00, passive: "MEME_SPIKE", archetype: "Volatile" },
-  // SUPPORT — oracle passive; boosts team when market signals align.
+  // VOLATILE — highest volatility affinity; swingy, high risk.
+  DOGE: { str: 6, hp: 16, spd: 5, def: 2, volAff: 0.95, cute: 1.00, passive: "MEME_SPIKE", archetype: "Wild card" },
+  // SUPPORT — oracle passive; helps the team.
   LINK: { str: 4, hp: 17, spd: 4, def: 5, volAff: 0.35, cute: 0.60, passive: "ORACLE", archetype: "Support" },
   // DISRUPTOR — mid stats, disrupts enemy positioning and passives.
   UNI: { str: 6, hp: 14, spd: 6, def: 3, volAff: 0.55, cute: 0.70, passive: "SWAP", archetype: "Disruptor" },
   // AGGRESSOR — snowballing attacker; wins when it gets going.
   AVAX: { str: 7, hp: 14, spd: 5, def: 3, volAff: 0.60, cute: 0.50, passive: "AVALANCHE", archetype: "Aggressor" },
   // ECONOMY — resource attrition; whittles down enemy defenses over time.
-  BNB: { str: 5, hp: 16, spd: 4, def: 4, volAff: 0.40, cute: 0.45, passive: "FEE_BURN", archetype: "Economy" },
+  BNB: { str: 5, hp: 16, spd: 4, def: 4, volAff: 0.40, cute: 0.45, passive: "FEE_BURN", archetype: "Grinder" },
   // SCALER — weak at lv1, strongest at high levels; rewards investment.
   MATIC: { str: 4, hp: 15, spd: 5, def: 4, volAff: 0.45, cute: 0.55, passive: "SCALING", archetype: "Scaler" },
   // ADAPTIVE — mirrors and adjusts; hard to fully counter.
@@ -162,8 +162,6 @@ function tokenJitter(
 
 export type SpecialPerkDef = {
   id: SpecialPerkId;
-  displayName: string;
-  description: string;
   // Flat stat mods applied on top of the fully-scaled base block.
   dStr: number;
   dHp: number;
@@ -173,128 +171,104 @@ export type SpecialPerkDef = {
 
 export const SPECIAL_PERKS: Record<SpecialPerkId, SpecialPerkDef> = {
   DIAMOND_HANDS: {
-    id: "DIAMOND_HANDS", displayName: "Diamond Hands",
-    description: "Immune to market-down penalties on this Finiboo's family.",
+    id: "DIAMOND_HANDS",
     dStr: 0, dHp: 0, dSpd: 0, dDef: 3,
   },
   WHALE_ECHO: {
-    id: "WHALE_ECHO", displayName: "Whale Echo",
-    description: "Once per battle: mirrors the highest enemy strength for 3 rounds.",
+    id: "WHALE_ECHO",
     dStr: 3, dHp: 0, dSpd: 0, dDef: 0,
   },
   FLASH_LOAN: {
-    id: "FLASH_LOAN", displayName: "Flash Loan",
-    description: "Ignores speed order in round 1 — always attacks first.",
+    id: "FLASH_LOAN",
     dStr: 0, dHp: 0, dSpd: 2, dDef: 0,
   },
   RUGGED_PULL: {
-    id: "RUGGED_PULL", displayName: "Rugged Pull",
-    description: "First hit taken: enemy loses 20% strength for the rest of the battle.",
+    id: "RUGGED_PULL",
     dStr: 0, dHp: 0, dSpd: 0, dDef: 2,
   },
   MOON_SHOT: {
-    id: "MOON_SHOT", displayName: "Moon Shot",
-    description: "If HP drops to ≤ 40%: gain +50% strength for the remainder (triggers once).",
+    id: "MOON_SHOT",
     dStr: 2, dHp: 0, dSpd: 0, dDef: 0,
   },
   GAS_SURGE: {
-    id: "GAS_SURGE", displayName: "Gas Surge",
-    description: "Each attack also deals 2 splash damage to all other enemies.",
+    id: "GAS_SURGE",
     dStr: 1, dHp: 0, dSpd: 0, dDef: 0,
   },
   BEAR_TRAP: {
-    id: "BEAR_TRAP", displayName: "Bear Trap",
-    description: "Reflects 40% of all damage taken back to the attacker.",
+    id: "BEAR_TRAP",
     dStr: 0, dHp: 0, dSpd: 0, dDef: 2,
   },
   PUMP_SIGNAL: {
-    id: "PUMP_SIGNAL", displayName: "Pump Signal",
-    description: "On faint: the next ally enters with +5 strength for this battle.",
+    id: "PUMP_SIGNAL",
     dStr: 0, dHp: 2, dSpd: 0, dDef: 0,
   },
   YIELD_FARM: {
-    id: "YIELD_FARM", displayName: "Yield Farm",
-    description: "+1 strength at the start of each round survived (up to +5 total).",
+    id: "YIELD_FARM",
     dStr: 1, dHp: 0, dSpd: 0, dDef: 0,
   },
   LIQUIDITY_POOL: {
-    id: "LIQUIDITY_POOL", displayName: "Liquidity Pool",
-    description: "Heals 2 HP at the start of each round.",
+    id: "LIQUIDITY_POOL",
     dStr: 0, dHp: 2, dSpd: 0, dDef: 0,
   },
   FRONT_RUN: {
-    id: "FRONT_RUN", displayName: "Front Run",
-    description: "Always acts first every round, regardless of speed.",
+    id: "FRONT_RUN",
     dStr: 0, dHp: 0, dSpd: 3, dDef: 0,
   },
   COLD_WALLET: {
-    id: "COLD_WALLET", displayName: "Cold Wallet",
-    description: "The first 3 hits taken this battle deal 0 damage.",
+    id: "COLD_WALLET",
     dStr: 0, dHp: 0, dSpd: 0, dDef: 3,
   },
   HALVENING: {
-    id: "HALVENING", displayName: "The Halvening",
-    description: "Every other round this Finiboo's strength doubles for that round.",
+    id: "HALVENING",
     dStr: 2, dHp: 0, dSpd: 0, dDef: 0,
   },
   DEFI_DRAIN: {
-    id: "DEFI_DRAIN", displayName: "DeFi Drain",
-    description: "Each attack permanently steals 1 defense from the enemy.",
+    id: "DEFI_DRAIN",
     dStr: 1, dHp: 0, dSpd: 0, dDef: 0,
   },
   STABLECOIN: {
-    id: "STABLECOIN", displayName: "Stablecoin",
-    description: "Immune to ALL market modifier effects — no bonus, no penalty.",
+    id: "STABLECOIN",
     dStr: 0, dHp: 1, dSpd: 0, dDef: 2,
   },
   BRIDGE_BONUS: {
-    id: "BRIDGE_BONUS", displayName: "Bridge Bonus",
-    description: "Family counter matchup bonus is ×1.2 instead of ×1.1.",
+    id: "BRIDGE_BONUS",
     dStr: 1, dHp: 0, dSpd: 1, dDef: 0,
   },
   VALIDATOR_NODE: {
-    id: "VALIDATOR_NODE", displayName: "Validator Node",
-    description: "While alive on the backline: grants +2 defense to the frontline ally.",
+    id: "VALIDATOR_NODE",
     dStr: 0, dHp: 0, dSpd: 0, dDef: 3,
   },
   SOFT_FORK: {
-    id: "SOFT_FORK", displayName: "Soft Fork",
-    description: "On any level-up this run: +3 to this Finiboo's lowest stat.",
+    id: "SOFT_FORK",
     dStr: 0, dHp: 2, dSpd: 0, dDef: 1,
   },
   NFT_ROYALTY: {
-    id: "NFT_ROYALTY", displayName: "NFT Royalty",
-    description: "Heals 1 HP whenever any enemy attacks (not just this Finiboo).",
+    id: "NFT_ROYALTY",
     dStr: 0, dHp: 3, dSpd: 0, dDef: 0,
   },
   BLOCK_REWARD: {
-    id: "BLOCK_REWARD", displayName: "Block Reward",
-    description: "If this Finiboo is the last one standing on your team: +3 strength.",
+    id: "BLOCK_REWARD",
     dStr: 2, dHp: 0, dSpd: 0, dDef: 0,
   },
   GENESIS_MINT: {
-    id: "GENESIS_MINT", displayName: "Genesis Mint",
-    description: "At battle start: all stats gain +2 (one-time blessing).",
+    id: "GENESIS_MINT",
     dStr: 2, dHp: 2, dSpd: 2, dDef: 2,
   },
   PAPER_HANDS: {
-    id: "PAPER_HANDS", displayName: "Paper Hands",
-    description: "Market penalties land 20% harder on this Finiboo. A rare curse.",
+    id: "PAPER_HANDS",
     dStr: 0, dHp: 0, dSpd: 0, dDef: -1,
   },
   LEVERAGE_TRADE: {
-    id: "LEVERAGE_TRADE", displayName: "Leverage Trade",
-    description: "Market bonuses doubled AND market penalties doubled. High risk.",
+    id: "LEVERAGE_TRADE",
     dStr: 3, dHp: 0, dSpd: 0, dDef: -3,
   },
   WHALE_WALLET: {
-    id: "WHALE_WALLET", displayName: "Whale Wallet",
-    description: "Starts with extra HP reserves, but carrying all that weight slows it down.",
+    id: "WHALE_WALLET",
     dStr: 0, dHp: 5, dSpd: -1, dDef: 0,
   },
 };
 
-// Known on-chain special trait names → perk IDs.
+// Known special trait names → perk IDs.
 // Any name not listed here is hash-assigned to one of the 24 IDs.
 const KNOWN_SPECIAL_MAP: Record<string, SpecialPerkId> = {
   "Diamond Hands": "DIAMOND_HANDS",
@@ -335,8 +309,6 @@ function resolveSpecialPerk(name: string): SpecialPerkId {
 
 export type MythicalPerkDef = {
   id: MythicalPerkId;
-  displayName: string;
-  description: string;
   dStr: number;
   dHp: number;
   dSpd: number;
@@ -345,25 +317,22 @@ export type MythicalPerkDef = {
 
 export const MYTHICAL_PERKS: Record<MythicalPerkId, MythicalPerkDef> = {
   GENESIS_BLOCK: {
-    id: "GENESIS_BLOCK", displayName: "Genesis Block",
-    description: "Survives one killing blow at 1 HP (once per battle). The moment enters the battle log as a legendary event.",
+    id: "GENESIS_BLOCK",
     dStr: 0, dHp: 5, dSpd: 0, dDef: 2,
   },
   THE_MERGE: {
-    id: "THE_MERGE", displayName: "The Merge",
-    description: "At battle start, absorbs one benched teammate's full stat block. That teammate sits out but powers this Finiboo.",
+    id: "THE_MERGE",
     dStr: 3, dHp: 3, dSpd: 0, dDef: 0,
   },
   NAKAMOTO: {
-    id: "NAKAMOTO", displayName: "Nakamoto",
-    description: "This Finiboo's family counts as ALL families for counter purposes. It is never at a matchup disadvantage.",
+    id: "NAKAMOTO",
     dStr: 2, dHp: 2, dSpd: 2, dDef: 2,
   },
 };
 
 const MYTHICAL_PERK_IDS = Object.keys(MYTHICAL_PERKS) as MythicalPerkId[];
 
-// Known on-chain mythical names (fill in when real names are confirmed).
+// Known mythical names (fill in when real names are confirmed).
 const KNOWN_MYTHICAL_MAP: Record<string, MythicalPerkId> = {
   "Genesis Block": "GENESIS_BLOCK",
   "The Merge": "THE_MERGE",
@@ -455,19 +424,7 @@ export function traitsToStats(t: FiniTraits): BattleStatBlock {
 // and loses to the one ahead (+1 mod 10). Multiplier is applied to the
 // ATTACKER's damage when they have the counter advantage.
 //
-// Cycle & narrative:
-//   BTC → ETH → LINK → AVAX → SOL → DOGE → BNB → UNI → MATIC → XTZ → (back to BTC)
-//
-//   BTC beats XTZ   : Institutional immovability outlasts governance experiments
-//   ETH beats BTC   : Smart contract utility surpasses digital gold
-//   LINK beats ETH  : Oracle data is the nervous system ETH depends on
-//   AVAX beats LINK : Subnet speed eats oracle query time
-//   SOL beats AVAX  : Raw throughput overwhelms Avalanche's subnets
-//   DOGE beats SOL  : Meme virality disrupts pure speed claims
-//   BNB beats DOGE  : Exchange utility outlasts meme cycles
-//   UNI beats BNB   : Decentralised swap defeats centralised exchange
-//   MATIC beats UNI : L2 scaling routes around Ethereum DEX friction
-//   XTZ beats MATIC : On-chain governance adapts past L2 solutions
+// The order is COUNTER_CYCLE below.
 // ─────────────────────────────────────────────────────────────────────────
 
 const COUNTER_CYCLE: CoinFamily[] = [
