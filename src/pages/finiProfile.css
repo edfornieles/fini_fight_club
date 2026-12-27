@@ -2,7 +2,7 @@
 .them__place { height: 100svh; }
 .them__place[data-doing]::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.42), transparent 28%, transparent 66%, rgba(22, 18, 29, 0.5)); }
 /* The bubble follows their head, but never climbs into the menu. */
-.them__place .home-says { left: var(--headx, 50%); right: auto; bottom: auto; top: max(calc(var(--head, 34%) - 14px), 176px); width: max-content; transform: translate(-50%, -100%); }
+.them__place .home-says { left: var(--headx, 50%); right: auto; bottom: auto; top: max(calc(var(--head, 34%) - 14px), 176px); width: max-content; max-width: 290px; transform: translate(-50%, -100%); }
 .them__place .home-hero__who { pointer-events: none; }
 .them__place .home-hero__who a { pointer-events: auto; }
 .them__place .home-hero__who h1, .them__place .home-hero__who p { text-shadow: 0 1px 14px rgba(22, 18, 29, 0.45); }

@@ -10,7 +10,7 @@ const SHOTS = [
   // name, screen, who, hour, weather code, what to do
   ["phone-rain", "phone", 1207, "12:30", 63], ["phone-snow", "phone", 1145, "12:30", 73], ["phone-football", "phone", 1081, "12:30", 0], ["phone-plain", "phone", 1052, "12:30", 0],
   ["phone-feed", "phone", 1207, "12:30", 0, "Feed"], ["phone-play", "phone", 1207, "12:30", 0, "Play ball"], ["phone-night", "phone", 1207, "02:00", 0], ["phone-about", "phone", 1207, "12:30", 63, "about"],
-  ["phone-stranger", "phone", 1020, "12:30", 0],
+  ["phone-stranger", "phone", 1095, "12:30", 0],
   ["desk-rain", "desk", 1207, "12:30", 63], ["desk-plain", "desk", 1052, "12:30", 0], ["desk-football", "desk", 1081, "12:30", 0], ["desk-feed", "desk", 1207, "12:30", 0, "Feed"], ["desk-about", "desk", 1207, "12:30", 63, "about"],
 ].filter((s) => !only.length || only.includes(s[0]));
 const shoot = async ([name, screen, id, hour, code, act]) => {
@@ -33,14 +33,21 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
   await p.route(/\/api\/sports|thesportsdb/, (r) => { const u = r.request().url(); return r.fulfill({ json: /searchteams/.test(u) ? { teams: [{ idTeam: "9", strTeam: "Manchester United", strSport: "Soccer" }] } : /eventslast/.test(u) ? { results: [game] } : /thesportsdb/.test(u) ? { events: [] } : { team: { idTeam: "9", strTeam: "Manchester United", strSport: "Soccer" }, results: [game], next: null } }); });
   await p.clock.install({ time: new Date(day(hour)) });
   const began = Date.now(); await p.goto(`http://localhost:5199/fini/${id}`);
-  await p.waitForFunction(() => document.querySelector(".them__place")?.style.getPropertyValue("--head"), null, { timeout: 90000 }).catch(() => console.log(name, "nobody came"));
-  await p.waitForTimeout(+(process.env.WAIT ?? 9000));
-  if (act === "about") { await p.locator(".them__about").screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 88, timeout: 90000 }); }
-  else {
-    if (act) { await p.getByRole("button", { name: act }).click({ timeout: 60000 }); await p.waitForTimeout(5000); }
-    await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 88, timeout: 90000 });
-  }
+  // Drawn in software, some of them take a second a frame, so the page's clock is stepped by hand.
+  await p.clock.pauseAt(new Date(+new Date(day(hour)) + 30000)).catch(() => {});
+  const step = async (n, ms = 60) => { for (let i = 0; i < n; i++) { await p.clock.runFor(ms / 2); await p.waitForTimeout(20); } };
+  const here = () => p.evaluate(() => !!document.querySelector(".them__place")?.style.getPropertyValue("--head"));
+  for (let i = 0; i < 150 && !(await here()); i++) { await p.clock.runFor(17); await p.waitForTimeout(400); }
+  if (!(await here())) console.log(name, "nobody came");
+  await step(+(process.env.FRAMES ?? 60));
+  if (act && act !== "about") { await p.getByRole("button", { name: act }).dispatchEvent("click"); await step(40); }
+  if (act === "about") await p.evaluate(() => document.getElementById("about").scrollIntoView());
+  await (act === "about" ? p.locator(".them__about") : p).screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 88, timeout: 120000 });
   console.log(Math.round((Date.now() - began) / 1000), name, await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelector(".them__place")?.style.cssText].join(" "))); await c.close();
 };
 const todo = [...SHOTS]; await Promise.all(Array.from({ length: +(process.env.AT_ONCE ?? 2) }, async () => { while (todo.length) { const s = todo.shift(); await shoot(s).catch((e) => console.log(s[0], "FAILED", e.message.slice(0, 300))); } }));
 await b.close();
+if (!process.env.STANDIN) for (const id of new Set(SHOTS.map((x) => x[2]))) {
+  const g = Buffer.from(await (await fetch(`http://localhost:5199/fini-assets/characters/${id}.glb`)).arrayBuffer()), j = JSON.parse(g.subarray(20, 20 + g.readUInt32LE(12)));
+  console.log("MODEL", id, (g.length / 1e6).toFixed(1), "MB", Math.round(j.meshes.flatMap((m) => m.primitives).reduce((n, q) => n + (j.accessors[q.indices]?.count ?? 0) / 3, 0)), "triangles");
+}
