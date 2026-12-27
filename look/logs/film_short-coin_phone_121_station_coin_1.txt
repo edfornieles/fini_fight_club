@@ -1,1 +1,1 @@
-film:short-coin:phone:121:station:coin:1 421 s
+film:short-coin:phone:121:station:coin:1 309 s
