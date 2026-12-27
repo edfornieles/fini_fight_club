@@ -15,6 +15,7 @@ npm run widget:prepare     # fetches the 30 Finis once (about 50 MB)
 npm run widget:dev         # http://localhost:5199, with made-up readings
 npm run widget:test
 npm run widget:build       # then: gradle -p widget/android assembleDebug
+npm run widget:laptop      # the whole app as one web page, for trying on a computer
 ```
 
 In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
