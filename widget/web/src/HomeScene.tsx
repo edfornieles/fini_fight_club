@@ -30,6 +30,7 @@ import type { Pose } from "./props";
 import { useSenses } from "./senses";
 import { useSlowly } from "./slowly";
 import { sound, type Weather } from "./sound";
+import { fondOf } from "./taste";
 import type { FindId } from "./trips";
 import { Visitor } from "./Visitor";
 
@@ -90,7 +91,8 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
     return ray.ray.intersectPlane(finger, hit);
   };
   const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
-  const sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest, sees, at });
+  const fond = fondOf(fini, lifeFor(source, sky, phase));
+  const sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest, sees, at });
   const wake = () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); };
 
   // ---- stroking
@@ -223,7 +225,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
   if (!kind || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
   if (kind !== "wind" && kind !== "storm" && kind !== "tornado") gust.value = 0;
-  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst, sees };
+  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst, sees, fond };
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />

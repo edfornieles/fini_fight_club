@@ -11,7 +11,7 @@ import { clock, jump } from "./clock";
 import { desk } from "./pretend";
 import { ROOM } from "./Finds";
 import { byId, drawPack, nameOf, NEXT_PACK, PACK, PACK_STARS, shelves, useGame } from "./game";
-import { HomeScene, type Panel } from "./HomeScene";
+import { HomeScene, lifeFor, type Panel } from "./HomeScene";
 import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, starsOf, type Treat, treatsFor } from "./care";
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
 import { Star, Today, TreatPictures } from "./Today";
@@ -27,6 +27,7 @@ import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
 import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
+import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
 import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, sitter, tripNow } from "./trips";
@@ -152,7 +153,7 @@ export function App() {
       setReadings((all) => ({ ...all, [showing]: r }));
       return r;
     }).catch(() => undefined);
-    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk(r.say); });
+    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk((!r.warn && !r.spell && Math.random() < 0.6 && opinion(showing, lifeFor(link.source, r.sky, phase))) || r.say); });
     const every = setInterval(() => void look(), 10 * 60_000);
     return () => { live = false; clearInterval(every); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

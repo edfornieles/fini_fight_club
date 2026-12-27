@@ -154,6 +154,18 @@ describe("the ball", () => {
   });
 });
 
+describe("tastes", () => {
+  it("are known for every clan, love and mind different weathers, and fit in a speech bubble", async () => {
+    const { TASTE, fondOf, remark } = await import("./taste");
+    for (const f of roster) expect(TASTE[f.clan], f.clan).toBeTruthy();
+    for (const t of Object.values(TASTE)) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
+    expect(new Set(Object.values(TASTE).flatMap((t) => [t.yes, t.no])).size).toBe(60);
+    const splash = roster.find((f) => f.clan === "Splash Dragons")!.tokenId;
+    expect([fondOf(splash, "rain"), fondOf(splash, "hot"), fondOf(splash, "fog"), fondOf(splash, null)]).toEqual([1, -1, 0, 0]);
+    expect(remark(splash, "fog")).toBe("");
+  });
+});
+
 describe("chat", () => {
   it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
   it.each(["my phone died", "this game is killing me", "we got killed 4-0", "I'm dying to see you", "you're killing me", "cut the cake", "tell me a joke"])("carries on for: %s", (s) => expect(chat.inCrisis(s)).toBe(false));
