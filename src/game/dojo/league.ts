@@ -18,9 +18,10 @@ export const PROMOTE = 4;
 export const DEMOTE = 4;
 export const BATTLE_CAP = 30;
 export const CUP_MULT: Record<Tier, number> = { meadow: 1, sunset: 2, moonlit: 3 };
-export const WIN_PTS = 3;
+/** A clean sweep of a cup comes to 9 a battle at most, which is what the server allows. */
+export const WIN_PTS = 2;
 export const DRAW_PTS = 1;
-export const CUP_BONUS = 5;
+export const CUP_BONUS = 3;
 
 export interface LeagueGroup { seat: number; rivals: { seat: number; points: number; finis: number[] }[] }
 export interface LeagueState {

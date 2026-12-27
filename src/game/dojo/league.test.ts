@@ -12,11 +12,19 @@ describe("leagues", () => {
   it("scores harder cups higher and stops at the weekly cap", () => {
     let s = freshLeague(MON);
     s = addBattle(s, "you", "meadow", false, MON);
-    expect(s.points).toBe(3);
+    expect(s.points).toBe(2);
     s = addBattle(s, "you", "moonlit", true, MON);
-    expect(s.points).toBe(3 + 9 + 15);
+    expect(s.points).toBe(2 + 6 + 9);
     for (let i = 0; i < BATTLE_CAP + 5; i++) s = addBattle(s, "you", "meadow", false, MON);
     expect(s.battles).toBe(BATTLE_CAP);
+  });
+  it("never scores a three-battle cup higher than the server allows", () => {
+    let s = freshLeague(MON);
+    for (let i = 1; i <= 9; i++) {
+      s = addBattle(s, "you", "moonlit", i % 3 === 0, MON);
+      // The check in dojo_league_sync (migration 0031).
+      expect(s.points).toBeLessThanOrEqual(i * 9 + Math.floor(i / 5) * 15);
+    }
   });
   it("keeps everyone in Acorn while it is the only league", () => {
     const s = { ...freshLeague(MON), battles: 5 };

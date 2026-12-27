@@ -58,10 +58,12 @@ function noise(x: number, z: number) {
   return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v;
 }
 
-const DEEP = new Color("#6fae48"), FRESH = new Color("#a9d45c"), SUN = new Color("#d3e47e");
+type Soil = [deep: Color, fresh: Color, sun: Color];
+const soil = (...c: [string, string, string]) => c.map((x) => new Color(x)) as Soil;
+const LAWN = soil("#6fae48", "#a9d45c", "#d3e47e"), LEAF_LITTER = soil("#a8662c", "#dd9a3e", "#f7cf78");
 
 /** One colour rule for soil and blades, so the grass melts into the ground. */
-function groundColor(x: number, z: number, out: Color) {
+function groundColor(x: number, z: number, out: Color, [DEEP, FRESH, SUN]: Soil = LAWN) {
   const n = noise(x * 0.42 + 9, z * 0.6 + 4) * 0.65 + noise(x * 1.3, z * 1.9) * 0.35;
   out.copy(DEEP).lerp(FRESH, Math.min(1, Math.max(0, n * 1.7 - 0.3)));
   const d = Math.hypot(x / CLEARING.x, (z - 0.2) / CLEARING.z) + (n - 0.5) * 0.28;
@@ -152,7 +154,7 @@ export function paintBackdrop(phase: DayPart) {
   return tex;
 }
 
-export function paintGround() {
+export function paintGround(of?: Soil) {
   const c = document.createElement("canvas");
   c.width = 640;
   c.height = 384;
@@ -160,7 +162,7 @@ export function paintGround() {
   const rgb = { r: 0, g: 0, b: 0 };
   for (let y = 0; y < c.height; y++)
     for (let x = 0; x < c.width; x++) {
-      groundColor((x / c.width - 0.5) * 80, (y / c.height - 0.5) * 48, col).getRGB(rgb, SRGBColorSpace);
+      groundColor((x / c.width - 0.5) * 80, (y / c.height - 0.5) * 48, col, of).getRGB(rgb, SRGBColorSpace);
       const i = (y * c.width + x) * 4;
       img.data.set([rgb.r * 255, rgb.g * 255, rgb.b * 255, 255], i);
     }
@@ -197,7 +199,7 @@ type WindRef = { value: number };
 export type Gust = { value: number };
 const BREEZE: Gust = { value: 0 };
 
-function Grass({ tint, wind, gust, count }: { tint: string; wind: WindRef; gust: Gust; count: number }) {
+function Grass({ tint, wind, gust, count, of }: { of: Soil; tint: string; wind: WindRef; gust: Gust; count: number }) {
   const ref = useRef<InstancedMesh>(null);
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
@@ -238,11 +240,11 @@ function Grass({ tint, wind, gust, count }: { tint: string; wind: WindRef; gust:
       o.scale.set(0.8 + thick * 0.6, tall, 0.8);
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);
-      mesh.setColorAt(i, groundColor(x, z, color).multiplyScalar(rng.range(0.9, 1.07)));
+      mesh.setColorAt(i, groundColor(x, z, color, of).multiplyScalar(rng.range(0.9, 1.07)));
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [count]);
+  }, [count, of]);
 
   return (
     <instancedMesh ref={ref} args={[geometry, undefined, count]} frustumCulled={false} raycast={() => null}>
@@ -292,9 +294,9 @@ const SUN_DIR = new Vector3(-0.45, 0.8, 0.42).normalize();
 const shades = (...c: string[]) => c.map((x) => new Color(x));
 const GREEN = shades("#3f7f56", "#5fa352", "#92c654", "#c6e274"), GOLD = shades("#a8672c", "#d9902f", "#f2b945", "#ffe07a"), RUST = shades("#96412f", "#c95f35", "#ec8a45", "#ffbd6b"),
   RED = shades("#8c3440", "#bf4740", "#e36b4c", "#ffa06a"), TURNING = shades("#6f7d3c", "#a9a043", "#d6c152", "#f3e07c"), BLOSSOM = shades("#b5718f", "#dd93b2", "#f7bcd0", "#ffe3ea");
-export type Leaves = "spring" | "summer" | "autumn" | "winter";
+export type Leaves = "spring" | "summer" | "autumn" | "winter" | /** The Acorn Cup's oak wood: nothing green left, not even the grass. */ "acorn";
 /** Which colours a tree wears, tree by tree and then the bushes, so a wood in autumn is never all one colour. */
-const WEAR: Record<Leaves, Color[][]> = { summer: [GREEN], winter: [GREEN], spring: [BLOSSOM, GREEN, GREEN, GREEN, BLOSSOM, GREEN, BLOSSOM, GREEN, GREEN, GREEN, GREEN], autumn: [RUST, GOLD, TURNING, GOLD, RED, RUST, RED, TURNING, TURNING, RUST, GREEN] };
+const WEAR: Record<Leaves, Color[][]> = { summer: [GREEN], winter: [GREEN], spring: [BLOSSOM, GREEN, GREEN, GREEN, BLOSSOM, GREEN, BLOSSOM, GREEN, GREEN, GREEN, GREEN], autumn: [RUST, GOLD, TURNING, GOLD, RED, RUST, RED, TURNING, TURNING, RUST, GREEN], acorn: [RUST, GOLD, RED, GOLD, RUST, GOLD, RED, RUST, GOLD, RUST] };
 
 function leafCards(rng: RNG) {
   const cards: { p: Vector3; s: number; shade: number; tree: number }[] = [];
@@ -378,7 +380,8 @@ function Trees({ tint, wind, gust, season }: { season: Leaves; tint: string; win
 /** `shade` dims the whole painting at once, for a day without sun. `season` turns the leaves. */
 export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = BREEZE, season = "summer" }: { season?: Leaves; phase: DayPart; light?: boolean; shade?: string; gust?: Gust }) {
   const backdrop = useMemo(() => paintBackdrop(phase), [phase]);
-  const ground = useMemo(paintGround, []);
+  const of = season === "acorn" ? LEAF_LITTER : LAWN;
+  const ground = useMemo(() => paintGround(of), [of]);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
   useEffect(() => () => ground.dispose(), [ground]);
   const wind = useRef<WindRef>({ value: 0 });
@@ -391,6 +394,11 @@ export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = 
       <mesh position={[0, 9.95, -32]}>
         <planeGeometry args={[136, 34]} />
         <meshBasicMaterial map={backdrop} color={shade} fog={false} toneMapped={false} />
+      </mesh>
+      {/* More of the same sky, for pictures that look up past the painting. */}
+      <mesh position={[0, 56, -32.5]}>
+        <planeGeometry args={[240, 80]} />
+        <meshBasicMaterial color={new Color(PAINT[phase].sky[0]).multiply(new Color(shade))} fog={false} toneMapped={false} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.02}>
         <planeGeometry args={[80, 48]} />
@@ -414,7 +422,7 @@ export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = 
         shadow-radius={3}
       />
       <Trees season={season} tint={tint} wind={wind.current} gust={gust} />
-      <Grass tint={tint} wind={wind.current} gust={gust} count={light ? 9000 : 17000} />
+      <Grass tint={tint} wind={wind.current} gust={gust} of={of} count={light ? 9000 : 17000} />
       <Flowers tint={tint} />
     </>
   );

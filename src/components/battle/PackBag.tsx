@@ -1,13 +1,17 @@
-import { useRef, useState } from "react";
-import { MOST_OF_ONE, packFor, SNACK_LIST, SNACKS, loves, type DojoUnit, type SnackId } from "../game/dojo";
-import { ItemIcon } from "./ItemIcon";
+import { useRef, useState, type CSSProperties } from "react";
+import { MOST_OF_ONE, packFor, SNACK_LIST, loves, type DojoUnit, type SnackId } from "../../game/dojo";
+import { useNarrow } from "../../hooks/useNarrow";
+import { ItemIcon } from "../ItemIcon";
+import { Basket } from "./Basket";
+import "../pantry/shelf.css";
 import "./packBag.css";
 
 /** Before a cup: take snacks off the pantry shelves. They have to last until the end of it. */
-export function PackBag({ team, size, cup, go }: { team: DojoUnit[]; size: number; cup: string; go: (bag: SnackId[]) => void }) {
+export function PackBag({ team, size, go }: { team: DojoUnit[]; size: number; go: (bag: SnackId[]) => void }) {
   const [bag, setBag] = useState<SnackId[]>([]);
   /** Where on the shelf the last snack stood, so it can hop from there into the basket. */
   const from = useRef<DOMRect | null>(null);
+  const across = useNarrow() ? 3 : 4;
   const room = size - bag.length;
   const count = (id: SnackId) => bag.filter((x) => x === id).length;
 
@@ -30,37 +34,33 @@ export function PackBag({ team, size, cup, go }: { team: DojoUnit[]; size: numbe
   };
 
   return (
-    <main className="pack-bag">
+    <main className="pack-bag pantry-wall">
       <header>
-        <h1>Raid the pantry</h1>
-        <p>
-          Take {size} snacks. They have to last all three battles of the {cup} Cup.
-        </p>
+        <h1>Take {size} snacks</h1>
+        <p>They have to last all three battles.</p>
       </header>
-      <ul className="pantry-shelves">
+      <ul className="shelf" style={{ "--across": across } as CSSProperties}>
         {SNACK_LIST.map((s) => {
-          const n = count(s.id);
+          const left = MOST_OF_ONE - count(s.id);
           const fans = team.filter((u) => loves(u, s.id));
           return (
             <li key={s.id}>
               <button
                 type="button"
-                disabled={!room || n >= MOST_OF_ONE}
-                aria-label={`Take ${s.name}: ${s.summary}. ${MOST_OF_ONE - n} left on the shelf${fans.length ? `. ${fans.map((u) => u.name).join(" and ")} loves it` : ""}`}
+                disabled={!room || !left}
+                aria-label={`Take ${s.name}: ${s.summary}. ${left} left on the shelf${fans.length ? `. A favourite of ${fans.map((u) => u.name).join(" and ")}` : ""}`}
                 onClick={(e) => {
-                  from.current = e.currentTarget.querySelector(".is-here:last-child img")?.getBoundingClientRect() ?? null;
+                  from.current = e.currentTarget.querySelector(".pack-bag__stock img:last-child")!.getBoundingClientRect();
                   setBag([...bag, s.id]);
                 }}
               >
-                <span className="pantry-shelves__stock">
-                  {Array.from({ length: MOST_OF_ONE - n }, (_, i) => (
-                    <span key={i} className="is-here">
-                      <ItemIcon id={s.id} />
-                    </span>
+                <span className="pack-bag__stock">
+                  {Array.from({ length: left }, (_, i) => (
+                    <ItemIcon key={i} id={s.id} />
                   ))}
                 </span>
-                <span className="pantry-shelves__label">
-                  <strong>{s.name}</strong>
+                <span className="shelf__name">
+                  {s.name}
                   <small>{s.summary}</small>
                   {fans.length > 0 && <em>♥ {fans.map((u) => u.name).join(", ")}</em>}
                 </span>
@@ -68,23 +68,19 @@ export function PackBag({ team, size, cup, go }: { team: DojoUnit[]; size: numbe
             </li>
           );
         })}
+        {Array.from({ length: (across - (SNACK_LIST.length % across)) % across }, (_, i) => (
+          <li key={i} aria-hidden="true" />
+        ))}
       </ul>
       <footer>
-        <div className="pack-basket" role="group" aria-label={`Your basket, ${bag.length} of ${size}. Tap a snack to put it back`}>
-          {bag.map((id, i) => (
-            <button key={i} ref={i === bag.length - 1 ? land : undefined} type="button" aria-label={`Put back ${SNACKS[id].name}`} onClick={() => setBag(bag.filter((_, k) => k !== i))}>
-              <ItemIcon id={id} />
-            </button>
-          ))}
-          <b aria-hidden="true">
-            {bag.length} of {size}
-          </b>
-        </div>
+        <Basket bag={bag} last={land} verb="Put back" label={`Your basket, ${bag.length} of ${size}`} onPress={(i) => setBag(bag.filter((_, k) => k !== i))}>
+          {bag.length} of {size}
+        </Basket>
         <div className="pack-bag__go">
           <button type="button" className="fb-button fb-button--light" disabled={!room} onClick={() => setBag(packFor(team, size, bag))}>
             Pick for me
           </button>
-          <button type="button" className="fb-button" disabled={room > 0} onClick={() => go(bag)}>
+          <button type="button" className="fb-button is-star" disabled={room > 0} onClick={() => go(bag)}>
             {room > 0 ? `Take ${room} more` : "Set off"}
           </button>
         </div>
