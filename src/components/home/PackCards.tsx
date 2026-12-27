@@ -77,17 +77,17 @@ function Card({ id, at, x, up, next, env, shape, back, onPress }: { id: number; 
     if (art) g.drawImage(art, x + (w - h) / 2, y, h, h);
   }), [id]);
   useEffect(() => () => front.dispose(), [front]);
-  const box = useRef<Group>(null), st = useRef({ since: calm() ? 9 : -at * 0.12, turn: 0 }).current;
+  const box = useRef<Group>(null), st = useRef({ since: calm() ? 9 : -at * 0.1, turn: 0 }).current;
   useFrame(({ clock }, dt) => {
     const d = Math.min(dt, 0.05), g = box.current!, t = clock.elapsedTime;
     st.since += d;
     st.turn = calm() ? +up : st.turn + (+up - st.turn) * Math.min(1, d * 7);
-    const u = 1 - (1 - Math.min(1, Math.max(0, st.since / 0.6))) ** 3, over = Math.sin(st.turn * Math.PI), wait = next && !calm() ? 1 : 0;
+    const u = 1 - (1 - Math.min(1, Math.max(0, st.since / 0.75))) ** 3, over = Math.sin(st.turn * Math.PI), wait = next && !calm() ? 1 : 0;
     g.visible = st.since > 0;
-    // Out of where the pack was, and a small lift as it turns. The next one to turn can't quite keep still.
-    g.position.set(x * u, H / 2 + 0.06 + (1 - u) * 0.6 + over * 0.25 + wait * (0.05 + Math.sin(t * 3) * 0.04), -0.75 + over * 0.7);
-    g.rotation.set(0, Math.PI * (1 + st.turn) + wait * Math.sin(t * 2.2) * 0.12, (1 - u) * (at - 2) * -0.2);
-    g.scale.setScalar(0.5 + 0.5 * u);
+    // Thrown up out of the pack, spinning, and down into its place. A small lift as it turns. The next one to turn can't quite keep still.
+    g.position.set(x * u, H / 2 + 0.06 + (1 - u) * 1.1 + Math.sin(u * Math.PI) * 0.85 + over * 0.25 + wait * (0.05 + Math.sin(t * 3) * 0.04), -0.75 + (1 - u) * 1.2 + over * 0.7);
+    g.rotation.set(0, Math.PI * (1 + st.turn + (1 - u) * 2) + wait * Math.sin(t * 2.2) * 0.12, (1 - u) * (at - 2) * -0.2);
+    g.scale.setScalar(0.25 + 0.75 * u);
   });
   return (
     <group ref={box} visible={false} onClick={(e) => { if (e.delta < 12) { e.stopPropagation(); onPress(); } }}

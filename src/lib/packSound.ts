@@ -28,6 +28,25 @@ function hiss(len: number, vol: number, from: number, to: number) {
 
 /** One crackle of the tear. `along` is how far it has got, 0 to 1. */
 export const tearSound = (along: number) => hiss(0.07, 0.16, 2600 + along * 2600, 4200 + along * 2200);
-export const burstSound = () => { hiss(0.5, 0.3, 5200, 420); hiss(0.16, 0.24, 900, 180); };
+/** Something building up inside. */
+export const chargeSound = () => hiss(0.55, 0.1, 240, 1500);
+export const burstSound = () => {
+  hiss(0.6, 0.34, 5200, 420);
+  hiss(0.2, 0.3, 900, 120);
+  [659, 784, 988, 1175, 1568].forEach((hz, i) => ring(hz, 0.06 + i * 0.07));
+};
+/** One small bell, a moment from now. */
+function ring(hz: number, wait: number) {
+  if (voiceMuted() || !ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + wait;
+  o.type = "triangle";
+  o.frequency.value = hz;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.09, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + 0.75);
+}
 /** Feet on grass. */
 export const landSound = () => hiss(0.12, 0.14, 420, 130);

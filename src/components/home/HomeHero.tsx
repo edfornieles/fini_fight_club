@@ -20,7 +20,7 @@ import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { HomeChat } from "./HomeChat";
 import type { Aim, Standing } from "./HomeScene";
 import type { RipApi } from "./RipPack";
-import { fetchInside, useTurning } from "./useTurning";
+import { fetchInside, useLanded, useTurning } from "./useTurning";
 
 const HomeScene = lazy(() => import("./HomeScene"));
 const PackCards = lazy(() => import("./PackCards").then((m) => ({ default: m.PackCards })));
@@ -51,6 +51,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const stage = starters && step === "sealed" ? "out" : step;
   const pack = useMemo(() => starters ?? firstPack(hand), [starters, hand]);
   const { turned, focus, press, turnNext, setFocus, swipe, all } = useTurning(pack, { ready: stage === "out", known: !!starters });
+  const landed = useLanded(stage === "out", !!starters);
   const middle = (pack.length - 1) / 2, spotOf = (i: number) => (i - middle) * GAP;
   const chosen = favourite ?? (stage === "name" ? pack[focus] : null);
   const spot = chosen !== null && pack[focus] === chosen && stage === "name" ? spotOf(focus) : 0;
@@ -62,17 +63,21 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
     : narrow ? [] : GREETER;
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
-    : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: 3.1, at: spotOf(focus) } : { x: 0.5, y: 0.58, tall: 0.42, across: 9.4 })
-    : narrow ? { x: 0.5, y: 0.77, tall: 0.35, across: 2.6 } : { x: 0.635, y: 0.63, tall: 0.45, across: 7.2 };
+    : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: landed ? 3.1 : 5.4, at: landed ? spotOf(focus) : 0 } : { x: 0.5, y: 0.58, tall: 0.42, across: 9.4 })
+    : stage === "ripping" ? (narrow ? { x: 0.5, y: 0.73, tall: 0.36, across: 2.6 } : { x: 0.5, y: 0.7, tall: 0.46, across: 6 })
+    : narrow ? { x: 0.5, y: 0.83, tall: 0.36, across: 2.6 } : { x: 0.635, y: 0.63, tall: 0.45, across: 7.2 };
+  function openAnyway() { if (!hand.length) playOnThisDevice(); setStage("out"); }
 
   return (
     <section {...swipe} className={`home-hero${favourite === null ? ` home-hero--${stage}` : ""}`} data-phase={phase}
       style={{ "--fb-theirs": clanColor(byId.get(chosen ?? pack[focus])?.clan) } as CSSProperties}>
-      <ArenaErrorBoundary fallback={null} resetKey={chosen ?? stage}>
+      {/* If the picture can't be drawn there is no pack to press, so a plain button leads to who's inside. */}
+      <ArenaErrorBoundary fallback={stage === "sealed" && chosen === null ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={openAnyway}>Open the pack</button> : null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
           <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
             {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} onPress={press} /></Suspense>}
-            {chosen === null && stage !== "out" && (
+            {/* Stays while the cards come out, until the last bit of foil is down. */}
+            {chosen === null && !starters && (
               <Suspense fallback={null}>
                 <RipPack ref={ripper} onStart={() => { if (!hand.length) playOnThisDevice(); fetchInside(pack); setStage("ripping"); }} onOpen={() => setStage("out")} />
               </Suspense>
@@ -87,9 +92,8 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
           <div className="home-hero__pitch">
             <h1>Five in a pack. One of them gets you.</h1>
             <p>Pick your favourite and it lives through your team, your weather and your games with you. The first pack is free.</p>
-            {/* If the picture can't be drawn there is no pack to tear, so go straight to who's inside. */}
-            <button type="button" className="fb-button fb-button--light" disabled={stage === "ripping"}
-              onClick={() => { if (ripper.current) ripper.current.rip(); else { if (!hand.length) playOnThisDevice(); setStage("out"); } }}>Rip it open</button>
+            {/* You press the pack. This is the same thing for a keyboard or a screen reader. */}
+            <button type="button" className="fb-button fb-button--light home-hero__key" disabled={stage === "ripping"} onClick={() => (ripper.current ? ripper.current.rip() : openAnyway())}>Rip the pack open</button>
           </div>
         )}
     </section>

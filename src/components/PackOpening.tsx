@@ -3,7 +3,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { roster } from "../game/run/roster";
 import { PackCards } from "./home/PackCards";
-import { fetchInside, useTurning } from "./home/useTurning";
+import { fetchInside, useLanded, useTurning } from "./home/useTurning";
 import { clanColor } from "../lib/clanColor";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini } from "../lib/packRarity";
@@ -59,18 +59,19 @@ export function PackOpening({ open, onClose }: { open: () => Promise<number[]> |
     return () => { document.body.style.overflow = ""; };
   }, []);
 
+  const landed = useLanded(stage === "out");
   const middle = (ids.length - 1) / 2, spot = (i: number) => (i - middle) * GAP;
   const f = turned.includes(focus) ? byId.get(ids[focus]) : undefined;
   const cast: Standing[] = ids.flatMap((tokenId, i) => !turned.includes(i) ? [] : [{ tokenId, x: spot(i), z: 0.1, turn: (middle - i) * 0.1, jump: true, onPress: () => press(i), picked: all ? i === focus : undefined }]);
-  const aim: Aim = stage !== "out" ? { x: 0.5, y: 0.6, tall: narrow ? 0.38 : 0.44 } : narrow ? { x: 0.5, y: 0.54, tall: 0.42, across: 3.1, at: spot(focus) } : { x: 0.5, y: 0.6, tall: 0.46, across: 6.4 };
+  const aim: Aim = stage !== "out" ? { x: 0.5, y: 0.72, tall: narrow ? 0.36 : 0.46, across: 2.6 } : narrow ? { x: 0.5, y: 0.54, tall: 0.42, across: landed ? 3.1 : 5.4, at: landed ? spot(focus) : 0 } : { x: 0.5, y: 0.6, tall: 0.46, across: 6.4 };
 
   return (
     <div {...swipe} className={`home home-hero pack-open${stage === "out" ? " home-hero--out" : ""}`} role="dialog" aria-modal="true" aria-label="Opening a pack" style={{ "--fb-theirs": clanColor(f?.clan) } as CSSProperties}>
-      <ArenaErrorBoundary fallback={null}>
+      <ArenaErrorBoundary fallback={stage === "sealed" ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={() => { setTorn(true); void start(); }}>Open the pack</button> : null}>
         <Suspense fallback={null}>
           <HomeScene plain phase="day" cast={cast} aim={aim}>
             {stage === "out" && <Suspense fallback={null}><PackCards ids={ids} spot={spot} turned={turned} focus={focus} onPress={press} /></Suspense>}
-            {stage !== "out" && <Suspense fallback={null}><RipPack key={tries} ref={pack} onStart={() => void start()} onOpen={() => setTorn(true)} /></Suspense>}
+            <Suspense fallback={null}><RipPack key={tries} ref={pack} onStart={() => void start()} onOpen={() => setTorn(true)} /></Suspense>
           </HomeScene>
         </Suspense>
       </ArenaErrorBoundary>
@@ -91,8 +92,8 @@ export function PackOpening({ open, onClose }: { open: () => Promise<number[]> |
       ) : (
         <div className="home-pick">
           {error && <p role="alert">{error}</p>}
-          {/* If the picture can't be drawn there is no pack to tear, so go straight to who's inside. */}
-          <button type="button" className="fb-button fb-button--light" disabled={stage === "ripping"} onClick={() => { if (pack.current) pack.current.rip(); else { setTorn(true); void start(); } }}>Rip it open</button>
+          {/* You press the pack. This is the same thing for a keyboard or a screen reader. */}
+          <button type="button" className="fb-button fb-button--light home-hero__key" disabled={stage === "ripping"} onClick={() => { if (pack.current) pack.current.rip(); else { setTorn(true); void start(); } }}>Rip the pack open</button>
           <button type="button" className="pack-open__later" disabled={stage === "ripping"} onClick={() => onClose([])}>Not now</button>
         </div>
       )}
