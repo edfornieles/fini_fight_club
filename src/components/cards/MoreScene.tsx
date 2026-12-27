@@ -33,8 +33,8 @@ function Both({ mine, theirs, narrow, onDim }: { mine: number; theirs: number; n
   const { width: w, height: h } = useThree((s) => s.viewport);
   return narrow ? (
     <>
-      <group position={[0, h * 0.295, 0]} scale={w * 0.24}><SwapFx ids={[mine, theirs]} still={calm()} onDim={onDim} /></group>
-      <group position={[0, -h * 0.185, 0]} scale={w * 0.315}><Treats /></group>
+      <group position={[0, h * 0.333, 0]} scale={Math.min(w * 0.215, h * 0.106)}><SwapFx ids={[mine, theirs]} still={calm()} onDim={onDim} /></group>
+      <group position={[0, -h * 0.185, 0]} scale={Math.min(w * 0.315, h * 0.185)}><Treats /></group>
     </>
   ) : (
     <>
