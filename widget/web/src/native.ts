@@ -37,7 +37,8 @@ declare global {
 }
 
 const waiting = new Map<number, (v: unknown) => void>();
-let next = 1;
+// A page that has just been reloaded can still hear answers meant for the one before it: they mustn't share numbers.
+let next = 1 + Math.floor(Math.random() * 1e6) * 1000;
 window.__finiReply = (id, value) => {
   waiting.get(id)?.(value);
   waiting.delete(id);
