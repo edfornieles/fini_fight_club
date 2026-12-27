@@ -18,7 +18,7 @@
   background: linear-gradient(180deg, rgba(22, 18, 29, 0.38), transparent 24%, transparent 56%, rgba(22, 18, 29, 0.5));
 }
 .home-hero--sealed, .home-hero--ripping, .home-hero--out { background: var(--fb-pack); }
-.home-hero--sealed::after, .home-hero--ripping::after, .home-hero--out::after { content: none; }
+.home-hero--sealed::after, .home-hero--ripping::after, .home-hero--out::after, .pack-open::after { content: none; }
 .home-hero__who, .home-hero__pitch, .home-hero__found, .home-chat, .home-says, .home-care, .home-pick, .home-name { position: absolute; z-index: 2; }
 .home-hero__who { left: 40px; bottom: 40px; }
 .home-hero__who { max-width: calc(50vw - 264px); }
@@ -53,7 +53,7 @@
 .home-hero__pitch h1 { font-size: clamp(48px, 6.6vw, 112px); letter-spacing: -0.045em; line-height: 0.9; }
 .home-hero__pitch p { margin: 26px 0 30px; max-width: 27em; font-size: 20px; line-height: 1.4; font-weight: 500; }
 .home-hero .fb-button--light { min-height: 58px; padding: 0 28px; font-size: 19px; }
-.home-hero .fb-button:disabled { opacity: 0.6; cursor: default; }
+.home-hero .fb-button:disabled { background: var(--fb-paper); opacity: 0.6; cursor: default; }
 
 /* The five who jumped out, and which one it will be. */
 .home-hero__found { left: 40px; right: 40px; top: 104px; text-align: center; }

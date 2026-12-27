@@ -3,6 +3,7 @@
 .cards-page :is(h1, h2) { margin: 0; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); text-wrap: balance; }
 .cards-page h2 { font-size: clamp(32px, 3.6vw, 52px); }
 :where(.cards-page) p { margin: 0; font-size: 17px; line-height: 1.4; text-wrap: pretty; }
+.cards-page :is(p, header) a:not(.fb-button) { text-decoration: underline; }
 .cards-page a:not(.fb-button) { color: inherit; text-underline-offset: 4px; }
 .cards-page :is(a, button, select):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 .cards-page--empty { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px; box-sizing: border-box; padding: 40px; }
@@ -22,6 +23,7 @@
 .cards-page section > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 28px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 48px 24px; }
 .cards--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards-page__swap { display: flex; align-items: center; gap: 20px; }
 .cards-news { padding: 14px 18px; border-radius: var(--fb-radius-small); background: var(--fb-star); font-weight: 500; }
 .cards-page__none { max-width: 32em; color: var(--fb-quiet); }
 .cards-filter { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 28px; }
@@ -31,22 +33,27 @@
 .cards-pantry:hover h2 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 
 /* ── Swapping ── */
-.swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 24px; align-items: start; max-width: 860px; }
+/* Both cards on the left, what to do about them on the right. */
+.swap { display: grid; grid-template-columns: minmax(0, 340px) auto minmax(0, 340px) minmax(240px, 1fr); gap: 24px; align-items: start; }
 .swap > span { align-self: center; font-size: 22px; font-weight: 700; }
 .swap__side { min-width: 0; display: grid; gap: 14px; align-content: start; }
 .swap__side > b { font-size: 19px; }
 .swap__side label { display: grid; gap: 10px; font-size: 19px; font-weight: 700; }
 .swap__side select { width: 100%; }
 .swap__empty { aspect-ratio: 4 / 5; display: grid; place-items: center; padding: 20px; box-sizing: border-box; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-quiet); font-size: 17px; text-align: center; }
-.swap__go { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.swap__go { align-self: center; display: flex; flex-wrap: wrap; gap: 8px; max-width: 400px; margin-left: 40px; }
+.swap__go > .swap-small { flex-basis: 100%; }
+.swap__go.is-alone { margin-left: 0; }
 .swap__go button:disabled { opacity: 0.45; cursor: default; }
 .swap-quiet { min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 600 17px var(--fb-font); cursor: pointer; }
 .swap-quiet:hover { background: var(--fb-star); }
 .swap-list { display: grid; gap: 64px; }
-.swap-small { max-width: 38em; color: var(--fb-quiet); margin-top: 24px !important; }
+.swap-small { max-width: 38em; color: var(--fb-quiet); }
+.swap__go .swap-small:first-child { margin-bottom: 14px; }
 #open-offers { scroll-margin-top: 90px; }
 .swap-news { display: grid; gap: 6px; }
-.cards-page__in > .swap-head { display: grid; gap: 14px; }
+.cards-page__in.is-swaps { padding-top: 48px; gap: 64px; }
+.cards-page__in > .swap-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; }
 .swap-head h1 { font-size: clamp(44px, 7vw, 104px); letter-spacing: -0.045em; line-height: 0.9; }
 .swap-head p { max-width: 32em; font-size: 19px; }
 
@@ -74,7 +81,10 @@
   .card h3 { font-size: 24px; }
   .card__actions button { width: 100%; }
   .cards-filter label { flex: 1; display: grid; gap: 6px; }
+  .cards-page__swap { width: 100%; justify-content: space-between; }
   .cards-page--empty { padding: 20px; }
-  .swap { gap: 14px; }
+  .cards-page__in.is-swaps { padding-top: 32px; }
+  .swap { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; }
+  .swap__go { grid-column: 1 / -1; margin-left: 0; max-width: none; }
   .swap .card p, .swap .card summary { font-size: 15px; }
 }

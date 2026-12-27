@@ -150,7 +150,7 @@ export function TradePage() {
   return (
     <main className="cards-page">
       <Suspense fallback={null}><PortraitCanvas /></Suspense>
-      <div className="cards-page__in">
+      <div className="cards-page__in is-swaps">
         <header className="swap-head">
           <h1>Swap with a friend</h1>
           <p>Offer one of yours for one you'd love, then send your friend the private link. <Link to="/collection">Back to your collection</Link></p>
@@ -163,7 +163,7 @@ export function TradePage() {
           <section>
             <header><h2>Log in to swap</h2></header>
             <p>{mat.linked ? "A friend sent you a swap. Log in and it will be waiting here." : "Swaps need an account, so your cards are safe while you wait. It's free."}</p>
-            <div className="swap__go" style={{ marginTop: 20 }}><button type="button" className="fb-button" onClick={() => setSigning(true)}>Log in</button></div>
+            <div className="swap__go is-alone" style={{ marginTop: 20 }}><button type="button" className="fb-button" onClick={() => setSigning(true)}>Log in</button></div>
             {signing && <SignInDialog why="Swaps need an account, so your cards are safe while you wait. It's free." onClose={() => setSigning(false)} />}
           </section>
         ) : (
@@ -212,13 +212,13 @@ export function TradePage() {
                   {want ? <FiniTile key={want} fini={byId.get(want)!} /> : <div className="swap__empty">Someone your friend has</div>}
                 </div>
                 <div className="swap__go">
+                  <p className="swap-small">
+                    Your offer is private: only someone with the link can see it, and the first person to accept gets the swap, so don't post it in public.
+                    You can cancel an open offer. Your medals and memories stay with you.
+                  </p>
                   <button type="button" className="fb-button" disabled={locked || !give || !want || mat.offers.some((o) => o.mine && o.give === give)} onClick={() => give && want && void confirmTrade(give, want)}>Make the offer</button>
                 </div>
               </div>
-              <p className="swap-small">
-                Your offer is private: only someone with the link can see it, and the first person to accept gets the swap, so don't post it in public.
-                You can cancel an open offer. Your medals and memories stay with you.
-              </p>
             </section>
 
             <section id="open-offers">

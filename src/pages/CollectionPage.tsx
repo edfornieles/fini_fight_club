@@ -193,7 +193,7 @@ export function CollectionPage() {
         <section>
           <header>
             <h2>Everyone else</h2>
-            <p>{bench.length} of {MAX_BENCH}. <Link to="/trade">{swapNews}</Link></p>
+            <div className="cards-page__swap"><p>{bench.length} of {MAX_BENCH}</p><Link to="/trade" className="fb-button">{swapNews}</Link></div>
           </header>
           {benchTeam.length > 1 && (
             <div className="cards-filter">
