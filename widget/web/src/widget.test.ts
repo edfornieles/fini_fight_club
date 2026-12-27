@@ -179,7 +179,7 @@ describe("the time of year", () => {
 });
 
 describe("chat", () => {
-  it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
+  it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "i hate myself", "i want to disappear", "i cant do this anymore", "nobody would miss me", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
   it.each(["my phone died", "this game is killing me", "we got killed 4-0", "I'm dying to see you", "you're killing me", "cut the cake", "tell me a joke"])("carries on for: %s", (s) => expect(chat.inCrisis(s)).toBe(false));
   it("remembers what you love, and says so", () => {
     const t = { name: "Pip", reading: null, told: [], full: 3, hour: 12, hearts: 0 };
@@ -196,6 +196,12 @@ describe("chat", () => {
   it("doesn't grin at bad news", () => {
     for (const q of ["i feel sick", "I'm sad", "my dog died"]) expect(chat.reply(q, calm, 1).gentle).toBe(true);
     expect(chat.reply("how are you", calm, 1).gentle).toBeFalsy();
+  });
+  it("takes trouble seriously, and sums less so", () => {
+    for (const [q, a] of [["i want to run away", /116 000/], ["i'm being followed", /999/], ["im lost", /ring someone/], ["i failed my exam", /sorry/i]] as [string, RegExp][]) { const r = chat.reply(q, calm, 1); expect(r.text).toMatch(a); expect(r.gentle).toBe(true); }
+    expect(chat.reply("what's 2+2", calm, 1).text).toMatch(/^4\./);
+    expect(chat.reply("whats the date", { ...calm, date: "Sunday 27 December" }, 1).text).toBe("It's Sunday 27 December.");
+    expect(chat.reply("cool", calm, 1).text).not.toMatch(/feel about that/);
   });
   it("never answers a feeling with the news, and never says the same thing twice running", () => {
     for (const q of ["how are you", "i feel sick", "are you ok", "hey", "what's up"]) for (let i = 0; i < 9; i++) expect(chat.reply(q, calm, i).text).not.toMatch(/boots|snow/i);

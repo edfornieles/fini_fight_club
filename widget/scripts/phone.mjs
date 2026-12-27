@@ -86,7 +86,7 @@ try {
   // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
   const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
   for (let i = 0; i < 4 && !(await page(card)); i++) {
-    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200 * 2 ** i); // slower each time: a page that draws less than once a second never sees a quick finger pass
     await until(card, 15000);
     note(`rip ${i + 1}: ${await says()}`);
     shot(`02-rip${i + 1}`);
