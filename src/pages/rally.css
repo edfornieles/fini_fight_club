@@ -65,6 +65,7 @@
 .race-drivers .portrait { position: absolute; inset: 0; }
 .race-drivers b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; line-height: 1.2; }
 .race-drivers .item-icon { position: absolute; top: 5px; right: 5px; width: 32px; height: 32px; }
+.race-pick .race-says { justify-self: center; padding: 7px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.95); color: var(--fb-ink); font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
 .race-worn { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; text-shadow: 0 1px 8px rgba(var(--dusk), 0.9); }
 .race-worn .item-icon { width: 30px; height: 30px; }
 .race-energy { display: flex; gap: 3px; margin-top: 5px; }
@@ -233,6 +234,7 @@
 @media (min-aspect-ratio: 10/11) {
   .race-shade, .rally:is(.is-paused, .is-results)::before { background: linear-gradient(90deg, rgba(var(--dusk), 0.78), rgba(var(--dusk), 0.34) 34%, transparent 58%); }
   .race-title { top: auto; bottom: calc(var(--safe-b) + 400px); left: 6vw; right: auto; font-size: clamp(64px, 8vw, 124px); }
+  .rally:has(.race-says) .race-title { bottom: calc(var(--safe-b) + 450px); }
   .race-pick, .race-panel { left: 6vw; right: auto; bottom: max(var(--safe-b), 7vh); width: 420px; margin: 0; }
   .race-panel h2 { text-align: left; }
   .race-place { left: 6vw; right: auto; top: calc(var(--safe-t) + 3vh); font-size: clamp(110px, 24vh, 220px); }
@@ -256,6 +258,8 @@
 /* A phone held sideways. */
 @media (max-height: 520px) and (min-aspect-ratio: 10/11) {
   .race-title { top: calc(var(--safe-t) + 60px); bottom: auto; left: auto; right: 5vw; font-size: 52px; }
+  .rally:has(.race-says) .race-title { bottom: auto; }
+  .race-says + .race-worn { display: none; }
   .race-pick, .race-panel { gap: 9px; bottom: var(--safe-b); left: calc(var(--safe-l) + 8px); width: 380px; }
   .race-drivers span { height: 44px; margin-top: 0; }
   .race-energy { display: none; }
