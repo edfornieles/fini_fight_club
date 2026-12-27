@@ -40,7 +40,8 @@ import {
   stepDojo,
   TOTAL_ROUNDS,
   SNACKS,
-  MEGA_AT,
+  isShaky,
+  MEGA_FULL,
   MOVES,
   FAVES,
   SNACK_LIST,
@@ -111,7 +112,8 @@ function DuelHud({
   const u = units[lead];
   const max = u.maxHp ?? Math.max(start[lead].hp, u.hp);
   const width = `${(u.hp / max) * 100}%`;
-  const ready = u.sparks >= MEGA_AT;
+  const ready = u.sparks >= MEGA_FULL;
+  const charge = { width: `${(u.sparks / MEGA_FULL) * 100}%` };
   return (
     // Alternating between two copies of the wobble restarts it on every hit.
     <section
@@ -127,12 +129,19 @@ function DuelHud({
         <i style={{ width }} />
         <span>{u.hp}</span>
       </div>
-      <div className="duel__team">
-        <span className={`duel__mega${ready ? " is-ready" : ""}`} role="img" aria-label={ready ? "Mega ready" : `Mega charge ${u.sparks} of ${MEGA_AT}`}>
-          {Array.from({ length: MEGA_AT }, (_, i) => (
-            <i key={i} className={i < u.sparks ? "is-lit" : ""} />
-          ))}
+      <div
+        className={`duel__mega${ready ? " is-ready" : ""}${u.sparks > 0 && isShaky(u) ? " is-shaky" : ""}`}
+        key={`m${u.tokenId}`}
+        role="img"
+        aria-label={ready ? "Mega ready" : `Mega bar ${u.sparks}% full`}
+      >
+        <span>
+          <i className="is-lost" style={charge} />
+          <i style={charge} />
         </span>
+        <b>Mega</b>
+      </div>
+      <div className="duel__team">
         {units.map((x, i) => i !== lead && <Face key={x.tokenId} unit={x} faces={faces} />)}
       </div>
       {use && (
@@ -150,11 +159,14 @@ const itemName = (id: ItemUse["item"]) =>
 /** One of your three between battles: name, strength, and the snack they carry. */
 function CoachCard({
   unit,
+  order,
   selected,
   offered,
   onClick,
 }: {
   unit: DojoUnit;
+  /** Who fights when. The order often decides a battle. */
+  order: string;
   selected: boolean;
   /** The snack in your hand, if any: pressing gives it. */
   offered?: SnackId;
@@ -170,6 +182,7 @@ function CoachCard({
       aria-label={offered ? `Give ${SNACKS[offered].name} to ${unit.name}${held ? `, and take ${held.name} back` : ""}` : `${unit.name}, ${unit.atk} attack, ${unit.hp} health${held ? `, carrying ${held.name}` : ""}`}
       onClick={onClick}
     >
+      <small>{order}</small>
       <strong>{unit.name}</strong>
       <span>
         ⚔ {unit.atk} ♥ {unit.hp}
@@ -364,9 +377,10 @@ function MatchupGuide({
               damage again.
             </p>
             <p>
-              <b>Mega attacks:</b> each attack fills one spark under your Finiboo’s health. Fill all {MEGA_AT} and
-              the next attack is a Mega that hits twice as hard. A shield can still block it, and a Fizzy Pop
-              starts you with 2 sparks.
+              <b>Mega attacks:</b> each attack fills the gold bar under your Finiboo’s health. Once it is full, the next
+              attack is a Mega that hits twice as hard. A really bad blow knocks the bar back. Chamomile keeps it
+              steady, a Fizzy Pop starts it nearly full, and a Chili Scarf fills it faster. A shield can still block a
+              Mega.
             </p>
             <ul>
               {order.map((f) => (
@@ -895,7 +909,7 @@ function Tournament() {
           )}
           <div className="coach-row">
             {run.team.map((u, i) => (
-              <CoachCard key={u.tokenId} unit={u} selected={selectedSlot === i} offered={inHand} onClick={() => handleUnitClick(i)} />
+              <CoachCard key={u.tokenId} unit={u} order={["1st", "2nd", "3rd"][i]} selected={selectedSlot === i} offered={inHand} onClick={() => handleUnitClick(i)} />
             ))}
           </div>
           <div className="fight-go">

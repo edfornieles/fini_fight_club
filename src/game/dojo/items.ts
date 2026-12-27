@@ -47,7 +47,7 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     name: "Chamomile",
    
    
-    summary: "+3 ♥ after the first hurt",
+    summary: "+3 ♥ when hurt. Steady Mega bar",
     eat: { when: "hurt", hp: 3 },
   },
   lucky_charm: {
@@ -62,7 +62,7 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     name: "Fizzy Pop",
    
    
-    summary: "Starts with 2 of 3 Mega stars",
+    summary: "Mega bar starts nearly full",
   },
 };
 export const SNACK_LIST = Object.values(SNACKS);

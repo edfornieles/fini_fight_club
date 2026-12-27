@@ -57,6 +57,7 @@
 .coach-row { display: grid; margin-top: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .coach { position: relative; display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 68px; padding: 8px 10px; border: 0; border-radius: var(--fb-radius); background: var(--fb-over); color: #fff; font: 600 15px/1.2 var(--fb-font); text-align: left; cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1), background 0.15s; }
 .coach strong { overflow: hidden; font-size: 17px; letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; }
+.coach > small { font-size: 14px; font-weight: 600; line-height: 1; opacity: 0.75; }
 .coach > span { font-size: 15px; white-space: nowrap; }
 /* The snack they carry, or the place for one. */
 .coach > i { position: absolute; right: -2px; top: -20px; width: 46px; height: 46px; box-sizing: border-box; border: 2px dashed rgba(255, 255, 255, 0.75); border-radius: 50%; scale: 0.72; }
@@ -106,12 +107,20 @@
 .duel-face { flex: none; display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; font-size: 18px; }
 .duel-face img { width: 100%; height: 100%; object-fit: cover; }
 .duel-face.is-out { filter: grayscale(1) brightness(0.6); opacity: 0.7; }
-.duel__mega { display: inline-flex; gap: 2px; margin: 0 4px 0 0; }
-.duel.is-them .duel__mega { margin: 0 0 0 4px; }
-.duel__mega i { width: 19px; height: 19px; background: rgba(255, 255, 255, 0.5); clip-path: polygon(50% 0, 63% 34%, 100% 38%, 72% 62%, 81% 98%, 50% 78%, 19% 98%, 28% 62%, 0 38%, 37% 34%); }
-.duel__mega i.is-lit { background: var(--fb-star); animation: mega-lit 0.4s ease-out; }
-.duel__mega.is-ready { animation: mega-ready 0.45s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #ffd95f); }
-@keyframes mega-lit { from { transform: scale(2.2) rotate(-60deg); } }
+/* The Mega bar: fills with every attack, shivers when they are badly hurt, and drops when a blow knocks it back. */
+.duel__mega { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.duel.is-them .duel__mega { flex-direction: row-reverse; }
+.duel__mega > span { position: relative; flex: 1; height: 12px; overflow: hidden; border-radius: 6px; background: rgba(22, 18, 29, 0.55); }
+.duel__mega i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: linear-gradient(rgba(255, 255, 255, 0.45), transparent 60%), var(--fb-star); transition: width 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.duel.is-them .duel__mega i { inset: 0 0 0 auto; }
+.duel__mega i.is-lost { background: #ff8b6b; transition: width 0.6s 0.4s ease-in; }
+.duel__mega b { font-size: 15px; font-weight: 700; line-height: 1; opacity: 0.75; }
+.duel__mega.is-shaky > span { animation: mega-shiver 0.16s linear infinite; }
+.duel__mega.is-shaky i:last-of-type { animation: mega-flicker 0.5s steps(2, jump-none) infinite; }
+.duel__mega.is-ready b { color: var(--fb-star); opacity: 1; animation: mega-ready 0.45s ease-in-out infinite alternate; }
+.duel__mega.is-ready > span { box-shadow: 0 0 14px 2px #ffd95f; }
+@keyframes mega-shiver { 25% { transform: translate(-1.5px, 1px); } 75% { transform: translate(1.5px, -1px); } }
+@keyframes mega-flicker { from { filter: brightness(1.2); } to { filter: brightness(0.72); } }
 @keyframes mega-ready { to { transform: scale(1.18); } }
 .duel__use { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 5px 10px 5px 6px; border-radius: 10px; background: var(--fb-paper); color: var(--fb-ink); font-size: 15px; font-weight: 600; line-height: 1.15; text-align: left; text-shadow: none; animation: fight-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .duel__use .item-icon { flex: none; width: 28px; height: 28px; margin: 0; }

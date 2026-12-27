@@ -30,7 +30,7 @@ import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { itemModel } from "./itemModels";
 import { ItemIcon } from "../ItemIcon";
-import { type DojoFrame, type DojoUnit, type SnackId } from "../../game/dojo";
+import { type DojoFrame, type DojoUnit, isShaky, type SnackId } from "../../game/dojo";
 import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import type { DayPart } from "../../lib/dayparts";
@@ -404,8 +404,8 @@ function ArenaFighter({
         <meshBasicMaterial color="#23585a" transparent opacity={0.3} depthWrite={false} toneMapped={false} />
       </mesh>
 
-      {isFront && !battleWon && unit.sparks > 0 && unit.hp > 0 && (
-        <MegaCharge sparks={unit.sparks} calm={calm} start={beat.start} fireAt={acts.find((a) => a.mega)?.at} />
+      {isFront && !battleWon && unit.hp > 0 && !campMode && (
+        <MegaCharge charge={unit.sparks} shaky={unit.sparks > 0 && isShaky(unit)} calm={calm} start={beat.start} fireAt={acts.find((a) => a.mega)?.at} />
       )}
       {side === "you" && !ko && <Friendship id={unit.tokenId} />}
       <group ref={glints} visible={false}>

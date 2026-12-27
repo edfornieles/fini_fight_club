@@ -31,7 +31,18 @@ export * from "./items";
 export const TOTAL_ROUNDS = 3;
 export const START_HEARTS = 3;
 /** Attack this many times without being knocked out and the next attack is a Mega. */
-export const MEGA_AT = 3;
+/** The Mega bar runs from 0 to this. Full means the next attack is a Mega. */
+export const MEGA_FULL = 100;
+/** What each attack adds to it. */
+export const MEGA_FILL = 50;
+/** What one bad blow knocks off it: any that takes this share of the health they step in with. */
+export const MEGA_SLIP = 25;
+export const BAD_HURT = 0.4;
+/** Where Fizzy Pop starts it. */
+const MEGA_HEAD_START = 70;
+/** Hurt enough for their Mega bar to waver, unless something keeps it steady. */
+export const isShaky = (u: DojoUnit) => u.hp > 0 && u.hp <= (u.maxHp ?? u.hp) * 0.4 && u.held !== "chamomile";
+const bar = (n: number) => Math.min(MEGA_FULL, Math.max(0, n));
 export const MEGA_POWER = 2;
 
 export const SOUVENIRS: SouvenirDef[] = [
@@ -169,6 +180,8 @@ type RuntimeUnit = DojoUnit & {
   /** Still has something to eat. */
   hungry: boolean;
   charmReady: boolean;
+  /** Bad blows leave the Mega bar alone. */
+  steady: boolean;
   damageDealt: number;
 };
 
@@ -181,8 +194,9 @@ function hydrate(team: DojoUnit[]): RuntimeUnit[] {
     spent: false,
     hungry: !!u.held && !!SNACKS[u.held].eat,
     charmReady: u.held === "lucky_charm",
+    steady: u.held === "chamomile",
     damageDealt: 0,
-    sparks: u.held === "fizzy_pop" ? MEGA_AT - 1 : 0,
+    sparks: u.held === "fizzy_pop" ? MEGA_HEAD_START : 0,
   }));
 }
 
@@ -324,16 +338,12 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
   };
 
   /** A normal attack, or a Mega if this Fini has lasted long enough. */
-  const strike = (u: RuntimeUnit, foe: RuntimeUnit, mult: number) => {
-    const mega = u.sparks >= MEGA_AT;
-    u.sparks = mega ? 0 : u.sparks + 1;
-    const index = hits.length;
+  const strike = (u: RuntimeUnit, foe: RuntimeUnit, mult: number, mega: boolean) => {
     const burst = u.burstNow ? 2 : 1;
     u.burstNow = false;
     const roll = luckFor(u.tokenId);
     const swing = roll <= 15 ? 1 : roll > 88 ? -1 : 0;
     const dealt = applyDamage(u, foe, Math.max(1, u.atk * (mega ? MEGA_POWER : 1) * burst + swing), mult, "", mega);
-    if (hits[index]) hits[index].sparksAfter = u.sparks;
     if (mega && u.held === "fizzy_pop" && !u.spent)
       used(
         u,
@@ -446,8 +456,20 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
         notes.push(`👑 ${u.name}'s Crown Cheer healed the team +2 ♥`);
       }
     }
-    const dealtA = strike(a, b, mA);
-    const dealtB = strike(b, a, mB);
+    // Both blows land at the same moment, so whether each is a Mega is settled before either.
+    const from = [a, b].map((u) => (u.sparks >= MEGA_FULL ? 0 : u.sparks + (u.fill ?? MEGA_FILL)));
+    const first = hits.length;
+    const dealtA = strike(a, b, mA, a.sparks >= MEGA_FULL);
+    const second = hits.length;
+    const dealtB = strike(b, a, mB, b.sparks >= MEGA_FULL);
+    const slip = (u: RuntimeUnit, dealt: number) => (!u.steady && dealt >= u.maxHp * BAD_HURT ? MEGA_SLIP : 0);
+    const slipA = slip(a, dealtB), slipB = slip(b, dealtA);
+    // For the screen: the first blow fills one bar and may knock the other, then the second does.
+    Object.assign(hits[first], { sparksAfter: bar(from[0]), targetSparks: bar(b.sparks - slipB), slipped: slipB > 0 && b.sparks > 0 });
+    a.sparks = bar(from[0] - slipA);
+    Object.assign(hits[second], { targetSparks: a.sparks, slipped: slipA > 0 && from[0] > 0 });
+    b.sparks = bar(from[1] - slipB);
+    hits[second].sparksAfter = b.sparks;
 
     // Lock both counters before either deals damage.
     if (a.hp > 0 && b.hp > 0) {
@@ -537,7 +559,7 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
         hearts,
         phase: "won",
         ghostRounds,
-        rewardSouvenir: rng.pick(SOUVENIRS),
+        rewardSouvenir: rng.pick(SOUVENIRS.filter((x) => x.id !== "cup")),
       };
     }
     if (last || hearts <= 0) {
