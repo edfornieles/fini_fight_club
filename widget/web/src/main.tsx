@@ -1,7 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { Component, type ReactNode } from "react";
 import { App } from "./App";
+import { pressSlowly } from "./press";
 import "./app.css";
+
+pressSlowly(document);
 
 /** If something breaks, say so and offer a way back, rather than showing nothing. */
 class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
