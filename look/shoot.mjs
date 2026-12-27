@@ -11,6 +11,8 @@ const TRY = [["fin_wave", 1], ["fin_neutral_wave", 1.2], ["fin_happy_jumpwave", 
 const ids = Object.keys(POSES).filter((_, i) => i % parts === part);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const p = await b.newPage({ viewport: { width: 900, height: 1200 } });
+p.on("console", (m) => m.type() === "error" && console.log("  page:", m.text().slice(0, 240)));
+p.on("response", (r) => r.status() >= 400 && console.log("  http", r.status(), r.url().slice(-60)));
 fs.mkdirSync("look/out/cards", { recursive: true });
 
 /** The picture with the empty space around it cut away, `tall` pixels high. */
