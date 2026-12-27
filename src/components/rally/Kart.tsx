@@ -93,7 +93,8 @@ export function Kart({
       drift = !index && race.drifting,
       boost = index ? car.turbo > 0 : race.boost > 0;
     const alarm = (!index && chase) || race.shots.some((s) => s.target === index);
-    const cheer = index ? 0 : Math.sin((race.passed / 0.7) * Math.PI);
+    // A racer who has finished bounces in the seat until they are asked to go again.
+    const cheer = index ? 0 : race.finished ? Math.abs(Math.sin(t * 5.2)) * 1.4 : Math.sin((race.passed / 0.7) * Math.PI);
     wheel.current!.rotation.z = car.slide * 0.024 - car.rack * 0.48 + (chase ? 0.42 * Math.sin(t * 5) : 0);
     b.position.y = height + 0.012 * Math.sin(t * 27);
     b.rotation.set(
