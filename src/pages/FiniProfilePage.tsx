@@ -87,11 +87,13 @@ function Them({ tokenId }: { tokenId: number }) {
   useEffect(() => () => window.clearTimeout(hush.current), []);
   const words = said ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
 
+  const asleep = useRef(false);
+  asleep.current = !!life.sleep;
   useEffect(() => {
     if (!mine) return;
     useFriendship.getState().visit(tokenId);
     const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);
-    const found = isBud ? useEnergy.getState().claimBudGift(tokenId) : null;
+    const found = isBud && !asleep.current ? useEnergy.getState().claimBudGift(tokenId) : null;
     const tell = found && window.setTimeout(() => say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`), 7000);
     return () => { window.clearTimeout(t); if (tell) window.clearTimeout(tell); };
   }, [mine, isBud, tokenId, say]);

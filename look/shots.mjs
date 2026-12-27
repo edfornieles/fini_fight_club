@@ -23,7 +23,7 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
     put("cute_tos_accepted_v1", "1"); put("fini.account.active", "guest"); put("fini.account.guest.bestBud", "1207");
     put("fini.account.guest.v1", { hand: [1207, 1563, 1081, 1145, 121, 1052, 10, 1095, 1030, 1029], starters: [1207, 1145, 1081], bench: [1563, 121, 1052, 10], stars: 300 });
     put("fini.account.guest.friendship", { care: { 1207: 9 } });
-    put("fini.woke.1207", new Date().toDateString());
+    put("fini.account.guest.energy", { energy: {}, pantry: { berry: 3, acorn: 2, honey: 1, chili: 1 }, gear: {}, equipped: {}, budGiftDay: "2026-12-28" }); put("fini.woke.1207", new Date().toDateString());
     put("fini-mood-links-v1", { state: { linksByToken: Object.fromEntries(Object.entries(links).map(([k, [sourceId, config]]) => [k, { sourceId, config }])) }, version: 0 });
   }, [links]);
   if (process.env.STANDIN) await p.route(/\/characters\/\d+\.glb/, (r) => r.fulfill({ path: process.env.STANDIN, contentType: "model/gltf-binary" }));
@@ -32,7 +32,7 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
   const game = { idEvent: "1", strHomeTeam: "Manchester United", strAwayTeam: "Leeds United", intHomeScore: "2", intAwayScore: "1", dateEvent: "2026-12-26", strSport: "Soccer" };
   await p.route(/\/api\/sports|thesportsdb/, (r) => { const u = r.request().url(); return r.fulfill({ json: /searchteams/.test(u) ? { teams: [{ idTeam: "9", strTeam: "Manchester United", strSport: "Soccer" }] } : /eventslast/.test(u) ? { results: [game] } : /thesportsdb/.test(u) ? { events: [] } : { team: { idTeam: "9", strTeam: "Manchester United", strSport: "Soccer" }, results: [game], next: null } }); });
   await p.clock.install({ time: new Date(day(hour)) });
-  await p.goto(`http://localhost:5199/fini/${id}`);
+  const began = Date.now(); await p.goto(`http://localhost:5199/fini/${id}`);
   await p.waitForFunction(() => document.querySelector(".them__place")?.style.getPropertyValue("--head"), null, { timeout: 90000 }).catch(() => console.log(name, "nobody came"));
   await p.waitForTimeout(+(process.env.WAIT ?? 9000));
   if (act === "about") { await p.locator(".them__about").screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 88, timeout: 90000 }); }
@@ -40,7 +40,7 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
     if (act) { await p.getByRole("button", { name: act }).click({ timeout: 60000 }); await p.waitForTimeout(5000); }
     await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 88, timeout: 90000 });
   }
-  console.log(name, await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelector(".them__place")?.style.cssText].join(" "))); await c.close();
+  console.log(Math.round((Date.now() - began) / 1000), name, await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelector(".them__place")?.style.cssText].join(" "))); await c.close();
 };
 const todo = [...SHOTS]; await Promise.all(Array.from({ length: +(process.env.AT_ONCE ?? 2) }, async () => { while (todo.length) { const s = todo.shift(); await shoot(s).catch((e) => console.log(s[0], "FAILED", e.message.slice(0, 300))); } }));
 await b.close();
