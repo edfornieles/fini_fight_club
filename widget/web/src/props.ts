@@ -367,6 +367,8 @@ export const POSES = {
   morning: { clip: "fin_neutral_yawn", face: "smile", props: ["mug"] },
   evening: { clip: "fin_neutral_idle", face: "smug", props: ["lantern"] },
   asleep: { clip: "fin_neutral_idle", face: "asleep", props: ["bed", "zzz"] },
+  /** Just woken, not out of bed yet. */
+  waking: { clip: "fin_neutral_idle", face: "calm", props: ["bed"] },
   parcel: { clip: "fin_happy_idle2", face: "thrilled", props: ["parcel"] },
   sulk: { clip: "fin_neutral_idle", face: "cross", props: [] },
   love: { clip: "fin_dance", face: "love", props: ["hearts"] },

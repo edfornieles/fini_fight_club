@@ -14,7 +14,7 @@ const FIRST = 7, AGAIN = 16; // seconds between puddles
 const v = new Vector3(), paw = new Vector3();
 
 export function RainLife(life: Life) {
-  const { actor, phase, holding, still, living, spell } = life, party = isParty(spell);
+  const { actor, phase, holding, tucked, still, living, spell } = life, party = isParty(spell);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), shelter = useMemo(() => new Vector4(0, 9, 0, 0), []);
   const splash = useRef<SplashApi>(null), drip = useRef<Mesh>(null);
   const leaf = useRef<LeafPose>({ grip: new Vector3(-0.5, 0.8, 0.1), over: new Vector3(0.4, 1.3, 0.05), radius: 1, shown: false });
@@ -76,6 +76,8 @@ export function RainLife(life: Life) {
     l.over.set((0.42 * size) * (1 - p) + 0.12 * p, above * (1 - p) + 1.75 * p, 0.02);
     l.over.y = Math.max(l.over.y, (a.crown() + 0.34 - l.grip.y) * (1 - p)); // a head coming up lifts the leaf before it bumps it
     l.radius = Math.max(0.98, Math.min(1.12, a.half() + 0.22)) * (1 - 0.16 * p);
+
+    if (tucked) { l.grip.set(-1.05, 0.3, -0.45); l.over.set(1.05, tall + 0.32 - 0.3, 0.35); l.radius = 1.32; }
 
     if (st.drip >= 0) { // the one it catches
       const long = LEAF.plip - LEAF.drip;

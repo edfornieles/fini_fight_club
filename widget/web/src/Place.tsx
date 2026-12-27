@@ -15,7 +15,7 @@ export const placeFor = (source: string): PlaceName =>
   source === "football" ? "pitch" : source === "company" || source === "investments" ? "garden" : source === "steam" || source === "chess" ? "den" : source === "countdown" ? "party" : "meadow";
 
 export function Place({ name, phase, sky, series, bare = false, alive = false }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean }) {
-  const light = partLight(phase), dim = isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" ? 0.7 : sky === "rain" ? 0.86 : 1;
+  const light = partLight(phase), dim = isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" ? 0.7 : sky === "rain" ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
   const meadow = useRef<Group>(null), white = alive && sky === "snow";
   useLayoutEffect(() => { if (white) frost(meadow.current!, phase); }, [white, phase]);
   useLayoutEffect(() => { // the site looks from further away: up close, the nearest flowers are only big white blobs

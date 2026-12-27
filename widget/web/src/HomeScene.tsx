@@ -9,6 +9,7 @@ import { SnowLife } from "./SnowLife";
 import { StarLife } from "./StarLife";
 import { SunLife } from "./SunLife";
 import { Bursts, type BurstApi } from "./Bursts";
+import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
@@ -41,6 +42,8 @@ type Props = {
   ball: BallId; onBall: (n: BallNews) => void;
   /** What stands about the place, and the thing being unwrapped. */
   out: FindId[]; gift: FindId | null;
+  /** In bed, and which kind of waking up it will be. `visit` changes each time you come to look. */
+  sleep: Sleep; visit: string; onSees: () => void; onUp: () => void;
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
 export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
@@ -57,7 +60,7 @@ const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.cli
 const HOMES: Record<Snack, [number, number, number]> = { strawberry: [-0.55, 0.24, 1.75], cookie: [0, 0.24, 1.95], cupcake: [0.55, 0.24, 1.75] };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, onFeed, pose, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift }: Props) {
+export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
@@ -65,7 +68,8 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     ray.setFromCamera(ndc.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
     return ray.ray.intersectPlane(finger, hit);
   };
-  const wake = () => { actor.current?.boing(0.35); };
+  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
+  const wake = () => { actor.current?.boing(0.35); bed.nudge(); };
 
   // ---- stroking
   const rub = useRef({ on: false, far: 0, x: 0, y: 0, count: 0 }).current;
@@ -187,9 +191,11 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     });
   });
 
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
-  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} pose={wears} stance={living ? stands : undefined} onMove={(...m) => beats.current(...m)} />, [fini, mood, actor, living, stands, wears]);
-  const its = { actor, phase, spell, holding: living, still: chat, living: beats, burst };
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const bedside = useRef<OnMove>(bed.beats);
+  bedside.current = bed.beats;
+  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, mood, actor, living, stands, wears]);
+  const its = { actor, phase, spell, holding: living, tucked: !!bed.pose, still: chat, living: beats, burst };
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />

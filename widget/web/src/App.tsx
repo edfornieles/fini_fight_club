@@ -16,6 +16,7 @@ import { call, care, type Cared, type Config, haptic, type Holding, inApp, type 
 import { PackScene } from "./PackScene";
 import { isDark } from "../../../src/lib/dayparts";
 import { lightAt } from "./light";
+import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
 import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
@@ -56,7 +57,10 @@ export function App() {
   const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase);
   const news = (hour >= 23 || hour < 6) && mood !== "thrilled" ? "asleep" : reading?.pose ?? "", doing = home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
-  const caller = screen === "home" && doing !== "asleep" ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
+  // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
+  const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
+  sleeping.current = sleep;
+  const caller = screen === "home" && !sleep ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const packsReady = Math.min(Math.floor((cared?.all ?? phone.hearts) / HEARTS_PER_PACK) - g.opened, Math.ceil((30 - g.finis.length) / NEXT_PACK));
 
   const speaking = useRef<ReturnType<typeof setTimeout>>();
@@ -82,6 +86,7 @@ export function App() {
       if (s.fini && useGame.getState().favourite) { setShowing(s.fini); setScreen("home"); setSheet(""); }
       if (s.panel) setPanel(s.panel as Panel);
       setFresh((n) => n + 1);
+      setVisit((n) => n + 1);
     }
   }), []);
   useEffect(() => {
@@ -113,7 +118,7 @@ export function App() {
       setReadings((all) => ({ ...all, [showing]: r }));
       return r;
     }).catch(() => undefined);
-    void look().then((r) => { if (live && r && screen === "home") talk(r.say); });
+    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk(r.say); });
     const every = setInterval(() => void look(), 10 * 60_000);
     return () => { live = false; clearInterval(every); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,6 +228,7 @@ export function App() {
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
           <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} phase={phase} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
+            sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
             onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : 0} actor={actor}
             onStroke={() => { setCared(care(showing, "stroke")); if (home === "back") unwrap(); }}
             onFeed={(what, visitor) => {

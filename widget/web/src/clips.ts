@@ -28,6 +28,11 @@ export const FEDUP = { clip: "fin_custom_fedup", looks: 40 / 30, breath: 64 / 30
 export const WILT = { clip: "fin_custom_wilt", brow: 46 / 30, wiped: 70 / 30, fans: [98 / 30, 108 / 30, 118 / 30, 128 / 30, 138 / 30], sags: 150 / 30 };
 export const ATLAST = { clip: "fin_custom_atlast", sees: 9 / 30, shakes: 22 / 30, shaken: 42 / 30, leaps: [55 / 30, 125 / 30], lands: [70 / 30, 142 / 30], spins: 78 / 30, sky: 152 / 30 };
 
+/** Being woken, and getting ready for the day. */
+export const ROUSE = { clip: "fin_custom_rouse", peeps: 6 / 30, no: 16 / 30, rubs: 34 / 30, yawns: 76 / 30, blinks: 108 / 30, sees: 120 / 30, waves: 128 / 30 };
+export const STRETCH = { clip: "fin_custom_stretch", folds: 4 / 30, up: 38 / 30, phew: 90 / 30, shakes: 98 / 30 };
+export const WASH = { clip: "fin_custom_wash", scrubs: [12 / 30, 22 / 30, 32 / 30, 42 / 30], ear: 60 / 30, clean: 97 / 30 };
+
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
 export const LOOP: Record<Mood | "rain", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },

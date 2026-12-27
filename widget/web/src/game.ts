@@ -31,8 +31,10 @@ export type Saved = {
   out: FindId[];
   /** Little things you told a Fini. They stay on this phone. */
   told: string[];
+  /** The last day it was woken in the morning. */
+  woke: number;
 };
-const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, links: {}, opened: 0, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [] };
+const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, links: {}, opened: 0, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
 
 type Game = Saved & { set: (change: Partial<Saved>) => void; reload: () => void };
 export const useGame = create<Game>((put, get) => ({
