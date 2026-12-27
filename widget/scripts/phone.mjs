@@ -253,7 +253,8 @@ try {
     await page("setTimeout(()=>location.reload(),50)");
     await wait(3000);
     check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
+    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
