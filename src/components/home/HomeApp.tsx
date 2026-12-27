@@ -46,8 +46,8 @@ function SignUp() {
   return (
     <form className="home-app__form" onSubmit={(e) => void send(e)}>
       <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Your email, for one message when the app is out" />
-      <button className="fb-button fb-button--light" disabled={state === "sending"}>Tell me</button>
-      {state === "failed" ? <small role="alert">That didn't save. Check the address, or try again in a while.</small> : <small><a href="/privacy">Privacy</a></small>}
+      <button className="fb-button" disabled={state === "sending"}>Tell me</button>
+      {state === "failed" && <small role="alert">That didn't save. Check the address, or try again in a while.</small>}
     </form>
   );
 }
