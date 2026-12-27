@@ -22,7 +22,7 @@ npm run widget:laptop      # a whole phone in one web page: home screen, widget 
 
 In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. The widget's backgrounds are photographs of the app's own scenes with nobody in them. After changing how a scene looks, run `node widget/scripts/worlds.mjs` (or with a name, such as `rain`) to take them again.
 
-`scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them.
+`scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them. Add `hand=head`, `tummy`, `paw` or `tap` to see it touched, `season=autumn` for the time of year and `special=newyear`, `lights` or `halloween` for a special day (`web/src/seasons.ts` has the dates).
 
 GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then uses it on an emulated Pixel 4 with real taps (`scripts/phone.mjs`).
 

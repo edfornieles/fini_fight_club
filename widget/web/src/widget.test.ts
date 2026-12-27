@@ -178,6 +178,18 @@ describe("tastes", () => {
   });
 });
 
+describe("the time of year", () => {
+  it("knows the seasons, and that they are the other way up in the south", async () => {
+    const { seasonAt } = await import("./seasons"), jan = new Date(2027, 0, 10), oct = new Date(2027, 9, 10);
+    expect([seasonAt(jan, 53.8), seasonAt(oct, 53.8), seasonAt(jan, -33.9), seasonAt(oct, -33.9), seasonAt(jan, 1.3)]).toEqual(["winter", "autumn", "summer", "spring", null]);
+    expect([seasonAt(new Date(2027, 11, 1), 51), seasonAt(new Date(2027, 4, 31), 51)]).toEqual(["winter", "spring"]);
+  });
+  it("keeps the special days", async () => {
+    const { specialAt } = await import("./seasons");
+    expect([specialAt(new Date(2026, 11, 31, 17)), specialAt(new Date(2026, 11, 31, 23)), specialAt(new Date(2027, 0, 1, 1)), specialAt(new Date(2027, 0, 1, 12)), specialAt(new Date(2027, 9, 31)), specialAt(new Date(2027, 5, 1))]).toEqual(["lights", "newyear", "newyear", "lights", "halloween", ""]);
+  });
+});
+
 describe("chat", () => {
   it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "i hate myself", "i want to disappear", "i cant do this anymore", "nobody would miss me", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
   it.each(["my phone died", "this game is killing me", "we got killed 4-0", "I'm dying to see you", "you're killing me", "cut the cake", "tell me a joke"])("carries on for: %s", (s) => expect(chat.inCrisis(s)).toBe(false));

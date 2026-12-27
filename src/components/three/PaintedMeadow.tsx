@@ -288,17 +288,24 @@ const BUSHES: [number, number, number][] = [
   [-8.2, -3.8, 0.9], [-5.4, -7.2, 0.8], [6.4, -6, 0.85], [9.6, -3, 1], [1.4, -9.4, 0.8], [-12, -2.6, 1.1], [13.2, -2, 1.15],
 ];
 const SUN_DIR = new Vector3(-0.45, 0.8, 0.42).normalize();
-const LEAF_SHADE = [new Color("#3f7f56"), new Color("#5fa352"), new Color("#92c654"), new Color("#c6e274")];
+/** Dark to light, the way the crowns are painted. */
+const shades = (...c: string[]) => c.map((x) => new Color(x));
+const GREEN = shades("#3f7f56", "#5fa352", "#92c654", "#c6e274"), GOLD = shades("#a8672c", "#d9902f", "#f2b945", "#ffe07a"), RUST = shades("#96412f", "#c95f35", "#ec8a45", "#ffbd6b"),
+  RED = shades("#8c3440", "#bf4740", "#e36b4c", "#ffa06a"), TURNING = shades("#6f7d3c", "#a9a043", "#d6c152", "#f3e07c"), BLOSSOM = shades("#b5718f", "#dd93b2", "#f7bcd0", "#ffe3ea");
+export type Leaves = "spring" | "summer" | "autumn" | "winter";
+/** Which colours a tree wears, tree by tree and then the bushes, so a wood in autumn is never all one colour. */
+const WEAR: Record<Leaves, Color[][]> = { summer: [GREEN], winter: [GREEN], spring: [BLOSSOM, GREEN, GREEN, GREEN, BLOSSOM, GREEN, BLOSSOM, GREEN, GREEN, GREEN, GREEN], autumn: [RUST, GOLD, TURNING, GOLD, RED, RUST, RED, TURNING, TURNING, RUST, GREEN] };
 
 function leafCards(rng: RNG) {
-  const cards: { p: Vector3; s: number; c: Color }[] = [];
+  const cards: { p: Vector3; s: number; shade: number; tree: number }[] = [];
+  let tree = 0;
   const crown = (cx: number, cy: number, cz: number, r: number, n: number, low: number, high: number) => {
     for (let i = 0; i < n; i++) {
       const v = new Vector3(rng.range(-1, 1), rng.range(-1, 1), rng.range(-0.5, 1)).normalize();
       const p = v.clone().multiplyScalar(r * rng.range(0.72, 1)).add(new Vector3(cx, cy, cz));
       const up = (p.y - low) / (high - low);
       const lit = v.dot(SUN_DIR) * 0.62 + up * 0.55 + rng.range(-0.12, 0.12);
-      cards.push({ p, s: r * rng.range(0.62, 0.95), c: LEAF_SHADE[lit > 0.72 ? 3 : lit > 0.42 ? 2 : lit > 0.1 ? 1 : 0] });
+      cards.push({ p, s: r * rng.range(0.62, 0.95), shade: lit > 0.72 ? 3 : lit > 0.42 ? 2 : lit > 0.1 ? 1 : 0, tree });
     }
   };
   for (const [x, z, h] of TREES) {
@@ -308,13 +315,16 @@ function leafCards(rng: RNG) {
       const a = (k / 6) * Math.PI * 2 + rng.range(-0.3, 0.3);
       crown(x + Math.cos(a) * w * 0.95, h * rng.range(0.56, 0.76), z + Math.sin(a) * w * 0.7, w * rng.range(0.55, 0.75), 24, h * 0.42, h);
     }
+    tree++;
   }
-  for (const [x, z, r] of BUSHES)
+  for (const [x, z, r] of BUSHES) {
     for (let k = -1; k <= 1; k++) crown(x + k * r * 0.8, r * (k ? 0.3 : 0.5), z, r * (k ? 0.6 : 0.8), 18, 0, r * 1.3);
+    tree++;
+  }
   return cards.sort((a, b) => a.p.z - b.p.z);
 }
 
-function Trees({ tint, wind, gust }: { tint: string; wind: WindRef; gust: Gust }) {
+function Trees({ tint, wind, gust, season }: { season: Leaves; tint: string; wind: WindRef; gust: Gust }) {
   const toss = useCallback((shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, { uWind: wind, uGust: gust });
     // The higher the leaf, the further it goes.
@@ -332,17 +342,17 @@ function Trees({ tint, wind, gust }: { tint: string; wind: WindRef; gust: Gust }
   useEffect(() => () => leaves.dispose(), [leaves]);
   useLayoutEffect(() => {
     const mesh = ref.current!, rng = createRng(8), o = new Object3D();
-    cards.forEach(({ p, s, c }, i) => {
+    cards.forEach(({ p, s, shade, tree }, i) => {
       o.position.copy(p);
       o.rotation.set(0, 0, rng.range(0, 6.28));
       o.scale.setScalar(s * 1.5);
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);
-      mesh.setColorAt(i, c);
+      mesh.setColorAt(i, WEAR[season][tree % WEAR[season].length][shade]);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [cards]);
+  }, [cards, season]);
   return (
     <>
       {TREES.map(([x, z, h]) => (
@@ -365,8 +375,8 @@ function Trees({ tint, wind, gust }: { tint: string; wind: WindRef; gust: Gust }
   );
 }
 
-/** `shade` dims the whole painting at once, for a day without sun. */
-export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = BREEZE }: { phase: DayPart; light?: boolean; shade?: string; gust?: Gust }) {
+/** `shade` dims the whole painting at once, for a day without sun. `season` turns the leaves. */
+export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = BREEZE, season = "summer" }: { season?: Leaves; phase: DayPart; light?: boolean; shade?: string; gust?: Gust }) {
   const backdrop = useMemo(() => paintBackdrop(phase), [phase]);
   const ground = useMemo(paintGround, []);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
@@ -403,7 +413,7 @@ export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = 
         shadow-camera-far={24}
         shadow-radius={3}
       />
-      <Trees tint={tint} wind={wind.current} gust={gust} />
+      <Trees season={season} tint={tint} wind={wind.current} gust={gust} />
       <Grass tint={tint} wind={wind.current} gust={gust} count={light ? 9000 : 17000} />
       <Flowers tint={tint} />
     </>

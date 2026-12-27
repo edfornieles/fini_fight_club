@@ -3,7 +3,7 @@ import type { DayPhase } from "../../../src/lib/daylight";
 import { type DayPart, guessSpot, partAt, type Spot } from "../../../src/lib/dayparts";
 import type { Link } from "./native";
 
-const townOf = (l?: Link): Spot | null => {
+export const townOf = (l?: Link): Spot | null => {
   const [lat, lng] = l?.source === "weather" ? (l.config.value ?? "").split(",").map(Number) : [];
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 };

@@ -96,6 +96,8 @@ export const sound = {
   miss: () => { tone(300, 0, 0.4, 0.16, "sine", 0.45); },
   heart: (n = 0) => { pluck(note(5 + (n % 6)), 0, 0.09); },
   purr: () => { hiss(0, 0.18, 0.16, 110, 90, 4); },
+  /** Two soft beats of a heart. */
+  pulse: () => { tone(74, 0, 0.16, 0.2, "sine", 0.7); tone(62, 0.19, 0.2, 0.13, "sine", 0.7); },
   /** Jumping in a puddle. `hard` is 0 to 1. */
   splash: (hard = 1) => { hiss(0, 0.1 + hard * 0.12, 0.3 + hard * 0.25, 900, 2600, 0.7); hiss(0.05, 0.3 + hard * 0.35, 0.16 + hard * 0.12, 3200, 1100, 0.6); tone(170, 0, 0.16, 0.2 * hard + 0.05, "sine", 0.45); for (let i = 0; i < 3 + hard * 5; i++) plip(0.16 + Math.random() * 0.5, 0.05); },
   /** One drop caught in a paw. */
@@ -103,6 +105,11 @@ export const sound = {
   /** Wings by your ear. */
   flutter: () => { for (let i = 0; i < 6; i++) hiss(i * 0.055, 0.04, 0.05, 1500, 900, 1.5); pluck(note(7), 0.05, 0.05); },
   giggle: () => { [6, 8, 7, 9].forEach((s, i) => pluck(note(s), i * 0.11, 0.05)); },
+  /** One of the three little breaths in, each higher. */
+  ah: (n = 0) => { hiss(0, 0.2, 0.07, 700 + n * 260, 1500 + n * 420, 1.3); tone(330 * 1.14 ** n, 0.02, 0.17, 0.05, "triangle", 1.18); },
+  choo: () => { hiss(0, 0.05, 0.3, 4200, 2600, 0.8); hiss(0.03, 0.4, 0.34, 2600, 620, 0.7); tone(760, 0, 0.32, 0.16, "triangle", 0.42); },
+  /** Humming to itself. Each time you hear one, the tune has got a little further. */
+  hum: (n = 0) => { const s = [4, 5, 7, 5, 4, 2, 4][n % 7]; tone(note(s, 262), 0, 0.42, 0.09, "triangle", 1.01); tone(note(s, 262) * 2, 0.01, 0.3, 0.016); },
   /** One long breath out. */
   sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
   /** A star going over. */
@@ -115,6 +122,8 @@ export const sound = {
   melt: () => { tone(1900, 0, 0.35, 0.035); tone(2540, 0.07, 0.4, 0.025); },
   /** A big gust. */
   gust: () => { hiss(0, 1.5, 0.2, 240, 1500, 0.9); hiss(0.25, 1.2, 0.08, 1600, 500, 0.7); },
+  /** A firework, a long way off. */
+  firework: (big: number) => { tone(82, 0, 0.5, 0.09 * big, "sine", 0.5); hiss(0, 0.5, 0.05 * big, 700, 160, 0.7); for (let i = 0; i < 9; i++) hiss(0.35 + Math.random() * 0.9, 0.03, 0.02, 3800, 2400, 1.4); },
   /** Going down like ice cream. */
   blop: () => { tone(210, 0, 0.4, 0.24, "sine", 0.42); tone(120, 0.16, 0.3, 0.16, "sine", 0.7); },
   /** The cold going straight to its head. */
