@@ -5,26 +5,26 @@ import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function TermsPage() {
   return (
-    <PolicyPage title="The Fini rules" updated="21 December 2026">
+    <PolicyPage title="The Finiboo rules" updated="21 December 2026">
       <PolicySection title="Hello!">
-        <p>These are the terms for using Fini. They say what you can expect from us, and what we ask from you. By playing, you agree to them.</p>
+        <p>These are the terms for using Finiboo. They say what you can expect from us, and what we ask from you. By playing, you agree to them.</p>
         <p>If you're under 18, read them with a parent or guardian. If you're under 13, ask them before you make an account.</p>
       </PolicySection>
 
       <PolicySection title="Playing is free">
-        <p>You can choose your three Finis, look after them and battle without paying anything. You don't need an account to start.</p>
+        <p>You can choose your three Finiboos, look after them and battle without paying anything. You don't need an account to start.</p>
         <p>Any points or prizes in the game are just for fun. They aren't real money, and you can't buy them, sell them or swap them for money.</p>
       </PolicySection>
 
-      <PolicySection title="Your Finis">
-        <p>Your Finis are digital friends that live in the game. You can name them, care for them and play with them. We own the characters and artwork, so please don't sell them or use them to make things to sell.</p>
-        <p>If you play without an account, your Finis are only saved in your browser. Clearing your browser can lose them.</p>
+      <PolicySection title="Your Finiboos">
+        <p>Your Finiboos are digital friends that live in the game. You can name them, care for them and play with them. We own the characters and artwork, so please don't sell them or use them to make things to sell.</p>
+        <p>If you play without an account, your Finiboos are only saved in your browser. Clearing your browser can lose them.</p>
       </PolicySection>
 
       <PolicySection title="Be kind and play fair">
         <ul>
           <li>Choose kind names. Don't use rude or hurtful words.</li>
-          <li>Keep private things private. Don't put your full name, address, school or phone number in a Fini's name.</li>
+          <li>Keep private things private. Don't put your full name, address, school or phone number in a Finiboo's name.</li>
           <li>Don't cheat, break the game on purpose or use someone else's account.</li>
           <li>If something looks broken or makes you feel uncomfortable, tell a grown-up and email <HelpEmail />.</li>
         </ul>
@@ -37,13 +37,13 @@ export function TermsPage() {
       </PolicySection>
 
       <PolicySection title="When things change">
-        <p>Fini is still growing. We may change, fix or remove parts of the game, and sometimes it might not work. We'll try not to lose your Finis, but we can't promise it will never happen.</p>
+        <p>Finiboo is still growing. We may change, fix or remove parts of the game, and sometimes it might not work. We'll try not to lose your Finiboos, but we can't promise it will never happen.</p>
         <p>Weather and sports scores come from other companies and can be late or wrong.</p>
         <p>If we change these rules, we'll update this page and the date at the top.</p>
       </PolicySection>
 
       <PolicySection title="For parents and guardians">
-        <p>Fini is run by Ed Fornieles Studios, Ltd. in the UK. The game has no adverts, no chat between players and nothing to buy inside it. The shop is separate.</p>
+        <p>Finiboo is run by Ed Fornieles Studios, Ltd. in the UK. The game has no adverts, no chat between players and nothing to buy inside it. The shop is separate.</p>
         <p>You can ask us to close your child's account at any time by emailing <HelpEmail />. Our <Link to="/privacy">privacy policy</Link> explains what we store.</p>
         <p>Nothing here takes away the legal rights you or your child have, including your rights when you buy from us. The law of England and Wales applies to these terms. If you live somewhere else, you keep any protection your local law gives you.</p>
       </PolicySection>

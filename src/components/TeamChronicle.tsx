@@ -161,7 +161,7 @@ export function TeamChronicle({
                     </small>
                   </div>
                   {isBud ? (
-                    <span className="dossier__bud" title="Your true Fini. Can't be lost, traded or put up in a duel.">
+                    <span className="dossier__bud" title="Your true Finiboo. Can't be lost, traded or put up in a duel.">
                       💛 Best bud
                     </span>
                   ) : (

@@ -31,7 +31,7 @@ export const CUTE_FAMILY: Record<string, FamilyTheme> = {
 
 /** Display name for a family code. */
 export function familyLabel(code: string | undefined | null): string {
-  return (code && CUTE_FAMILY[code]?.name) || "Fini";
+  return (code && CUTE_FAMILY[code]?.name) || "Finiboo";
 }
 
 /** Emoji for a family code. */

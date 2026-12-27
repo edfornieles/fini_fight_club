@@ -139,7 +139,7 @@ export function TradePage() {
           <p className="loft-lead">
             {mat.linked
               ? "A friend sent you a swap! Open your starter pack and sign in first. The offer will be waiting here."
-              : "Open your starter pack first, so you have Finis to swap."}
+              : "Open your starter pack first, so you have Finiboos to swap."}
           </p>
           <Link to="/start" className="loft-btn is-vermilion">
             Go to starter pack →
@@ -158,7 +158,7 @@ export function TradePage() {
                 <div className={`mat-shake${shake.swap ? " is-swap" : " is-post"}`} role="status" onClick={() => setShake(null)}>
                   <div className="mat-shake__card is-give">
                     <div className="mat-shake__face"><FiniTile fini={byId.get(shake.give)!} owned /></div>
-                    <div className="mat-shake__back">★ fini</div>
+                    <div className="mat-shake__back">★ finiboo</div>
                   </div>
                   {shake.swap && (
                     <div className="mat-shake__card is-want">
@@ -281,7 +281,7 @@ export function TradePage() {
                       <div key={want} className="mat-table__card is-right"><FiniTile fini={byId.get(want)!} /></div>
                     ) : (
                       <button type="button" className="mat-table__ghost" onClick={() => document.getElementById("mat-want")?.focus()}>
-                        <b>❓</b>Choose a Fini you'd love
+                        <b>❓</b>Choose a Finiboo you'd love
                       </button>
                     )}
                   </div>

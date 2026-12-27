@@ -107,7 +107,7 @@ export function ExploreSection() {
       setLookupStatus("idle");
     } catch (e) {
       setLookupStatus("error");
-      setLookupError(e instanceof Error ? e.message : "Failed to load this Fini.");
+      setLookupError(e instanceof Error ? e.message : "Failed to load this Finiboo.");
     }
   }, []);
 
@@ -147,14 +147,14 @@ export function ExploreSection() {
           <h2 style={{ fontSize: 42, fontWeight: 800, color: "#111", lineHeight: 1.15, letterSpacing: "-0.5px", margin: 0 }}>
             Meet the{" "}
             <span style={{ position: "relative", display: "inline-block" }}>
-              <span style={{ position: "relative", zIndex: 1 }}>Finis</span>
+              <span style={{ position: "relative", zIndex: 1 }}>Finiboos</span>
               <svg aria-hidden style={{ position: "absolute", top: "-10px", left: "-12px", width: "calc(100% + 24px)", height: "calc(100% + 20px)", pointerEvents: "none" }} viewBox="0 0 130 50" preserveAspectRatio="none">
                 <ellipse cx="65" cy="25" rx="62" ry="22" fill="none" stroke="#f472b6" strokeWidth="3.5" strokeLinecap="round" />
               </svg>
             </span>
           </h2>
           <p style={{ fontSize: 15, color: "#777", marginTop: 10 }}>
-            Browse the whole collection — every clan, every Fini, in 3D.
+            Browse the whole collection — every clan, every Finiboo, in 3D.
           </p>
         </div>
       </div>
@@ -170,7 +170,7 @@ export function ExploreSection() {
             boxShadow: tab === t ? "0 1px 4px rgba(0,0,0,0.10)" : "none",
             transition: "all 0.15s",
           }}>
-            {t === "browse" ? "Browse clans" : "Look up a Fini"}
+            {t === "browse" ? "Browse clans" : "Look up a Finiboo"}
           </button>
         ))}
       </div>
@@ -237,7 +237,7 @@ export function ExploreSection() {
                             <span style={{ fontSize: 10, fontWeight: 700, color: active ? (vc.isSpecial ? "#b8860b" : vc.isMythical ? "#7c3aed" : familyColor) : "#333", display: "block", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                               {clan.clan}
                             </span>
-                            <span style={{ fontSize: 9, color: "#bbb", display: "block" }}>{clan.count} Finis</span>
+                            <span style={{ fontSize: 9, color: "#bbb", display: "block" }}>{clan.count} Finiboos</span>
                           </div>
                         </button>
                       );
@@ -308,7 +308,7 @@ export function ExploreSection() {
             {!fini && lookupStatus === "idle" && (
               <div style={{ borderRadius: 20, background: "#f9f9f9", padding: "40px 32px", textAlign: "center", color: "#bbb" }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>&#x1F5C2;&#xFE0F;</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#888" }}>Search any of the 10,000 Finis</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "#888" }}>Search any of the 10,000 Finiboos</div>
                 <div style={{ fontSize: 13, marginTop: 6 }}>See stats, matchups and battle record.</div>
               </div>
             )}
@@ -499,7 +499,7 @@ function InlineFiniViewer({ clan, familyLabel, familyCode, tokens, videoTokens, 
         {token && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, background: "rgba(255,255,255,0.92)", borderRadius: 14, padding: "8px 14px" }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: "#222" }}>Fini #{token}</span>
+              <span style={{ fontSize: 13, fontWeight: 800, color: "#222" }}>Finiboo #{token}</span>
             </div>
             <a href={finiModelUrl(token)} download={`fini-${token}.glb`} title="Download 3D model"
               style={{ width: 34, height: 34, borderRadius: 12, background: "rgba(255,255,255,0.92)", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", color: "#222", fontSize: 15, fontWeight: 800 }}>

@@ -512,9 +512,12 @@ a.starter-card:hover .starter-art {
 
 .booster-pack__logo {
   position: relative;
-  font: 700 32px/1 Fredoka, sans-serif;
-  color: #111;
-  letter-spacing: -0.02em;
+  width: 150px;
+  max-width: 76%;
+  height: auto;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .booster-pack__tag {
@@ -614,6 +617,11 @@ a.starter-card:hover .starter-art {
 .pack-face--back span {
   font-size: 32px;
   line-height: 1;
+}
+
+.pack-face--back img {
+  width: 74%;
+  height: auto;
 }
 
 .pack-card.hint-rare .pack-face--back {

@@ -15,7 +15,7 @@ export function FightClubSection() {
     }}>
       <div>
         <h2 style={{ fontSize: "clamp(40px, 5vw, 68px)", fontWeight: 900, color: "#0a0a0a", lineHeight: 1.1, letterSpacing: "-2px", margin: 0 }}>
-          Fini{" "}
+          Finiboo{" "}
           <span style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap" }}>
             <span style={{ position: "relative", zIndex: 1 }}>Fight Club</span>
             <svg aria-hidden style={{ position: "absolute", top: "-22%", left: "-6%", width: "112%", height: "148%", pointerEvents: "none" }} viewBox="0 0 300 80" preserveAspectRatio="none">
@@ -23,14 +23,14 @@ export function FightClubSection() {
             </svg>
           </span>
         </h2>
-        <p style={{ marginTop: 16, fontSize: 16, color: "#555", fontWeight: 600 }}>Build a team of Finis, battle, and win rewards.</p>
+        <p style={{ marginTop: 16, fontSize: 16, color: "#555", fontWeight: 600 }}>Build a team of Finiboos, battle, and win rewards.</p>
         <Link
           to="/run"
           style={{ display: "inline-block", marginTop: 28, background: "#0a0a0a", color: "#fff", borderRadius: 100, padding: "14px 28px", fontSize: 15, fontWeight: 700, textDecoration: "none" }}
         >Enter the arena →</Link>
       </div>
       <div className="club-art" style={{ position: "relative", minHeight: 500 }}>
-        <img src={asset("/hero/fight_club.webp")} alt="Fini fight club characters" style={{ width: "110%", maxWidth: 680, objectFit: "contain", position: "absolute", bottom: 0, right: "-60px" }} />
+        <img src={asset("/hero/fight_club.webp")} alt="Finiboo fight club characters" style={{ width: "110%", maxWidth: 680, objectFit: "contain", position: "absolute", bottom: 0, right: "-60px" }} />
       </div>
     </div>
   </section>
@@ -50,7 +50,7 @@ export function RallySection({driver}:{driver:number}){
  return <section id="rally" className="club-section home-rally">
    <div>
     <div>
-      <h2>Fini <span>Rally<svg aria-hidden="true" viewBox="0 0 180 90" preserveAspectRatio="none"><ellipse cx="90" cy="45" rx="86" ry="41" stroke="#ff6955" strokeWidth="5" fill="none"/></svg></span></h2>
+      <h2>Finiboo <span>Rally<svg aria-hidden="true" viewBox="0 0 180 90" preserveAspectRatio="none"><ellipse cx="90" cy="45" rx="86" ry="41" stroke="#ff6955" strokeWidth="5" fill="none"/></svg></span></h2>
       <p>Pick your driver, chase stars and drift through Acornwood.</p>
       <Link to="/race">Start your engines →</Link>
     </div>

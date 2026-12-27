@@ -75,15 +75,15 @@ export function readShare(params) {
       return {
         ids,
         title: `I scored ${Number(score)} on the weekly puzzle`,
-        text: "Same three Finis for everyone. Can you beat it?",
+        text: "Same three Finiboos for everyone. Can you beat it?",
         to: "/run#weekly",
         query: `puzzle=1&score=${score}&trio=${ids.join("-")}`,
       };
     }
     return {
       ids: ["1214", "1095", "1034"],
-      title: "This week's Fini puzzle",
-      text: "Same three Finis for everyone. What's your best score?",
+      title: "This week's Finiboo puzzle",
+      text: "Same three Finiboos for everyone. What's your best score?",
       to: "/run#weekly",
       query: "puzzle=1",
     };
@@ -94,7 +94,7 @@ export function readShare(params) {
     const known = Object.hasOwn(FINIS, id);
     return {
       ids: ["1077", "1207", "1034"],
-      title: known ? `${FINIS[id][0]} is at your door` : "A Fini is at your door",
+      title: known ? `${FINIS[id][0]} is at your door` : "A Finiboo is at your door",
       text: "They've brought you a note.",
       to: "/visit",
       query: "",

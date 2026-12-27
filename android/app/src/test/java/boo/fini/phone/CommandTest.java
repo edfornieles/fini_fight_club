@@ -20,6 +20,7 @@ public class CommandTest {
 
     @Test public void music() {
         is("Play some Nina Simone", Kind.PLAY, "Nina Simone");
+        is("Hey Finiboo, play Pause by Pitbull", Kind.PLAY, "Pause by Pitbull");
         is("Hey Fini, can you play Pause by Pitbull on Spotify please?", Kind.PLAY, "Pause by Pitbull");
         is("play", Kind.RESUME, ""); is("play music", Kind.RESUME, "");
         is("Pause", Kind.PAUSE, ""); is("stop the music", Kind.PAUSE, "");

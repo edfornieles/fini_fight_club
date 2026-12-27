@@ -160,7 +160,7 @@ const marsSource: MoodSource = {
   id: "mars",
   label: "Weather on Mars",
   emoji: "🔴",
-  blurb: "Your Fini lives on the real Red Planet — warm Martian days lift it, dust storms get it down.",
+  blurb: "Your Finiboo lives on the real Red Planet — warm Martian days lift it, dust storms get it down.",
   fields: [],
   async resolve() {
     // Community Curiosity weather API (no key). Fails soft.
@@ -222,7 +222,7 @@ const sportsSource: MoodSource = {
   id: "sports",
   label: "Sports team",
   emoji: "⚽",
-  blurb: "Your Fini is a superfan — it celebrates when your team wins and sulks when they lose.",
+  blurb: "Your Finiboo is a superfan — it celebrates when your team wins and sulks when they lose.",
   fields: [{
     key: "team",
     label: "Team",
@@ -348,7 +348,7 @@ const gameSource: MoodSource = {
   id: "game",
   label: "Your battles",
   emoji: "🏆",
-  blurb: "Your Fini rides your own Fight Club form — it's chuffed on a winning run, glum on a losing one.",
+  blurb: "Your Finiboo rides your own Fight Club form — it's chuffed on a winning run, glum on a losing one.",
   fields: [],
   async resolve(_config, ctx) {
     const rec = ctx.gameRecord;

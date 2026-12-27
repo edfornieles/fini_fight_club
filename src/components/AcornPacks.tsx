@@ -13,7 +13,7 @@ import "./acornPacks.css";
 
 const nameOf = (id: number) => {
   const f = roster.find((x) => x.tokenId === id);
-  return f ? displayFiniName(f) : "your Fini";
+  return f ? displayFiniName(f) : "your Finiboo";
 };
 function describe(c: PackCard) {
   switch (c.kind) {

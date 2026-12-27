@@ -1,6 +1,6 @@
-# Fini phone
+# Finiboo phone
 
-An Android home screen (Android 11 and up) where you hold your Fini and ask for things.
+An Android home screen (Android 11 and up) where you hold your Finiboo and ask for things.
 
 - **Music:** "play some Nina Simone", "pause", "next", "louder"
 - **People:** "call Sam", "text Sam I'm late", "WhatsApp Sam I'm late"
@@ -17,9 +17,9 @@ GitHub builds it on every push to `fini-phone`: open the repo's **Actions** tab,
 **fini-phone** at the bottom. Unzip it, put `app-debug.apk` on the phone and open it. Each build is signed afresh, so remove the old
 one before installing the next.
 
-## A phone that is all Fini
+## A phone that is all Finiboo
 
-For a spare phone. Fini becomes the permanent home screen, the lock screen goes, and the screen stays on while plugged in. No unlocking
+For a spare phone. Finiboo becomes the permanent home screen, the lock screen goes, and the screen stays on while plugged in. No unlocking
 needed. **Anyone who picks it up can call and text from it**, so keep your own accounts off it.
 
 1. Wipe the phone. During setup, skip adding a Google account.
@@ -30,4 +30,4 @@ needed. **Anyone who picks it up can call and text from it**, so keep your own a
 
 3. Press home.
 
-To undo it: •••, then **Stop this being a Fini phone**.
+To undo it: •••, then **Stop this being a Finiboo phone**.

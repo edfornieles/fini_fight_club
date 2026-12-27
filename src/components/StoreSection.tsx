@@ -25,7 +25,7 @@ export function StoreSection() {
       <div className="fini-shop__head">
         <h2 className="fini-shop__title">Shop 💫</h2>
         <p className="fini-shop__sub">
-          Cosy things for Fini friends — wear your favourite creature.
+          Cosy things for Finiboo friends — wear your favourite creature.
         </p>
       </div>
       <div className="fini-shop__grid">

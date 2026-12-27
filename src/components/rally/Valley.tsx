@@ -733,7 +733,7 @@ function Gate() {
         if ((x < 7 || x >= 25) && (x + y) % 2 === 0) g.fillRect(x * 32, y * 32, 32, 32);
     g.textAlign = "center";
     g.font = "italic 900 85px sans-serif";
-    g.fillText("FINI RALLY", 512, 97);
+    g.fillText("FINIBOO RALLY", 512, 97);
     const texture = new T.CanvasTexture(c);
     texture.colorSpace = T.SRGBColorSpace;
     return texture;

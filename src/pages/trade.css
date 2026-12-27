@@ -695,7 +695,7 @@
 .mat-shake__card { position: absolute; width: 240px; transform-style: preserve-3d; }
 .mat-shake__face, .mat-shake__back { backface-visibility: hidden; }
 .mat-shake__back { position: absolute; inset: 0; transform: rotateY(180deg); border-radius: 22px; display: grid; place-items: center;
-  background: repeating-linear-gradient(45deg, #ff8fc7 0 14px, #ffa8d4 14px 28px); border: 8px solid #fff4e2; color: #fff; font: 700 34px Fredoka, sans-serif; text-shadow: 0 3px 0 #c2427f; }
+  background: repeating-linear-gradient(45deg, #ff8fc7 0 14px, #ffa8d4 14px 28px); border: 8px solid #fff4e2; color: #fff; font: 700 28px Fredoka, sans-serif; text-shadow: 0 3px 0 #c2427f; }
 .is-post .mat-shake__card.is-give { animation: offerSlide 1.6s cubic-bezier(.3,.9,.3,1) both; }
 .is-swap .mat-shake__card.is-give { animation: swapOut 1.8s cubic-bezier(.5,0,.3,1) both; }
 .is-swap .mat-shake__card.is-want { animation: swapIn 1.8s cubic-bezier(.5,0,.3,1) both; }

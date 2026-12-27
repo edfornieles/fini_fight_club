@@ -237,7 +237,7 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
         </button>
         <h2>Log in or sign up</h2>
         <p className="auth-modal__sub">
-          {id ? "Keep your Finis safe and see them on any device." : "Save your official three across devices, or skip for now and try on this device."}
+          {id ? "Keep your Finiboos safe and see them on any device." : "Save your official three across devices, or skip for now and try on this device."}
         </p>
         <SignIn action="Email me a link" sentNote="Open it on this device to carry on." />
         <button
@@ -307,7 +307,7 @@ function Pick({ onKept }: { onKept: () => void }) {
           Your booster pack is ready!
         </h1>
         <p className="starter-lead">
-          Ten random Finis are sealed inside. Rip it open and pick the three you love most — you'll discover their rarity only after you choose.
+          Ten random Finiboos are sealed inside. Rip it open and pick the three you love most — you'll discover their rarity only after you choose.
         </p>
         <button
           type="button"
@@ -319,7 +319,7 @@ function Pick({ onKept }: { onKept: () => void }) {
           <div className="booster-pack__body">
             <span className="booster-pack__tag">SERIES 1</span>
             <div className="booster-pack__emblem" aria-hidden="true">✨</div>
-            <div className="booster-pack__logo">fini</div>
+            <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
             <div className="booster-pack__stars">10 random cards · keep 3</div>
           </div>
         </button>
@@ -348,7 +348,7 @@ function Pick({ onKept }: { onKept: () => void }) {
           <p className="starter-lead" style={{ margin: "8px 0 0" }}>
             {allRevealed
               ? "Pick the three you love most — their rarity stays a surprise until you lock them in."
-              : "Flip them one by one or reveal all to meet all ten Finis inside."}
+              : "Flip them one by one or reveal all to meet all ten Finiboos inside."}
           </p>
         </div>
         {!allRevealed && (
@@ -380,7 +380,7 @@ function Pick({ onKept }: { onKept: () => void }) {
               <div className="pack-card-inner">
                 <div className="pack-face pack-face--back" aria-hidden="true">
                   <span>★</span>
-                  fini
+                  <img src="/finiboo-logo.svg" alt="" />
                 </div>
                 <div className="pack-face pack-face--front">
                   {isRevealed && (
@@ -472,7 +472,7 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
         {luckText}
         {packSnacks.length > 0 && ` Your pack also had ${packSnacks.map((k) => PANTRY_SNACKS[k].icon).join("")} snacks for the pantry!`}{" "}
         Keep the names they came with, or choose your own. Then choose your best bud: your
-        true Fini. They're the face of your account, and they can never be lost, traded or put up in a duel.
+        true Finiboo. They're the face of your account, and they can never be lost, traded or put up in a duel.
       </p>
       <div className="starter-names starter-names--cards">
         {chosen.map((f) => {
@@ -598,7 +598,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
         </span>
       </h1>
       <p className="starter-lead">
-        Give each Fini something real to feel — local weather, your favourite team, Mars skies, or your bedtime clock. You can change these anytime.
+        Give each Finiboo something real to feel — local weather, your favourite team, Mars skies, or your bedtime clock. You can change these anytime.
       </p>
 
       <div className="connect-grid">
@@ -677,7 +677,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
                 </div>
               ) : (
                 <p className="connect-blurb">
-                  {activeSource ? activeSource.blurb : "Leaves this Fini gently idling until you connect something later."}
+                  {activeSource ? activeSource.blurb : "Leaves this Finiboo gently idling until you connect something later."}
                 </p>
               )}
             </div>
@@ -687,7 +687,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
 
       <div className="connect-footer">
         <button type="submit" className="starter-button">
-          Enter Fini World →
+          Enter Finiboo World →
         </button>
         <button
           type="button"
@@ -805,7 +805,7 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
         <div className="room-walk-hint" aria-live="polite">
           {selectedName
             ? <><span className="room-hint-more">{selectedName}: </span>tap again for a cuddle · pick a treat<span className="room-hint-more"> from the tray · tap the floor to walk</span></>
-            : "Tap a Fini to be with them"}
+            : "Tap a Finiboo to be with them"}
         </div>
       </div>
     </div>

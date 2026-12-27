@@ -31,7 +31,7 @@ describe("visits", () => {
     expect(hasLink("go to evil.com/login")).toBe(true);
     expect(hasLink("See you at 4.30. Bring cake. OK?")).toBe(false);
   });
-  it("shows the right Fini in the link preview", () => {
+  it("shows the right Finiboo in the link preview", () => {
     const share = readShare(new URLSearchParams({ visit: String(pip.tokenId) }));
     expect(share.title).toContain(pip.name);
     expect(share.to).toBe("/visit");
