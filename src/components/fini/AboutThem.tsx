@@ -1,4 +1,5 @@
 /** Under the scene: their card with what they are like and how the two of you are doing, today's gift and jobs, and their diary. */
+import { moodSourceById } from "../../lib/moodSources";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { formatWait, MAX_ENERGY, msToNext, PANTRY_SNACKS } from "../../game/energy";
@@ -46,7 +47,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
   const points = useFriendPoints(tokenId), { level: bond, index, next } = levelFor(points);
   const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId);
   const nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false), credit = linked.linked ? moodSourceById(linked.sourceId!)?.credit : undefined;
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     useFriendship.getState().setNickname(String(new FormData(e.currentTarget).get("text") ?? "").trim());
@@ -64,7 +65,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
         </div>
         <div><dt>Loves</dt><dd>{PANTRY_SNACKS[loves].name}</dd></div>
         <div><dt>Battles</dt><dd>{record.fought ? `${record.won} won of ${record.fought}` : "None yet"}</dd></div>
-        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}
+        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}{credit && <small><a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a></small>}
           <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
         {index >= 1 && <div className="is-wide"><dt>Calls you</dt><dd>{editing ? (
           <form onSubmit={save}>

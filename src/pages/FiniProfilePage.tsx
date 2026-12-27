@@ -5,6 +5,8 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { AboutThem } from "../components/fini/AboutThem";
 import { TheirName } from "../components/fini/TheirName";
 import { lifeOf } from "../components/fini/life";
+import { arrivalOf, settled } from "../components/soul/arrival";
+import { Keepsake } from "../components/soul/Keepsake";
 import type { Doing, Rally } from "../components/fini/LivingScene";
 import { ChatBox, Says, useHello } from "../components/home/HomeChat";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
@@ -79,7 +81,10 @@ function Them({ tokenId }: { tokenId: number }) {
     .sort((a, b) => Number(b === loves) - Number(a === loves) || pantry[b]! - pantry[a]!), [mine, pantry, loves]);
 
   const [woken, setWoken] = useState(() => wokenToday(tokenId)), hour = now.getHours();
-  const life = lifeOf(linked, { hour, tired: mine && energyOf(tokenId) === 0, woken });
+  // Straight from being given something to care about: wide awake, whatever the hour, and full of it.
+  const [fresh] = useState(() => arrivalOf(tokenId));
+  useEffect(() => { if (!fresh) return; const t = window.setTimeout(() => speakCute(fresh.words, tokenId, "happy"), 900); return () => { window.clearTimeout(t); settled(); }; }, [fresh, tokenId]);
+  const life = lifeOf(linked, { hour: fresh ? 12 : hour, tired: mine && energyOf(tokenId) === 0, woken });
   const wake = useCallback(() => {
     if (hour < 5 || hour >= 11) return;
     try { localStorage.setItem(wokeKey(tokenId), new Date().toDateString()); } catch { /* blocked */ }
@@ -98,7 +103,7 @@ function Them({ tokenId }: { tokenId: number }) {
   }, [tokenId]);
   const reply = useCallback((text: string) => { window.clearTimeout(hush.current); setSaid(text); }, []);
   useEffect(() => () => window.clearTimeout(hush.current), []);
-  const words = said ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
+  const words = said ?? fresh?.words ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
 
   const asleep = useRef(false);
   asleep.current = !!life.sleep;
@@ -106,10 +111,10 @@ function Them({ tokenId }: { tokenId: number }) {
     if (!mine) return;
     useFriendship.getState().visit(tokenId);
     const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);
-    const found = isBud && !asleep.current ? useEnergy.getState().claimBudGift(tokenId) : null;
+    const found = isBud && !asleep.current && !fresh ? useEnergy.getState().claimBudGift(tokenId) : null;
     const tell = found && window.setTimeout(() => say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`), 7000);
     return () => { window.clearTimeout(t); if (tell) window.clearTimeout(tell); };
-  }, [mine, isBud, tokenId, say]);
+  }, [mine, isBud, tokenId, say, fresh]);
 
   // ---- what you do together
   const [doing, setDoing] = useState<Doing>(""), [rally, setRally] = useState<Rally | null>(null), [quiet, setQuiet] = useState(voiceMuted);
@@ -146,7 +151,7 @@ function Them({ tokenId }: { tokenId: number }) {
           <div className="home-hero__who">
             <TheirName tokenId={tokenId} name={name} given={fini?.name} mine={mine} />
             {/* What they're linked to is told by the place, the diary and what they say, not by a headline here. */}
-            {mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
+            {fresh ? <Keepsake of={fresh} name={name} /> : mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
           </div>
         )}
 
@@ -186,6 +191,7 @@ function Them({ tokenId }: { tokenId: number }) {
             }} />
           : <div className="home-chat"><Link className="fb-button fb-button--light" to={starters ? "/collection" : "/"}>{starters ? "See your own collection" : "Open your first pack"}</Link></div>}
       </section>
+      {fresh && <div className="them__light" aria-hidden="true" />}
       <AboutThem tokenId={tokenId} fini={fini} name={name} mine={mine} isBud={isBud} linked={linked} />
     </div>
   );

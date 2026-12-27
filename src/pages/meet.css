@@ -21,19 +21,12 @@
 .meet p { margin: 0; }
 .meet__panel :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 54px; padding: 0 16px; border: 0; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-ink); font: 500 18px var(--fb-font); }
 .meet__panel textarea { padding: 14px 16px; resize: vertical; }
-.meet__panel .suggest { width: 100%; }
 /* Suggestions open upwards: the field sits at the bottom of the screen. */
-.meet__panel .suggest__list { top: auto; bottom: calc(100% + 8px); text-align: left; }
 .meet__go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; box-sizing: border-box; padding: 8px 24px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: var(--fb-paper); font: 600 18px var(--fb-font); text-decoration: none; cursor: pointer; }
-.meet__go--light { background: var(--fb-wash); color: var(--fb-ink); }
 .meet__go:hover:enabled, a.meet__go:hover { background: var(--fb-star); color: var(--fb-ink); }
 .meet__go:disabled { opacity: 0.45; cursor: default; }
 .meet__quiet, .meet__next > * { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 10px; border: 0; background: none; color: var(--fb-ink); font: 500 16px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; box-sizing: border-box; }
 .meet__next { display: flex; flex-wrap: wrap; justify-content: center; }
-.meet__loves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-.meet__loves button { min-height: 60px; padding: 8px 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 600 17px var(--fb-font); cursor: pointer; }
-.meet__loves button:hover { background: var(--fb-star); }
-.meet__why, .meet__note { font-size: 17px; }
 .meet :is(a, button, input, textarea):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
 @media (max-width: 760px) {
   .meet { padding-top: 20px; }
