@@ -106,7 +106,7 @@ try {
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Yes,");
+  await press("Pick ");
   await wait(8000);
   shot("06-link");
   await press("Weather");
@@ -253,7 +253,8 @@ try {
     await page("setTimeout(()=>location.reload(),50)");
     await wait(3000);
     check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
+    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
@@ -267,14 +268,7 @@ try {
     sh(`am start -W -n ${APP}/.MainActivity`);
     await attach();
     check("the app opens after its adventure", await until(ready, 90000));
-    const opened = "/Put it in our home/.test(document.body.innerText)";
-    await press("See what");
-    if (!(await until(opened, 20000))) { // was the tap lost to something on top?
-      const top = onScreen(/isn't responding|keeps stopping/);
-      note(`"See what" did nothing. On top: ${top?.node ?? "only the app"}`);
-      shot("27-nothing-happened");
-      if (top) { await tapScreen("close Android's own warning", /text="Wait"/); await press("See what"); await until(opened, 20000); }
-    }
+    await press("See what", "/Put it in our home/.test(document.body.innerText)");
     await wait(3500);
     shot("27-unwrapped");
     await press("Put it in our home");
@@ -282,6 +276,11 @@ try {
     shot("28-put-out");
     check("something new brought home", (await state()).finds.length === has.length + 1);
   } else note("SKIP the adventure: too late in the day for a first one");
+  // Changing your mind in the browser brings you back with nothing broken. This never signs in: the accounts are real ones.
+  sh(`am start -W -a android.intent.action.VIEW -d "finiboo://signed-in?error=access_denied"`);
+  check("back from the browser without signing in", await until("/Your account/.test(document.body.innerText)", 20000), await says());
+  shot("30-account");
+  check("still signed out", (await state()).account === null && !(await page("localStorage.getItem('session')")));
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
   check("the whole run", false, e.stack);

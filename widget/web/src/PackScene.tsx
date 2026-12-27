@@ -9,10 +9,11 @@ import {
 import { Actor, type ActorApi } from "./Actor";
 import { Bursts, type BurstApi } from "./Bursts";
 import { Camera } from "./camera";
+import { PACK_H, PACK_W, paintPack } from "../../../src/lib/packWrapper";
 import { CHEER, WAVE } from "./clips";
 import { FAMILY, rarity } from "./families";
 import { byId } from "./game";
-import { drawLogo } from "./logo";
+import { drawLogo, LOGO_SIZE } from "./logo";
 import { haptic } from "./native";
 import { sound } from "./sound";
 
@@ -35,76 +36,6 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, inne
   g.closePath();
 }
 
-const wrapper = (count: number) => canvas(760, 1080, (g) => {
-  const bg = g.createLinearGradient(0, 0, 760, 1080);
-  [["#ff8cc6", 0], ["#b79bff", 0.38], ["#6fd3ff", 0.7], ["#9af0c8", 1]].forEach(([c, p]) => bg.addColorStop(p as number, c as string));
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 760, 1080);
-  g.save();
-  g.translate(380, 590);
-  for (let i = 0; i < 24; i++) {
-    g.rotate(Math.PI / 12);
-    g.fillStyle = "rgba(255,255,255,.16)";
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(-52, -900);
-    g.lineTo(52, -900);
-    g.fill();
-  }
-  g.restore();
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = `rgba(255,255,255,${0.25 + ((i * 7) % 10) / 22})`;
-    star(g, (i * 197) % 760, 190 + ((i * 331) % 860), 5 + ((i * 13) % 14));
-    g.fill();
-  }
-  // Crimped ends.
-  for (const y of [0, 1018]) for (let x = 0; x < 760; x += 14) { g.fillStyle = x % 28 ? "rgba(255,255,255,.34)" : "rgba(70,40,120,.16)"; g.fillRect(x, y, 14, 62); }
-  g.setLineDash([16, 12]);
-  g.lineWidth = 5;
-  g.strokeStyle = "rgba(255,255,255,.95)";
-  g.beginPath();
-  g.moveTo(0, 150);
-  g.lineTo(760, 150);
-  g.stroke();
-  g.setLineDash([]);
-  g.fillStyle = "#fff";
-  g.textAlign = "center";
-  g.font = "600 34px 'Familjen Grotesk'";
-  g.fillText("rip here", 380, 122);
-  g.shadowColor = "rgba(80,40,130,.35)";
-  g.shadowBlur = 0;
-  g.shadowOffsetY = 12;
-  g.fillStyle = "#ffe27a";
-  star(g, 380, 600, 236, 0.62);
-  g.lineJoin = "round";
-  g.lineWidth = 46;
-  g.strokeStyle = "#fff";
-  g.stroke();
-  g.shadowColor = "transparent";
-  g.fill();
-  g.lineWidth = 26;
-  g.strokeStyle = "#ffe27a";
-  g.stroke();
-  // A small face, so the pack already feels like somebody.
-  g.fillStyle = "#16121d";
-  g.fillRect(296, 566, 36, 36);
-  g.fillRect(428, 566, 36, 36);
-  g.lineWidth = 14;
-  g.lineCap = "round";
-  g.strokeStyle = "#16121d";
-  g.beginPath();
-  g.moveTo(352, 624);
-  g.quadraticCurveTo(380, 652, 408, 624);
-  g.stroke();
-  g.fillStyle = "#ff9cb0";
-  g.fillRect(256, 616, 44, 24);
-  g.fillRect(460, 616, 44, 24);
-  drawLogo(g, 380, 292, 620);
-  g.fillStyle = "#fff";
-  g.font = "600 46px 'Familjen Grotesk'";
-  g.fillText(`${count} ${count === 1 ? "friend" : "friends"} inside`, 380, 950);
-});
-
 /** A sheet that follows the pack's puffed-up shape, between two heights. */
 function sheet(y0: number, y1: number, side: 1 | -1) {
   const rows = 10, pos: number[] = [], uv: number[] = [], idx: number[] = [];
@@ -123,12 +54,21 @@ function sheet(y0: number, y1: number, side: 1 | -1) {
   return g;
 }
 
+/** The same logo file the website paints from, but the app has its shapes at hand, so there is nothing to wait for. */
+function logo() {
+  const c = document.createElement("canvas");
+  [c.width, c.height] = LOGO_SIZE;
+  drawLogo(c.getContext("2d")!, c.width / 2, c.height / 2, c.width, 1);
+  return c as CanvasImageSource as HTMLImageElement; // drawn like any picture
+}
+
+/** Not tone mapped, mostly paper, and greyed a little for this bright room: otherwise the logo loses its colours. */
 const Foil = ({ map }: { map: CanvasTexture }) => (
-  <meshPhysicalMaterial map={map} metalness={0.42} roughness={0.27} iridescence={1} iridescenceIOR={1.5} iridescenceThicknessRange={[180, 520]} envMapIntensity={1.15} side={DoubleSide} />
+  <meshPhysicalMaterial map={map} color="#d6d6da" metalness={0.08} roughness={0.26} iridescence={0.75} iridescenceIOR={1.5} iridescenceThicknessRange={[180, 520]} envMapIntensity={0.42} toneMapped={false} side={DoubleSide} />
 );
 
-function Pack({ count, onOpen, say }: { count: number; onOpen: () => void; say: (s: string) => void }) {
-  const map = useMemo(() => wrapper(count), [count]);
+function Pack({ onOpen, say }: { onOpen: () => void; say: (s: string) => void }) {
+  const map = useMemo(() => canvas(PACK_W, PACK_H, (g) => paintPack(g, logo())), []);
   const parts = useMemo(() => ({ front: sheet(-H / 2, SEAM, 1), back: sheet(-H / 2, H / 2, -1), top: sheet(SEAM, H / 2, 1) }), []);
   const rest = useMemo(() => (parts.top.attributes.position.array as Float32Array).slice(), [parts]);
   const all = useRef<Group>(null), top = useRef<Mesh>(null), glow = useRef<Mesh>(null), rays = useRef<Group>(null);
@@ -378,17 +318,11 @@ const ray = new Raycaster(), ahead = new Plane(new Vector3(0, 0, 1), -1.4), eye 
 export function PackScene({ ids, step, up, onOpen, onTap, say }: {
   ids: number[]; step: number; up: boolean; onOpen: () => void; onTap: () => void; say: (s: string) => void;
 }) {
-  const tilt = useRef(new Vector2()).current, burst = useRef<BurstApi>(null), actor = useRef<ActorApi>(null), stand = useRef<Group>(null), backdrop = useRef<Mesh>(null);
+  const tilt = useRef(new Vector2()).current, burst = useRef<BurstApi>(null), actor = useRef<ActorApi>(null), stand = useRef<Group>(null);
   const [out, setOut] = useState(false);
   const { camera } = useThree();
   const id = step >= 0 ? ids[step] : 0, fini = byId.get(id), r = fini && rarity(fini), pop = useRef(0);
-  const sky = useMemo(() => canvas(512, 1024, (g) => {
-    const l = g.createLinearGradient(0, 0, 0, 1024);
-    [["#5a49cf", 0], ["#a17bea", 0.4], ["#ff9cc9", 0.75], ["#ffd9b8", 1]].forEach(([c, p]) => l.addColorStop(p as number, c as string));
-    g.fillStyle = l;
-    g.fillRect(0, 0, 512, 1024);
-    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + (i % 6) * 0.1})`; star(g, Math.abs(Math.sin(i * 73.1) * 8111) % 512, Math.abs(Math.sin(i * 31.9) * 9001) % 900, 1.5 + (i % 4) * 1.4); g.fill(); }
-  }), []);
+  const plain = useMemo(() => getComputedStyle(document.documentElement).getPropertyValue("--fb-pack").trim(), []);
   useEffect(() => { setOut(false); pop.current = 0; }, [id]);
   useEffect(() => {
     if (!up || !r) return;
@@ -400,7 +334,7 @@ export function PackScene({ ids, step, up, onOpen, onTap, say }: {
     return () => clearTimeout(t);
   }, [up, r]);
 
-  useFrame(({ pointer, clock }, dt) => {
+  useFrame(({ pointer }, dt) => {
     const d = Math.min(dt, 0.05);
     tilt.lerp(pointer, Math.min(1, d * 5));
     pop.current = out ? Math.min(1, pop.current + d * 2.4) : 0;
@@ -409,17 +343,16 @@ export function PackScene({ ids, step, up, onOpen, onTap, say }: {
     if (stand.current) stand.current.rotation.y = tilt.x * 0.3 + (1 - u) * 2.6;
     ray.setFromCamera(pointer, camera);
     if (ray.ray.intersectPlane(ahead, eye)) actor.current?.look(out ? eye : null);
-    if (backdrop.current) backdrop.current.position.x = Math.sin(clock.elapsedTime * 0.1) * 0.6;
   });
 
   return (
     <>
       <Camera at={[0, 0.1, 6.4]} look={[0, 0, 0]} across={2.75} sway={0.03} />
-      <mesh ref={backdrop} position-z={-9} raycast={() => null}><planeGeometry args={[26, 34]} /><meshBasicMaterial map={sky} toneMapped={false} fog={false} /></mesh>
+      <color attach="background" args={[plain]} />
       <hemisphereLight args={["#f4f0ff", "#e8c4e4", 1.25]} />
       <directionalLight position={[2.5, 5, 6]} intensity={2} color="#fff6e8" />
       <directionalLight position={[-4, 2, -3]} intensity={1.6} color="#bfe0ff" />
-      {step < 0 ? <><Studio /><Pack count={ids.length} onOpen={onOpen} say={say} /></> : (
+      {step < 0 ? <><Studio /><Pack onOpen={onOpen} say={say} /></> : (
         <group>
           {/* Tap anywhere to turn it over: a card still sliding in is easy to miss. */}
           {!up && <mesh position-z={1.2} onPointerDown={onTap}><planeGeometry args={[12, 16]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>}

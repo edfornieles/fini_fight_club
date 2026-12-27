@@ -334,7 +334,7 @@ export function App() {
       {screen === "choose" && (
         <>
           <header className="head"><h1>{picked ? `${nameOf(picked)}?` : "Who's your favourite?"}</h1><p>{picked ? `${FAMILY[byId.get(picked)!.family].name} · ${byId.get(picked)!.clan}` : "They'll live on your home screen. You keep them all."}</p></header>
-          <section className="foot"><button className="go" disabled={!picked} onClick={choose}>{picked ? `Yes, ${nameOf(picked)}` : "Tap a Finiboo"}</button></section>
+          <section className="foot"><button className="go" disabled={!picked} onClick={choose}>{picked ? `Pick ${nameOf(picked)}` : "Tap a Finiboo"}</button></section>
         </>
       )}
 
