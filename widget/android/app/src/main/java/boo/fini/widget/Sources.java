@@ -1,0 +1,546 @@
+package boo.fini.widget;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Everything a Fini can be linked to. Each link turns something in the world into a {@link Reading}.
+ * No Android classes in here, so all of it can be tested on a computer.
+ */
+final class Sources {
+    interface Http { String get(String url) throws IOException; }
+
+    /** The phone's own battery, passed in by whoever is asking. */
+    static final class Phone {
+        int battery = 100;
+        boolean charging;
+    }
+
+    private final Http http;
+    private final Phone phone;
+    private final LocalDateTime now;
+
+    Sources(Http http, Phone phone, LocalDateTime now) {
+        this.http = http;
+        this.phone = phone;
+        this.now = now;
+    }
+
+    Reading read(String source, JSONObject config) {
+        Reading r;
+        try {
+            switch (source) {
+                case "weather": r = weather(config); break;
+                case "football": r = football(config); break;
+                case "company": r = company(config); break;
+                case "investments": r = investments(config); break;
+                case "steam": r = steam(config); break;
+                case "chess": r = chess(config); break;
+                case "battery": r = battery(); break;
+                case "countdown": r = countdown(config); break;
+                default: r = daylight();
+            }
+        } catch (IOException | JSONException | DateTimeException e) {
+            r = Reading.problem(config.optString("label"), "Couldn't check just now");
+            r.say = "I can't see it from here. I'll keep trying.";
+        }
+        r.at = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return r;
+    }
+
+    /** Suggestions while typing. Each has "value" (saved), "label" (shown) and "detail". */
+    JSONArray search(String source, String q) throws IOException, JSONException {
+        JSONArray out = new JSONArray();
+        if (q.trim().length() < 2) return out;
+        if (source.equals("weather")) {
+            JSONArray places = json("https://geocoding-api.open-meteo.com/v1/search?count=6&name=" + enc(q)).optJSONArray("results");
+            for (int i = 0; places != null && i < places.length(); i++) {
+                JSONObject p = places.getJSONObject(i);
+                String where = join(", ", p.optString("admin1"), p.optString("country"));
+                out.put(new JSONObject().put("value", p.getDouble("latitude") + "," + p.getDouble("longitude")).put("label", p.getString("name")).put("detail", where));
+            }
+        } else if (source.equals("football")) {
+            JSONArray teams = json(SPORTS + "searchteams.php?t=" + enc(q)).optJSONArray("teams");
+            for (int i = 0; teams != null && i < teams.length() && out.length() < 6; i++) {
+                JSONObject t = teams.getJSONObject(i);
+                if (!t.optString("strSport").equals("Soccer")) continue;
+                out.put(new JSONObject().put("value", t.getString("idTeam")).put("label", t.getString("strTeam")).put("detail", clean(t.optString("strLeague"))));
+            }
+        } else if (source.equals("company") || source.equals("investments")) {
+            JSONArray quotes = json("https://query1.finance.yahoo.com/v1/finance/search?newsCount=0&quotesCount=12&q=" + enc(q)).optJSONArray("quotes");
+            for (int i = 0; quotes != null && i < quotes.length() && out.length() < 6; i++) {
+                JSONObject t = quotes.getJSONObject(i);
+                String name = t.optString("shortname", t.optString("longname", t.optString("symbol")));
+                if (!tradable(t.optString("quoteType"), source.equals("investments"), name + " " + t.optString("longname"))) continue;
+                out.put(new JSONObject().put("value", t.getString("symbol")).put("label", name).put("detail", join(" · ", t.optString("symbol"), t.optString("exchDisp"))));
+            }
+        }
+        return out;
+    }
+
+    private static final Pattern COINS = Pattern.compile("crypto|bitcoin|ethereum|\\bether\\b|solana|dogecoin|litecoin|\\bxrp\\b|blockchain|stablecoin", Pattern.CASE_INSENSITIVE);
+
+    /** Shares and funds only, and none that are really coins in disguise. */
+    static boolean tradable(String type, boolean fundsToo, String name) {
+        if (COINS.matcher(name).find()) return false;
+        return type.equals("EQUITY") || (fundsToo && (type.equals("ETF") || type.equals("MUTUALFUND")));
+    }
+
+    // ---------------------------------------------------------------- weather
+
+    private Reading weather(JSONObject c) throws IOException, JSONException {
+        String[] at = c.optString("value").split(",");
+        String place = c.optString("label");
+        if (at.length != 2) return Reading.problem(place, "Pick a town or city");
+        JSONObject w = json("https://api.open-meteo.com/v1/forecast?latitude=" + enc(at[0]) + "&longitude=" + enc(at[1])
+            + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
+        JSONObject current = w.getJSONObject("current"), daily = w.getJSONObject("daily");
+        int temp = (int) Math.round(current.getDouble("temperature_2m"));
+        Reading r = new Reading();
+        r.subject = place;
+        r.sky = sky(current.getInt("weather_code"));
+        int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
+        boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
+        String word;
+        switch (r.sky) {
+            case "storm": word = "Stormy"; r.pose = "storm"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
+            case "snow": word = "Snowing"; r.pose = "snow"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
+            case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
+            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
+            case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
+            default: word = "Clear"; r.pose = dark ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
+        }
+        if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
+        else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
+        else if (!dark || !r.sky.equals("clear")) remember(r, Spell.of(daily, today, r.sky)); // nobody is tired of the sun at midnight
+        r.headline = word + ", " + temp + "°C";
+        JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
+        r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
+        if (highs.length() > today + 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(today + 1))) + ", " + Math.round(highs.getDouble(today + 1)) + "°C";
+        return r;
+    }
+
+    /** How it feels about today depends on the days before. Fed up is funny, never miserable. */
+    private static void remember(Reading r, Spell s) {
+        r.spell = s.kind;
+        boolean wet = r.sky.equals("rain"), snow = r.sky.equals("snow");
+        switch (s.kind) {
+            case "long":
+                r.mood = Reading.CALM;
+                r.say = wet ? "Rain, day " + s.days + ". Even my ears are wrinkly." : snow ? "Snow, day " + s.days + ". My boots need boots." : "Sun, day " + s.days + ". I am mostly toast.";
+                break;
+            case "rainbow": r.mood = Reading.THRILLED; r.say = "SUN! After " + s.days + " days of rain! EVERYBODY OUT!"; break;
+            case "over": r.mood = Reading.THRILLED; r.say = wet ? "RAIN! At last! The flowers are cheering!" : "Is that... the SUN? I'd forgotten its face!"; break;
+            case "first": r.mood = Reading.THRILLED; r.say = "The first snow! It's here! Boots! BOOTS!"; break;
+            default:
+        }
+    }
+
+    /** WMO weather codes, https://open-meteo.com/en/docs */
+    static String sky(int code) {
+        if (code >= 95) return "storm";
+        if ((code >= 71 && code <= 77) || code == 85 || code == 86) return "snow";
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+        if (code == 45 || code == 48) return "fog";
+        if (code == 2 || code == 3) return "cloud";
+        return "clear";
+    }
+
+    private static String skyWord(String sky) {
+        switch (sky) {
+            case "storm": return "storms";
+            case "snow": return "snow";
+            case "rain": return "rain";
+            case "fog": return "fog";
+            case "cloud": return "cloud";
+            default: return "clear";
+        }
+    }
+
+    // --------------------------------------------------------------- football
+
+    private static final String SPORTS = "https://www.thesportsdb.com/api/v1/json/123/";
+
+    private Reading football(JSONObject c) throws IOException, JSONException {
+        String id = c.optString("value"), team = c.optString("label");
+        if (id.isEmpty()) return Reading.problem(team, "Pick a team");
+        JSONArray last = json(SPORTS + "eventslast.php?id=" + enc(id)).optJSONArray("results");
+        JSONObject next = null;
+        try {
+            JSONArray n = json(SPORTS + "eventsnext.php?id=" + enc(id)).optJSONArray("events");
+            if (n != null && n.length() > 0) next = n.getJSONObject(0);
+        } catch (IOException | JSONException e) { /* the last result is enough */ }
+        Reading r = new Reading();
+        r.subject = team;
+        r.pose = "match";
+        if (next != null) r.detail = "Next: " + foe(next, id) + day(", ", next.optString("dateEvent"));
+        JSONObject game = null;
+        for (int i = 0; last != null && i < last.length() && game == null; i++)
+            if (!last.getJSONObject(i).isNull("intHomeScore") && !last.getJSONObject(i).isNull("intAwayScore")) game = last.getJSONObject(i);
+        if (game == null) {
+            r.headline = next == null ? "No games just now" : "Waiting for kick-off";
+            r.say = "Scarf on. Ready when they are.";
+            return r;
+        }
+        boolean home = id.equals(game.optString("idHomeTeam"));
+        int us = game.getInt(home ? "intHomeScore" : "intAwayScore"), them = game.getInt(home ? "intAwayScore" : "intHomeScore");
+        String score = " " + us + "-" + them;
+        if (us > them) {
+            r.mood = us - them >= 3 ? Reading.THRILLED : Reading.HAPPY;
+            r.pose = us - them >= 3 ? "bigwin" : "win";
+            r.headline = "Beat " + foe(game, id) + score;
+            r.say = us - them >= 3 ? us + " goals! I've lost my voice!" : "We WON! I'm doing a lap of the garden!";
+        } else if (us < them) {
+            r.mood = them - us >= 3 ? Reading.POORLY : Reading.SAD;
+            r.pose = "loss";
+            r.headline = "Lost to " + foe(game, id) + score;
+            r.say = them - us >= 3 ? "Let's never speak of it." : "We lost. I need a minute. And a snack.";
+        } else {
+            r.headline = "Drew with " + foe(game, id) + score;
+            r.say = "A draw. I don't know what to do with my face.";
+        }
+        // An old result should not keep a Fini sad for a week.
+        long days = age(game.optString("dateEvent"));
+        if (days >= 4) {
+            r.mood = Reading.CALM;
+            r.pose = "match";
+            r.say = next == null ? "I'm knitting a scarf while we wait." : "Practising my chants for " + foe(next, id) + ".";
+        }
+        return r;
+    }
+
+    private static String foe(JSONObject game, String id) {
+        return clean(game.optString(id.equals(game.optString("idHomeTeam")) ? "strAwayTeam" : "strHomeTeam", "someone"));
+    }
+
+    private long age(String date) {
+        try { return ChronoUnit.DAYS.between(LocalDate.parse(date), now.toLocalDate()); } catch (DateTimeException e) { return 0; }
+    }
+
+    private static String day(String before, String date) {
+        try { return before + LocalDate.parse(date).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)); } catch (DateTimeException e) { return ""; }
+    }
+
+    // ------------------------------------------------- companies, investments
+
+    private static final class Quote {
+        double price, before;
+        String currency = "";
+        double[] closes = {};
+        double change() { return before == 0 ? 0 : (price / before - 1) * 100; }
+    }
+
+    private Quote quote(String symbol) throws IOException, JSONException {
+        JSONObject q = json("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(symbol) + "?interval=1d&range=10d")
+            .getJSONObject("chart").getJSONArray("result").getJSONObject(0);
+        JSONObject meta = q.getJSONObject("meta");
+        Quote out = new Quote();
+        out.price = meta.getDouble("regularMarketPrice");
+        out.currency = meta.optString("currency");
+        out.closes = numbers(q.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close"));
+        // The last close in the list is today's (or the latest day's), so the one before it is what "today" is measured from.
+        out.before = out.closes.length > 1 ? out.closes[out.closes.length - 2] : meta.optDouble("chartPreviousClose", out.price);
+        if (out.currency.equals("GBp")) { // London prices are in pence
+            out.currency = "GBP";
+            out.price /= 100;
+            out.before /= 100;
+        }
+        return out;
+    }
+
+    private Reading company(JSONObject c) throws IOException, JSONException {
+        String symbol = c.optString("value"), name = shortName(c.optString("label"));
+        if (symbol.isEmpty()) return Reading.problem(name, "Pick a company");
+        Quote q = quote(symbol);
+        Reading r = new Reading();
+        r.subject = name;
+        r.series = q.closes;
+        r.headline = move(q.change()) + " today";
+        r.detail = money(q.price, q.currency) + " a share";
+        feel(r, q.change(), 1);
+        return r;
+    }
+
+    private Reading investments(JSONObject c) throws IOException, JSONException {
+        JSONArray list = c.optJSONArray("holdings");
+        if (list == null || list.length() == 0) return Reading.problem("Your investments", "Add something you own");
+        String home = null, best = "";
+        double now = 0, before = 0, bestMove = 0;
+        double[] series = {};
+        int missing = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject h = list.getJSONObject(i);
+            Quote q;
+            double shares = Math.max(0, h.optDouble("shares", 1)), rate = 1;
+            try {
+                q = quote(h.getString("value"));
+                if (home == null) home = q.currency;
+                if (!q.currency.equals(home)) rate = quote(q.currency + home + "=X").price;
+            } catch (IOException | JSONException e) {
+                missing++;
+                continue;
+            }
+            now += q.price * shares * rate;
+            before += q.before * shares * rate;
+            if (Math.abs(q.change()) >= Math.abs(bestMove)) { bestMove = q.change(); best = shortName(h.optString("label")); }
+            double scale = q.closes.length == 0 ? 0 : q.price * shares * rate / q.closes[q.closes.length - 1];
+            series = add(series, q.closes, scale);
+        }
+        if (home == null) throw new IOException("no prices");
+        double change = before == 0 ? 0 : (now / before - 1) * 100;
+        Reading r = new Reading();
+        r.subject = "Your investments";
+        r.series = series;
+        r.headline = move(change) + " today";
+        r.detail = missing > 0 ? "Couldn't check " + missing + " of " + list.length() : "Biggest move: " + best + ", " + move(bestMove).toLowerCase(Locale.UK);
+        feel(r, change, 0.7);
+        return r;
+    }
+
+    private static void feel(Reading r, double change, double scale) {
+        double c = change / scale;
+        if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! I made a little hat."; }
+        else if (c >= 0.3) { r.pose = "up"; r.mood = Reading.HAPPY; r.say = "It's growing! I've been watering it."; }
+        else if (c > -0.3) { r.pose = "level"; r.mood = Reading.CALM; r.say = "Nothing's happening. I quite like that."; }
+        else if (c > -3) { r.pose = "down"; r.mood = Reading.SAD; r.say = "It went down a bit. It's still ours."; }
+        else { r.pose = "down"; r.mood = Reading.POORLY; r.say = "Ouch. Let's look at a tree instead."; }
+    }
+
+    static String move(double pct) {
+        if (Math.abs(pct) < 0.05) return "Flat";
+        return (pct > 0 ? "Up " : "Down ") + String.format(Locale.UK, "%.1f%%", Math.abs(pct));
+    }
+
+    static String money(double v, String currency) {
+        String sign = currency.equals("GBP") ? "£" : currency.equals("USD") ? "$" : currency.equals("EUR") ? "€" : currency + " ";
+        return sign + String.format(Locale.UK, "%,.2f", v);
+    }
+
+    /** "Apple Inc." reads better on a small card as "Apple". */
+    static String shortName(String s) {
+        String out = s.replaceAll("(?i)[, ]+(inc|incorporated|corp|corporation|plc|ltd|limited|n\\.v|s\\.a|ag|se|holdings?|group|co|company|&)\\.?(?=$|[, ])", "").trim();
+        return out.isEmpty() ? s : out;
+    }
+
+    /** Adds two lists of prices, lined up at their latest day. */
+    private static double[] add(double[] a, double[] b, double scale) {
+        int n = a.length == 0 ? b.length : Math.min(a.length, b.length);
+        double[] out = new double[n];
+        for (int i = 0; i < n; i++) out[i] = (a.length == 0 ? 0 : a[a.length - n + i]) + b[b.length - n + i] * scale;
+        return out;
+    }
+
+    // ------------------------------------------------------------------ steam
+
+    private Reading steam(JSONObject c) throws IOException {
+        String who = steamPath(c.optString("value"));
+        if (who.isEmpty()) return Reading.problem("Steam", "Type your Steam name");
+        String profile = http.get("https://steamcommunity.com/" + who + "/?xml=1");
+        if (!profile.contains("<profile>")) return Reading.problem("Steam", "Couldn't find that Steam profile");
+        Reading r = new Reading();
+        r.subject = tag(profile, "steamID");
+        if (!tag(profile, "privacyState").equals("public")) {
+            r.problem = r.headline = "That Steam profile is private";
+            r.detail = "Steam's privacy settings can make it public";
+            r.say = "The curtains are shut. I can't see in.";
+            return r;
+        }
+        r.pose = "game";
+        String playing = tag(tag(profile, "inGameInfo"), "gameName");
+        String games = tag(profile, "mostPlayedGames"), first = tag(games, "mostPlayedGame");
+        String game = tag(first, "gameName");
+        double hours = 0;
+        Matcher m = Pattern.compile("<hoursPlayed>([\\d.,]+)</hoursPlayed>").matcher(games);
+        while (m.find()) hours += Double.parseDouble(m.group(1).replace(",", ""));
+        if (!playing.isEmpty()) {
+            r.mood = Reading.THRILLED;
+            r.headline = "Playing " + playing + " now";
+            r.say = "Go on! Left! LEFT!";
+        } else if (hours > 0) {
+            r.mood = hours > 60 ? Reading.SLEEPY : Reading.HAPPY;
+            r.headline = hoursWord(hours) + " in two weeks";
+            r.say = hours > 60 ? "My thumbs hurt and I don't have thumbs." : "One more go. Then bed. Then one more go.";
+        } else {
+            r.headline = "Nothing played in two weeks";
+            r.say = "I've been keeping the controller warm.";
+        }
+        if (!game.isEmpty()) r.detail = trophies(first, game);
+        return r;
+    }
+
+    /** "Hades: 31 of 49 achievements", or how long it has been played when the game has none. */
+    private String trophies(String game, String name) {
+        String stats = tag(game, "statsLink");
+        if (stats.startsWith("https://steamcommunity.com/") || stats.startsWith("http://steamcommunity.com/")) {
+            try {
+                String xml = http.get(stats.replace("http:", "https:") + "/?xml=1");
+                int all = count(xml, "<achievement "), got = count(xml, "closed=\"1\"");
+                if (all > 0) return name + ": " + got + " of " + all + " achievements";
+            } catch (IOException e) { /* the hours will do */ }
+        }
+        String total = tag(game, "hoursOnRecord");
+        return total.isEmpty() ? name : name + ": " + total + " hours in all";
+    }
+
+    /** Takes a Steam name, a 17-digit number or a whole profile link. */
+    static String steamPath(String typed) {
+        String s = typed.trim();
+        Matcher link = Pattern.compile("steamcommunity\\.com/(id|profiles)/([^/?#\\s]+)").matcher(s);
+        if (link.find()) return link.group(1) + "/" + enc(link.group(2));
+        if (s.isEmpty()) return "";
+        return (s.matches("\\d{17}") ? "profiles/" : "id/") + enc(s);
+    }
+
+    private static String hoursWord(double h) {
+        long n = Math.round(h);
+        return n < 1 ? "Under an hour" : n == 1 ? "1 hour" : n + " hours";
+    }
+
+    /** Text of the first <name> in some XML, with any CDATA wrapper taken off. */
+    static String tag(String xml, String name) {
+        int a = xml.indexOf("<" + name + ">"), b = a < 0 ? -1 : xml.indexOf("</" + name + ">", a);
+        if (b < 0) return "";
+        String s = xml.substring(a + name.length() + 2, b).trim();
+        if (s.startsWith("<![CDATA[") && s.endsWith("]]>") && s.indexOf("]]>") == s.length() - 3) s = s.substring(9, s.length() - 3);
+        return clean(s);
+    }
+
+    private static int count(String s, String what) {
+        int n = 0;
+        for (int i = s.indexOf(what); i >= 0; i = s.indexOf(what, i + what.length())) n++;
+        return n;
+    }
+
+    // ------------------------------------------------------------------ chess
+
+    private Reading chess(JSONObject c) throws IOException, JSONException {
+        String who = c.optString("value").trim().toLowerCase(Locale.ROOT);
+        if (who.isEmpty()) return Reading.problem("Chess", "Type your Chess.com name");
+        String base = "https://api.chess.com/pub/player/" + enc(who);
+        JSONArray months = json(base + "/games/archives").getJSONArray("archives");
+        Reading r = new Reading();
+        r.subject = c.optString("value").trim();
+        r.pose = "chess";
+        if (months.length() == 0) {
+            r.headline = "No games yet";
+            r.say = "I've set out the little horses.";
+            return r;
+        }
+        JSONArray games = json(months.getString(months.length() - 1)).getJSONArray("games");
+        List<Double> ratings = new ArrayList<>();
+        int won = 0, lost = 0, drawn = 0;
+        String kind = games.length() == 0 ? "" : games.getJSONObject(games.length() - 1).optString("time_class");
+        long lastPlayed = 0;
+        for (int i = games.length() - 1; i >= 0 && ratings.size() < 10; i--) {
+            JSONObject g = games.getJSONObject(i);
+            if (!g.optString("time_class").equals(kind)) continue;
+            JSONObject white = g.getJSONObject("white"), black = g.getJSONObject("black");
+            JSONObject me = white.optString("username").equalsIgnoreCase(who) ? white : black;
+            String result = me.optString("result");
+            if (result.equals("win")) won++;
+            else if (result.matches("agreed|repetition|stalemate|insufficient|50move|timevsinsufficient")) drawn++;
+            else lost++;
+            ratings.add(0, me.optDouble("rating", 0));
+            lastPlayed = Math.max(lastPlayed, g.optLong("end_time"));
+        }
+        if (ratings.isEmpty()) {
+            r.headline = "No games lately";
+            r.say = "I've set out the little horses.";
+            return r;
+        }
+        r.series = ratings.stream().mapToDouble(d -> d).toArray();
+        r.headline = "Won " + won + ", lost " + lost + (drawn > 0 ? ", drew " + drawn : "");
+        r.detail = kind.substring(0, 1).toUpperCase(Locale.UK) + kind.substring(1) + " rating " + Math.round(r.series[r.series.length - 1]);
+        boolean stale = lastPlayed > 0 && ChronoUnit.DAYS.between(Instant.ofEpochSecond(lastPlayed), now.atZone(ZoneId.systemDefault())) >= 7;
+        if (stale) r.say = "I've set out the little horses. Fancy a game?";
+        else if (won >= lost * 2 && won >= 3) { r.pose = "checkmate"; r.mood = Reading.THRILLED; r.say = "They never see your horses coming!"; }
+        else if (won > lost) { r.pose = "checkmate"; r.mood = Reading.HAPPY; r.say = "Checkmate! I love that word."; }
+        else if (lost > won) { r.mood = Reading.SAD; r.say = "The bishops let us down. Again."; }
+        else r.say = "Even. Very tense. I ate a pawn.";
+        return r;
+    }
+
+    // ----------------------------------------------------- things on the phone
+
+    private Reading battery() {
+        Reading r = new Reading();
+        int b = phone.battery;
+        r.subject = "Your phone";
+        r.headline = b + "% battery";
+        r.detail = phone.charging ? "Plugged in" : b <= 20 ? "Needs a charge" : "Running on its own";
+        r.pose = phone.charging ? "plugged" : b > 60 ? "charged" : b > 30 ? "halfway" : "flat";
+        if (phone.charging) { r.mood = b >= 95 ? Reading.THRILLED : Reading.HAPPY; r.say = b >= 95 ? "I'm FULL. I could run to France." : "Mmm. Electricity."; }
+        else if (b > 60) { r.mood = Reading.HAPPY; r.say = "Plenty of beans in me."; }
+        else if (b > 30) { r.mood = Reading.CALM; r.say = "Ticking along nicely."; }
+        else if (b > 12) { r.mood = Reading.SLEEPY; r.say = "Getting sleepy. Got a cable?"; }
+        else { r.mood = Reading.POORLY; r.say = "Tell the charger I loved it."; }
+        return r;
+    }
+
+    private Reading countdown(JSONObject c) {
+        String what = c.optString("label").trim();
+        LocalDate day;
+        try { day = LocalDate.parse(c.optString("value")); } catch (DateTimeException e) { return Reading.problem(what, "Pick a day to look forward to"); }
+        long days = ChronoUnit.DAYS.between(now.toLocalDate(), day);
+        Reading r = new Reading();
+        r.pose = days == 0 ? "cake" : days > 0 && days <= 3 ? "packed" : "balloon";
+        r.subject = what.isEmpty() ? "The big day" : what;
+        r.detail = day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK));
+        if (days < 0) { r.headline = days == -1 ? "That was yesterday" : (-days) + " days ago"; r.say = "That was lovely. What's next?"; }
+        else if (days == 0) { r.headline = "It's today!"; r.mood = Reading.THRILLED; r.say = "IT'S TODAY! IT'S TODAY! IT'S TODAY!"; }
+        else {
+            r.headline = days == 1 ? "1 sleep to go" : days + " sleeps to go";
+            r.mood = days <= 3 ? Reading.THRILLED : days <= 30 ? Reading.HAPPY : Reading.CALM;
+            r.say = days == 1 ? "TOMORROW! I can't feel my ears!" : days <= 3 ? "I've packed. I packed snacks. Only snacks." : days <= 30 ? "I'm counting on my toes. I ran out." : "Ages yet. I've started a chart.";
+        }
+        return r;
+    }
+
+    private Reading daylight() {
+        int h = now.getHour();
+        Reading r = new Reading();
+        r.subject = "Day and night";
+        if (h >= 6 && h < 11) { r.pose = "morning"; r.mood = Reading.HAPPY; r.headline = "Good morning"; r.say = "You're up! I'm up! Let's do something!"; }
+        else if (h >= 11 && h < 17) { r.pose = "sun"; r.mood = Reading.HAPPY; r.headline = "Good afternoon"; r.say = "I found a warm patch. Come and sit."; }
+        else if (h >= 17 && h < 21) { r.pose = "evening"; r.mood = Reading.CALM; r.headline = "Good evening"; r.say = "Evening. My favourite bit."; }
+        else { r.pose = "asleep"; r.mood = Reading.SLEEPY; r.headline = "Sleepy time"; r.say = h >= 21 ? "I'm not tired. You're ti... zzz" : "Why are we awake?"; }
+        return r;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private JSONObject json(String url) throws IOException, JSONException { return new JSONObject(http.get(url)); }
+
+    /** Skips the gaps a price list has on days with no trading. */
+    private static double[] numbers(JSONArray a) {
+        List<Double> out = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) if (!a.isNull(i)) out.add(a.optDouble(i));
+        return out.stream().mapToDouble(d -> d).toArray();
+    }
+
+    static String enc(String s) {
+        try { return URLEncoder.encode(s.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20"); } catch (java.io.UnsupportedEncodingException e) { throw new IllegalStateException(e); }
+    }
+
+    private static String clean(String s) {
+        return s.replace("&amp;", "&").replace("&#39;", "'").replace("&apos;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").trim();
+    }
+
+    private static String join(String by, String a, String b) { return a.isEmpty() ? b : b.isEmpty() ? a : a + by + b; }
+}

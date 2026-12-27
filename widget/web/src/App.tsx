@@ -1,0 +1,622 @@
+import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Vector3 } from "three";
+import type { ActorApi } from "./Actor";
+import { CARE_LINE, inCrisis, reply } from "./chat";
+import { ChooseScene } from "./ChooseScene";
+import { FAMILY, rarity } from "./families";
+import { type BallId, BALLS, nextBall, won } from "./balls";
+import type { BallNews } from "./BallGame";
+import { clock, jump } from "./clock";
+import { desk } from "./pretend";
+import { ROOM } from "./Finds";
+import { byId, drawPack, HEARTS_PER_PACK, nameOf, NEXT_PACK, PACK, shelves, useGame } from "./game";
+import { HomeScene, type Panel } from "./HomeScene";
+import { call, care, type Cared, type Config, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
+import { PackScene } from "./PackScene";
+import { isDark } from "../../../src/lib/dayparts";
+import { lightAt } from "./light";
+import type { Sleep } from "./bedtime";
+import { isPose, type Pose } from "./props";
+import { findPhoto, photograph, photographFinds } from "./shooter";
+import { music, pauseSound, setQuiet, sound, speak } from "./sound";
+import { openStudio } from "./studio";
+import { about, type Source, sourceOf, SOURCES } from "./sources";
+import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, sitter, tripNow } from "./trips";
+import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
+
+type Screen = "age" | "young" | "pack" | "choose" | "link" | "pin" | "home";
+const NO_LINK: Link = { source: "daylight", config: {} };
+
+export function App() {
+  const g = useGame();
+  const [asleep, setAsleep] = useState(false); // out of sight, so draw nothing
+  const [phone, setPhone] = useState<Status>(status);
+  const [screen, setScreen] = useState<Screen>(() => (!g.adult ? "age" : !g.finis.length ? "pack" : !g.favourite ? "choose" : "home"));
+  const [wanted, setShowing] = useState(() => phone.fini || g.favourite);
+  const [panel, setPanel] = useState<Panel>((phone.panel as Panel) || "");
+  const [sheet, setSheet] = useState<"" | "finis" | "finds" | "settings">("");
+  const [linking, setLinking] = useState<Source | null>(null);
+  const [say, setSay] = useState("");
+  const [pack, setPack] = useState<number[]>(() => (g.finis.length ? [] : drawPack([], PACK)));
+  const [card, setCard] = useState({ step: -1, up: false });
+  const [picked, setPicked] = useState(0);
+  const [readings, setReadings] = useState<Record<string, Reading>>({});
+  const [cared, setCared] = useState<Cared | null>(null);
+  const [rally, setRally] = useState<(BallNews & { best: boolean; prize?: string }) | null>(null);
+  const [gift, setGift] = useState<{ find: FindId | null } | null>(null);
+  const [aside, setAside] = useState(""); // what the visitor is saying
+  const actor = useRef<ActorApi | null>(null), guestActor = useRef<ActorApi | null>(null);
+
+  // ---- the time, who is out and who has dropped in
+  const [now, setNow] = useState(clock);
+  useEffect(() => { const t = setInterval(() => setNow(clock()), 15_000); return () => clearInterval(t); }, []);
+  const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
+  const showing = away && wanted === g.favourite ? sitter(g.favourite, g.finis, trip.day) : wanted, home = showing === g.favourite ? trip.state : "home";
+
+  const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
+  const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase);
+  const news = (hour >= 23 || hour < 6) && mood !== "thrilled" ? "asleep" : reading?.pose ?? "", doing = home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
+  const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
+  sleeping.current = sleep;
+  const caller = screen === "home" && !sleep ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
+  const packsReady = Math.min(Math.floor((cared?.all ?? phone.hearts) / HEARTS_PER_PACK) - g.opened, Math.ceil((30 - g.finis.length) / NEXT_PACK));
+
+  const speaking = useRef<ReturnType<typeof setTimeout>>();
+  const talk = useCallback((text: string, hold = 4200) => {
+    clearTimeout(speaking.current);
+    setSay(text);
+    if (!text) return;
+    const m = mood === "sad" || mood === "poorly" ? "sad" : mood === "calm" || mood === "sleepy" ? "calm" : "happy";
+    speak(text, showing || 1, m);
+    if (hold) speaking.current = setTimeout(() => setSay(""), hold + text.length * 45);
+  }, [showing, mood]);
+
+  // ---- the phone around us
+  useEffect(() => onNative((what) => {
+    const s = status();
+    setPhone(s);
+    setNow(clock());
+    setAsleep(what === "pause");
+    if (what === "pause") return pauseSound();
+    if (what === "time") return setFresh((n) => n + 1);
+    if (what === "resume" || what === "open") {
+      useGame.getState().reload();
+      if (s.fini && useGame.getState().favourite) { setShowing(s.fini); setScreen("home"); setSheet(""); }
+      if (s.panel) setPanel(s.panel as Panel);
+      setFresh((n) => n + 1);
+      setVisit((n) => n + 1);
+    }
+  }), []);
+  useEffect(() => {
+    window.__finiBack = () => {
+      if (linking) { setLinking(null); return true; }
+      if (gift) { setGift(null); return true; }
+      if (sheet) { setSheet(""); return true; }
+      if (panel && screen === "home") { setPanel(""); return true; }
+      if (screen === "link" && g.links[showing]) { setScreen("home"); return true; }
+      return false;
+    };
+  }, [linking, gift, sheet, panel, screen, showing, g.links]);
+  useEffect(() => setQuiet(g.quiet), [g.quiet]);
+  useEffect(() => { if (!g.quiet && !asleep && screen !== "age") return music(night); }, [night, g.quiet, screen, asleep]);
+  useEffect(() => {
+    const f = () => { if (document.hidden) pauseSound(); };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
+
+  // ---- looking at the world
+  const [fresh, setFresh] = useState(0);
+  const key = JSON.stringify(link);
+  useEffect(() => {
+    if (!showing || screen === "pack" || screen === "choose") return;
+    let live = true;
+    const look = () => call<Reading>("read", { fini: showing, ...(JSON.parse(key) as Link) }).then((r) => {
+      if (!live) return;
+      setReadings((all) => ({ ...all, [showing]: r }));
+      return r;
+    }).catch(() => undefined);
+    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk(r.say); });
+    const every = setInterval(() => void look(), 10 * 60_000);
+    return () => { live = false; clearInterval(every); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showing, key, screen, fresh]);
+  // Two Finis in one place will talk.
+  const names = `${name}/${guestName}`, sky = reading?.sky ?? "", chatting = !!guest && !panel && !sheet && !gift;
+  useEffect(() => {
+    setAside("");
+    if (!chatting) return;
+    let n = slot(clock()), t: ReturnType<typeof setTimeout>;
+    const [a, b] = names.split("/");
+    const round = () => {
+      const said = chatter(bond, n++, { a, b }, sky);
+      const next = (i: number) => {
+        clearTimeout(t);
+        if (i >= said.length) { setAside(""); t = setTimeout(round, 24_000); return; }
+        const [who, text] = said[i], hold = 1500 + text.length * 55;
+        if (who === "a") { setAside(""); talk(text, 0); actor.current?.boing(0.16); actor.current?.face("happy", hold); }
+        else { talk("", 0); setAside(text); guestActor.current?.boing(0.16); speak(text, guest, "happy"); guestActor.current?.face(bond === RIVALS ? "smug" : bond === SHY ? "smile" : "grin", hold); }
+        t = setTimeout(() => { if (who === "a") talk("", 0); next(i + 1); }, hold);
+      };
+      next(0);
+    };
+    t = setTimeout(round, 7000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guest, chatting, names, bond, sky]);
+  const remark = (what: keyof typeof ASIDES) => {
+    if (!guest) return;
+    const line = ASIDES[what][bond];
+    setAside(line);
+    speak(line, guest, "happy");
+    setTimeout(() => setAside((now) => (now === line ? "" : now)), 2600);
+  };
+
+  function unwrap() {
+    if (home !== "back") return;
+    const find = chooseFind(g.finds, link.source, reading?.pose ?? "", trip.day);
+    setPanel("");
+    sound.burst();
+    haptic("heavy");
+    talk("", 0);
+    actor.current?.face("wow", 2600);
+    g.set({ unwrapped: trip.day, ...(find ? { finds: [...g.finds, find], out: [find, ...g.out].slice(0, ROOM) } : {}) });
+    setCared(care(showing, "play", 5));
+    setGift({ find });
+  }
+
+  useEffect(() => { if (showing) setCared(care(showing, "")); }, [showing, fresh]);
+
+  // Widget pictures: the favourite first.
+  useEffect(() => {
+    if (!g.favourite || screen === "pack") return;
+    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.favourite, g.finis.length, screen === "pack", key]);
+  const put = g.out.join();
+  useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
+  useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);
+
+  // ---- opening packs
+  function nextCard() {
+    if (card.step < 0) return;
+    if (!card.up) { setCard({ ...card, up: true }); return; }
+    sound.swish();
+    haptic("click");
+    if (card.step + 1 < pack.length) { setCard({ step: card.step + 1, up: false }); return; }
+    const first = !g.finis.length;
+    g.set({ finis: [...g.finis, ...pack], opened: first ? 0 : g.opened + 1 });
+    setCard({ step: -1, up: false });
+    if (first) setScreen("choose");
+    else { setPack([]); setScreen("home"); setSheet("finis"); }
+  }
+  function choose() {
+    g.set({ favourite: picked, met: g.met || minuteOf(clock()) });
+    setShowing(picked);
+    haptic("heavy");
+    sound.cheer();
+    setScreen("link");
+  }
+  function anotherPack() {
+    setPack(drawPack(g.finis, NEXT_PACK));
+    setSheet("");
+    setCard({ step: -1, up: false });
+    setScreen("pack");
+  }
+
+  function setLink(source: string, config: Config) {
+    g.set({ links: { ...g.links, [showing]: { source, config } } });
+    setReadings(({ [showing]: _, ...rest }) => rest);
+    setLinking(null);
+    haptic("click");
+    setScreen(status().widgets === 0 && !g.links[showing] && status().canPin ? "pin" : "home");
+  }
+
+  const cardFini = card.step >= 0 ? byId.get(pack[card.step]) : undefined;
+  const space = { "--top": `${phone.top}px`, "--bottom": `${phone.bottom}px`, "--keys": `${Math.max(0, phone.keyboard - phone.bottom)}px` } as CSSProperties;
+  const at = screen === "pack" ? "pack" : screen === "choose" ? "choose" : "home";
+
+  return (
+    <div className="app" style={space} data-screen={screen} data-night={night}>
+      <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
+        {screen !== "age" && screen !== "young" && (at === "pack" ? (
+          <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} say={setSay} />
+        ) : at === "choose" ? (
+          <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
+        ) : (
+          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} phase={phase} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
+            sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
+            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : 0} actor={actor}
+            onStroke={() => { setCared(care(showing, "stroke")); if (home === "back") unwrap(); }}
+            onFeed={(what, visitor) => {
+              const c = care(visitor ? guest : showing, "feed");
+              if (!visitor) setCared(c);
+              else setCared((mine) => mine && { ...mine, all: c.all });
+              setTimeout(() => remark(visitor ? "gotFed" : "fed"), 2500);
+              if (visitor) { if (c.earned < 0) setAside("I couldn't eat another crumb."); return c.earned >= 0; }
+              setTimeout(() => talk(c.earned < 0 ? "I'm full to the ears. Save it for later?" : FED[what]), c.earned < 0 ? 0 : 2300);
+              return c.earned >= 0;
+            }}
+            onBall={(n) => {
+              const best = n.over && n.score > g.best, prize = best ? BALLS.find((b) => b.at > g.best && b.at <= n.score) : undefined;
+              setRally({ ...n, best, prize: prize?.name });
+              if (!n.over) { if (n.hits > 0 && n.hits % 5 === 0 && n.word) remark("cheer"); return; }
+              setCared(care(showing, "play", Math.ceil(n.score / 8)));
+              if (best) { g.set({ best: n.score, ...(prize ? { ball: won(n.score).at(-1)!.id } : {}) }); sound.cheer(); }
+              remark("missed");
+              talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
+            }} />
+        ))}
+        {at === "home" && <Follow actor={actor} guest={guestActor} />}
+        <Ready />
+      </Canvas>
+
+      {(screen === "age" || screen === "young") && (
+        <section className="cover">
+          <h1 className="logo">fini</h1>
+          {screen === "age" ? (
+            <>
+              <p>A small creature for your home screen. It cares about whatever you care about.</p>
+              <button className="go" onClick={() => { sound.tap(); g.set({ adult: true }); setScreen(g.finis.length ? "home" : "pack"); }}>I'm 16 or over</button>
+              <button className="quiet" onClick={() => setScreen("young")}>I'm under 16</button>
+            </>
+          ) : (
+            <>
+              <p>This one is for people aged 16 and over. Come and find us when you're older. We'll keep a pack for you.</p>
+              <button className="quiet" onClick={() => setScreen("age")}>Back</button>
+            </>
+          )}
+        </section>
+      )}
+
+      {screen === "pack" && (
+        <section className="foot">
+          {card.step < 0 ? <h1 key="rip">{say || "Rip it open"}</h1> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
+            <div key={card.step} className="reveal">
+              <b className={`rare r-${rarity(cardFini).id}`}>{rarity(cardFini).label}</b>
+              <button className="go" onClick={nextCard}>{card.step + 1 < pack.length ? "Next card" : g.finis.length ? "Take them home" : "Meet them all"}</button>
+            </div>
+          )}
+          {card.step >= 0 && <div className="dots" aria-label={`Card ${card.step + 1} of ${pack.length}`}>{pack.map((id, i) => <i key={id} className={i < card.step || (i === card.step && card.up) ? "on" : ""} />)}</div>}
+        </section>
+      )}
+
+      {screen === "choose" && (
+        <>
+          <header className="head"><h1>{picked ? `${nameOf(picked)}?` : "Who's your favourite?"}</h1><p>{picked ? `${FAMILY[byId.get(picked)!.family].name} · ${byId.get(picked)!.clan}` : "They'll live on your home screen. You keep them all."}</p></header>
+          <section className="foot"><button className="go" disabled={!picked} onClick={choose}>{picked ? `Yes, ${nameOf(picked)}` : "Tap a Fini"}</button></section>
+        </>
+      )}
+
+      {at === "home" && say && screen !== "link" && <p className="bubble" key={say} role="status">{say}</p>}
+      {at === "home" && aside && guest > 0 && <p className="bubble theirs" key={aside} role="status">{aside}</p>}
+
+      {screen === "link" && (
+        <Sheet title={`What should ${name} care about?`} onClose={g.links[showing] ? () => setScreen("home") : undefined}>
+          <div className="sources">
+            {SOURCES.map((s) => (
+              <button key={s.id} aria-pressed={link.source === s.id && !!g.links[showing]} onClick={() => { sound.tap(); if (s.ask) setLinking(s); else setLink(s.id, {}); }}>
+                <span aria-hidden="true">{s.icon}</span><b>{s.name}</b><small>{s.blurb}</small>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {linking && <Ask source={linking} old={link.source === linking.id ? link.config : {}} onBack={() => setLinking(null)} onDone={(c) => setLink(linking.id, c)} />}
+
+      {screen === "pin" && (
+        <section className="foot card">
+          <h1>Put {name} on your home screen</h1>
+          <p>That's where {name} lives. The big size has room for the most.</p>
+          <button className="go" onClick={() => { pinWidget(); setScreen("home"); }}>Add the widget</button>
+          <button className="quiet" onClick={() => setScreen("home")}>Later</button>
+        </section>
+      )}
+
+      {screen === "home" && (
+        <>
+          <header className="bar">
+            <button className="who" onClick={() => { sound.tap(); setSheet("finis"); }} aria-label="Your collection"><b>{name}</b><Hearts cared={cared} /></button>
+            {packsReady > 0 && <button className="gift" onClick={() => { sound.cheer(); anotherPack(); }}>New pack!</button>}
+            <button className="round" aria-label="Settings" onClick={() => { sound.tap(); setSheet("settings"); }}><Icon d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 1 0 0-.01M8 17a2 2 0 1 0 0-.01" /></button>
+          </header>
+          {panel !== "chat" && panel !== "play" && !gift && (
+            <button className="fact" onClick={() => { sound.tap(); setScreen("link"); }}>
+              <span aria-hidden="true">{sourceOf(link.source).icon}</span>
+              <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [reading.subject, reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
+              <em>Change</em>
+            </button>
+          )}
+          {panel === "play" && !rally?.over && (
+            <div className="score"><b key={rally?.score ?? 0}>{rally?.score ?? 0}</b><small>{rally?.score ? `Best ${Math.max(g.best, rally.score)}` : "Tap as the ring closes. Flick for a trick."}</small>{rally?.word && <i key={`${rally.hits} ${rally.word}`}>{rally.word}</i>}</div>
+          )}
+          {panel === "play" && rally?.over && <Result rally={rally} best={g.best} ball={g.ball} onBall={(ball) => { sound.tap(); g.set({ ball }); }} />}
+          {!panel && !gift && home === "back" ? (
+            <section className="foot found-it"><button className="go" onClick={unwrap}>See what {name} found</button></section>
+          ) : !panel && !gift && g.favourite > 0 && (
+            <button className="trip" onClick={() => { sound.tap(); setSheet("finds"); }}><Icon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6" />{
+              away ? `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
+          )}
+          {gift && (
+            <section className="foot card gift-card">
+              <h1>{gift.find ? FINDS[gift.find].name : "Absolutely nothing"}</h1>
+              <p>“{gift.find ? FINDS[gift.find].story : "I've found everything there is to find. So I just went for a walk, and it was brilliant."}”</p>
+              <button className="go" onClick={() => { sound.cheer(); setGift(null); }}>{gift.find ? "Put it in our home" : "Lovely"}</button>
+            </section>
+          )}
+          {panel === "feed" && <p className="tip">{cared && cared.full >= 5 ? `${name} is full. Come back in a few hours.` : `Drag a snack to ${name}`}</p>}
+          {panel === "chat" && <Chat key={showing} name={name} reading={reading} full={cared?.full ?? 2} hearts={cared?.hearts ?? 0} online={phone.chat} onSay={talk} actor={actor} />}
+          {!(panel === "chat" && phone.keyboard > 0) && !gift && (
+            <nav className="dock">
+              {([["feed", "Feed", "M12 21C7 19 3.5 14.5 3.5 10.5 3.5 8 5 6.5 7.5 6.6 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3"], ["play", "Play", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 9.500c5.500 2.600 11.500 2.600 17 0M3.500 14.500c5.500-2.600 11.500-2.600 17 0"], ["chat", "Chat", "M12 4C7 4 3.500 7 3.500 11c0 2.300 1.200 4.200 3 5.400L6 20l3.900-2.300c.7.100 1.400.200 2.100.200 5 0 8.500-3 8.500-7S17 4 12 4Z"]] as const).map(([id, label, d]) => (
+                <button key={id} aria-pressed={panel === id} onClick={() => { sound.tap(); haptic("tick"); setRally(null); setPanel(panel === id ? "" : id); }}><Icon d={d} />{label}</button>
+              ))}
+            </nav>
+          )}
+        </>
+      )}
+
+      {sheet === "finis" && (
+        <Collection showing={showing} hearts={cared?.all ?? 0} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packsReady > 0 ? anotherPack : undefined} />
+      )}
+      {sheet === "finds" && <FindsSheet onClose={() => setSheet("")} />}
+      {sheet === "settings" && (
+        <Sheet title="Settings" onClose={() => setSheet("")}>
+          {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Fini on the home screen"}</small></button>}
+          <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
+          <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
+          {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
+          <p className="fine">Weather by Open-Meteo.com. Football by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
+          <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
+        </Sheet>
+      )}
+      {!inApp && !desk.on && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}
+    </div>
+  );
+}
+const NONE: number[] = [];
+const FED = { strawberry: "Strawberry! It's in my ears!", cookie: "Crumbs are just tiny biscuits.", cupcake: "I ate the paper. Was that wrong?" };
+
+const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+const Hearts = ({ cared }: { cared: Cared | null }) => (
+  <span className="hearts" key={cared?.hearts}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2.500 12 2.500 8.400A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.400C21.500 12 19 15.500 12 21Z" fill="currentColor" /></svg>{cared?.hearts ?? 0}</span>
+);
+
+function Sheet({ title, onClose, children, className = "" }: { title: string; onClose?: () => void; children: ReactNode; className?: string }) {
+  return (
+    <section className={`sheet ${className}`} role="dialog" aria-label={title}>
+      <div className="sheet__top"><h1>{title}</h1>{onClose && <button className="round" aria-label="Close" onClick={() => { sound.tap(); onClose(); }}><Icon d="M6 6l12 12M18 6L6 18" /></button>}</div>
+      <div className="sheet__body">{children}</div>
+    </section>
+  );
+}
+
+/** Pulls the speech bubble along above the Fini's head. */
+function Follow({ actor, guest }: { actor: React.MutableRefObject<ActorApi | null>; guest: React.MutableRefObject<ActorApi | null> }) {
+  const { camera, gl } = useThree(), v = useMemo(() => new Vector3(), []);
+  useFrame(() => {
+    for (const [who, y, x] of [[actor, "--head", "--headx"], [guest, "--guest", "--guestx"]] as const) {
+      if (!who.current) continue;
+      who.current.top(v).project(camera);
+      document.documentElement.style.setProperty(y, `${Math.round((1 - v.y) * 0.5 * gl.domElement.clientHeight)}px`);
+      document.documentElement.style.setProperty(x, `${Math.round((1 + v.x) * 0.5 * gl.domElement.clientWidth)}px`);
+    }
+  });
+  return null;
+}
+/** Lets tests know something has been drawn. */
+function Ready() {
+  const n = useRef(0);
+  useFrame(() => { if (++n.current === 5) document.documentElement.dataset.ready = "1"; });
+  return null;
+}
+
+function Collection({ showing, hearts, onClose, onShow, onOpen }: { showing: number; hearts: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
+  const g = useGame(), [by, setBy] = useState<"family" | "clan">("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(showing);
+  const list = shelves(by).filter((s) => !only || s.have), f = byId.get(chosen)!, link = g.links[chosen] ?? NO_LINK, [name, setName] = useState(nameOf(chosen, g.names));
+  const pick = (id: number) => { sound.tap(); setChosen(id); setName(nameOf(id, g.names)); };
+  const rename = () => { const n = name.trim().slice(0, 16); const { [chosen]: _, ...rest } = g.names; g.set({ names: n && n !== f.name ? { ...rest, [chosen]: n } : rest }); if (!n) setName(f.name); };
+  return (
+    <Sheet title="Your Finis" className="tall" onClose={onClose}>
+      <div className="chosen" style={{ "--c": FAMILY[f.family].color } as CSSProperties}>
+        <Portrait id={chosen} />
+        <div>
+          <input value={name} aria-label="Name" maxLength={16} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+          <small>{FAMILY[f.family].name} · {f.clan}<br />{sourceOf(link.source).icon} {about(link.source, link.config)}</small>
+          <div className="pair">
+            <button className="go small" onClick={() => onShow(chosen)}>Visit</button>
+            <button className="go small pale" disabled={g.favourite === chosen} onClick={() => { sound.cheer(); haptic("click"); g.set({ favourite: chosen }); }}>{g.favourite === chosen ? "Your favourite" : "Make favourite"}</button>
+          </div>
+        </div>
+      </div>
+      {chosen !== g.favourite && <p className="fine">{nameOf(g.favourite, g.names)} and {name || f.name}: {BOND[bondOf(chosen, g.favourite)].toLowerCase()}</p>}
+      {onOpen ? <button className="go" onClick={onOpen}>Open your new pack</button> : g.finis.length < 30 && (
+        <div className="next"><progress max={HEARTS_PER_PACK} value={hearts - g.opened * HEARTS_PER_PACK} /><small>{Math.max(0, HEARTS_PER_PACK * (g.opened + 1) - hearts)} hearts to your next pack</small></div>
+      )}
+      <div className="sort">
+        <div role="group" aria-label="Group by">
+          {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}
+        </div>
+        <button aria-pressed={only} onClick={() => { sound.tap(); setOnly(!only); }}>Only mine</button>
+      </div>
+      {list.map((s) => (
+        <section key={s.key} className="shelf" style={{ "--c": s.colour } as CSSProperties}>
+          <h2>{s.title}{by === "clan" && <small> {FAMILY[s.clans[0].finis[0].family].name}</small>}<span>{s.have} of {s.clans.reduce((n, c) => n + c.finis.length, 0)}</span></h2>
+          <div className="cells">
+            {s.clans.flatMap((c) => c.finis.filter((x) => !only || g.finis.includes(x.tokenId)).map((x) => {
+              const mine = g.finis.includes(x.tokenId);
+              return (
+                <button key={x.tokenId} disabled={!mine} aria-pressed={chosen === x.tokenId} onClick={() => pick(x.tokenId)}>
+                  {mine ? <Portrait id={x.tokenId} /> : <span className="missing" aria-hidden="true">?</span>}
+                  <b>{mine ? nameOf(x.tokenId, g.names) : "Not met yet"}</b>{by === "family" && <small>{c.clan}</small>}
+                  {g.favourite === x.tokenId && <i aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.400A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.400C21.500 12 19 15.500 12 21Z" fill="currentColor" /></svg></i>}
+                </button>
+              );
+            }))}
+          </div>
+        </section>
+      ))}
+    </Sheet>
+  );
+}
+/** How it went, what you've won, and what's next. */
+function Result({ rally, best, ball, onBall }: { rally: BallNews & { best: boolean; prize?: string }; best: number; ball: BallId; onBall: (b: BallId) => void }) {
+  const have = won(best), next = nextBall(best), from = have[have.length - 1].at;
+  return (
+    <section className="result" aria-live="polite">
+      <div><b>{rally.score}</b><small>{rally.best ? "New best!" : `Best ${best}`}</small></div>
+      {rally.prize && <h1>You won the {rally.prize.toLowerCase()}!</h1>}
+      {next && <div className="next"><progress max={next.at - from} value={best - from} /><small>{next.name} at {next.at}</small></div>}
+      {have.length > 1 && <div className="balls" role="group" aria-label="Your balls">{have.map((b) => <button key={b.id} aria-pressed={ball === b.id} onClick={() => onBall(b.id)}>{b.name}</button>)}</div>}
+      <small>Tap the ball to go again</small>
+    </section>
+  );
+}
+
+/** Everything brought home so far. Tap one to hear its story, or to put it out or away. */
+function FindsSheet({ onClose }: { onClose: () => void }) {
+  const g = useGame(), [chosen, setChosen] = useState<FindId | null>(g.finds.at(-1) ?? null), out = !!chosen && g.out.includes(chosen);
+  return (
+    <Sheet title="Things we've found" className="tall" onClose={onClose}>
+      {chosen ? (
+        <div className="chosen" style={{ "--c": "#8fd0f4" } as CSSProperties}>
+          <FindPicture id={chosen} />
+          <div><h1>{FINDS[chosen].name}</h1><small>“{FINDS[chosen].story}”</small>
+            <div className="pair"><button className="go small pale" onClick={() => { sound.tap(); g.set({ out: out ? g.out.filter((x) => x !== chosen) : [chosen, ...g.out].slice(0, ROOM) }); }}>{out ? "Put away" : "Put out"}</button></div></div>
+        </div>
+      ) : <p>Your favourite goes exploring once a day, and comes home with something. What it finds depends on what it's linked to.</p>}
+      <div className="cells finds">
+        {FIND_IDS.map((id) => {
+          const mine = g.finds.includes(id);
+          return <button key={id} disabled={!mine} aria-pressed={chosen === id} onClick={() => { sound.tap(); setChosen(id); }}>{mine ? <FindPicture id={id} /> : <span className="missing" aria-hidden="true">?</span>}<b>{mine ? FINDS[id].name : "Not found yet"}</b></button>;
+        })}
+      </div>
+    </Sheet>
+  );
+}
+const pictures = new Map<FindId, Promise<string>>();
+function FindPicture({ id }: { id: FindId }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let live = true;
+    if (!pictures.has(id)) pictures.set(id, findPhoto(id, 220).then((c) => c.toDataURL("image/webp", 0.88)));
+    void pictures.get(id)!.then((s) => { if (live) setSrc(s); });
+    return () => { live = false; };
+  }, [id]);
+  return src ? <img src={src} alt="" /> : <span className="missing" aria-hidden="true" />;
+}
+
+/** A still of a Fini, taken once and kept while the app is open. */
+function Portrait({ id }: { id: number }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let live = true;
+    void import("./portrait").then((m) => m.portrait(id)).then((s) => { if (live) setSrc(s); }, () => {});
+    return () => { live = false; };
+  }, [id]);
+  return src ? <img src={src} alt="" /> : <span className="missing" aria-hidden="true" />;
+}
+
+function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onBack: () => void; onDone: (c: Config) => void }) {
+  const [text, setText] = useState(source.kind === "holdings" ? "" : source.kind === "text" ? old.value ?? "" : old.label ?? ""), [day, setDay] = useState(source.kind === "date" ? old.value ?? "" : "");
+  const [found, setFound] = useState<Suggestion[] | null>(null), [bad, setBad] = useState(""), [own, setOwn] = useState<Holding[]>(old.holdings ?? []);
+  const searching = source.kind === "search" || source.kind === "holdings";
+  useEffect(() => {
+    setBad("");
+    if (!searching || text.trim().length < 2) { setFound(null); return; }
+    let live = true;
+    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(r); }, () => { if (live) { setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [text, searching, source.id]);
+  function done(e: FormEvent) {
+    e.preventDefault();
+    if (source.kind === "text" && text.trim()) onDone({ value: text.trim(), label: "" });
+    else if (source.kind === "date" && day) onDone({ value: day, label: text.trim() });
+    else if (source.kind === "holdings" && own.length) onDone({ holdings: own.map((h) => ({ ...h, shares: h.shares > 0 ? h.shares : 1 })) });
+  }
+  const ready = source.kind === "text" ? !!text.trim() : source.kind === "date" ? !!day : own.length > 0;
+  return (
+    <Sheet title={source.ask!} className="tall" onClose={onBack}>
+      <form className="ask" onSubmit={done}>
+        {own.map((h, i) => (
+          <div className="own" key={h.value}><b>{h.label}</b>
+            <label>Shares<input type="number" inputMode="decimal" min="0" step="any" value={h.shares || ""} onChange={(e) => setOwn(own.map((x, k) => (k === i ? { ...x, shares: Number(e.target.value) } : x)))} /></label>
+            <button type="button" className="round" aria-label={`Remove ${h.label}`} onClick={() => setOwn(own.filter((_, k) => k !== i))}><Icon d="M6 6l12 12M18 6L6 18" /></button></div>
+        ))}
+        {!(source.kind === "holdings" && own.length >= 12) && <input className="big" autoFocus value={text} placeholder={source.hint} aria-label={source.ask} autoComplete="off" autoCapitalize={source.kind === "text" ? "none" : "words"} spellCheck={false} maxLength={80} onChange={(e) => setText(e.target.value)} />}
+        {source.kind === "date" && <label className="when">When is it?<input className="big" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>}
+        {bad && <p className="fine" role="alert">{bad}</p>}
+        {found && (found.length ? (
+          <ul className="found">{found.map((f) => (
+            <li key={f.value}><button type="button" onClick={() => {
+              sound.tap();
+              if (source.kind === "search") return onDone({ value: f.value, label: f.label });
+              if (!own.some((h) => h.value === f.value)) setOwn([...own, { value: f.value, label: f.label, shares: 1 }]);
+              setText("");
+            }}><b>{f.label}</b><small>{f.detail}</small></button></li>
+          ))}</ul>
+        ) : <p className="fine">Nothing by that name. Try another spelling.</p>)}
+        {source.kind !== "search" && <button className="go" disabled={!ready}>That's it</button>}
+        {source.note && <p className="fine">{source.note}</p>}
+      </form>
+    </Sheet>
+  );
+}
+
+type Line = { me: boolean; text: string; help?: boolean };
+function Chat({ name, reading, full, hearts, online, onSay, actor }: { name: string; reading: Reading | null; full: number; hearts: number; online: boolean; onSay: (s: string, hold?: number) => void; actor: React.MutableRefObject<ActorApi | null> }) {
+  const g = useGame(), [lines, setLines] = useState<Line[]>([]), [text, setText] = useState(""), [thinking, setThinking] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { onSay("What shall we talk about?"); /* once, on opening */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [lines, thinking]);
+  async function send(e?: FormEvent, quick?: string) {
+    e?.preventDefault();
+    const said = (quick ?? text).trim().slice(0, 200);
+    if (!said || thinking) return;
+    setText("");
+    haptic("tick");
+    const so = [...lines, { me: true, text: said }];
+    if (inCrisis(said)) { // never a joke, never a babble, never sent anywhere
+      actor.current?.face("calm", 6000);
+      onSay("");
+      setLines([...so, { me: false, text: CARE_LINE, help: true }]);
+      return;
+    }
+    setLines(so);
+    setThinking(true);
+    const t = { name, reading, told: g.told, full, hour: new Date().getHours(), hearts };
+    const own = reply(said, t);
+    let answer = own.text;
+    if (online) {
+      try {
+        answer = await call<string>("chat", { name, mood: reading?.mood ?? "happy", subject: reading?.subject ?? "", headline: reading?.headline ?? "", told: g.told.slice(-8), history: so.slice(-8).filter((l) => !l.help).map((l) => ({ me: l.me, text: l.text })) });
+      } catch { /* the phone's own answer will do */ }
+    } else await new Promise((r) => setTimeout(r, 500 + own.text.length * 9));
+    if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
+    setThinking(false);
+    setLines([...so, { me: false, text: answer }]);
+    actor.current?.boing(0.22);
+    actor.current?.face("happy", 1500);
+    onSay(answer);
+  }
+  return (
+    <section className="chat">
+      <div className="lines" aria-live="polite">
+        {lines.map((l, i) => (l.help ? (
+          <div key={i} className="help"><p>{l.text}</p><a href="tel:116123">Call Samaritans, 116 123</a><small>Free, day and night, in the UK and Ireland. If you're in danger now, call 999.</small><a href="https://findahelpline.com">Help in other countries</a></div>
+        ) : <p key={i} className={l.me ? "me" : ""}>{l.text}</p>))}
+        {thinking && <p className="dotty" aria-label={`${name} is thinking`}><i /><i /><i /></p>}
+        <div ref={end} />
+      </div>
+      {!lines.length && <div className="quick">{["How are you?", "What's happening?", "Tell me a joke"].map((q) => <button key={q} onClick={() => void send(undefined, q)}>{q}</button>)}</div>}
+      <form onSubmit={(e) => void send(e)}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Say something to ${name}`} aria-label={`Say something to ${name}`} maxLength={200} enterKeyHint="send" autoComplete="off" />
+        <button className="round" aria-label="Send" disabled={!text.trim()}><Icon d="M12 19V5M6 11l6-6 6 6" /></button>
+      </form>
+    </section>
+  );
+}

@@ -17,6 +17,7 @@ import { useLinkedMood } from "../hooks/useLinkedMood";
 import { Fini3DPreview } from "../components/Fini3DPreview";
 import { clipHasScene } from "../components/three/FiniProps";
 import type { FiniToyAction } from "../components/three/FiniToys";
+import { WEATHER_CLIPS, aboutWeather, pageSky } from "../lib/weather";
 import { CATCH_THROW, EAT, clipActivityLabel, moodClipPool } from "../lib/finiAssets";
 import { FiniDiary } from "../components/FiniDiary";
 import { DailyPanel } from "../components/DailyPanel";
@@ -211,22 +212,15 @@ export function FiniProfilePage() {
         : localHour >= 17 && localHour < 20
           ? "dusk"
           : "night";
-  const weatherText = (linkedMood.headline ?? "").toLowerCase();
-  const weatherKind: "clear" | "cloudy" | "rain" | "snow" | "storm" =
-    /thunder|storm/.test(weatherText)
-      ? "storm"
-      : /snow|sleet|blizzard/.test(weatherText)
-        ? "snow"
-        : /rain|drizzle|shower/.test(weatherText)
-          ? "rain"
-          : /cloud|overcast|fog|mist|haze/.test(weatherText)
-            ? "cloudy"
-            : "clear";
+  const weather = linkedMood.weather;
+  const weatherKind = pageSky(weather);
   const clipMood = (shownMood === "angry" ? "sad" : shownMood) as "happy" | "neutral" | "sad" | "sick";
-  const clipPool = moodClipPool(clipMood, false);
+  // Living in its weather comes first; once it has been cheered up, it plays its happy moves.
+  const weatherClips = weather && shownMood === baseMood ? WEATHER_CLIPS[weather] : undefined;
+  const clipPool = weatherClips ?? moodClipPool(clipMood, false);
   useEffect(() => {
     setClipIdx(tokenId % clipPool.length);
-  }, [clipMood, tokenId, clipPool.length]);
+  }, [clipMood, weather, tokenId, clipPool.length]);
   useEffect(() => {
     if (clipPool.length <= 1 || interaction || isDragging) return;
     // Irregular dwell (9–14s) avoids feeling metronomic.
@@ -342,6 +336,7 @@ export function FiniProfilePage() {
                     mood={shownMood}
                     interactive={false}
                     aura={linkedMood.linked || !!interaction}
+                    weather={weather}
                     toy={toy}
                     play={playHandlers}
                     fallback={<img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ position: "absolute", inset: 0, margin: "auto", height: 190, width: "auto", objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />}
@@ -390,7 +385,7 @@ export function FiniProfilePage() {
         )}
       {onMyTeam && (
         <div className="hab-talk">
-          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Finiboo"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weatherKind === "clear" ? (timePeriod === "night" ? "clear night with stars" : "clear and sunny") : weatherKind, tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
+          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Finiboo"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weather ? aboutWeather(weather).word.toLowerCase() : timePeriod === "night" ? "clear night with stars" : "clear and sunny", tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
         </div>
       )}
 

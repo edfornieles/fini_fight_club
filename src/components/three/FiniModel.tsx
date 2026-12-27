@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { Group, type AnimationClip, type Object3D } from "three";
+import { Group, type AnimationClip, type Object3D, type PerspectiveCamera } from "three";
+import { fitScale, standingOutline } from "../../lib/finiFit";
 import { clipUrl, loadClips } from "../../lib/clipCache";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
@@ -31,9 +32,11 @@ type FiniModelProps = {
   /** Receives the cloned rig root once it mounts, so bone-attached props / VFX
    *  (held items, the vomit gush) can look up and follow any bone by name. */
   rigRef?: MutableRefObject<Object3D | null>;
+  /** One Fini in a window: draw the ones with big hats or wings smaller, so nothing is cut off. */
+  fit?: boolean;
 };
 
-export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compact = false, workout = false, rigRef }: FiniModelProps) {
+export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compact = false, workout = false, rigRef, fit = false }: FiniModelProps) {
   const groupRef = useRef<Group>(null);
   const char = useGLTF(finiModelUrl(tokenId), true);
   const anims = useGLTF(FINI_ANIMATIONS_URL);
@@ -66,6 +69,20 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
     hideGlazeShell(cloned);
     return cloned;
   }, [char.scene]);
+
+  // Big hats and wings: shrink to fit the window, once and again whenever its shape changes.
+  const fitRef = useRef<Group>(null);
+  const outline = useMemo(
+    () => (fit ? standingOutline(tokenId, sceneClone, [...char.animations, ...anims.animations].find((c) => c.name === FINI_IDLE_CLIP)) : null),
+    [fit, tokenId, sceneClone, char.animations, anims.animations],
+  );
+  const fitted = useRef("");
+  useFrame(({ camera, size }) => {
+    const shape = `${sceneClone.uuid} ${(size.width / size.height).toFixed(2)}`;
+    if (!outline || !fitRef.current || shape === fitted.current) return;
+    fitRef.current.scale.setScalar(fitScale(outline, fitRef.current, camera as PerspectiveCamera));
+    fitted.current = shape;
+  });
 
   // Mood face: redraw the mouth on this clone's face texture (and restore the
   // original when the mood returns to happy). applyMoodFace clones the face
@@ -128,7 +145,9 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
 
   return (
     <group ref={groupRef} scale={scale}>
-      <primitive object={sceneClone} />
+      <group ref={fitRef}>
+        <primitive object={sceneClone} />
+      </group>
     </group>
   );
 }

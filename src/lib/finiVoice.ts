@@ -2,7 +2,7 @@
  * Fini Voice — playful, modern-Jellycat 1-line reactions for your companion.
  *
  * Designed as a kid-safe, zero-cost personality layer that turns structured
- * signals (weather, football results, Mars, time of day, care taps, battles)
+ * signals (weather, football results, time of day, care taps, battles)
  * into a tiny living creature's voice — no API bill and no open-ended chat risk.
  *
  * Future AI seam: set `VITE_FINI_AI_ENDPOINT` to a server-side proxy URL that
@@ -11,6 +11,7 @@
  */
 import type { CareAction } from "../components/FiniCare";
 import type { FiniLiveMood } from "./finiMood";
+import type { WeatherKind } from "./weather";
 
 export interface FiniVoiceInput {
   tokenId: number;
@@ -18,6 +19,8 @@ export interface FiniVoiceInput {
   mood: FiniLiveMood;
   sourceId?: string | null;
   subject?: string | null;
+  /** The real sky, when linked to weather: it picks the line, not the mood. */
+  weather?: WeatherKind | null;
   headline?: string | null;
   care?: CareAction | null;
   /** Bump to cycle to the next playful line on tap. */
@@ -45,29 +48,25 @@ const CARE_LINES: Record<CareAction, string[]> = {
   ],
 };
 
+/** Grouped by how the sky feels to a Fini. Rain is cosy, never sad. */
+const SKY_LINES = {
+  sun: ["Big sunny energy in {subject} today!", "Sunglasses on, worries off in {subject}.", "Certified picnic weather in {subject}."],
+  night: ["Counting the stars over {subject}. Nine so far.", "The moon came out over {subject}. I waved.", "Quiet, starry night in {subject}."],
+  rain: ["Puddle alarm in {subject}! Bring wellies.", "I've got a leaf big enough for two in {subject}.", "Listen… {subject} is going plip, plip, plip."],
+  snow: ["SNOW in {subject}! Boots on!", "I caught a snowflake in {subject}. It's gone now.", "{subject} has gone all soft and quiet."],
+  storm: ["Big grumbly storm in {subject}! Hold my paw.", "Whoa, wild sky over {subject} today.", "I'm counting between the flash and the boom."],
+  cold: ["Can I live in your sleeve? {subject} is freezing.", "I can see my own breath in {subject}!", "Two-scarf weather in {subject}."],
+  wind: ["Holding onto my hat in {subject}!", "I nearly took off in {subject} just now.", "The wind in {subject} keeps stealing my leaves."],
+  hot: ["Too hot in {subject}. I am mostly soup.", "Found the only shade in {subject}. It's mine.", "Ice lolly weather in {subject}."],
+  soft: ["Cozy jumper weather in {subject}.", "Cloud watching club is open in {subject}.", "Soft skies over {subject}. Good for naps."],
+};
+const SKY_OF: Record<WeatherKind, keyof typeof SKY_LINES> = {
+  clear: "sun", partly: "sun", "clear-night": "night", drizzle: "rain", rain: "rain", downpour: "rain",
+  snow: "snow", "heavy-snow": "snow", storm: "storm", hail: "storm", frost: "cold", ice: "cold",
+  wind: "wind", hot: "hot", grey: "soft", fog: "soft",
+};
+
 const SOURCE_MOOD_LINES: Record<string, Partial<Record<FiniLiveMood, string[]>>> = {
-  weather: {
-    happy: [
-      "Big sunny energy in {subject} today!",
-      "Sunglasses on, worries off in {subject}.",
-      "Certified picnic weather in {subject}.",
-    ],
-    neutral: [
-      "Cozy jumper weather in {subject}.",
-      "Cloud watching club is open in {subject}.",
-      "Soft skies over {subject} — good for naps.",
-    ],
-    sad: [
-      "Puddle alarm in {subject}! Bring wellies.",
-      "I packed my tiny umbrella for {subject}.",
-      "Snuggle indoors day in {subject}.",
-    ],
-    sick: [
-      "Big grumbly storm in {subject}! Hide under the duvet.",
-      "Whoa, wild sky over {subject} today.",
-      "Holding onto my hat in {subject}!",
-    ],
-  },
   sports: {
     happy: [
       "{subject} won! I'm doing a kitchen-floor dance!",
@@ -83,22 +82,6 @@ const SOURCE_MOOD_LINES: Record<string, Partial<Record<FiniLiveMood, string[]>>>
       "Rough one for {subject}… sending tiny hugs.",
       "I'm hiding behind the sofa after {subject}'s game.",
       "We'll bounce back next match, {subject}!",
-    ],
-  },
-  mars: {
-    happy: [
-      "Sunny vibes all the way from Gale Crater!",
-      "Dust is calm on Mars — floating around.",
-      "Red Planet report: surprisingly cheerful.",
-    ],
-    neutral: [
-      "Just chilling in a very chilly Mars breeze.",
-      "Beep boop. Normal dusty day on Mars.",
-      "Counting shiny red pebbles from afar.",
-    ],
-    sick: [
-      "Big Martian dust storm! Goggles on!",
-      "Dusty day on the Red Planet — coughing politely.",
     ],
   },
   daycycle: {
@@ -177,7 +160,7 @@ export function finiVoiceLine(input: FiniVoiceInput): string {
   }
 
   const subject = input.subject?.trim() || "your world";
-  const bySource = input.sourceId ? SOURCE_MOOD_LINES[input.sourceId]?.[input.mood] : undefined;
+  const bySource = input.weather ? SKY_LINES[SKY_OF[input.weather]] : input.sourceId ? SOURCE_MOOD_LINES[input.sourceId]?.[input.mood] : undefined;
   const line = bySource?.length
     ? pick(bySource, seed)
     : pick(FALLBACK_BY_MOOD[input.mood] ?? FALLBACK_BY_MOOD.happy, seed);

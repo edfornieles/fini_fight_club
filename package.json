@@ -14,7 +14,12 @@
     "index:ownership": "node scripts/index-ownership.mjs",
     "index:ownership:sample": "START=0 COUNT=200 OUT=data/ownership.sample.json PUBLIC= node scripts/index-ownership.mjs",
     "index:taxonomy": "node scripts/index-taxonomy.mjs",
-    "index:finis": "node scripts/index-finis.mjs"
+    "index:finis": "node scripts/index-finis.mjs",
+    "widget:prepare": "node widget/scripts/prepare.mjs",
+    "widget:dev": "vite --config widget/web/vite.config.ts --port 5199",
+    "widget:test": "vitest run --config widget/web/vite.config.ts",
+    "widget:laptop": "node widget/scripts/laptop.mjs",
+    "widget:build": "tsc -p widget/web && vite build --config widget/web/vite.config.ts"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

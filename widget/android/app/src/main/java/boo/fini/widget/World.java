@@ -1,0 +1,126 @@
+package boo.fini.widget;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Random;
+
+/** Paints the place a Fini lives in, for the widget: where its link puts it, the light there, and the real weather. */
+final class World {
+    static String place(String source) {
+        switch (source) {
+            case "football": return "pitch";
+            case "company": case "investments": return "garden";
+            case "steam": case "chess": return "den";
+            case "countdown": return "party";
+            default: return "meadow";
+        }
+    }
+
+    /** Always returns a picture, even if the painting is missing. */
+    static Bitmap paint(Context c, String source, Reading r, List<Bitmap> finds, String part, int w, int h, float corner) {
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas g = new Canvas(out);
+        Path round = new Path();
+        round.addRoundRect(new RectF(0, 0, w, h), corner, corner, Path.Direction.CW);
+        g.clipPath(round);
+        String phase = Sun.painting(part);
+        g.drawColor(phase.equals("night") ? 0xff33509a : phase.equals("dusk") ? 0xffeda8b4 : 0xff8fd0f4);
+        try (InputStream in = c.getAssets().open("web/worlds/" + place(source) + "-" + phase + ".webp")) {
+            Bitmap b = BitmapFactory.decodeStream(in);
+            // Fill the widget, keep the ground at the bottom.
+            float scale = Math.max(w / (float) b.getWidth(), h / (float) b.getHeight());
+            int cw = Math.round(w / scale), ch = Math.round(h / scale), x = (b.getWidth() - cw) / 2, y = b.getHeight() - ch;
+            g.drawBitmap(b, new Rect(x, y, x + cw, y + ch), new Rect(0, 0, w, h), new Paint(Paint.FILTER_BITMAP_FLAG));
+        } catch (IOException | RuntimeException e) { /* the plain sky is fine */ }
+        if (r != null && place(source).equals("garden")) flowers(g, r.series, w, h);
+        finds(g, finds, w, h);
+        if (r != null) weather(g, r.sky, w, h);
+        if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
+        return out;
+    }
+
+    /** What it brought home, standing at the edges. In a wide widget the words have the right-hand half. */
+    private static void finds(Canvas g, List<Bitmap> finds, int w, int h) {
+        boolean wide = w > h * 1.4f;
+        float size = wide ? h * 0.5f : Math.min(w, h) * 0.34f, ground = h * (wide ? 0.86f : 0.78f), right = wide ? w * 0.5f : w;
+        float[][] spots = {{0.13f, 0}, {0.87f, 0}, {0.3f, 0.09f}, {0.7f, 0.09f}}; // across, and how far back
+        for (int i = Math.min(spots.length, finds.size()) - 1; i >= 0; i--) {
+            float s = size * (1 - spots[i][1] * 2), x = right * spots[i][0], y = ground - h * spots[i][1];
+            g.drawBitmap(finds.get(i), null, new RectF(x - s / 2, y - s, x + s / 2, y), new Paint(Paint.FILTER_BITMAP_FLAG));
+        }
+    }
+
+    /** The last few prices, grown as flowers. */
+    private static void flowers(Canvas g, double[] v, int w, int h) {
+        int n = Math.min(7, v.length);
+        if (n < 2) return;
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (int i = v.length - n; i < v.length; i++) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int[] petals = {0xffff7eb6, 0xffffc94d, 0xffa98bff};
+        float unit = Math.min(w, h) / 100f;
+        for (int i = 0; i < n; i++) {
+            double t = hi == lo ? 0.5 : (v[v.length - n + i] - lo) / (hi - lo);
+            float x = w * (0.06f + 0.88f * i / (n - 1)), ground = h * 0.88f, top = ground - h * (0.12f + 0.34f * (float) t);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.2f * unit);
+            p.setColor(0xff4c9a55);
+            g.drawLine(x, ground, x, top, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(petals[i % petals.length]);
+            for (int k = 0; k < 6; k++) g.drawCircle(x + (float) Math.cos(k * Math.PI / 3) * 4.2f * unit, top + (float) Math.sin(k * Math.PI / 3) * 4.2f * unit, 3.4f * unit, p);
+            p.setColor(0xfffff3c4);
+            g.drawCircle(x, top, 3.2f * unit, p);
+        }
+    }
+
+    private static void confetti(Canvas g, int w, int h) {
+        Random rnd = new Random(11);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float unit = Math.min(w, h) / 100f;
+        int[] colours = {0xffff7eb6, 0xffffd84d, 0xff6fd3ff, 0xff8be08b, 0xffb79bff};
+        for (int i = 0; i < 60; i++) {
+            float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h * 0.85f;
+            g.save();
+            g.rotate(rnd.nextFloat() * 180, x, y);
+            p.setColor(colours[i % colours.length]);
+            g.drawRoundRect(x, y, x + 3.4f * unit, y + 1.7f * unit, 0.5f * unit, 0.5f * unit, p);
+            g.restore();
+        }
+    }
+
+    private static void weather(Canvas g, String sky, int w, int h) {
+        Random rnd = new Random(7);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float unit = Math.min(w, h) / 100f;
+        if (sky.equals("rain") || sky.equals("storm")) {
+            g.drawColor(sky.equals("storm") ? 0x66354368 : 0x40476a92);
+            p.setColor(0xb3e6f4ff);
+            p.setStrokeWidth(1.1f * unit);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            Paint pool = new Paint(Paint.ANTI_ALIAS_FLAG);
+            for (float[] a : new float[][] {{0.18f, 0.93f, 0.15f}, {0.8f, 0.95f, 0.2f}}) { // puddles
+                pool.setColor(0x8cd3ecfb);
+                g.drawOval(w * (a[0] - a[2]), h * a[1] - a[2] * w * 0.2f, w * (a[0] + a[2]), h * a[1] + a[2] * w * 0.2f, pool);
+            }
+            for (int i = 0; i < 70; i++) {
+                float x = rnd.nextFloat() * w * 1.1f, y = rnd.nextFloat() * h, l = (5 + rnd.nextFloat() * 6) * unit;
+                g.drawLine(x, y, x - l * 0.25f, y + l, p);
+            }
+        } else if (sky.equals("snow")) {
+            g.drawColor(0x30ffffff);
+            p.setColor(0xf2ffffff);
+            for (int i = 0; i < 80; i++) g.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.7f + rnd.nextFloat() * 1.5f) * unit, p);
+        } else if (sky.equals("cloud")) g.drawColor(0x26708096);
+        else if (sky.equals("fog")) g.drawColor(0x80e8eef2);
+    }
+}

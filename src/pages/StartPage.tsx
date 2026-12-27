@@ -598,7 +598,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
         </span>
       </h1>
       <p className="starter-lead">
-        Give each Finiboo something real to feel — local weather, your favourite team, Mars skies, or your bedtime clock. You can change these anytime.
+        Give each Finiboo something real to feel — local weather, your favourite team or your bedtime clock. You can change these anytime.
       </p>
 
       <div className="connect-grid">

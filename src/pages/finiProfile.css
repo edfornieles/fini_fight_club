@@ -203,7 +203,7 @@
   animation-delay: 2.1s;
 }
 
-/* Gentle atmospheric rain drizzle for sad/sick/angry */
+/* Gentle drizzle, only when it is really raining where this Fini is linked */
 .hab-rain {
   position: absolute;
   inset: 0;
@@ -218,16 +218,6 @@
     );
   background-size: 220px 220px;
 }
-.fini-habitat[data-mood="sad"] .hab-rain {
-  opacity: 0.48;
-  animation: hab-rain-fall 1.3s linear infinite;
-}
-.fini-habitat[data-mood="sick"] .hab-rain,
-.fini-habitat[data-mood="angry"] .hab-rain {
-  opacity: 0.72;
-  animation: hab-rain-fall 0.9s linear infinite;
-}
-
 /* ── Foreground layout ── */
 .hab-inner {
   position: relative;

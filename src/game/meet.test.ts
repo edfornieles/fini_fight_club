@@ -20,8 +20,11 @@ test("a narrow loss still feels like a loss, although the calm mood calls it neu
   expect(firstReaction("sports", "neutral", "Leeds: no recent games", "Leeds").line).toMatch(/No recent games/);
 });
 test("the shared picture never says where someone lives", () => {
-  for (const mood of ["happy", "neutral", "sad", "sick"] as const)
-    expect(firstReaction("weather", mood, "", "Leeds").card).not.toMatch(/Leeds/);
+  for (const weather of ["clear", "rain", "snow", "storm", "wind", "frost", "fog", "grey"] as const)
+    expect(firstReaction("weather", "neutral", "", "Leeds", weather).card).not.toMatch(/Leeds/);
+});
+test("rain is met with a leaf and a puddle, never as clouds or gloom", () => {
+  expect(firstReaction("weather", "neutral", "", "Leeds", "rain").line).toMatch(/puddle/);
 });
 test("a missing team or town is caught", () => {
   expect(linkFailed('Couldn\'t find "asdf"')).toBe(true);

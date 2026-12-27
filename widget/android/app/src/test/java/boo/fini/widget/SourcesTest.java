@@ -1,0 +1,197 @@
+package boo.fini.widget;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.json.JSONObject;
+import org.junit.Test;
+
+public class SourcesTest {
+    private final Map<String, String> web = new LinkedHashMap<>();
+    private final Sources.Phone phone = new Sources.Phone();
+    private LocalDateTime now = LocalDateTime.of(2026, 12, 27, 12, 0);
+
+    private Sources sources() {
+        return new Sources(url -> {
+            for (Map.Entry<String, String> e : web.entrySet()) if (url.contains(e.getKey())) return e.getValue();
+            throw new IOException("no page for " + url);
+        }, phone, now);
+    }
+
+    private static JSONObject pick(String value, String label) throws Exception { return new JSONObject().put("value", value).put("label", label); }
+
+    private static String weather(int code, double temp) {
+        return "{\"current\":{\"temperature_2m\":" + temp + ",\"weather_code\":" + code + "},\"daily\":{\"weather_code\":[" + code + ",61],\"temperature_2m_max\":[9.4,7.6]}}";
+    }
+
+    @Test public void weatherDecidesTheSkyAndTheMood() throws Exception {
+        web.put("api.open-meteo.com", weather(0, 18.4));
+        Reading r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
+        assertEquals("Clear, 18°C", r.headline);
+        assertEquals("Tomorrow: rain, 8°C", r.detail);
+        assertEquals(Reading.HAPPY, r.mood);
+        assertEquals("clear", r.sky);
+        web.put("api.open-meteo.com", weather(61, 9));
+        assertEquals("rain is cosy, not sad", Reading.HAPPY, sources().read("weather", pick("1,2", "Leeds")).mood);
+        web.put("api.open-meteo.com", weather(75, -3));
+        assertEquals(Reading.THRILLED, sources().read("weather", pick("1,2", "Oslo")).mood);
+        web.put("api.open-meteo.com", weather(0, -4));
+        assertEquals("cold", sources().read("weather", pick("1,2", "Oslo")).pose);
+    }
+
+    private static String game(String home, String away, String hs, String as, String date) {
+        return "{\"idHomeTeam\":\"" + home.length() + "\",\"idAwayTeam\":\"" + away.length() + "\",\"strHomeTeam\":\"" + home + "\",\"strAwayTeam\":\"" + away
+            + "\",\"intHomeScore\":" + hs + ",\"intAwayScore\":" + as + ",\"dateEvent\":\"" + date + "\"}";
+    }
+
+    @Test public void footballReadsTheScoreFromTheTeamsSide() throws Exception {
+        web.put("eventsnext", "{\"events\":[" + game("Brighton &amp; Hove", "Arsenal", "null", "null", "2026-12-30") + "]}");
+        web.put("eventslast", "{\"results\":[" + game("Chelsea FC", "Arsenal", "\"1\"", "\"2\"", "2026-12-26") + "]}");
+        Reading r = sources().read("football", pick("7", "Arsenal"));
+        assertEquals("Beat Chelsea FC 2-1", r.headline);
+        assertEquals("Next: Brighton & Hove, Wed 30 Dec", r.detail);
+        assertEquals(Reading.HAPPY, r.mood);
+        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26") + "]}");
+        assertEquals(Reading.POORLY, sources().read("football", pick("7", "Arsenal")).mood);
+    }
+
+    @Test public void anOldDefeatIsForgiven() throws Exception {
+        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-20") + "]}");
+        Reading r = sources().read("football", pick("7", "Arsenal"));
+        assertEquals("Lost to Chelsea FC 0-4", r.headline);
+        assertEquals(Reading.CALM, r.mood);
+    }
+
+    @Test public void aTeamWithNoGamesIsNotAnError() throws Exception {
+        web.put("eventslast", "{\"results\":null}");
+        web.put("eventsnext", "{\"events\":null}");
+        Reading r = sources().read("football", pick("7", "Arsenal"));
+        assertEquals("No games just now", r.headline);
+        assertEquals("", r.problem);
+    }
+
+    private static String chart(String currency, double price, String closes) {
+        return "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"" + currency + "\",\"regularMarketPrice\":" + price + ",\"chartPreviousClose\":1},"
+            + "\"indicators\":{\"quote\":[{\"close\":[" + closes + "]}]}}]}}";
+    }
+
+    @Test public void aCompanyIsMeasuredFromTheCloseBefore() throws Exception {
+        web.put("chart/AAPL", chart("USD", 206, "190,null,200,206"));
+        Reading r = sources().read("company", pick("AAPL", "Apple Inc."));
+        assertEquals("Apple", r.subject);
+        assertEquals("Up 3.0% today", r.headline);
+        assertEquals("$206.00 a share", r.detail);
+        assertEquals(3, r.series.length);
+        assertEquals(r.mood, Reading.from(r.json()).mood);
+    }
+
+    @Test public void londonPricesAreInPence() throws Exception {
+        web.put("chart/TSCO.L", chart("GBp", 380, "400,380"));
+        Reading r = sources().read("company", pick("TSCO.L", "Tesco PLC"));
+        assertEquals("£3.80 a share", r.detail);
+        assertEquals("Down 5.0% today", r.headline);
+        assertEquals(Reading.POORLY, r.mood);
+    }
+
+    @Test public void investmentsAreAddedUpInOneCurrency() throws Exception {
+        web.put("chart/TSCO.L", chart("GBp", 400, "400,400"));
+        web.put("chart/AAPL", chart("USD", 220, "200,220"));
+        web.put("chart/USDGBP", chart("GBP", 0.5, "0.5,0.5"));
+        JSONObject c = new JSONObject("{\"holdings\":[{\"value\":\"TSCO.L\",\"label\":\"Tesco PLC\",\"shares\":25},{\"value\":\"AAPL\",\"label\":\"Apple Inc.\",\"shares\":1}]}");
+        Reading r = sources().read("investments", c);
+        // £100 of Tesco stays put, £100 of Apple becomes £110: up 5% on £200.
+        assertEquals("Up 5.0% today", r.headline);
+        assertEquals("Biggest move: Apple, up 10.0%", r.detail);
+        assertEquals(210, r.series[1], 0.01);
+        web.remove("chart/AAPL");
+        assertEquals("Couldn't check 1 of 2", sources().read("investments", c).detail);
+    }
+
+    @Test public void onlySharesAndFundsCanBePicked() throws Exception {
+        web.put("finance/search", "{\"quotes\":[{\"symbol\":\"BTC-USD\",\"quoteType\":\"CRYPTOCURRENCY\"},{\"symbol\":\"AAPL\",\"shortname\":\"Apple Inc.\",\"quoteType\":\"EQUITY\",\"exchDisp\":\"NASDAQ\"},{\"symbol\":\"BTCC-B.TO\",\"shortname\":\"Purpose Bitcoin ETF\",\"quoteType\":\"ETF\"},{\"symbol\":\"VUSA.L\",\"quoteType\":\"ETF\"}]}");
+        assertEquals(1, sources().search("company", "a stock").length());
+        assertEquals(2, sources().search("investments", "a stock").length());
+    }
+
+    private static final String STEAM = "<profile><steamID><![CDATA[Ed & Fini]]></steamID><privacyState>public</privacyState>%s<mostPlayedGames><mostPlayedGame><gameName><![CDATA[Hades]]></gameName>"
+        + "<hoursPlayed>7.5</hoursPlayed><hoursOnRecord>1,204</hoursOnRecord><statsLink><![CDATA[http://steamcommunity.com/id/ed/stats/Hades]]></statsLink></mostPlayedGame>"
+        + "<mostPlayedGame><gameName><![CDATA[Tetris]]></gameName><hoursPlayed>2.0</hoursPlayed></mostPlayedGame></mostPlayedGames></profile>";
+
+    @Test public void steamCountsHoursAndAchievements() throws Exception {
+        web.put("stats/Hades", "<playerstats><achievement closed=\"1\"></achievement><achievement closed=\"0\"></achievement><achievement closed=\"1\"></achievement></playerstats>");
+        web.put("steamcommunity.com/id/ed/", String.format(STEAM, ""));
+        Reading r = sources().read("steam", pick("ed", ""));
+        assertEquals("Ed & Fini", r.subject);
+        assertEquals("10 hours in two weeks", r.headline);
+        assertEquals("Hades: 2 of 3 achievements", r.detail);
+        web.put("steamcommunity.com/id/ed/", String.format(STEAM, "<inGameInfo><gameName><![CDATA[Portal]]></gameName></inGameInfo>"));
+        assertEquals("Playing Portal now", sources().read("steam", pick("ed", "")).headline);
+    }
+
+    @Test public void steamPrivateAndMissingProfilesSaySo() throws Exception {
+        web.put("steamcommunity.com", "<profile><steamID>x</steamID><privacyState>private</privacyState></profile>");
+        assertTrue(sources().read("steam", pick("x", "")).problem.contains("private"));
+        web.put("steamcommunity.com", "<response><error>The specified profile could not be found.</error></response>");
+        assertTrue(sources().read("steam", pick("x", "")).problem.contains("Couldn't find"));
+        assertEquals("id/ed", Sources.steamPath(" https://steamcommunity.com/id/ed/ "));
+        assertEquals("profiles/76561198000000000", Sources.steamPath("76561198000000000"));
+    }
+
+    @Test public void chessCountsTheLastGamesOfOneKind() throws Exception {
+        web.put("/games/archives", "{\"archives\":[\"https://api.chess.com/month\"]}");
+        long t = now.minusDays(1).toEpochSecond(java.time.ZoneOffset.UTC);
+        String g = "{\"time_class\":\"%s\",\"end_time\":" + t + ",\"white\":{\"username\":\"Ed\",\"result\":\"%s\",\"rating\":%d},\"black\":{\"username\":\"b\",\"result\":\"x\",\"rating\":1}}";
+        web.put("/month", "{\"games\":[" + String.format(g, "blitz", "win", 800) + "," + String.format(g, "rapid", "win", 900) + "," + String.format(g, "rapid", "timeout", 895) + "," + String.format(g, "rapid", "win", 903) + "]}");
+        Reading r = sources().read("chess", pick("ed", ""));
+        assertEquals("Won 2, lost 1", r.headline);
+        assertEquals("Rapid rating 903", r.detail);
+        assertEquals(Reading.HAPPY, r.mood);
+    }
+
+    @Test public void countdownCountsSleeps() throws Exception {
+        assertEquals("1 sleep to go", sources().read("countdown", pick("2026-12-28", "Holiday")).headline);
+        assertEquals("It's today!", sources().read("countdown", pick("2026-12-27", "Holiday")).headline);
+        assertEquals("That was yesterday", sources().read("countdown", pick("2026-12-26", "Holiday")).headline);
+        assertFalse(sources().read("countdown", pick("soon", "Holiday")).problem.isEmpty());
+    }
+
+    @Test public void theClockAndBatteryNeedNoInternet() throws Exception {
+        now = LocalDateTime.of(2026, 12, 27, 23, 30);
+        assertEquals(Reading.SLEEPY, sources().read("daylight", new JSONObject()).mood);
+        phone.battery = 8;
+        assertEquals(Reading.POORLY, sources().read("battery", new JSONObject()).mood);
+        phone.charging = true;
+        assertEquals(Reading.HAPPY, sources().read("battery", new JSONObject()).mood);
+    }
+
+    @Test public void noInternetIsNeverSad() throws Exception {
+        for (String s : new String[] {"weather", "football", "company", "steam", "chess"}) {
+            Reading r = sources().read(s, pick("1,2", "x"));
+            assertEquals(s, Reading.CALM, r.mood);
+            assertFalse(s, r.problem.isEmpty());
+        }
+    }
+
+    @Test public void careFillsUpAndWearsOff() {
+        Care c = new Care();
+        long t = 1_000_000_000L;
+        assertEquals(2, c.give("feed", 0, t));
+        assertEquals(2, c.give("feed", 0, t));
+        assertEquals(2, c.give("feed", 0, t));
+        assertEquals(-1, c.give("feed", 0, t));
+        assertEquals(1, c.give("stroke", 0, t));
+        assertEquals(0, c.give("stroke", 0, t + 5_000));
+        assertEquals(10, c.give("play", 500, t));
+        assertEquals(17, c.hearts);
+        c.settle(t + 7 * 3600_000L);
+        assertEquals(3, c.full);
+        c.settle(t + 1000 * 3600_000L);
+        assertEquals(0, c.full);
+        assertEquals(17, Care.from(c.json()).hearts);
+    }
+}
