@@ -1,6 +1,7 @@
 /** The home scene with its clock worked by hand, so scripts/film.mjs can take every frame of it, however slow the computer.
  *  `?film=1&fini=1077&sky=rain&mood=happy&phase=day&panel=&pose=&guest=1068&out=pond,duck&gift=cake`
  *  or `?film=1&fini=1077&move=fin_dance` for one move on a plain ground. Never reached in the app. */
+import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import { useEffect, useMemo, useRef } from "react";
 import { advance, Canvas } from "@react-three/fiber";
 import { Vector3 } from "three";
@@ -59,7 +60,7 @@ export function Film() {
   return (
     <Canvas flat shadows="soft" dpr={1} frameloop="never" gl={{ preserveDrawingBuffer: true, antialias: true }} style={{ position: "fixed", inset: 0 }} camera={{ position: [0, 1.5, 6.6], fov: 40 }}
       onCreated={({ gl }) => {
-        window.__ready = () => !!actor.current?.paw("R", new Vector3());
+        window.__ready = () => (!p.get("where") || performance.getEntriesByName("place").length > 0) && !!actor.current?.paw("R", new Vector3());
         // A frame nobody will look at still has to happen, but needn't be drawn: that is nearly all of the time it takes.
         const draw = gl.render.bind(gl);
         let drawing = true;
@@ -78,7 +79,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} land={p.get("where") as LandName | null} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );

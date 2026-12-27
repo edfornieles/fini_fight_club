@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, LinearMipmapLinearFilter, NoColorSpace, Object3D, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPart } from "../../../lib/dayparts";
+import type { Gust } from "../PaintedMeadow";
 import { noise } from "./brush";
 import { type Scene, turfAt } from "./common";
 import { Life } from "./Life";
@@ -15,7 +16,8 @@ import { type LandName, SCENES } from "./scenes";
 import { keyOf, type Order } from "./sheets";
 
 type Wind = { value: number };
-type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean; onReady?: () => void };
+type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean; onReady?: () => void; /** How hard it blows this moment. */ gust?: Gust; /** Lays the weather's snow or rime on the ground, once there is ground. Give it a new `lies` whenever it changes. */ cover?: (ground: Object3D) => void; lies?: string };
+const CALM: Gust = { value: 0 };
 const SUN_FROM: Partial<Record<DayPart, [number, number, number]>> = { first: [8.5, 4.4, 3.6], morning: [7, 7, 4.4], golden: [-8.6, 4.4, 3.6], dusk: [-8.6, 5, 3.6] };
 
 /** How sharply a place is painted: a little less on a phone. */
@@ -57,11 +59,14 @@ function usePlace(want: Order) {
   return place;
 }
 
-export function Landscape({ name, phase, light = false, shade = "#ffffff", snow = false, onReady }: Props) {
+export function Landscape({ name, phase, light = false, shade = "#ffffff", snow = false, onReady, gust = CALM, cover, lies = "" }: Props) {
+  const ground = useRef<Group>(null);
   const wind = useRef<Wind>({ value: 0 }).current, place = usePlace({ name, phase, snow, k: sharpness(light) }), at = place?.order.phase ?? phase;
   const l = useMemo(() => place?.l ?? new Light(phase, snow), [place, phase, snow]);
   useFrame(({ clock }) => { wind.value = clock.elapsedTime; });
-  useEffect(() => { if (place) onReady?.(); }, [place, onReady]);
+  useEffect(() => { if (!place) return; performance.mark("place"); onReady?.(); }, [place, onReady]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (ground.current) cover?.(ground.current); }, [place, lies]);
   const fog = useMemo(() => new Color(l.mix.haze).multiply(new Color(shade)), [l, shade]), lamp = l.mix.lamp > 0.5 ? l.mix.lamp : 0;
   const air = (<><color attach="background" args={[fog]} /><fog attach="fog" args={[fog, 17, 52]} /></>);
   if (!place) return air;
@@ -71,14 +76,16 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
       {air}
       {scene.flats.map((f, i) => <Painted key={`${keyOf(place.order)} ${i}`} z={f.z} looks={place.flats[i]} shade={shade} lamp={lamp} />)}
       {scene.movers?.map((m, i) => <Mover key={`${keyOf(place.order)} mover ${i}`} m={m} looks={place.movers[i]} shade={shade} lamp={lamp} />)}
-      <Floor looks={place.floor} shade={shade} />
+      <group ref={ground} key={`${keyOf(place.order)} ${lies}`}>
+        <Floor looks={place.floor} shade={shade} />
+        {scene.grass && <Grass grass={scene.grass} back={scene.floor.back} l={l} shade={shade} wind={wind} gust={gust} count={light ? 9000 : 15000} />}
+      </group>
       {/* Crisp cast shadows, tinted cool like a painter would. */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow raycast={() => null}>
         <planeGeometry args={[18, 13]} />
         <shadowMaterial color={scene.grass ? "#235a5c" : "#3f3566"} opacity={0.4} depthWrite={false} />
       </mesh>
       <directionalLight castShadow intensity={0.001} position={SUN_FROM[at] ?? [-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
-      {scene.grass && <Grass grass={scene.grass} back={scene.floor.back} l={l} shade={shade} wind={wind} count={light ? 9000 : 15000} />}
       {/* After dark, lamplight catches the edge of whoever is standing here. */}
       {l.mix.lamp > 0 && scene.lamps?.map((at, i) => <pointLight key={i} position={at} color="#ffb45e" intensity={9 * l.mix.lamp} distance={7} decay={1.6} />)}
       <Life scene={scene} l={l} shade={shade} time={wind} calm={light} />
@@ -110,7 +117,7 @@ function Floor({ looks, shade }: { looks: Look[]; shade: string }) {
   );
 }
 
-function Grass({ grass, back, l, shade, wind, count }: { grass: NonNullable<Scene["grass"]>; back: number; l: Light; shade: string; wind: Wind; count: number }) {
+function Grass({ grass, back, l, shade, wind, gust, count }: { grass: NonNullable<Scene["grass"]>; back: number; l: Light; shade: string; wind: Wind; gust: Gust; count: number }) {
   const blades = useRef<InstancedMesh>(null), flowers = useRef<InstancedMesh>(null);
   const blade = useMemo(() => {
     const g = new BufferGeometry();
@@ -122,11 +129,13 @@ function Grass({ grass, back, l, shade, wind, count }: { grass: NonNullable<Scen
   }, []);
   useEffect(() => () => blade.dispose(), [blade]);
   const blow = useCallback((s: WebGLProgramParametersWithUniforms) => {
-    s.uniforms.uWind = wind;
-    s.vertexShader = "uniform float uWind;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+    Object.assign(s.uniforms, { uWind: wind, uGust: gust });
+    s.vertexShader = "uniform float uWind, uGust;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       float gust = sin(uWind * 1.3 - instanceMatrix[3].x * .55 + instanceMatrix[3].z * .3);
-      transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;`);
-  }, [wind]);
+      transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;
+      transformed.x += uGust * (.5 + .34 * sin(uWind * 5.2 - instanceMatrix[3].x * .9 + instanceMatrix[3].z * .4) + .07 * sin(uWind * 13. + instanceMatrix[3].x * 5.)) * position.y * position.y;
+      transformed.y -= uGust * .16 * position.y * position.y;`);
+  }, [wind, gust]);
   useLayoutEffect(() => {
     const rng = createRng(4040), o = new Object3D(), c = new Color(), mesh = blades.current!, dots = flowers.current!;
     for (let i = 0; i < count; i++) {

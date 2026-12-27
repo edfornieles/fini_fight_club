@@ -1,8 +1,8 @@
 name: Fini widget app
 on:
   push:
-    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f, claude/project-thread-1pjcz3]
-    paths: ['widget/**', 'src/world/**', 'src/styles/**', '.github/workflows/fini-widget.yml']
+    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f, claude/project-thread-1pjcz3, claude/project-thread-2sbzuk]
+    paths: ['widget/**', 'src/world/**', 'src/components/three/landscapes/**', 'src/styles/**', '.github/workflows/fini-widget.yml']
 permissions:
   contents: read
 concurrency:

@@ -25,6 +25,7 @@ import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, LEAF, PEER, STAMP, SWELTER
 import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
+import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
 import { Finds, Unwrapped } from "./Finds";
@@ -38,7 +39,7 @@ import { Visitor } from "./Visitor";
 
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
-  fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
+  fini: number; mood: Mood; source: string; /** The painted place its town looks like, if it watches a town. */ land?: LandName | null; sky: string; series: number[]; panel: Panel; lift: number;
   phase: DayPart;
   /** How long the weather has lasted. */
   spell: Spell;
@@ -87,7 +88,7 @@ const INDOORS: FindId[] = [];
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky: above, series: told, panel, lift, phase: light, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+export function HomeScene({ fini, mood, source, land = null, sky: above, series: told, panel, lift, phase: light, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices }), [light, above, lasted, cash, prices]);
@@ -239,7 +240,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, panel,
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
-      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} gust={gust} />
+      <Place land={money ? null : land} name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} gust={gust} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}

@@ -7,7 +7,7 @@ const album = new Map<string, string[]>();
 export const desk = {
   on: false, widgets: 1, shown: 0, menu: -1, fini: 0, panel: "",
   /** Who the app is showing, and the weather or the kind of money day picked beside the phone. */
-  looking: 0, sky: "", market: "",
+  looking: 0, sky: "", market: "", /** The town picked beside the phone. */ town: "London",
   changed: () => {}, pinned: () => {},
   keep(fini: number, pose: string, i: number, data: string) {
     const all = album.get(`${fini}/${pose}`) ?? [];
@@ -61,6 +61,11 @@ const DAILY: Record<string, News[]> = {
     { mood: "thrilled", pose: "cake", headline: "It's today!", detail: "Friday 8 January", say: "IT'S TODAY! It's actually today!" },
   ],
 };
+/** Towns to live in, beside the phone: each has a different painted place. */
+export const TOWNS: Record<string, string> = {
+  London: "51.51,-0.13", "New York": "40.71,-74.01", Shanghai: "31.22,121.46", Berlin: "52.52,13.41", "Los Angeles": "34.05,-118.24", Paris: "48.85,2.35",
+  Tokyo: "35.69,139.69", Brighton: "50.83,-0.14", Innsbruck: "47.26,11.39", York: "53.96,-1.08",
+};
 /** Weathers to pick from, beside the phone. */
 export const SKIES: Record<string, News> = {
   Rain: { mood: "happy", pose: "rain", headline: "Raining, 9°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
@@ -100,7 +105,7 @@ let began = 0;
 export function news(source: string, config: Config): News {
   const t = clock(), slot = Math.floor(t.getTime() / 1_800_000), all = DAILY[source];
   began ||= slot;
-  if (source === "weather" && SKIES[desk.sky]) return { subject: "Leeds", detail: "", ...SKIES[desk.sky] };
+  if (source === "weather" && SKIES[desk.sky]) return { subject: desk.town, detail: "", ...SKIES[desk.sky] };
   if (source === "investments" && MARKETS[desk.market]) return MARKETS[desk.market];
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };

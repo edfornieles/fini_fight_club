@@ -1,4 +1,5 @@
 /** Orders places from the painter's worker, and keeps the last few asked for. */
+import PainterWorker from "./painter.worker?worker&inline"; // inside the page, so it also works where there are no other files to fetch
 import { keyOf, type Order, paintSheet, type Sheet, sheetsOf } from "./sheets";
 
 export type Painting = Sheet & { canvas: HTMLCanvasElement };
@@ -10,7 +11,7 @@ function painter() {
   worker = null;
   if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || typeof ImageBitmapRenderingContext === "undefined") return worker;
   try {
-    worker = new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" });
+    worker = new PainterWorker();
     worker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.bitmap); waiting.delete(data.id); };
     worker.onerror = giveUp; // an old browser, or one that refuses: paint on the page instead
   } catch { worker = null; }

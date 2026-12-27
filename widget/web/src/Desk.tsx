@@ -9,7 +9,7 @@ import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
-import { desk, MARKETS, SKIES } from "./pretend";
+import { desk, MARKETS, SKIES, TOWNS } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
 import { bondOf, guestOf, RIVALS, slot } from "./visits";
 import "./desk.css";
@@ -64,7 +64,8 @@ export function Desk({ children }: { children: ReactNode }) {
   // To see the weather, look at one that is never out on an adventure.
   const watch = (what: "weather" | "investments" = desk.market ? "investments" : "weather") => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: "", label: "Leeds" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    const had = g.links[who];
+    if (had?.source !== what || (what === "weather" && had.config.label !== desk.town)) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: TOWNS[desk.town], label: desk.town } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
     if (what === "weather") { desk.market = ""; desk.sky ||= "Clear"; } else desk.sky = "";
     go(true, who);
     again();
@@ -107,6 +108,8 @@ export function Desk({ children }: { children: ReactNode }) {
         {g.favourite > 0 && <>
           <h2>Weather</h2>
           <div className="keys picks" role="group" aria-label="Weather">{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
+          <h2>Where it lives</h2>
+          <div className="keys picks" role="group" aria-label="Where it lives">{Object.keys(TOWNS).map((s) => <button key={s} aria-pressed={!!desk.sky && desk.town === s} onClick={() => { desk.town = s; watch("weather"); }}>{s}</button>)}</div>
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
