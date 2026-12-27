@@ -123,6 +123,10 @@ export const sound = {
   slip: () => { hiss(0, 0.45, 0.12, 1400, 4600, 1.3); tone(430, 0, 0.35, 0.08, "sine", 1.8); },
   /** Oh! Something has changed. */
   notice: () => { pluck(note(4), 0, 0.09); pluck(note(7), 0.09, 0.1); },
+  /** One... two... */
+  count: (n: number) => { pluck(note(2 + n), 0, 0.11); },
+  /** `near` is 0 to 1. Far off it only grumbles. */
+  thunder: (near: number) => { hiss(0, 1.4 + near, 0.1 + near * 0.4, 190, 46, 0.6); hiss(0.12, 2.2, 0.08 + near * 0.16, 95, 40, 0.8); if (near > 0.6) { hiss(0, 0.16, 0.22, 1500, 280, 0.6); tone(62, 0, 1.3, 0.3, "sine", 0.6); } },
   /** A string pulled tight. */
   twang: (n = 0) => { tone(note(2 + n, 196), 0, 0.5, 0.12, "triangle", 1.06); },
   rustle: () => { for (let i = 0; i < 5; i++) hiss(i * 0.07, 0.06, 0.09, 2600 + Math.random() * 1500, 1400, 1.2); },
@@ -144,6 +148,8 @@ const AIR = {
   hot: { from: 300, to: 1100, loud: 0.01, every: [900, 1900], also: () => { const f = 3700 + Math.random() * 500; for (let i = 0; i < 9; i++) tone(f, i * 0.06, 0.045, 0.006, "triangle"); } },
   /** Hardly a sound, but for ice. */
   frost: { from: 140, to: 480, loud: 0.012, every: [1500, 3600], also: () => { const f = 2300 + Math.random() * 1700; tone(f, 0, 0.7, 0.012); tone(f * 1.5, 0.09, 0.6, 0.007); } },
+  /** Rain on a blanket roof, and wind round it. */
+  storm: { from: 260, to: 3400, loud: 0.034, every: [700, 2200], also: () => { hiss(0, 1.6, 0.03, 260, 720, 1.4); for (let i = 0; i < 4; i++) tone(170 + Math.random() * 90, Math.random() * 0.6, 0.06, 0.018, "triangle", 0.7); } },
   /** Snow makes a hush. */
   snow: { from: 120, to: 520, loud: 0.02, every: [2600, 5200], also: () => { hiss(0, 1.8, 0.012, 380, 760, 1.6); } },
   /** Wind that comes and goes, and whistles a little round the corners. */

@@ -132,35 +132,6 @@ const steaming = (g: Object3D, u: number) => g.children.forEach((c) => {
   ((c as Mesh).material as MeshBasicMaterial).opacity = Math.sin(v * Math.PI) * 0.75;
 });
 
-function quilt(a: string, b: string, c: string) {
-  const map = drawn(512, 512, (g) => {
-    const N = 6, S = 512 / N;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      g.fillStyle = [a, b, c][(x + y * 2) % 3];
-      g.fillRect(x * S, y * S, S + 1, S + 1);
-      g.fillStyle = "rgba(255,255,255,.55)";
-      if ((x + y) % 2) { g.beginPath(); g.arc((x + 0.5) * S, (y + 0.5) * S, 11, 0, 7); g.fill(); }
-      g.strokeStyle = "rgba(255,255,255,.6)";
-      g.lineWidth = 2.5;
-      g.setLineDash([8, 7]);
-      g.strokeRect(x * S + 6, y * S + 6, S - 12, S - 12);
-    }
-  });
-  const g = new SphereGeometry(1, 64, 40, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = (n: number, e: number) => Math.sign(n) * Math.abs(n) ** e;
-    const px = k(x, 0.72) * 0.78, py = k(y, 0.5) * 0.6, pz = k(z, 0.72) * 0.6;
-    p.setXYZ(i, px, py + Math.sin(px * 15) * 0.008 * (1 - y), pz + Math.sin(px * 11 + 1) * 0.022 * (1 - y));
-    uv.setXY(i, 0.5 + px * 0.62, 0.95 - (0.6 - py) * 0.62 - Math.max(0, 0.6 - Math.abs(pz)) * 0.5);
-  }
-  g.computeVertexNormals();
-  const cloth = new MeshStandardMaterial({ map, roughness: 0.95, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.14 });
-  return m(g, cloth, [0, 0, 0.12]);
-}
-/** Tucked up to the chin. It stands behind a quilt with a pillow at its back, which from the front is a bed. */
-const bed = (a: string, b: string, c: string) => group([0, 0, 0], quilt(a, b, c),
-  m(tube(0.075, [-0.6, 0.53, 0.16], [-0.42, 0.59, 0.42], [0, 0.605, 0.53], [0.42, 0.59, 0.42], [0.6, 0.53, 0.16]), "#ffffff"),
-  m(soft(1.3, 0.85, 0.3, 0.14), "#fdf6ff", [0, 0.92, -0.42], [-0.12, 0, 0]));
 function zzz() {
   const z = cut((s) => { s.moveTo(-0.06, 0.07); s.lineTo(0.06, 0.07); s.lineTo(0.06, 0.04); s.lineTo(-0.015, -0.04); s.lineTo(0.06, -0.04); s.lineTo(0.06, -0.07); s.lineTo(-0.06, -0.07); s.lineTo(-0.06, -0.04); s.lineTo(0.015, 0.04); s.lineTo(-0.06, 0.04); }, 0.02, 0.01);
   return group([0.6, 0.95, 0.4], ...[0, 1, 2].map(() => m(z, skin("#ffffff", 0.5, 0.5))));
@@ -319,7 +290,7 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
 
 const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
-  brave: { on: "ground", make: () => bed("#7f9bea", "#a7b8f5", "#6f86d6") },
+  lit: { on: "ground", make: () => group([0.72, 0.36, 0.35], lantern()) },
   zzz: { on: "ground", make: zzz, tick: snoring },
   scarf: { on: "chest", make: () => scarf() },
   woolly: { on: "chest", make: () => scarf("#45b6a5", "#fff1d6") },
@@ -358,7 +329,7 @@ const P = {
 /** Everything a reading can make a Fini do. Reading.java uses the same names. */
 export const POSES = {
   rain: { clip: "fin_custom_leaf", face: "smile", props: ["leaf"] },
-  storm: { clip: "fin_neutral_littlecold", face: "poorly", props: ["brave"] },
+  storm: { clip: "fin_custom_huddle", face: "poorly", props: ["lit"] },
   snow: { clip: "fin_dance", face: "thrilled", props: ["woolly", "snowman"] },
   cold: { clip: "fin_neutral_idle", face: "munch", props: ["woolly", "mug"] },
   /** Out in the frost with its paws free. */
