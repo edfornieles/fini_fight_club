@@ -12,7 +12,6 @@ import type { Aim, Standing } from "./home/HomeScene";
 import { ArenaErrorBoundary } from "./three/ArenaErrorBoundary";
 import "../styles/finiboo.css";
 import "./home/home.css";
-import type { Saving } from "../lib/packWrapper";
 import "./packOpening.css";
 
 const HomeScene = lazy(() => import("./home/HomeScene"));
@@ -21,11 +20,11 @@ const GAP = 1.75;
 const narrowNow = () => window.innerWidth <= 820;
 
 /** The sealed pack. `idle`: only for looking at. `shut`: it can't be opened yet. */
-export function PackStage({ idle, shut, saving, aim }: { idle?: boolean; shut?: boolean; saving?: Saving; aim: Aim }) {
+export function PackStage({ idle, shut, aim }: { idle?: boolean; shut?: boolean; aim: Aim }) {
   return (
     <ArenaErrorBoundary fallback={null}>
       <HomeScene plain phase="day" cast={[]} aim={aim}>
-        <Suspense fallback={null}><RipPack idle={idle} shut={shut} saving={saving} onStart={() => {}} onOpen={() => {}} /></Suspense>
+        <Suspense fallback={null}><RipPack idle={idle} shut={shut} onStart={() => {}} onOpen={() => {}} /></Suspense>
       </HomeScene>
     </ArenaErrorBoundary>
   );

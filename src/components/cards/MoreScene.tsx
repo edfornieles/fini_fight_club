@@ -3,62 +3,44 @@ import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { useOnScreen } from "../../hooks/useOnScreen";
-import { Foil, useStudio } from "../home/foil";
-import { useCardBack, useCardFront, useCardShape } from "../home/PackCards";
 import { itemModel, type ItemId } from "../three/itemModels";
+import { SwapFx } from "./SwapFx";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
 
 export default function MoreScene({ mine, theirs, narrow }: { mine: number; theirs: number; narrow: boolean }) {
-  const [box, onScreen] = useOnScreen();
+  const [box, onScreen] = useOnScreen(), dark = useRef(-1);
+  // The panel behind them goes dark, so the light shows.
+  const dim = (to: number) => {
+    if (Math.abs(to - dark.current) < 0.004) return;
+    dark.current = to;
+    box.current?.parentElement?.style.setProperty("--dim", to.toFixed(3));
+  };
   return (
     <div ref={box} className="more__scene" aria-hidden="true">
       <Canvas frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 26, position: [0, 0, 12] }} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <hemisphereLight args={["#ffffff", "#ffd2a0", 1.5]} />
         <directionalLight position={[-3, 6, 6]} intensity={2.1} />
-        <Both mine={mine} theirs={theirs} narrow={narrow} />
+        <Both mine={mine} theirs={theirs} narrow={narrow} onDim={dim} />
       </Canvas>
     </div>
   );
 }
 
-function Both({ mine, theirs, narrow }: { mine: number; theirs: number; narrow: boolean }) {
+function Both({ mine, theirs, narrow, onDim }: { mine: number; theirs: number; narrow: boolean; onDim: (dark: number) => void }) {
   const { width: w, height: h } = useThree((s) => s.viewport);
   return narrow ? (
     <>
-      <group position={[0, h * 0.3, 0]} scale={w * 0.285}><Trade ids={[mine, theirs]} /></group>
+      <group position={[0, h * 0.3, 0]} scale={w * 0.285}><SwapFx ids={[mine, theirs]} still={calm()} onDim={onDim} /></group>
       <group position={[0, -h * 0.185, 0]} scale={w * 0.315}><Treats /></group>
     </>
   ) : (
     <>
-      <group position={[-w * 0.255, h * 0.1, 0]} scale={h * 0.285}><Trade ids={[mine, theirs]} /></group>
+      <group position={[-w * 0.255, h * 0.1, 0]} scale={h * 0.285}><SwapFx ids={[mine, theirs]} still={calm()} onDim={onDim} /></group>
       <group position={[w * 0.255, h * 0.09, 0]} scale={h * 0.27}><Treats /></group>
     </>
   );
-}
-
-const REST = 1.5, MOVE = 1.15;
-/** They wait side by side, then swing around each other, spinning, and land in each other's place. */
-function Trade({ ids }: { ids: [number, number] }) {
-  const env = useStudio(), shape = useCardShape(), back = useCardBack(), one = useCardFront(ids[0], true), two = useCardFront(ids[1], true);
-  const cards = useRef<(Group | null)[]>([]);
-  useFrame(({ clock }) => {
-    const t = calm() ? 0 : clock.elapsedTime, turn = Math.floor(t / (REST + MOVE)), u = ease(Math.max(0, (t % (REST + MOVE)) - REST) / MOVE), a = Math.PI * (turn + u), lift = Math.sin(u * Math.PI);
-    cards.current.forEach((c, i) => {
-      if (!c) return;
-      const at = a + i * Math.PI, side = -Math.cos(at), bob = Math.sin(t * 2 + i * 2) * 0.035 * (1 - lift);
-      // One goes over, the other under.
-      c.position.set(side * 0.8, bob + Math.sin(at) * (turn % 2 ? -1 : 1) * 0.5, Math.sin(at) * 0.9 - side * 0.05);
-      c.rotation.set(0, Math.PI * 2 * u + side * -0.22 + Math.sin(t * 1.1 + i) * 0.1 * (1 - lift), side * -0.13);
-    });
-  });
-  return <>{[one, two].map((front, i) => (
-    <group key={i} ref={(g) => { cards.current[i] = g; }} scale={0.8}>
-      <mesh geometry={shape}><Foil map={front} env={env} cut /></mesh>
-      <mesh geometry={shape} rotation-y={Math.PI} position-z={-0.012}><Foil map={back} env={env} cut /></mesh>
-    </group>
-  ))}</>;
 }
 
 /** Which, where, how big, and how it leans. The jar stands in the middle. */

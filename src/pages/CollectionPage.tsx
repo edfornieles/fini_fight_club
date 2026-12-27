@@ -4,7 +4,7 @@
  * - The binder: every Finiboo there is, with a gap for each one still to find.
  *   Take a card out to read it, put it on the team, offer it to a friend
  *   (which opens `/trade`), or retire it for Stars toward a pack.
- * - Below it the next pack, filling up with Stars, then two cards that lead to swapping and to the pantry.
+ * - Below it the next pack with a bar of your Stars towards it, then two panels that lead to swapping and to the pantry.
  */
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -161,7 +161,7 @@ export function CollectionPage() {
       </main>
     );
 
-  const aim = narrow ? { x: 0.5, y: 0.78, tall: 0.55 } : { x: 0.74, y: 0.72, tall: 0.5 };
+  const aim = narrow ? { x: 0.5, y: 0.78, tall: 0.55 } : { x: 0.74, y: 0.66, tall: 0.5 };
   const treats = Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0);
   const waiting = (mat.linked && mat.linked.status !== "gone") || mat.unread ? 1 : openOffers;
   const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap." : mat.unread ? "A swap went through." : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}.` : "One of yours for one you'd love.";
@@ -211,15 +211,14 @@ export function CollectionPage() {
       </section>
 
       {/* The inside of the back cover, where the next pack is kept. The pack is the button. */}
-      <section id="next-pack" className={`pack-band${canBuyPack ? " is-ready" : ""}`}>
-        <div className="pack-band__rays" aria-hidden="true" />
+      <section id="next-pack" className="pack-band">
         <div className="pack-band__words">
           <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
               : benchFull ? "Swap or retire someone to open another pack."
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
-              : <><Link to="/play">Win battles and cups, or race.</Link> The pack fills up as you do.</>}
+              : <><Link to="/play">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
           </p>
         </div>
         {canBuyPack ? (
@@ -227,7 +226,14 @@ export function CollectionPage() {
             <Suspense fallback={null}><PackStage idle aim={aim} /></Suspense>
           </button>
         ) : (
-          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut saving={!packBlocked && stars < PACK_COST_STARS ? { have: stars, need: PACK_COST_STARS } : undefined} aim={aim} /></Suspense></div>
+          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut aim={aim} /></Suspense></div>
+        )}
+        {!packBlocked && (
+          <div className="star-bar" role="progressbar" aria-label="Stars towards the next pack" aria-valuemin={0} aria-valuemax={PACK_COST_STARS} aria-valuenow={Math.min(stars, PACK_COST_STARS)}>
+            <i style={{ width: `${Math.min(1, stars / PACK_COST_STARS) * 100}%` }} />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.700l-6.100 3.400 1.200-6.900-5-4.800 6.900-.9z" /></svg>
+            <b>{Math.min(stars, PACK_COST_STARS)} / {PACK_COST_STARS}</b>
+          </div>
         )}
       </section>
 
