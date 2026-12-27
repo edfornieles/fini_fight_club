@@ -3,16 +3,23 @@ import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CircleGeometry, Color, DoubleSide, type InstancedMesh, Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector3 } from "three";
 
-export type Kind = "heart" | "star" | "crumb" | "confetti";
+export type Kind = "heart" | "star" | "crumb" | "confetti" | "note" | "puff";
 export type BurstApi = (kind: Kind, at: Vector3, count: number, power?: number) => void;
 
-const N = 48, KINDS: Kind[] = ["heart", "star", "crumb", "confetti"];
+const N = 48, KINDS: Kind[] = ["heart", "star", "crumb", "confetti", "note", "puff"];
 const COLOURS: Record<Kind, string[]> = {
   heart: ["#ff6f9f", "#ff9cc0", "#ff4f86"], star: ["#ffd84d", "#fff1a8", "#ffb84d"],
   crumb: ["#c98a4b", "#ff6b7d", "#f5cf97"], confetti: ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"],
+  note: ["#7a5cff", "#ff7eb6", "#ffb347"], puff: ["#ffffff", "#f3f8ff"],
 };
 function shape(kind: Kind) {
   if (kind === "crumb") return new CircleGeometry(0.5, 6);
+  if (kind === "puff") return new CircleGeometry(0.5, 16);
+  if (kind === "note") {
+    const s = new Shape().absellipse(-0.16, -0.38, 0.24, 0.17, 0, Math.PI * 2, false, 0.35), stem = new Shape();
+    stem.moveTo(0, -0.34); stem.lineTo(0.08, -0.34); stem.lineTo(0.08, 0.3); stem.quadraticCurveTo(0.42, 0.2, 0.36, -0.12); stem.quadraticCurveTo(0.6, 0.3, 0.08, 0.62); stem.lineTo(0, 0.62);
+    return new ShapeGeometry([s, stem], 10);
+  }
   if (kind === "confetti") return new PlaneGeometry(0.6, 1);
   const s = new Shape();
   if (kind === "heart") {
@@ -38,10 +45,10 @@ export const Bursts = forwardRef<BurstApi>(function Bursts(_, api) {
     for (let i = 0; i < count; i++) {
       const n = turn.current++ % N, b = bits[kind][n], a = Math.random() * Math.PI * 2, r = Math.random();
       b.p.copy(at).add(new Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.2, 0.1));
-      b.v.set(Math.cos(a) * r * 1.5, kind === "heart" ? 0.9 + Math.random() * 0.9 : 1.2 + Math.random() * 2.2, 0.3 + Math.random() * 0.5).multiplyScalar(power);
+      b.v.set(Math.cos(a) * r * 1.5, kind === "heart" || kind === "note" ? 0.9 + Math.random() * 0.9 : kind === "puff" ? (Math.random() - 0.5) * 0.6 : 1.2 + Math.random() * 2.2, 0.3 + Math.random() * 0.5).multiplyScalar(power);
       b.age = 0;
-      b.life = kind === "heart" ? 1.3 : kind === "confetti" ? 2.6 : 0.85;
-      b.size = (kind === "crumb" ? 0.05 : kind === "confetti" ? 0.09 : 0.15) * (0.6 + Math.random() * 0.7);
+      b.life = kind === "heart" ? 1.3 : kind === "note" ? 1.9 : kind === "puff" ? 0.75 : kind === "confetti" ? 2.6 : 0.85;
+      b.size = (kind === "crumb" ? 0.05 : kind === "confetti" ? 0.09 : kind === "note" ? 0.24 : 0.15) * (0.6 + Math.random() * 0.7);
       b.spin = (Math.random() - 0.5) * 9;
       mesh.setColorAt(n, c.set(COLOURS[kind][Math.floor(Math.random() * COLOURS[kind].length)]));
     }
@@ -57,14 +64,14 @@ export const Bursts = forwardRef<BurstApi>(function Bursts(_, api) {
         if (b.age < b.life) {
           any = true;
           b.age += d;
-          b.v.y -= (k === "heart" ? -0.1 : k === "confetti" ? 2.6 : 6) * d;
+          b.v.y -= (k === "heart" || k === "note" ? -0.1 : k === "puff" ? 0.4 : k === "confetti" ? 2.6 : 6) * d;
           if (k === "confetti") b.v.multiplyScalar(1 - 1.4 * d);
           b.p.addScaledVector(b.v, d);
         }
         const u = b.age / b.life;
         o.position.copy(b.p);
-        o.position.x += k === "heart" ? Math.sin(b.age * 5 + i) * 0.05 : 0;
-        o.rotation.set(k === "confetti" ? b.age * b.spin : 0, k === "confetti" ? b.age * 3 : 0, k === "heart" ? Math.sin(b.age * 6 + i) * 0.25 : b.age * b.spin);
+        o.position.x += k === "heart" || k === "note" ? Math.sin(b.age * 5 + i) * 0.05 : 0;
+        o.rotation.set(k === "confetti" ? b.age * b.spin : 0, k === "confetti" ? b.age * 3 : 0, k === "heart" || k === "note" ? Math.sin(b.age * 6 + i) * 0.25 : b.age * b.spin);
         o.scale.setScalar(u >= 1 ? 0 : b.size * Math.min(1, u * 9) * (u > 0.7 ? (1 - u) / 0.3 : 1));
         o.updateMatrix();
         mesh.setMatrixAt(i, o.matrix);

@@ -19,7 +19,7 @@ import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, LEAF, PEER, STAMP, SWELTER, WILT } from "./clips";
+import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, HUM, LEAF, PEER, PLOP, SNEEZE, STAMP, SWELTER, WILT } from "./clips";
 import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
@@ -73,6 +73,9 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
   frost: { clip: STAMP.clip, news: [undefined, "cold"], at: [0, 2.3, 6.6], look: [0, 1, 0], across: 3 },
   snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
 };
+/** What it does between one thing and the next, where its paws are free. */
+const ANYTIME = [HUM.clip, PLOP.clip], NONE: string[] = [];
+const PASTIMES: Partial<Record<Weather, string[]>> = { sun: [HUM.clip, PLOP.clip, SNEEZE.clip], stars: [PLOP.clip, HUM.clip], snow: [SNEEZE.clip, HUM.clip], frost: [SNEEZE.clip] };
 /** When it has gone on longer than it usually does there. */
 const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
 /** Everything is brought in before a storm. */
@@ -92,8 +95,8 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
     return ray.ray.intersectPlane(finger, hit);
   };
   const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
-  const fond = fondOf(fini, lifeFor(source, sky, phase));
-  const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at });
+  const kindNow = lifeFor(source, sky, phase), fond = fondOf(fini, kindNow);
+  const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at, pastimes: panel || gift || !bed.up ? NONE : kindNow ? (LIVES[kindNow].news.includes(pose) && PASTIMES[kindNow]) || NONE : pose ? NONE : ANYTIME });
   const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: onStroke, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
   handHeld.current = touch.held;
 
@@ -186,7 +189,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
     });
   });
 
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); };

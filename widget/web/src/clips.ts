@@ -56,6 +56,10 @@ export const SLIP = { clip: "fin_custom_slip", toe: 14 / 30, on: 38 / 30, whoas:
 /** A storm, from inside a den. */
 export const HUDDLE = { clip: "fin_custom_huddle", up: 44 / 30, peeps: 104 / 30, shivers: 148 / 30 };
 export const THUNDER = { clip: "fin_custom_thunder", flash: 2 / 30, counts: [34 / 30, 52 / 30, 70 / 30], boom: 83 / 30, eye: 137 / 30, gone: 160 / 30, brave: 179 / 30, bows: 214 / 30 };
+/** In between, when nothing in particular is happening. */
+export const SNEEZE = { clip: "fin_custom_sneeze", ahs: [10 / 30, 30 / 30, 44 / 30], choo: 51 / 30, who: 70 / 30, wipes: 95 / 30 };
+export const HUM = { clip: "fin_custom_hum", notes: [22, 38, 52, 68, 82, 134, 148].map((f) => f / 30), twirls: 100 / 30, oh: 156 / 30, shy: 165 / 30 };
+export const PLOP = { clip: "fin_custom_plop", bump: 23 / 30, leans: 44 / 30, looks: [62 / 30, 90 / 30], pats: [140 / 30, 148 / 30], up: 178 / 30, lands: 196 / 30 };
 /** Something dangerous, a long way off. */
 export const SHELTER = { clip: "fin_custom_shelter", hears: 6 / 30, ducks: 34 / 30, peeks: 138 / 30 };
 

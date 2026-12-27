@@ -105,6 +105,11 @@ export const sound = {
   /** Wings by your ear. */
   flutter: () => { for (let i = 0; i < 6; i++) hiss(i * 0.055, 0.04, 0.05, 1500, 900, 1.5); pluck(note(7), 0.05, 0.05); },
   giggle: () => { [6, 8, 7, 9].forEach((s, i) => pluck(note(s), i * 0.11, 0.05)); },
+  /** One of the three little breaths in, each higher. */
+  ah: (n = 0) => { hiss(0, 0.2, 0.07, 700 + n * 260, 1500 + n * 420, 1.3); tone(330 * 1.14 ** n, 0.02, 0.17, 0.05, "triangle", 1.18); },
+  choo: () => { hiss(0, 0.05, 0.3, 4200, 2600, 0.8); hiss(0.03, 0.4, 0.34, 2600, 620, 0.7); tone(760, 0, 0.32, 0.16, "triangle", 0.42); },
+  /** Humming to itself. Each time you hear one, the tune has got a little further. */
+  hum: (n = 0) => { const s = [4, 5, 7, 5, 4, 2, 4][n % 7]; tone(note(s, 262), 0, 0.42, 0.09, "triangle", 1.01); tone(note(s, 262) * 2, 0.01, 0.3, 0.016); },
   /** One long breath out. */
   sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
   /** A star going over. */

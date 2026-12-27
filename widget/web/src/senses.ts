@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { ActorApi, OnMove } from "./Actor";
 import type { BurstApi } from "./Bursts";
-import { BORED, GIGGLE, WAVE } from "./clips";
+import { BORED, GIGGLE, HUM, PLOP, SNEEZE, WAVE } from "./clips";
 import { calm, passed, type Sees } from "./life";
 import { haptic } from "./native";
 import { sound } from "./sound";
@@ -25,6 +25,8 @@ type Senses = {
   free: boolean;
   /** Its paws and its attention are its own: not while someone is talking to it. */
   idle: boolean;
+  /** What it does with itself when nothing in particular is going on, if its paws are free. */
+  pastimes: string[];
   /** Set by the scene: the liveliest thing around, if there is one. */
   sees: MutableRefObject<Sees>;
   /** Where on the glass is that, in its world? */
@@ -32,8 +34,8 @@ type Senses = {
 };
 
 export function useSenses(o: Senses) {
-  const { actor, guestActor, burst, weather, who, fond, guest, free, idle, sees } = o, { gl, camera } = useThree(), quiet = useRef(calm()).current;
-  const st = useRef({ on: "" as "" | "you" | "guest" | "thing" | "finger" | "sky" | "door", left: 1.5, alone: 0, wave: 0, taps: 0, tapped: 0, finger: new Vector3(), was: { weather, who, guest } }).current;
+  const { actor, guestActor, burst, weather, who, fond, guest, free, idle, sees, pastimes } = o, { gl, camera } = useThree(), quiet = useRef(calm()).current;
+  const st = useRef({ on: "" as "" | "you" | "guest" | "thing" | "finger" | "sky" | "door", left: 1.5, alone: 0, fidget: 9, turn: 0, wave: 0, taps: 0, tapped: 0, finger: new Vector3(), was: { weather, who, guest } }).current;
   const now = useRef(o);
   now.current = o;
   const attend = useCallback((to: typeof st.on, secs: number) => { st.on = to; st.left = secs; }, [st]);
@@ -87,6 +89,7 @@ export function useSenses(o: Senses) {
     st.left -= d;
     st.tapped -= d;
     if (st.wave > 0 && (st.wave -= d) <= 0 && !a.acting()) { void a.act(WAVE); a.face("happy", 1800); }
+    if (idle && !quiet && pastimes.length && !a.acting() && st.on !== "finger" && (st.fidget -= d) < 0) { st.fidget = 13 + Math.random() * 10; void a.act(pastimes[st.turn++ % pastimes.length]); }
     if (idle && !quiet && !a.acting() && (st.alone += d) > LONELY) { st.alone = 0; void a.act(BORED.clip); }
     if (st.left < 0) {
       const thing = sees.current, dice = Math.random();
@@ -118,10 +121,33 @@ export function useSenses(o: Senses) {
     },
     beats: ((clip, from, to) => {
       const a = actor.current, on = passed(from, to);
-      if (!a || clip !== BORED.clip) return;
-      if (on(0.1)) a.face("calm", 1800);
-      if (on(BORED.huffs)) { a.face("sad", 1700); sound.sigh(); }
-      if (on(BORED.looks)) a.face("open", 1000);
+      if (!a) return;
+      if (clip === BORED.clip) {
+        if (on(0.1)) a.face("calm", 1800);
+        if (on(BORED.huffs)) { a.face("sad", 1700); sound.sigh(); }
+        if (on(BORED.looks)) a.face("open", 1000);
+      } else if (clip === SNEEZE.clip) {
+        SNEEZE.ahs.forEach((t, i) => { if (on(t)) { a.face(i === 1 ? "sleepy" : "open", 520); sound.ah(i); } });
+        if (on(SNEEZE.choo)) { a.face("munch", 420); a.boing(-0.22); sound.choo(); haptic("heavy"); burst.current?.("puff", a.mouth(v), 12, 1.1); }
+        if (on(SNEEZE.choo + 0.42)) a.face("open", 420);
+        if (on(SNEEZE.who)) a.face("calm", 800);
+        if (on(SNEEZE.wipes)) { a.face("smug", 900); sound.flutter(); }
+      } else if (clip === HUM.clip) {
+        if (on(0.1)) a.face("smug", 3100);
+        HUM.notes.forEach((t, i) => { if (on(t)) { sound.hum(i); burst.current?.("note", a.top(v).setX(v.x + (i % 2 ? 0.45 : -0.45)), 1, 0.45); } });
+        if (on(HUM.twirls)) { a.face("thrilled", 1300); sound.swish(); }
+        if (on(HUM.notes[5] - 0.2)) a.face("smug", 1000);
+        if (on(HUM.oh)) { a.face("open", 380); a.boing(0.1); sound.notice(); }
+        if (on(HUM.shy)) { a.face("laugh", 900); sound.giggle(); }
+      } else if (clip === PLOP.clip) {
+        if (on(PLOP.bump)) { a.face("open", 330); a.boing(-0.16); sound.poof(); haptic("tick"); }
+        if (on(PLOP.leans)) { a.face("smile", 4000); sound.sigh(); }
+        PLOP.looks.forEach((t) => { if (on(t)) a.boing(0.03); });
+        if (on(PLOP.pats[0] - 0.1)) a.face("happy", 1300);
+        PLOP.pats.forEach((t) => { if (on(t)) { sound.rustle(); haptic("tick"); } });
+        if (on(PLOP.up)) { a.face("thrilled", 800); sound.swish(); }
+        if (on(PLOP.lands)) { a.boing(-0.14); sound.boing(2); }
+      }
     }) as OnMove,
   };
 }
