@@ -61,9 +61,6 @@
 .home-hero__found p { margin-top: 14px; font-size: 19px; font-weight: 500; }
 .home-pick { left: 40px; right: 40px; bottom: 40px; display: grid; justify-items: center; gap: 16px; }
 .home-pick > p { font-size: 19px; font-weight: 500; }
-.home-pick__names { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.home-pick__names button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-over); color: #fff; font: 600 17px var(--fb-font); cursor: pointer; }
-.home-pick__names button[aria-pressed="true"] { background: var(--fb-paper); color: var(--fb-ink); }
 
 .home-name { left: 50%; bottom: 32px; width: min(460px, calc(100vw - 32px)); transform: translateX(-50%); text-align: center; }
 .home-name > div { display: flex; padding: 6px; border-radius: var(--fb-radius); background: var(--fb-paper); }
@@ -88,9 +85,10 @@
 .home-game p { margin: 14px 0 24px; max-width: 24em; font-size: 19px; line-height: 1.4; font-weight: 500; }
 .home-game h2 { font-size: clamp(44px, 5.4vw, 84px); letter-spacing: -0.04em; }
 .home-game--club { background: #fce8e8; color: var(--fb-ink); }
-.home-game--club img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.home-game--club img { width: 100%; height: 100%; object-fit: contain; }
 .home-game--rally { background: var(--fb-coral); color: var(--fb-ink); }
 .home-game__stage { position: absolute; inset: 0 0 34%; }
+.home-game--club .home-game__stage { inset: 20px 0 32%; }
 
 /* ── Shop, in the same voice ── */
 .home .fini-shop { background: var(--fb-paper); padding: 80px 40px 96px; align-items: stretch; }
@@ -117,7 +115,6 @@
   .home-hero__pitch .fb-button { align-self: stretch; margin-top: auto; pointer-events: auto; }
   .home-hero__found { left: 20px; right: 20px; top: 88px; }
   .home-pick { left: 0; right: 0; bottom: 16px; gap: 12px; }
-  .home-pick__names { box-sizing: border-box; padding: 0 16px; }
   .home-pick .fb-button { width: calc(100% - 32px); }
   .home-name { bottom: 16px; }
   .home-name .fb-button { padding: 0 16px; }

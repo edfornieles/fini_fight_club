@@ -1,7 +1,6 @@
 /** Fight Club and Rally, side by side. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { asset } from "../../lib/assetUrl";
 
 const RallyArt = lazy(() => import("../rally/RallyArt"));
 
@@ -18,7 +17,7 @@ export function HomeGames({ driver }: { driver: number }) {
     <section className="home-games">
       <Link to="/run" className="home-game home-game--club">
         <div className="home-game__stage">
-          <img src={asset("/hero/fight_club.webp")} alt="Finiboos in the middle of a fight" loading="lazy" />
+          <img src="/fight-club.webp" alt="Finiboos in the middle of a fight" loading="lazy" />
         </div>
         <div>
           <h2>Fight Club</h2>

@@ -1,7 +1,7 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour, or on a plain colour around a pack. */
 import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { type Group, type InstancedMesh, Object3D, type PerspectiveCamera } from "three";
+import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
@@ -16,6 +16,8 @@ export type Standing = {
   jump?: boolean;
   onLand?: () => void;
   onPress?: () => void;
+  /** One of a row to choose from: true steps forward into the light, false waits a little behind. */
+  picked?: boolean;
 };
 /** Where the cast sits in the picture. `x`, `y`: shares of its width and height. `tall`: how much of the height a
  *  two-unit Finiboo fills. `across`: world width that must always fit. `at`: which spot in the meadow is in the middle. */
@@ -74,26 +76,34 @@ function useOnScreen() {
 
 const JUMP = 0.62, SQUASH = 0.22;
 
-function Someone({ tokenId, x, z = 0, turn = 0, clip, jump = false, onLand, onPress }: Standing) {
+function Someone({ tokenId, x, z = 0, turn = 0, clip, jump = false, onLand, onPress, picked }: Standing) {
   const [step, setStep] = useState(jump ? 0 : -1);
-  const body = useRef<Group>(null), since = useRef(jump && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 9), landed = useRef(false);
+  const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0), since = useRef(jump && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 9), landed = useRef(false);
   useEffect(() => {
     if (clip) return;
     const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 ? HELLO_MS : IDLE_MS);
     return () => window.clearTimeout(t);
   }, [step, clip]);
+  useEffect(() => { if (picked) setStep(-1); }, [picked]); // a wave for whoever chose them
+  useEffect(() => () => { document.body.style.cursor = ""; }, []);
   useLayoutEffect(() => { body.current!.traverse((m) => { m.castShadow = true; }); }, []);
   useFrame((_, dt) => {
     const g = body.current!, t = (since.current += Math.min(dt, 0.05)), u = Math.min(1, t / JUMP);
     if (u >= 1 && !landed.current) { landed.current = true; if (jump) landSound(); onLand?.(); }
     // Out of the pack in an arc, one turn on the way, and knees bent on landing.
-    const bend = Math.sin(Math.min(1, Math.max(0, t - JUMP) / SQUASH) * Math.PI) * 0.16, size = 0.35 + 0.65 * u;
-    g.position.set(x * u, (1 - u) * 1.5 + Math.sin(u * Math.PI) * 1.1, z + (1 - u) * 0.5);
+    const bend = Math.sin(Math.min(1, Math.max(0, t - JUMP) / SQUASH) * Math.PI) * 0.16, size = (0.35 + 0.65 * u) * (1 + lean.current * 0.12);
+    lean.current += ((picked === undefined ? 0 : picked ? 1 : -0.6) - lean.current) * Math.min(1, dt * 9);
+    if (light.current) light.current.scale.setScalar(Math.max(0.001, lean.current));
+    g.position.set(x * u, (1 - u) * 1.5 + Math.sin(u * Math.PI) * 1.1, z + (1 - u) * 0.5 + lean.current * 0.35);
     g.rotation.y = turn + (1 - u) * -Math.PI * 2;
     g.scale.set(size * (1 + bend * 0.6), size * (1 - bend), size * (1 + bend * 0.6));
   });
   return (
-    <group ref={body} position={[x, 0, z]} rotation-y={turn} onClick={onPress}>
+    <group ref={body} position={[x, 0, z]} rotation-y={turn} onClick={onPress && ((e) => { if (e.delta < 12) { e.stopPropagation(); onPress(); } })}
+      onPointerOver={onPress && (() => { document.body.style.cursor = "pointer"; })} onPointerOut={onPress && (() => { document.body.style.cursor = ""; })}>
+      {/* Something easy to press, whatever shape they are. It is never drawn. */}
+      {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
+      {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
       <FiniModel tokenId={tokenId} mood="happy" clip={clip ?? (step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length])} compact />
     </group>
   );

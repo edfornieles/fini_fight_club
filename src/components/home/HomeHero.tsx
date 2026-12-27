@@ -6,6 +6,7 @@ import { drawSnacks } from "../../game/energy";
 import { firstPack, friendsFor } from "../../game/meet";
 import { roster } from "../../game/run/roster";
 import { useLinkedMood } from "../../hooks/useLinkedMood";
+import { useSwipe } from "../../hooks/useSwipe";
 import { clanColor } from "../../lib/clanColor";
 import { currentPhase } from "../../lib/daylight";
 import { CUTE_FAMILY } from "../../lib/familyTheme";
@@ -35,11 +36,8 @@ function useNarrow() {
   return narrow;
 }
 
-/** Two who can't wait to see what's inside. */
-const ONLOOKERS: Standing[] = [
-  { key: "left", tokenId: 1083, x: -1.75, z: -0.9, turn: 0.55, clip: "fin_happy_idle2" },
-  { key: "right", tokenId: 1068, x: 1.75, z: -0.9, turn: -0.55, clip: "fin_neutral_idle2" },
-];
+/** One who can't wait to see what's inside. On a phone it peeks out from behind the pack. */
+const onlooker = (narrow: boolean): Standing[] => [{ key: "onlooker", tokenId: 1068, x: narrow ? 1.35 : 1.75, z: -0.9, turn: -0.55, clip: "fin_neutral_idle2" }];
 const GAP = 1.75;
 /** Time to look at each one before the next jumps, and how long to wait for one that is slow to load. */
 const LOOK_MS = 650, SLOW_MS = 9000;
@@ -73,18 +71,19 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   useEffect(() => { if (stage === "out" && out <= pack.length) more(out - 1, SLOW_MS); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [stage, out]);
   useEffect(() => () => window.clearTimeout(next.current), []);
   const all = out > pack.length;
+  const swipe = useSwipe((by) => { if (stage === "out" && all) setFocus((i) => Math.min(pack.length - 1, Math.max(0, i + by))); });
 
   const cast: Standing[] =
     chosen !== null ? [{ tokenId: chosen, x: spot }]
-    : stage === "out" ? pack.slice(0, out).map((tokenId, i) => ({ tokenId, x: spotOf(i), z: Math.abs(i - middle) * -0.25, turn: (middle - i) * 0.09, jump: true, onLand: () => { if (i === out - 1) more(i, LOOK_MS); }, onPress: () => all && setFocus(i) }))
-    : ONLOOKERS;
+    : stage === "out" ? pack.slice(0, out).map((tokenId, i) => ({ tokenId, x: spotOf(i), z: Math.abs(i - middle) * -0.25, turn: (middle - i) * 0.09, jump: true, onLand: () => { if (i === out - 1) more(i, LOOK_MS); }, onPress: all ? () => setFocus(i) : undefined, picked: all ? i === focus : undefined }))
+    : onlooker(narrow);
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
-    : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: 2.5, at: spotOf(focus) } : { x: 0.5, y: 0.58, tall: 0.42, across: 8.8 })
-    : narrow ? { x: 0.5, y: 0.77, tall: 0.35, across: 2.6 } : { x: 0.69, y: 0.63, tall: 0.45 };
+    : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: 3.1, at: spotOf(focus) } : { x: 0.5, y: 0.58, tall: 0.42, across: 8.8 })
+    : narrow ? { x: 0.5, y: 0.77, tall: 0.35, across: 2.9, at: 0.18 } : { x: 0.69, y: 0.63, tall: 0.45 };
 
   return (
-    <section className={`home-hero${favourite === null ? ` home-hero--${stage}` : ""}`} data-phase={phase}
+    <section {...swipe} className={`home-hero${favourite === null ? ` home-hero--${stage}` : ""}`} data-phase={phase}
       style={{ "--fb-theirs": clanColor(byId.get(chosen ?? pack[focus])?.clan) } as CSSProperties}>
       <ArenaErrorBoundary fallback={null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
@@ -115,8 +114,6 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
 
 function PickOne({ pack, out, focus, all, isNew, onFocus, onPick }: { pack: number[]; out: number; focus: number; all: boolean; isNew: boolean; onFocus: (i: number) => void; onPick: () => void }) {
   const f = byId.get(pack[focus]);
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => { row.current?.children[focus]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }, [focus]);
   return (
     <>
       <div className="home-hero__found" aria-live="polite">
@@ -124,10 +121,11 @@ function PickOne({ pack, out, focus, all, isNew, onFocus, onPick }: { pack: numb
         <p>{f && `${CUTE_FAMILY[f.family].name}, ${rarityForFini(f).label.toLowerCase()}`}</p>
       </div>
       <div className="home-pick">
-        <p>{all ? `${isNew ? "You keep all five. " : ""}Who's your favourite?` : `${Math.min(out, pack.length)} of ${pack.length}`}</p>
-        <div className="home-pick__names" ref={row} role="group" aria-label="Your Finiboos">
-          {pack.slice(0, out).map((id, i) => <button key={id} type="button" aria-pressed={i === focus} disabled={!all} onClick={() => onFocus(i)}>{byId.get(id)?.name}</button>)}
-        </div>
+        <p>{all ? `${isNew ? "You keep all five. " : ""}Press your favourite.` : `${Math.min(out, pack.length)} of ${pack.length}`}</p>
+        {/* You press the Finiboos themselves. This is the same choice for a keyboard or a screen reader. */}
+        {all && <div className="sr-only" role="group" aria-label="Your Finiboos">
+          {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} onFocus={() => onFocus(i)} onClick={() => onFocus(i)}>{byId.get(id)?.name}</button>)}
+        </div>}
         <button type="button" className="fb-button fb-button--light" disabled={!all} onClick={onPick}>Pick {f?.name}</button>
       </div>
     </>
