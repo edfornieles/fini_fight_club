@@ -1,7 +1,6 @@
-/** The sealed pack, with a tab to pull. Press it anywhere, or pull along the top: it comes closer, fights back, tears, and goes off like a firework. */
+/** The sealed pack, which is its own button. Press it anywhere, or pull along the top: it comes closer, fights back, tears, and goes off like a firework. */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, type Group, type InstancedMesh, MathUtils, type Mesh, type MeshBasicMaterial, Object3D, Vector2 } from "three";
 import { burstSound, chargeSound, tearSound } from "../../lib/packSound";
 import { canvas, Foil, picture, useStudio } from "./foil";
@@ -37,12 +36,12 @@ export type RipApi = { rip: () => void };
 
 /** `onStart`: pressed, so what is inside can start loading. `onOpen`: it has burst and they can come out. Keep it on the page for a
  *  few seconds after that, while the last bits of foil come down. */
-export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; /** It can't be opened yet: no tab, and a press only makes it shake its head. */ shut?: boolean }>(function RipPack({ onStart, onOpen, idle, shut }, api) {
+export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; /** It can't be opened yet: it never peeks open, and a press only makes it shake its head. */ shut?: boolean }>(function RipPack({ onStart, onOpen, idle, shut }, api) {
   const env = useStudio();
   const map = useMemo(() => canvas(PACK_W, PACK_H, (g) => paintPack(g, null)), []);
   const parts = useMemo(() => ({ front: sheet(-H / 2, SEAM, 1), back: sheet(-H / 2, H / 2, -1), top: sheet(SEAM, H / 2, 1) }), []);
   const rest = useMemo(() => (parts.top.attributes.position.array as Float32Array).slice(), [parts]);
-  const root = useRef<Group>(null), all = useRef<Group>(null), top = useRef<Group>(null), tab = useRef<Group>(null), flash = useRef<Mesh>(null), ring = useRef<Mesh>(null), glow = useRef<Mesh>(null), rays = useRef<Group>(null), shade = useRef<Mesh>(null);
+  const root = useRef<Group>(null), all = useRef<Group>(null), top = useRef<Group>(null), flash = useRef<Mesh>(null), ring = useRef<Mesh>(null), glow = useRef<Mesh>(null), rays = useRef<Group>(null), shade = useRef<Mesh>(null);
   const st = useRef({ from: null as number | null, torn: 0, shown: 0, tick: 0, gone: 0, wait: 0, near: 0, no: 1, over: false, auto: false, done: false, tilt: new Vector2() }).current;
   const ended = useRef(onOpen);
   ended.current = onOpen;
@@ -91,10 +90,12 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
       st.gone += d;
       if (st.gone > 4) { st.done = true; root.current!.visible = false; return; }
     }
-    st.shown += (st.torn - st.shown) * Math.min(1, d * 22);
+    // Every few seconds something inside knocks, and the corner lifts far enough to let some light out. That, and giving under
+    // a finger, is what says it can be pressed.
+    const lively = !still && !st.auto && !shut && !idle, peek = lively ? Math.max(Math.sin(Math.PI * Math.min(1, (t % 4.2) / 1.5)) * 0.17, st.over ? 0.12 : 0) : 0;
+    st.shown += (Math.max(st.torn, peek) - st.shown) * Math.min(1, d * (st.torn > peek ? 22 : 9));
     st.near += ((st.auto ? 1 : 0) - st.near) * Math.min(1, d * 6);
     const drop = Math.max(0, st.gone - 0.12), gather = still ? 0 : MathUtils.smoothstep(st.wait, 0, GATHER);
-    // Every few seconds something inside knocks.
     st.no += dt;
     const beat = shut ? st.no : t % 4.2, knock = still || st.auto ? 0 : Math.exp(-beat * 5) * Math.sin(beat * 34);
     const shake = still || st.gone ? 0 : gather * (0.35 + st.shown), squash = Math.sin(gather * Math.PI) * 0.07;
@@ -102,14 +103,14 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
     g.rotation.y += (st.tilt.x * (st.auto ? 0 : 0.3) + (still || st.auto ? 0 : Math.sin(t * 0.75) * 0.24) - g.rotation.y) * d * (st.auto ? 9 : 5);
     g.rotation.x += (-st.tilt.y * (st.auto ? 0 : 0.12) - g.rotation.x) * d * 5;
     g.rotation.z = (-0.05 + bob * 0.035) * (1 - st.near) + knock * 0.05 + Math.sin(t * 47) * 0.03 * shake - drop * 0.5;
-    const size = 0.95 * (1 + (st.over && !st.auto ? 0.03 : 0) + st.near * 0.12 + (st.gone ? 0.2 * Math.sin(Math.min(1, st.gone * 6) * Math.PI) : 0)) * Math.max(0.001, 1 - drop * 1.5);
+    const size = 0.95 * (1 + (st.from !== null && !st.auto ? -0.04 : st.over && !st.auto ? 0.03 : 0) + st.near * 0.12 + (st.gone ? 0.2 * Math.sin(Math.min(1, st.gone * 6) * Math.PI) : 0)) * Math.max(0.001, 1 - drop * 1.5);
     g.scale.set(size * (1 + squash), size * (1 - squash), size);
     if (shade.current) {
       shade.current.scale.setScalar((1 - bob * 0.09) * Math.max(0.001, 1 - drop * 2));
       (shade.current.material as MeshBasicMaterial).opacity = 0.42 - bob * 0.07;
     }
 
-    // The torn part peels up and curls away from the seam, following the tear. The tab leads it.
+    // The torn part peels up and curls away from the seam, following the tear.
     const pos = parts.top.attributes.position as BufferAttribute, edge = -W / 2 + W * 1.06 * st.shown;
     for (let i = 0; i < pos.count; i++) {
       const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2], past = Math.max(0, edge - x);
@@ -117,10 +118,6 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
       pos.setXYZ(i, x + past * 0.12, y + Math.sin(a) * r * 0.75 + past * 0.1, z + (1 - Math.cos(a)) * r + Math.sin(x * 26) * 0.012 * Math.min(1, past * 4));
     }
     pos.needsUpdate = true;
-    const lift = MathUtils.smoothstep(st.shown, 0, 0.12), press = st.auto ? Math.max(0, 1 - st.wait * 5) : 0;
-    tab.current!.position.set(edge + 0.1, SEAM + 0.14 + lift * 0.1, 0.1 + lift * 0.26 - press * 0.08);
-    tab.current!.rotation.set(0, lift * -0.5, (still ? 0 : Math.sin(t * 2.6) * 0.05) + lift * 0.25);
-    tab.current!.scale.setScalar(1 + (still || st.auto ? 0 : Math.max(0, Math.sin(t * 2.6)) * 0.05) + (st.over && !st.auto ? 0.1 : 0) - press * 0.12);
     if (st.gone) {
       top.current!.position.set(st.gone * 2.4, st.gone * 4.2 - st.gone * st.gone * 3, st.gone * 2.4);
       top.current!.rotation.set(st.gone * 3, 0, -st.gone * 4.4);
@@ -160,7 +157,6 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
         <mesh geometry={parts.front}><Foil map={map} env={env} /></mesh>
         <group ref={top}>
           <mesh geometry={parts.top} frustumCulled={false}><Foil map={map} env={env} /></mesh>
-          <group ref={tab} visible={!shut}><Tab /></group>
         </group>
         <mesh ref={glow} position={[0, SEAM + 0.03, 0.12]}><planeGeometry /><GlowMaterial /></mesh>
       </group>
@@ -168,36 +164,9 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
   );
 });
 
-/** The tab at the end of the seam: a fat soft button that is part of the pack. */
-function Tab() {
-  const word = useMemo(() => canvas(256, 160, () => {}), []);
-  useEffect(() => {
-    const write = () => {
-      const g = (word.image as HTMLCanvasElement).getContext("2d")!;
-      g.clearRect(0, 0, 256, 160);
-      g.fillStyle = "#16121d";
-      g.font = '700 118px "Familjen Grotesk", sans-serif';
-      g.letterSpacing = "-4px";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillText("Rip", 126, 84);
-      word.needsUpdate = true;
-    };
-    write();
-    void document.fonts?.load('700 118px "Familjen Grotesk"').then(write);
-    return () => word.dispose();
-  }, [word]);
-  return (
-    <>
-      <group scale-z={0.42}><RoundedBox args={[0.72, 0.42, 0.41]} radius={0.2} smoothness={8} castShadow><meshPhysicalMaterial color="#ffd23f" emissive="#ffb400" emissiveIntensity={0.42} roughness={0.35} clearcoat={0.8} clearcoatRoughness={0.2} toneMapped={false} /></RoundedBox></group>
-      <mesh position-z={0.09}><planeGeometry args={[0.56, 0.35]} /><meshBasicMaterial map={word} transparent toneMapped={false} depthWrite={false} /></mesh>
-    </>
-  );
-}
-
 const COUNT = 190, TEARING = 60, FOIL = ["#ff9fd8", "#c4adff", "#8fe3f7", "#ffe588", "#ff9d85", "#ffffff"].map((c) => new Color(c));
 /** Bits of foil: some fly off as it tears, the rest when it bursts. Each one's path depends only on its age. */
-function Shards({ st }: { st: { shown: number; gone: number } }) {
+function Shards({ st }: { st: { torn: number; shown: number; gone: number } }) {
   const mesh = useRef<InstancedMesh>(null), o = useMemo(() => new Object3D(), []);
   const bits = useMemo(() => Array.from({ length: COUNT }, (_, i) => {
     const r = Math.random, way = r() * Math.PI * 2, fast = 1.6 + r() * 5.4, early = i < TEARING;
@@ -206,10 +175,10 @@ function Shards({ st }: { st: { shown: number; gone: number } }) {
   useEffect(() => { bits.forEach((_, i) => mesh.current!.setColorAt(i, FOIL[i % FOIL.length])); mesh.current!.instanceColor!.needsUpdate = true; }, [bits]);
   useFrame((_, dt) => {
     const m = mesh.current!;
-    m.visible = !calm() && (st.shown > 0.02 || st.gone > 0) && st.gone < 4;
+    m.visible = !calm() && (st.torn > 0.02 || st.gone > 0) && st.gone < 4;
     if (!m.visible) return;
     bits.forEach((b, i) => {
-      if (b.age < 0 && (b.early ? st.shown > b.at : st.gone > 0)) { b.age = 0; if (b.early) b.x = -W / 2 + W * st.shown; }
+      if (b.age < 0 && (b.early ? st.torn > b.at : st.gone > 0)) { b.age = 0; if (b.early) b.x = -W / 2 + W * st.shown; }
       if (b.age >= 0) b.age += Math.min(dt, 0.05);
       const a = Math.max(0, b.age), air = (1 - Math.exp(-a * 1.7)) / 1.7; // thrown hard, then it floats down
       o.position.set(b.x + b.vx * air + Math.sin(a * 3 + b.turn) * 0.1 * Math.min(1, a), 2.75 + b.vy * air - 0.75 * a * a, 0.75 + b.vz * air);

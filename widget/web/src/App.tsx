@@ -333,7 +333,7 @@ export function App() {
 
       {screen === "pack" && (
         <section className="foot">
-          {card.step < 0 ? <button className="unseen" onClick={() => sealed.current?.rip()}>Rip the pack open</button> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
+          {card.step < 0 ? <><h1>Press the pack to open it</h1><button className="unseen" onClick={() => sealed.current?.rip()}>Rip the pack open</button></> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
             <div key={card.step} className="reveal">
               <b className={`rare r-${rarity(cardFini).id}`}>{rarity(cardFini).label}</b>
               <button className="go" onClick={nextCard}>{card.step + 1 < pack.length ? "Next card" : g.finis.length ? "Take them home" : "Meet them all"}</button>
