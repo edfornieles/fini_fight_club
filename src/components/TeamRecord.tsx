@@ -16,6 +16,7 @@ import { CardOpen } from "./cards/CardOpen";
 import { FiniCard } from "./cards/FiniCard";
 import { ItemIcon } from "./ItemIcon";
 import { TeamShelf } from "./TeamShelf";
+import "./notebook.css";
 
 export function TeamRecord({ team, games }: { team: Fini[]; games: ReactNode }) {
   const career = useDojoCareer(), energy = useEnergy();
