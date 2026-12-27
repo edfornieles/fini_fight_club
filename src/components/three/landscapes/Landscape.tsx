@@ -69,7 +69,7 @@ export function Landscape(p: Props) {
 }
 
 /** A place that was painted as a picture. */
-function Pictured({ picture, phase, light = false, shade = "#ffffff", onReady, gust = CALM, cover, lies = "" }: Props & { picture: PictureOf }) {
+function Pictured({ picture, phase, light = false, snow = false, shade = "#ffffff", onReady, gust = CALM, cover, lies = "" }: Props & { picture: PictureOf }) {
   const ground = useRef<Group>(null), wind = useRef<Wind>({ value: 0 }).current, l = useMemo(() => new Light(phase), [phase]), [ready, setReady] = useState(false), tall = useTall();
   const done = useCallback(() => { setReady(true); onReady?.(); }, [onReady]);
   useFrame(({ clock }) => { wind.value = clock.elapsedTime; });
@@ -79,7 +79,7 @@ function Pictured({ picture, phase, light = false, shade = "#ffffff", onReady, g
   return (
     <>
       <color attach="background" args={[fog]} /><fog attach="fog" args={[fog, 17, 52]} />
-      <Picture picture={picture} phase={phase} shade={shade} wind={wind} gust={gust} onReady={done} />
+      <Picture picture={picture} phase={phase} shade={shade} snow={snow} wind={wind} gust={gust} onReady={done} />
       <group ref={ground} key={lies} />
       {ready && <>
         <Shadows phase={phase} colour="#3f3566" />

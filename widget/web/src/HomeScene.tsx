@@ -25,7 +25,7 @@ import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, LEAF, PEER, STAMP, SWELTER
 import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
-import { Skyline } from "../../../src/components/three/weather/Starry";
+import { Skyline } from "../../../src/components/three/weather/kit";
 import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";

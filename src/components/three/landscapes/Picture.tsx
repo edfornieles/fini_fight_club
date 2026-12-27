@@ -10,7 +10,7 @@ import type { Layer, PictureOf } from "./pictures";
 const GRADE: Record<DayPart, { dark: string; sun: string; colour: number; lamp: number; sky: [string, string] }> = {
   first: { dark: "#a9a4d6", sun: "#f6d3dc", colour: 0.82, lamp: 0.55, sky: ["#a9a6dc", "#ffd9d4"] },
   morning: { dark: "#d2e0f8", sun: "#fbfaf4", colour: 0.96, lamp: 0, sky: ["#e4f0ff", "#fffaf0"] },
-  day: { dark: "#d8e8ff", sun: "#eef5ff", colour: 1.05, lamp: 0, sky: ["#d2e6ff", "#e8f4ff"] },
+  day: { dark: "#e6efff", sun: "#f6faff", colour: 1.05, lamp: 0, sky: ["#d2e6ff", "#e8f4ff"] },
   golden: { dark: "#ffffff", sun: "#ffffff", colour: 1, lamp: 0.25, sky: ["#ffffff", "#ffffff"] },
   dusk: { dark: "#a596cf", sun: "#ffd2bf", colour: 0.94, lamp: 0.75, sky: ["#a795dc", "#ffc8b8"] },
   evening: { dark: "#4c4e96", sun: "#8f84c4", colour: 0.72, lamp: 1, sky: ["#474c9c", "#b088bc"] },
@@ -48,7 +48,7 @@ function shape(p: PictureOf, l: Layer) {
 
 const vertex = "attribute vec3 spot; varying vec3 vSpot; void main(){ vSpot = spot; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 const fragment = `
-  uniform sampler2D map, lit; uniform vec3 dark, sun, shade; uniform float stars, colour, lamp, time, gust, white; uniform vec4 box; uniform vec4 stir[4]; uniform vec2 much[4]; uniform bool water, hasLit;
+  uniform sampler2D map, lit; uniform vec3 dark, sun, shade; uniform float white, cap, stars, colour, lamp, time, gust; uniform vec4 box; uniform vec4 stir[4]; uniform vec2 much[4]; uniform bool water, hasLit;
   varying vec3 vSpot;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   vec2 onto(vec2 p){ return vec2((p.x - box.x) / (box.z - box.x), (box.w - p.y) / (box.w - box.y)); }
@@ -63,7 +63,9 @@ const fragment = `
     if (water) {
       float near = smoothstep(box.y + 50., box.w, px.y), k = smoothstep(box.y + 45., box.y + 75., px.y);
       at += k * vec2((2. + near * 5.) * sin(px.y * mix(.7, .16, near) - time * 1.5 + sin(px.x * .012 + time * .3) * 2.), (.8 + near * 1.6) * sin(px.x * .025 + px.y * .2 + time * 1.1));
-      spark = k * pow(max(0., sin(px.x * .11 + sin(px.y * .31 + time * .7) * 3.) * sin(px.y * .53 - time * .9 + sin(px.x * .043) * 4.)), 10.);
+      ${"" /* a few round winks of light, bigger towards you */}
+      vec2 q = vec2(px.x / 42., pow(max(0., px.y - box.y), .75) / 5.), id = floor(q), p = fract(q) - .5; float n = hash(id);
+      spark = k * step(.72, n) * smoothstep(.34, .1, length(p * vec2(1., 1.5))) * pow(.5 + .5 * sin(time * (.7 + n) + n * 80.), 5.);
     }
     vec4 paint = texture2D(map, onto(at));
     if (paint.a < .004) discard;
@@ -72,6 +74,11 @@ const fragment = `
     c += spark * smoothstep(.45, .8, bright) * .55 * vec3(1., .95, .82);
     float clear = smoothstep(.12, .3, c.b - c.r);
     c = mix(vec3(bright), c, colour);
+    if (white > 0.) { // snow lies along the top of everything, and a cold day has less colour
+      float open = 1. - texture2D(map, onto(at - vec2(0., cap))).a, deep = 1. - texture2D(map, onto(at - vec2(0., cap * .45))).a;
+      c = mix(c, vec3(bright) * vec3(.94, 1., 1.08) + .06, .34);
+      c = mix(c, vec3(.93, .96, 1.), smoothstep(.3, .8, max(open * .8, deep)));
+    }
     c *= mix(dark, sun, smoothstep(.12, .82, bright));
     if (stars > 0.) for (int i = 0; i < 2; i++) {
       vec2 q = px / (24. + float(i) * 17.), id = floor(q), p = fract(q) - .5; float n = hash(id + float(i) * 40.);
@@ -88,7 +95,7 @@ const loader = new TextureLoader();
 const load = (url: string, soft: boolean) => loader.loadAsync(url).then((t) => { t.colorSpace = NoColorSpace; t.premultiplyAlpha = soft; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; return t; });
 type Loaded = { of: PictureOf; maps: Texture[]; lit: (Texture | null)[]; ground: Texture; pool: Texture };
 
-export function Picture({ picture, phase, shade, wind, gust, onReady }: { picture: PictureOf; phase: DayPart; shade: string; wind: { value: number }; gust: { value: number }; onReady?: () => void }) {
+export function Picture({ picture, phase, shade, snow, wind, gust, onReady }: { picture: PictureOf; phase: DayPart; shade: string; snow: boolean; wind: { value: number }; gust: { value: number }; onReady?: () => void }) {
   const gl = useThree((s) => s.gl), invalidate = useThree((s) => s.invalidate), [got, setGot] = useState<Loaded | null>(null);
   useEffect(() => {
     let left = false;
@@ -104,10 +111,11 @@ export function Picture({ picture, phase, shade, wind, gust, onReady }: { pictur
   useEffect(() => () => { got?.ground.dispose(); got?.pool.dispose(); [...(got?.maps ?? []), ...(got?.lit ?? [])].forEach((t) => t?.dispose()); }, [got]);
   useEffect(() => { if (got) { performance.mark("place"); onReady?.(); } }, [got, onReady]);
   const grade = GRADE[phase];
-  const common = useMemo<Uniforms>(() => ({ dark: { value: new Vector3() }, sun: { value: new Vector3() }, shade: { value: new Vector3() }, colour: { value: 1 }, lamp: { value: 0 }, stars: { value: 0 }, time: wind, gust }), [wind, gust]);
-  const above = useMemo<Uniforms>(() => ({ ...common, dark: { value: new Vector3() }, sun: { value: new Vector3() }, stars: { value: 0 } }), [common]);
+  const common = useMemo<Uniforms>(() => ({ dark: { value: new Vector3() }, sun: { value: new Vector3() }, shade: { value: new Vector3() }, colour: { value: 1 }, lamp: { value: 0 }, stars: { value: 0 }, white: { value: 0 }, time: wind, gust }), [wind, gust]);
+  const above = useMemo<Uniforms>(() => ({ ...common, dark: { value: new Vector3() }, sun: { value: new Vector3() }, stars: { value: 0 }, white: { value: 0 } }), [common]);
   vec(grade.dark, common.dark.value as Vector3); vec(grade.sun, common.sun.value as Vector3); vec(shade, common.shade.value as Vector3);
   vec(grade.sky[0], above.dark.value as Vector3); vec(grade.sky[1], above.sun.value as Vector3);
+  common.white.value = snow ? 1 : 0;
   above.stars.value = phase === "night" ? 1 : phase === "evening" ? 0.5 : 0;
   common.colour.value = grade.colour; common.lamp.value = grade.lamp;
   if (!got) return null;
@@ -124,7 +132,7 @@ function skin(light: Uniforms, map: Texture, lit: Texture | null, box: [number, 
   return new ShaderMaterial({
     vertexShader: vertex, fragmentShader: fragment, transparent: !!l, depthWrite: !l, premultipliedAlpha: true,
     uniforms: {
-      map: { value: map }, lit: { value: lit }, hasLit: { value: !!lit }, stars: { value: 0 }, box: { value: new Vector4(...box) }, water: { value: !!l?.water },
+      map: { value: map }, lit: { value: lit }, hasLit: { value: !!lit }, cap: { value: l?.foot || l?.low || l?.cut ? 26 : 9 }, stars: { value: 0 }, box: { value: new Vector4(...box) }, water: { value: !!l?.water },
       stir: { value: [0, 1, 2, 3].map((i) => (l?.stir?.[i] ? new Vector4(...(l.stir[i].slice(0, 4) as [number, number, number, number])) : still)) },
       ...light,
       much: { value: [0, 1, 2, 3].map((i) => new Vector2(l?.stir?.[i]?.[4] ?? 0, 0)) },

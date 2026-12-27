@@ -1,8 +1,8 @@
 /** A clear night: deep sky, a river of stars, a big soft moon, and shooting stars to wish on. */
-import { createContext, forwardRef, useContext, useImperativeHandle, useMemo } from "react";
+import { forwardRef, useContext, useImperativeHandle, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, ShaderMaterial, Vector4 } from "three";
-import { cards, FLAT, NOISE, rgb, type Time, useDrawn } from "./kit";
+import { cards, FLAT, NOISE, rgb, Skyline, type Time, useDrawn } from "./kit";
 
 /** Sends a shooting star across, from the left of the picture to the right. */
 export type StarApi = () => void;
@@ -13,8 +13,6 @@ const SKY = {
   evening: { top: "#141b52", mid: "#4a4191", low: "#e59aa8", hill: "#3b3d78", many: 0.55 },
   night: { top: "#0d1440", mid: "#27357f", low: "#7d7fc6", hill: "#31457f", many: 1 },
 };
-/** True where the place has its own skyline, so the night brings no hills of its own. */
-export const Skyline = createContext(false);
 type When = keyof typeof SKY;
 function Heavens({ time, shot, when }: { time: Time; shot: Vector4; when: When }) {
   const t = SKY[when], own = useContext(Skyline);
