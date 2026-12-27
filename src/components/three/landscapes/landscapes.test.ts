@@ -1,6 +1,7 @@
 import { DAY_PARTS } from "../../../lib/dayparts";
 import { Light, rgb } from "./light";
 import { LANDS, SCENES } from "./scenes";
+import { stop } from "./tour";
 
 const bright = (c: number[]) => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1;
 
@@ -27,5 +28,16 @@ describe("landscapes", () => {
     const l = new Light(part);
     expect(bright(l.tone("#c0a080", 0))).toBeLessThan(bright(l.tone("#c0a080", 1)));
     expect(l.tone("#c0a080", 0.5, 1)).toEqual(rgb(l.mix.haze));
+  });
+
+  it("takes every battle of a cup somewhere else, and the same cup back to the same places", () => {
+    const starts = new Set<string>();
+    for (let tour = 1; tour < 60; tour++) {
+      const way = LANDS.map((_, i) => stop(tour, i + 1));
+      expect(new Set(way).size).toBe(LANDS.length);
+      expect(way).toEqual(LANDS.map((_, i) => stop(tour, i + 1)));
+      starts.add(way[0]);
+    }
+    expect(starts.size).toBe(6); // every cup opens in a city people know
   });
 });

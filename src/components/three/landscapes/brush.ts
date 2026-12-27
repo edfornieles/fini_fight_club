@@ -16,6 +16,13 @@ const sharp = (v: number) => { const i = Math.floor(v), f = v - i; return hash(i
 export const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+/** Something to paint on, on the page or in a worker. */
+export const sheet = (w: number, h: number): HTMLCanvasElement | OffscreenCanvas => typeof document === "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
+/** Whether any of this strip is on the canvas. The sharp middle of a flat is painted by the same strokes as the whole of it, so most things can be passed over there. */
+export function seen(g: G, x0: number, x1: number) {
+  const m = g.getTransform(), a = m.a * x0 + m.e, b = m.a * x1 + m.e;
+  return m.b !== 0 || m.c !== 0 || (Math.max(a, b) > 0 && Math.min(a, b) < g.canvas.width);
+}
 export function poly(g: G, pts: Pt[], fill: string | CanvasGradient) {
   g.fillStyle = fill;
   g.beginPath();
@@ -118,6 +125,7 @@ export function woods(g: G, l: Light, x0: number, x1: number, top: (x: number) =
   const rng = createRng(o.seed), rows = (o.rows ?? 5) * 1.5, n = Math.round(((x1 - x0) / o.size) * rows);
   const trees = Array.from({ length: n }, () => ({ x: rng.range(x0, x1), d: rng.next() })).sort((a, b) => a.d - b.d);
   for (const { x, d } of trees) {
+    if (!seen(g, x - o.size * 1.5, x + o.size * 1.5)) { rng.next(); rng.next(); if (rng.next() < 0.75 && !l.snow && o.tip) rng.next(); continue; }
     const y = top(x) - d * deep, r = o.size * rng.range(0.55, 1.35), grove = noise(x * 0.9, d * 4 + o.seed), k = grove * 0.55 + (1 - d) * 0.2 + rng.range(-0.08, 0.1);
     dot(g, x, y, r, l.of(o.colour, k * 0.6, o.far), r * 0.9);
     dot(g, x + r * 0.2 * l.from, y + r * 0.24, r * 0.7, l.of(mix(rgb(o.colour), rgb(o.bright), 0.3 + grove * 0.5), k + 0.3, o.far), r * 0.58);
@@ -128,13 +136,14 @@ export function woods(g: G, l: Light, x0: number, x1: number, top: (x: number) =
 /** Real rock: a grain of gullies running down from the peaks, one side of each in the sun, snow lying where it can. */
 export function mountains(g: G, l: Light, x0: number, x1: number, peaks: { x: number; y: number; w: number }[], base: number, o: { rock: string; sunny: string; far: number; snow: number; seed: number; detail: number }) {
   const height = (x: number) => peaks.reduce((s, p) => { const t = Math.abs(x - p.x) / p.w; return Math.max(s, p.y - (p.y - base) * (t ** 0.86) + (noise(x * 1.3 + o.seed, p.x) - 0.5) * 0.7 * Math.min(1, t * 6) + (noise(x * 5 + o.seed, p.x) - 0.5) * 0.22); }, base - 2);
-  const top = Math.max(...peaks.map((p) => p.y)) + 0.6, W = Math.round((x1 - x0) * o.detail), H = Math.round((top - base) * o.detail), c = document.createElement("canvas");
-  c.width = W; c.height = H;
-  const cg = c.getContext("2d")!, img = cg.createImageData(W, H), px = img.data;
+  const top = Math.max(...peaks.map((p) => p.y)) + 0.6, W = Math.round((x1 - x0) * o.detail), H = Math.round((top - base) * o.detail), c = sheet(W, H);
+  const cg = c.getContext("2d") as G, img = cg.createImageData(W, H), px = img.data;
   const tones = [0, 0.3, 0.55, 0.8, 1], rock = tones.map((k) => l.tone(mix(rgb(o.rock), rgb(o.sunny), k), 0.08 + k * 0.92, o.far)), white = tones.map((k) => l.tone(mix(rgb("#c4d6f2"), rgb("#ffffff"), k), 0.25 + k * 0.8, o.far * 0.75));
   const line = o.snow - (l.snow ? 5 : 0), hazy = rgb(l.mix.haze);
   for (let i = 0; i < W; i++) {
-    const x = x0 + (i + 0.5) / o.detail, h = height(x);
+    const x = x0 + (i + 0.5) / o.detail;
+    if (!seen(g, x - 0.1, x + 0.1)) continue;
+    const h = height(x);
     let near = peaks[0], best = -1e9;
     for (const p of peaks) { const v = p.y - (p.y - base) * (Math.abs(x - p.x) / p.w); if (v > best) { best = v; near = p; } }
     for (let j = 0; j < H; j++) {
@@ -174,6 +183,7 @@ export function water(g: G, l: Light, x0: number, x1: number, far: number, near:
 /* ------------------------------------------------------------------ growing things */
 /** A bush or a crown of leaves, close enough to see them. */
 export function leaves(g: G, l: Light, x: number, y: number, r: number, o: { colours: [string, string, string, string]; far?: number; seed: number; flat?: number; leaf?: number; blooms?: string[]; many?: number }) {
+  if (!seen(g, x - r * 1.4, x + r * 1.4)) return;
   const rng = createRng(o.seed), flat = o.flat ?? 0.85, leaf = (o.leaf ?? 0.12) * r, n = Math.round(260 * (o.many ?? 1)), far = o.far ?? 0;
   const lobes = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283 + rng.range(-0.3, 0.3); return [Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.5 * flat, r * rng.range(0.38, 0.55)]; });
   lobes.push([0, 0, r * 0.7]);
@@ -194,6 +204,7 @@ export function leaves(g: G, l: Light, x: number, y: number, r: number, o: { col
 
 /** A fir: boughs that sweep down and out, tip over tip, darkest near the trunk. */
 export function fir(g: G, l: Light, x: number, y: number, h: number, o: { colours: [string, string, string]; far?: number; seed: number }) {
+  if (!seen(g, x - h * 0.4, x + h * 0.4)) return;
   const rng = createRng(o.seed), far = o.far ?? 0, tiers = h > 2 ? 15 : 8, half = (t: number) => h * (0.2 * (1 - t) ** 0.9 + 0.008), tone = o.colours.map(rgb);
   box(g, x - h * 0.016, y, h * 0.032, h * 0.2, l.of("#7a5640", 0.35, far));
   const sprig = (px: number, py: number, len: number, a: number, c: string) => { g.fillStyle = c; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a - 0.5) * len * 0.6, py + Math.sin(a - 0.5) * len * 0.6, px + Math.cos(a) * len, py + Math.sin(a) * len); g.quadraticCurveTo(px + Math.cos(a + 0.75) * len * 0.55, py + Math.sin(a + 0.75) * len * 0.55, px, py); g.fill(); };

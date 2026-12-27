@@ -892,6 +892,8 @@ function Tournament() {
     <main className={`dojo-stage-full${fighting ? " is-battle" : ""}`}>
       <Suspense fallback={<div className="dojo-stage-loading">Entering the clearing…</div>}>
         <DojoArena3D
+          tour={run.tour}
+          round={run.round}
           frame={frame}
           beat={beat}
           onFace={onFace}

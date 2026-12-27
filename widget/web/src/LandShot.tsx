@@ -1,5 +1,5 @@
 /** One landscape with nobody in it, for looking at: ?land=seaside&phase=dusk&view=phone|wide|battle&snow=1. Never reached in the app. */
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { advance, Canvas, useThree } from "@react-three/fiber";
 import type { PerspectiveCamera } from "three";
 import { Landscape } from "../../../src/components/three/landscapes/Landscape";
@@ -22,10 +22,11 @@ function Look({ view, at }: { view: string; at: number }) {
 }
 export function LandShot() {
   const p = new URLSearchParams(location.search);
+  const [ready, setReady] = useState(false), done = useCallback(() => setReady(true), []);
   return (
     <Canvas flat shadows="soft" frameloop="never" dpr={Number(p.get("dpr") ?? 1)} gl={{ preserveDrawingBuffer: true, antialias: true }} style={{ position: "fixed", inset: 0 }}>
-      <Landscape name={p.get("land") as LandName} phase={(p.get("phase") ?? "day") as DayPart} snow={p.has("snow")} />
-      <Look view={p.get("view") ?? "phone"} at={Number(p.get("at") ?? 4)} />
+      <Landscape name={p.get("land") as LandName} phase={(p.get("phase") ?? "day") as DayPart} snow={p.has("snow")} onReady={done} />
+      {ready && <Look view={p.get("view") ?? "phone"} at={Number(p.get("at") ?? 4)} />}
     </Canvas>
   );
 }

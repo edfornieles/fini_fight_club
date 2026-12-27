@@ -6,7 +6,7 @@ import { Friendship } from "./DojoRewards";
  * Battles are one against one, like a Pokémon duel: the next Fini pops in
  * when a teammate is knocked out, and nobody acts from off screen.
  */
-import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject, useCallback } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html } from "@react-three/drei";
 import {
@@ -25,7 +25,8 @@ import { FiniFaces } from "./FiniFaces";
 import { MegaCharge } from "./MegaCharge";
 import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
-import { PaintedMeadow } from "./PaintedMeadow";
+import { Landscape, prepare } from "./landscapes/Landscape";
+import { stop } from "./landscapes/tour";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { itemModel } from "./itemModels";
 import { ItemIcon } from "../ItemIcon";
@@ -502,6 +503,8 @@ function Formation({ camp, children }: { camp: boolean; children: React.ReactNod
 }
 
 export default function DojoArena3D({
+  tour = 1,
+  round = 1,
   frame,
   beat,
   initialYou,
@@ -514,6 +517,9 @@ export default function DojoArena3D({
   onSelectUnit,
   onFace,
 }: {
+  /** The cup's journey and how far along it is: together they say where this battle is. */
+  tour?: number;
+  round?: number;
   frame: DojoFrame;
   beat: DojoBeat;
   initialYou: DojoUnit[];
@@ -531,7 +537,10 @@ export default function DojoArena3D({
   const { shown, landed, settled, start } = beat;
   const phase = useMemo(currentPhase, []);
   const small = useMemo(() => window.innerWidth < 700, []);
+  const place = stop(tour, round);
   const shooters = useMemo<Shooters>(() => new Map(), []);
+  // Once this place is up, the next one is painted ready.
+  const paintNext = useCallback(() => prepare(stop(tour, round + 1), phase, small), [tour, round, phase, small]);
   // A Fini at zero health stays up until the beat ends, so it can answer back.
   const lead = beat.lead;
   const hits = isCamp ? [] : frame.hits;
@@ -580,7 +589,7 @@ export default function DojoArena3D({
         dpr={[1, 1.5]}
         style={{ width: "100%", height: "100%" }}
       >
-        <PaintedMeadow phase={phase} light={small} />
+        <Landscape name={place} phase={phase} light={small} onReady={paintNext} />
         <FiniLighting sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
         <BattleCamera
           mode={mode}

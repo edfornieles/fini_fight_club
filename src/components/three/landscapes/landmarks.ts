@@ -1,6 +1,6 @@
 /** The things a city is known by, drawn from their outlines, and the street furniture that goes with them. */
 import { createRng } from "../../../game/rng";
-import { box, clamp, dot, fade, type G, glow, leaves, poly, type Pt } from "./brush";
+import { box, clamp, dot, fade, type G, glow, leaves, poly, type Pt, seen } from "./brush";
 import { pane } from "./buildings";
 import { css, type Light, mix, rgb } from "./light";
 
@@ -177,6 +177,7 @@ export function train(g: G, l: Light, x: number, y: number, h: number, far: numb
 
 /* ------------------------------------------------------------------ Los Angeles */
 export function palm(g: G, l: Light, x: number, y: number, h: number, seed: number, far = 0) {
+  if (!seen(g, x - h * 0.45, x + h * 0.45)) return;
   const rng = createRng(seed), lean = rng.range(-0.08, 0.08) * h, r = h * 0.18, tx = x + lean, ty = y + h;
   for (const [w, k, off] of [[0.03, 0.3, 0], [0.013, 0.85, 0.007 * l.from]]) { g.strokeStyle = l.of("#a57c62", k, far); g.lineWidth = w * h * (h > 5 ? 0.8 : 1); g.beginPath(); g.moveTo(x + off * h, y); g.quadraticCurveTo(x + off * h - lean * 0.2, y + h * 0.6, tx + off * h, ty); g.stroke(); }
   for (let i = 0; i < 26; i++) {
@@ -217,6 +218,7 @@ export type Front = { ivy?: -1 | 1; climber?: "rose" | "wisteria";
 };
 /** The front of a tall town house. Paris, Berlin, New York and Shanghai all start here and dress it differently. */
 export function front(g: G, l: Light, o: Front) {
+  if (!seen(g, o.x - o.w * 0.4, o.x + o.w * 1.4)) return;
   const rng = createRng(o.seed), far = o.far ?? 0, { x, y, w, storey: st, bays } = o, h = o.floors * st, up = (c: string, k: number, a = 1) => l.of(c, k, far, a), k = 0.8 + rng.range(-0.06, 0.06), bw = w / bays;
   box(g, x, y, w, h, fade(g, y + h, y, up(o.wall, k + 0.12), up(o.wall, k), up(o.wall, k - 0.22)));
   if (o.brick) for (let i = 0; i < w * h * 26; i++) box(g, x + rng.next() * (w - 0.16), y + rng.next() * h, 0.15, 0.05, up(o.wall, k + rng.range(-0.3, 0.25), 0.55));

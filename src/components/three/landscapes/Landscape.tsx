@@ -1,39 +1,83 @@
-/** Somewhere to live: a pop-up book of painted flats, with real ground in front. Stands in for PaintedMeadow, with the same light and shade.
+/** Somewhere to live: a pop-up book of painted flats, with real ground in front. It is painted in the background and appears when it is done. Stands in for PaintedMeadow, with the same light and shade.
  *  `snow` paints the roofs, trees and rocks white; the ground is left for the weather to cover. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, LinearMipmapLinearFilter, Object3D, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from "three";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, LinearMipmapLinearFilter, NoColorSpace, Object3D, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPart } from "../../../lib/dayparts";
 import { noise } from "./brush";
 import { type Scene, turfAt } from "./common";
 import { Life } from "./Life";
 import { css, Light } from "./light";
-import { Painted } from "./Painted";
+import { type Look, Painted } from "./Painted";
+import { order, type Painting } from "./painter";
 import { type LandName, SCENES } from "./scenes";
+import { keyOf, type Order } from "./sheets";
 
 type Wind = { value: number };
-type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean };
+type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean; onReady?: () => void };
 const SUN_FROM: Partial<Record<DayPart, [number, number, number]>> = { first: [8.5, 4.4, 3.6], morning: [7, 7, 4.4], golden: [-8.6, 4.4, 3.6], dusk: [-8.6, 5, 3.6] };
 
-export function Landscape({ name, phase, light = false, shade = "#ffffff", snow = false }: Props) {
-  const scene = SCENES[name], l = useMemo(() => new Light(phase, snow), [phase, snow]), wind = useRef<Wind>({ value: 0 }).current;
-  const paints = useMemo(() => scene.flats.map((f) => (g: CanvasRenderingContext2D) => f.paint(g, l)), [scene, l]);
+/** How sharply a place is painted: a little less on a phone. */
+const sharpness = (light: boolean) => (light ? 0.8 : 1);
+/** Have a place painted before anybody goes there. */
+export const prepare = (name: LandName, phase: DayPart, light = false, snow = false) => void order({ name, phase, snow, k: sharpness(light) });
+
+/** A painted place, ready to show. Until the next one is done, this is still the last. */
+type Place = { order: Order; scene: Scene; l: Light; flats: Look[][]; movers: Look[][]; floor: Look[] };
+const lookFor = (p: Painting): Look => {
+  const map = new CanvasTexture(p.canvas), ground = p.flat < 0;
+  map.premultiplyAlpha = !ground; // soft edges stay clean when the picture is shrunk
+  map.colorSpace = ground ? SRGBColorSpace : NoColorSpace;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.anisotropy = ground ? 8 : 4;
+  return { a: p.a, lift: p.lift, map };
+};
+function usePlace(want: Order) {
+  const gl = useThree((s) => s.gl), invalidate = useThree((s) => s.invalidate), [place, setPlace] = useState<Place | null>(null), key = keyOf(want);
+  useEffect(() => {
+    let left = false;
+    const maps: Look[] = [];
+    void order(want).then(async (paintings) => {
+      for (const p of paintings) {
+        if (left) break;
+        maps.push(lookFor(p));
+        gl.initTexture(maps[maps.length - 1].map); // one at a time, so handing them over never holds up a frame
+        await new Promise((r) => setTimeout(r, 16));
+      }
+      if (left) return maps.forEach((m) => m.map.dispose());
+      const of = (mover: boolean, n: number) => Array.from({ length: n }, (_, i) => maps.filter((_, j) => paintings[j].flat === i && paintings[j].mover === mover)), scene = SCENES[want.name];
+      setPlace({ order: want, scene, l: new Light(want.phase, want.snow), flats: of(false, scene.flats.length), movers: of(true, scene.movers?.length ?? 0), floor: maps.filter((_, j) => paintings[j].flat < 0) });
+      invalidate();
+    });
+    return () => { left = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, gl]);
+  useEffect(() => () => { if (place) [...place.flats, ...place.movers, place.floor].flat().forEach((m) => m.map.dispose()); }, [place]);
+  return place;
+}
+
+export function Landscape({ name, phase, light = false, shade = "#ffffff", snow = false, onReady }: Props) {
+  const wind = useRef<Wind>({ value: 0 }).current, place = usePlace({ name, phase, snow, k: sharpness(light) }), at = place?.order.phase ?? phase;
+  const l = useMemo(() => place?.l ?? new Light(phase, snow), [place, phase, snow]);
   useFrame(({ clock }) => { wind.value = clock.elapsedTime; });
-  const fog = useMemo(() => new Color(l.mix.haze).multiply(new Color(shade)), [l, shade]), k = light ? 0.8 : 1;
+  useEffect(() => { if (place) onReady?.(); }, [place, onReady]);
+  const fog = useMemo(() => new Color(l.mix.haze).multiply(new Color(shade)), [l, shade]), lamp = l.mix.lamp > 0.5 ? l.mix.lamp : 0;
+  const air = (<><color attach="background" args={[fog]} /><fog attach="fog" args={[fog, 17, 52]} /></>);
+  if (!place) return air;
+  const { scene } = place;
   return (
     <>
-      <color attach="background" args={[fog]} />
-      <fog attach="fog" args={[fog, 17, 52]} />
-      {scene.flats.map((f, i) => <Painted key={`${name} ${i}`} z={f.z} area={f.area} fine={f.fine} dots={(f.dots ?? 28) * k} sharp={(f.sharp ?? 84) * k} paint={paints[i]} shade={shade} lamp={l.mix.lamp > 0.5 ? l.mix.lamp : 0} />)}
-      {scene.movers?.map((m, i) => <Mover key={`${name} mover ${i}`} m={m} l={l} k={k} shade={shade} />)}
-      <Floor scene={scene} l={l} shade={shade} />
+      {air}
+      {scene.flats.map((f, i) => <Painted key={`${keyOf(place.order)} ${i}`} z={f.z} looks={place.flats[i]} shade={shade} lamp={lamp} />)}
+      {scene.movers?.map((m, i) => <Mover key={`${keyOf(place.order)} mover ${i}`} m={m} looks={place.movers[i]} shade={shade} lamp={lamp} />)}
+      <Floor looks={place.floor} shade={shade} />
       {/* Crisp cast shadows, tinted cool like a painter would. */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow raycast={() => null}>
         <planeGeometry args={[18, 13]} />
         <shadowMaterial color={scene.grass ? "#235a5c" : "#3f3566"} opacity={0.4} depthWrite={false} />
       </mesh>
-      <directionalLight castShadow intensity={0.001} position={SUN_FROM[phase] ?? [-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
+      <directionalLight castShadow intensity={0.001} position={SUN_FROM[at] ?? [-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
       {scene.grass && <Grass grass={scene.grass} back={scene.floor.back} l={l} shade={shade} wind={wind} count={light ? 9000 : 15000} />}
       {/* After dark, lamplight catches the edge of whoever is standing here. */}
       {l.mix.lamp > 0 && scene.lamps?.map((at, i) => <pointLight key={i} position={at} color="#ffb45e" intensity={9 * l.mix.lamp} distance={7} decay={1.6} />)}
@@ -42,38 +86,24 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
   );
 }
 
-function Mover({ m, l, k, shade }: { m: NonNullable<Scene["movers"]>[number]; l: Light; k: number; shade: string }) {
-  const at = useRef<Group>(null), born = useRef<number | null>(null), { flat } = m;
-  const paint = useCallback((g: CanvasRenderingContext2D) => flat.paint(g, l), [flat, l]);
+function Mover({ m, looks, shade, lamp }: { m: NonNullable<Scene["movers"]>[number]; looks: Look[]; shade: string; lamp: number }) {
+  const at = useRef<Group>(null), born = useRef<number | null>(null);
   useFrame(({ clock }) => {
     born.current ??= clock.elapsedTime;
     const t = (clock.elapsedTime - born.current + m.at * m.secs) % (m.secs + (m.wait ?? 0));
     at.current!.position.set(m.from + (m.to - m.from) * (t / m.secs), m.bob ? Math.sin(clock.elapsedTime * 0.9) * m.bob : 0, 0);
     at.current!.visible = t < m.secs;
   });
-  return <group ref={at}><Painted z={flat.z} area={flat.area} dots={(flat.dots ?? 60) * k} paint={paint} shade={shade} lamp={l.mix.lamp > 0.5 ? l.mix.lamp : 0} /></group>;
+  return <group ref={at}><Painted z={m.flat.z} looks={looks} shade={shade} lamp={lamp} /></group>;
 }
 
-const NEAR = { x0: -8, x1: 8, z0: -6, z1: 6 };
-function Floor({ scene, l, shade }: { scene: Scene; l: Light; shade: string }) {
-  const back = scene.floor.back, areas = useMemo(() => [{ x0: -22, x1: 22, z0: back, z1: 9, dots: 40, y: -0.02 }, { ...NEAR, dots: 128, y: -0.012 }], [back]);
-  const maps = useMemo(() => areas.map(({ x0, x1, z0, z1, dots }) => {
-    const c = document.createElement("canvas"), g = (c.width = (x1 - x0) * dots, c.height = Math.round((z1 - z0) * dots), c.getContext("2d")!);
-    g.setTransform(dots, 0, 0, dots, -x0 * dots, -z0 * dots);
-    scene.floor.paint(g, l, x0, x1, z0, z1);
-    const t = new CanvasTexture(c);
-    t.colorSpace = SRGBColorSpace;
-    t.minFilter = LinearMipmapLinearFilter;
-    t.anisotropy = 8;
-    return t;
-  }), [areas, scene, l]);
-  useEffect(() => () => maps.forEach((m) => m.dispose()), [maps]);
+function Floor({ looks, shade }: { looks: Look[]; shade: string }) {
   return (
     <>
-      {areas.map(({ x0, x1, z0, z1, y }, i) => (
-        <mesh key={i} rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, y, (z0 + z1) / 2]} raycast={() => null}>
-          <planeGeometry args={[x1 - x0, z1 - z0]} />
-          <meshBasicMaterial key={maps[i].uuid} map={maps[i]} color={shade} toneMapped={false} fog={false} />
+      {looks.map(({ a, lift, map }) => (
+        <mesh key={map.uuid} rotation-x={-Math.PI / 2} position={[(a.x0 + a.x1) / 2, lift, (a.y0 + a.y1) / 2]} raycast={() => null}>
+          <planeGeometry args={[a.x1 - a.x0, a.y1 - a.y0]} />
+          <meshBasicMaterial map={map} color={shade} toneMapped={false} fog={false} />
         </mesh>
       ))}
     </>

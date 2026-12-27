@@ -151,6 +151,7 @@ export function newDojoRun(
   );
   return {
     seed: nextSeed(rng),
+    tour: seed,
     round: 1,
     tier,
     hearts: cupFor(tier).hearts,

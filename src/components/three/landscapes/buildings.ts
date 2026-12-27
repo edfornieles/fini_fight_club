@@ -1,6 +1,6 @@
 /** Houses, roofs and towers, a little crooked, as if drawn by hand. Lamps come on by themselves as the light goes. */
 import { createRng, type RNG } from "../../../game/rng";
-import { box, dot, fade, type G, glow, leaves, poly, type Pt } from "./brush";
+import { box, dot, fade, type G, glow, leaves, poly, type Pt, seen } from "./brush";
 import { css, type Light, mix, rgb } from "./light";
 
 const LAMP = "#ffc765";
@@ -59,6 +59,7 @@ function tiles(g: G, l: Light, rng: RNG, shape: Pt[], colour: string, lit: numbe
 }
 
 export function home(g: G, l: Light, o: Home) {
+  if (!seen(g, o.x - o.w * 0.4, o.x + o.w * 1.4)) return;
   const rng = createRng(o.seed), far = o.far ?? 0, { x, y, w, h, roof } = o, floors = o.floors ?? 2, bays = o.bays ?? 2, sunny = l.from, wall = 0.74 + rng.range(-0.05, 0.08), lean = rng.range(-0.02, 0.02) * w;
   const eave = w * 0.09, tile = Math.max(0.07, w * 0.055);
   if (o.chimney) {
@@ -155,6 +156,7 @@ export function tower(g: G, l: Light, x: number, y: number, w: number, h: number
 
 /** One block of a big city: its own stone or glass, its own hat, and somebody still up in half the windows. */
 export function block(g: G, l: Light, x: number, y: number, w: number, top: number, o: { wall: string; far: number; seed: number; hat?: "tank" | "step" | "spire" | "garden" | "dome" | "flat"; glass?: boolean; cell?: number }) {
+  if (!seen(g, x - w * 0.5, x + w * 1.5)) return;
   const rng = createRng(o.seed), s = l.from, h = top - y, side = w * 0.26, sx = s < 0 ? x + w - side : x, k = 0.82 + rng.range(-0.08, 0.08), up = (c: string, a: number) => l.of(c, a, o.far);
   const face = (x0: number, y0: number, ww: number, hh: number) => {
     const f = fade(g, y0 + hh, y0, up(o.wall, k + 0.12), up(o.wall, k), l.of(o.wall, k - 0.25, Math.min(0.94, o.far + 0.22)));
