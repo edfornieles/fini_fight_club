@@ -1,13 +1,14 @@
 /** Made-up readings, for looking at the app in a browser. Skip ahead in time and the news changes. */
 import { clock } from "./clock";
+import type { Football, Game } from "../../../src/components/three/football/days";
 import type { Config, Reading } from "./native";
 
 const album = new Map<string, string[]>();
 /** The pretend phone around the app (Desk.tsx): its widget, and the pictures taken for it. */
 export const desk = {
   on: false, widgets: 1, shown: 0, menu: -1, fini: 0, panel: "",
-  /** Who the app is showing, and the weather or the kind of money day picked beside the phone. */
-  looking: 0, sky: "", market: "",
+  /** Who the app is showing, and the weather or the kind of money or football day picked beside the phone. */
+  looking: 0, sky: "", market: "", /** Or of football day. */ match: "",
   changed: () => {}, pinned: () => {},
   keep(fini: number, pose: string, i: number, data: string) {
     const all = album.get(`${fini}/${pose}`) ?? [];
@@ -31,12 +32,6 @@ const DAILY: Record<string, News[]> = {
     { mood: "thrilled", pose: "snow", subject: "Leeds", headline: "Snowing, 1°C", detail: "Tomorrow: stormy, 7°C", say: "The first snow! It's here! Boots! BOOTS!", sky: "snow", spell: "first" },
     { mood: "poorly", pose: "storm", subject: "Leeds", headline: "Stormy, 7°C", detail: "Tomorrow: foggy, 6°C", say: "There's a storm. Hold my paw.", sky: "storm" },
     { mood: "calm", pose: "fog", subject: "Leeds", headline: "Foggy, 6°C", detail: "Tomorrow: raining, 9°C", say: "I can't see my own feet.", sky: "fog" },
-  ],
-  football: [
-    { mood: "thrilled", pose: "bigwin", subject: "Example FC", headline: "Beat Sample Town 4-0", detail: "Next: Test United, Wed 30 Dec", say: "FOUR! I've lost my voice and one sock!" },
-    { mood: "calm", pose: "match", subject: "Example FC", headline: "Test United today", detail: "Kick-off 15:00", say: "I've got my scarf on. Both ends." },
-    { mood: "happy", pose: "win", subject: "Example FC", headline: "Beat Test United 2-1", detail: "Next: Sample Rovers, Sat 2 Jan", say: "We WON! I'm doing a lap of the garden!" },
-    { mood: "sad", pose: "loss", subject: "Example FC", headline: "Lost to Sample Rovers 0-1", detail: "Next: Sample Town, Sat 9 Jan", say: "We lost. I'd like a biscuit and a sit down." },
   ],
   company: [
     { mood: "happy", pose: "up", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
@@ -90,6 +85,23 @@ export const MARKETS: Record<string, News> = {
   "All over the place": owned("calm", "swing", "Down 1.9% today", "Up, down, up, down. I feel a bit seasick.", [98, 102, 97, 103, 96, 102, 100]),
   "Market shut": owned("calm", "shut", "Up 1.0% on Friday", "The market's shut. The flowers are having a lie-in.", [96, 98, 97, 99, 98, 100, 101]),
 };
+/** Kinds of day for football. No real team: the words are the ones in Sources.java, and so is what the scoreboard is told. */
+const played = (kind: Football, mood: Reading["mood"], foe: string, headline: string, detail: string, say: string, form: string, score: [number, number] | null, kick: number, sleeps: number): News => {
+  const at = (days: number, hour = 15) => { const d = clock(); d.setHours(hour, 0, 0, 0); return d.getTime() + days * 86_400_000; };
+  const game: Game = { kind, us: "Example FC", foe, home: true, score, kick: kick === 9 ? 0 : at(kick), next: sleeps < 0 ? 0 : at(sleeps), sleeps, form, colours: ["#2f6bd8", "#ffd84d"] };
+  return { mood, pose: kind, headline, detail, say, subject: "Example FC", game };
+};
+export const GAMES: Record<string, News> = {
+  "Match day": played("matchday", "thrilled", "Test United", "Test United today", "Kick-off 15:00", "IT'S TODAY! I've been ready since Tuesday!", "WDLWW", null, 0, 0),
+  "Playing now": played("playing", "happy", "Test United", "Playing Test United now", "Score at full time", "I can't look. Tell me. No, don't.", "WDLWW", null, 0, 0),
+  "Big win": played("bigwin", "thrilled", "Sample Town", "Beat Sample Town 4-0", "Next: Test United, Wed 30 Dec", "FOUR! I've lost my voice and one sock!", "DLWWW", [4, 0], 0, 3),
+  Win: played("win", "happy", "Test United", "Beat Test United 2-1", "Next: Sample Rovers, Sat 2 Jan", "We WON! I'm doing a lap of the garden!", "DLWWW", [2, 1], 0, 6),
+  Draw: played("draw", "calm", "Sample City", "Drew with Sample City 1-1", "Next: Sample Rovers, Sat 2 Jan", "One each. Everyone gets half a biscuit.", "LWWWD", [1, 1], 0, 6),
+  Loss: played("loss", "sad", "Sample Rovers", "Lost to Sample Rovers 0-1", "Next: Sample Town, Sat 9 Jan", "We lost. I'd like a biscuit and a sit down.", "WWWDL", [0, 1], 0, 6),
+  "Big loss": played("bigloss", "poorly", "Sample Rovers", "Lost to Sample Rovers 0-5", "Next: Sample Town, Sat 9 Jan", "We don't talk about it. I'm staying to clap them off.", "WWDLL", [0, 5], 0, 6),
+  "Between games": played("match", "calm", "Test United", "Next: Test United", "Sat 2 Jan, 15:00", "I'm knitting. It's going to be very long.", "WDLWW", null, 4, 4),
+  "Summer break": played("rest", "calm", "", "No games just now", "See you next season", "Just me and the ball. It's a good listener.", "WDLWW", null, 9, -1),
+};
 function daylight(h: number): News {
   if (h >= 6 && h < 11) return { mood: "happy", pose: "morning", headline: "Good morning", say: "You're up! I'm up! Let's do something!" };
   if (h >= 11 && h < 17) return { mood: "happy", pose: "sun", headline: "Good afternoon", say: "I found a warm patch. Come and sit." };
@@ -103,6 +115,7 @@ export function news(source: string, config: Config): News {
   began ||= slot;
   if (source === "weather" && SKIES[desk.sky]) return { subject: config?.label || "Leeds", detail: "", ...SKIES[desk.sky] };
   if (source === "investments" && MARKETS[desk.market]) return MARKETS[desk.market];
+  if (source === "football") return GAMES[desk.match] ?? Object.values(GAMES)[(slot - began) % 9];
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
 }

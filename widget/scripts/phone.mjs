@@ -206,6 +206,7 @@ try {
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
+  await press("Only mine", "!!document.querySelector('button.pocket')"); // the first page may be all ones you haven't met
   await page("document.querySelector('button.pocket').click()");
   check("a card comes out of the binder", await until("!!document.querySelector('dialog[open] .fc img.is-out')", 60000)); // and whoever is on it moves
   await wait(1500);

@@ -37,16 +37,18 @@ export type ActorApi = {
   half: () => number;
   /** The very top of it this moment, wherever its move has taken its head. */
   crown: () => number;
+  /** Takes off what it is wearing for the moment, because it has it in its paws. */
+  bare: (off: boolean) => void;
 };
 /** The move being played, from the last frame to this one, in seconds: so splashes land exactly when feet do. */
 export type OnMove = (clip: string, from: number, to: number) => void;
 
 /** Faces with nothing to blink. */
-const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow"]);
+const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow", "wince"]);
 const _q = new Quaternion(), _p = new Quaternion(), _e = new Euler(), _v = new Vector3(), _w = new Vector3(), _u = new Vector3(), _i = new Quaternion();
 
-export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove; /** What it is holding or hiding under, and how it feels about it. */ pose?: Pose }>(
-  function Actor({ fini, mood = "happy", onReady, lively = true, stance, onMove, pose, ...group }, api) {
+export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove; /** What it is holding or hiding under, and how it feels about it. */ pose?: Pose; /** Its team's two colours, for the scarf. */ team?: [string, string] }>(
+  function Actor({ fini, mood = "happy", onReady, lively = true, stance, onMove, pose, team, ...group }, api) {
     const holder = useRef<Group>(null), body = useRef<Group>(null);
     const [root, setRoot] = useState<Object3D | null>(null);
     const mixer = useMemo(() => (root ? new AnimationMixer(root) : null), [root]);
@@ -101,9 +103,10 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     const things = useRef<Dressed | null>(null);
     useEffect(() => {
       if (!root || !pose) return;
-      const d = (things.current = dress(root, pose));
+      const d = (things.current = dress(root, pose, team));
       return () => { things.current = null; d.off(); };
-    }, [root, pose]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [root, pose, team?.join()]);
     useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; st.now = null; st.done?.(); st.done = null; }, [mixer, st]);
 
     useImperativeHandle(api, () => ({
@@ -122,6 +125,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         await new Promise<void>((r) => { st.done = r; });
         if (st.now?.action !== a) a.fadeOut(0.35); // unless the same move was asked for again
       },
+      bare(off) { if (things.current) things.current.things.visible = !off; },
       boing(push) { st.speed += push * 9; },
       face(f, ms = 0) { st.face = f; st.faceUntil = ms ? st.t + ms / 1000 : Infinity; },
       touched(f, ms) { st.hand = f; st.handUntil = st.t + ms / 1000; },
@@ -228,7 +232,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       if (st.face && st.t > st.faceUntil) st.face = null;
       if (st.hand && st.t > st.handUntil) st.hand = null;
       if (st.t > st.blinkAt + 0.13) st.blinkAt = st.t + 1.8 + Math.random() * 3.6;
-      const face = st.hand ?? st.face ?? (pose ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
+      const face = st.hand ?? st.face ?? (pose && pose !== "fan" ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
       if (key !== st.worn) { wear(root, face, blink); st.worn = key; }
     });
 
