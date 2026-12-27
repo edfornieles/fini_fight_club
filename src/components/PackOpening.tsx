@@ -22,7 +22,7 @@ const narrowNow = () => window.innerWidth <= 820;
 export function PackStage({ idle }: { idle?: boolean }) {
   return (
     <ArenaErrorBoundary fallback={null}>
-      <HomeScene phase={currentPhase()} cast={[]} aim={narrowNow() ? { x: 0.5, y: 0.78, tall: 0.36 } : { x: 0.74, y: 0.62, tall: 0.5 }}>
+      <HomeScene phase={currentPhase()} cast={[]} aim={narrowNow() ? { x: 0.5, y: 0.75, tall: 0.35 } : { x: 0.74, y: 0.62, tall: 0.5 }}>
         <Suspense fallback={null}><RipPack count="Three" idle={idle} onStart={() => {}} onOpen={() => {}} /></Suspense>
       </HomeScene>
     </ArenaErrorBoundary>
