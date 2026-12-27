@@ -23,7 +23,7 @@ export const about = (id: string, c: Config) => (id === "investments" ? `${c.hol
 /** Every pose a link can lead to: only these need photographing. Sources.java picks one of them each time it looks. */
 const POSES_OF: Record<string, Pose[]> = {
   weather: ["rain", "sun", "toast", "fog", "wind", "snow", "cold", "hot", "storm", "evening"],
-  football: ["match", "win", "loss", "bigwin"],
+  football: ["match", "matchday", "playing", "win", "bigwin", "draw", "loss", "bigloss", "rest"],
   company: ["up", "down", "level", "shut", "bigup", "bigdown", "rebound", "swing"],
   investments: ["up", "down", "level", "shut", "bigup", "bigdown", "rebound", "swing"],
   steam: ["game"],

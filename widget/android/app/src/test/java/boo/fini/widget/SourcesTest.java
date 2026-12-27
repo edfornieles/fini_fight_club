@@ -113,6 +113,76 @@ public class SourcesTest {
         assertEquals("", r.problem);
     }
 
+    /** With a kick-off, given on this phone's clock. */
+    private static String timed(String home, String away, String hs, String as, LocalDateTime kick, String status) {
+        LocalDateTime utc = kick.atZone(java.time.ZoneId.systemDefault()).withZoneSameInstant(java.time.ZoneId.of("UTC")).toLocalDateTime();
+        String g = game(home, away, hs, as, utc.toLocalDate().toString());
+        return g.substring(0, g.length() - 1) + ",\"idEvent\":\"" + home + away + kick + "\",\"strStatus\":\"" + status + "\",\"strTimestamp\":\"" + utc.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")) + "\"}";
+    }
+
+    private Reading arsenal() throws Exception { return sources().read("football", pick("7", "Arsenal")); }
+
+    @Test public void aMatchDayFromBreakfastToFullTime() throws Exception {
+        LocalDateTime kick = LocalDateTime.of(2026, 12, 27, 15, 0);
+        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26") + "]}");
+        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "null", "null", kick, "NS") + "," + game("Arsenal", "Leeds", "null", "null", "2026-12-30") + "]}");
+        Reading r = arsenal(); // noon
+        assertEquals("matchday", r.pose);
+        assertEquals("Fulham today", r.headline);
+        assertEquals("Kick-off 15:00", r.detail);
+        assertEquals(kick.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), r.game.getLong("kick"));
+        assertFalse(r.game.getBoolean("home"));
+        now = kick.plusMinutes(50);
+        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "\"1\"", "\"0\"", kick, "2H") + "]}"); // a score so far is not a result
+        r = arsenal();
+        assertEquals("playing", r.pose);
+        assertTrue(r.game.isNull("score"));
+        now = kick.plusMinutes(125);
+        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "null", "null", kick, "NS") + "]}");
+        r = arsenal();
+        assertEquals("match", r.pose);
+        assertEquals("Full time", r.headline);
+        web.put("eventslast", "{\"results\":[" + timed("Fulham", "Arsenal", "\"1\"", "\"1\"", kick, "FT") + "," + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26") + "]}");
+        r = arsenal();
+        assertEquals("draw", r.pose);
+        assertEquals("Drew with Fulham 1-1", r.headline);
+        assertEquals("[1,1]", r.game.get("score").toString());
+        assertEquals("LD", r.game.getString("form"));
+        assertEquals("draw", Reading.from(r.json()).game.getString("kind"));
+    }
+
+    @Test public void footballKnowsAQuietWeekFromASummer() throws Exception {
+        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"3\"", "2026-12-20") + "]}");
+        web.put("eventsnext", "{\"events\":[" + game("Arsenal", "Leeds", "null", "null", "2026-12-31") + "]}");
+        Reading r = arsenal();
+        assertEquals("match", r.pose);
+        assertEquals("Leeds", r.game.getString("foe"));
+        assertEquals(4, r.game.getInt("sleeps"));
+        now = LocalDateTime.of(2027, 6, 20, 12, 0);
+        web.put("eventsnext", "{\"events\":[" + game("Arsenal", "Leeds", "null", "null", "2027-08-14") + "]}");
+        r = arsenal();
+        assertEquals("rest", r.pose);
+        assertEquals("Next: Leeds", r.headline);
+        web.remove("eventsnext"); // couldn't be asked is not the same as nothing to come
+        assertEquals("match", arsenal().pose);
+    }
+
+    @Test public void aGamePutOffIsNotPlayed() throws Exception {
+        web.put("eventslast", "{\"results\":null}");
+        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "null", "null", now.minusMinutes(30), "PST") + "," + game("Arsenal", "Leeds", "null", "null", "2026-12-30") + "]}");
+        assertEquals("Next: Leeds", arsenal().headline);
+    }
+
+    @Test public void aGroundIsPaintedInTwoColoursThatCanBeToldApart() throws Exception {
+        assertEquals("[\"#ef0107\",\"#ffffff\"]", Sources.colours("#EF0107,#FFFFFF").toString());
+        assertEquals("[\"#e5395c\",\"#ffffff\"]", Sources.colours("").toString());
+        assertEquals("[\"#132257\",\"#ffffff\"]", Sources.colours("#132257,#101f50").toString());
+        assertEquals("[\"#ffffff\",\"#33415c\"]", Sources.colours("#ffffff,").toString());
+        web.put("searchteams", "{\"teams\":[{\"idTeam\":\"7\",\"strSport\":\"Soccer\",\"strTeam\":\"Arsenal\",\"strLeague\":\"English Premier League\",\"strColour1\":\"#EF0107\",\"strColour2\":null},{\"idTeam\":\"8\",\"strSport\":\"Soccer\",\"strTeam\":\"Arsenal Two\"}]}");
+        assertEquals("#ef0107,#ffffff", sources().search("football", "ars").getJSONObject(0).getString("colours"));
+        assertEquals("#e5395c,#ffffff", sources().search("football", "ars").getJSONObject(1).getString("colours"));
+    }
+
     private static String chart(String currency, double price, String closes) {
         return "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"" + currency + "\",\"regularMarketPrice\":" + price + ",\"chartPreviousClose\":1},"
             + "\"indicators\":{\"quote\":[{\"close\":[" + closes + "]}]}}]}}";
