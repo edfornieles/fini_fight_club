@@ -80,6 +80,8 @@ async function goHome() {
 }
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
 
+// This phone draws everything without a graphics card, so it can stop answering for a few seconds. Android's box about that would swallow the next taps. It is still counted at the end.
+sh("settings put global hide_error_dialogs 1");
 try {
   sh(`am start -W -n ${APP}/.MainActivity`);
   await attach();
@@ -134,14 +136,14 @@ try {
     sh("input text London");
     await wait(1500);
   }
-  await until("!!document.querySelector('.found button')", 25000);
+  await until("!!document.querySelector('.found small')", 25000); // what was looked up, not the towns suggested before typing
   await wait(500);
   shot("07-search");
-  check("finds places", await page("!!document.querySelector('.found button')"));
-  await page("document.querySelector('.found button')?.click()");
+  check("finds places", await page("!!document.querySelector('.found small')"));
+  await page("document.querySelector('.found small')?.closest('button').click()");
   await wait(2500);
   shot("08-pin");
-  await press("Add the widget");
+  await press("Add the widget", "!/on your home screen/.test(document.body.innerText)");
   await wait(3500);
   shot("09-ask-to-add");
   await tapScreen("Android offers to add it", /text="(Add automatically|Add to home screen|Add)"/i);
@@ -332,6 +334,7 @@ try {
 let log = "";
 try { log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n"); } catch { check("the phone is still running", false); }
 note("---- errors in the phone's log\n" + log);
+note(`stopped answering for a moment ${(log.match(/ANR in/g) ?? []).length} times`);
 check("no crash", !/FATAL EXCEPTION/.test(log));
 note(failed.length ? `${failed.length} FAILED: ${failed.join("; ")}` : "ALL PASSED");
 process.exit(failed.length ? 1 : 0);
