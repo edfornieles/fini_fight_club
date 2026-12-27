@@ -3,10 +3,11 @@ import { packFor, SOUVENIRS } from "../game/dojo";
 import { battleStats } from "../game/dojo/stats";
 import { completedGhosts, type GhostRow } from "../game/dojo/ghosts";
 import type { Tier } from "../game/dojo/ladder";
-import { addBattle, currentLeague, type LeagueState } from "../game/dojo/league";
+import { addBattle, addRace, currentLeague, type LeagueState } from "../game/dojo/league";
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
 import { atHome } from "./homeStore";
+import type { Track } from "../game/rally/course";
 import type { DojoCareer, DojoRun } from "../game/dojo/types";
 
 type Journal = DojoCareer & {
@@ -23,11 +24,14 @@ type Journal = DojoCareer & {
   record: Record<number, FiniRecord>;
   /** Newest first. */
   history: BattleLog[];
+  /** Races, newest first. */
+  races: RaceLog[];
   /** This week's league season. */
   league?: LeagueState;
 };
 export interface FiniRecord { fought: number; won: number; knockouts: number; damage: number; best: number; megas: number; fainted: number }
 export interface BattleLog { at: number; outcome: "you" | "them" | "draw"; rival: string; round: number; star: number; ids: number[]; ko: Record<number, number> }
+export interface RaceLog { at: number; fini: number; track: Track; cup: number; place: number; time: number }
 const emptyRecord = (): FiniRecord => ({ fought: 0, won: 0, knockouts: 0, damage: 0, best: 0, megas: 0, fainted: 0 });
 export const recordFor = (j: { record?: Record<number, FiniRecord> }, id: number) => ({ ...emptyRecord(), ...j.record?.[id] });
 const blank = (): Journal => ({
@@ -46,6 +50,7 @@ const blank = (): Journal => ({
   best: {},
   record: {},
   history: [],
+  races: [],
   cup: null,
   resting: {},
 });
@@ -152,18 +157,32 @@ export function award(s: Journal, run: DojoRun): Journal {
   };
 }
 
+/** A race counts for its driver as a battle does for a team: experience, closeness and points for the week. */
+export function awardRace(s: Journal, race: RaceLog): Journal {
+  const id = race.fini;
+  return {
+    ...s,
+    xpByToken: { ...s.xpByToken, [id]: (s.xpByToken[id] ?? 0) + (race.place === 1 ? 30 : race.place <= 3 ? 15 : 10) },
+    bonds: { ...s.bonds, [id]: (s.bonds[id] ?? 0) + 1 },
+    races: [race, ...(s.races ?? [])].slice(0, 12),
+    league: addRace(currentLeague(s.league, race.at), race.place, race.cup, race.at),
+  };
+}
+
 type Store = Journal & {
   owner: string;
   unsaved: boolean;
   save: (patch: Partial<Journal>) => void;
   recordBattleResult: (run: DojoRun, next?: DojoRun) => void;
+  /** Writes a finished race down and returns the week's points it earned. */
+  recordRace: (race: RaceLog) => number;
 };
 export const useDojoCareer = create<Store>((set, get) => ({
   owner: accountId(),
   unsaved: false,
   ...readJournal(accountId()),
   save: (patch) => {
-    const { owner, unsaved, save, recordBattleResult, ...current } = get();
+    const { owner, unsaved, save, recordBattleResult, recordRace, ...current } = get();
     if (owner !== accountId()) return;
     const data = { ...current, ...patch };
     let failed = false;
@@ -174,8 +193,16 @@ export const useDojoCareer = create<Store>((set, get) => ({
     }
     set({ ...data, unsaved: failed });
   },
+  recordRace: (race) => {
+    const { owner, unsaved, save, recordBattleResult, recordRace, ...current } = get();
+    if (owner !== accountId()) return 0;
+    const next = awardRace(current, race), before = currentLeague(current.league, race.at).points;
+    save(next);
+    atHome({ do: "fought", bonds: { [race.fini]: 1 } });
+    return next.league!.points - before;
+  },
   recordBattleResult: (run, next) => {
-    const { owner, unsaved, save, recordBattleResult, ...current } = get();
+    const { owner, unsaved, save, recordBattleResult, recordRace, ...current } = get();
     if (owner !== accountId() || !run.battle || (next && current.cup !== run)) return;
     // The reward and the next camp share one write, so reload cannot claim twice.
     // Award a new decoration until the shelf is full.

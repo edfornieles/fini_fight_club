@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { TreatPacks } from "../components/TreatPacks";
 import { cardPicture } from "../components/cards/FiniCard";
 import type { Spot, World } from "../components/three/LeagueWorld3D";
-import { BATTLE_CAP, currentLeague, DRAW_PTS, seatName, standings, WIN_PTS, weekEnds } from "../game/dojo/league";
+import { BATTLE_CAP, currentLeague, DRAW_PTS, RACE_PTS, seatName, standings, WIN_PTS, weekEnds } from "../game/dojo/league";
 import { courses, type Track } from "../game/rally/course";
 import { clock } from "../game/rally/race";
 import { standings as raceStandings } from "../game/rally/records";
@@ -98,13 +98,13 @@ export function FiniLeaderboardPage() {
           <TreatPacks />
           <section className="board-how">
             <h2>How it works</h2>
-            <p>A win is {WIN_PTS} points and a draw is {DRAW_PTS}. Harder cups count double or triple. Your first {BATTLE_CAP} battles each week count, and everyone starts again on Monday.</p>
+            <p>A win is {WIN_PTS} points and a draw is {DRAW_PTS}. In a race, first is {RACE_PTS[0]} points, second {RACE_PTS[1]} and third {RACE_PTS[2]}. Harder cups and races count double or triple. Your first {BATTLE_CAP} battles and races each week count, and everyone starts again on Monday.</p>
             <p>Come first and you can pack one more snack all next week.</p>
-            <p>{league.group ? `Other players see your three and your points, never your team's name. To them you're ${seatName(league.week, league.group.seat)}.` : signedIn ? "After your first battle this week you join a group of up to 16 real teams. They see your three and your points, never your team's name." : "Log in to play against real teams. They see your three and your points, never your team's name."}</p>
+            <p>{league.group ? `Other players see your three and your points, never your team's name. To them you're ${seatName(league.week, league.group.seat)}.` : signedIn ? "After your first battle or race this week you join a group of up to 16 real teams. They see your three and your points, never your team's name." : "Log in to play against real teams. They see your three and your points, never your team's name."}</p>
           </section>
         </>
       )}
-      {racing && <p className="board-note">{online ? "The 20 fastest drivers. Other players see your Finiboo and its time, never who you are." : "Best times on this device. Log in and race to be on everyone's board."}</p>}
+      {racing && <p className="board-note">{online ? "The 20 fastest drivers, all without gear. Other players see your Finiboo and its time, never who you are." : "Best times on this device. Log in and race to be on everyone's board."}</p>}
 
       <div className="board-you">
         {you ? (
