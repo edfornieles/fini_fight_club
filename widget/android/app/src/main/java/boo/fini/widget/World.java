@@ -115,7 +115,7 @@ final class World {
             lanterns(g, r.series, !phase.equals("day") || r.pose.equals("shut"), from);
             flowers(c, g, r.series, lit(light));
         }
-        if (!place(source).equals("garden") && lightsUp(LocalDate.now())) lights(g, !phase.equals("day"), from);
+        if (!place(source).equals("garden") && Sun.lightsUp(LocalDate.now())) lights(g, !phase.equals("day"), from);
         if (!scene.endsWith("-storm") && !scene.endsWith("-tornado")) finds(g, finds, lit(light)); // brought in, out of the weather
         g.restore();
         if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
@@ -190,11 +190,7 @@ final class World {
         }
     }
 
-    /** The dark end of the year, when it hangs coloured lights up. The same days as seasons.ts. */
-    static boolean lightsUp(LocalDate d) {
-        return (d.getMonthValue() == 12 && d.getDayOfMonth() >= 18) || (d.getMonthValue() == 1 && d.getDayOfMonth() <= 5);
-    }
-
+    /** The coloured lights, strung across whatever part can be seen. */
     private static void lights(Canvas g, boolean dark, Rect in) {
         int[] bulbs = {0xffffd36b, 0xffff8f8f, 0xff8fe0ff, 0xffa8f0a0, 0xffffb0e0};
         boolean wide = in.width() > in.height() * 1.4f;

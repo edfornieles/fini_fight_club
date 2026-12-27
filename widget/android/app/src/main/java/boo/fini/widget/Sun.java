@@ -1,6 +1,7 @@
 package boo.fini.widget;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
@@ -60,4 +61,9 @@ final class Sun {
     }
 
     private Sun() {}
+
+    /** The dark end of the year, when it hangs coloured lights up. The same days as seasons.ts. */
+    static boolean lightsUp(LocalDate d) {
+        return (d.getMonthValue() == 12 && d.getDayOfMonth() >= 18) || (d.getMonthValue() == 1 && d.getDayOfMonth() <= 5);
+    }
 }

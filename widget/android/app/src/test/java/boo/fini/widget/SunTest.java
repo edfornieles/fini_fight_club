@@ -26,9 +26,9 @@ public class SunTest {
 
     /** The same days as widget.test.ts has for the app. */
     @Test public void coloursAreHungUpAtTheDarkEndOfTheYear() {
-        assertFalse(World.lightsUp(java.time.LocalDate.of(2026, 12, 17)));
-        assertTrue(World.lightsUp(java.time.LocalDate.of(2026, 12, 18)));
-        assertTrue(World.lightsUp(java.time.LocalDate.of(2027, 1, 5)));
-        assertFalse(World.lightsUp(java.time.LocalDate.of(2027, 1, 6)));
+        assertFalse(Sun.lightsUp(java.time.LocalDate.of(2026, 12, 17)));
+        assertTrue(Sun.lightsUp(java.time.LocalDate.of(2026, 12, 18)));
+        assertTrue(Sun.lightsUp(java.time.LocalDate.of(2027, 1, 5)));
+        assertFalse(Sun.lightsUp(java.time.LocalDate.of(2027, 1, 6)));
     }
 }
