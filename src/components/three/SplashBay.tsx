@@ -221,15 +221,15 @@ const starfish = () => {
 /** Starfish on the sand and a striped umbrella: somebody was having a nice day before all this. */
 function Things({ tint }: { tint: string }) {
   const all = useRef<InstancedMesh>(null), star = useMemo(starfish, []);
-  const shade = useMemo(() => {
-    const g = new ConeGeometry(1.5, 0.62, 32, 6, true).toNonIndexed(), a = new Color("#ff6f61"), b = new Color("#fff6e4"), pos = g.attributes.position, out = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i += 3) {
-      const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3, t = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 8) % 2 ? a : b;
-      for (let k = 0; k < 3; k++) t.clone().multiplyScalar(x < 0 ? 1 : 0.86).toArray(out, (i + k) * 3);
+  const shade = useMemo(() => new ConeGeometry(1.5, 0.62, 40, 1, true), []);
+  const stripes = useDrawn(() => draw(256, (g, s) => {
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = i % 2 ? "#fff6e4" : "#ff6f61";
+      g.fillRect((i * s) / 10, 0, s / 10 + 1, s);
     }
-    g.setAttribute("color", new BufferAttribute(out, 3));
-    return g;
-  }, []);
+    g.fillStyle = "#b0483a2e";
+    g.fillRect(0, s * 0.86, s, s);
+  }));
   useEffect(() => () => { star.dispose(); shade.dispose(); }, [star, shade]);
   useLayoutEffect(() => {
     const rng = createRng(5), o = new Object3D(), c = new Color(), spots = [[-2.5, -1.7], [2.9, -2.2], [-4.2, 0.4], [4.4, 0.7], [-1.2, -3.6], [1.5, -4.4], [-3.4, -4.1], [5.6, -1.6], [-5.6, -1.3]];
@@ -248,7 +248,7 @@ function Things({ tint }: { tint: string }) {
       <instancedMesh ref={all} args={[star, undefined, 9]} raycast={() => null}><meshBasicMaterial color={tint} toneMapped={false} /></instancedMesh>
       <group position={[5, 0, -3]} rotation-z={-0.16}>
         <mesh position-y={1.15}><cylinderGeometry args={[0.045, 0.045, 2.4, 10]} /><meshBasicMaterial color={new Color("#fff1d8").multiply(new Color(tint))} toneMapped={false} /></mesh>
-        <mesh geometry={shade} position-y={2.25}><meshBasicMaterial vertexColors color={tint} side={DoubleSide} toneMapped={false} /></mesh>
+        <mesh geometry={shade} position-y={2.25}><meshBasicMaterial map={stripes} color={tint} side={DoubleSide} toneMapped={false} /></mesh>
       </group>
     </>
   );

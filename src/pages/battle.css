@@ -202,6 +202,13 @@
   .coach { min-height: 64px; }
   .cup-end__prize :is(svg, .item-icon) { width: 46px; height: 46px; }
 }
+/* The rivals stand where the line under the title would be. */
+@media (max-height: 620px) and (max-width: 820px) {
+  .is-camp .fight-title p { display: none; }
+  .cup-end__prize { gap: 4px 10px; }
+  .cup-end__prize li { font-size: 14px; }
+  .cup-end__prize :is(svg, .item-icon) { width: 34px; height: 34px; }
+}
 @media (max-width: 345px) { .fight-choice { gap: 6px; } .fight-choice button { padding: 0 11px; font-size: 16px; } .coach { padding: 8px 6px; } .coach strong { font-size: 15px; } .coach > span { font-size: 14px; } }
 @media (max-height: 500px) and (orientation: landscape) {
   .fight-title { top: 12px; left: 90px; right: 90px; }
