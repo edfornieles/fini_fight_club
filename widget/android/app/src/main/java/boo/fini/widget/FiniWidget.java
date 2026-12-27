@@ -7,6 +7,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,7 +17,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /** The Fini on the home screen. */
@@ -24,12 +27,12 @@ public class FiniWidget extends AppWidgetProvider {
     private static final int REACT_MS = 2600;
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for (int id : ids) draw(c, m, id, null);
+        for (int id : ids) draw(c, m, id, null, null);
         Refresh.schedule(c);
         Refresh.now(c);
     }
 
-    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) { draw(c, m, id, null); }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) { draw(c, m, id, null, null); }
 
     @Override public void onDeleted(Context c, int[] ids) {
         Store store = new Store(c);
@@ -46,19 +49,20 @@ public class FiniWidget extends AppWidgetProvider {
         switch (action) {
             case STROKE:
                 store.give(store.shown(id), "stroke", 0);
-                react(c, m, id, "Ooh. Left a bit.");
+                react(c, m, id, "love", "Ooh. Left a bit.");
                 break;
             case FEED:
-                react(c, m, id, store.give(store.shown(id), "feed", 0) < 0 ? "I'm full! Save it for later." : "Nom nom nom!");
+                boolean full = store.give(store.shown(id), "feed", 0) < 0;
+                react(c, m, id, full ? "happy" : "eat", full ? "I'm full! Save it for later." : "Nom nom nom!");
                 break;
             case MENU:
                 store.menu(id, arg);
-                draw(c, m, id, null);
+                draw(c, m, id, null, null);
                 break;
             case SHOW:
                 store.show(id, arg);
                 store.menu(id, -1);
-                draw(c, m, id, null);
+                draw(c, m, id, null, null);
                 Refresh.now(c);
                 break;
             default:
@@ -67,11 +71,11 @@ public class FiniWidget extends AppWidgetProvider {
     }
 
     /** Shows a happy face and a line for a moment, then goes back to how things were. */
-    private void react(Context c, AppWidgetManager m, int id, String line) {
-        draw(c, m, id, line);
+    private void react(Context c, AppWidgetManager m, int id, String pose, String line) {
+        draw(c, m, id, pose, line);
         PendingResult hold = goAsync();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            draw(c, m, id, null);
+            draw(c, m, id, null, null);
             hold.finish();
         }, REACT_MS);
     }
@@ -80,18 +84,19 @@ public class FiniWidget extends AppWidgetProvider {
 
     static void drawAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : ids(c)) draw(c, m, id, null);
+        for (int id : ids(c)) draw(c, m, id, null, null);
     }
 
-    static void draw(Context c, AppWidgetManager m, int id, String reaction) {
+    /** `doing` and `line` are how it reacts to being touched. Without them it shows its news. */
+    static void draw(Context c, AppWidgetManager m, int id, String doing, String line) {
         try {
-            m.updateAppWidget(id, views(c, m, id, reaction));
+            m.updateAppWidget(id, views(c, m, id, doing, line));
         } catch (RuntimeException e) {
             Log.e("Fini", "widget " + id, e); // keep the last good picture instead of a blank square
         }
     }
 
-    private static RemoteViews views(Context c, AppWidgetManager m, int id, String reaction) {
+    private static RemoteViews views(Context c, AppWidgetManager m, int id, String doing, String line) {
         Store store = new Store(c);
         Bundle o = m.getAppWidgetOptions(id);
         // Upright phones use the smallest width and the largest height.
@@ -104,7 +109,8 @@ public class FiniWidget extends AppWidgetProvider {
         float density = c.getResources().getDisplayMetrics().density, shrink = Math.min(1f, 900f / (Math.max(wdp, hdp) * density));
         int w = Math.max(1, Math.round(wdp * density * shrink)), h = Math.max(1, Math.round(hdp * density * shrink));
         float corner = (Build.VERSION.SDK_INT >= 31 ? c.getResources().getDimension(android.R.dimen.system_app_widget_background_radius) : 24 * density) * shrink;
-        int hour = LocalTime.now().getHour(), fini = store.shown(id);
+        LocalDateTime now = LocalDateTime.now();
+        int hour = now.getHour(), fini = store.shown(id);
 
         if (fini == 0) { // no pack opened yet
             v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, hour, w, h, corner));
@@ -124,10 +130,14 @@ public class FiniWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.name, r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
-        v.setTextViewText(R.id.say, reaction != null ? reaction : r == null ? "Ooh. Let me look." : r.say);
 
-        String mood = reaction != null ? "love" : r == null ? Reading.CALM : mood(r, hour);
-        List<Bitmap> frames = store.frames(fini, mood, large ? 420 : 340, 8);
+        String pose = doing != null ? doing : r == null ? "calm" : pose(r, hour);
+        int guest = large || wide ? pose.equals("asleep") ? 0 : Visits.guest(fini, store.finis(), now) : 0;
+        int bond = guest == 0 ? 0 : Visits.bond(fini, guest, store.sameFamily(fini, guest));
+        v.setTextViewText(R.id.say, line != null ? line : r == null ? "Ooh. Let me look." : guest != 0 ? Visits.line(bond, store.name(guest), Visits.slot(now)) : r.say);
+
+        List<Bitmap> frames = store.frames(fini, pose, frameSize(c, w, h, guest != 0, large ? 420 : 340), 8);
+        if (guest != 0) frames = together(frames, store.frames(guest, doing != null && bond != Visits.RIVALS ? "love" : Visits.pose(bond), frames.isEmpty() ? 300 : frames.get(0).getHeight() * 3 / 4, 8), wide);
         v.removeAllViews(R.id.fini);
         int n = frames.size();
         for (int i = 0; i < Math.max(n, 2 * n - 2); i++) { // forwards, then back, so the loop never jumps
@@ -135,8 +145,8 @@ public class FiniWidget extends AppWidgetProvider {
             f.setImageViewBitmap(R.id.frame, frames.get(i < n ? i : 2 * n - 2 - i));
             v.addView(R.id.fini, f);
         }
-        v.setInt(R.id.fini, "setFlipInterval", store.still() && reaction == null ? 24 * 3600_000 : reaction != null ? 90 : 150);
-        v.setContentDescription(R.id.fini, name + ". " + (r == null ? "" : r.headline));
+        v.setInt(R.id.fini, "setFlipInterval", store.still() && doing == null ? 24 * 3600_000 : doing != null ? 90 : 150);
+        v.setContentDescription(R.id.fini, name + (guest == 0 ? "" : " and " + store.name(guest)) + ". " + (r == null ? "" : r.headline));
 
         v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
         v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));
@@ -151,9 +161,35 @@ public class FiniWidget extends AppWidgetProvider {
     }
 
     /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. */
-    private static String mood(Reading r, int hour) {
+    private static String pose(Reading r, int hour) {
         boolean night = hour >= 23 || hour < 6;
-        return night && (r.mood.equals(Reading.CALM) || r.mood.equals(Reading.HAPPY)) ? Reading.SLEEPY : r.mood;
+        return night && !r.mood.equals(Reading.THRILLED) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
+    }
+
+    /** A widget may only hold so many pixels, 1.5 screens' worth. Take less than that, whatever the phone. */
+    private static int frameSize(Context c, int w, int h, boolean two, int most) {
+        android.util.DisplayMetrics d = c.getResources().getDisplayMetrics();
+        double left = 1.5 * d.widthPixels * d.heightPixels * 0.75 - w * (double) h;
+        return (int) Math.max(140, Math.min(most, Math.sqrt(left / 8 / (two ? DUO : 1))));
+    }
+
+    private static final double DUO = 1.45;
+
+    /** Puts a visitor beside the one who lives here: a little smaller and a little behind. */
+    private static List<Bitmap> together(List<Bitmap> host, List<Bitmap> guest, boolean wide) {
+        if (guest.isEmpty() || host.isEmpty()) return host;
+        List<Bitmap> out = new ArrayList<>();
+        Paint soft = new Paint(Paint.FILTER_BITMAP_FLAG);
+        for (int i = 0; i < host.size(); i++) {
+            Bitmap a = host.get(i), b = guest.get((i + 3) % guest.size()); // not in step
+            int w = (int) (a.getWidth() * (wide ? 1.3 : DUO)), h = a.getHeight();
+            Bitmap both = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas g = new Canvas(both);
+            g.drawBitmap(b, w - b.getWidth(), h * 0.95f - b.getHeight(), soft);
+            g.drawBitmap(a, 0, 0, soft);
+            out.add(both);
+        }
+        return out;
     }
 
     private static void menu(Context c, RemoteViews v, Store store, int id, int across, int down) {

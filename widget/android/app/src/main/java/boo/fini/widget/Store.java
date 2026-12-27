@@ -46,6 +46,11 @@ final class Store {
 
     boolean still() { return stateJson().optBoolean("still"); }
 
+    boolean sameFamily(int a, int b) {
+        JSONObject kin = stateJson().optJSONObject("kin");
+        return kin != null && !kin.optString(String.valueOf(a)).isEmpty() && kin.optString(String.valueOf(a)).equals(kin.optString(String.valueOf(b)));
+    }
+
     String name(int fini) {
         JSONObject names = stateJson().optJSONObject("called");
         return names == null ? "Fini" : names.optString(String.valueOf(fini), "Fini");
@@ -106,9 +111,9 @@ final class Store {
 
     void forget(int widget) { prefs.edit().remove("widget:" + widget).remove("menu:" + widget).apply(); }
 
-    // ---- Small pictures of each Fini in each mood, taken by the app for the widget.
+    // ---- Small pictures of each Fini in each pose, taken by the app for the widget.
 
-    private File album(int fini, String mood) { return new File(context.getFilesDir(), "frames/" + fini + "/" + mood); }
+    private File album(int fini, String mood) { return new File(context.getFilesDir(), "album/" + fini + "/" + mood); }
 
     void saveFrame(int fini, String mood, int i, String base64) throws IOException {
         if (!mood.matches("[a-z]{1,12}") || i < 0 || i > 40) throw new IOException("bad frame");
@@ -125,10 +130,9 @@ final class Store {
         return n;
     }
 
-    /** Falls back to a nearby mood while the pictures are still being taken. */
-    List<Bitmap> frames(int fini, String mood, int size, int most) {
-        String use = mood;
-        if (frameCount(fini, use) == 0) use = "happy";
+    /** Falls back to an ordinary happy picture while the others are still being taken. */
+    List<Bitmap> frames(int fini, String pose, int size, int most) {
+        String use = !pose.isEmpty() && frameCount(fini, pose) > 0 ? pose : "happy";
         List<Bitmap> out = new ArrayList<>();
         for (int i = 0, n = Math.min(most, frameCount(fini, use)); i < n; i++) {
             Bitmap b = BitmapFactory.decodeFile(new File(album(fini, use), i + ".webp").getPath());

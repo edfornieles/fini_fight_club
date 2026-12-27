@@ -44,6 +44,7 @@ final class World {
         } catch (IOException | RuntimeException e) { /* the plain sky is fine */ }
         if (r != null && place(source).equals("garden")) flowers(g, r.series, w, h);
         if (r != null) weather(g, r.sky, w, h);
+        if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
         return out;
     }
 
@@ -71,6 +72,21 @@ final class World {
         }
     }
 
+    private static void confetti(Canvas g, int w, int h) {
+        Random rnd = new Random(11);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float unit = Math.min(w, h) / 100f;
+        int[] colours = {0xffff7eb6, 0xffffd84d, 0xff6fd3ff, 0xff8be08b, 0xffb79bff};
+        for (int i = 0; i < 60; i++) {
+            float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h * 0.85f;
+            g.save();
+            g.rotate(rnd.nextFloat() * 180, x, y);
+            p.setColor(colours[i % colours.length]);
+            g.drawRoundRect(x, y, x + 3.4f * unit, y + 1.7f * unit, 0.5f * unit, 0.5f * unit, p);
+            g.restore();
+        }
+    }
+
     private static void weather(Canvas g, String sky, int w, int h) {
         Random rnd = new Random(7);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -80,6 +96,11 @@ final class World {
             p.setColor(0xb3e6f4ff);
             p.setStrokeWidth(1.1f * unit);
             p.setStrokeCap(Paint.Cap.ROUND);
+            Paint pool = new Paint(Paint.ANTI_ALIAS_FLAG);
+            for (float[] a : new float[][] {{0.18f, 0.93f, 0.15f}, {0.8f, 0.95f, 0.2f}}) { // puddles
+                pool.setColor(0x8cd3ecfb);
+                g.drawOval(w * (a[0] - a[2]), h * a[1] - a[2] * w * 0.2f, w * (a[0] + a[2]), h * a[1] + a[2] * w * 0.2f, pool);
+            }
             for (int i = 0; i < 70; i++) {
                 float x = rnd.nextFloat() * w * 1.1f, y = rnd.nextFloat() * h, l = (5 + rnd.nextFloat() * 6) * unit;
                 g.drawLine(x, y, x - l * 0.25f, y + l, p);

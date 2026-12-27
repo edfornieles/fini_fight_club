@@ -4,6 +4,7 @@ import { roster } from "../../../src/game/run/roster";
 
 const java = (f: string) => readFileSync(new URL(`../../android/app/src/main/java/boo/fini/widget/${f}.java`, import.meta.url), "utf8");
 
+let visits: typeof import("./visits"), POSES: typeof import("./props").POSES, LOOP: typeof import("./clips").LOOP, ALWAYS: string[], posesOf: typeof import("./sources").posesOf;
 let game: typeof import("./game"), chat: typeof import("./chat"), families: typeof import("./families"), places: { source: string }[];
 beforeAll(async () => {
   const kept = new Map<string, string>();
@@ -11,7 +12,14 @@ beforeAll(async () => {
   vi.stubGlobal("location", { search: "" });
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
   [game, chat, families] = await Promise.all([import("./game"), import("./chat"), import("./families")]);
-  places = (await import("./sources")).SOURCES.map((s) => ({ source: s.id }));
+  const sources = await import("./sources");
+  places = sources.SOURCES.map((s) => ({ source: s.id }));
+  posesOf = sources.posesOf;
+  vi.stubGlobal("addEventListener", () => {});
+  visits = await import("./visits");
+  ({ POSES } = await import("./props"));
+  ({ LOOP } = await import("./clips"));
+  ({ ALWAYS } = await import("./shooter"));
 });
 
 describe("packs", () => {
@@ -55,6 +63,30 @@ describe("links", () => {
     const read = java("Sources");
     for (const { source } of places) if (source !== "daylight") expect(read.includes(`"${source}"`), source).toBe(true); // daylight is what it falls back to
   });
+  it("every pose the phone asks for exists, and gets photographed for that link", () => {
+    const asked = [...java("Sources").matchAll(/r\.pose = ([^;]+);/g)].flatMap((m) => [...m[1].replace(/"\w+"(?=\))/g, "").matchAll(/"(\w+)"/g)].map((x) => x[1]));
+    expect(asked.length).toBeGreaterThan(20);
+    const taken = new Set([...places.flatMap(({ source }) => posesOf(source)), "asleep"]);
+    for (const pose of asked) { expect(Object.keys(POSES), pose).toContain(pose); expect([...taken], pose).toContain(pose); }
+    for (const pose of taken) expect(asked, pose).toContain(pose);
+    for (const p of Object.values(POSES)) expect(Object.values(LOOP).map((l) => l.clip)).toContain(p.clip);
+    for (const [, pose] of java("FiniWidget").matchAll(/react\(c, m, id, (?:full \? "\w+" : )?"(\w+)"/g)) expect(ALWAYS).toContain(pose);
+    for (const [, pose] of java("Visits").matchAll(/(?:\?|:) "(\w+)"/g)) expect(ALWAYS).toContain(pose);
+  });
+});
+
+describe("visits", () => {
+  const ALL = [1077, 1068, 1046, 10, 1095], other = readFileSync(new URL("../../android/app/src/test/java/boo/fini/widget/VisitsTest.java", import.meta.url), "utf8");
+  const [, guests, bonds] = other.match(/assertEquals\("([\d ]+)"[\s\S]+?assertEquals\("([\d ]+)"/)!;
+  it("agree with the widget", () => {
+    const seen: number[] = [];
+    for (let day = 1; day <= 3; day++) for (let hour = 0; hour < 24; hour += 3) seen.push(visits.guestOf(1077, ALL, new Date(2026, 11, day, hour, 30)));
+    expect(seen.join(" ")).toBe(guests);
+    expect([[1077, 1068, 0], [1068, 1077, 0], [10, 1095, 0], [1046, 1077, 0], [10, 1095, 1]].map(([a, b, same]) => visits.bondOf(a, b, !!same)).join(" ")).toBe(bonds);
+  });
+  it("have something to say, with names in it", () => {
+    for (const bond of [0, 1, 2, 3] as const) for (let n = 0; n < 6; n++) for (const [, line] of visits.chatter(bond, n, { a: "Pip", b: "Dot" }, n > 3 ? "rain" : "")) { expect(line).not.toMatch(/[{}]/); expect(line.length).toBeLessThan(60); }
+  });
 });
 
 describe("chat", () => {
@@ -67,7 +99,7 @@ describe("chat", () => {
     expect(chat.reply("what do you remember?", { ...t, told: [a.remember!] }, 0).text).toContain("you love pancakes");
   });
   it("answers with the real news", () => {
-    const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "" } as const;
+    const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "", pose: "rain" } as const;
     expect(chat.reply("what's the weather?", { name: "Pip", reading: { ...reading, series: [] }, told: [], full: 3, hour: 12, hearts: 0 }, 0).text).toContain("raining, 9°C");
   });
 });

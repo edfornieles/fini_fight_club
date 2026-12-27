@@ -31,8 +31,8 @@ export const useGame = create<Game>((put, get) => ({
   set: (change) => {
     put(change);
     const s = get();
-    // The widget can only read what is saved, so it gets everyone's name, not only the ones you changed.
-    save({ ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])) });
+    // The widget can only read what is saved, so it gets everyone's name and family.
+    save({ ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])), kin: Object.fromEntries(s.finis.map((id) => [id, byId.get(id)?.family])) });
   },
   reload: () => put({ ...FRESH, ...load() }),
 }));

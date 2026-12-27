@@ -117,21 +117,23 @@ final class Sources {
         r.sky = sky(current.getInt("weather_code"));
         String word;
         switch (r.sky) {
-            case "storm": word = "Stormy"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
-            case "snow": word = "Snowing"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
-            case "rain": word = "Raining"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
-            case "fog": word = "Foggy"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
-            case "cloud": word = "Cloudy"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
-            default: word = "Clear"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
+            case "storm": word = "Stormy"; r.pose = "storm"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
+            case "snow": word = "Snowing"; r.pose = "snow"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
+            case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
+            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
+            case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
+            default: word = "Clear"; r.pose = dark() ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
         }
-        if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.SAD; r.say = "It's freezing. Can I live in your sleeve?"; }
-        else if (temp >= 30) { r.mood = Reading.POORLY; r.say = "Too hot. I am mostly soup."; }
+        if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
+        else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
         r.headline = word + ", " + temp + "°C";
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
         r.series = numbers(highs);
         if (highs.length() > 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(1))) + ", " + Math.round(highs.getDouble(1)) + "°C";
         return r;
     }
+
+    private boolean dark() { return now.getHour() >= 20 || now.getHour() < 6; }
 
     /** WMO weather codes, https://open-meteo.com/en/docs */
     static String sky(int code) {
@@ -169,6 +171,7 @@ final class Sources {
         } catch (IOException | JSONException e) { /* the last result is enough */ }
         Reading r = new Reading();
         r.subject = team;
+        r.pose = "match";
         if (next != null) r.detail = "Next: " + foe(next, id) + day(", ", next.optString("dateEvent"));
         JSONObject game = null;
         for (int i = 0; last != null && i < last.length() && game == null; i++)
@@ -183,10 +186,12 @@ final class Sources {
         String score = " " + us + "-" + them;
         if (us > them) {
             r.mood = us - them >= 3 ? Reading.THRILLED : Reading.HAPPY;
+            r.pose = us - them >= 3 ? "bigwin" : "win";
             r.headline = "Beat " + foe(game, id) + score;
             r.say = us - them >= 3 ? us + " goals! I've lost my voice!" : "We WON! I'm doing a lap of the garden!";
         } else if (us < them) {
             r.mood = them - us >= 3 ? Reading.POORLY : Reading.SAD;
+            r.pose = "loss";
             r.headline = "Lost to " + foe(game, id) + score;
             r.say = them - us >= 3 ? "Let's never speak of it." : "We lost. I need a minute. And a snack.";
         } else {
@@ -197,6 +202,7 @@ final class Sources {
         long days = age(game.optString("dateEvent"));
         if (days >= 4) {
             r.mood = Reading.CALM;
+            r.pose = "match";
             r.say = next == null ? "I'm knitting a scarf while we wait." : "Practising my chants for " + foe(next, id) + ".";
         }
         return r;
@@ -292,11 +298,11 @@ final class Sources {
 
     private static void feel(Reading r, double change, double scale) {
         double c = change / scale;
-        if (c >= 3) { r.mood = Reading.THRILLED; r.say = "Look at it GO! I made a little hat."; }
-        else if (c >= 0.3) { r.mood = Reading.HAPPY; r.say = "It's growing! I've been watering it."; }
-        else if (c > -0.3) { r.mood = Reading.CALM; r.say = "Nothing's happening. I quite like that."; }
-        else if (c > -3) { r.mood = Reading.SAD; r.say = "It went down a bit. It's still ours."; }
-        else { r.mood = Reading.POORLY; r.say = "Ouch. Let's look at a tree instead."; }
+        if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! I made a little hat."; }
+        else if (c >= 0.3) { r.pose = "up"; r.mood = Reading.HAPPY; r.say = "It's growing! I've been watering it."; }
+        else if (c > -0.3) { r.pose = "level"; r.mood = Reading.CALM; r.say = "Nothing's happening. I quite like that."; }
+        else if (c > -3) { r.pose = "down"; r.mood = Reading.SAD; r.say = "It went down a bit. It's still ours."; }
+        else { r.pose = "down"; r.mood = Reading.POORLY; r.say = "Ouch. Let's look at a tree instead."; }
     }
 
     static String move(double pct) {
@@ -338,6 +344,7 @@ final class Sources {
             r.say = "The curtains are shut. I can't see in.";
             return r;
         }
+        r.pose = "game";
         String playing = tag(tag(profile, "inGameInfo"), "gameName");
         String games = tag(profile, "mostPlayedGames"), first = tag(games, "mostPlayedGame");
         String game = tag(first, "gameName");
@@ -412,6 +419,7 @@ final class Sources {
         JSONArray months = json(base + "/games/archives").getJSONArray("archives");
         Reading r = new Reading();
         r.subject = c.optString("value").trim();
+        r.pose = "chess";
         if (months.length() == 0) {
             r.headline = "No games yet";
             r.say = "I've set out the little horses.";
@@ -444,8 +452,8 @@ final class Sources {
         r.detail = kind.substring(0, 1).toUpperCase(Locale.UK) + kind.substring(1) + " rating " + Math.round(r.series[r.series.length - 1]);
         boolean stale = lastPlayed > 0 && ChronoUnit.DAYS.between(Instant.ofEpochSecond(lastPlayed), now.atZone(ZoneId.systemDefault())) >= 7;
         if (stale) r.say = "I've set out the little horses. Fancy a game?";
-        else if (won >= lost * 2 && won >= 3) { r.mood = Reading.THRILLED; r.say = "They never see your horses coming!"; }
-        else if (won > lost) { r.mood = Reading.HAPPY; r.say = "Checkmate! I love that word."; }
+        else if (won >= lost * 2 && won >= 3) { r.pose = "checkmate"; r.mood = Reading.THRILLED; r.say = "They never see your horses coming!"; }
+        else if (won > lost) { r.pose = "checkmate"; r.mood = Reading.HAPPY; r.say = "Checkmate! I love that word."; }
         else if (lost > won) { r.mood = Reading.SAD; r.say = "The bishops let us down. Again."; }
         else r.say = "Even. Very tense. I ate a pawn.";
         return r;
@@ -459,6 +467,7 @@ final class Sources {
         r.subject = "Your phone";
         r.headline = b + "% battery";
         r.detail = phone.charging ? "Plugged in" : b <= 20 ? "Needs a charge" : "Running on its own";
+        r.pose = phone.charging ? "plugged" : b > 60 ? "charged" : b > 30 ? "halfway" : "flat";
         if (phone.charging) { r.mood = b >= 95 ? Reading.THRILLED : Reading.HAPPY; r.say = b >= 95 ? "I'm FULL. I could run to France." : "Mmm. Electricity."; }
         else if (b > 60) { r.mood = Reading.HAPPY; r.say = "Plenty of beans in me."; }
         else if (b > 30) { r.mood = Reading.CALM; r.say = "Ticking along nicely."; }
@@ -473,6 +482,7 @@ final class Sources {
         try { day = LocalDate.parse(c.optString("value")); } catch (DateTimeException e) { return Reading.problem(what, "Pick a day to look forward to"); }
         long days = ChronoUnit.DAYS.between(now.toLocalDate(), day);
         Reading r = new Reading();
+        r.pose = days == 0 ? "cake" : days > 0 && days <= 3 ? "packed" : "balloon";
         r.subject = what.isEmpty() ? "The big day" : what;
         r.detail = day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK));
         if (days < 0) { r.headline = days == -1 ? "That was yesterday" : (-days) + " days ago"; r.say = "That was lovely. What's next?"; }
@@ -489,10 +499,10 @@ final class Sources {
         int h = now.getHour();
         Reading r = new Reading();
         r.subject = "Day and night";
-        if (h >= 6 && h < 11) { r.mood = Reading.HAPPY; r.headline = "Good morning"; r.say = "You're up! I'm up! Let's do something!"; }
-        else if (h >= 11 && h < 17) { r.mood = Reading.HAPPY; r.headline = "Good afternoon"; r.say = "I found a warm patch. Come and sit."; }
-        else if (h >= 17 && h < 21) { r.mood = Reading.CALM; r.headline = "Good evening"; r.say = "Evening. My favourite bit."; }
-        else { r.mood = Reading.SLEEPY; r.headline = "Sleepy time"; r.say = h >= 21 ? "I'm not tired. You're ti... zzz" : "Why are we awake?"; }
+        if (h >= 6 && h < 11) { r.pose = "morning"; r.mood = Reading.HAPPY; r.headline = "Good morning"; r.say = "You're up! I'm up! Let's do something!"; }
+        else if (h >= 11 && h < 17) { r.pose = "sun"; r.mood = Reading.HAPPY; r.headline = "Good afternoon"; r.say = "I found a warm patch. Come and sit."; }
+        else if (h >= 17 && h < 21) { r.pose = "evening"; r.mood = Reading.CALM; r.headline = "Good evening"; r.say = "Evening. My favourite bit."; }
+        else { r.pose = "asleep"; r.mood = Reading.SLEEPY; r.headline = "Sleepy time"; r.say = h >= 21 ? "I'm not tired. You're ti... zzz" : "Why are we awake?"; }
         return r;
     }
 

@@ -41,7 +41,7 @@ public class SourcesTest {
         web.put("api.open-meteo.com", weather(75, -3));
         assertEquals(Reading.THRILLED, sources().read("weather", pick("1,2", "Oslo")).mood);
         web.put("api.open-meteo.com", weather(0, -4));
-        assertEquals(Reading.SAD, sources().read("weather", pick("1,2", "Oslo")).mood);
+        assertEquals("cold", sources().read("weather", pick("1,2", "Oslo")).pose);
     }
 
     private static String game(String home, String away, String hs, String as, String date) {

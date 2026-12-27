@@ -9,6 +9,8 @@ final class Reading {
     static final String THRILLED = "thrilled", HAPPY = "happy", CALM = "calm", SAD = "sad", POORLY = "poorly", SLEEPY = "sleepy";
 
     String mood = CALM;
+    /** What the Fini does about it, by its name in props.ts: "rain", "win", "asleep". Empty when there is nothing to do. */
+    String pose = "";
     /** What it is about: "Arsenal", "Leeds". */
     String subject = "";
     /** The fact, short enough for a widget: "Beat Chelsea 2-1". */
@@ -38,7 +40,7 @@ final class Reading {
         try {
             JSONArray s = new JSONArray();
             for (double v : series) s.put(v);
-            return new JSONObject().put("mood", mood).put("subject", subject).put("headline", headline).put("detail", detail)
+            return new JSONObject().put("mood", mood).put("pose", pose).put("subject", subject).put("headline", headline).put("detail", detail)
                 .put("say", say).put("sky", sky).put("series", s).put("at", at).put("problem", problem);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
@@ -48,6 +50,7 @@ final class Reading {
     static Reading from(JSONObject o) {
         Reading r = new Reading();
         r.mood = o.optString("mood", CALM);
+        r.pose = o.optString("pose");
         r.subject = o.optString("subject");
         r.headline = o.optString("headline");
         r.detail = o.optString("detail");
