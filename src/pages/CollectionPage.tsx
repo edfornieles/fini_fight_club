@@ -160,7 +160,7 @@ export function CollectionPage() {
       </main>
     );
 
-  const aim = narrow ? { x: 0.5, y: 0.86, tall: 0.55 } : { x: 0.74, y: 0.72, tall: 0.5 };
+  const aim = narrow ? { x: 0.5, y: 0.78, tall: 0.55 } : { x: 0.74, y: 0.72, tall: 0.5 };
   const treats = Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0);
   const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap" : mat.unread ? "A swap went through" : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}` : "Swap with a friend";
 
