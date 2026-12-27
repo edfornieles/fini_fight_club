@@ -23,6 +23,7 @@ const RUN = {
     await p.evaluate((place) => { const N = 3 * 663; }, 1);
     const n = await p.evaluate(async () => (await import("/src/game/rally/race.ts")).finish);
     await p.evaluate((n) => { rally.cars.forEach((c, i) => { c.distance = n - [6, 9, 14, 20, 25][i]; if (i === 1) c.distance = n - 1; }); rally.lap = 3; }, n);
+    await p.keyboard.down("ArrowUp");
     await p.getByRole("button", { name: "Race again" }).waitFor({ timeout: 90000 }); await p.waitForTimeout(WAIT / 2); await snap();
   },
 };
