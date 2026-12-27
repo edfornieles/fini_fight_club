@@ -1,33 +1,46 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour. */
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, Object3D, type PerspectiveCamera } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
+import { landSound } from "../../lib/packSound";
 
-export type Standing = { tokenId: number; x: number; z?: number; turn?: number; clip?: string };
+export type Standing = {
+  tokenId: number; x: number; z?: number; turn?: number; clip?: string;
+  /** Tells two of the same Finiboo apart: one watching the pack, one jumping out of it. */
+  key?: string;
+  /** Jumps out of the pack to its place. */
+  jump?: boolean;
+  onLand?: () => void;
+  onPress?: () => void;
+};
+/** Where the cast sits in the picture. `x`, `y`: shares of its width and height. `tall`: how much of the height a
+ *  two-unit Finiboo fills. `across`: world width that must always fit. `at`: which spot in the meadow is in the middle. */
+export type Aim = { x: number; y: number; tall: number; across?: number; at?: number };
 
 /** Quiet things to do between hellos. */
 const IDLES = ["fin_happy_idle2", "fin_neutral_idle2", "fin_happy_idle2", "fin_neutral_yawn"];
 const HELLO_MS = 3600, IDLE_MS = 9000;
 
-export default function HomeScene({ cast, phase, aim }: { cast: Standing[]; phase: DayPhase; /** Where the cast sits in the picture, as shares of its width and height. */ aim: { x: number; y: number; tall: number; across?: number } }) {
+export default function HomeScene({ cast, phase, aim, children }: { cast: Standing[]; phase: DayPhase; aim: Aim; children?: ReactNode }) {
   const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.7 : 1;
   const [box, onScreen] = useOnScreen();
   return (
-    <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0 }}>
+    <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
       <Meadow phase={phase} />
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
       {cast.map((c) => (
-        <ArenaErrorBoundary key={c.tokenId} fallback={null} resetKey={c.tokenId}>
+        <ArenaErrorBoundary key={c.key ?? c.tokenId} fallback={null} resetKey={c.tokenId}>
           <Suspense fallback={null}><Someone {...c} /></Suspense>
         </ArenaErrorBoundary>
       ))}
+      {children}
     </Canvas></div>
   );
 }
@@ -58,31 +71,45 @@ function useOnScreen() {
   return [box, on] as const;
 }
 
-function Someone({ tokenId, x, z = 0, turn = 0, clip }: Standing) {
-  const [step, setStep] = useState(-1);
+const JUMP = 0.62, SQUASH = 0.22;
+
+function Someone({ tokenId, x, z = 0, turn = 0, clip, jump = false, onLand, onPress }: Standing) {
+  const [step, setStep] = useState(jump ? 0 : -1);
+  const body = useRef<Group>(null), since = useRef(jump && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 9), landed = useRef(false);
   useEffect(() => {
     if (clip) return;
     const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 ? HELLO_MS : IDLE_MS);
     return () => window.clearTimeout(t);
   }, [step, clip]);
-  const shadow = useMemo(() => (o: { traverse: (f: (m: { castShadow?: boolean }) => void) => void } | null) => o?.traverse((m) => { m.castShadow = true; }), []);
+  useLayoutEffect(() => { body.current!.traverse((m) => { m.castShadow = true; }); }, []);
+  useFrame((_, dt) => {
+    const g = body.current!, t = (since.current += Math.min(dt, 0.05)), u = Math.min(1, t / JUMP);
+    if (u >= 1 && !landed.current) { landed.current = true; if (jump) landSound(); onLand?.(); }
+    // Out of the pack in an arc, one turn on the way, and knees bent on landing.
+    const bend = Math.sin(Math.min(1, Math.max(0, t - JUMP) / SQUASH) * Math.PI) * 0.16, size = 0.35 + 0.65 * u;
+    g.position.set(x * u, (1 - u) * 1.5 + Math.sin(u * Math.PI) * 1.1, z + (1 - u) * 0.5);
+    g.rotation.y = turn + (1 - u) * -Math.PI * 2;
+    g.scale.set(size * (1 + bend * 0.6), size * (1 - bend), size * (1 + bend * 0.6));
+  });
   return (
-    <group ref={shadow} position={[x, 0, z]} rotation-y={turn}>
+    <group ref={body} position={[x, 0, z]} rotation-y={turn} onClick={onPress}>
       <FiniModel tokenId={tokenId} mood="happy" clip={clip ?? (step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length])} compact />
     </group>
   );
 }
 
-/** Keeps the cast the same size and in the same spot of the picture whatever the shape of the screen.
- *  `tall`: how much of the height a two-unit Finiboo fills. `across`: world width that must always fit. */
-function Framing({ x, y, tall, across = 0 }: { x: number; y: number; tall: number; across?: number }) {
-  const { size } = useThree();
-  useFrame(({ camera }) => {
-    const c = camera as PerspectiveCamera, high = Math.max(2 / tall, across / (size.width / size.height));
-    c.position.set(0, 1.15, 8);
-    c.lookAt(0, 0.95, 0);
+/** Keeps the cast the same size and in the same spot of the picture whatever the shape of the screen,
+ *  and glides there when what matters changes. */
+function Framing({ x, y, tall, across = 0, at = 0 }: Aim) {
+  const { size } = useThree(), now = useRef<number[] | null>(null);
+  useFrame(({ camera }, dt) => {
+    const c = camera as PerspectiveCamera, want = [x, y, Math.max(2 / tall, across / (size.width / size.height)), at];
+    const k = now.current ? 1 - Math.exp(-5 * Math.min(dt, 0.1)) : 1, was = now.current ?? want;
+    const [px, py, high, mid] = (now.current = want.map((w, i) => was[i] + (w - was[i]) * k));
+    c.position.set(mid, 1.15, 8);
+    c.lookAt(mid, 0.95, 0);
     c.fov = (2 * Math.atan(high / 2 / 8) * 180) / Math.PI;
-    c.setViewOffset(size.width, size.height, (0.5 - x) * size.width, (0.5 - y) * size.height, size.width, size.height);
+    c.setViewOffset(size.width, size.height, (0.5 - px) * size.width, (0.5 - py) * size.height, size.width, size.height);
     c.updateProjectionMatrix();
   });
   return null;

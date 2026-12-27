@@ -10,7 +10,7 @@ const D = { viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5 }, P 
 const jobs = [
   ["desk-dusk", D, "/?sky=dusk", seed(1207, 1), 1], ["desk-day", D, "/?sky=day", seed(1207, 0)], ["desk-night", D, "/?sky=night", seed(1068, 1)],
   ["phone-dusk", P, "/?sky=dusk", seed(1207, 1), 1], ["phone-night", P, "/?sky=night", seed(1068, 0)],
-  ["desk-new", D, "/?sky=dusk&visitor=1", { cute_tos_accepted_v1: "1" }], ["phone-new", P, "/?sky=dusk&visitor=1", { cute_tos_accepted_v1: "1" }], ["phone-day", P, "/?sky=day", seed(1034, 1)],
+["phone-day", P, "/?sky=day", seed(1034, 1)],
 ].filter(([n]) => !only || only.split(",").includes(n));
 for (const [name, ctx, url, store, more] of jobs) {
   const c = await b.newContext(ctx); await c.addInitScript((s) => { for (const k in s) localStorage.setItem(k, s[k]); }, store);
@@ -19,5 +19,22 @@ for (const [name, ctx, url, store, more] of jobs) {
   await p.goto(at + url); await p.waitForSelector("canvas").catch(() => {}); await p.waitForLoadState("networkidle", { timeout: +(process.env.IDLE ?? 40000) }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name);
   if (more) for (const s of [".home-team", ".home-games", ".fini-shop"]) { await p.locator(s).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY)); await p.waitForLoadState("networkidle", { timeout: +(process.env.IDLE ?? 25000) }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name + s.replace(".", "-")); }
   await c.close();
+}
+if (!only || only.includes("rip")) {
+  const c = await b.newContext({ viewport: { width: 860, height: 820 } }), p = await c.newPage();
+  await p.goto(at + "/scripts/pack-art.html"); await p.waitForLoadState("networkidle").catch(() => {}); await p.waitForTimeout(8000);
+  await p.screenshot({ path: `${out}/pack-art.png`, omitBackground: true }); await c.close();
+  fs.mkdirSync("public/pack", { recursive: true }); fs.copyFileSync(`${out}/pack-art.png`, "public/pack/finiboos.webp");
+  for (const [n, ctx] of [["desk", D], ["phone", P]]) {
+    if (!only?.includes(n) && only !== "rip") continue;
+    const c = await b.newContext(ctx), p = await c.newPage(); p.on("pageerror", (e) => console.log(n, "ERR", e.message.slice(0, 200)));
+    const shot = async (k) => { await p.screenshot({ path: `${out}/${n}-rip-${k}.jpg`, type: "jpeg", quality: 88, timeout: 120000 }); console.log(n, k); };
+    await p.goto(at + "/?sky=dusk"); await p.waitForSelector("canvas"); await p.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => {}); await p.waitForTimeout(6000); await shot("1-sealed");
+    const v = ctx.viewport; await p.mouse.click(v.width * (n === "desk" ? 0.69 : 0.5), v.height * (n === "desk" ? 0.45 : 0.6));
+    await p.waitForTimeout(500); await shot("2-ripping"); await p.waitForSelector(".home-pick"); await p.waitForTimeout(1500); await shot("3-first");
+    await p.waitForSelector(".home-pick .fb-button:enabled", { timeout: 90000 }); await p.waitForTimeout(2500); await shot("4-all");
+    await p.click(".home-pick__names button:nth-child(3)"); await p.waitForTimeout(1500); await p.click(".home-pick .fb-button"); await p.waitForTimeout(4000); await shot("5-name");
+    await p.click(".home-name .fb-button"); await p.waitForTimeout(4000); await shot("6-home"); await c.close();
+  }
 }
 await b.close();

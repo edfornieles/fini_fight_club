@@ -8,6 +8,7 @@ import { roster } from "../game/run/roster";
 import { speakCute } from "../lib/finiBabble";
 import { useAccount } from "../state/accountStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
+import "../styles/finiboo.css";
 import "./meet.css";
 import "./visit.css";
 
@@ -32,7 +33,7 @@ function SetOff({ broken }: { broken: boolean }) {
   const name = displayFiniName(fini);
   return (
     <main className="meet visit" data-mood="happy">
-      <p className="meet__bubble" role="status">{broken ? "That link got muddled. Shall we send a new one?" : "Where are we going? Who will I meet?"}</p>
+      <p className="meet__bubble" role="status">{broken ? "That link got muddled. Shall we send a new one?" : "Where am I going, then?"}</p>
       <Stage tokenId={fini.tokenId} />
       <section className="meet__panel">
         <div className="visit__who" role="group" aria-label="Who should go?">

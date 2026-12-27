@@ -7,6 +7,7 @@ import { SiteNav } from "./components/SiteNav";
 import { NotificationToasts } from "./components/NotificationToasts";
 import { TermsGate } from "./components/TermsGate";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
+import { useAccount } from "./state/accountStore";
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
 const ErrandPage = lazy(() => import("./pages/ErrandPage").then(m => ({ default: m.ErrandPage })));
 const VisitPage = lazy(() => import("./pages/VisitPage").then(m => ({ default: m.VisitPage })));
@@ -94,6 +95,7 @@ export default function App() {
 
 function MainApp() {
   const { pathname } = useLocation();
+  const newHere = useAccount((s) => !s.starters);
   const isWidget = pathname.startsWith("/widget");
   const isVisit = /^\/visit(\/|$)/.test(pathname);
   const isWelcome = pathname === "/" || pathname === "/start" || pathname === "/meet" || pathname === "/privacy" || pathname === "/terms" || pathname.startsWith("/adopt") || isVisit;
@@ -112,8 +114,8 @@ function MainApp() {
         </Suspense>
       )}
       {!isWidget && <NotificationToasts />}
-      {/* /meet and /visit carry the notice themselves. */}
-      {!isWidget && !isVisit && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
+      {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves. */}
+      {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Routes>

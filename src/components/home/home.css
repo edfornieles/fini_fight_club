@@ -31,8 +31,8 @@
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(22, 18, 29, 0.38), transparent 24%, transparent 56%, rgba(22, 18, 29, 0.5));
 }
-.home-hero--pack::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.72), rgba(22, 18, 29, 0.6) 34%, transparent 62%, rgba(22, 18, 29, 0.35)); }
-.home-hero__who, .home-hero__pitch, .home-chat, .home-says, .home-care { position: absolute; z-index: 2; }
+.home-hero--sealed::after, .home-hero--ripping::after { background: linear-gradient(90deg, rgba(22, 18, 29, 0.66), rgba(22, 18, 29, 0.42) 34%, transparent 58%), linear-gradient(180deg, rgba(22, 18, 29, 0.38), transparent 24%); }
+.home-hero__who, .home-hero__pitch, .home-hero__found, .home-chat, .home-says, .home-care, .home-pick, .home-name { position: absolute; z-index: 2; }
 .home-hero__who { left: 40px; bottom: 40px; }
 .home-hero__who { max-width: calc(50vw - 264px); }
 .home-hero__who h1 { font-size: clamp(36px, min(9vw, (50vw - 264px) * 1.75 / var(--letters, 6)), 132px); letter-spacing: -0.045em; line-height: 0.82; }
@@ -61,9 +61,29 @@
 .home-chat button[type="button"] { background: none; color: var(--fb-ink); }
 .home-chat button[aria-pressed="true"] { background: var(--fb-star); }
 
-.home-hero__pitch { left: 40px; right: 40px; top: 15%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.home-hero__pitch h1 { font-size: clamp(44px, 6.4vw, 100px); letter-spacing: -0.04em; line-height: 0.95; max-width: 13em; }
-.home-hero__pitch p { margin: 22px 0 28px; max-width: 33em; font-size: 20px; line-height: 1.4; font-weight: 500; }
+.home-hero__pitch { left: 40px; bottom: 64px; width: min(44vw, 660px); display: flex; flex-direction: column; align-items: flex-start; }
+.home-hero__pitch h1 { font-size: clamp(48px, 6.6vw, 112px); letter-spacing: -0.045em; line-height: 0.9; }
+.home-hero__pitch p { margin: 26px 0 30px; max-width: 27em; font-size: 20px; line-height: 1.4; font-weight: 500; }
+.home-hero .fb-button--light { min-height: 58px; padding: 0 28px; font-size: 19px; }
+.home-hero .fb-button:disabled { opacity: 0.6; cursor: default; }
+
+/* The five who jumped out, and which one it will be. */
+.home-hero--out::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.62), rgba(22, 18, 29, 0.2) 34%, transparent 50%, rgba(22, 18, 29, 0.62)); }
+.home-hero__found { left: 40px; right: 40px; top: 104px; text-align: center; }
+.home-hero__found h1 { font-size: clamp(56px, 8vw, 120px); letter-spacing: -0.045em; line-height: 0.88; animation: home-say 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.home-hero__found p { margin-top: 14px; font-size: 19px; font-weight: 500; }
+.home-pick { left: 40px; right: 40px; bottom: 40px; display: grid; justify-items: center; gap: 16px; }
+.home-pick > p { font-size: 19px; font-weight: 500; }
+.home-pick__names { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.home-pick__names button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-over); color: #fff; font: 600 17px var(--fb-font); cursor: pointer; }
+.home-pick__names button[aria-pressed="true"] { background: var(--fb-theirs); color: var(--fb-ink); }
+
+.home-name { left: 50%; bottom: 32px; width: min(460px, calc(100vw - 32px)); transform: translateX(-50%); text-align: center; }
+.home-name > div { display: flex; padding: 6px; border-radius: var(--fb-radius); background: var(--fb-paper); }
+.home-name > div:focus-within { box-shadow: 0 0 0 3px var(--fb-star); }
+.home-name input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0 14px; background: none; color: var(--fb-ink); font: 600 20px var(--fb-font); }
+.home-name > p { margin-top: 14px; font-size: 15px; line-height: 1.45; }
+.home-name > p a, .home-name > p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ── The rest of the team ── */
 .home-team { padding: 72px 40px; }
@@ -112,8 +132,17 @@
   .home-says p { font-size: 18px; }
   .home-care { left: 16px; right: 16px; bottom: 84px; }
   .home-care .helplines { max-width: none; }
-  .home-hero__pitch { left: 20px; right: 20px; top: 84px; align-items: flex-start; text-align: left; }
-  .home-hero__pitch p { margin: 16px 0 20px; font-size: 18px; }
+  .home-hero--sealed::after, .home-hero--ripping::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.7), rgba(22, 18, 29, 0.36) 36%, transparent 56%); }
+  .home-hero__pitch { left: 20px; right: 20px; top: 84px; bottom: 16px; width: auto; pointer-events: none; }
+  .home-hero__pitch h1 { font-size: clamp(38px, 11.6vw, 56px); }
+  .home-hero__pitch p { margin: 14px 0; font-size: 17px; }
+  .home-hero__pitch .fb-button { align-self: stretch; margin-top: auto; pointer-events: auto; }
+  .home-hero__found { left: 20px; right: 20px; top: 88px; }
+  .home-pick { left: 0; right: 0; bottom: 16px; gap: 12px; }
+  .home-pick__names { box-sizing: border-box; padding: 0 16px; }
+  .home-pick .fb-button { width: calc(100% - 32px); }
+  .home-name { bottom: 16px; }
+  .home-name .fb-button { padding: 0 16px; }
 
   .home-team { padding: 48px 0 48px 20px; }
   .home-team header { padding-right: 20px; margin-bottom: 20px; }
@@ -122,5 +151,5 @@
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
   .home .fini-shop { padding: 56px 20px 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .home-says p, .home-says i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }
 .home-hero__who p a { color: inherit; text-underline-offset: 4px; }
