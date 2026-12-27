@@ -54,7 +54,7 @@ export default function LivingScene({ tokenId, life, phase, year, doing, treats,
       {/* A swipe up or down still scrolls the page, unless there is something in your hand. */}
       <Canvas flat shadows="soft" frameloop={onScreen ? "always" : "never"} resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ position: [0, 1.5, 6.6], fov: 40 }} style={{ position: "absolute", inset: 0, touchAction: doing ? "none" : "pan-y" }}>
-        <HomeScene fini={tokenId} mood={life.mood} source={life.source} sky={life.sky} spell="" series={NONE} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} pose={life.pose}
+        <HomeScene fini={tokenId} mood={life.mood} source={life.source} sky={life.sky} spell="" series={NONE} game={life.game} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} pose={life.pose}
           actor={actor} guest={0} guestMood="happy" guestActor={noGuest} onPoke={nobody} out={NOTHING} gift={null}
           treats={treats} onStroke={onStroke} onFeed={(what) => onFeed(what)} ball={ball} onBall={news}
           sleep={life.sleep} visit={String(tokenId)} onSees={onSees} onUp={onUp} />
