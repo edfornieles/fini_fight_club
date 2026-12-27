@@ -6,6 +6,7 @@ import {
   PMREMGenerator, Scene, SRGBColorSpace, type Texture, Vector2,
 } from "three";
 import { burstSound, tearSound } from "../../lib/packSound";
+import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
 
 const W = 1.9, H = 2.7, SEAM = 0.98, COLS = 48;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -26,45 +27,6 @@ const picture = (src: string) => new Promise<HTMLImageElement | null>((done) => 
   i.onerror = () => done(null);
   i.src = src;
 });
-
-/** Pearl foil, the logo, and three real Finiboos (public/pack/finiboos.webp). */
-function paintWrapper(g: CanvasRenderingContext2D, logo: HTMLImageElement | null, crew: HTMLImageElement | null, count: string) {
-  const bg = g.createLinearGradient(0, 0, 760, 1080);
-  ([["#f6b9df", 0], ["#c3b8ff", 0.28], ["#a5e6f2", 0.55], ["#ffe9a0", 0.8], ["#ffb09c", 1]] as const).forEach(([c, p]) => bg.addColorStop(p, c));
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 760, 1080);
-  // Cut-foil facets: each one catches the light a little differently.
-  for (let y = 0; y < 14; y++) for (let x = 0; x < 10; x++) {
-    const n = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1;
-    g.fillStyle = n > 0.5 ? `rgba(255,255,255,${(n - 0.5) * 0.7})` : `rgba(120,90,190,${n * 0.16})`;
-    g.beginPath();
-    g.moveTo(x * 80 - 20, y * 80);
-    g.lineTo(x * 80 + 60, y * 80 + (n > 0.5 ? 80 : 0));
-    g.lineTo(x * 80 + (n > 0.3 ? -20 : 60), y * 80 + 80);
-    g.fill();
-  }
-  if (crew) {
-    const w = 860, h = (w * crew.height) / crew.width;
-    g.drawImage(crew, 380 - w / 2, 1030 - h, w, h);
-  }
-  if (logo) { // on white, as everywhere else, so its colours hold their own against the foil
-    g.fillStyle = "#fff";
-    g.beginPath();
-    g.roundRect(44, 180, 672, 214, 34);
-    g.fill();
-    g.drawImage(logo, 80, 212, 600, (600 * logo.height) / logo.width);
-  }
-  // Crimped ends and the line it tears along.
-  for (const y of [0, 1022]) for (let x = 0; x < 760; x += 14) { g.fillStyle = x % 28 ? "rgba(255,255,255,.5)" : "rgba(60,40,110,.2)"; g.fillRect(x, y, 14, 58); }
-  g.fillStyle = "#16121d";
-  g.fillRect(0, 146, 760, 3);
-  g.font = "600 30px 'Familjen Grotesk', sans-serif";
-  g.textBaseline = "middle";
-  g.fillText("Tear here", 40, 104);
-  g.textAlign = "right";
-  g.fillText(`${count} Finiboos`, 720, 104);
-  g.textAlign = "left";
-}
 
 /** A sheet that follows the pack's puffed-up shape, between two heights. */
 function sheet(y0: number, y1: number, side: 1 | -1) {
@@ -114,9 +76,9 @@ const Foil = ({ map, env }: { map?: Texture; env: Texture }) => (
 export type RipApi = { rip: () => void };
 
 /** `onStart`: the first tear, so what is inside can start loading. `onOpen`: it is out of the way. */
-export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; count?: string }>(function RipPack({ onStart, onOpen, idle, count = "Five" }, api) {
+export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean }>(function RipPack({ onStart, onOpen, idle }, api) {
   const env = useStudio();
-  const map = useMemo(() => canvas(760, 1080, (g) => paintWrapper(g, null, null, count)), [count]);
+  const map = useMemo(() => canvas(PACK_W, PACK_H, (g) => paintPack(g, null)), []);
   const parts = useMemo(() => ({ front: sheet(-H / 2, SEAM, 1), back: sheet(-H / 2, H / 2, -1), top: sheet(SEAM, H / 2, 1) }), []);
   const rest = useMemo(() => (parts.top.attributes.position.array as Float32Array).slice(), [parts]);
   const all = useRef<Group>(null), top = useRef<Mesh>(null), glow = useRef<Mesh>(null), rays = useRef<Group>(null), shade = useRef<Mesh>(null);
@@ -126,13 +88,13 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
 
   useEffect(() => {
     let live = true;
-    void Promise.all([picture("/finiboo-logo.svg"), picture("/pack/finiboos.webp"), document.fonts?.load("600 30px 'Familjen Grotesk'")]).then(([logo, crew]) => {
+    void picture("/finiboo-logo.svg").then((logo) => {
       if (!live) return;
-      paintWrapper((map.image as HTMLCanvasElement).getContext("2d")!, logo, crew, count);
+      paintPack((map.image as HTMLCanvasElement).getContext("2d")!, logo);
       map.needsUpdate = true;
     });
     return () => { live = false; };
-  }, [map, count]);
+  }, [map]);
   useEffect(() => () => { map.dispose(); Object.values(parts).forEach((p) => p.dispose()); document.body.style.cursor = ""; }, [map, parts]);
 
   function start() {

@@ -88,7 +88,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
       style={{ "--fb-theirs": clanColor(byId.get(chosen ?? pack[focus])?.clan) } as CSSProperties}>
       <ArenaErrorBoundary fallback={null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
-          <HomeScene phase={phase} cast={cast} aim={aim}>
+          <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
             {chosen === null && stage !== "out" && (
               <Suspense fallback={null}>
                 <RipPack ref={ripper} onStart={() => { if (!hand.length) playOnThisDevice(); setStage("ripping"); }} onOpen={() => setStage("out")} />

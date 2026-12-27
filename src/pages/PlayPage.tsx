@@ -12,7 +12,7 @@ export function PlayPage() {
   return (
     <main className="home home--play">
       <h1 className="sr-only">Play</h1>
-      <HomeGames team={starters ?? [1077, 1068, 1095]} driver={driver} />
+      <HomeGames driver={driver} />
     </main>
   );
 }

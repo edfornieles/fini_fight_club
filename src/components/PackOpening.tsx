@@ -3,7 +3,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { roster } from "../game/run/roster";
 import { clanColor } from "../lib/clanColor";
-import { currentPhase } from "../lib/daylight";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini } from "../lib/packRarity";
 import { RipPack, type RipApi } from "./home/RipPack";
@@ -18,12 +17,12 @@ const byId = new Map(roster.map((f) => [f.tokenId, f]));
 const GAP = 1.75, LOOK_MS = 1500, SLOW_MS = 9000;
 const narrowNow = () => window.innerWidth <= 820;
 
-/** The sealed pack in the meadow. `idle`: only for looking at. */
+/** The sealed pack. `idle`: only for looking at. */
 export function PackStage({ idle }: { idle?: boolean }) {
   return (
     <ArenaErrorBoundary fallback={null}>
-      <HomeScene phase={currentPhase()} cast={[]} aim={narrowNow() ? { x: 0.5, y: 0.75, tall: 0.35 } : { x: 0.74, y: 0.62, tall: 0.5 }}>
-        <Suspense fallback={null}><RipPack count="Three" idle={idle} onStart={() => {}} onOpen={() => {}} /></Suspense>
+      <HomeScene plain phase="day" cast={[]} aim={narrowNow() ? { x: 0.5, y: 0.75, tall: 0.35 } : { x: 0.74, y: 0.62, tall: 0.5 }}>
+        <Suspense fallback={null}><RipPack idle={idle} onStart={() => {}} onOpen={() => {}} /></Suspense>
       </HomeScene>
     </ArenaErrorBoundary>
   );
@@ -75,8 +74,8 @@ export function PackOpening({ open, onClose }: { open: () => Promise<number[]> |
     <div className={`home home-hero pack-open${stage === "out" ? " home-hero--out" : ""}`} role="dialog" aria-modal="true" aria-label="Opening a pack" style={{ "--fb-theirs": clanColor(f?.clan) } as CSSProperties}>
       <ArenaErrorBoundary fallback={null}>
         <Suspense fallback={null}>
-          <HomeScene phase={currentPhase()} cast={cast} aim={aim}>
-            {stage !== "out" && <Suspense fallback={null}><RipPack count="Three" key={tries} ref={pack} onStart={() => void start()} onOpen={() => setTorn(true)} /></Suspense>}
+          <HomeScene plain phase="day" cast={cast} aim={aim}>
+            {stage !== "out" && <Suspense fallback={null}><RipPack key={tries} ref={pack} onStart={() => void start()} onOpen={() => setTorn(true)} /></Suspense>}
           </HomeScene>
         </Suspense>
       </ArenaErrorBoundary>

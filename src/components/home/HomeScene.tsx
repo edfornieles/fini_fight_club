@@ -1,4 +1,4 @@
-/** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour. */
+/** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour, or on a plain colour around a pack. */
 import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, Object3D, type PerspectiveCamera } from "three";
@@ -25,13 +25,14 @@ export type Aim = { x: number; y: number; tall: number; across?: number; at?: nu
 const IDLES = ["fin_happy_idle2", "fin_neutral_idle2", "fin_happy_idle2", "fin_neutral_yawn"];
 const HELLO_MS = 3600, IDLE_MS = 9000;
 
-export default function HomeScene({ cast, phase, aim, children }: { cast: Standing[]; phase: DayPhase; aim: Aim; children?: ReactNode }) {
-  const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.7 : 1;
+export default function HomeScene({ cast, phase, aim, plain = false, children }: { cast: Standing[]; phase: DayPhase; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
+  const light = PHASE_LIGHT[plain ? "day" : phase], dim = !plain && phase === "night" ? 0.7 : 1;
   const [box, onScreen] = useOnScreen();
   return (
     <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
-      <Meadow phase={phase} />
+      {plain ? <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 30]} /><shadowMaterial color="#1a0f4a" opacity={0.32} /></mesh>
+        : <Suspense fallback={null}><Meadow phase={phase} /></Suspense>}
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />

@@ -1,4 +1,4 @@
 /* The home page's picture (home.css), over everything. */
-.home.pack-open { position: fixed; inset: 0; z-index: 210; height: auto; min-height: 0; max-height: none; background: #6b7fae; color: #fff; }
+.home.pack-open { position: fixed; inset: 0; z-index: 210; height: auto; min-height: 0; max-height: none; background: var(--fb-pack); color: #fff; }
 .pack-open__later { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font: 500 17px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .pack-open__later:disabled { opacity: 0.4; }
