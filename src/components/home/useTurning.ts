@@ -39,8 +39,7 @@ export function useTurning(ids: number[], { ready, known = false }: { ready: boo
 }
 
 /** Fetches who is inside while the pack is still being torn. */
-export const fetchInside = (ids: number[]) => ids.forEach((id) => { new Image().src = cardPicture(id); });
-export const fetchModel = (id: number) => useGLTF.preload(finiModelUrl(id), true);
+export const fetchInside = (ids: number[]) => ids.forEach((id) => { new Image().src = cardPicture(id); useGLTF.preload(finiModelUrl(id), true); });
 
 /** False while the cards are still in the air, so a small screen can show all of them before it goes to the first. */
 export function useLanded(out: boolean, known = false) {

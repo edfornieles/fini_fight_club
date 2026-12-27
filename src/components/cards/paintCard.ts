@@ -42,7 +42,9 @@ const isWhole = (fini: Fini) => ["ultra", "mythic"].includes(rarityForFini(fini)
 export function standsAt(w: number, h: number, fini: Fini) {
   const u = w / 100, whole = isWhole(fini), edge = (whole ? WHOLE_EDGE : EDGE) * u, tall = h - edge * 2;
   const top = HEAD * u, high = tall - top - FOOT * u, low = top + high * (whole ? 1 : 0.97);
-  return { x: w / 2, y: edge + low, wide: (w - edge * 2) * 0.92, high: low - top - (whole ? 0 : high * 0.02) };
+  // `frame`: what may be seen of it. Its picture, or on a card that is all picture, everything between the name and the words.
+  const side = edge + (whole ? 0.6 : PAD + 0.6) * u;
+  return { x: w / 2, y: edge + low, wide: (w - edge * 2) * 0.92, high: low - top - (whole ? 0 : high * 0.02), frame: { x: side, y: edge + top + (whole ? 0 : 0.6 * u), w: w - side * 2, h: high - (whole ? 0 : 1.2 * u) } };
 }
 
 /** `who`: its picture. Left out where it moves about on the card by itself. */
