@@ -1,5 +1,5 @@
 /** The home scene with its clock worked by hand, so scripts/film.mjs can take every frame of it, however slow the computer.
- *  `?film=1&fini=1077&sky=rain&mood=happy&phase=day&panel=&pose=&guest=1068&out=pond,duck&gift=cake`
+ *  `?film=1&fini=1077&sky=rain&mood=happy&phase=day&panel=&pose=&guest=1068&out=pond,gnome&gift=cake`
  *  or `?film=1&fini=1077&move=fin_dance` for one move on a plain ground. Never reached in the app. */
 import { useEffect, useRef } from "react";
 import { advance, Canvas } from "@react-three/fiber";

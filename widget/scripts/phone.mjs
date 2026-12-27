@@ -44,13 +44,18 @@ let dpr = 1;
 const px = (n) => Math.round(n * dpr);
 const touch = (x, y) => sh(`input tap ${px(x)} ${px(y)}`);
 const drag = (x1, y1, x2, y2, ms) => sh(`input swipe ${px(x1)} ${px(y1)} ${px(x2)} ${px(y2)} ${ms}`);
-/** Taps the button that says this. */
-async function press(text) {
+/** Taps the button that says this. A very slow phone sometimes loses a tap, so say what should come of it and it tries up to three times. */
+async function press(text, then) {
   const find = `(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).includes(${JSON.stringify(text)}));if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`;
   if (!(await until(`!!${find}`, 20000))) { check(`find "${text}"`, false, "on a page saying: " + (await page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)"))); shot("lost-" + text.replace(/\W/g, "")); return; }
   await wait(700);
-  touch(...(await page(find)));
-  await wait(900);
+  for (let i = 0; i < 3; i++) {
+    const at = await page(find);
+    if (at) touch(...at);
+    await wait(900);
+    if (!then || (await until(then, 10000))) return;
+    note(`"${text}": tap ${i + 1} did nothing`);
+  }
 }
 const state = async () => JSON.parse(await page("FiniNative.load()"));
 
@@ -166,7 +171,7 @@ try {
   const purse = async () => (await state()).stars, before = await purse();
   await press("stars. Today");
   await wait(1200);
-  await press("Open today's gift");
+  await press("Open today's gift", `JSON.parse(FiniNative.load()).stars>${before}`);
   await wait(1200);
   shot("12-today");
   check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
@@ -179,10 +184,12 @@ try {
   shot("13-ball");
   await wait(5000);
   await press("Chat");
-  await press("Tell me a joke");
-  await wait(2500);
+  await press("Will it rain today?");
+  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 30000);
+  const forecast = await page("document.querySelector('.bubble')?.innerText ?? ''");
+  check("answers from the real forecast", /%|raining|snowing|ease off|in the forecast/.test(forecast), forecast);
   shot("14-chat");
-  await press("Your collection");
+  await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
   await wait(7000);
   shot("15-family");
   await press("Clan");
@@ -200,7 +207,7 @@ try {
   // Give it some history, so there are things about the place and it is home for now.
   const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
   const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
-  const has = ["pond", "duck", "robot", "goal"];
+  const has = ["pond", "gnome", "robot", "goal"];
   await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
   await page("setTimeout(()=>location.reload(),50)");
   await wait(3000);

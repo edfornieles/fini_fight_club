@@ -3,7 +3,7 @@
 import type { Pose } from "./props";
 import { mix } from "./visits";
 
-export type FindId = "pond" | "duck" | "snowman" | "igloo" | "windmill" | "sunflower" | "deckchair" | "campfire" | "lantern" | "goal" | "flag" | "trophy" | "football" | "gnome" | "beehive" | "fountain" | "scarecrow"
+export type FindId = "pond" | "snowman" | "igloo" | "windmill" | "sunflower" | "deckchair" | "campfire" | "lantern" | "goal" | "flag" | "trophy" | "football" | "gnome" | "beehive" | "fountain" | "scarecrow"
   | "arcade" | "robot" | "rocket" | "knight" | "rook" | "board" | "balloons" | "cake" | "bunting" | "lamp" | "telescope" | "tent" | "mushroom";
 
 /** Minutes, counted from a midnight long ago on the wall clock. */
@@ -40,7 +40,6 @@ export const clockTime = (minute: number) => `${Math.floor((minute % DAY) / 60)}
 type Find = { name: string; from: string[]; when: Pose[]; story: string };
 export const FINDS: Record<FindId, Find> = {
   pond: { name: "A pond", from: ["weather"], when: ["rain"], story: "It rained and rained, and then there was a pond. I carried it home very, very carefully." },
-  duck: { name: "A large duck", from: ["weather"], when: ["rain", "storm"], story: "I followed a duck to see where ducks go. It turned round. It had been following me." },
   snowman: { name: "A snowman", from: ["weather"], when: ["snow", "cold"], story: "We met on a hill. I said hello for an hour. Good listener." },
   igloo: { name: "An igloo", from: ["weather"], when: ["snow", "cold"], story: "I built it in one go. Then I noticed I was inside. Then I invented the door." },
   windmill: { name: "A windmill", from: ["weather", "battery"], when: ["storm", "toast", "charged", "plugged"], story: "The wind took my hat, so I took something of the wind's. Fair's fair." },

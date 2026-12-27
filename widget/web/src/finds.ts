@@ -17,14 +17,11 @@ const striped = (a: string, b: string, n = 6) => {
   const map = drawn(256, 64, (c) => { for (let i = 0; i < n * 2; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect((i * 128) / n, 0, 128 / n + 1, 64); } });
   return new MeshStandardMaterial({ map, roughness: 0.8, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.12, side: DoubleSide });
 };
-const duck = () => group([0, 0, 0], m(ball(1), skin("#ffd23f", 0.4), [0, 0.13, 0], [0, 0, 0], [0.19, 0.13, 0.14]), m(ball(0.1), skin("#ffd23f", 0.4), [0.12, 0.29, 0]), m(new ConeGeometry(0.045, 0.09, 12), "#ff8a3c", [0.235, 0.28, 0], [0, 0, -Math.PI / 2]),
-  m(new ConeGeometry(0.06, 0.12, 12), skin("#ffd23f", 0.4), [-0.18, 0.2, 0], [0, 0, 0.9]), ...[-1, 1].map((k) => m(ball(0.016), "#2b2430", [0.17, 0.32, k * 0.075])), ...[-1, 1].map((k) => m(ball(1), "#f7bf2a", [-0.02, 0.15, k * 0.125], [0, 0, 0.2], [0.1, 0.06, 0.03])));
 const pool = (r: number) => [m(rod(r, 0.03), skin("#6cc6ee", 0.1, 0.25), [0, 0.02, 0]), m(rod(r * 0.8, 0.032), skin("#8fd9f7", 0.08, 0.3), [0.02, 0.021, 0.03])];
 const pebbles = (r: number, n: number) => Array.from({ length: n }, (_, i) => m(ball(1), [STONE, "#b9b1c6", "#ded8e4"][i % 3], [Math.cos((i / n) * 6.283) * r, 0.03, Math.sin((i / n) * 6.283) * r], [0, i, 0], [0.085 + (i % 3) * 0.012, 0.055, 0.07]));
 
 const MAKE: Record<FindId, Make> = {
-  pond: { make: () => group([0, 0, 0], ...pool(0.5), ...pebbles(0.52, 15), ...[[-0.2, 0.18], [0.24, 0.1]].map(([x, z]) => m(new CylinderGeometry(0.11, 0.11, 0.012, 24, 1, false, 0.3, 5.7), GREEN, [x, 0.045, z])), m(ball(0.045), PINK, [-0.2, 0.075, 0.18]), named(scaled(duck(), 0.8), "sway")), tick: sway },
-  duck: { make: () => scaled(duck(), 1.7) },
+  pond: { make: () => group([0, 0, 0], ...pool(0.5), ...pebbles(0.52, 15), ...[[-0.2, 0.18], [0.24, 0.1]].map(([x, z]) => m(new CylinderGeometry(0.11, 0.11, 0.012, 24, 1, false, 0.3, 5.7), GREEN, [x, 0.045, z])), m(ball(0.045), PINK, [-0.2, 0.075, 0.18])) },
   snowman: { make: () => { const o = snowman(); o.position.set(0, 0, 0); return scaled(o, 1.15); } },
   windmill: { make: () => group([0, 0, 0], m(lathe([[0.2, 0], [0.13, 0.62], [0, 0.62]]), CREAM), m(new ConeGeometry(0.17, 0.17, 24), RED, [0, 0.7, 0]), m(soft(0.1, 0.17, 0.03, 0.03), WOOD, [0, 0.09, 0.19]), m(ball(0.03), BLUE, [0, 0.36, 0.155]),
     named(group([0, 0.62, 0.18], m(ball(0.035), WOOD), ...[0, 1, 2, 3].map((i) => { const a = group([0, 0, 0], m(soft(0.1, 0.27, 0.012, 0.012), "#ffffff", [0.045, 0.19, 0]), m(rod(0.01, 0.34), WOOD, [0, 0.17, 0])); a.rotation.z = (i * Math.PI) / 2; return a; })), "spin")), tick: spin },
