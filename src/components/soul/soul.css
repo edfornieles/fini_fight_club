@@ -48,11 +48,8 @@
 .soul__hold span { position: relative; color: #fff; mix-blend-mode: difference; }
 .soul__hold:hover { background: var(--fb-ink); }
 
-.soul__words { position: absolute; inset: auto 0 max(64px, 9%); padding: 0 28px; text-align: center; color: #fff; font-size: clamp(27px, 4vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; text-shadow: 0 1px 22px color-mix(in srgb, var(--deep) 85%, transparent), 0 0 3px color-mix(in srgb, var(--deep) 60%, transparent); }
-.soul__skip { position: absolute; right: 20px; bottom: 16px; color: #fff; text-shadow: 0 0 6px var(--deep); }
-/* The light has come back, so the words turn dark. */
-.soul__words, .soul__skip { transition: color 0.5s, text-shadow 0.5s; }
-.soul:is([data-seen="burst"], [data-seen="land"]) :is(.soul__words, .soul__skip) { color: var(--deep); text-shadow: 0 0 16px color-mix(in srgb, var(--low) 60%, #fff), 0 0 5px color-mix(in srgb, var(--low) 60%, #fff); }
+.soul__words { position: absolute; inset: auto 0 max(64px, 9%); padding: 0 28px; text-align: center; color: #fff; font-size: clamp(27px, 4vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; /* Outlined, so they read over dark sky, bright cloud and rock alike. */ text-shadow: 2px 0px 0 var(--deep), -2px 0px 0 var(--deep), 0px 2px 0 var(--deep), 0px -2px 0 var(--deep), 1.4px 1.4px 0 var(--deep), -1.4px 1.4px 0 var(--deep), 1.4px -1.4px 0 var(--deep), -1.4px -1.4px 0 var(--deep), 0 1px 22px color-mix(in srgb, var(--deep) 85%, transparent); }
+.soul__skip { position: absolute; right: 20px; bottom: 16px; color: #fff; text-shadow: 1px 0 0 var(--deep), -1px 0 0 var(--deep), 0 1px 0 var(--deep), 0 -1px 0 var(--deep), 0 0 6px var(--deep); }
 .soul__veil { position: absolute; inset: 0; z-index: 3; background: color-mix(in srgb, var(--glow) 35%, #fff); opacity: 0; pointer-events: none; transition: opacity 0.6s; }
 .soul[data-leaving] .soul__veil { opacity: 1; }
 .soul :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }

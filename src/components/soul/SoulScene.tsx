@@ -87,7 +87,7 @@ function World({ tokenId, souls, front, turn, step, hold, told, still, onStep, o
   const reach = thin ? 2.05 : 2.75;
   return (
     <>
-      <Camera at={[0, chosen ? 1.55 : 1.75, 7.6]} look={[0, chosen ? 1.12 : 0.86, 0]} across={chosen ? (seen ? 3.5 : 2.7) : thin ? (step === "hold" ? 2.7 : 3.05) : Math.max(4.6, (step === "hold" ? 5 : 5.9) * shape)} lift={chosen ? (thin ? 0.05 : 0.09) : thin ? (size.height < 500 ? 0.22 : 0.15) : 0.2} sway={still ? 0 : 0.05} />
+      <Camera at={[0, chosen ? 1.55 : 1.75, 7.6]} look={[0, chosen ? 1.12 : 0.86, 0]} across={chosen ? (seen ? 3.5 : 2.7) : thin ? (step === "hold" ? 2.7 : 3.05) : Math.max(4.6, (step === "hold" ? 5.6 : 5.9) * shape)} lift={chosen ? (thin ? 0.05 : 0.09) : thin ? (size.height < 500 ? 0.22 : 0.15) : 0.2} sway={still ? 0 : 0.05} />
       <Heavens now={now} sky={soul.sky} />
       <hemisphereLight args={["#ffffff", soul.sky[1], 1.35]} />
       <directionalLight position={[-3, 6, 6]} intensity={1.8} color="#fff6e8" />
