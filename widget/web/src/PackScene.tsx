@@ -12,6 +12,7 @@ import { Camera } from "./camera";
 import { CHEER, WAVE } from "./clips";
 import { FAMILY, rarity } from "./families";
 import { byId } from "./game";
+import { drawLogo } from "./logo";
 import { haptic } from "./native";
 import { sound } from "./sound";
 
@@ -98,12 +99,8 @@ const wrapper = (count: number) => canvas(760, 1080, (g) => {
   g.fillStyle = "#ff9cb0";
   g.fillRect(256, 616, 44, 24);
   g.fillRect(460, 616, 44, 24);
-  g.font = "700 210px Fredoka";
-  g.lineWidth = 36;
-  g.strokeStyle = "#7c5bd6";
-  g.strokeText("fini", 380, 386);
+  drawLogo(g, 380, 292, 620);
   g.fillStyle = "#fff";
-  g.fillText("fini", 380, 386);
   g.font = "600 46px Fredoka";
   g.fillText(`${count} ${count === 1 ? "friend" : "friends"} inside`, 380, 950);
 });
@@ -312,10 +309,7 @@ const cardBack = () => canvas(820, 1180, (g) => {
   g.roundRect(36, 36, 748, 1108, 46);
   g.fill();
   for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.14 + (i % 5) * 0.06})`; star(g, 80 + (Math.abs(Math.sin(i * 91.7) * 9973) % 660), 80 + (Math.abs(Math.sin(i * 47.3) * 7919) % 1020), 9 + (i % 4) * 7); g.fill(); }
-  g.textAlign = "center";
-  g.fillStyle = "#fff";
-  g.font = "700 230px Fredoka";
-  g.fillText("fini", 410, 660);
+  drawLogo(g, 410, 590, 640);
 });
 
 /** Shine that slides across a card as it tilts. Rarer cards get a rainbow. */

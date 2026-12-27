@@ -13,6 +13,7 @@ import { ROOM } from "./Finds";
 import { byId, drawPack, HEARTS_PER_PACK, nameOf, NEXT_PACK, PACK, shelves, useGame } from "./game";
 import { HomeScene, type Panel } from "./HomeScene";
 import { call, care, type Cared, type Config, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
+import { LOGO } from "./logo";
 import { PackScene } from "./PackScene";
 import { phaseFor } from "./Place";
 import { isPose, type Pose } from "./props";
@@ -249,7 +250,7 @@ export function App() {
 
       {(screen === "age" || screen === "young") && (
         <section className="cover">
-          <h1 className="logo">fini</h1>
+          <h1 className="logo"><svg viewBox="-30 -30 1528 410" role="img" aria-label="Finiboo"><g fill="#fff" stroke="#fff" strokeWidth="46" strokeLinejoin="round">{LOGO.map(([, d]) => <path key={d} d={d} />)}</g>{LOGO.map(([colour, d]) => <path key={d} fill={colour} fillRule="evenodd" d={d} />)}</svg></h1>
           {screen === "age" ? (
             <>
               <p>A small creature for your home screen. It cares about whatever you care about.</p>
@@ -280,7 +281,7 @@ export function App() {
       {screen === "choose" && (
         <>
           <header className="head"><h1>{picked ? `${nameOf(picked)}?` : "Who's your favourite?"}</h1><p>{picked ? `${FAMILY[byId.get(picked)!.family].name} · ${byId.get(picked)!.clan}` : "They'll live on your home screen. You keep them all."}</p></header>
-          <section className="foot"><button className="go" disabled={!picked} onClick={choose}>{picked ? `Yes, ${nameOf(picked)}` : "Tap a Fini"}</button></section>
+          <section className="foot"><button className="go" disabled={!picked} onClick={choose}>{picked ? `Yes, ${nameOf(picked)}` : "Tap a Finiboo"}</button></section>
         </>
       )}
 
@@ -358,7 +359,7 @@ export function App() {
       {sheet === "finds" && <FindsSheet onClose={() => setSheet("")} />}
       {sheet === "settings" && (
         <Sheet title="Settings" onClose={() => setSheet("")}>
-          {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Fini on the home screen"}</small></button>}
+          {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Finiboo on the home screen"}</small></button>}
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
@@ -414,7 +415,7 @@ function Collection({ showing, hearts, onClose, onShow, onOpen }: { showing: num
   const pick = (id: number) => { sound.tap(); setChosen(id); setName(nameOf(id, g.names)); };
   const rename = () => { const n = name.trim().slice(0, 16); const { [chosen]: _, ...rest } = g.names; g.set({ names: n && n !== f.name ? { ...rest, [chosen]: n } : rest }); if (!n) setName(f.name); };
   return (
-    <Sheet title="Your Finis" className="tall" onClose={onClose}>
+    <Sheet title="Your Finiboos" className="tall" onClose={onClose}>
       <div className="chosen" style={{ "--c": FAMILY[f.family].color } as CSSProperties}>
         <Portrait id={chosen} />
         <div>

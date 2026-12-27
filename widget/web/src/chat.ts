@@ -53,7 +53,7 @@ export function reply(text: string, t: Talk, seed = Math.random() * 1e6): Answer
   if (has(/\b(bye|see you|got to go|gotta go)\b/i)) return { text: "Bye! I'll be on your home screen. I live there." };
   if (has(/\bhow are you|you ok|how('?s| is) it going|feeling\b/i))
     return { text: t.full === 0 ? "A bit peckish, honestly. But better now." : r?.say || "Very well. I found a warm patch of grass." };
-  if (has(/\b(who are you|your name|what are you)\b/i)) return { text: `I'm ${t.name}. I'm a Fini. I'm mostly head.` };
+  if (has(/\b(who are you|your name|what are you)\b/i)) return { text: `I'm ${t.name}. I'm a Finiboo. I'm mostly head.` };
   if (has(/^(hi|hello|hey|hiya|yo|morning|good (morning|afternoon|evening))\b/i))
     return { text: t.hour < 6 || t.hour >= 22 ? "Hello! It's very late. This is exciting." : pick(["Hello! I was just thinking about you.", "It's you! Good. I had things to say.", "Hiya. Mind the daisies."], seed) };
   if (has(/\b(thank|thanks|ta|cheers)\b/i)) return { text: "Any time. It's my whole job." };

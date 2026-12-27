@@ -47,7 +47,7 @@ export const useGame = create<Game>((put, get) => ({
   reload: () => put({ ...FRESH, ...load() }),
 }));
 
-export const nameOf = (id: number, names = useGame.getState().names) => names[id] ?? byId.get(id)?.name ?? "Fini";
+export const nameOf = (id: number, names = useGame.getState().names) => names[id] ?? byId.get(id)?.name ?? "Finiboo";
 
 /** Rarer Finis turn up less often. Always new ones, and a first pack always has something special in it. */
 const ODDS: Record<string, number> = { common: 10, uncommon: 6, rare: 3.5, ultra: 2, mythic: 1 };

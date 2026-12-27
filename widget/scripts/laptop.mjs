@@ -1,11 +1,11 @@
-/** Packs a whole phone into one web page, home screen, widget and app, for trying on a computer: widget/dist/fini-on-your-laptop.html.
+/** Packs a whole phone into one web page, home screen, widget and app, for trying on a computer: widget/dist/finiboo-phone.html.
  *  Run it after `widget:prepare`. The readings in it are made up, because only the phone can fetch real ones. */
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
-const web = at("../dist/laptop/"), page = at("../dist/fini-on-your-laptop.html");
+const web = at("../dist/laptop/"), page = at("../dist/finiboo-phone.html");
 process.env.DESK = "1"; // the phone around the app (Desk.tsx)
 await build({
   configFile: at("../web/vite.config.ts"), logLevel: "warn",
@@ -36,7 +36,7 @@ const files = `(() => {
 const safe = (js) => js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
 writeFileSync(page, `<!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fini phone</title>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Finiboo phone</title>
 <style>${css}</style>
 </head>
 <body><div id="root"></div>

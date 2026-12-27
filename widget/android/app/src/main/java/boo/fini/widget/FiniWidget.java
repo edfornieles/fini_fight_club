@@ -116,7 +116,7 @@ public class FiniWidget extends AppWidgetProvider {
 
         if (fini == 0) { // no pack opened yet
             v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, new ArrayList<>(), hour, w, h, corner));
-            v.setTextViewText(R.id.name, "Fini");
+            v.setTextViewText(R.id.name, "Finiboo");
             v.setTextViewText(R.id.headline, "Tap to open your pack");
             v.setTextViewText(R.id.say, "Is it time?");
             v.setTextViewText(R.id.detail, "");

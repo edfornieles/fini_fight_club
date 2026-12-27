@@ -70,10 +70,10 @@ export function Desk({ children }: { children: ReactNode }) {
           {away && (
             <div className={`homescreen at-${phaseFor(now.getHours())}`}>
               <div className="status" aria-hidden="true"><span>{clockTime(minute)}</span><svg viewBox="0 0 44 16"><path fill="currentColor" d="M1 6a11 11 0 0 1 16 0L9 15ZM27 3h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H27a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM41 6h2v4h-2Z" /></svg></div>
-              {desk.widgets > 0 ? <Widget key={size} size={size} now={now} open={(fini, panel) => go(true, fini, panel)} /> : <button className="nowidget" onClick={() => { desk.widgets = 1; again(); }}>Add the Fini widget</button>}
+              {desk.widgets > 0 ? <Widget key={size} size={size} now={now} open={(fini, panel) => go(true, fini, panel)} /> : <button className="nowidget" onClick={() => { desk.widgets = 1; again(); }}>Add the Finiboo widget</button>}
               <div className="apps">
                 {["Photos", "Music", "Maps"].map((n, i) => <span key={n} aria-hidden="true"><i style={{ "--c": ["#ffb14a", "#ff6f8d", "#4fc38a"][i] } as CSSProperties}><svg viewBox="0 0 24 24"><path fill="#fff" d={["M4 18l5-7 4 5 3-3 4 5ZM16 6a2 2 0 1 0 .01 0Z", "M9 17V6l10-2v11h-2V8l-6 1v8ZM7 15a2.6 2.6 0 1 0 .01 0ZM16 13a2.6 2.6 0 1 0 .01 0Z", "M12 3a6 6 0 0 1 6 6c0 5-6 12-6 12S6 14 6 9a6 6 0 0 1 6-6Zm0 4a2 2 0 1 0 .01 0Z"][i]} /></svg></i>{n}</span>)}
-                <button onClick={() => go(true)}><i className="fini-icon"><svg viewBox="22 20 64 66"><path fill="#FFD95A" stroke="#fff" strokeWidth="5" strokeLinejoin="round" d="M50.33,28.87Q54,24 57.67,28.87L63.4,36.48Q65.46,39.22 68.71,40.34L77.72,43.44Q83.48,45.42 79.98,50.41L74.51,58.22Q72.55,61.03 72.49,64.46L72.33,73.98Q72.22,80.08 66.39,78.29L57.28,75.5Q54,74.5 50.72,75.5L41.61,78.29Q35.78,80.08 35.67,73.98L35.51,64.46Q35.45,61.03 33.49,58.22L28.02,50.41Q24.52,45.42 30.28,43.44L39.29,40.34Q42.54,39.22 44.6,36.48Z" /><path fill="#3A2B4D" d="M43,49h6v7h-6zM59,49h6v7h-6z" /><path fill="none" stroke="#3A2B4D" strokeWidth="2.6" strokeLinecap="round" d="M49,60Q54,66 59,60" /></svg></i>Fini</button>
+                <button onClick={() => go(true)}><i className="fini-icon"><svg viewBox="565 -20 190 190"><path fill="#FFD95F" stroke="#fff" strokeWidth="14" strokeLinejoin="round" d="M732.1 40.7C729 34.8 723 31.2 716.3 31.4L687.9 32.1C686 32.2 684.1 31.3 682.9 29.7L666.2 7C662.2 1.7 655.7 -0.9 649.2 0.3C642.7 1.4 637.5 6 635.6 12.3L627.6 39.1C627.1 41 625.6 42.4 623.8 43L596.8 51.7C590.5 53.7 586 59 585.1 65.6C584.1 72.1 587 78.4 592.5 82.1L615.9 98C617.5 99.1 618.4 100.9 618.5 102.8L618.5 130.8C618.6 137.3 622.2 143.2 628.1 146.1C630.6 147.3 633.2 147.9 635.9 147.9C639.6 147.9 643.2 146.7 646.3 144.4L668.8 127.3C670.4 126.2 672.4 125.8 674.3 126.4L701.3 135.1C707.7 137.1 714.5 135.4 719.1 130.6C723.6 125.9 725.1 119.1 722.9 113L713.3 86.6C712.7 84.8 713 82.8 714.1 81.3L730.7 58.6C734.6 53.3 735.1 46.5 732 40.7H732.1Z" /></svg></i>Finiboo</button>
               </div>
             </div>
           )}
@@ -82,7 +82,7 @@ export function Desk({ children }: { children: ReactNode }) {
       </div>
       <aside className="beside">
         <h2>Try the phone</h2>
-        <p>Tap the widget to pat your Fini. Feed it, pick another from its menu, or tap its news to open the app. The bar at the bottom of the phone goes back to the home screen.</p>
+        <p>Tap the widget to pat your Finiboo. Feed it, pick another from its menu, or tap its news to open the app. The bar at the bottom of the phone goes back to the home screen.</p>
         {g.favourite > 0 && <>
           <div className="time"><b>{clockTime(minute)}</b><span>{trip.state === "away" ? `${nameOf(g.favourite)} is out exploring` : trip.state === "back" ? `${nameOf(g.favourite)} is back with something` : trip.leaves ? `${nameOf(g.favourite)} sets off at ${clockTime(trip.leaves)}` : ""}</span></div>
           <div className="keys">
@@ -122,9 +122,9 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   const pat = () => { care(here, "stroke"); setReact({ pose: "love", line: "Ooh. Left a bit." }); };
   const feed = () => { const full = care(here, "feed").earned < 0; setReact({ pose: full ? "happy" : "eat", line: full ? "I'm full! Save it for later." : "Nom nom nom!" }); };
   const per = size === "large" ? 6 : 4, pages = Math.ceil(g.finis.length / per), page = Math.min(menu, pages - 1);
-  const fed = <Btn icon="feed" label="Feed" onClick={feed} />, pick = <Btn icon="menu" label="Choose another Fini" onClick={() => setMenu(0)} />;
+  const fed = <Btn icon="feed" label="Feed" onClick={feed} />, pick = <Btn icon="menu" label="Choose another Finiboo" onClick={() => setMenu(0)} />;
   return (
-    <section className={`widget ${size}`} aria-label="Fini widget">
+    <section className={`widget ${size}`} aria-label="Finiboo widget">
       <World source={link.source} reading={r} hour={hour} finds={g.out.slice(0, size === "large" ? 4 : 2)} seen={desk.count(0, g.out[0] ?? "")} />
       {size === "large" && words}
       <button className="pat" aria-label={`Pat ${nameOf(here)}`} onClick={pat}>
@@ -138,7 +138,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
       {menu >= 0 && (
         <div className="picker">
           <div>{g.finis.slice(page * per, page * per + per).map((id) => <button key={id} aria-pressed={id === fini} onClick={() => { desk.shown = id === g.favourite ? 0 : id; setMenu(-1); setReact(null); }}><Frames fini={id} pose="happy" late={0} still />{nameOf(id)}</button>)}</div>
-          <nav><Btn icon="close" label="Close" onClick={() => setMenu(-1)} />{pages > 1 && <Btn icon="more" label="More Finis" onClick={() => setMenu((page + 1) % pages)} />}</nav>
+          <nav><Btn icon="close" label="Close" onClick={() => setMenu(-1)} />{pages > 1 && <Btn icon="more" label="More Finiboos" onClick={() => setMenu((page + 1) % pages)} />}</nav>
         </div>
       )}
     </section>
