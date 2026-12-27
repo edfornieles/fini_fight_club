@@ -62,7 +62,7 @@ export function settle(old: Career | null, r: Race, trace: Trace, paint: number,
     seed: best ? r.seed : previous.seed,
   };
   const tracks = { ...old?.tracks };
-  if (old && !old.tracks) tracks.wood = { best: old.best, place: old.place, races: old.races, wins: old.wins };
+  if (old && !old.tracks) tracks.wood = { best: old.best, place: old.place, races: old.races, wins: old.wins, board: old.board };
   tracks[r.track] = award(trackBook(old, r.track), r);
   const book: Career = { ...award(old, r), paint, tracks, cups: { ...old?.cups, [slot]: result } };
   const pay = payout(r.place, r.cup, {

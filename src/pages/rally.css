@@ -63,6 +63,9 @@
 .race-drivers span { position: relative; width: 100%; height: clamp(84px, 14vh, 120px); margin: -36px 0 -8px; }
 .race-drivers .portrait { position: absolute; inset: 0; }
 .race-drivers b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; line-height: 1.2; }
+.race-drivers .item-icon { position: absolute; top: 5px; right: 5px; width: 32px; height: 32px; }
+.race-worn { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; text-shadow: 0 1px 8px rgba(var(--dusk), 0.9); }
+.race-worn .item-icon { width: 30px; height: 30px; }
 .race-energy { display: flex; gap: 3px; margin-top: 5px; }
 .race-energy i { width: 11px; height: 6px; border-radius: 2px; background: rgba(22, 18, 29, 0.24); }
 .race-energy i.is-on { background: var(--fb-star); }

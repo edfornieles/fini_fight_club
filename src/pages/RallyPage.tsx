@@ -1,6 +1,8 @@
 import { driftTier } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, type Trace } from "../game/rally/career";
 import { useEnergy } from "../state/energyStore";
+import { GEAR } from "../game/gear";
+import { ItemIcon as GearPicture } from "../components/ItemIcon";
 import { formatWait, MAX_ENERGY, msToNext, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
@@ -115,6 +117,9 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const ownsDriver = useAccount((s) => s.id === owner && !!s.starters?.includes(driver.tokenId));
   const energy = useEnergy(), tired = ownsDriver && !energy.energyOf(driver.tokenId);
   const asleep = `${name} is asleep. Up in ${formatWait(msToNext(energy.energy[driver.tokenId], Date.now()))}, or sooner with a treat.`;
+  // Racing doesn't use gear up; a battle cup does.
+  const worn = ownsDriver ? energy.equipped[driver.tokenId] : undefined,
+    wearing = worn ? GEAR[worn].race : null;
   const [unlockText, setUnlockText] = useState("");
   const garage = useRef<HTMLDialogElement>(null);
   const trace = useRef<Trace>([]),
@@ -194,7 +199,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     trace.current = [[0, 0, 0, 0]];
     Object.assign(
       race,
-      newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track),
+      newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track, wearing ?? {}),
     );
     // Local testing only: ?at=440 starts every kart that many metres into the lap.
     const jump = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get("at")) : 0;
@@ -466,6 +471,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           race={race}
           view={mode === "menu" ? "menu" : mode === "paused" ? "paused" : mode === "results" ? "won" : "race"}
           ids={ids}
+          gear={worn}
           advance={advance}
           mirror={mirror}
         />
@@ -501,6 +507,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                       <span>
                         <Portrait f={f} />
                       </span>
+                      {energy.equipped[f.tokenId] && <GearPicture id={energy.equipped[f.tokenId]!} />}
                       <b>{displayFiniName(f)}</b>
                       <i className="race-energy" role="img" aria-label={`Energy ${left} of ${MAX_ENERGY}`}>
                         {Array.from({ length: MAX_ENERGY }, (_, n) => (
@@ -539,6 +546,11 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 );
               })}
             </div>
+            {wearing && !tired && (
+              <p className="race-worn">
+                <GearPicture id={worn!} /> {wearing.words}
+              </p>
+            )}
             {feedThem}
             <button className="race-go" disabled={tired} onClick={start}>
               <span className="race-loud">Race</span>
@@ -681,7 +693,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               )}
               <span>
                 {clock(race.elapsed)}
-                <small>{record ? "Your best yet" : prior ? "Best " + clock(prior.time) : ""}</small>
+                <small>{Object.keys(race.gear).length > 0 ? "In gear, so not on the leaderboard" : record ? "Your best yet" : prior ? "Best " + clock(prior.time) : ""}</small>
               </span>
             </div>
             <ol className="race-order" aria-label="How everyone finished">
