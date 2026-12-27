@@ -54,7 +54,7 @@ export function FiniLeaderboardPage() {
   const asked = params.get("track") as Track | null, racing = params.get("board") === "race" || !!asked || location.hash === "#rally";
   const track = asked && asked in courses ? asked : "wood";
   const battles = useBattles(), { races, online } = useRaces(track), lines = racing ? races : battles;
-  // Battles are the Acorn League's, and each track has a world of its own.
+  // The week's points are the Acorn League's, and each track has a world of its own.
   const world: World = racing && track !== "wood" ? track : "acorn";
   const go = (to: Record<string, string>) => setParams(to, { replace: true, preventScrollReset: true });
 
@@ -73,9 +73,9 @@ export function FiniLeaderboardPage() {
         <Suspense fallback={null}><LeagueWorld3D key={world} world={world} spots={spots} board={racing ? track : "battle"} narrow={narrow} /></Suspense>
       </section>
 
-      <div className="board-pick" role="group" aria-label="Which game">
-        <button type="button" aria-pressed={!racing} onClick={() => go({})}>Battle</button>
-        <button type="button" aria-pressed={racing} onClick={() => go({ board: "race" })}>Race</button>
+      <div className="board-pick" role="group" aria-label="Which board">
+        <button type="button" aria-pressed={!racing} onClick={() => go({})}>Points</button>
+        <button type="button" aria-pressed={racing} onClick={() => go({ board: "race" })}>Times</button>
       </div>
       {racing
         ? <div className="board-tracks" role="group" aria-label="Which track">{TRACKS.map(([t, name]) => <button key={t} type="button" aria-pressed={t === track} onClick={() => go({ track: t })}>{name}</button>)}</div>
@@ -90,7 +90,7 @@ export function FiniLeaderboardPage() {
             <em>{l.score}</em>
           </li>
         ))}
-        {lines.length < 10 && <li className="is-free"><Link to={game}><b>{lines.length < 3 ? lines.length + 1 : next}</b><strong>{nth(lines.length < 3 ? lines.length + 1 : next)} place is free</strong><em>{racing ? "Race for it" : "Battle for it"}</em></Link></li>}
+        {lines.length < 10 && <li className="is-free"><Link to={game}><b>{lines.length < 3 ? lines.length + 1 : next}</b><strong>{nth(lines.length < 3 ? lines.length + 1 : next)} place is free</strong><em>{racing ? "Race for it" : "Play for it"}</em></Link></li>}
       </ol>
 
       {!racing && (
@@ -112,7 +112,7 @@ export function FiniLeaderboardPage() {
             {you.ids[0] && <img src={cardPicture(you.ids[0])} alt="" />}<span><strong>You're {nth(at + 1)}</strong><small>{chase}</small></span><em>{you.score}</em>
           </button>
         ) : (
-          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? "One finished race puts you on." : "One battle puts you on."}</small></span><em>{racing ? "Race" : "Battle"}</em></Link>
+          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? "One finished race puts you on." : "One battle or race puts you on."}</small></span><em>{racing ? "Race" : "Play"}</em></Link>
         )}
       </div>
     </main>
