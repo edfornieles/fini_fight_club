@@ -134,7 +134,7 @@ export function TradePage() {
   if (!starters)
     return (
       <main className="loft-page">
-        <div className="loft-inner" style={{ textAlign: "center", paddingTop: 96 }}>
+        <div className="loft-inner loft-start">
           <h1>Swap with a friend</h1>
           <p className="loft-lead">
             {mat.linked

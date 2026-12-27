@@ -11,7 +11,7 @@ try {
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60"])
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards"])
     await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
@@ -97,6 +97,9 @@ try {
   await assert.rejects(mat(1, "pack"));
   for (let j = 0; j < 2; j++)
     assert.equal((await mat(1, "view", null, null, null, [{ id: ids[2], amount: 25 }])).stars, 25);
+  // The biggest single rewards the game pays (a Moonlit cup win, 355) must sync, or the player is stuck offline.
+  await assert.rejects(mat(1, "view", null, null, null, [{ id: ids[0], amount: 401 }]), /Invalid credit/);
+  assert.equal((await mat(1, "view", null, null, null, [{ id: ids[0], amount: 355 }])).stars, 380);
   // A big collection brought from the device still connects and can swap (0038 widened the old limit of 9).
   const big = [1068, 1046, 1045, 121, 1083, 1024, 1179, 1095, 10, 1214, 1004];
   await db.exec("reset role");

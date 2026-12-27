@@ -6,6 +6,7 @@
 - **0029 (`dojo_cups_and_mat`):** applied. Checked read-only on 2026-12-22: it is in the hosted migration history as `20261222113707`, and the live `dojo_mat` and `dojo_publish` bodies match the file exactly.
 - **0030 (`friends_only_trades`):** applied. Checked read-only on 2026-12-22: it is in the hosted migration history as `20261222133017`, and the live `dojo_mat` body matches the file exactly. Players can no longer fetch strangers' offers. Do not apply it again.
 - **0038 (`club_room_for_60`):** applied on 2026-12-27 as `20261227105818`, ahead of 0037, which is not applied. Accounts can now hold 3 to 60 cards. Do not apply it again.
+- **0040 (`bigger_star_rewards`):** applied on 2026-12-27. One synced reward can now be up to 400 stars, because a Moonlit cup win pays up to 355 and the old limit of 95 left that player offline. If a new reward pays more than 400, raise this limit first. 0037 and 0039 are still not applied.
 - The earlier `dojo_ghosts_and_trade_mat` attempt timed out and was superseded by 0029.
 
 ## Codex handoff

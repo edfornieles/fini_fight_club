@@ -750,3 +750,8 @@
 .mat-invite > .mat-mine { grid-column: 1 / -1; margin: 0; }
 .mat-deal__action { flex-wrap: wrap; gap: 10px; }
 #open-offers { scroll-margin-top: 90px; }
+
+/* Before the starter pack is open there is nothing to show but the way in. */
+.loft-start { display: grid; justify-items: center; gap: 18px; padding-top: 96px; text-align: center; }
+.loft-start h1 { margin: 0; font: 700 clamp(34px, 5vw, 56px) / 1.05 Fredoka, sans-serif; color: #3d2a1e; }
+.loft-start .loft-lead { margin: 0; }

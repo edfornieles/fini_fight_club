@@ -126,7 +126,7 @@ export function CollectionPage() {
   if (!starters) {
     return (
       <main className="loft-page">
-        <div className="loft-inner" style={{ textAlign: "center", paddingTop: 96 }}>
+        <div className="loft-inner loft-start">
           <h1>My Collection</h1>
           <p className="loft-lead">Open your starter pack first so your three Finis have a home.</p>
           <Link to="/start" className="loft-btn is-vermilion">
