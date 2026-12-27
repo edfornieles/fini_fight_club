@@ -1,0 +1,52 @@
+name: Temporary emulator check
+on:
+  push:
+    branches: [claude/project-thread-xyql41]
+    paths: ['.github/workflows/tmp-emulator.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: as-now-1, gpu: swiftshader_indirect, api: 34 }
+          - { name: as-now-2, gpu: swiftshader_indirect, api: 34 }
+          - { name: angle-1, gpu: swangle_indirect, api: 34 }
+          - { name: angle-2, gpu: swangle_indirect, api: 34 }
+          - { name: angle-3, gpu: swangle_indirect, api: 34 }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: fini-widget, path: /tmp/apk, run-id: 52160371419, github-token: '${{ github.token }}' }
+      - run: |
+          lscpu | grep -E 'Model name|Flags|^CPU\(s\)' | cut -c1-1500 | sed -E 's/Flags.*(avx512f|avx2).*/has \1/'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
+      - if: failure()
+        run: |
+          which gdb || sudo apt-get install -y gdb > /dev/null
+          for i in 1 2 3 4 5 6 7 8; do coredumpctl list --no-pager 2>/dev/null | grep -q qemu && break; sleep 5; done
+          coredumpctl info --no-pager 2>&1 | cut -c1-200 | head -120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'pictures-${{ matrix.name }}', path: widget/shots }
