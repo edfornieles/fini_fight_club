@@ -22,7 +22,8 @@ export type Phone = { cards: number[]; favourite: number; names: Record<string, 
  *  `website-first`: they play on fini.boo, but it hasn't saved their collection yet. Opening it once does that. */
 export type Trouble = "signed-out" | "offline" | "refused" | "website-first";
 export class WorldError extends Error {
-  constructor(readonly trouble: Trouble, message: string = trouble) { super(message); }
+  /** `code` is the database's own, when it sent one. */
+  constructor(readonly trouble: Trouble, message: string = trouble, readonly code = "") { super(message); }
 }
 
 export const PACK_STARS = 250;
@@ -38,14 +39,14 @@ export function favouriteOf(chosen: unknown, cards: number[], otherwise = 0): nu
   return [chosen, otherwise, cards[0]].find((id): id is number => typeof id === "number" && cards.includes(id)) ?? 0;
 }
 
-async function ask(door: Door, method: string, path: string, body?: unknown): Promise<any> {
+export async function ask(door: Door, method: string, path: string, body?: unknown, prefer?: string): Promise<any> {
   const token = await door.token();
   if (!token) throw new WorldError("signed-out");
   let res: Response, out: any;
   try {
     res = await (door.fetch ?? fetch)(door.url + path, {
       method,
-      headers: { apikey: door.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: { apikey: door.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(10_000),
     });
@@ -55,7 +56,7 @@ async function ask(door: Door, method: string, path: string, body?: unknown): Pr
   }
   if (res.ok) return out;
   if (res.status === 401 || out?.message === "Sign in again") throw new WorldError("signed-out");
-  throw new WorldError(res.status >= 500 || res.status === 429 ? "offline" : "refused", out?.message ?? `HTTP ${res.status}`);
+  throw new WorldError(res.status >= 500 || res.status === 429 ? "offline" : "refused", out?.message ?? `HTTP ${res.status}`, out?.code ?? "");
 }
 
 type Person = { id: string; email: string; about: Record<string, unknown> };
@@ -141,4 +142,9 @@ export async function openPack(door: Door, now: World): Promise<{ world: World; 
     if (!after.added.length) throw e;
     return after;
   }
+}
+
+/** Adds stars earned at home (home.ts) to the balance. The server counts each one once, however often it's sent. */
+export async function cashIn(door: Door, now: World, owed: { id: string; amount: number }[]): Promise<World> {
+  return owed.length ? { ...now, ...(await club(door, now.id, { credits: owed })) } : now;
 }

@@ -11,7 +11,7 @@ try {
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards"])
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home"])
     await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
@@ -120,6 +120,22 @@ try {
   assert.equal((await q("select * from dojo_activity")).length, 2);
   await user(2);
   assert.equal((await q("select * from dojo_activity")).length, 0);
+  // Everyone's home is their own: nobody else can read it, change it or put one in their name.
+  await user(0);
+  await q("insert into fini_home(player,home) values($1,'{\"treats\":{\"berry\":3}}')", [ids[0]]);
+  await assert.rejects(q("insert into fini_home(player,home) values($1,'{}')", [ids[0]]), /duplicate key/);
+  await assert.rejects(q("insert into fini_home(player,home) values($1,'{}')", [ids[1]]), /row-level security/);
+  const save = (from) => q("update fini_home set home='{}',version=$1 where player=$2 and version=$3 returning version", [from + 1, ids[0], from]);
+  assert.equal((await save(1)).length, 1);
+  assert.equal((await save(1)).length, 0); // too late: another device saved first
+  await assert.rejects(q("update fini_home set player=$1", [ids[1]]), /row-level security/);
+  await assert.rejects(q("update fini_home set home='[]'"), /check constraint/);
+  await assert.rejects(q("update fini_home set home=$1", [JSON.stringify({ x: "y".repeat(40000) })]), /check constraint/);
+  await user(1);
+  assert.equal((await q("select * from fini_home")).length, 0);
+  assert.equal((await q("update fini_home set home='{}' returning version")).length, 0);
+  await user(null);
+  await assert.rejects(q("select * from fini_home"), /permission denied/);
   console.log("Postgres checks passed");
 } catch (e) {
   console.log(e.message, e.where);
