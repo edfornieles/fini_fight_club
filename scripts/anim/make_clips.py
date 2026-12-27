@@ -1400,7 +1400,7 @@ def thunder(arm):
     checks(arm, "Fin_Bone_Hand_L", (0, 110, 190)); checks(arm, "Fin_Bone_Head", (110,))
     return P.act
 
-def brace(arm):
+def shelter(arm):
     """It hears it (f6). Down, paws over its head, small as it can be (f34-130). One careful look, both ways (f138), and back to holding itself."""
     n = 200
     K = [  # frame, arms out, fwd, fore, spine, nod, turn, tilt, down
@@ -1415,7 +1415,7 @@ def brace(arm):
         (174, -16, -150, -80, 28,  2,  14,  6, .55),
         (200, -27, -72, -80,  9,   5,   0,  4, 0),
     ]
-    P = Pose(arm, "fin_custom_brace", n)
+    P = Pose(arm, "fin_custom_shelter", n)
     for f in range(n + 1):
         out, fwd, fore, sp, nod, turn, tilt, down = keyed(K, f)
         br, brr = sin(f / n * 5), math.sin(f / 1.5 * math.pi) * bell(f, 36, 136) ** .5 if 36 < f < 136 else 0
@@ -1485,7 +1485,7 @@ if "puddle" in WANT:
 for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", stargaze), ("wish", wish), ("snowflake", snowflake), ("snowplay", snowplay),
                    ("fedup", fedup), ("wilt", wilt), ("atlast", atlast), ("slumber", slumber), ("nestle", nestle), ("rouse", rouse), ("stretch", stretch), ("wash", wash),
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
-                   ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip), ("huddle", huddle), ("thunder", thunder), ("brace", brace)):
+                   ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

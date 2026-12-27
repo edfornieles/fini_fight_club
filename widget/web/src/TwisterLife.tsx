@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { type Group, type PointLight, Vector3 } from "three";
 import type { Gust } from "../../../src/components/three/PaintedMeadow";
 import { Burrow, Twister } from "../../../src/components/three/weather/Twister";
-import { BRACE, HUDDLE } from "./clips";
+import { SHELTER, HUDDLE } from "./clips";
 import { calm, type Life, passed, useTreat } from "./life";
 import { lantern } from "./props";
 import { ambience, sound } from "./sound";
@@ -15,7 +15,7 @@ export function TwisterLife(life: Life & { gust: Gust }) {
   const { actor, phase, living, gust, sees } = life;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), lamp = useMemo(lantern, []);
   const high = useRef(2.3), hung = useRef<Group>(null), light = useRef<PointLight>(null), st = useRef({ push: 0 }).current;
-  const { tick } = useTreat(life, BRACE.clip, 5, 11);
+  const { tick } = useTreat(life, SHELTER.clip, 5, 11);
   useEffect(() => ambience("tornado"), []);
 
   living.current = (clip, from, to) => {
@@ -25,10 +25,10 @@ export function TwisterLife(life: Life & { gust: Gust }) {
       if (on(0.1)) a.face("calm", 1300);
       if (on(HUDDLE.up)) a.face("wow", 1100);
       if (on(HUDDLE.shivers)) a.face("poorly", 1300);
-    } else if (clip === BRACE.clip) {
-      if (on(BRACE.hears)) { a.face("wow", 700); st.push = 1; sound.gust(); }
-      if (on(BRACE.ducks)) { a.face("poorly", 3300); a.boing(-0.14); }
-      if (on(BRACE.peeks)) a.face("calm", 1500);
+    } else if (clip === SHELTER.clip) {
+      if (on(SHELTER.hears)) { a.face("wow", 700); st.push = 1; sound.gust(); }
+      if (on(SHELTER.ducks)) { a.face("poorly", 3300); a.boing(-0.14); }
+      if (on(SHELTER.peeks)) a.face("calm", 1500);
     }
   };
   useFrame((_, dt) => {

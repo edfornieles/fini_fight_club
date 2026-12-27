@@ -57,7 +57,7 @@ export const SLIP = { clip: "fin_custom_slip", toe: 14 / 30, on: 38 / 30, whoas:
 export const HUDDLE = { clip: "fin_custom_huddle", up: 44 / 30, peeps: 104 / 30, shivers: 148 / 30 };
 export const THUNDER = { clip: "fin_custom_thunder", flash: 2 / 30, counts: [34 / 30, 52 / 30, 70 / 30], boom: 83 / 30, eye: 137 / 30, gone: 160 / 30, brave: 179 / 30, bows: 214 / 30 };
 /** Something dangerous, a long way off. */
-export const BRACE = { clip: "fin_custom_brace", hears: 6 / 30, ducks: 34 / 30, peeks: 138 / 30 };
+export const SHELTER = { clip: "fin_custom_shelter", hears: 6 / 30, ducks: 34 / 30, peeks: 138 / 30 };
 
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
 export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog" | "frost" | "storm", { clip: string; from: number; length: number }> = {
