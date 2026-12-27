@@ -4,7 +4,7 @@ on:
     branches: [fini-phone, claude/project-thread-57wy72]
     paths: ['widget/**', '.github/workflows/fini-widget.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: widget-${{ github.ref }}
   cancel-in-progress: true
@@ -67,8 +67,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fini-widget-pictures, path: widget/shots }
-      # TEMPORARY while the app is being built: the pictures go back to the branch so they can be looked at.
-      - if: always() && github.ref_name == 'claude/project-thread-57wy72'
-        run: |
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add widget/shots && git commit -m "Widget: pictures from the emulator" && git pull --rebase && git push

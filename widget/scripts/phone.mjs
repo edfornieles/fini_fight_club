@@ -161,6 +161,7 @@ try {
   await wait(7000);
   shot("15-family");
   await press("Clan");
+  check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
   await press("Close");
@@ -173,6 +174,7 @@ try {
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
   // Android can only list what is on a screen that holds still, so the widget does for the taps.
   await press("Settings");
+  check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
   await wait(800);
   shot("17-settings");
   await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");

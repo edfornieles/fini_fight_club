@@ -20,7 +20,7 @@ const JOKES = [
   "What do you call a sleepy bull? A bulldozer. I'll see myself out.",
   "Why did the biscuit go to the doctor? It felt crumby.",
   "What's brown and sticky? A stick. I have one. It's my best one.",
-  "Why can't you give Elsa a balloon? She'll let it go.",
+  "Why did the balloon go to school? To get a bit brighter. It just got bigger.",
   "What do clouds wear under their shorts? Thunderpants.",
 ];
 const STORIES = [

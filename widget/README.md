@@ -1,5 +1,7 @@
 # The Fini widget app
 
+![The app and the widget on an emulated Pixel 4](pictures.jpg)
+
 An Android app: rip a pack, pick a favourite, and it lives on your home screen, reacting to something you care about. Everything is in this folder. The website doesn't use any of it.
 
 - `web/`: the app's screens, in 3D. They reuse the meadow, faces and voices in `../src`.

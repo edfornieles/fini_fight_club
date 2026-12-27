@@ -9,6 +9,13 @@ import { snap, studio } from "./studio";
 const FRAMES = 8, SIZE = 400;
 const MOODS = Object.keys(LOOP) as (Mood | "love")[];
 const breathe = () => new Promise((r) => setTimeout(r, 30));
+let touched = 0;
+for (const e of ["pointerdown", "pointermove", "pointerup"]) addEventListener(e, () => { touched = performance.now(); }, { capture: true, passive: true });
+/** Whoever is playing comes first: wait until their finger has been still a moment, and rest twice as long as a photo takes. */
+async function giveWay(took: number) {
+  await new Promise((r) => setTimeout(r, Math.max(30, Math.min(took * 2, 1500))));
+  while (performance.now() - touched < 700) await breathe();
+}
 let queue: Promise<void> = Promise.resolve();
 
 /** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
@@ -46,11 +53,12 @@ async function pose(id: number) {
     mixer.clipAction(await move(clip)).reset().play();
     for (let tries = 0; !wear(body, mood) && tries < 60; tries++) await breathe();
     for (let i = 0; i < FRAMES; i++) {
+      const began = performance.now();
       mixer.setTime(from + (length * i) / FRAMES);
       const photo = snap(scene, cam, SIZE), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
       if (!blob) throw new Error("no picture");
       await call("frame", { fini: id, mood, i, data: await base64(blob) });
-      await breathe(); // let the game keep moving
+      await giveWay(performance.now() - began);
     }
   }
 }
