@@ -1,0 +1,27 @@
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+love 33 frames 15s
+thanks 48 frames 19s
+five 33 frames 14s
+actually 36 frames 16s
+['actually', 'five', 'love', 'thanks']
+hi: no frames
+yes: no frames
+nope: no frames
+love: 33 frames, quality 86/70, 427 KB; gif 1470 KB
+haha: no frames
+sob: no frames
+night: no frames
+sorry: no frames
+thanks: 48 frames, quality 32/5, 410 KB; gif 2047 KB
+waiting: no frames
+hmm: no frames
+what: no frames
+rude: no frames
+five: 33 frames, quality 66/30, 436 KB; gif 1004 KB
+didit: no frames
+luck: no frames
+goon: no frames
+obviously: no frames
+actually: 36 frames, quality 58/22, 457 KB; gif 1427 KB
+omw: no frames
+Some are still missing, so no pack yet
