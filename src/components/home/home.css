@@ -124,6 +124,7 @@
   .home-team ul { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62vw; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-right: 20px; }
   .home-games { grid-template-columns: 1fr; }
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
+  .home-game--club .home-game__stage { inset: 16px 0 236px; }
   .home .fini-shop { padding: 56px 20px 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }

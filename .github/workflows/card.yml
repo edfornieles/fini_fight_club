@@ -1,0 +1,28 @@
+name: Temporary card film
+on:
+  push:
+    branches: [claude/project-thread-neidbv]
+    paths: [scripts/card/**, .github/workflows/card.yml]
+concurrency: { group: card, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium & (sudo apt-get update -qq; true); wait
+      - run: which ffmpeg || sudo apt-get install -y -qq ffmpeg
+      - run: |
+          VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
+          sleep 6
+          node scripts/card/shoot.mjs all
+          ffmpeg -loglevel error -framerate 25 -i shots/f/%04d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart shots/card.mp4
+          mkdir -p look-shots; cp shots/card.* look-shots/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add look-shots; git commit -qm "Temporary pictures to look at"
+          git pull -q --no-rebase origin claude/project-thread-neidbv; git push -q

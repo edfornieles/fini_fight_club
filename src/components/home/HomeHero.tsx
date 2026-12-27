@@ -79,7 +79,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
     : onlooker(narrow);
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
-    : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: 3.1, at: spotOf(focus) } : { x: 0.5, y: 0.58, tall: 0.42, across: 8.8 })
+    : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: 3.1, at: spotOf(focus) } : { x: 0.5, y: 0.58, tall: 0.42, across: 9.4 })
     : narrow ? { x: 0.5, y: 0.77, tall: 0.35, across: 2.9, at: 0.18 } : { x: 0.69, y: 0.63, tall: 0.45 };
 
   return (
