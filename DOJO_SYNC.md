@@ -5,7 +5,7 @@
 - **Migration name:** `dojo_ghosts_and_trade_mat`
 - **0029 (`dojo_cups_and_mat`):** applied. Checked read-only on 2026-12-22: it is in the hosted migration history as `20261222113707`, and the live `dojo_mat` and `dojo_publish` bodies match the file exactly.
 - **0030 (`friends_only_trades`):** applied. Checked read-only on 2026-12-22: it is in the hosted migration history as `20261222133017`, and the live `dojo_mat` body matches the file exactly. Players can no longer fetch strangers' offers. Do not apply it again.
-- **0038 (`club_room_for_60`):** **not applied** (checked read-only on 2026-12-27). Until it is, an account with more than 9 cards can't connect to swapping for the first time, and a signed-in player can't open a pack that takes them past 9.
+- **0038 (`club_room_for_60`):** applied on 2026-12-27 as `20261227105818`, ahead of 0037, which is not applied. Accounts can now hold 3 to 60 cards. Do not apply it again.
 - The earlier `dojo_ghosts_and_trade_mat` attempt timed out and was superseded by 0029.
 
 ## Codex handoff
