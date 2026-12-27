@@ -57,10 +57,11 @@ export function App() {
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase);
-  const news = (hour >= 23 || hour < 6) && mood !== "thrilled" ? "asleep" : reading?.pose ?? "", doing = home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
+  desk.looking = showing;
   const caller = screen === "home" && !sleep ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const packsReady = Math.min(Math.floor((cared?.all ?? phone.hearts) / HEARTS_PER_PACK) - g.opened, Math.ceil((30 - g.finis.length) / NEXT_PACK));
 

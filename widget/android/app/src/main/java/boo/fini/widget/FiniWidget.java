@@ -168,10 +168,10 @@ public class FiniWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. */
+    /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. Weather can wait till morning. */
     private static String pose(Reading r, int hour) {
         boolean night = hour >= 23 || hour < 6;
-        return night && !r.mood.equals(Reading.THRILLED) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
+        return night && (!r.mood.equals(Reading.THRILLED) || !r.sky.isEmpty()) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
     }
 
     /** A widget may only hold so many pixels, 1.5 screens' worth. Take less than that, whatever the phone. */
