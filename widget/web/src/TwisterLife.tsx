@@ -23,10 +23,10 @@ export function TwisterLife(life: Life & { gust: Gust }) {
     if (!a) return;
     if (clip === HUDDLE.clip) {
       if (on(0.1)) a.face("calm", 1300);
-      if (on(HUDDLE.up)) a.face("wow", 1100);
+      if (on(HUDDLE.up)) a.face("open", 1100);
       if (on(HUDDLE.shivers)) a.face("poorly", 1300);
     } else if (clip === SHELTER.clip) {
-      if (on(SHELTER.hears)) { a.face("wow", 700); st.push = 1; sound.gust(); }
+      if (on(SHELTER.hears)) { a.face("open", 700); st.push = 1; sound.gust(); }
       if (on(SHELTER.ducks)) { a.face("poorly", 3300); a.boing(-0.14); }
       if (on(SHELTER.peeks)) a.face("calm", 1500);
     }
