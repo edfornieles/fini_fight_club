@@ -12,7 +12,7 @@
 
 .pack-band { position: relative; height: min(66svh, 600px); min-height: 440px; overflow: hidden; background: var(--fb-pack); color: #fff; }
 .pack-band__pack { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.pack-band__pack:disabled { cursor: default; }
+.pack-band__pack--shut { cursor: default; }
 .pack-band__words { position: absolute; z-index: 1; left: 40px; bottom: 40px; width: min(44%, 620px); pointer-events: none; }
 .pack-band__words > * { pointer-events: auto; }
 .pack-band h1 { font-size: clamp(44px, 6vw, 92px); letter-spacing: -0.045em; line-height: 0.9; }

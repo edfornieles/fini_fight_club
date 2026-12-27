@@ -19,12 +19,12 @@ const byId = new Map(roster.map((f) => [f.tokenId, f]));
 const GAP = 1.75;
 const narrowNow = () => window.innerWidth <= 820;
 
-/** The sealed pack. `idle`: only for looking at. */
-export function PackStage({ idle }: { idle?: boolean }) {
+/** The sealed pack. `idle`: only for looking at. `shut`: it can't be opened yet. */
+export function PackStage({ idle, shut }: { idle?: boolean; shut?: boolean }) {
   return (
     <ArenaErrorBoundary fallback={null}>
       <HomeScene plain phase="day" cast={[]} aim={narrowNow() ? { x: 0.5, y: 0.75, tall: 0.35 } : { x: 0.74, y: 0.62, tall: 0.5 }}>
-        <Suspense fallback={null}><RipPack idle={idle} onStart={() => {}} onOpen={() => {}} /></Suspense>
+        <Suspense fallback={null}><RipPack idle={idle} shut={shut} onStart={() => {}} onOpen={() => {}} /></Suspense>
       </HomeScene>
     </ArenaErrorBoundary>
   );
