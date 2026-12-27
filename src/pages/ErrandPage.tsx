@@ -83,7 +83,7 @@ export function ErrandPage() {
       </div>
       <section className="meet__panel">
         {me === null && <AgeQuestion name={name} onDone={(adult) => setMe({ adult, buying: false })} />}
-        {me !== "unknown" && me?.adult === false && <p>Errands are for over-18s. {name} would still love to <Link to="/play">play</Link>.</p>}
+        {me !== "unknown" && me?.adult === false && <p>Errands are for over-18s. {name} would still love to <Link to="/start">play</Link>.</p>}
         {toApprove.map((p) => (
           <Approval key={p.id} name={name} purchase={p} onDone={(line) => { setToApprove((all) => all.filter((x) => x.id !== p.id)); setSays(line); }} />
         ))}

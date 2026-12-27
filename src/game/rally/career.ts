@@ -11,7 +11,7 @@ export const paints = [
 /**
  * Rally economy, in the same ⭐ Stars and ⚡ energy as the rest of Fini.
  * - Entering a race with one of your own Finis costs RACE_ENERGY ⚡ (same pool as cups).
- *   A tired Fini can still practise: records and ghosts save, but no Stars or snacks.
+ *   A tired one has to rest or eat first. Borrowed drivers practise: records save, but no Stars or snacks.
  * - Base prize by place, scaled by cup difficulty. Bonuses for firsts and records.
  * - Finishing last in Sunset/Moonlit leaves your Fini puffed out (-1 ⚡ more),
  *   mirroring a lost cup run. Meadow is always gentle.

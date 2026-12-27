@@ -77,6 +77,8 @@ const pluck = (f: number, at = 0, vol = 0.18) => {
 const plip = (at: number, vol: number) => tone(620 + Math.random() * 700, at, 0.09, vol, "sine", 1.9);
 const SCALE = [0, 2, 4, 7, 9];
 const note = (step: number, root = 392) => root * 2 ** ((SCALE[((step % 5) + 5) % 5] + 12 * Math.floor(step / 5)) / 12);
+/** When the claps of a terrace fall. */
+const CHANT = [0, 0.42, 0.84, 1.05, 1.26];
 
 export const sound = {
   tap: () => { tone(620, 0, 0.09, 0.12, "sine", 1.3); },
@@ -147,13 +149,38 @@ export const sound = {
   pour: () => { hiss(0, 1.5, 0.07, 2300, 3300, 0.8); for (let i = 0; i < 12; i++) plip(0.12 + i * 0.12 + Math.random() * 0.05, 0.035); },
   /** Tin on earth. */
   clank: () => { tone(840, 0, 0.16, 0.05, "triangle", 0.96); tone(1390, 0, 0.1, 0.03); },
+  /** A whole terrace at once. `much` is 0 to 1. */
+  roar: (much = 1) => {
+    hiss(0, 1.2 + much * 1.6, 0.1 + much * 0.2, 420, 950, 0.7);
+    hiss(0.08, 1 + much * 1.4, 0.05 + much * 0.12, 1100, 700, 0.8);
+    for (let i = 0; i < 4 + much * 8; i++) tone(260 + Math.random() * 340, Math.random() * 0.5, 0.5 + Math.random() * 0.6, 0.012 + much * 0.012, "triangle", 1.25);
+  },
+  /** The same terrace, when it hasn't gone in. */
+  groan: (much = 1) => { hiss(0, 1.3, 0.05 + much * 0.09, 620, 240, 0.8); for (let i = 0; i < 3 + much * 5; i++) tone(250 + Math.random() * 130, Math.random() * 0.2, 0.9, 0.014 * (0.5 + much), "triangle", 0.62); },
+  /** The referee's. */
+  whistle: () => { for (let i = 0; i < 2; i++) for (let j = 0; j < 8; j++) tone(2050 + (j % 2) * 130, i * 0.34 + j * 0.03, 0.045, 0.03); },
+  clap: (vol = 1) => { hiss(0, 0.05, 0.22 * vol, 1500, 900, 0.9); },
+  /** Clap, clap, clap-clap-clap. */
+  chant: () => { for (const t of CHANT) { hiss(t, 0.07, 0.14, 1400, 800, 0.8); hiss(t + 0.012, 0.09, 0.08, 900, 600, 0.8); tone(92, t, 0.18, 0.16, "sine", 0.6); } },
+  /** One note of a song with no words, for two paws and a scarf. The seventh is the long one. */
+  sing: (n: number, low = false) => {
+    const step = [4, 5, 7, 5, 4, 2, 7][n % 7], root = low ? 220 : 294;
+    [step, step - 2].forEach((s, i) => tone(note(s, root), 0, n === 6 ? 1.2 : 0.55, i ? 0.03 : 0.06, "triangle", 1.01));
+    pluck(note(step, root), 0, 0.06);
+  },
+  /** A boot on a ball. */
+  thump: (vol = 1) => { tone(150, 0, 0.16, 0.34 * vol, "sine", 0.45); hiss(0, 0.05, 0.22 * vol, 1200, 500, 1); },
+  /** A number turning over on the scoreboard. */
+  flip: () => { hiss(0, 0.05, 0.2, 2200, 900, 1.3); tone(330, 0.03, 0.09, 0.09, "triangle", 0.8); tone(520, 0.11, 0.06, 0.05, "triangle", 0.9); },
+  /** Two wooden needles. */
+  needles: () => { tone(1250 + Math.random() * 300, 0, 0.05, 0.022, "triangle", 0.9); tone(1500, 0.09, 0.04, 0.014, "triangle", 0.9); },
   cheer: () => { [0, 2, 4, 5, 4, 5, 7].forEach((s, i) => pluck(note(s), i * 0.09, 0.15)); },
 };
 
 export const speak = (text: string, fini: number, mood: "happy" | "calm" | "sad") => (quiet ? 0 : babble(text, fini, mood));
 
 /** What a place sounds like when nothing is happening: a soft bed of air, and small things over the top of it. */
-type Air = { from: number; to: number; loud: number; every: [number, number]; also: () => void };
+type Bed = { from: number; to: number; loud: number; every: [number, number]; also: () => void };
 const AIR = {
   /** Rain on grass, and drops tapping on a leaf. */
   rain: { from: 700, to: 5200, loud: 0.028, every: [180, 440], also: () => { for (let i = 0; i < 2; i++) tone(240 + Math.random() * 190, Math.random() * 0.3, 0.05, 0.012 + Math.random() * 0.02, "triangle", 0.7); } },
@@ -175,11 +202,18 @@ const AIR = {
   wind: { from: 160, to: 780, loud: 0.034, every: [1300, 3000], also: () => { hiss(0, 1.5 + Math.random(), 0.05, 260, 900, 1.4); tone(520 + Math.random() * 160, 0.2, 1.3, 0.004, "sine", 1.25); } },
   /** Fog swallows everything: a hush, a drip, and an owl who can't see either. */
   fog: { from: 100, to: 360, loud: 0.016, every: [2600, 6000], also: () => { if (Math.random() < 0.6) plip(0, 0.02); else { tone(392, 0, 0.32, 0.012, "sine", 0.94); tone(370, 0.42, 0.6, 0.014, "sine", 0.9); } } },
-} satisfies Record<string, Air>;
-export type Weather = keyof typeof AIR;
+  /** A crowd finding its place: a murmur, and somebody starting to clap. */
+  terrace: { from: 220, to: 720, loud: 0.028, every: [2600, 5200], also: () => { if (Math.random() < 0.45) for (const t of CHANT) hiss(t, 0.07, 0.02, 1400, 800, 0.8); else tone(note(Math.floor(Math.random() * 4), 220), 0, 0.7, 0.006, "triangle", 1.03); } },
+  /** The same crowd with something to shout about. */
+  match: { from: 200, to: 1050, loud: 0.05, every: [2000, 4400], also: () => { if (Math.random() < 0.5) hiss(0, 1.5, 0.035, 480, 850, 0.8); else [4, 5, 7, 5].forEach((s, i) => tone(note(s, 220), i * 0.4, 0.5, 0.011, "triangle", 1.01)); } },
+  /** People going home. */
+  after: { from: 180, to: 460, loud: 0.02, every: [3200, 6800], also: () => { if (Math.random() < 0.5) hiss(0, 0.9, 0.012, 500, 260, 0.9); else [4, 2, 0].forEach((s, i) => tone(note(s, 196), i * 0.6, 0.8, 0.007, "triangle", 0.99)); } },
+} satisfies Record<string, Bed>;
+export type Air = keyof typeof AIR;
+export type Weather = Exclude<Air, "terrace" | "match" | "after">;
 /** Returns a way to stop it. */
-export function ambience(kind: Weather) {
-  const air: Air = AIR[kind];
+export function ambience(kind: Air) {
+  const air: Bed = AIR[kind];
   let bed: { s: AudioBufferSourceNode; g: GainNode } | null = null;
   const go = () => {
     const a = document.hidden ? null : audio();

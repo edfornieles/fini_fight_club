@@ -3,6 +3,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { clock, jump } from "./clock";
 import { nameOf, useGame } from "./game";
+import { isFootball } from "../../../src/components/three/football/days";
 import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
@@ -10,7 +11,7 @@ import { placeFor } from "./Place";
 import { specialAt } from "./seasons";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
-import { desk, LEEDS, MARKETS, SKIES } from "./pretend";
+import { desk, GAMES, LEEDS, MARKETS, SKIES } from "./pretend";
 import { clockTime, minuteOf, tripNow } from "./trips";
 import "./desk.css";
 
@@ -65,10 +66,12 @@ export function Desk({ children }: { children: ReactNode }) {
   const skip = (minutes: number) => { jump(minutes); again(); window.__finiEvent?.("time"); };
   const next = [trip.leaves, trip.back].find((t) => t > minute) ?? 0;
   // To see the weather, look at one that is never out on an adventure.
-  const watch = (what: "weather" | "investments" = desk.market ? "investments" : "weather", live = false) => {
+  const watch = (what: "weather" | "investments" | "football" = desk.market ? "investments" : desk.match ? "football" : "weather", live = false) => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
-    if (what === "weather") { desk.market = ""; if (!live) desk.sky ||= "Clear"; } else desk.sky = "";
+    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    if (what !== "investments") desk.market = "";
+    if (what !== "football") desk.match = "";
+    if (what !== "weather") desk.sky = ""; else if (!live) desk.sky ||= "Clear";
     desk.shown = who === g.favourite ? 0 : who; // and on the home screen, when you go back there
     go(true, who);
     again();
@@ -110,11 +113,13 @@ export function Desk({ children }: { children: ReactNode }) {
       <aside className="beside">
         {g.favourite > 0 && <>
           <h2>Weather</h2>
-          <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky && !desk.market} onClick={() => { desk.sky = ""; watch("weather", true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky && !desk.market && !desk.match} onClick={() => { desk.sky = ""; watch("weather", true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
+          <h2>Football</h2>
+          <div className="keys picks" role="group" aria-label="Football">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
-          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market || desk.match) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
         </>}
         <h2>Try the phone</h2>
         <p>Tap the widget to pat your Finiboo. Feed it, pick another from its menu, or tap its news to open the app. The bar at the bottom of the phone goes back to the home screen.</p>
@@ -197,11 +202,12 @@ const sceneOf = (source: string, r: Reading | null) => {
   const place = placeFor(source);
   if (place === "meadow" && /^(clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost)$/.test(r?.sky ?? "")) return `${place}-${r!.sky}`;
   if (place === "garden" && /^(bigup|up|level|down|bigdown|rebound|swing|shut)$/.test(r?.pose ?? "")) return `${place}-${r!.pose}`;
+  if (place === "pitch" && isFootball(r?.pose)) return `${place}-${r!.pose}`;
   return place;
 };
 const airIn = (scene: string, phase: DayPhase) => (/-(rain|storm)$/.test(scene) ? "rain" : scene.endsWith("-snow") ? "snow" : phase === "day" || /-(cloud|fog|tornado|wind)$/.test(scene) ? "" : "glow");
 const lightIn = (scene: string, phase: DayPhase) => {
-  const by = scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
+  const by = phase === "night" && /^pitch-(playing|bigwin|win|draw|loss|bigloss)$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
   return ({ day: [1, 1, 1], dusk: [1, 0.9, 0.86], night: [0.7, 0.74, 0.96] } as Record<DayPhase, number[]>)[phase].map((x, i) => x * by[i]);
 };
 const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
@@ -240,7 +246,7 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
           c.fillStyle = "#5a4450"; c.fillRect(x - q * 0.36, y + 2, q * 0.72, 5);
         });
       }
-      if (place !== "garden" && hung) {
+      if (!/garden|pitch/.test(place) && hung) {
         const spans = wide ? 4 : 3, top = y0 + high * (wide ? 0.03 : 0.25), step = (across * 1.04) / spans / 20, sag = high * 0.075;
         const wire = Array.from({ length: spans * 20 + 1 }, (_, i) => { const u = (i % 20) / 20; return [x0 - across * 0.02 + step * i, top + sag * 4 * u * (1 - u)]; });
         c.strokeStyle = "#3f4a45"; c.lineWidth = 3; c.beginPath(); wire.forEach(([x, y]) => c.lineTo(x, y)); c.stroke();

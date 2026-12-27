@@ -5,16 +5,18 @@ import type { Gust } from "../PaintedMeadow";
 import { createRng } from "../../../game/rng";
 import { rgb, type Time, useDrawn } from "../weather/kit";
 
-export type Drifting = "gold" | "petals" | "seeds" | "torn";
+export type Drifting = "gold" | "petals" | "seeds" | "torn" | "tape";
 const LOOK: Record<Drifting, { count: number; size: [number, number]; long: number; fall: [number, number]; colours: [string, string, string]; shine: number; shape: number; thick: number }> = {
   gold: { count: 64, size: [0.08, 0.17], long: 0.6, fall: [5.5, 9], colours: ["#ffd34d", "#ffe9a0", "#ffae2e"], shine: 1, shape: 0, thick: 1 },
   petals: { count: 26, size: [0.07, 0.12], long: 0.72, fall: [9, 14], colours: ["#ffb3c7", "#ffd9a0", "#cbb7ff"], shine: 0.15, shape: 1, thick: 1 },
   seeds: { count: 16, size: [0.07, 0.11], long: 1, fall: [16, 24], colours: ["#ffffff", "#fff7e0", "#f0f6ff"], shine: 0, shape: 2, thick: 0.85 },
+  /** Paper thrown from a terrace. */
+  tape: { count: 70, size: [0.06, 0.12], long: 0.5, fall: [6, 10], colours: ["#e5395c", "#ffffff", "#fff3cf"], shine: 0.35, shape: 3, thick: 1 },
   torn: { count: 60, size: [0.07, 0.15], long: 0.6, fall: [2.6, 4.4], colours: ["#ff9ab5", "#8fbf5c", "#e8b765"], shine: 0.1, shape: 0, thick: 1 },
 };
 
-export function Drift({ what, time, gust, lit, calm = false }: { what: Drifting; time: Time; gust: Gust; lit: string; calm?: boolean }) {
-  const k = LOOK[what], count = calm ? Math.ceil(k.count / 3) : k.count;
+export function Drift({ what, time, gust, lit, calm = false, colours }: { what: Drifting; time: Time; gust: Gust; lit: string; calm?: boolean; /** Instead of its own. */ colours?: [string, string, string] }) {
+  const k = LOOK[what], paint = colours ?? k.colours, count = calm ? Math.ceil(k.count / 3) : k.count;
   const g = useDrawn(() => {
     const flat = new PlaneGeometry(1, 1, 4, 1), g = new InstancedBufferGeometry(), rng = createRng(77 + k.count), a = new Float32Array(count * 4);
     g.setIndex(flat.index);
@@ -26,7 +28,7 @@ export function Drift({ what, time, gust, lit, calm = false }: { what: Drifting;
   }, [count, k]);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
-    uniforms: { uTime: time, uGust: gust, uA: { value: rgb(k.colours[0]) }, uB: { value: rgb(k.colours[1]) }, uC: { value: rgb(k.colours[2]) }, uLit: { value: rgb(lit) } },
+    uniforms: { uTime: time, uGust: gust, uA: { value: rgb(paint[0]) }, uB: { value: rgb(paint[1]) }, uC: { value: rgb(paint[2]) }, uLit: { value: rgb(lit) } },
     vertexShader: `attribute vec4 seed; uniform float uTime, uGust; varying vec2 vP; varying float vA, vHue, vShine;
       float h1(float n){ return fract(sin(n) * 43758.5453); }
       mat3 rx(float a){ float c = cos(a), s = sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
@@ -52,7 +54,7 @@ export function Drift({ what, time, gust, lit, calm = false }: { what: Drifting;
           float r = length(vP - vec2(0., .35)), a = atan(vP.y - .35, vP.x); d = smoothstep(.62, .2, r) * (.35 + .65 * pow(abs(cos(a * 5.)), 6.)) + smoothstep(.05, .02, abs(vP.x)) * step(vP.y, .35) * step(-.9, vP.y);
           if (d < .02) discard;
         } else {
-          float wide = ${k.shape} == 0 ? (1. - vP.x * vP.x) * (.9 - vP.x * .18) : sqrt(max(0., 1. - vP.x * vP.x)) * (.72 + .28 * vP.x) - .22 * smoothstep(.75, 1., vP.x);
+          float wide = ${k.shape} == 3 ? 1. : ${k.shape} == 0 ? (1. - vP.x * vP.x) * (.9 - vP.x * .18) : sqrt(max(0., 1. - vP.x * vP.x)) * (.72 + .28 * vP.x) - .22 * smoothstep(.75, 1., vP.x);
           d = smoothstep(0., .1, wide - abs(vP.y)); if (d < .02) discard;
         }
         vec3 c = vHue < 1. ? uA : vHue < 2. ? uB : uC;
@@ -60,6 +62,6 @@ export function Drift({ what, time, gust, lit, calm = false }: { what: Drifting;
         c = c * mix(uLit, vec3(1.), ${(k.shine * 0.5).toFixed(2)}) + vec3(1., .95, .7) * vShine * ${(k.shine * 0.6).toFixed(2)};
         gl_FragColor = vec4(c, d * vA * ${k.thick.toFixed(2)});
       }`,
-  }), [time, gust, lit, k]);
+  }), [time, gust, lit, k, paint.join()]);
   return <mesh geometry={g} material={m} frustumCulled={false} raycast={() => null} renderOrder={5} />;
 }
