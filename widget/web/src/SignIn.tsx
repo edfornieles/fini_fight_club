@@ -1,0 +1,39 @@
+/** The fini.boo account, in the settings. Everything works without one. */
+import { type FormEvent, useState } from "react";
+import { useGame } from "./game";
+import { signOut, sync, useMember, withEmail, withGoogle } from "./member";
+
+const TROUBLE = {
+  offline: "I can't reach fini.boo just now. Nothing is lost, and I'll try again by myself.",
+  "website-first": "You already play on fini.boo, but it hasn't saved your collection yet. Open fini.boo in the browser where you play, then try again here.",
+  failed: "That didn't work. Please try again.",
+};
+export function SignIn() {
+  const g = useGame(), { state, signed } = useMember(), [email, setEmail] = useState(""), [sure, setSure] = useState(false);
+  const trouble = state === "offline" || state === "website-first" || state === "failed" ? <p role="alert">{TROUBLE[state]}</p> : null;
+  if (signed) return (
+    <>
+      {g.account ? <p>Signed in as <b>{g.account.email}</b>. Your Finiboos, favourite, names, stars and treats are the same here and on fini.boo.</p> : <p>You're signed in.{!g.finis.length && " Open your first pack and it goes on your account."}</p>}
+      {g.aside && g.aside.finis.length > 0 && <p>Your account already had a collection, so that's the one you see. The {g.aside.finis.length} from this phone come back if you sign out.</p>}
+      {trouble}
+      {state === "website-first" && <button className="go" onClick={() => void sync()}>Try again</button>}
+      <p className="fine">What you link a Finiboo to, and what you tell it, stay on this phone.</p>
+      {sure ? <><p>Your Finiboos stay safe on your account. This phone {g.aside?.finis.length ? "goes back to the ones it had before" : "starts again with a new pack"}.</p><button className="go" onClick={() => void signOut()}>Yes, sign out</button></> : <button className="quiet" onClick={() => setSure(true)}>Sign out</button>}
+    </>
+  );
+  return (
+    <>
+      <p>Sign in to have the same Finiboos, stars and treats here and on fini.boo. {g.finis.length ? "A new account takes everyone on this phone with it." : ""}</p>
+      {g.account && <p role="alert">You've been signed out. Sign in again to carry on.</p>}
+      {trouble}
+      {state === "sent" ? <p role="status">Check your email on this phone, and open the link in it.</p> : (
+        <form className="ask" onSubmit={(e: FormEvent) => { e.preventDefault(); void withEmail(email.trim()); }}>
+          <button type="button" className="go" onClick={() => void withGoogle()}>Continue with Google</button>
+          <label className="when">Or get a link by email<input className="big" type="email" required autoComplete="email" autoCapitalize="none" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <button className="go pale" disabled={!email.trim() || state === "busy"}>{state === "busy" ? "One moment" : "Send me a link"}</button>
+        </form>
+      )}
+      <p className="fine">What you link a Finiboo to, and what you tell it, stay on this phone.</p>
+    </>
+  );
+}

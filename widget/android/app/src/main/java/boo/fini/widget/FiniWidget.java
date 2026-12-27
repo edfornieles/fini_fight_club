@@ -48,12 +48,13 @@ public class FiniWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         switch (action) {
             case STROKE:
-                store.give(store.present(id, LocalDateTime.now()), "stroke", 0);
+                store.pat(store.present(id, LocalDateTime.now()));
                 react(c, m, id, "love", "Ooh. Left a bit.");
                 break;
             case FEED:
-                boolean full = store.give(store.present(id, LocalDateTime.now()), "feed", 0) < 0;
-                react(c, m, id, full ? "happy" : "eat", full ? "I'm full! Save it for later." : "Nom nom nom!");
+                String treat = store.feed(store.present(id, LocalDateTime.now()));
+                boolean ate = treat != null && !treat.equals(Care.NONE);
+                react(c, m, id, ate ? "eat" : "happy", ate ? "Nom nom nom!" : treat == null ? "I'm full! Save it for later." : "The cupboard's empty! Come and see me.");
                 break;
             case MENU:
                 store.menu(id, arg);

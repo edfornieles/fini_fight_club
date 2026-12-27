@@ -2,9 +2,9 @@
 
 ![The app and the widget on an emulated Pixel 4](pictures.jpg)
 
-An Android app: rip a pack, pick a favourite, and it lives on your home screen, reacting to something you care about. Everything is in this folder. The website doesn't use any of it.
+An Android app: rip a pack, pick a favourite, and it lives on your home screen, reacting to something you care about. The website doesn't use anything in this folder.
 
-- `web/`: the app's screens, in 3D. They reuse the meadow, faces and voices in `../src`.
+- `web/`: the app's screens, in 3D. They reuse the meadow, faces and voices in `../src`, and take their look from `../src/styles/finiboo.css`.
 - `android/`: the app around them, the home screen widget, and the code that looks things up (`Sources.java`).
 - `scripts/`: gathering the Finis, painting the widget's backgrounds, and the phone test.
 
@@ -39,6 +39,12 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 
 Prices only ever cover shares and funds.
 
+## Stars, treats and accounts
+
+The rules are the website's: `../src/world/home.ts` says what a treat, a cuddle, the daily gift and the daily jobs do, and a pack costs 250 stars. `web/src/care.ts` keeps this phone's copy. The widget can't run those rules while the app is shut, so the app leaves it a note of what's in the cupboard, `Care.java` feeds from that, and the app counts it all when it next opens.
+
+Signing in is optional (`web/src/member.ts`). Signed out, everything stays on the phone. Signed in, the cards, stars, favourite, names and treats are the ones on the fini.boo account. Links and what people tell a Finiboo stay on the phone either way. Sign-in is hidden unless the app is built with `VITE_FINI_SUPABASE_URL` and `VITE_FINI_SUPABASE_KEY` (the public key), and Supabase has to allow `finiboo://signed-in` as a redirect address.
+
 ## Chat
 
 Replies are written by hand and picked on the phone (`web/src/chat.ts`), so they cost nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
@@ -47,4 +53,4 @@ Replies are written by hand and picked on the phone (`web/src/chat.ts`), so they
 
 ## Fonts
 
-Fredoka and Nunito, under the SIL Open Font License 1.1 (https://openfontlicense.org).
+Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.org).
