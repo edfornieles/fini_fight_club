@@ -62,10 +62,10 @@ function Room({ ids, act, title, children, actions, onCard, labels, onBurst, dar
   onCard?: (side: 0 | 1) => void; labels?: [string, string]; onBurst?: () => void;
   /** Nothing to say while the cards whirl. */ dark?: boolean;
 }) {
-  const spot = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false);
+  const spot = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false), [startsDark] = useState(act !== "rest");
   const colour = (id: number | null, none: string) => (id ? ELEMENTS[brightest(elementsOf(byId.get(id)!))].color : none);
   return (
-    <section className={`swap-room${ready ? " is-3d" : ""}${dark ? " is-whirling" : ""}${act === "rest" && onCard ? " is-choosing" : ""}`} style={{ "--one": colour(ids[0], "#ff6fbd"), "--two": colour(ids[1], "#3fb4f5") } as CSSProperties}>
+    <section className={`swap-room${ready ? " is-3d" : ""}${dark ? " is-whirling" : ""}${startsDark ? " starts-dark" : ""}${act === "rest" && onCard ? " is-choosing" : ""}`} style={{ "--one": colour(ids[0], "#ff6fbd"), "--two": colour(ids[1], "#3fb4f5") } as CSSProperties}>
       <i className="swap-room__one" /><i className="swap-room__two" /><i className="swap-room__dark" />
       <ArenaErrorBoundary fallback={null}><Suspense fallback={null}><SwapStage ids={ids} act={act} still={still()} spot={spot} onReady={() => setReady(true)} onBurst={() => onBurst?.()} /></Suspense></ArenaErrorBoundary>
       <div className="swap-room__words" role="status"><h1>{title}</h1>{children}</div>

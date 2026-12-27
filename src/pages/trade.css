@@ -2,6 +2,8 @@
 .swap-page { display: flex; flex-direction: column; background: var(--fb-pack); color: #fff; overflow-x: clip; }
 .swap-page > .swap-room:last-child { flex: 1; }
 .swap-room { --cx: 67%; --words: color-mix(in srgb, #fff calc(var(--dim, 0) * 100%), var(--fb-ink)); position: relative; isolation: isolate; box-sizing: border-box; min-height: max(540px, calc(100svh - 64px - 250px)); padding: 36px 40px 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". spot" "words spot" "do spot" ". spot"; column-gap: 40px; color: var(--words); overflow: hidden; }
+/* Until the picture sets it itself. */
+.swap-room.starts-dark { --dim: 1; }
 .swap-room > i { position: absolute; z-index: -2; inset: 0; transition: background-color 0.45s; }
 .swap-room__one { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2.6px, transparent 3px) 0 0 / 15px 15px color-mix(in srgb, var(--one) 62%, #fff); }
 .swap-room__two { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2.6px, transparent 3px) 0 0 / 15px 15px color-mix(in srgb, var(--two) 62%, #fff); clip-path: polygon(calc(var(--cx) + 7%) 0, 100% 0, 100% 100%, calc(var(--cx) - 7%) 100%); }
