@@ -292,7 +292,7 @@ function blanket() {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { // it hangs in folds, more of them the lower it gets
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), low = clamp((0.72 - y) / 0.66, 1), k = 1 + Math.sin(a * 9 + 1) * 0.055 * Math.max(0, low) + Math.sin(a * 17) * 0.018 * Math.max(0, low);
-    p.setXYZ(i, x * k, y + Math.sin(a * 9 + 1) * 0.012 * Math.max(0, low), z * k - 0.01);
+    p.setXYZ(i, x * k, y + Math.sin(a * 9 + 1) * 0.012 * Math.max(0, low), z * k - 0.01 + (z > 0 ? (z / 0.5) * 0.09 * clamp((0.62 - y) / 0.2, 1) : 0)); // and stands out over knees and aprons
   }
   g.computeVertexNormals();
   const map = drawn(512, 256, (c) => {
