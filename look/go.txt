@@ -1,4 +1,2 @@
-node widget/scripts/stickers.mjs $1/5 & A=$!
-node widget/scripts/stickers.mjs moves $1/5 & B=$!
-wait $A $B
+node widget/scripts/stickers.mjs $1/5
 python3 look/strip.py $1

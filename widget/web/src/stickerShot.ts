@@ -1,7 +1,8 @@
 /** Photographs stickers, one frame at a time: a real Finiboo on nothing, with a white edge and a word or two. See widget/scripts/stickers.mjs. */
-import { AmbientLight, AnimationMixer, DirectionalLight, HemisphereLight, type Object3D, OrthographicCamera, Quaternion, Scene, type SkinnedMesh, Vector3, WebGLRenderer, Matrix4 } from "three";
+import { AnimationMixer, DirectionalLight, HemisphereLight, type Object3D, OrthographicCamera, Quaternion, Scene, type SkinnedMesh, Vector3, WebGLRenderer, Matrix4 } from "three";
 import moments from "../../stickers/moments.json";
 import fredoka from "../../../api/_lib/Fredoka-SemiBold.ttf?url";
+import { type Look, wearLook } from "./faces";
 import { type FaceName, finiBody, move, wear } from "./models";
 import { dress, type PropName } from "./props";
 import { type FxName, start } from "./stickerFx";
@@ -9,9 +10,9 @@ import { type FxName, start } from "./stickerFx";
 export type Moment = {
   id: string; fini: number; words: string; emoji: string[]; /** Read out to anyone who can't see it. */ alt: string;
   clip: string; /** Which seconds of the move, and how fast. */ from: number; secs: number; speed?: number;
-  /** When each face starts, in seconds of the sticker. */ faces: [number, FaceName][];
+  /** When each face starts, in seconds of the sticker. */ faces: [number, FaceName | Look][];
   /** The moment to stop on: WhatsApp plays a sticker a few times, then rests on its first frame. */ key?: number;
-  props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
+  props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; /** One paw in the air, making a point. */ point?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
 };
 const FPS = 15, S = 768, OUT = 512, BLEND = 0.4, EDGE = 13;
 
@@ -20,9 +21,10 @@ export async function stickerShot() {
   const gl = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   gl.setPixelRatio(1);
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 30), sun = new DirectionalLight("#fff6e8", 1.95), rim = new DirectionalLight("#bfe0ff", 1.1);
+  const sky = new HemisphereLight("#eef6ff", "#f7e1d4", 1.3);
   sun.position.set(-3, 6.5, 6);
   rim.position.set(4.5, 3.2, -3.5);
-  scene.add(sun, rim, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), new AmbientLight("#ffffff", 0.1));
+  scene.add(sun, rim, sky);
   const aim = (x: number, y: number, wide: number, tall = wide) => {
     Object.assign(cam, { left: -wide / 2, right: wide / 2, top: tall / 2, bottom: -tall / 2 });
     cam.position.set(x + 0.4, y + 0.7, 8);
@@ -58,6 +60,8 @@ export async function stickerShot() {
     const one = mixer.clipAction(clip), two = mixer.clipAction(clip.clone());
     one.play(); two.play();
     one.setEffectiveTimeScale(1); two.setEffectiveTimeScale(1);
+    const light = it.dim ?? 0.94;
+    sun.intensity = 1.95 * light; rim.intensity = 1.1 * light; sky.intensity = 1.3 * light;
     body.rotation.y = it.turn ?? 0;
     scene.add(body);
     mixer.setTime(0);
@@ -68,6 +72,16 @@ export async function stickerShot() {
     const neck = body.getObjectByName("Fin_Bone_Neck"), was = neck?.quaternion.clone();
     const _p = new Quaternion(), _q = new Quaternion(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), inv = new Matrix4();
     const turnNeck = (axis: Vector3, by: number) => { if (!neck?.parent) return; neck.parent.getWorldQuaternion(_p); neck.quaternion.premultiply(_p.clone().invert().multiply(_q.setFromAxisAngle(axis, by)).multiply(_p)); neck.updateWorldMatrix(false, true); };
+
+    const arm = body.getObjectByName("Fin_Bone_UpperArm_L"), paw = body.getObjectByName("Fin_Bone_Hand_L"), a = new Vector3(), b = new Vector3(), up = new Vector3();
+    const point = (by: number) => {
+      if (!arm?.parent || !paw) return;
+      paw.getWorldPosition(b).sub(arm.getWorldPosition(a)).normalize();
+      _q.setFromUnitVectors(b, up.set(0.62, 0.78 + by, 0.35).normalize());
+      arm.parent.getWorldQuaternion(_p);
+      arm.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
+      arm.updateWorldMatrix(false, true);
+    };
 
     const at = (i: number) => {
       const t = ((i + key) % frames) / FPS, u = t / secs, w = Math.max(0, (t - (secs - BLEND)) / BLEND), k = w * w * (3 - 2 * w);
@@ -80,12 +94,14 @@ export async function stickerShot() {
       body.updateWorldMatrix(true, true);
       if (it.nods) turnNeck(X, 0.12 + Math.sin(u * Math.PI * 2 * it.nods) * 0.26);
       if (it.shakes) turnNeck(Y, Math.sin(u * Math.PI * 2 * it.shakes) * 0.55);
+      if (it.point) point(Math.sin(u * Math.PI * 8) * 0.22);
       let face = it.faces[0][1];
       for (const [from, f] of it.faces) if (t >= from) face = f;
-      wear(body, face);
+      if (typeof face === "string") wear(body, face); else wearLook(body, face);
       worn?.tick(u, u);
       for (const f of fx) {
         f.fx.tick(f.object, u);
+        f.object.traverse((o) => { if (o !== f.object) o.visible = Math.abs(o.scale.x) > 0.12; }); // or a speck would get a white edge of its own
         if (f.fx.on === "head" && head) { f.hold.matrix.multiplyMatrices(inv.copy(body.matrixWorld).invert(), head.matrixWorld).multiply(rest); f.hold.matrixWorldNeedsUpdate = true; f.hold.updateMatrixWorld(true); }
       }
     };

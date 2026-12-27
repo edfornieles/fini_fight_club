@@ -73,7 +73,7 @@ export const FX = {
     on: "ground",
     make: () => many(34, (i) => { const c = ["#ff725a", "#ffce3a", "#8a6bff", "#38bfa7", "#ff8fb4", "#4fb3ff"][i % 6]; return i % 4 === 3 ? m(cut(star(0.075), 0.02), skin(c, 0.4, 0.3)) : m(soft(0.1, 0.06, 0.018, 0.008), skin(c, 0.5, 0.3)); }),
     tick: (g, u) => g.children.forEach((c, i) => {
-      const v = frac(u + i * 0.6180), x = (((i * 13) % 34) / 33 - 0.5) * 2.1;
+      const v = frac(u + i * 0.6180), x = (((i * 7) % 34) / 33 - 0.5) * 2.1;
       c.position.set(x + Math.sin(u * TAU + i) * 0.07, 2.15 - v * 2.1, i % 3 ? 0.62 : -0.5);
       c.rotation.set(u * TAU * (1 + (i % 2)) + i, i, u * TAU + i * 2);
       c.scale.setScalar(bump(v, 9, 7));
@@ -100,7 +100,7 @@ export const FX = {
     }),
   },
   twinkles: {
-    on: "ground", make: () => many(5, (i) => m(cut(four(0.14), 0.02), i % 2 ? skin("#ffffff", 0.3, 0.6) : GOLDEN)),
+    on: "ground", make: () => many(5, (i) => m(cut(four(0.14), 0.02), i % 2 ? skin("#ff8fb4", 0.3, 0.45) : GOLDEN)),
     tick: (g, u) => g.children.forEach((c, i) => {
       const [x, y] = [[-0.85, 1.35], [0.9, 1.15], [0.72, 1.7], [-0.95, 0.65], [0.95, 0.45]][i];
       c.position.set(x, y, 0.25);
@@ -137,14 +137,35 @@ export const FX = {
       g.rotation.z = Math.sin(u * TAU * 2) * 0.06;
     },
   },
-  /** Popcorn hopping from the tub to its mouth. */
+  /** Popcorn hopping out of the tub and back, too excited to sit still. */
   kernels: {
-    on: "ground", make: () => many(4, () => m(ball(0.058), "#fff3c9")),
+    on: "ground", make: () => many(3, () => m(ball(0.055), "#fff3c9")),
     tick: (g, u) => g.children.forEach((c, i) => {
-      const v = frac(u * 2 + i / 4);
-      c.position.set((i % 2 ? 1 : -1) * 0.13 * (1 - v), 0.6 + v * 0.27 + Math.sin(v * Math.PI) * 0.2, 0.62 - v * 0.05);
-      c.rotation.set(v * 5, v * 4, 0);
-      c.scale.setScalar(bump(v, 6, 9));
+      const v = frac(u * 2 + i / 3);
+      c.position.set([-0.24, 0.24, 0.3][i] * (0.5 + v), 0.58 + Math.sin(v * Math.PI) * [0.2, 0.17, 0.1][i], 0.66);
+      c.scale.setScalar(bump(v, 6, 6));
+    }),
+  },
+  /** Hearts going up on both sides, clear of even the biggest hair. */
+  hearts: {
+    on: "ground",
+    make: () => { const h = cut((s) => { s.moveTo(0, -0.1); s.bezierCurveTo(-0.18, 0.02, -0.09, 0.145, 0, 0.055); s.bezierCurveTo(0.09, 0.145, 0.18, 0.02, 0, -0.1); }, 0.03, 0.02); return many(6, (i) => m(h, skin(i % 3 ? "#ff8fb4" : "#ff3f78", 0.3, 0.35))); },
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const side = i % 2 ? 1 : -1, v = frac(u + i / 6);
+      c.position.set(side * (0.84 + Math.sin(v * 6 + i) * 0.08), 0.35 + v * 1.35, 0.55);
+      c.rotation.z = -side * 0.2 + Math.sin(v * 5) * 0.2;
+      c.scale.setScalar(bump(v, 5, 4) * (i % 3 ? 1.1 : 1.45));
+    }),
+  },
+  /** Snoring, in a colour that shows up on white. */
+  snores: {
+    on: "ground",
+    make: () => { const z = cut((s) => { s.moveTo(-0.1, 0.12); s.lineTo(0.1, 0.12); s.lineTo(0.1, 0.065); s.lineTo(-0.02, -0.065); s.lineTo(0.1, -0.065); s.lineTo(0.1, -0.12); s.lineTo(-0.1, -0.12); s.lineTo(-0.1, -0.065); s.lineTo(0.02, 0.065); s.lineTo(-0.1, 0.065); }, 0.04, 0.015); return many(3, () => m(z, skin("#7a5cf0", 0.4, 0.4))); },
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const v = frac(u + i / 3);
+      c.position.set(0.72 + v * 0.35 + Math.sin(v * 7) * 0.04, 1.0 + v * 0.75, 0.4);
+      c.rotation.z = -0.15 + Math.sin(v * 6) * 0.2;
+      c.scale.setScalar(bump(v, 6, 5) * (0.6 + v * 0.75));
     }),
   },
   /** One good idea. */
