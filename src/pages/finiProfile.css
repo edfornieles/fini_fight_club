@@ -4,9 +4,17 @@
 /* The bubble follows their head, but never climbs into the menu. */
 .them__place .home-says { left: var(--headx, 50%); right: auto; bottom: auto; top: max(calc(var(--head, 34%) - 14px), 176px); width: max-content; max-width: 290px; transform: translate(-50%, -100%); }
 .them__place .home-hero__who { pointer-events: none; }
-.them__place .home-hero__who a { pointer-events: auto; }
+.them__place .home-hero__who :is(a, button, input) { pointer-events: auto; }
 .them__place .home-hero__who h1, .them__place .home-hero__who p { text-shadow: 0 1px 14px rgba(22, 18, 29, 0.45); }
 .them__place .home-hero__who p { max-width: 24em; text-wrap: balance; }
+
+.them__name { position: relative; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-shadow: inherit; text-align: inherit; cursor: pointer; }
+.them__name svg { position: absolute; left: calc(100% + 8px); top: 0; width: 20px; height: 20px; opacity: 0.88; filter: drop-shadow(0 1px 4px rgba(22, 18, 29, 0.6)); }
+input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-shadow: 0 5px 0 -1px #fff; }
+
+.them__fav { position: absolute; z-index: 3; right: 32px; top: 84px; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; filter: drop-shadow(0 0 1px rgba(22, 18, 29, 0.7)) drop-shadow(0 1px 5px rgba(22, 18, 29, 0.55)); }
+.them__fav svg { width: 30px; height: 30px; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.them__fav:active svg { transform: scale(0.8); }
 
 /* What you see is 22px, what you can tap is 48. */
 .them__dock { position: absolute; z-index: 3; right: 32px; bottom: 40px; display: grid; }
@@ -44,8 +52,7 @@
 .them__facts form { display: flex; gap: 6px; }
 .them__facts input { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 500 17px var(--fb-font); }
 .them__facts input:focus-visible { outline: 3px solid var(--fb-star); }
-.home .them__more { margin-top: 20px; }
-.home .them__quiet, .them__more span { color: var(--fb-quiet); }
+.home .them__quiet { color: var(--fb-quiet); }
 .home .them__quiet { margin-top: 14px; }
 
 .them__gift { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 20px; padding: 18px 20px; border-radius: var(--fb-radius); background: var(--fb-theirs); }
@@ -78,7 +85,9 @@
   .them__place { height: calc(100svh - 56px); }
   .them__place .home-says { top: max(calc(var(--head, 34%) - 14px), 152px); }
   .them__place .home-hero__who { left: 56px; right: 56px; }
+  .them__place .home-hero__who h1 { font-size: clamp(26px, min(14vw, 110vw / var(--letters, 6)), 64px); }
   .them__dock { right: 4px; bottom: 96px; }
+  .them__fav { right: 4px; top: 68px; }
   .home .them__tip { bottom: 88px; right: 40px; text-align: center; }
   .them__score { top: 72px; }
   .home-hero .them__done { left: 16px; right: 16px; bottom: 16px; transform: none; }
