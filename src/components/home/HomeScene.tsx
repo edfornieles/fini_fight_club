@@ -5,6 +5,7 @@ import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCa
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
+import { useOnScreen } from "../../hooks/useOnScreen";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
 import { landSound } from "../../lib/packSound";
 
@@ -62,17 +63,6 @@ function Meadow({ phase }: { phase: DayPhase }) {
     });
   }, [phase]);
   return <group ref={all}><PaintedMeadow phase={phase} light /></group>;
-}
-
-/** Nothing is drawn while the picture is scrolled away. */
-function useOnScreen() {
-  const box = useRef<HTMLDivElement>(null), [on, setOn] = useState(true);
-  useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setOn(e.isIntersecting));
-    seen.observe(box.current!);
-    return () => seen.disconnect();
-  }, []);
-  return [box, on] as const;
 }
 
 const JUMP = 0.62, SQUASH = 0.22;

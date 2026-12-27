@@ -18,11 +18,11 @@ npm run widget:build       # then: gradle -p widget/android assembleDebug
 npm run widget:laptop      # a whole phone in one web page: home screen, widget and app
 ```
 
-`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Visits` and `Trips` are worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers.
+`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Trips` is worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers. The widget only ever shows your own Finiboo; others drop in now and then inside the app (`visits.ts`).
 
-In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
+In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. The widget's backgrounds are photographs of the app's own scenes with nobody in them. After changing how a scene looks, run `node widget/scripts/worlds.mjs` (or with a name, such as `rain`) to take them again.
 
-`scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them.
+`scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them. Add `hand=head`, `tummy`, `paw` or `tap` to see it touched, `season=autumn` for the time of year and `special=newyear`, `lights` or `halloween` for a special day (`web/src/seasons.ts` has the dates).
 
 GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then uses it on an emulated Pixel 4 with real taps (`scripts/phone.mjs`).
 
@@ -30,6 +30,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 
 | Link | From | Before selling the app |
 | --- | --- | --- |
+| Weather warnings, US only | National Weather Service (api.weather.gov) | Free for any use |
 | Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
 | Football | TheSportsDB, shared test key | Needs their paid key |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
@@ -43,14 +44,22 @@ Prices only ever cover shares and funds.
 
 The rules are the website's: `../src/world/home.ts` says what a treat, a cuddle, the daily gift and the daily jobs do, and a pack costs 250 stars. `web/src/care.ts` keeps this phone's copy. The widget can't run those rules while the app is shut, so the app leaves it a note of what's in the cupboard, `Care.java` feeds from that, and the app counts it all when it next opens.
 
-Signing in is optional (`web/src/member.ts`). Signed out, everything stays on the phone. Signed in, the cards, stars, favourite, names and treats are the ones on the fini.boo account. Links and what people tell a Finiboo stay on the phone either way. Sign-in is hidden unless the app is built with `VITE_FINI_SUPABASE_URL` and `VITE_FINI_SUPABASE_KEY` (the public key), and Supabase has to allow `finiboo://signed-in` as a redirect address.
+Signing in is optional (`web/src/member.ts`). Signed out, everything stays on the phone. Signed in, the cards, stars, favourite, names and treats are the ones on the fini.boo account. Links and what people tell a Finiboo stay on the phone either way. The address and the public key are in `web/src/server.json`, and Supabase has to allow `finiboo://signed-in` as a redirect address. That is the live server, with real players: automatic tests stay signed out. `scripts/accounts.mjs` checks what can be checked without signing in. The page for a computer has no sign-in, because the browser can't come back to it.
 
 ## Chat
 
-Replies are written by hand and picked on the phone (`web/src/chat.ts`), so they cost nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
+Only the Finiboo's reply is shown, in a bubble over its head.
+
+A Finiboo linked to the weather answers questions about it from the real forecast: `web/src/forecast.ts` fetches it hour by hour, `weatherTalk.ts` works out what was asked, when and where, and `weatherFacts.ts` explains how weather works. Only the town goes to Open-Meteo, never what was typed. It goes back to yesterday and 13 days ahead, and says so past that. It never says anyone is safe: those questions, and bad weather, get a link to the official warnings for that country. Keep it that way.
+
+Everything else is written by hand and picked on the phone (`chat.ts`), so it costs nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
 
 `Chat.java` can ask an AI instead. It needs a server that checks the anonymous pass, limits each phone, and repeats the helpline check. That server isn't built yet, and it must not be the website's open `/api/bud-chat`. Build with `FINI_CHAT_URL`, `FINI_SUPABASE_URL` and `FINI_SUPABASE_ANON_KEY` to use it.
 
 ## Fonts
 
 Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+## Cards and the binder
+
+The website's own: `../src/components/cards/` (the card, the binder, a card out of its pocket), `../src/world/cards.ts` (stats) and `../src/components/home/RipPack.tsx` (the pack). Change them there. Only `web/src/CardAlive.tsx` is the app's: it stands in for the website's (see `web/vite.config.ts`), so the moving Finiboo on a card is drawn by the game's one renderer.

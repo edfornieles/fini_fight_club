@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Group, Shape, ShapeGeometry } from "three";
 import { roster } from "../../game/run/roster";
+import { cardPicture } from "../cards/FiniCard";
 import { paintCard, paintFoil } from "../cards/paintCard";
 import { canvas, Foil, picture, useStudio } from "./foil";
 
@@ -30,7 +31,7 @@ function cardBack(paint: (g: CanvasRenderingContext2D, x: number, y: number, w: 
 }
 
 /** A card with round corners, its picture filling it. */
-function useCardShape() {
+export function useCardShape() {
   const shape = useMemo(() => {
     const s = new Shape(), r = 0.12, x = W / 2, y = H / 2;
     s.moveTo(-x + r, -y).lineTo(x - r, -y).quadraticCurveTo(x, -y, x, -y + r).lineTo(x, y - r).quadraticCurveTo(x, y, x - r, y).lineTo(-x + r, y).quadraticCurveTo(-x, y, -x, y - r).lineTo(-x, -y + r).quadraticCurveTo(-x, -y, -x + r, -y);
@@ -42,8 +43,8 @@ function useCardShape() {
   return shape;
 }
 
-export function PackCards({ ids, spot, turned, focus, onPress }: { ids: number[]; spot: (i: number) => number; turned: number[]; focus: number; onPress: (i: number) => void }) {
-  const env = useStudio(), shape = useCardShape();
+/** The back every card has: the logo on violet. */
+export function useCardBack() {
   const back = useMemo(() => cardBack((g, x, y, w, h) => { g.fillStyle = "#4429c4"; g.fillRect(x, y, w, h); }), []);
   useEffect(() => {
     let live = true;
@@ -60,22 +61,33 @@ export function PackCards({ ids, spot, turned, focus, onPress }: { ids: number[]
     return () => { live = false; };
   }, [back]);
   useEffect(() => () => back.dispose(), [back]);
-  return <>{ids.map((id, i) => <Card key={id} id={id} at={i} x={spot(i)} up={turned.includes(i)} next={i === focus && !turned.includes(i)} env={env} shape={shape} back={back} onPress={() => onPress(i)} />)}</>;
+  return back;
 }
 
-function Card({ id, at, x, up, next, env, shape, back, onPress }: { id: number; at: number; x: number; up: boolean; next: boolean; env: ReturnType<typeof useStudio>; shape: ShapeGeometry; back: ReturnType<typeof canvas>; onPress: () => void }) {
+/** `whole`: with the Finiboo's picture on it too. */
+export function useCardFront(id: number, whole = false) {
   const front = useMemo(() => canvas(w, h, (g) => paintCard(g, w, h, byId.get(id)!)), [id]);
   // The words again, once their font is here.
   useEffect(() => {
     let live = true;
-    void document.fonts.load('700 40px "Familjen Grotesk"').then(() => {
+    void Promise.all([whole ? picture(cardPicture(id)) : null, document.fonts.load('700 40px "Familjen Grotesk"')]).then(([who]) => {
       if (!live) return;
-      paintCard((front.image as HTMLCanvasElement).getContext("2d")!, w, h, byId.get(id)!);
+      paintCard((front.image as HTMLCanvasElement).getContext("2d")!, w, h, byId.get(id)!, who);
       front.needsUpdate = true;
     });
     return () => { live = false; };
-  }, [front, id]);
+  }, [front, id, whole]);
   useEffect(() => () => front.dispose(), [front]);
+  return front;
+}
+
+export function PackCards({ ids, spot, turned, focus, onPress }: { ids: number[]; spot: (i: number) => number; turned: number[]; focus: number; onPress: (i: number) => void }) {
+  const env = useStudio(), shape = useCardShape(), back = useCardBack();
+  return <>{ids.map((id, i) => <Card key={id} id={id} at={i} x={spot(i)} up={turned.includes(i)} next={i === focus && !turned.includes(i)} env={env} shape={shape} back={back} onPress={() => onPress(i)} />)}</>;
+}
+
+function Card({ id, at, x, up, next, env, shape, back, onPress }: { id: number; at: number; x: number; up: boolean; next: boolean; env: ReturnType<typeof useStudio>; shape: ShapeGeometry; back: ReturnType<typeof canvas>; onPress: () => void }) {
+  const front = useCardFront(id);
   const box = useRef<Group>(null), st = useRef({ since: calm() ? 9 : -at * 0.1, turn: 0 }).current;
   useFrame(({ clock }, dt) => {
     const d = Math.min(dt, 0.05), g = box.current!, t = clock.elapsedTime;

@@ -1,23 +1,25 @@
 /** The home scene with its clock worked by hand, so scripts/film.mjs can take every frame of it, however slow the computer.
- *  `?film=1&fini=1077&sky=rain&mood=happy&phase=day&panel=&pose=&guest=1068&out=pond,duck&gift=cake`
+ *  `?film=1&fini=1077&sky=rain&mood=happy&phase=day&panel=&pose=&guest=1068&out=pond,gnome&gift=cake`
  *  or `?film=1&fini=1077&move=fin_dance` for one move on a plain ground. Never reached in the app. */
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { advance, Canvas } from "@react-three/fiber";
 import { Vector3 } from "three";
-import type { DayPart } from "../../../src/lib/dayparts";
+import { type DayPart, isDark } from "../../../src/lib/dayparts";
 import { Actor, type ActorApi } from "./Actor";
 import { Camera } from "./camera";
 import { HomeScene, type Panel } from "./HomeScene";
 import { move } from "./models";
 import { sound, type Weather } from "./sound";
-import { lifeFor } from "./HomeScene";
+import { lifeFor, moneyFor } from "./HomeScene";
+import { LIVING } from "./MoneyLife";
 import type { Sleep } from "./bedtime";
+import type { Season, Special } from "./seasons";
 import type { Spell } from "./life";
 import type { Mood } from "./native";
 import type { Pose } from "./props";
 import type { FindId } from "./trips";
 
-const NONE: string[] = [];
+const NONE: string[] = [], NUMBERS: number[] = [];
 
 declare global { interface Window { __ready?: () => boolean; __to?: (seconds: number, draw: boolean) => void; __long?: number; __listen?: (seconds: number) => Promise<string>; __shot?: (type?: string, quality?: number) => string } }
 
@@ -50,8 +52,19 @@ type Sound = keyof typeof sound;
 const heard: { at: number; name: Sound; args: unknown[] }[] = [];
 let clock = 0;
 
+/** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh. */
+let down = false;
+function hand(what: string | null, s: number, on: HTMLCanvasElement, a: ActorApi | null) {
+  if (!what || !a || s < 2 || (what === "tap" && s > 2.2) || (s > 7 && !down)) return;
+  const over = s > 7 || (what === "tap" && down), r = on.getBoundingClientRect(), side = what === "head" || what === "tummy" ? Math.sin((s - 2) * 7) * 0.12 : what === "paw" ? 0.17 : 0;
+  const x = r.left + r.width * (0.5 + side), y = r.top + r.height * (what === "head" ? 0.42 : what === "paw" ? 0.6 : 0.6);
+  const send = (type: string) => on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
+  if (over) { send("pointerup"); down = false; } else { send(down ? "pointermove" : "pointerdown"); down = true; }
+}
+
 export function Film() {
   const p = new URLSearchParams(location.search), actor = useRef<ActorApi | null>(null), other = useRef<ActorApi | null>(null), only = p.get("move"), fini = Number(p.get("fini") ?? 1077), mood = (p.get("mood") ?? "happy") as Mood;
+  const series = useMemo(() => new URLSearchParams(location.search).get("series")?.split(",").map(Number) ?? NUMBERS, []);
   useEffect(() => { if (only) void move(only).then((c) => { window.__long = c.duration; }); }, [only]);
   useEffect(() => { for (const name of Object.keys(sound) as Sound[]) sound[name] = ((...args: unknown[]) => { heard.push({ at: clock, name, args }); }) as never; }, []);
   return (
@@ -62,8 +75,9 @@ export function Film() {
         const draw = gl.render.bind(gl);
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
-        window.__to = (s, d) => { drawing = d; clock = s; advance(s); };
-        window.__listen = (s) => listen(s, lifeFor("weather", p.get("sky") ?? "rain", (p.get("phase") ?? "day") as DayPart));
+        window.__to = (s, d) => { hand(p.get("hand"), s, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
+        const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series);
+        window.__listen = (s) => listen(s, money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>
       {only ? (
@@ -75,7 +89,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source="weather" sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={[]} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );

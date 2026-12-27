@@ -14,7 +14,6 @@ public class TripsTest {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < 87; i++) s.append(Trips.now(1077, MET + i * 50, MET, i > 40 ? MET / 1440 + 1 : 0).state);
         assertEquals("133333333333333333333333323333333333333330000000000000022333333333333333333333333332233", s.toString());
-        assertEquals("1068 1068 1068", Trips.sitter(1077, VisitsTest.ALL, 20788) + " " + Trips.sitter(1077, VisitsTest.ALL, 20789) + " " + Trips.sitter(10, VisitsTest.ALL, 20790));
     }
 
     @Test public void theFirstOneIsSoon() {

@@ -118,7 +118,7 @@ function Room({ starters }: { starters: number[] }) {
       setFlying(null);
       if (!got) { setNote(`${name} is full. Save it for later.`); act([id], "fin_neutral_wave"); return later(2600, () => act([id], null)); }
       const snack = PANTRY_SNACKS[kind].name.toLowerCase();
-      remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${snack} at home. Yum!`, ids);
+      remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${snack} on the mat. I bowed. Then I ate it.`, ids);
       setWoken((w) => [...new Set([...w, ...ids])]);
       setNote(ids.length > 1 ? "All three got some." : kind === favouriteFood(id) ? `${name}'s favourite. You remembered.` : `${name} ate it in three bites.`);
       act(ids, "fin_custom_eat");

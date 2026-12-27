@@ -2,6 +2,9 @@ import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type PerspectiveCamera, Vector3 } from "three";
 
+/** A wide window shows at least this much of the world from top to bottom, or it would only see a nose. No phone held upright is that wide. */
+const TALL = 3.9;
+
 /** Glides the camera. `across` is how much of the world must fit across the screen, so nothing is cut off on a thin phone.
  *  `lift` moves the picture up by that share of the screen, to clear a sheet at the bottom. */
 export function Camera({ at, look, across, sway = 0.06, lift = 0, snap = false }: { at: [number, number, number]; look: [number, number, number]; across: number; sway?: number; lift?: number; snap?: boolean }) {
@@ -19,7 +22,7 @@ export function Camera({ at, look, across, sway = 0.06, lift = 0, snap = false }
     c.position.x += Math.sin(clock.elapsedTime * 0.31) * sway;
     c.position.y += Math.sin(clock.elapsedTime * 0.43) * sway * 0.5;
     c.lookAt(n.l);
-    const far = n.p.distanceTo(n.l), fov = (2 * Math.atan(n.a / 2 / far / (size.width / size.height)) * 180) / Math.PI;
+    const far = n.p.distanceTo(n.l), shape = size.width / size.height, fov = (2 * Math.atan((snap ? n.a / shape : Math.max(TALL, n.a / shape)) / 2 / far) * 180) / Math.PI;
     c.fov = Math.max(18, Math.min(62, fov));
     if (Math.abs(n.up) > 0.001) c.setViewOffset(size.width, size.height, 0, n.up * size.height, size.width, size.height);
     else c.clearViewOffset();

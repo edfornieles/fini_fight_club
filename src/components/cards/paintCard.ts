@@ -31,7 +31,8 @@ export function paintFoil(g: G, w: number, h: number) {
   g.drawImage(foil, 0, 190, PACK_W, 800, 0, 0, w, h);
 }
 
-export function paintCard(g: G, w: number, h: number, fini: Fini) {
+/** `who`: its picture. Left out where the Finiboo itself steps out of the card. */
+export function paintCard(g: G, w: number, h: number, fini: Fini, who?: HTMLImageElement | null) {
   const u = w / 100, rarity = rarityForFini(fini).id, own = elementsOf(fini), color = ELEMENTS[own[0]].color, whole = rarity === "ultra" || rarity === "mythic";
   const edge = (whole ? 2.6 : 3.4) * u, in_ = w - edge * 2, tall = h - edge * 2;
 
@@ -73,6 +74,15 @@ export function paintCard(g: G, w: number, h: number, fini: Fini) {
     veil.addColorStop(0.91, mist);
     g.fillStyle = veil;
     g.fillRect(0, 0, in_, tall);
+  }
+  if (who) {
+    const top = whole ? head : art.y + art.h * 0.02, low = whole ? tall - foot : art.y + art.h * 0.97, k = Math.min((in_ * 0.92) / who.width, (low - top) / who.height);
+    g.save();
+    g.shadowColor = "rgba(30,10,60,.4)";
+    g.shadowBlur = 3 * u;
+    g.shadowOffsetY = u;
+    g.drawImage(who, (in_ - who.width * k) / 2, low - who.height * k, who.width * k, who.height * k);
+    g.restore();
   }
 
   // Name, health and elements along the top.

@@ -28,6 +28,10 @@ export interface LinkedMood {
   tempC: number | null;
   /** What the sky is doing, when linked to weather. */
   weather: WeatherKind | null;
+  /** Where that sky is. */
+  spot: { lat: number; lng: number } | null;
+  /** Linked to a football team. */
+  football: boolean;
   diary: DiaryEntry[];
 }
 
@@ -39,6 +43,8 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
   subject: null,
   tempC: null,
   weather: null,
+  spot: null,
+  football: false,
   diary: [],
 };
 
@@ -100,6 +106,8 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     subject: reading?.subject ?? null,
     tempC: reading?.tempC ?? null,
     weather: reading?.weather ?? null,
+    spot: reading?.spot ?? null,
+    football: reading?.football ?? false,
     diary: reading?.diary ?? [],
   };
 }

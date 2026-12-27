@@ -19,6 +19,8 @@ rmSync(out, { recursive: true, force: true });
 for (const d of [out + "characters", out + "anim", models]) mkdirSync(d, { recursive: true });
 cpSync(at("../web/public/"), out, { recursive: true });
 cpSync(at("../../node_modules/three/examples/jsm/libs/draco/gltf/"), out + "draco", { recursive: true });
+cpSync(`${site}finiboo-logo.svg`, `${out}finiboo-logo.svg`);
+cpSync(`${site}cards/`, `${out}cards`, { recursive: true });
 cpSync(`${site}items/`, `${out}items`, { recursive: true });
 for (const c of new Set(clips)) cpSync(`${site}anim/${c}.glb`, `${out}anim/${c}.glb`);
 

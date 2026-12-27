@@ -4,7 +4,7 @@ import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, type Group, type InstancedMesh, MathUtils, type Mesh, type MeshBasicMaterial, Object3D, Vector2 } from "three";
 import { burstSound, chargeSound, tearSound } from "../../lib/packSound";
 import { canvas, Foil, picture, useStudio } from "./foil";
-import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
+import { PACK_H, PACK_W, paintPack, type Saving } from "../../lib/packWrapper";
 
 const W = 1.9, H = 2.7, SEAM = 0.98, COLS = 48;
 /** Seconds it gathers itself before it gives, and after the burst until the cards are out. */
@@ -36,8 +36,9 @@ export type RipApi = { rip: () => void };
 
 /** `onStart`: pressed, so what is inside can start loading. `onOpen`: it has burst and they can come out. Keep it on the page for a
  *  few seconds after that, while the last bits of foil come down. */
-export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; /** It can't be opened yet: it never peeks open, and a press only makes it shake its head. */ shut?: boolean }>(function RipPack({ onStart, onOpen, idle, shut }, api) {
+export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; /** It can't be opened yet: it never peeks open, and a press only makes it shake its head. */ shut?: boolean; /** Still being saved for: a bar of Stars on the front. */ saving?: Saving }>(function RipPack({ onStart, onOpen, idle, shut, saving }, api) {
   const env = useStudio();
+  const { have, need } = saving ?? {};
   const map = useMemo(() => canvas(PACK_W, PACK_H, (g) => paintPack(g, null)), []);
   const parts = useMemo(() => ({ front: sheet(-H / 2, SEAM, 1), back: sheet(-H / 2, H / 2, -1), top: sheet(SEAM, H / 2, 1) }), []);
   const rest = useMemo(() => (parts.top.attributes.position.array as Float32Array).slice(), [parts]);
@@ -48,13 +49,13 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
 
   useEffect(() => {
     let live = true;
-    void picture("/finiboo-logo.svg").then((logo) => {
+    void Promise.all([picture("/finiboo-logo.svg"), document.fonts?.load('700 58px "Familjen Grotesk"')]).then(([logo]) => {
       if (!live) return;
-      paintPack((map.image as HTMLCanvasElement).getContext("2d")!, logo);
+      paintPack((map.image as HTMLCanvasElement).getContext("2d")!, logo, have === undefined ? undefined : { have, need: need! });
       map.needsUpdate = true;
     });
     return () => { live = false; };
-  }, [map]);
+  }, [map, have, need]);
   useEffect(() => () => { map.dispose(); Object.values(parts).forEach((p) => p.dispose()); document.body.style.cursor = ""; }, [map, parts]);
 
   function rip() {

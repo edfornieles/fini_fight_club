@@ -45,18 +45,10 @@ final class Store {
 
     int favourite() { return stateJson().optInt("favourite"); }
 
-    /** What it is up to on its daily outing. Only the favourite goes, and only if someone can look after the place. */
+    /** What it is up to on its daily outing. Only the favourite goes. */
     Trips trip(LocalDateTime now) {
         JSONObject s = stateJson();
         return Trips.now(favourite(), Trips.minute(now), finis().size() < 2 ? 0 : s.optInt("met"), s.optInt("unwrapped"));
-    }
-
-    /** Who is really on a widget: whoever minds the place while the favourite is out. */
-    int present(int widget, LocalDateTime now) {
-        int fini = shown(widget);
-        if (fini == 0 || fini != favourite()) return fini;
-        Trips t = trip(now);
-        return t.state == Trips.AWAY ? Trips.sitter(fini, finis(), t.day) : fini;
     }
 
     /** Pictures of the things standing about the place, newest first. */
@@ -71,11 +63,6 @@ final class Store {
     }
 
     boolean still() { return stateJson().optBoolean("still"); }
-
-    boolean sameFamily(int a, int b) {
-        JSONObject kin = stateJson().optJSONObject("kin");
-        return kin != null && !kin.optString(String.valueOf(a)).isEmpty() && kin.optString(String.valueOf(a)).equals(kin.optString(String.valueOf(b)));
-    }
 
     String name(int fini) {
         JSONObject names = stateJson().optJSONObject("called");

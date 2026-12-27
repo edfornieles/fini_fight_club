@@ -4,13 +4,14 @@
  * - The binder: every Finiboo there is, with a gap for each one still to find.
  *   Take a card out to read it, put it on the team, offer it to a friend
  *   (which opens `/trade`), or retire it for Stars toward a pack.
- * - Your three: who fights, and in which order.
+ * - Below it the next pack, filling up with Stars, then two cards that lead to swapping and to the pantry.
  */
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { arrange, type Slot, type Sort } from "../components/cards/arrange";
 import { Binder } from "../components/cards/Binder";
 import { CardOpen } from "../components/cards/CardOpen";
+import { MoreCards } from "../components/cards/MoreCards";
 import { PackOpening, PackStage } from "../components/PackOpening";
 import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
@@ -162,7 +163,9 @@ export function CollectionPage() {
 
   const aim = narrow ? { x: 0.5, y: 0.78, tall: 0.55 } : { x: 0.74, y: 0.72, tall: 0.5 };
   const treats = Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0);
-  const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap" : mat.unread ? "A swap went through" : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}` : "Swap with a friend";
+  const waiting = (mat.linked && mat.linked.status !== "gone") || mat.unread ? 1 : openOffers;
+  const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap." : mat.unread ? "A swap went through." : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}.` : "One of yours for one you'd love.";
+  const theirs = (roster.find((f) => !have.has(f.tokenId)) ?? roster[roster.length - 1]).tokenId;
 
   const taken = openId === null ? undefined : slots.find((x) => x.fini.tokenId === openId) ?? { fini: byId.get(openId)!, have: true };
   const yours = slots.filter((x) => x.have);
@@ -208,14 +211,15 @@ export function CollectionPage() {
       </section>
 
       {/* The inside of the back cover, where the next pack is kept. The pack is the button. */}
-      <section id="next-pack" className="pack-band">
+      <section id="next-pack" className={`pack-band${canBuyPack ? " is-ready" : ""}`}>
+        <div className="pack-band__rays" aria-hidden="true" />
         <div className="pack-band__words">
-          <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to the next pack`}</h2>
+          <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
               : benchFull ? "Swap or retire someone to open another pack."
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
-              : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
+              : <><Link to="/start">Win battles and cups, or race.</Link> The pack fills up as you do.</>}
           </p>
         </div>
         {canBuyPack ? (
@@ -223,14 +227,11 @@ export function CollectionPage() {
             <Suspense fallback={null}><PackStage idle aim={aim} /></Suspense>
           </button>
         ) : (
-          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut aim={aim} /></Suspense></div>
+          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut saving={!packBlocked && stars < PACK_COST_STARS ? { have: stars, need: PACK_COST_STARS } : undefined} aim={aim} /></Suspense></div>
         )}
       </section>
 
-      <nav className="cards-more" aria-label="More for your collection">
-        <Link to="/trade"><h2>{swapNews}</h2><p>Offer one of yours for one you'd love.</p></Link>
-        <Link to="/pantry"><h2>Pantry</h2><p>{treats} {treats === 1 ? "treat" : "treats"} to feed them, and gear for battles.</p></Link>
-      </nav>
+      <MoreCards news={swapNews} waiting={waiting} mine={bestBud ?? starters[0]} theirs={theirs} treats={treats} narrow={narrow} />
 
       {taken && (
         <CardOpen slot={taken} onStep={yours.length > 1 ? step : undefined} onClose={() => { setOpenId(null); setMaking(false); }}>

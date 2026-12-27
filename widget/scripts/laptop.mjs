@@ -9,10 +9,10 @@ const web = at("../dist/laptop/"), page = at("../dist/finiboo-phone.html");
 process.env.DESK = "1"; // the phone around the app (Desk.tsx)
 await build({
   configFile: at("../web/vite.config.ts"), logLevel: "warn",
-  build: { outDir: web, rollupOptions: { output: { inlineDynamicImports: true } } },
+  build: { outDir: web, assetsInlineLimit: (f) => f.endsWith(".webp") || undefined, rollupOptions: { output: { inlineDynamicImports: true } } },
 });
 
-const kinds = { glb: "model/gltf-binary", png: "image/png", webp: "image/webp", woff2: "font/woff2", js: "text/javascript", wasm: "application/wasm", json: "application/json" };
+const kinds = { glb: "model/gltf-binary", png: "image/png", svg: "image/svg+xml", webp: "image/webp", woff2: "font/woff2", js: "text/javascript", wasm: "application/wasm", json: "application/json" };
 const all = readdirSync(web, { recursive: true }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(web + f).isFile());
 const data = [], where = {};
 for (const f of all.filter((f) => !/^assets|\.html$|encoder/.test(f))) {
@@ -20,7 +20,8 @@ for (const f of all.filter((f) => !/^assets|\.html$|encoder/.test(f))) {
   where["/" + f] = [seen < 0 ? data.push(b) - 1 : seen, kinds[f.split(".").pop()] ?? "application/octet-stream"];
 }
 const asset = (end) => readFileSync(web + all.find((f) => f.startsWith("assets/") && f.endsWith(end)), "utf8");
-const css = asset(".css").replace(/url\((\/fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${data[where[f][0]]})`);
+const css = asset(".css").replace(/url\((\/fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${data[where[f][0]]})`)
+  .replace(/url\(\/?(assets\/[^)]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(web + f).toString("base64")})`);
 
 // The app asks for its files by path. Here they are already in the page, so hand them over.
 const files = `(() => {

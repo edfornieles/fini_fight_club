@@ -1,7 +1,7 @@
 name: Fini widget app
 on:
   push:
-    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f]
+    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-1pjcz3]
     paths: ['widget/**', 'src/world/**', 'src/styles/**', '.github/workflows/fini-widget.yml']
 permissions:
   contents: read
@@ -19,20 +19,27 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.11.1 }
+        # Keep what it downloads on this branch too. Fetching it all every time gets us turned away with "Too Many Requests".
+        with: { gradle-version: 8.11.1, cache-read-only: false }
       - run: npm ci
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
       - run: npm run widget:test
       - uses: actions/cache@v4
         with: { path: widget/.models, key: fini-models-1 }
       - run: npm run widget:prepare
-      # Sign-in stays hidden until the repository has these two variables and Supabase allows finiboo://signed-in.
       - run: npm run widget:build
-        env: { VITE_FINI_SUPABASE_URL: '${{ vars.FINI_SUPABASE_URL }}', VITE_FINI_SUPABASE_KEY: '${{ vars.FINI_SUPABASE_KEY }}' }
-      # The same signature every time, so a new build installs over the old one and keeps your Finis.
+      # Signing in, without signing in: the key is accepted, Google is on, and the way back to the app is allowed.
+      - run: node widget/scripts/accounts.mjs
+      # The same signature every time, so a new build installs over the old one and keeps your Finiboos. GitHub keeps one key for each branch.
       - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: fini-widget-debug-key }
-      - run: gradle -p widget/android testDebugUnitTest assembleDebug
+        with: { path: ~/.android/debug.keystore, key: fini-widget-debug-key-2 }
+      # Fetch what the build needs first, waiting a little if Maven says there have been too many requests. The real build below still has to pass.
+      - run: for i in 1 2 3 4; do gradle -p widget/android compileDebugUnitTestSources && break; sleep $((i * 40)); done
+      # Without this, gradle makes a key somewhere the cache never sees.
+      - run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10950
+          ANDROID_USER_HOME="$HOME/.android" gradle -p widget/android testDebugUnitTest assembleDebug
       - run: ls -l widget/android/app/build/outputs/apk/debug/
       - uses: actions/upload-artifact@v4
         with:
@@ -57,6 +64,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           which convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      # swangle, not swiftshader_indirect: that one's old translator crashes the whole emulator (signal 11) when a 3D scene opens.
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -66,10 +74,12 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: (adb logcat -v time > /tmp/phone-log.txt 2>&1 &) ; adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
       - if: failure()
-        run: free -m; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
+        run: |
+          free -m; df -h / /tmp /dev/shm; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
+          grep -iE "lowmemorykiller|lmkd|chromium|renderer|tombstone|DEBUG|WebView|has died|boo.fini" /tmp/phone-log.txt | grep -v AppsFilter | tail -60 | cut -c1-260; tail -40 /tmp/phone-log.txt | cut -c1-240; coredumpctl info --no-pager 2>&1 | cut -c1-200 | head -60 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fini-widget-pictures, path: widget/shots }

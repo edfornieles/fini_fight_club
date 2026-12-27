@@ -7,8 +7,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -48,11 +46,11 @@ public class FiniWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         switch (action) {
             case STROKE:
-                store.pat(store.present(id, LocalDateTime.now()));
+                store.pat(store.shown(id));
                 react(c, m, id, "love", "Ooh. Left a bit.");
                 break;
             case FEED:
-                String treat = store.feed(store.present(id, LocalDateTime.now()));
+                String treat = store.feed(store.shown(id));
                 boolean ate = treat != null && !treat.equals(Care.NONE);
                 react(c, m, id, ate ? "eat" : "happy", ate ? "Nom nom nom!" : treat == null ? "I'm full! Save it for later." : "The cupboard's empty! Come and see me.");
                 break;
@@ -122,6 +120,7 @@ public class FiniWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.say, "Is it time?");
             v.setTextViewText(R.id.detail, "");
             v.setViewVisibility(R.id.feed, View.GONE);
+            if (large) for (int b : new int[] {R.id.play, R.id.chat}) v.setViewVisibility(b, View.GONE);
             v.setViewVisibility(R.id.menu, View.GONE);
             v.setOnClickPendingIntent(android.R.id.background, open(c, id, 0, ""));
             return v;
@@ -130,32 +129,38 @@ public class FiniWidget extends AppWidgetProvider {
         String source = store.link(fini).optString("source", "daylight"), name = store.name(fini);
         Reading r = store.reading(fini);
         v.setImageViewBitmap(R.id.world, World.paint(c, source, r, store.finds(large ? 4 : 2), Sun.part(now, store.town(fini)), w, h, corner));
-        // Out on its daily adventure, about to go, or just back with something.
+        // Out on its daily adventure, about to go, or just back with something. It is always your own Fini here, wherever it has got to.
         Trips trip = fini == store.favourite() ? store.trip(now) : null;
-        int minute = Trips.minute(now), here = store.present(id, now);
-        boolean away = here != fini, packing = trip != null && trip.state == Trips.PACKING, parcel = trip != null && trip.state == Trips.BACK && minute < trip.back + Trips.SHOW;
-        String told = away ? "Off exploring! Back about " + Trips.clock(trip.back) + "." : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
+        int minute = Trips.minute(now);
+        boolean away = trip != null && trip.state == Trips.AWAY, packing = trip != null && trip.state == Trips.PACKING, parcel = trip != null && trip.state == Trips.BACK && minute < trip.back + Trips.SHOW;
+        boolean warn = r != null && r.warn; // that comes before any adventure
+        String told = warn ? null : away ? "Off exploring! Back about " + Trips.clock(trip.back) + "." : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
         v.setTextViewText(R.id.name, away ? name + " is out" : r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
+        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : r.say);
 
-        String pose = doing != null ? doing : away ? "happy" : packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
-        int guest = large || wide ? pose.equals("asleep") ? 0 : Visits.guest(here, store.finis(), now) : 0;
-        if (away && guest == fini) guest = 0;
-        int bond = guest == 0 ? 0 : Visits.bond(here, guest, store.sameFamily(here, guest));
-        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : guest != 0 ? Visits.line(bond, store.name(guest), Visits.slot(now)) : r.say);
-
-        List<Bitmap> frames = store.frames(here, pose, frameSize(c, w, h, guest != 0, large ? 420 : 340), 8);
-        if (guest != 0) frames = together(frames, store.frames(guest, doing != null && bond != Visits.RIVALS ? "love" : Visits.pose(bond), frames.isEmpty() ? 300 : frames.get(0).getHeight() * 3 / 4, 8), wide);
+        String pose = doing != null ? doing : warn ? pose(r, hour) : away || packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
+        String phase = Sun.painting(Sun.part(now, store.town(fini))), scene = World.scene(source, r), air = store.still() ? "" : World.air(scene, phase);
+        List<Bitmap> frames = World.lit(store.frames(fini, pose, frameSize(c, w, h, large ? 420 : 340), 8), World.light(scene, phase));
         v.removeAllViews(R.id.fini);
         int n = frames.size();
         for (int i = 0; i < Math.max(n, 2 * n - 2); i++) { // forwards, then back, so the loop never jumps
-            RemoteViews f = new RemoteViews(c.getPackageName(), wide ? R.layout.widget_frame_low : R.layout.widget_frame);
+            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
             f.setImageViewBitmap(R.id.frame, frames.get(i < n ? i : 2 * n - 2 - i));
             v.addView(R.id.fini, f);
         }
         v.setInt(R.id.fini, "setFlipInterval", store.still() && doing == null ? 24 * 3600_000 : doing != null ? 90 : 150);
-        v.setContentDescription(R.id.fini, store.name(here) + (guest == 0 ? "" : " and " + store.name(guest)) + ". " + (r == null ? "" : r.headline));
+        v.setContentDescription(R.id.fini, name + ". " + (r == null ? "" : r.headline));
+        // Rain, snow and lights are pictures in the app itself, so they take none of the few pixels a widget may send.
+        v.removeAllViews(R.id.air);
+        int[] drops = air.equals("rain") ? RAIN : air.equals("snow") ? SNOW : air.equals("glow") ? GLOW : new int[0];
+        for (int drop : drops) {
+            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.widget_air);
+            f.setImageViewResource(R.id.frame, drop);
+            v.addView(R.id.air, f);
+        }
+        v.setInt(R.id.air, "setFlipInterval", air.equals("rain") ? 150 : 300);
 
         v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
         v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));
@@ -171,35 +176,20 @@ public class FiniWidget extends AppWidgetProvider {
 
     /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. Weather can wait till morning. */
     private static String pose(Reading r, int hour) {
-        boolean night = hour >= 23 || hour < 6;
+        boolean night = (hour >= 23 || hour < 6) && !r.warn;
         return night && (!r.mood.equals(Reading.THRILLED) || !r.sky.isEmpty()) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
     }
 
     /** A widget may only hold so many pixels, 1.5 screens' worth. Take less than that, whatever the phone. */
-    private static int frameSize(Context c, int w, int h, boolean two, int most) {
+    private static int frameSize(Context c, int w, int h, int most) {
         android.util.DisplayMetrics d = c.getResources().getDisplayMetrics();
         double left = 1.5 * d.widthPixels * d.heightPixels * 0.75 - w * (double) h;
-        return (int) Math.max(140, Math.min(most, Math.sqrt(left / 8 / (two ? DUO : 1))));
+        return (int) Math.max(140, Math.min(most, Math.sqrt(left / 8)));
     }
 
-    private static final double DUO = 1.45;
-
-    /** Puts a visitor beside the one who lives here: a little smaller and a little behind. */
-    private static List<Bitmap> together(List<Bitmap> host, List<Bitmap> guest, boolean wide) {
-        if (guest.isEmpty() || host.isEmpty()) return host;
-        List<Bitmap> out = new ArrayList<>();
-        Paint soft = new Paint(Paint.FILTER_BITMAP_FLAG);
-        for (int i = 0; i < host.size(); i++) {
-            Bitmap a = host.get(i), b = guest.get((i + 3) % guest.size()); // not in step
-            int w = (int) (a.getWidth() * (wide ? 1.3 : DUO)), h = a.getHeight();
-            Bitmap both = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas g = new Canvas(both);
-            g.drawBitmap(b, w - b.getWidth(), h * 0.95f - b.getHeight(), soft);
-            g.drawBitmap(a, 0, 0, soft);
-            out.add(both);
-        }
-        return out;
-    }
+    private static final int[] RAIN = {R.drawable.air_rain_0, R.drawable.air_rain_1, R.drawable.air_rain_2, R.drawable.air_rain_3, R.drawable.air_rain_4, R.drawable.air_rain_5};
+    private static final int[] SNOW = {R.drawable.air_snow_0, R.drawable.air_snow_1, R.drawable.air_snow_2, R.drawable.air_snow_3, R.drawable.air_snow_4, R.drawable.air_snow_5};
+    private static final int[] GLOW = {R.drawable.air_glow_0, R.drawable.air_glow_1, R.drawable.air_glow_2, R.drawable.air_glow_3, R.drawable.air_glow_4, R.drawable.air_glow_5};
 
     private static void menu(Context c, RemoteViews v, Store store, int id, int across, int down) {
         int page = store.menu(id);

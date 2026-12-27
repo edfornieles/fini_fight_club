@@ -10,6 +10,9 @@ export function openStudio(r: WebGLRenderer) {
 }
 export const studio = () => (main ? Promise.resolve() : new Promise<void>((r) => waiting.push(r)));
 
+/** The largest picture there is room for. */
+export const room = () => { const c = main!.domElement; return Math.min(c.width, c.height); };
+
 /** The game draws itself again before the screen is next shown, so nobody sees this happen. */
 export function snap(scene: Scene, camera: Camera, size: number): HTMLCanvasElement {
   const r = main!, view = r.getViewport(new Vector4()), colour = r.getClearColor(new Color()), alpha = r.getClearAlpha(), side = size / r.getPixelRatio();

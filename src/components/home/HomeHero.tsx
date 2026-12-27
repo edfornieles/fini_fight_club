@@ -128,7 +128,7 @@ function NameThem({ tokenId, pack, onBack, onKept }: { tokenId: number; pack: nu
     const team = [tokenId, ...friendsFor(tokenId, pack)];
     keep(team, pack.filter((x) => !team.includes(x)));
     useEnergy.getState().addSnacks(drawSnacks(Date.now(), 3));
-    remember("meet", "🌱", `Today I met my person. My name is ${name}.`, [tokenId]);
+    remember("meet", "🌱", `Out of the pack at last. My name is ${name}. I've picked a person, and they seem to think it was their idea.`, [tokenId]);
   }
   return (
     <>

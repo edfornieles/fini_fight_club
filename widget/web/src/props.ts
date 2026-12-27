@@ -132,38 +132,9 @@ const steaming = (g: Object3D, u: number) => g.children.forEach((c) => {
   ((c as Mesh).material as MeshBasicMaterial).opacity = Math.sin(v * Math.PI) * 0.75;
 });
 
-function quilt(a: string, b: string, c: string) {
-  const map = drawn(512, 512, (g) => {
-    const N = 6, S = 512 / N;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      g.fillStyle = [a, b, c][(x + y * 2) % 3];
-      g.fillRect(x * S, y * S, S + 1, S + 1);
-      g.fillStyle = "rgba(255,255,255,.55)";
-      if ((x + y) % 2) { g.beginPath(); g.arc((x + 0.5) * S, (y + 0.5) * S, 11, 0, 7); g.fill(); }
-      g.strokeStyle = "rgba(255,255,255,.6)";
-      g.lineWidth = 2.5;
-      g.setLineDash([8, 7]);
-      g.strokeRect(x * S + 6, y * S + 6, S - 12, S - 12);
-    }
-  });
-  const g = new SphereGeometry(1, 64, 40, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = (n: number, e: number) => Math.sign(n) * Math.abs(n) ** e;
-    const px = k(x, 0.72) * 0.78, py = k(y, 0.5) * 0.6, pz = k(z, 0.72) * 0.6;
-    p.setXYZ(i, px, py + Math.sin(px * 15) * 0.008 * (1 - y), pz + Math.sin(px * 11 + 1) * 0.022 * (1 - y));
-    uv.setXY(i, 0.5 + px * 0.62, 0.95 - (0.6 - py) * 0.62 - Math.max(0, 0.6 - Math.abs(pz)) * 0.5);
-  }
-  g.computeVertexNormals();
-  const cloth = new MeshStandardMaterial({ map, roughness: 0.95, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.14 });
-  return m(g, cloth, [0, 0, 0.12]);
-}
-/** Tucked up to the chin. It stands behind a quilt with a pillow at its back, which from the front is a bed. */
-const bed = (a: string, b: string, c: string) => group([0, 0, 0], quilt(a, b, c),
-  m(tube(0.075, [-0.6, 0.53, 0.16], [-0.42, 0.59, 0.42], [0, 0.605, 0.53], [0.42, 0.59, 0.42], [0.6, 0.53, 0.16]), "#ffffff"),
-  m(soft(1.3, 0.85, 0.3, 0.14), "#fdf6ff", [0, 0.92, -0.42], [-0.12, 0, 0]));
 function zzz() {
   const z = cut((s) => { s.moveTo(-0.06, 0.07); s.lineTo(0.06, 0.07); s.lineTo(0.06, 0.04); s.lineTo(-0.015, -0.04); s.lineTo(0.06, -0.04); s.lineTo(0.06, -0.07); s.lineTo(-0.06, -0.07); s.lineTo(-0.06, -0.04); s.lineTo(0.015, 0.04); s.lineTo(-0.06, 0.04); }, 0.02, 0.01);
-  return group([0.44, 1.08, 0.4], ...[0, 1, 2].map(() => m(z, skin("#ffffff", 0.5, 0.5))));
+  return group([0.6, 0.95, 0.4], ...[0, 1, 2].map(() => m(z, skin("#ffffff", 0.5, 0.5))));
 }
 const snoring = (g: Object3D, u: number) => g.children.forEach((c, i) => {
   const v = (u + i / 3) % 1;
@@ -219,6 +190,24 @@ function glow(size: number, colour: string) {
   o.castShadow = false;
   return o;
 }
+
+/** Its lolly. The top is called "bite", so that can go. */
+export const iceLolly = () => {
+  const top = m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.absarc(0, 0.03, 0.085, 0, Math.PI, false); }, 0.07, 0.02), skin("#fff0a8", 0.25), [0, 0.3, 0]);
+  top.name = "bite";
+  return group([0, 0, 0], m(rod(0.018, 0.2), "#e8c592", [0, 0.05, 0]), m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.09); s.lineTo(-0.085, 0.09); }, 0.07, 0.02), skin("#ff6f8d", 0.25), [0, 0.12, 0]),
+    m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.07); s.quadraticCurveTo(0.04, 0.045, 0, 0.07); s.quadraticCurveTo(-0.04, 0.045, -0.085, 0.07); }, 0.07, 0.02), skin("#ffb14e", 0.25), [0, 0.22, 0]), top);
+};
+/** A round paper fan with a sun on it. */
+export const paperFan = () => group([0, 0, 0], m(rod(0.015, 0.24), WOOD, [0, 0.04, 0]), m(cut((s) => { s.absarc(0, 0, 0.17, 0, Math.PI * 2, false); }, 0.006, 0.006), "#fff6dc", [0, 0.29, 0]),
+  m(cut((s) => { s.absarc(0, 0, 0.075, 0, Math.PI * 2, false); }, 0.004, 0.002), "#ff8f6b", [0, 0.29, 0.012]), m(ring(0.17, 0.011), "#ff8f6b", [0, 0.29, 0]),
+  ...Array.from({ length: 10 }, (_, i) => m(soft(0.014, 0.04, 0.006, 0.003), "#ff8f6b", [Math.sin(i * 0.6283) * 0.115, 0.29 + Math.cos(i * 0.6283) * 0.115, 0.012], [0, 0, -i * 0.6283])));
+
+/** A kite on a short string, for the widget's pictures. */
+const kite = () => group([0, 0, 0], m(tube(0.008, [0, 0, 0], [0.1, 0.2, 0], [0.2, 0.52, 0]), "#ffffff"),
+  m(cut((s) => { s.moveTo(0, 0.22); s.lineTo(0.18, 0.06); s.lineTo(0, -0.24); s.lineTo(-0.18, 0.06); }, 0.02, 0.012), "#ff8fb4", [0.24, 0.64, 0], [0, 0, -0.35]),
+  m(cut((s) => { s.moveTo(0, 0.13); s.lineTo(0.1, 0.05); s.lineTo(0, -0.14); s.lineTo(-0.1, 0.05); }, 0.02, 0.008), "#ffe07a", [0.24, 0.64, 0.02], [0, 0, -0.35]),
+  m(tube(0.012, [0.15, 0.42, 0], [0.28, 0.36, 0], [0.36, 0.42, 0], [0.48, 0.34, 0]), "#8fd0ff"));
 
 export const football = () => {
   const g = group([0, 0, 0], m(ball(0.2), skin("#ffffff", 0.35)));
@@ -301,8 +290,7 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
 
 const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
-  brave: { on: "ground", make: () => bed("#7f9bea", "#a7b8f5", "#6f86d6") },
-  bed: { on: "ground", make: () => bed("#b79bff", "#ffb3d1", "#8fd0ff") },
+  lit: { on: "ground", make: () => group([0.72, 0.36, 0.35], lantern()) },
   zzz: { on: "ground", make: zzz, tick: snoring },
   scarf: { on: "chest", make: () => scarf() },
   woolly: { on: "chest", make: () => scarf("#45b6a5", "#fff1d6") },
@@ -314,6 +302,8 @@ const P = {
   toast: { on: "head", make: toast, above: 0.36, tick: (o, u) => { o.rotation.z = wobble(u) * 0.05; } },
   hearts: { on: "ground", make: hearts, tick: floating },
   lantern: { on: "right", make: () => group([0, 0, 0], lantern()), tick: nodding },
+  lamp: { on: "left", make: () => group([0, 0, 0], lantern()), tick: nodding },
+  kite: { on: "left", make: kite, tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   trophy: { on: "chest", make: trophy, left: [0.27, 0.2, 0], right: [-0.27, 0.2, 0] },
   football: { on: "ground", make: () => group([-0.62, 0.2, 0.35], football()), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
   bloom: { on: "ground", make: () => { const o = pot(flower("#ffc629", 0.25, 0.62)); o.position.set(-0.86, 0.13, 0.1); return o; } },
@@ -321,6 +311,8 @@ const P = {
   can: { on: "right", make: () => group([0, -0.06, 0.05], can()), tick: nodding },
   sprout: { on: "chest", make: () => pot(group([0, 0, 0], m(tube(0.016, [0, 0, 0], [0.01, 0.08, 0], [0, 0.16, 0]), "#5cb85f"), ...[-1, 1].map((k) => m(ball(1), "#7bd07a", [k * 0.075, 0.18, 0], [0, 0, k * 0.5], [0.085, 0.022, 0.05])))), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
   droop: { on: "chest", make: () => pot(flower("#e0a83c", 0.17, 0.36, 0.75)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
+  rocky: { on: "chest", make: () => pot(flower("#ffc629", 0.17, 0.4)), left: [0.19, 0, 0], right: [-0.19, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.32; } },
+  bud: { on: "ground", make: () => { const o = pot(flower("#e8a9c4", 0.13, 0.5, 0.35)); o.position.set(0.8, 0.13, 0.1); return o; } },
   gamepad: { on: "chest", make: gamepad, left: [0.23, -0.02, -0.03], right: [-0.23, -0.02, -0.03], tick: (o, u) => { o.rotation.z = wobble(u) * 0.1; } },
   knight: { on: "chest", make: () => knight(GOLD), left: [0.17, 0.02, 0], right: [-0.17, 0.02, 0] },
   pawn: { on: "chest", make: pawn, left: [0.12, 0, 0], right: [-0.12, 0, 0] },
@@ -339,13 +331,16 @@ const P = {
 /** Everything a reading can make a Fini do. Reading.java uses the same names. */
 export const POSES = {
   rain: { clip: "fin_custom_leaf", face: "smile", props: ["leaf"] },
-  storm: { clip: "fin_neutral_littlecold", face: "poorly", props: ["brave"] },
+  storm: { clip: "fin_custom_huddle", face: "poorly", props: ["lit"] },
   snow: { clip: "fin_dance", face: "thrilled", props: ["woolly", "snowman"] },
   cold: { clip: "fin_neutral_idle", face: "munch", props: ["woolly", "mug"] },
+  /** Out in the frost with its paws free. */
+  frosty: { clip: "fin_custom_stamp", face: "smile", props: ["woolly"] },
   hot: { clip: "fin_neutral_idle", face: "smug", props: ["shades", "lolly"] },
   sun: { clip: "fin_happy_idle2", face: "happy", props: ["sunflower"] },
   toast: { clip: "fin_neutral_idle", face: "smile", props: ["toast"] },
-  fog: { clip: "fin_neutral_idle", face: "open", props: ["lantern"] },
+  fog: { clip: "fin_custom_peer", face: "open", props: ["lamp"] },
+  wind: { clip: "fin_custom_gale", face: "fierce", props: ["kite"] },
   win: { clip: "fin_happy_idle2", face: "laugh", props: ["trophy"] },
   bigwin: { clip: "fin_dance", face: "wow", props: ["trophy", "scarf"] },
   loss: { clip: "fin_mope", face: "sad", props: ["scarf"] },
@@ -354,6 +349,11 @@ export const POSES = {
   bigup: { clip: "fin_dance", face: "thrilled", props: ["giant", "can", "hat"] },
   level: { clip: "fin_neutral_idle", face: "smile", props: ["sprout"] },
   down: { clip: "fin_neutral_idle", face: "sad", props: ["droop"] },
+  /** Hanging on to its flower in a gale, up again after a bad run, unsteady, and a shut market. */
+  bigdown: { clip: "fin_neutral_littlecold", face: "poorly", props: ["droop"] },
+  rebound: { clip: "fin_dance", face: "love", props: ["bloom", "can"] },
+  swing: { clip: "fin_neutral_idle", face: "open", props: ["rocky"] },
+  shut: { clip: "fin_neutral_yawn", face: "smug", props: ["bud", "lantern"] },
   game: { clip: "fin_neutral_idle", face: "fierce", props: ["gamepad"] },
   checkmate: { clip: "fin_happy_idle2", face: "smug", props: ["knight"] },
   chess: { clip: "fin_neutral_idle", face: "smile", props: ["pawn"] },
@@ -366,9 +366,11 @@ export const POSES = {
   cake: { clip: "fin_happy_idle2", face: "wow", props: ["cake", "hat"] },
   morning: { clip: "fin_neutral_yawn", face: "smile", props: ["mug"] },
   evening: { clip: "fin_neutral_idle", face: "smug", props: ["lantern"] },
-  asleep: { clip: "fin_neutral_idle", face: "asleep", props: ["bed", "zzz"] },
-  /** Just woken, not out of bed yet. */
-  waking: { clip: "fin_neutral_idle", face: "calm", props: ["bed"] },
+  asleep: { clip: "fin_custom_slumber", face: "asleep", props: ["zzz"] },
+  /** Just woken, not on its feet yet. */
+  waking: { clip: "fin_neutral_idle", face: "calm", props: [] },
+  /** On its way down to sleep. */
+  nodding: { clip: "fin_custom_slumber", face: "sleepy", props: [] },
   parcel: { clip: "fin_happy_idle2", face: "thrilled", props: ["parcel"] },
   sulk: { clip: "fin_neutral_idle", face: "cross", props: [] },
   love: { clip: "fin_dance", face: "love", props: ["hearts"] },

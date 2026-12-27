@@ -29,6 +29,34 @@ public class SourcesTest {
         return "{\"current\":{\"temperature_2m\":" + temp + ",\"weather_code\":" + code + "},\"daily\":{\"weather_code\":[" + code + ",61],\"temperature_2m_max\":[9.4,7.6]}}";
     }
 
+    private static String alert(String event, String severity, String type, String onset, String ends) {
+        return "{\"properties\":{\"status\":\"Actual\",\"messageType\":\"" + type + "\",\"event\":\"" + event + "\",\"severity\":\"" + severity + "\",\"onset\":\"" + onset + "\",\"ends\":" + ends + ",\"expires\":\"2026-12-28T06:00:00Z\"}}";
+    }
+
+    @Test public void aRealWarningTakesOverAndSaysSo() throws Exception {
+        java.time.Instant at = now.atZone(java.time.ZoneId.systemDefault()).toInstant();
+        String before = at.minusSeconds(600).toString(), soon = "\"" + at.plusSeconds(1800) + "\"", later = at.plusSeconds(7200).toString();
+        web.put("api.open-meteo.com", weather(95, 21).replace("{\"current\"", "{\"timezone\":\"UTC\",\"current\""));
+        web.put("api.weather.gov", "{\"features\":[" + alert("Severe Thunderstorm Warning", "Severe", "Alert", before, soon) + "," + alert("Tornado Warning", "Extreme", "Alert", before, soon) + "]}");
+        Reading r = sources().read("weather", pick("35.22,-97.44", "Norman"));
+        assertEquals("Tornado warning", r.headline);
+        assertEquals("tornado", r.sky);
+        assertTrue(r.warn && r.detail.startsWith("Until ") && r.detail.contains("National Weather Service"));
+        assertTrue("kept for the app", Reading.from(r.json()).warn);
+        web.put("api.weather.gov", "{\"features\":[" + alert("Tornado Warning", "Extreme", "Cancel", before, soon) + "," + alert("Tornado Watch", "Extreme", "Alert", before, soon) + "," + alert("Blizzard Warning", "Extreme", "Alert", later, "null") + "]}");
+        r = sources().read("weather", pick("35.22,-97.44", "Norman"));
+        assertFalse("cancelled, only a watch, or not yet", r.warn);
+        assertEquals("storm", r.sky);
+        web.put("api.weather.gov", "not json");
+        assertEquals("the weather still comes without it", "Stormy, 21°C", sources().read("weather", pick("35.22,-97.44", "Norman")).headline);
+        web.remove("api.weather.gov");
+        assertFalse("nobody else's town is sent there", Warning.covers(53.8, -1.55));
+        web.put("api.open-meteo.com", weather(3, 9).replace("\"weather_code\":3}", "\"weather_code\":3,\"wind_gusts_10m\":104.4}"));
+        r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
+        assertEquals("Very strong wind", r.headline);
+        assertTrue(r.warn && r.sky.equals("wind") && r.detail.contains("104 km/h"));
+    }
+
     @Test public void weatherDecidesTheSkyAndTheMood() throws Exception {
         web.put("api.open-meteo.com", weather(0, 18.4));
         Reading r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
@@ -42,6 +70,16 @@ public class SourcesTest {
         assertEquals(Reading.THRILLED, sources().read("weather", pick("1,2", "Oslo")).mood);
         web.put("api.open-meteo.com", weather(0, -4));
         assertEquals("cold", sources().read("weather", pick("1,2", "Oslo")).pose);
+    }
+
+    @Test public void theChatCanOnlyLookAtForecasts() throws Exception {
+        web.put("open-meteo.com", "{}");
+        assertEquals("{}", sources().look("https://api.open-meteo.com/v1/forecast?latitude=1"));
+        assertEquals("{}", sources().look("https://geocoding-api.open-meteo.com/v1/search?name=Leeds"));
+        for (String bad : new String[] {"https://api.open-meteo.com.example.com/v1/forecast?", "http://api.open-meteo.com/v1/forecast?", "file:///etc/hosts", "https://example.com/?open-meteo.com"}) {
+            try { sources().look(bad); } catch (IOException e) { continue; }
+            throw new AssertionError(bad);
+        }
     }
 
     private static String game(String home, String away, String hs, String as, String date) {
@@ -96,6 +134,7 @@ public class SourcesTest {
         assertEquals("£3.80 a share", r.detail);
         assertEquals("Down 5.0% today", r.headline);
         assertEquals(Reading.POORLY, r.mood);
+        assertEquals("bigdown", r.pose);
     }
 
     @Test public void investmentsAreAddedUpInOneCurrency() throws Exception {
@@ -110,6 +149,53 @@ public class SourcesTest {
         assertEquals(210, r.series[1], 0.01);
         web.remove("chart/AAPL");
         assertEquals("Couldn't check 1 of 2", sources().read("investments", c).detail);
+    }
+
+    @Test public void aGardenHasEightKindsOfDay() throws Exception {
+        String[][] days = {
+            {"bigup", "100,101,105"}, {"up", "100,101,102"}, {"level", "100,101,101.1"}, {"down", "100,101,100"}, {"bigdown", "100,101,96"},
+            {"rebound", "110,108,106,104,105"}, {"swing", "100,104,99,103,98,102,100"},
+        };
+        for (String[] d : days) {
+            String price = d[1].substring(d[1].lastIndexOf(',') + 1);
+            web.put("chart/AAPL", chart("USD", Double.parseDouble(price), d[1]));
+            assertEquals(d[1], d[0], sources().read("company", pick("AAPL", "Apple Inc.")).pose);
+        }
+        assertEquals("It's UP again! After 3 days of down!", again("110,108,106,104,105", 105).say);
+    }
+    private Reading again(String closes, double price) throws Exception {
+        web.put("chart/AAPL", chart("USD", price, closes));
+        return sources().read("company", pick("AAPL", "Apple Inc."));
+    }
+
+    private static String dated(String chart, String day, int hoursAhead) {
+        long at = java.time.LocalDateTime.parse(day).toEpochSecond(java.time.ZoneOffset.ofHours(hoursAhead));
+        return chart.replace("\"chartPreviousClose\"", "\"regularMarketTime\":" + at + ",\"gmtoffset\":" + hoursAhead * 3600 + ",\"chartPreviousClose\"");
+    }
+
+    @Test public void aShutMarketSaysWhichDayThePriceIsFrom() throws Exception {
+        web.put("chart/AAPL", dated(chart("USD", 206, "200,206"), "2026-12-24T13:00:00", -5)); // it is Sunday
+        Reading r = sources().read("company", pick("AAPL", "Apple Inc."));
+        assertEquals("Up 3.0% on Thursday", r.headline);
+        assertEquals("shut", r.pose);
+        assertEquals(Reading.CALM, r.mood);
+        now = LocalDateTime.of(2026, 12, 24, 21, 30); // the same evening it is still today's news
+        r = sources().read("company", pick("AAPL", "Apple Inc."));
+        assertEquals("Up 3.0% today", r.headline);
+        assertEquals("bigup", r.pose);
+    }
+
+    @Test public void aMarketThatHasNotOpenedIsLeftOutOfToday() throws Exception {
+        now = LocalDateTime.of(2026, 12, 23, 10, 0);
+        web.put("chart/TSCO.L", dated(chart("GBP", 101, "100,101"), "2026-12-23T10:00:00", 0));
+        web.put("chart/VOD.L", dated(chart("GBP", 200, "100,200"), "2026-12-22T16:00:00", 0));
+        JSONObject c = new JSONObject("{\"holdings\":[{\"value\":\"TSCO.L\",\"label\":\"Tesco PLC\",\"shares\":2},{\"value\":\"VOD.L\",\"label\":\"Vodafone\",\"shares\":1}]}");
+        Reading r = sources().read("investments", c);
+        assertEquals("Up 0.5% today", r.headline);
+        assertEquals("Biggest move: Tesco, up 1.0%", r.detail);
+        now = LocalDateTime.of(2026, 12, 27, 10, 0); // both shut: the last day either of them traded
+        assertEquals("Up 0.5% on Wednesday", sources().read("investments", c).headline);
+        assertEquals("shut", sources().read("investments", c).pose);
     }
 
     @Test public void onlySharesAndFundsCanBePicked() throws Exception {
@@ -175,5 +261,20 @@ public class SourcesTest {
             assertEquals(s, Reading.CALM, r.mood);
             assertFalse(s, r.problem.isEmpty());
         }
+    }
+
+    @Test public void heatAndFrostNeedAClearSky() {
+        assertEquals("hot", Sources.felt("clear", 30, false));
+        assertEquals("clear", Sources.felt("clear", 31, true));
+        assertEquals("clear", Sources.felt("clear", 29, false));
+        assertEquals("frost", Sources.felt("clear", 0, true));
+        for (String sky : new String[] {"rain", "snow", "fog", "storm", "wind", "cloud"}) assertEquals(sky, Sources.felt(sky, -5, false));
+    }
+
+    @Test public void windShowsOnlyWhenNothingFallsOrHides() {
+        assertEquals("wind", Sources.windy("clear", 40, 0));
+        assertEquals("wind", Sources.windy("cloud", 20, 65));
+        assertEquals("clear", Sources.windy("clear", 25, 45));
+        for (String sky : new String[] {"rain", "snow", "fog", "storm"}) assertEquals(sky, Sources.windy(sky, 90, 120));
     }
 }

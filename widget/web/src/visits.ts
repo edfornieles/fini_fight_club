@@ -1,4 +1,4 @@
-/** Your Finis drop in on each other. The sums are the same as in Visits.java, so the widget and the app always agree. */
+/** Your other Finis drop in on the one you are with, in the app, now and then. Never on the widget: that is only ever your own. */
 import { byId } from "./game";
 
 export type Bond = 0 | 1 | 2 | 3;
@@ -10,11 +10,12 @@ export function mix(a: number, b: number, c: number) {
   h = Math.imul(h, 0x5bd1e995);
   return (h ^ (h >>> 15)) & 0x7fffffff;
 }
-/** Visiting time changes every two hours, by the clock on the wall. */
-export const slot = (now: Date) => Math.floor((now.getTime() / 60_000 - now.getTimezoneOffset()) / 120);
+/** Which half hour this is, by the clock on the wall. */
+export const slot = (now: Date) => Math.floor((now.getTime() / 60_000 - now.getTimezoneOffset()) / 30);
+/** Mostly it is just the two of you. Now and then, about one half hour in seven, somebody drops in. Nobody calls at night. */
 export function guestOf(host: number, all: number[], now: Date): number {
   const hour = now.getHours(), s = slot(now);
-  if (hour < 8 || hour >= 22 || all.length < 2 || mix(host, s, 1) % 3 === 0) return 0;
+  if (hour < 8 || hour >= 22 || all.length < 2 || mix(host, s, 1) % 7 !== 0) return 0;
   const from = mix(host, s, 2) % all.length;
   return all[from] !== host ? all[from] : all[(from + 1) % all.length];
 }
