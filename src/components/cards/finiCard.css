@@ -14,7 +14,7 @@
 .fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(120% 60% at 20% 0, color-mix(in srgb, var(--element) 26%, #fff), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--element) 66%, #fff), color-mix(in srgb, var(--element) 44%, #fff) 55%, color-mix(in srgb, var(--element) 70%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
 .fc .element { width: 6.4cqw; height: 6.4cqw; flex: none; display: block; }
 .fc header { display: flex; align-items: center; gap: 1.2cqw; min-height: 8.4cqw; margin-bottom: 1.4cqw; }
-.fc h3 { flex: 1; min-width: 0; font-size: 8.6cqw; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc h3 { flex: 1; min-width: 0; font-size: 8.6cqw; font-weight: 700; line-height: 1.3; margin-block: -0.15em; letter-spacing: var(--fb-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc__health { flex: none; display: flex; align-items: baseline; gap: 1cqw; margin-right: 0.6cqw; font-size: 3.2cqw; font-weight: 600; }
 .fc__health b { font-size: 7.6cqw; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
