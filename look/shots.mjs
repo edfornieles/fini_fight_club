@@ -5,7 +5,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["
 const S = process.env.QUICK ? 1 : 2;
 const VIEW = { phone: { viewport: { width: 390, height: 788 }, deviceScaleFactor: S, isMobile: true, hasTouch: true }, desk: { viewport: { width: 1440, height: 860 }, deviceScaleFactor: S === 2 ? 1.5 : 1 } };
 const RALLY = { wood: [[1081, 58.8927, 1], [121, 60.6628, 1], [1045, 67.9095, 1]], cove: [[1081, 61.2918, 2]], star: [[1081, 67.4141, 1]] };
-const RUN = { battle: ["", 1], race: ["?track=wood", 1], star: ["?track=star", 1], list: ["", 1, 330], full: ["", 2], film: ["", 1] };
+const RUN = { battle: ["", 1], race: ["?track=wood", 1], star: ["?track=star", 1], cove: ["?track=cove", 1], list: ["", 1, 330], full: ["", 2], film: ["", 1] };
 const SHOTS = Object.keys(RUN).flatMap((k) => ["phone", "desk"].map((v) => [`${v}-${k}`, v, k])).filter((s) => !only.length || only.includes(s[0]));
 await Promise.all(SHOTS.map(async ([name, screen, k]) => {
   const c = await b.newContext(VIEW[screen]), p = await c.newPage(), [q, played, down] = RUN[k];
@@ -27,7 +27,7 @@ await Promise.all(SHOTS.map(async ([name, screen, k]) => {
       const shoot = async (secs) => { for (let i = 0; i < secs * 24; i++) { await p.evaluate(() => window.step(1000 / 24)); await p.screenshot({ path: `${dir}/${String(n++).padStart(4, "0")}.jpg`, type: "jpeg", quality: 92, timeout: 90000 }); } };
       const ready = async () => { for (let i = 0; i < 14; i++) { await p.evaluate(() => window.step(0)); await p.waitForTimeout(1200); } };
       const from = process.env.FILM ?? "battle";
-      if (from === "star") { await p.goto("http://localhost:5199/leaderboard?track=star"); await p.waitForSelector(".board-sky canvas"); }
+      if (from !== "battle") { await p.goto("http://localhost:5199/leaderboard?track=" + from); await p.waitForSelector(".board-sky canvas"); }
       await ready(); await shoot(+(process.env.SECS ?? 5)); console.log(name, "filmed", n); await c.close(); return;
     }
     const say = p.waitForFunction(() => performance.getEntriesByType("resource").filter((r) => /characters\/.*glb/.test(r.name)).length >= 3, null, { timeout: 20000 }).catch(() => {}); await say; await p.waitForTimeout(WAIT);

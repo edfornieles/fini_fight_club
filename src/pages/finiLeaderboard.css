@@ -1,6 +1,7 @@
 /* The leaderboard: the islands fill the first screen, and the evening goes on down behind the list. */
 .board { --edge: #a274dc; --down: #5b3fe0; --deep: #3b26a8; --ink: #2a1a63; --dim: #cbb9f5; position: relative; min-height: 100svh; padding-bottom: 130px; background: linear-gradient(180deg, var(--edge), var(--down) 1100px, var(--deep)); color: #fff; font-family: var(--fb-font); }
 .board.is-acorn { --edge: #a5502a; --down: #8a3f22; --deep: #4f2315; --ink: #3b1d10; --dim: #f0c79a; }
+.board.is-cove { --edge: #1f8fa0; --down: #12687f; --deep: #0b3f57; --ink: #0a3247; --dim: #a6e3e6; }
 .board :is(a, button):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 .board-sky { position: relative; height: calc(100svh - 190px); min-height: 520px; max-height: 1000px; overflow: hidden; background: var(--edge); }
 .board-sky::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--edge)); pointer-events: none; }

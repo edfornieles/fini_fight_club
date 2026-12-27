@@ -1,10 +1,11 @@
 /** The leaderboard: three places to stand, in a world that belongs to the league.
  *  Acorn is an oak wood in autumn, with cut stumps under a golden acorn. Starlight is islands above the clouds, under a star.
+ *  Coral Cove is under the water, with a golden shell where the sun comes in.
  *  Whoever is first stands highest. Painted flat, like the meadow and My Guys, with nothing to download. */
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
-  AdditiveBlending, BufferAttribute, CanvasTexture, Color, DoubleSide, ExtrudeGeometry, LatheGeometry, MathUtils, Object3D, Shape, SRGBColorSpace, Vector2,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, ExtrudeGeometry, LatheGeometry, MathUtils, Object3D, Shape, SRGBColorSpace, Vector2,
   type Group, type InstancedMesh, type Mesh, type MeshBasicMaterial, type PerspectiveCamera,
 } from "three";
 import { createRng } from "../../game/rng";
@@ -13,9 +14,12 @@ import { FiniModel } from "./FiniModel";
 
 export type Spot = { key: string; tokenId: number; name: string; score: string; you?: boolean };
 /** Whose league it is. */
-export type World = "acorn" | "star";
+export type World = "acorn" | "star" | "cove";
 /** The dark around the letters. */
-const INK: Record<World, string> = { acorn: "#3b1d10", star: "#2a1a63" };
+const INK: Record<World, string> = { acorn: "#3b1d10", star: "#2a1a63", cove: "#0a3247" };
+const LIGHT: Record<World, { sky: [string, string, number]; rim: string }> = {
+  acorn: { sky: ["#fff2d8", "#c98a52", 1.3], rim: "#ffc56b" }, star: { sky: ["#ffe9f4", "#b48ae0", 1.25], rim: "#ffb3dc" }, cove: { sky: ["#f2fffb", "#6cc7c9", 1.3], rim: "#9ff5ee" },
+};
 type V = [number, number, number];
 type Place = { at: V; size: number };
 
@@ -276,6 +280,122 @@ function Leaves({ count, wide }: { count: number; wide: number }) {
   return <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false} raycast={() => null}><planeGeometry args={[2, 2]} /><meshBasicMaterial map={map} alphaTest={0.4} toneMapped={false} side={DoubleSide} /></instancedMesh>;
 }
 
+// ── Coral Cove ──
+const CORAL = ["#ff7f8a", "#ff9e6b", "#f06aa8", "#ffc56b", "#b98af0"];
+function coralBranch(g: CanvasRenderingContext2D, rng: ReturnType<typeof createRng>, x: number, y: number, a: number, len: number, w: number) {
+  const nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len;
+  g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+  if (w < 7) return;
+  for (const k of rng.next() > 0.6 ? [-0.55, 0.05, 0.6] : [-0.42, 0.42]) coralBranch(g, rng, nx, ny, a + k + rng.range(-0.15, 0.15), len * rng.range(0.7, 0.9), w * 0.72);
+}
+const paintSea = () => paint(2048, 2048, (g) => {
+  const rng = createRng(41), f = g.createLinearGradient(0, 0, 0, 2048);
+  [[0, "#4fd6d2"], [0.3, "#22b3c4"], [0.58, "#1690ae"], [0.78, "#137595"], [1, "#0f5c7c"]].forEach(([k, c]) => f.addColorStop(k as number, c as string));
+  g.fillStyle = f; g.fillRect(0, 0, 2048, 2048);
+  const sun = g.createRadialGradient(1024, 700, 0, 1024, 700, 900); sun.addColorStop(0, "rgba(236,255,240,.9)"); sun.addColorStop(0.4, "rgba(160,250,232,.42)"); sun.addColorStop(1, "rgba(120,240,230,0)"); g.fillStyle = sun; g.fillRect(0, 0, 2048, 2048);
+  // Reefs, each row nearer and brighter, with a way through to the light.
+  ([[1330, "#2fa2b8", 130, 0.8], [1420, "#1f86a4", 260, 1.15], [1530, "#166c8e", 430, 1.6]] as [number, string, number, number][]).forEach(([ground, far, way, size], row) => {
+    for (let x = -60; x < 2120; x += rng.range(70, 130) * size) {
+      if (Math.abs(x - 1024) < way) continue;
+      g.strokeStyle = g.fillStyle = "#" + new Color(far).lerp(new Color(rng.pick(CORAL)), 0.18 + row * 0.24).getHexString();
+      if (rng.next() > 0.35) coralBranch(g, rng, x, ground + 60, -Math.PI / 2 + rng.range(-0.15, 0.15), 95 * size, 26 * size);
+      else for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(x + rng.range(-55, 55) * size, ground - rng.range(0, 90) * size, rng.range(22, 42) * size, 0, 7); g.fill(); }
+    }
+    g.fillStyle = far; g.beginPath(); g.moveTo(0, 2048); for (let x = 0; x <= 2048; x += 16) g.lineTo(x, ground + 18 * Math.sin(x / 130 + row * 2)); g.lineTo(2048, 2048); g.fill();
+  });
+});
+const paintSand = () => paint(2048, 512, (g) => {
+  const rng = createRng(8), top = (x: number) => 200 + 40 * Math.sin(x / 260) + 16 * Math.sin(x / 90);
+  g.fillStyle = "#e8c98d"; g.beginPath(); g.moveTo(0, 512); for (let x = 0; x <= 2048; x += 16) g.lineTo(x, top(x)); g.lineTo(2048, 512); g.fill(); g.save(); g.clip();
+  for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? "rgba(255,240,196,.7)" : "rgba(196,142,86,.35)"; g.lineWidth = 7; g.beginPath(); for (let x = 0; x <= 2048; x += 16) g.lineTo(x, top(x) + 14 + i * 13 + 7 * Math.sin(x / 50 + i * 1.3)); g.stroke(); }
+  const deep = g.createLinearGradient(0, 200, 0, 512); deep.addColorStop(0, "rgba(31,143,160,0)"); deep.addColorStop(1, "rgba(31,143,160,.95)"); g.fillStyle = deep; g.fillRect(0, 0, 2048, 512); g.restore();
+  for (let x = 40; x < 2048; x += rng.range(110, 260)) { g.strokeStyle = rng.pick(CORAL); coralBranch(g, rng, x, top(x) + 20, -Math.PI / 2 + rng.range(-0.2, 0.2), rng.range(26, 46), rng.range(13, 20)); }
+});
+const paintBubble = () => paint(128, 128, (g) => {
+  const f = g.createRadialGradient(64, 64, 30, 64, 64, 60); f.addColorStop(0, "rgba(255,255,255,.05)"); f.addColorStop(0.8, "rgba(220,255,250,.35)"); f.addColorStop(0.93, "rgba(255,255,255,.95)"); f.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = f; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#fff"; g.beginPath(); g.ellipse(44, 42, 12, 7, -0.7, 0, 7); g.fill();
+});
+const paintFish = () => paint(128, 64, (g) => {
+  g.fillStyle = "#fff"; g.beginPath(); g.ellipse(74, 32, 40, 21, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(42, 32); g.quadraticCurveTo(10, 4, 8, 12); g.quadraticCurveTo(22, 32, 8, 52); g.quadraticCurveTo(10, 60, 42, 32); g.fill();
+  g.fillStyle = "rgba(255,120,90,.55)"; g.fillRect(64, 12, 11, 40); g.fillStyle = "#0a3247"; g.beginPath(); g.arc(98, 27, 4.5, 0, 7); g.fill();
+});
+
+/** A coral that grows from a point: short, round branches. */
+function Coral({ at, size, colour, seed }: { at: V; size: number; colour: string; seed: number }) {
+  const arms = useMemo(() => { const r = createRng(seed); return Array.from({ length: 7 }, (_, i) => ({ a: (i - 3) * 0.27 + r.range(-0.08, 0.08), h: r.range(0.34, 0.6) * (1.2 - Math.abs(i - 3) * 0.12), z: r.range(-0.1, 0.12) })); }, [seed]);
+  return <group position={at} scale={size}>{arms.map(({ a, h, z }, i) => <group key={i} rotation={[z * 2, 0, a]}><mesh position-y={h / 2}><capsuleGeometry args={[0.05, h, 4, 10]} /><meshStandardMaterial color={colour} emissive={colour} emissiveIntensity={0.38} toneMapped={false} /></mesh><mesh position={[0.07, h * 0.75, 0]} rotation-z={-0.8}><capsuleGeometry args={[0.036, 0.14, 4, 8]} /><meshStandardMaterial color={colour} emissive={colour} emissiveIntensity={0.5} toneMapped={false} /></mesh></group>)}</group>;
+}
+/** A stack of worn rock with sand on top. */
+function Reef({ n }: { n: number }) {
+  const stone = useMemo(() => {
+    const pts = Array.from({ length: 30 }, (_, i) => { const t = i / 29; return new Vector2(0.9 + 0.15 * Math.abs(Math.sin(t * 9.5 + n * 1.3)) + Math.pow(1 - t, 2) * 0.5, -3.4 + t * 3.38); });
+    const g = new LatheGeometry(pts, 40), p = g.attributes.position as BufferAttribute, colour = new Float32Array(p.count * 3), c = new Color(), low = new Color("#1b6f8c"), high = new Color("#ffb09f"), lit = new Color("#ffe0c4"), dark = new Color("#c0608c");
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 4 + n + y * 2) + 0.03 * Math.sin(a * 9 + y * 6); p.setXYZ(i, x * k, y, z * k);
+      const groove = Math.abs(Math.sin(((y + 3.4) / 3.38) * 9.5 + n * 1.3));
+      c.copy(low).lerp(high, MathUtils.clamp(1 + y / 2.6, 0, 1)).lerp(dark, (1 - groove) * 0.5).lerp(lit, Math.max(0, -Math.cos(a)) * 0.45).lerp(dark, Math.max(0, Math.cos(a)) * 0.4); colour.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute("color", new BufferAttribute(colour, 3)); return g;
+  }, [n]);
+  useEffect(() => () => stone.dispose(), [stone]);
+  const side = n === 1 ? -1 : 1;
+  return (
+    <>
+      <mesh geometry={stone}><meshBasicMaterial vertexColors toneMapped={false} side={DoubleSide} /></mesh>
+      <mesh position-y={-0.02}><cylinderGeometry args={[1.08, 1.12, 0.13, 48]} /><meshBasicMaterial color={METAL[n][1]} toneMapped={false} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.047}><circleGeometry args={[1.08, 48]} /><meshBasicMaterial color={METAL[n][0]} toneMapped={false} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.05}><circleGeometry args={[0.97, 48]} /><meshBasicMaterial color="#ffeec2" toneMapped={false} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0.08, 0.053, -0.04]}><ringGeometry args={[0.5, 0.56, 48]} /><meshBasicMaterial color="#f2d79a" toneMapped={false} /></mesh>
+      <Coral at={[side * 0.98, -0.72, 0.55]} size={0.85} colour={CORAL[n]} seed={n + 2} />
+      <Coral at={[-side * 0.96, -1.25, 0.62]} size={0.7} colour={CORAL[n + 2]} seed={n + 7} />
+    </>
+  );
+}
+
+/** A golden scallop, open to us, with its pearl. */
+function GoldenShell({ glow, at, size }: { glow: CanvasTexture; at: V; size: number }) {
+  const rays = usePaint(paintRays), turn = useRef<Mesh>(null), all = useRef<Group>(null);
+  const fan = useMemo(() => {
+    const RIBS = 11, U = 154, W = 24, pos: number[] = [], col: number[] = [], idx: number[] = [], c = new Color(), dark = new Color("#e8873a"), light = new Color("#ffe27a"), pink = new Color("#ffb09a");
+    for (let i = 0; i <= U; i++) for (let j = 0; j <= W; j++) {
+      const u = i / U, v = j / W, a = (u - 0.5) * 2.75, rib = Math.abs(Math.sin(u * RIBS * Math.PI)), r = 2 * v * (0.9 + 0.1 * rib) * (1 - 0.08 * Math.abs(a));
+      pos.push(Math.sin(a) * r, -0.95 + Math.cos(a) * r, 0.55 * Math.sin(v * 2.5) * Math.cos(a * 0.8) + rib * 0.13 * v);
+      c.copy(dark).lerp(light, 0.15 + rib * 0.85).lerp(pink, Math.pow(Math.abs(Math.sin(v * 11)), 8) * 0.4 + (1 - v) * 0.3); col.push(c.r, c.g, c.b);
+      if (i < U && j < W) { const k = i * (W + 1) + j; idx.push(k, k + W + 1, k + 1, k + 1, k + W + 1, k + W + 2); }
+    }
+    const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }, []);
+  useEffect(() => () => fan.dispose(), [fan]);
+  useFrame(({ clock }) => { const t = clock.elapsedTime; turn.current!.rotation.z = t * 0.03; all.current!.rotation.set(0, Math.sin(t * 0.5) * 0.3, Math.sin(t * 0.7) * 0.06); all.current!.position.y = Math.sin(t * 0.8) * 0.06; });
+  return (
+    <group position={at} scale={size}>
+      <mesh ref={turn} position-z={-1}><planeGeometry args={[11, 11]} /><meshBasicMaterial map={rays} transparent opacity={0.45} depthWrite={false} blending={AdditiveBlending} toneMapped={false} /></mesh>
+      <Glow map={glow} size={6.5} colour="#d8ffd9" power={0.6} />
+      <group ref={all}>
+        <mesh geometry={fan}><meshBasicMaterial vertexColors toneMapped={false} side={DoubleSide} /></mesh>
+        <mesh position={[0, -0.98, 0.12]}><boxGeometry args={[0.95, 0.24, 0.16]} /><meshBasicMaterial color="#f4a04a" toneMapped={false} /></mesh>
+        <mesh position={[0, -0.58, 0.72]}><sphereGeometry args={[0.36, 32, 24]} /><meshStandardMaterial color="#fff4f2" emissive="#ffb9d2" emissiveIntensity={0.25} roughness={0.15} toneMapped={false} /></mesh>
+        <Glow map={glow} at={[0, -0.58, 1]} size={1.3} colour="#ffe6f2" power={0.22} />
+      </group>
+    </group>
+  );
+}
+
+function Bubbles({ count, wide }: { count: number; wide: number }) {
+  const map = usePaint(paintBubble), ref = useRef<InstancedMesh>(null), o = useMemo(() => new Object3D(), []);
+  const seeds = useMemo(() => { const r = createRng(29); return Array.from({ length: count }, () => [r.range(-wide, wide), r.range(0, 9), r.range(-3, 2.3), r.range(0.3, 0.75), r.range(0, 6), r.range(0.04, 0.17)]); }, [count, wide]);
+  useFrame(({ clock }) => { const t = clock.elapsedTime, m = ref.current!; seeds.forEach(([x, y, z, v, p, s], i) => { o.position.set(x + Math.sin(t * 1.4 + p) * 0.14, ((y + t * v) % 9) - 3.4, z); o.scale.set(s * (1 + 0.06 * Math.sin(t * 5 + p)), s, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; });
+  return <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false} raycast={() => null}><planeGeometry args={[2, 2]} /><meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} /></instancedMesh>;
+}
+/** Two small shoals going opposite ways, far behind. */
+function Fish({ wide }: { wide: number }) {
+  const map = usePaint(paintFish), ref = useRef<InstancedMesh>(null), o = useMemo(() => new Object3D(), []), N = 14;
+  const seeds = useMemo(() => { const r = createRng(3); return Array.from({ length: N }, (_, i) => [r.range(-1.6, 1.6), (i % 2 ? 0.7 : 2.3) + r.range(-0.5, 0.5), r.range(0, 6), r.range(0.13, 0.2)]); }, []);
+  useEffect(() => { const c = new Color(); seeds.forEach((_, i) => ref.current!.setColorAt(i, c.set(i % 2 ? "#ffd06b" : "#ff9e8a"))); ref.current!.instanceColor!.needsUpdate = true; }, [seeds]);
+  useFrame(({ clock }) => { const t = clock.elapsedTime, m = ref.current!, w = wide + 3; seeds.forEach(([x, y, p, s], i) => { const way = i % 2 ? 1 : -1; o.position.set(way * (((t * 0.42 + (i % 2) * w) % (2 * w)) - w) + x, y + Math.sin(t * 1.6 + p) * 0.09, -3.2); o.rotation.set(0, 0, Math.sin(t * 2 + p) * 0.08); o.scale.set(way * s, s * 0.5, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; });
+  return <instancedMesh ref={ref} args={[undefined, undefined, N]} frustumCulled={false} raycast={() => null}><planeGeometry args={[2, 2]} /><meshBasicMaterial map={map} alphaTest={0.4} toneMapped={false} side={DoubleSide} /></instancedMesh>;
+}
+
 function Spotlit({ n, place, spot, glow, world }: { n: number; place: Place; spot?: Spot; glow: CanvasTexture; world: World }) {
   const all = useRef<Group>(null), hop = useRef<Group>(null), born = useRef<number | null>(null);
   const number = usePaint(paintNumber(n, INK[world]), [n, world]), beam = usePaint(paintBeam), words = usePaint(paintWords(spot?.name ?? "Free", spot?.score ?? "", spot?.you, INK[world]), [world, spot?.name, spot?.score, spot?.you]);
@@ -291,7 +411,7 @@ function Spotlit({ n, place, spot, glow, world }: { n: number; place: Place; spo
   });
   return (
     <group ref={all} scale={place.size}>
-      {world === "star" ? <Isle n={n} /> : <Stump n={n} />}
+      {world === "star" ? <Isle n={n} /> : world === "cove" ? <Reef n={n} /> : <Stump n={n} />}
       <Glow map={glow} at={[0, 0.2, 0.5]} size={2.7} colour={METAL[n][0]} power={0.4} />
       {n === 0 && <mesh position={[0, 2.4, -0.5]}><planeGeometry args={[2.3, 4.8]} /><meshBasicMaterial map={beam} transparent opacity={world === "star" ? 0.55 : 0.36} depthWrite={false} blending={AdditiveBlending} toneMapped={false} /></mesh>}
       {!spot && <mesh position={[0, 0.95, -0.1]}><planeGeometry args={[1.3, 1.9]} /><meshBasicMaterial map={beam} color={METAL[n][0]} transparent opacity={0.6} depthWrite={false} blending={AdditiveBlending} toneMapped={false} /></mesh>}
@@ -373,9 +493,9 @@ export default function LeagueWorld3D({ world, spots, board, narrow }: { world: 
       <Canvas frameloop={seen ? "always" : "never"} dpr={[1, 2]} camera={{ fov: 40, position: [0, 1.15, 9] }} style={{ position: "absolute", inset: 0 }}>
         <Framing narrow={narrow} />
         <Scene world={world} spots={spots} board={board} narrow={narrow} />
-        <hemisphereLight args={world === "star" ? ["#ffe9f4", "#b48ae0", 1.25] : ["#fff2d8", "#c98a52", 1.3]} />
+        <hemisphereLight args={LIGHT[world].sky} />
         <directionalLight position={[2.5, 5, 6]} intensity={1.8} color="#ffeccf" />
-        <directionalLight position={[-3, 3.5, -4]} intensity={1.7} color={world === "star" ? "#ffb3dc" : "#ffc56b"} />
+        <directionalLight position={[-3, 3.5, -4]} intensity={1.7} color={LIGHT[world].rim} />
       </Canvas>
     </ArenaErrorBoundary></div>
   );
@@ -385,7 +505,7 @@ function Scene({ world, spots, board, narrow }: { world: World; spots: Spot[]; b
   const glow = usePaint(paintGlow);
   return (
     <>
-      {world === "star" ? <StarSky glow={glow} narrow={narrow} /> : <AcornWood glow={glow} narrow={narrow} />}
+      {world === "star" ? <StarSky glow={glow} narrow={narrow} /> : world === "cove" ? <Lagoon glow={glow} narrow={narrow} /> : <AcornWood glow={glow} narrow={narrow} />}
       {PLACES[narrow ? "narrow" : "wide"].map((p, i) => <Spotlit key={board + i} world={world} n={i} place={p} spot={spots[i]} glow={glow} />)}
       <Lights glow={glow} count={narrow ? 46 : 80} wide={narrow ? 3 : 6} />
     </>
@@ -416,6 +536,19 @@ function AcornWood({ glow, narrow }: { glow: CanvasTexture; narrow: boolean }) {
       <Bank make={paintDrift(2, ["#c4652a", "#e88a34", "#f7ae45", "#d9752e"], 22)} at={[0, -2.5, -2.6]} size={[narrow ? 14 : 26, 4]} speed={0} />
       <Bank make={paintDrift(6, ["#a5502a", "#b85c2b", "#cf702f", "#96441f"], 30)} at={[0, -3.05, 2.2]} size={[narrow ? 9 : 20, 2.5]} speed={0} />
       <Leaves count={narrow ? 34 : 70} wide={narrow ? 3 : 7} />
+    </>
+  );
+}
+function Lagoon({ glow, narrow }: { glow: CanvasTexture; narrow: boolean }) {
+  const sea = usePaint(paintSea);
+  return (
+    <>
+      <color attach="background" args={["#22b3c4"]} />
+      <mesh position={[0, 1.6, -16]}><planeGeometry args={[narrow ? 26 : 50, 25]} /><meshBasicMaterial map={sea} toneMapped={false} /></mesh>
+      <GoldenShell glow={glow} at={[0, narrow ? 4.1 : 3.1, -4]} size={narrow ? 1.05 : 0.95} />
+      <Fish wide={narrow ? 3 : 7} />
+      <Bank make={paintSand} at={[0, -2.7, -2.4]} size={[narrow ? 13 : 26, 4]} speed={0} />
+      <Bubbles count={narrow ? 36 : 70} wide={narrow ? 3 : 7} />
     </>
   );
 }

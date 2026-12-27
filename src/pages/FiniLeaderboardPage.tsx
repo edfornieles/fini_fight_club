@@ -54,8 +54,8 @@ export function FiniLeaderboardPage() {
   const asked = params.get("track") as Track | null, racing = params.get("board") === "race" || !!asked || location.hash === "#rally";
   const track = asked && asked in courses ? asked : "wood";
   const battles = useBattles(), { races, online } = useRaces(track), lines = racing ? races : battles;
-  // Battles are the Acorn League's. Each track has a world of its own; Coral Cove borrows the wood until it gets one.
-  const world: World = racing && track === "star" ? "star" : "acorn";
+  // Battles are the Acorn League's, and each track has a world of its own.
+  const world: World = racing && track !== "wood" ? track : "acorn";
   const go = (to: Record<string, string>) => setParams(to, { replace: true, preventScrollReset: true });
 
   const at = lines.findIndex((l) => l.you), you = lines[at], ahead = lines[at - 1];
