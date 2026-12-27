@@ -29,8 +29,8 @@ const BEST = "fini.ball.best";
 const bestSoFar = () => { try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; } };
 const NONE: number[] = [], NOTHING: never[] = [], nobody = () => {};
 
-export default function LivingScene({ tokenId, life, phase, year, doing, treats, quiet, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
-  tokenId: number; life: Life; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean;
+export default function LivingScene({ tokenId, life, phase, year, doing, treats, quiet, tired, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
+  tokenId: number; life: Life; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean; tired: boolean;
   /** How far up the picture moves, as a share of its height, to leave room for words below. */
   lift: number;
   /** Gets --head and --headx: where to put the speech bubble. */
@@ -48,8 +48,10 @@ export default function LivingScene({ tokenId, life, phase, year, doing, treats,
   const news = useCallback((n: { score: number; hits: number; word: string; over: boolean }) => {
     const isBest = n.over && n.score > best, prize = isBest ? BALLS.find((b) => b.at > best && b.at <= n.score)?.name : undefined;
     if (isBest) { setBest(n.score); sound.cheer(); try { localStorage.setItem(BEST, String(n.score)); } catch { /* blocked */ } }
+    // How it takes a dropped ball goes with what it says about it.
+    if (n.over) actor.current?.face(tired ? "sleepy" : isBest ? "thrilled" : n.hits > 9 ? "wince" : n.hits > 2 ? "laugh" : "smile", 3500);
     onRally({ ...n, best: Math.max(best, n.score), isBest, prize });
-  }, [best, onRally]);
+  }, [best, onRally, tired]);
 
   return (
     <div ref={box} style={{ position: "absolute", inset: 0 }}>
@@ -73,7 +75,7 @@ function Follow({ actor, frame }: { actor: RefObject<ActorApi | null>; frame: Re
     if (!actor.current || !frame.current || !actor.current.paw("L", at)) return; // not here yet
     // The highest point on the screen: a big head leans out towards you, and can stand above its own middle.
     actor.current.top(at);
-    at.y = Math.max(at.y, actor.current.crown());
+    at.y = Math.max(at.y, (at.y + actor.current.crown()) / 2);
     near.copy(at).setZ(at.z + actor.current.half() * 0.6).project(camera);
     at.project(camera);
     at.y = Math.max(at.y, near.y);
