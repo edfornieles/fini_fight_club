@@ -62,6 +62,7 @@ svg { width: 24px; height: 24px; }
 .dock { position: absolute; right: 2px; bottom: calc(var(--bottom) + 176px); display: grid; }
 .dock button { width: 48px; height: 48px; display: grid; place-items: center; color: #fff; opacity: .85; filter: drop-shadow(0 0 1px rgba(22, 18, 29, .7)) drop-shadow(0 1px 5px rgba(22, 18, 29, .55)); } .dock svg { width: 22px; height: 22px; }
 .dock button[aria-pressed="true"] { opacity: 1; color: var(--fb-star); }
+.app:has(.help) .dock { display: none; }
 .tip, .score { position: absolute; left: 0; right: 0; text-align: center; color: #fff; text-shadow: 0 1px 10px rgba(22, 18, 29, .7); pointer-events: none; }
 .tip { bottom: calc(var(--bottom) + 26px); padding: 0 24px; font-weight: 600; font-size: 17px; line-height: 1.3; text-wrap: balance; } .tip small { display: block; font-size: 15px; font-weight: 500; }
 .score { top: calc(var(--top) + 74px); } .score b { display: block; font-size: 76px; line-height: 1; animation: pop .35s var(--spring); } .score small { font: 600 17px var(--fb-font); }
