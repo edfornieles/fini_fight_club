@@ -426,7 +426,9 @@ export function PackScene({ ids, step, up, onOpen, onTap, say }: {
       <directionalLight position={[2.5, 5, 6]} intensity={2} color="#fff6e8" />
       <directionalLight position={[-4, 2, -3]} intensity={1.6} color="#bfe0ff" />
       {step < 0 ? <><Studio /><Pack count={ids.length} onOpen={onOpen} say={say} /></> : (
-        <group onClick={onTap}>
+        <group>
+          {/* Tap anywhere to turn it over: a card still sliding in is easy to miss. */}
+          {!up && <mesh position-z={1.2} onPointerDown={onTap}><planeGeometry args={[12, 16]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>}
           <Card key={id} id={id} up={up} tilt={tilt} />
           {/* The next Fini is loaded while its card is still face down. */}
           <group ref={stand} position={[0, -0.6, 0.55]} scale={0.001}>

@@ -52,7 +52,7 @@ export function standingOutline(tokenId: number | string, root: Object3D, clip: 
 
 const at = new Vector3();
 /** The largest size up to 1, scaled from the feet, at which the whole Fini is on screen with a little air around it. */
-export function fitScale(points: Vector3[], holder: Object3D, camera: PerspectiveCamera, edge = 0.92): number {
+export function fitScale(points: Vector3[], holder: Object3D, camera: PerspectiveCamera, edge = 0.84): number {
   holder.parent?.updateWorldMatrix(true, false);
   camera.updateMatrixWorld();
   // Only the top and sides: scaling from the feet can't change where the feet are.
