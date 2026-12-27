@@ -20,7 +20,7 @@ async function run(name, channel, url, header, wav = "say.wav") {
     if (url.includes("localhost")) await p.route("**/api/bud-chat", async (r) => { const x = await r.fetch({ url: "https://fini.boo/api/bud-chat" }); await r.fulfill({ response: x }); });
     p.on("request", (r) => { if (r.url().endsWith("/api/bud-chat")) sent = JSON.parse(r.postData()).history.at(-1).text; });
     p.on("response", async (r) => { if (r.url().endsWith("/api/bud-chat")) got = r.status() + " " + (await r.text().catch(() => "")).slice(0, 200); });
-    await p.goto(url); const mic = p.locator('button[aria-label^="Speak to"]').first(); await mic.waitFor({ timeout: 60000 }); await p.waitForTimeout(5000);
+    await p.goto(url); if (url.includes("localhost")) { await p.waitForTimeout(3000); await p.evaluate(async () => (await import("/src/state/accountStore.ts")).useAccount.setState({ email: "test" })); } const mic = p.locator('button[aria-label^="Speak to"]').first(); await mic.waitFor({ timeout: 60000 }); await p.waitForTimeout(5000);
     log(name, "| microphone itself:", await p.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then((m) => { m.getTracks().forEach((t) => t.stop()); return "opens"; }, (e) => e.name)));
     await mic.click(); await p.waitForTimeout(1200);
     execFile("paplay", ["--device=mic", wav]); await p.waitForTimeout(2600); await p.screenshot({ path: `shots/mic-${name}-1.jpg`, type: "jpeg", timeout: 60000 }).catch(() => {});

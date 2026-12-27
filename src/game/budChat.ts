@@ -1,18 +1,18 @@
-/** What your Fini says back. Small, warm, kid-safe replies picked by simple keywords, no AI server needed. */
+/** What your Finiboo says when the chat can't be reached: picked by simple keywords. Same voice as budTalk.ts, for 14 and over. */
 type Rule = { match: RegExp; replies: string[] };
 const RULES: Rule[] = [
-  { match: /\b(hi|hello|hey|hiya|yo|morning)\b/i, replies: ["Hiii! I missed you!", "Hello hello! You're here!", "Yay, it's you!"] },
-  { match: /how are you|you ok|how do you feel|feeling/i, replies: ["I feel all fizzy and happy!", "Bit sleepy, but better now you're here.", "Super good! Want to play?"] },
-  { match: /hungry|food|eat|snack|treat|strawberr|cookie|cake/i, replies: ["Ooh, did someone say snack? Strawberries are my favourite!", "My tummy is rumbling… a treat would be lovely.", "Honey cake? For me? You're the best!"] },
-  { match: /battle|fight|cup|win|race/i, replies: ["Let's go win a cup together! I'll be brave.", "I've been practising my moves! Watch!", "Battle? Yes! But snacks after, okay?"] },
-  { match: /love|like you|best friend|bestie|cute/i, replies: ["I love you lots and lots!", "You're my favourite person ever!", "*happy wiggle* Best friends forever!"] },
-  { match: /sad|tired|bad day|upset|lonely/i, replies: ["Aww. Come here, I'll give you a big hug.", "It's okay. I'm right here with you.", "Want to just sit together for a bit?"] },
-  { match: /name|who are you/i, replies: ["I'm your best bud! You can give me a nickname too!", "I'm me! And you're you! Perfect team."] },
-  { match: /play|game|fun|bored/i, replies: ["Throw me the ball! I'll catch it!", "Tickle me! Hehe!", "Let's go on an adventure!"] },
-  { match: /bye|goodnight|night|see you/i, replies: ["Bye bye! Come back soon, okay?", "Night night! Sweet dreams!", "I'll be right here waiting!"] },
-  { match: /\?$/, replies: ["Hmm… I think yes!", "Ooh, good question! Let me think… maybe!", "I don't know, but let's find out together!"] },
+  { match: /\b(hi|hello|hey|hiya|yo|morning)\b/i, replies: ["Hello, you.", "There you are.", "Hey. Good timing."] },
+  { match: /\b(sad|tired|bad day|upset|lonely|stressed|anxious|rubbish|awful)\b/i, replies: ["That sounds hard. I'm here.", "Sit with me for a bit. No need to talk.", "I'm sorry. Do you want to tell me about it?"] },
+  { match: /how are you|you ok|how do you feel|feeling/i, replies: ["Better now you're here.", "Not bad. I found a good patch of sun.", "Honestly? A bit sleepy."] },
+  { match: /hungry|food|eat|snack|treat|strawberr|cookie|cake/i, replies: ["You have my full attention.", "I could eat. I can always eat.", "Is this an offer, or are we just talking?"] },
+  { match: /battle|fight|cup|win|race/i, replies: ["I'm ready when you are.", "Let me go first this time.", "I have a plan. It's mostly running at them."] },
+  { match: /love|like you|best friend|bestie|cute/i, replies: ["Same. Don't tell the others.", "You're all right, you know.", "I'd pick you too."] },
+  { match: /name|who are you/i, replies: ["I'm your Finiboo. You picked me, remember?", "Just me. Small, loyal, slightly odd."] },
+  { match: /play|game|fun|bored/i, replies: ["Throw me something. I'll bring it back.", "We could race. I'll drive.", "Bored is fine. Bored is how plans start."] },
+  { match: /bye|goodnight|night|see you/i, replies: ["See you later.", "Sleep well.", "I'll be here."] },
+  { match: /\?$/, replies: ["I'd say yes, but I say that a lot.", "Good question. No idea.", "Let me think about that one."] },
 ];
-const FALLBACK = ["Hehe, tell me more!", "Really? Wow!", "Ooh! I like when you talk to me.", "*nods very seriously*"];
+const FALLBACK = ["Go on.", "I'm listening.", "Huh. I hadn't thought of it like that.", "Noted."];
 
 export function replyTo(text: string, seed = Date.now()): string {
   const rule = RULES.find((r) => r.match.test(text.trim()));

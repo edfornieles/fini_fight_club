@@ -1,0 +1,22 @@
+/* A card, and the one canvas that draws every card's Finiboo over the page. */
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; font-family: var(--fb-font); color: var(--fb-ink); text-align: left; }
+.card__art { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 4 / 5; margin-bottom: 14px; border-radius: var(--fb-radius); overflow: hidden; background: var(--fb-theirs); box-shadow: inset 0 0 0 1px rgba(22, 18, 29, 0.08); }
+button.card__art { cursor: pointer; }
+.card.is-selected .card__art { outline: 4px solid var(--fb-ink); outline-offset: 3px; }
+.card h3 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); overflow-wrap: anywhere; }
+.card p { margin: 6px 0 0; font-size: 16px; line-height: 1.35; }
+.card .card__quiet, .card dt { color: var(--fb-quiet); }
+.card__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.card__actions button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 600 16px var(--fb-font); cursor: pointer; }
+.card__actions button:hover:enabled { background: var(--fb-star); }
+.card__actions button:disabled { opacity: 0.5; cursor: default; }
+.card summary { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; list-style: none; }
+.card summary::-webkit-details-marker { display: none; }
+.card dl { margin: 0; font-size: 16px; line-height: 1.35; }
+.card dl div { padding: 8px 0; border-top: 1px solid #e3e0e9; }
+.card dd { margin: 0; }
+.card :is(button, summary):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
+
+.cards-page .portrait-layer { position: fixed; inset: 0; z-index: 4; }
+.cards-page .portrait-layer, .cards-page .portrait-layer * { pointer-events: none !important; }
+.cards-page .portrait { position: absolute; inset: 0; }

@@ -44,13 +44,13 @@ export function OfferingShrine({ pantry, onOffer, position = [0, 0, 1.55], big =
           <Food kind={k} />
           {big && <mesh position={[0, 0.08, 0.05]}><boxGeometry args={[gap, 0.42, 0.4]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>}
           <Html position={[0, -0.02, big ? 0.24 : 0.14]} center distanceFactor={big ? 7 : 9} style={{ pointerEvents: "none" }}>
-            <span style={{ font: "700 10px Fredoka, sans-serif", background: "#fff", borderRadius: 99, padding: "0 5px", border: "1px solid #111" }}>×{pantry[k]}</span>
+            <span style={{ font: "700 10px var(--fb-font)", background: "#fff", color: "var(--fb-ink)", borderRadius: 4, padding: "0 4px" }}>×{pantry[k]}</span>
           </Html>
         </group>
       ))}
       {!kinds.length && (
         <Html position={[0, 0.3, 0]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
-          <span style={{ font: "600 11px Fredoka, sans-serif", background: "#fffbe8", borderRadius: 10, padding: "3px 8px", border: "1px solid #111", whiteSpace: "nowrap" }}>The offering tray is empty: win treats in cups</span>
+          <span style={{ font: "600 11px var(--fb-font)", background: "#fff", color: "var(--fb-ink)", borderRadius: 6, padding: "4px 8px", whiteSpace: "nowrap" }}>The tray is empty. Win treats in cups</span>
         </Html>
       )}
     </group>

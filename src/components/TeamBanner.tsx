@@ -10,7 +10,6 @@ export function BannerCloth({ name, size = "md" }: { name: string; size?: "sm" |
   const custom = b.id === "own" && own;
   return (
     <div className={`banner-cloth is-${size}`} style={{ background: custom ? `center / cover url(${own})` : b.bg, color: b.ink }} aria-label={`${name} banner: ${b.name}`}>
-      {!custom && <span className="banner-cloth__icon">{b.icon}</span>}
       {!custom && <span className="banner-cloth__name">{name}</span>}
     </div>
   );
@@ -21,7 +20,7 @@ export function BannerPicker({ name, xp, onClose }: { name: string; xp: number; 
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="banner-picker" role="dialog" aria-label="Choose your team banner">
-      <div className="banner-picker__head"><b>🎌 Team banner</b><button type="button" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="banner-picker__head"><b>Team banner</b><button type="button" onClick={onClose}>Close</button></div>
       <div className="banner-picker__grid">
         {BANNERS.map((b) => {
           const locked = xp < b.at;
@@ -29,16 +28,14 @@ export function BannerPicker({ name, xp, onClose }: { name: string; xp: number; 
             <div key={b.id} className={`banner-picker__item ${id === b.id ? "is-on" : ""} ${locked ? "is-locked" : ""}`}>
               {b.id === "own" && !locked ? (
                 <label className="banner-picker__swatch" style={{ background: b.bg, color: b.ink }}>
-                  <span>{b.icon}</span>
+                  <span>Choose</span>
                   <input type="file" accept="image/*" hidden onChange={async (e) => {
                     const f = e.target.files?.[0]; if (!f) return;
                     try { setOwn(await shrinkImage(f)); setErr(null); } catch { setErr("That picture didn't load. Try another?"); }
                   }} />
                 </label>
               ) : (
-                <button type="button" className="banner-picker__swatch" style={{ background: b.bg, color: b.ink }} disabled={locked} onClick={() => pick(b.id)}>
-                  <span>{locked ? "🔒" : b.icon}</span>
-                </button>
+                <button type="button" className="banner-picker__swatch" style={{ background: b.bg, color: b.ink }} disabled={locked} aria-label={b.name} aria-pressed={id === b.id} onClick={() => pick(b.id)} />
               )}
               <small>{b.name}</small>
               <small className="banner-picker__xp">{locked ? `${b.at} XP` : b.id === "own" ? "Upload a picture" : "Ready"}</small>

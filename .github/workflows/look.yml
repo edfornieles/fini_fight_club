@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["desk-rip", "phone-rip"]
+        part: ["desk-rip", "phone-rip", "desk-start", "phone-start", "desk-collection", "phone-collection", "desk-play", "phone-play"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,8 +40,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - run: git fetch -q --unshallow
       - uses: actions/download-artifact@v4
         with: { path: look-shots, merge-multiple: true }
       - run: |
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add look-shots && git commit -qm "Temporary pictures to look at" && git push
+          git add look-shots && git commit -qm "Temporary pictures to look at"
+          for i in 1 2 3 4; do git pull -q --no-rebase origin claude/project-thread-neidbv && git push -q && break; done

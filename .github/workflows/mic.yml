@@ -25,7 +25,9 @@ jobs:
           pactl load-module module-null-sink sink_name=mic
           pactl load-module module-null-sink sink_name=speakers
           pactl set-default-sink speakers
-          pactl set-default-source mic.monitor
+          pactl load-module module-remap-source master=mic.monitor source_name=realmic source_properties=device.description=Microphone
+          pactl set-default-source realmic
+          pactl list short sources
           VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
           sleep 6
           xvfb-run -a -s "-screen 0 1280x900x24" node scripts/mic.mjs

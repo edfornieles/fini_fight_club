@@ -21,3 +21,5 @@
 .helplines small { font-size: 15px; color: var(--fb-quiet); }
 .helplines button { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-quiet); font: 500 16px var(--fb-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .bud-bubble { animation: bubbleOut 0.4s ease-in var(--bubble-stay, 4s) forwards; } }
+button.talk-pill--ask { justify-content: center; padding: 0 22px; border: 0; color: var(--fb-ink); font: 600 17px var(--fb-font); cursor: pointer; }
+button.talk-pill--ask:hover { background: var(--fb-star); }

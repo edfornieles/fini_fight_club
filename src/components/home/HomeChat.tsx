@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { greetingMoment, line } from "../../game/budTalk";
 import { speakCute } from "../../lib/finiBabble";
 import { useFriendship } from "../../state/friendshipStore";
-import { Helplines, MicIcon, useBudChat } from "../TalkToBud";
+import { Helplines, MicIcon, SignInToChat, useBudChat } from "../TalkToBud";
 
 export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
   const [draft, setDraft] = useState("");
@@ -13,7 +13,7 @@ export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
     const greeting = line(greetingMoment(useFriendship.getState().lastSeen));
     return nickname ? `Hi ${nickname}. ${greeting}` : greeting;
   }, [nickname]);
-  const { answer, listen, listening, heard, micNote, thinking, canListen, care, closeCare } = useBudChat({
+  const { signedIn, answer, listen, listening, heard, micNote, thinking, canListen, care, closeCare } = useBudChat({
     tokenId, name, env: { place: "in the meadow at the top of the home page" },
     // The helplines carry their own words, so the bubble keeps out of the way.
     onReply: (text, serious) => { setSaid(serious ? "" : text); if (!serious) speakCute(text, tokenId, "happy"); },
@@ -28,7 +28,7 @@ export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
       <div className="home-chat">
         {micNote && <p className="talk-note" role="status">{micNote}</p>}
-        <form onSubmit={(e) => { e.preventDefault(); void answer(draft); setDraft(""); }}>
+        {!signedIn ? <SignInToChat name={name} className="fb-button fb-button--light" /> : <form onSubmit={(e) => { e.preventDefault(); void answer(draft); setDraft(""); }}>
           <input value={listening ? heard : draft} readOnly={listening} onChange={(e) => setDraft(e.target.value)} maxLength={120}
             placeholder={listening ? "Listening" : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
           {draft.trim() || !canListen ? (
@@ -38,7 +38,7 @@ export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
           ) : (
             <button type="button" onClick={listen} aria-label={listening ? "Stop listening" : `Speak to ${name}`} aria-pressed={listening}><MicIcon /></button>
           )}
-        </form>
+        </form>}
       </div>
     </>
   );

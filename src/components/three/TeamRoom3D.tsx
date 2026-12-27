@@ -17,7 +17,7 @@ import { FlyingSnack, OfferingShrine } from "./OfferingShrine";
 import { babble } from "../../lib/finiBabble";
 import { useFriendship } from "../../state/friendshipStore";
 
-const PET_LINES = ["Hehe, that tickles!", "Again again!", "I like you lots!", "Wheee!", "Hug time?"];
+const PET_LINES = ["That tickles.", "Go on, again.", "I like you. Don't tell anyone.", "All right, one more.", "Hug?"];
 import { useEnergy } from "../../state/energyStore";
 import { favouriteFood } from "../../world/home";
 import { energyNow, PANTRY_SNACKS, type SnackKind } from "../../game/energy";
@@ -131,7 +131,7 @@ function WalkingFini({
       {selected && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
           <ringGeometry args={[0.5, 0.62, 40]} />
-          <meshBasicMaterial color="#ec4899" transparent opacity={0.72} depthWrite={false} />
+          <meshBasicMaterial color="#ffd95f" transparent opacity={0.9} depthWrite={false} />
         </mesh>
       )}
       <Friendship id={fini.tokenId} />
@@ -147,18 +147,16 @@ function WalkingFini({
           <div
             style={{
               padding: "2px 10px",
-              borderRadius: 999,
-              background: "rgba(236,72,153,0.9)",
-              color: "#fff",
+              borderRadius: 6,
+              background: "#fff",
+              color: "var(--fb-ink)",
               fontSize: 10.5,
               fontWeight: 700,
-              fontFamily: "'Fredoka', 'Nunito', sans-serif",
+              fontFamily: "var(--fb-font)",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
               maxWidth: narrow ? 84 : undefined,
-              boxShadow: "0 3px 10px rgba(72,46,24,0.16)",
-              border: "1px solid rgba(255,255,255,0.85)",
               pointerEvents: "none",
             }}
           >
@@ -290,7 +288,7 @@ function RoomScene({
       <OfferingShrine pantry={pantry} onOffer={offer} loved={team.slice(0, 3).map((f) => favouriteFood(f.tokenId))} big={narrow} position={[0, 0, tray]} />
       {hint && (
         <Html position={[0, 0.75, tray]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
-          <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Finiboo first, then pick a treat 🍓</span>
+          <span style={{ font: "600 12px var(--fb-font)", background: "#fff", color: "var(--fb-ink)", borderRadius: 8, padding: "5px 10px", whiteSpace: "nowrap" }}>Tap a Finiboo first, then pick a treat</span>
         </Html>
       )}
       {flying && <FlyingSnack kind={flying.kind} from={[0, 0.4, tray]} to={flying.to} start={flying.start} />}

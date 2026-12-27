@@ -13,6 +13,9 @@ import { useDiary } from "../state/diaryStore";
 import { useEnergy } from "../state/energyStore";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
+import { useAccount } from "../state/accountStore";
+import { supabase } from "../lib/supabase";
+import { SignInDialog } from "./SignInDialog";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { roster } from "../game/run/roster";
 import { CUTE_FAMILY } from "../lib/familyTheme";
@@ -33,6 +36,9 @@ const micTrouble = (why = "", name: string) =>
   : why === "network" ? "Speaking isn't working in this browser right now. You can still type."
   : why === "aborted" ? ""
   : `${name} didn't catch that. Try again?`;
+
+/** The daily limit in api/bud-chat.js. */
+const ENOUGH = "That's us talked out for today. Same time tomorrow?";
 
 const RUDE = /\b(f+u+c+k\w*|sh[i1]+t\w*|b[i1]tch\w*|bastard|cunt|dick\w*|cock\w*|puss(y|ies)|wank\w*|twat|slut|whore|fag\w*|n[i1]gg\w*|retard\w*|piss\w*|arse\w*|ass(hole)?|crap|bollocks|sex\w*|porn\w*|nude\w*|kill yourself|kys)\b/i;
 
@@ -61,6 +67,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   const [care, setCare] = useState(false);
   const rec = useRef<Rec | null>(null);
   const [thinking, setThinking] = useState(false);
+  const signedIn = useAccount((s) => !!s.email);
   const points = useFriendPoints(tokenId);
   const nickname = useFriendship((s) => s.nickname);
   const career = useDojoCareer();
@@ -91,9 +98,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     setThinking(true);
     let reply = "";
     try {
+      const { data: auth } = await supabase.auth.getSession();
       const r = await fetch("/api/bud-chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(auth.session ? { Authorization: `Bearer ${auth.session.access_token}` } : {}) },
         body: JSON.stringify({
           history,
           fini: {
@@ -141,7 +149,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         if (data.silent) { setThinking(false); return; }
         reply = data.text ?? "";
         if (data.remember) useChatMemory.getState().learn(tokenId, data.remember);
-      }
+      } else if (r.status === 429) reply = ENOUGH;
+      else if (r.status === 401) reply = "You've been signed out. Log in again and we'll carry on.";
     } catch { /* offline: use the built-in replies */ }
     setThinking(false);
     if (!reply) reply = replyTo(t);
@@ -177,7 +186,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     try { r.start(); } catch { setListening(false); setMicNote(micTrouble("network", name)); }
   };
 
-  return { answer, listen, listening, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false) };
+  return { signedIn, answer, listen, listening, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false) };
 }
 
 /** Real people to talk to, in place of a cute answer. Stays until closed: nobody should have to hurry. */
@@ -233,7 +242,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenId, greeting]);
 
-  const { answer, listen, listening, heard, micNote, thinking, canListen, care, closeCare } = useBudChat({ tokenId, name, env, onReply: (t, serious) => { if (!serious) speak(t); } });
+  const { signedIn, answer, listen, listening, heard, micNote, thinking, canListen, care, closeCare } = useBudChat({ tokenId, name, env, onReply: (t, serious) => { if (!serious) speak(t); } });
 
   return (
     <>
@@ -242,7 +251,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
         host,
       )}
       {care && <Helplines onClose={closeCare} />}
-      <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}
+      {!signedIn ? <SignInToChat name={name} className="talk-pill talk-pill--ask" /> : <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); answer(draft); setDraft(""); }}>
         {canListen && (
           <button type="button" className="talk-pill__mic" onClick={listen} aria-label={listening ? "Stop listening" : `Speak to ${name}`}>
@@ -251,8 +260,19 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
         )}
         <input value={listening ? heard : draft} readOnly={listening} onChange={(e) => setDraft(e.target.value)} placeholder={listening ? "Listening" : thinking ? `${name} is thinking` : `Say hi to ${name}`} maxLength={120} aria-label={`Say something to ${name}`} />
         {draft.trim() && <button type="submit" className="talk-pill__send" aria-label="Send">↑</button>}
-      </form>
+      </form>}
       {micNote && <p className="talk-note" role="status">{micNote}</p>}
+    </>
+  );
+}
+
+/** Chatting needs a free account, so there can be a fair daily limit. */
+export function SignInToChat({ name, className }: { name: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>Log in to talk to {name}</button>
+      {open && <SignInDialog why={`Log in and ${name} can talk back. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
     </>
   );
 }

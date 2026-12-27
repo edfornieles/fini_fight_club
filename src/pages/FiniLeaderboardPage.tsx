@@ -19,7 +19,6 @@ import {
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { useRallyBoard } from "../lib/rallyBoard";
 import { isFounder } from "../state/founder";
-import "./start.css";
 import "./finiLeaderboard.css";
 import { AcornPacks } from "../components/AcornPacks";
 

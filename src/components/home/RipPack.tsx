@@ -28,7 +28,7 @@ const picture = (src: string) => new Promise<HTMLImageElement | null>((done) => 
 });
 
 /** Pearl foil, the logo, and three real Finiboos (public/pack/finiboos.webp). */
-function paintWrapper(g: CanvasRenderingContext2D, logo: HTMLImageElement | null, crew: HTMLImageElement | null) {
+function paintWrapper(g: CanvasRenderingContext2D, logo: HTMLImageElement | null, crew: HTMLImageElement | null, count: string) {
   const bg = g.createLinearGradient(0, 0, 760, 1080);
   ([["#f6b9df", 0], ["#c3b8ff", 0.28], ["#a5e6f2", 0.55], ["#ffe9a0", 0.8], ["#ffb09c", 1]] as const).forEach(([c, p]) => bg.addColorStop(p, c));
   g.fillStyle = bg;
@@ -62,7 +62,7 @@ function paintWrapper(g: CanvasRenderingContext2D, logo: HTMLImageElement | null
   g.textBaseline = "middle";
   g.fillText("Tear here", 40, 104);
   g.textAlign = "right";
-  g.fillText("Five Finiboos", 720, 104);
+  g.fillText(`${count} Finiboos`, 720, 104);
   g.textAlign = "left";
 }
 
@@ -114,9 +114,9 @@ const Foil = ({ map, env }: { map?: Texture; env: Texture }) => (
 export type RipApi = { rip: () => void };
 
 /** `onStart`: the first tear, so what is inside can start loading. `onOpen`: it is out of the way. */
-export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void }>(function RipPack({ onStart, onOpen }, api) {
+export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; count?: string }>(function RipPack({ onStart, onOpen, idle, count = "Five" }, api) {
   const env = useStudio();
-  const map = useMemo(() => canvas(760, 1080, (g) => paintWrapper(g, null, null)), []);
+  const map = useMemo(() => canvas(760, 1080, (g) => paintWrapper(g, null, null, count)), [count]);
   const parts = useMemo(() => ({ front: sheet(-H / 2, SEAM, 1), back: sheet(-H / 2, H / 2, -1), top: sheet(SEAM, H / 2, 1) }), []);
   const rest = useMemo(() => (parts.top.attributes.position.array as Float32Array).slice(), [parts]);
   const all = useRef<Group>(null), top = useRef<Mesh>(null), glow = useRef<Mesh>(null), rays = useRef<Group>(null), shade = useRef<Mesh>(null);
@@ -128,11 +128,11 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
     let live = true;
     void Promise.all([picture("/finiboo-logo.svg"), picture("/pack/finiboos.webp"), document.fonts?.load("600 30px 'Familjen Grotesk'")]).then(([logo, crew]) => {
       if (!live) return;
-      paintWrapper((map.image as HTMLCanvasElement).getContext("2d")!, logo, crew);
+      paintWrapper((map.image as HTMLCanvasElement).getContext("2d")!, logo, crew, count);
       map.needsUpdate = true;
     });
     return () => { live = false; };
-  }, [map]);
+  }, [map, count]);
   useEffect(() => () => { map.dispose(); Object.values(parts).forEach((p) => p.dispose()); document.body.style.cursor = ""; }, [map, parts]);
 
   function start() {
@@ -206,7 +206,7 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
           <mesh key={i} rotation-z={(i * Math.PI) / 6}><Ray /><meshBasicMaterial vertexColors color={i % 2 ? "#fff6c9" : "#ffd1ec"} transparent opacity={0} blending={AdditiveBlending} depthWrite={false} toneMapped={false} side={DoubleSide} /></mesh>
         ))}
       </group>
-      <group ref={all} onPointerDown={down} onPointerMove={drag} onClick={rip}
+      <group ref={all} onPointerDown={idle ? undefined : down} onPointerMove={drag} onClick={idle ? undefined : rip}
         onPointerUp={() => { st.from = null; if (st.torn > 0.06) rip(); }} onPointerCancel={() => { st.from = null; }}
         onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = ""; }}>
         <mesh geometry={parts.back}><Foil env={env} /></mesh>

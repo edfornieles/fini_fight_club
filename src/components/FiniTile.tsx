@@ -1,17 +1,19 @@
-/** A Fini as a trading card: portrait, move, stats and matchups. */
-import { lazy, Suspense, type CSSProperties } from "react";
+/** A Finiboo as a card: the picture first, on the colour its clan was painted on, then the one line that matters.
+ *  Moves, matchups and history are a tap away. */
+import { lazy, Suspense, type CSSProperties, type ReactNode } from "react";
 import { ItemIcon } from "./ItemIcon";
-import { VeteranStamp } from "./VeteranStamp";
 import { FAVES, MOVES, SNACKS } from "../game/dojo";
 import { BEATS, FAMILIES, whyStrong } from "../game/dojo/matchups";
 import { ROLE_META } from "../game/familyRoles";
 import type { Fini } from "../game/run/roster";
+import { clanColor } from "../lib/clanColor";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini, RARITY_PERKS } from "../lib/packRarity";
-import { bondTitle, useDojoCareer } from "../state/dojoStore";
+import { bondTitle, recordFor, useDojoCareer } from "../state/dojoStore";
 import { displayFiniName } from "../state/finiNamesStore";
 import { levelFromXp } from "../state/finiRecords";
-import "../pages/trade.css";
+import "../styles/finiboo.css";
+import "./finiTile.css";
 
 const Portrait = lazy(() => import("./three/RunPortraits").then((m) => ({ default: m.Portrait })));
 
@@ -27,163 +29,53 @@ const BASE_STATS = {
   healer: { atk: 3, hp: 7 },
 } as const;
 
-function dojoRankLabel(xp: number): string {
-  if (xp >= 300) return "Sensei";
-  if (xp >= 150) return "Rising Star";
-  if (xp >= 60) return "Trainee";
-  return "Rookie";
-}
-
-export function FiniTile({
-  fini,
-  owned,
-  selected,
-  badge,
-  onClick,
-  actions,
-  dance,
-  bud,
-}: {
-  bud?: boolean;
+export function FiniTile({ fini, owned, selected, note, onPick, actions, dance, bud, details = true }: {
   fini: Fini;
   owned?: boolean;
+  /** Their person's favourite. */
+  bud?: boolean;
   selected?: boolean;
-  badge?: string;
-  onClick?: () => void;
-  actions?: React.ReactNode;
+  /** A few words under the name, such as their energy. */
+  note?: string;
+  /** Pressing the picture. */
+  onPick?: { label: string; go: () => void };
+  actions?: ReactNode;
   /** Animate the portrait even when not selected (defaults to `selected`). */
   dance?: boolean;
+  /** Offer moves, matchups and history under the card. */
+  details?: boolean;
 }) {
-  const rarity = rarityForFini(fini);
-  const perk = RARITY_PERKS[rarity.id];
-  const fam = CUTE_FAMILY[fini.family];
-  const role = ROLE_META[fini.role];
-  const name = displayFiniName(fini);
-  const stats = BASE_STATS[fini.role];
-  const move = MOVES[DEFAULT_MOVE_FOR_ROLE[fini.role]];
-  const fave = FAVES[fini.family];
-  const snack = fave ? SNACKS[fave.item] : null;
-  const beats = BEATS[fini.family].map((x) => CUTE_FAMILY[x.family].name).join(", ");
-  const weak = FAMILIES.filter((o) => whyStrong(o, fini.family))
-    .map((o) => CUTE_FAMILY[o].name)
-    .join(", ");
-
-  const xp = useDojoCareer((s) => s.xpByToken[fini.tokenId] ?? 0);
-  const mvp = useDojoCareer((s) => s.starsByToken[fini.tokenId] ?? 0);
-  const bond = useDojoCareer((s) => s.bonds[fini.tokenId] ?? 0);
-
-  function onMove(e: React.MouseEvent<HTMLElement>) {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
-    const y = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
-    e.currentTarget.style.setProperty("--mx", `${x.toFixed(1)}%`);
-    e.currentTarget.style.setProperty("--my", `${y.toFixed(1)}%`);
-  }
+  const rarity = rarityForFini(fini), perk = RARITY_PERKS[rarity.id];
+  const role = ROLE_META[fini.role], stats = BASE_STATS[fini.role], move = MOVES[DEFAULT_MOVE_FOR_ROLE[fini.role]];
+  const fave = FAVES[fini.family], snack = fave ? SNACKS[fave.item] : null;
+  const career = useDojoCareer(), record = recordFor(career, fini.tokenId);
+  const family = (k: Fini["family"]) => CUTE_FAMILY[k].name;
+  const art = <Suspense fallback={null}><Portrait f={fini} dance={dance ?? selected} rarity={rarity.id} /></Suspense>;
 
   return (
-    <article
-      className={`loft-card poke-card rarity-${rarity.id}${selected ? " is-selected" : ""}${onClick ? " is-clickable" : ""}${bud ? " is-bud" : ""}`}
-      style={{ "--fam": fam.color } as CSSProperties}
-      onMouseMove={onMove}
-      onClick={onClick}
-    >
-      {/* Classic trading card top bar */}
-      <div className="poke-top">
-        <strong className="poke-name">{name}</strong>
-        <span className="poke-hp">
-          <span className="poke-lv">Lv {levelFromXp(xp)}</span>
-          <em>HP</em> {stats.hp}
-        </span>
-      </div>
-
-      {/* Live 3D portrait window (stays aligned under .portrait-layer) */}
-      {bud && <span className="poke-bud" aria-label="Your favourite">💛 Favourite</span>}
-      <div className="loft-card__art poke-art">
-        <Suspense fallback={null}>
-          <Portrait f={fini} dance={dance ?? selected} rarity={rarity.id} />
-        </Suspense>
-        <span className="loft-rarity" style={{ background: rarity.bg, color: rarity.fg }}>
-          {rarity.emoji} {rarity.label}
-        </span>
-        {badge && <span className="loft-badge">{badge}</span>}
-      </div>
-
-      {/* Type line */}
-      <div className="poke-type">
-        <span>
-          {role.icon} {role.name} · {fam.name}
-        </span>
-        <span className="poke-no">#{fini.tokenId}</span>
-      </div>
-
-      {/* Move & stats box */}
-      <div className="poke-move">
-        <div className="poke-move__row">
-          <span>
-            <i><ItemIcon id={move.id} /></i> <b>{move.name}</b>
-          </span>
-          <span className="poke-atk">⚔ {stats.atk}</span>
-        </div>
-        <small>{move.summary}</small>
-      </div>
-
-      {/* Every card keeps this slot, so all cards are the same size; Finis can earn a special later. */}
-      <div className={`poke-special${perk.special || perk.bonus ? "" : " is-empty"}`} title={perk.special?.summary}>
-        {perk.special ? (
-          <div className="poke-special__move">
-            <i>{perk.special.icon}</i> <b>{perk.special.name}</b>
-            <small>{perk.special.summary}</small>
-          </div>
-        ) : (
-          <div className="poke-special__move">
-            <i>✧</i> <b>Special move</b>
-            <small>Not unlocked yet. Keep playing together!</small>
-          </div>
-        )}
-        <span className="poke-special__bonus">
-          {perk.bonus ? `✦ ${rarity.label} bonus: ${perk.bonus}` : "✦ No bonus yet"}
-        </span>
-      </div>
-
-      <div className="poke-fave" title={fave?.why}>
-        {snack ? (
-          <>
-            ♥ Loves{" "}
-            <b>
-              <ItemIcon id={snack.id} /> {snack.name}
-            </b>
-          </>
-        ) : (
-          "♥ Favourite snack: still deciding"
-        )}
-      </div>
-
-      {/* Strength / Weakness strip */}
-      <div className="poke-match">
-        <span>
-          <b>▲</b> {beats}
-        </span>
-        <span>
-          <b>▼</b> {weak}
-        </span>
-      </div>
-
-      {owned && <VeteranStamp tokenId={fini.tokenId} />}
-      {/* Career ribbon for owned Finis */}
-      {owned && (
-        <div className="poke-career">
-          <span>{dojoRankLabel(xp)}</span>
-          <span>·</span>
-          <span>{bondTitle(bond)}</span>
-          {mvp > 0 && <span>· 🏅 {mvp}</span>}
-          <span>· {xp} XP</span>
-        </div>
-      )}
-
-      {actions && (
-        <div className="loft-card__actions" onClick={(e) => e.stopPropagation()}>
-          {actions}
-        </div>
+    <article className={`card${selected ? " is-selected" : ""}`} data-rarity={rarity.id} style={{ "--fb-theirs": clanColor(fini.clan) } as CSSProperties}>
+      {onPick ? <button type="button" className="card__art" aria-label={onPick.label} aria-pressed={selected} onClick={onPick.go}>{art}</button> : <div className="card__art">{art}</div>}
+      <h3>{displayFiniName(fini)}</h3>
+      <p>{bud ? "Your favourite. " : ""}{rarity.label} {role.name.toLowerCase()}, {family(fini.family)}</p>
+      {note && <p className="card__quiet">{note}</p>}
+      {actions && <div className="card__actions">{actions}</div>}
+      {details && (
+        <details>
+          <summary>Moves and matchups</summary>
+          <dl>
+            <div><dt>Level</dt><dd>{levelFromXp(career.xpByToken[fini.tokenId] ?? 0)}</dd></div>
+            <div><dt>Health, attack</dt><dd>{stats.hp}, {stats.atk}{perk.bonus && ` (${perk.bonus.replace(" · ", ", ")})`}</dd></div>
+            <div><dt>Move</dt><dd><ItemIcon id={move.id} /> <b>{move.name}.</b> {move.summary}</dd></div>
+            {perk.special && <div><dt>Special</dt><dd><b>{perk.special.name}.</b> {perk.special.summary}</dd></div>}
+            <div><dt>Strong against</dt><dd>{BEATS[fini.family].map((x) => family(x.family)).join(", ")}</dd></div>
+            <div><dt>Watch out for</dt><dd>{FAMILIES.filter((o) => whyStrong(o, fini.family)).map(family).join(", ")}</dd></div>
+            {snack && <div><dt>Loves</dt><dd><ItemIcon id={snack.id} /> {snack.name}</dd></div>}
+            {owned && <div><dt>Battles won</dt><dd>{record.fought ? `${record.won} of ${record.fought}` : "None yet"}</dd></div>}
+            {owned && (career.cupsByToken[fini.tokenId] ?? 0) > 0 && <div><dt>Cups won</dt><dd>{career.cupsByToken[fini.tokenId]}</dd></div>}
+            {owned && <div><dt>You two</dt><dd>{bondTitle(career.bonds[fini.tokenId] ?? 0)}</dd></div>}
+            <div><dt>Number</dt><dd>{fini.tokenId}</dd></div>
+          </dl>
+        </details>
       )}
     </article>
   );

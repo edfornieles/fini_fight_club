@@ -20,6 +20,20 @@ for (const [name, ctx, url, store, more] of jobs) {
   if (more) for (const s of [".home-team", ".home-games", ".fini-shop"]) { await p.locator(s).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY)); await p.waitForLoadState("networkidle", { timeout: +(process.env.IDLE ?? 25000) }).catch(() => {}); await p.waitForTimeout(+(process.env.WAIT ?? 9000)); await shot(name + s.replace(".", "-")); }
   await c.close();
 }
+if (/start|collection|play/.test(only ?? "")) {
+  const [n, page] = only.split("-"), c = await b.newContext(n === "desk" ? D : P);
+  await c.addInitScript((s) => { for (const k in s) localStorage.setItem(k, s[k]); }, { ...seed(1207, 1), "fini.account.guest.v1": JSON.stringify({ hand: [1207, 1083, 1095, 1068, 121, 1077, 1034, 1004, 1029, 1052], starters: [1207, 1083, 1095], bench: [1068, 121, 1034, 1077, 1004], stars: 683 }) });
+  const p = await c.newPage(); p.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 200)));
+  const settle = async (ms) => { await p.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => {}); await p.waitForTimeout(ms); };
+  const shot = async (k) => { await p.screenshot({ path: `${out}/${n}-${page}-${k}.jpg`, type: "jpeg", quality: 88, timeout: 120000 }); console.log(n, k); };
+  await p.goto(`${at}/${page}`); await settle(9000); await shot(1);
+  for (let i = 2; i <= (page === "play" ? 1 : n === "desk" ? 3 : 4); i++) { await p.evaluate((y) => window.scrollTo(0, innerHeight * y), (i - 1) * 0.88); await settle(7000); await shot(i); }
+  if (page === "collection") {
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.click(".pack-band__words .fb-button"); await settle(6000); await shot("open-1");
+    await p.click(".pack-open .fb-button"); await p.waitForTimeout(900); await shot("open-2"); await p.waitForSelector(".pack-open .home-pick .fb-button:enabled:has-text('Bring')", { timeout: 90000 }); await p.waitForTimeout(2500); await shot("open-3");
+  }
+  await c.close();
+}
 if (!only || only.includes("rip")) {
   const c = await b.newContext({ viewport: { width: 860, height: 820 } }), p = await c.newPage();
   await p.goto(at + "/scripts/pack-art.html"); await p.waitForLoadState("networkidle").catch(() => {}); await p.waitForTimeout(8000);
