@@ -5,5 +5,12 @@ rip 1
 ok   card 1 
 ok   card 2 
 ok   card 3 
-ok   card 4 
-ok   card 5 
+FAIL the whole run Error: TypeError: Cannot read properties of null (reading 'getBoundingClientRect')
+    at <anonymous>:1:55
+    at <anonymous>:1:119
+    at page (file:///home/runner/work/fini_fight_club/fini_fight_club/widget/scripts/phone.mjs:41:167)
+    at async file:///home/runner/work/fini_fight_club/fini_fight_club/widget/scripts/phone.mjs:92:15
+---- errors in the phone's log
+
+ok   no crash 
+1 FAILED: the whole run
