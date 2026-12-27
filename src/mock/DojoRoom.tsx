@@ -1,7 +1,7 @@
 /** The dojo-like room, painted flat like the meadow. `open`: the paper doors are slid back and the front page's meadow is outside. */
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CanvasTexture, Color, type Group, RepeatWrapping, Shape } from "three";
+import { Color, type Group, RepeatWrapping, Shape } from "three";
 import { canvasTex, paintScroll, paintShoji, paintTatami, Petals } from "../components/three/DojoHall";
 import { Food } from "../components/three/OfferingShrine";
 import { PaintedMeadow } from "../components/three/PaintedMeadow";
@@ -28,18 +28,6 @@ const paintWall = () => canvasTex(512, 512, (g) => {
   for (let i = 0; i < 240; i++) { g.globalAlpha = 0.16; g.fillStyle = rng.pick(["#fff0cf", "#c79e6e", "#e8c896"]); g.beginPath(); g.ellipse(rng.range(0, 512), rng.range(0, 512), rng.range(16, 60), rng.range(8, 24), rng.range(-0.4, 0.4), 0, 7); g.fill(); }
 });
 
-/** A short curtain with the team's name on it, hung from the beam. */
-function Noren({ text, colour, tint, x }: { text: string; colour: string; tint: string; x: number }) {
-  const map = useMemo(() => canvasTex(1024, 420, (g) => {
-    g.fillStyle = colour; g.fillRect(0, 0, 1024, 420); const rng = createRng(5);
-    for (let i = 0; i < 90; i++) { g.globalAlpha = 0.1; g.fillStyle = i % 2 ? "#fff" : "#1b1030"; g.fillRect(rng.range(0, 1024), 0, rng.range(4, 26), 420); }
-    g.globalAlpha = 1; g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; let s = 250; do g.font = `700 ${s}px "Familjen Grotesk"`; while (g.measureText(text).width > 880 && (s -= 8)); g.fillText(text, 512, 218);
-  }), [text, colour]);
-  const flaps = useRef<Group>(null), maps = useMemo(() => [0, 1].map((i) => { const t = map.clone() as CanvasTexture; t.repeat.set(0.5, 1); t.offset.set(i / 2, 0); t.needsUpdate = true; return t; }), [map]);
-  useFrame(({ clock }) => flaps.current!.children.forEach((f, i) => { f.rotation.x = Math.sin(clock.elapsedTime * 0.9 + i * 0.7) * 0.05; }));
-  return <group position={[x, RAIL - 0.02, BACK + 0.36]}><mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.035, 0.035, 2.1, 10]} /><Flat c="#d9a86e" tint={tint} /></mesh>
-    <group ref={flaps}>{maps.map((m, i) => <group key={i} position-x={(i - 0.5) * 0.95}><mesh position-y={-0.4}><planeGeometry args={[0.94, 0.78]} /><meshBasicMaterial map={m} color={tint} toneMapped={false} /></mesh></group>)}</group></group>;
-}
 function Lamp({ at, lit, tint, n }: { at: V; lit: number; tint: string; n: number }) {
   const g = useRef<Group>(null); useFrame(({ clock }) => { g.current!.rotation.z = Math.sin(clock.elapsedTime * 0.8 + n) * 0.04; });
   return <group ref={g} position={at}><mesh position-y={-0.45}><cylinderGeometry args={[0.012, 0.012, 0.9, 6]} /><Flat c={DEEP} tint={tint} /></mesh>
@@ -68,24 +56,16 @@ function Plank({ text, tint }: { text: string; tint: string }) {
   }), [text]);
   return <mesh position={[0, 4.33, BACK + 0.12]}><planeGeometry args={[2.5, 0.71]} /><meshBasicMaterial map={map} color={tint} transparent toneMapped={false} /></mesh>;
 }
-/** What waits through each doorway: a ring on the grass, and a finish line. */
-function Outside({ phase, best }: { phase: DayPhase; best: string }) {
-  const t = TINT[phase], check = useMemo(() => canvasTex(512, 128, (g) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? "#fff" : "#241a2e"; g.fillRect(x * 32, y * 32, 32, 32); } }), []);
-  const flags = ["#ff725a", "#ffd95f", "#57c7a4", paint(best)];
-  return <group position={[0, -0.34, 0]}>
-    <group position={[-2.75, 0, -11.2]}>
-      <mesh position-y={0.16}><cylinderGeometry args={[2.1, 2.25, 0.32, 48]} /><Flat c="#c98f56" tint={t} /></mesh><mesh position-y={0.325} rotation-x={-Math.PI / 2}><circleGeometry args={[2.1, 48]} /><Flat c="#f1dcae" tint={t} /></mesh><mesh position-y={0.33} rotation-x={-Math.PI / 2}><ringGeometry args={[1.5, 1.62, 48]} /><Flat c="#d9502f" tint={t} /></mesh>
-      {[-2, -0.7, 0.7, 2].map((x, i) => <group key={x} position={[x, 0.2, -1.7 + Math.abs(x) * 0.35]}><mesh position-y={1.2}><cylinderGeometry args={[0.04, 0.04, 2.4, 8]} /><Flat c="#8a5a3f" tint={t} /></mesh><mesh position={[0.26, 1.95, 0]}><planeGeometry args={[0.48, 0.8]} /><Flat c={flags[i]} tint={t} side /></mesh></group>)}
-    </group>
-    <group position={[2.75, 0, -11.2]}>
-      <mesh position={[-0.1, 0.03, 1.5]} rotation-x={-Math.PI / 2}><planeGeometry args={[2.7, 11]} /><Flat c="#6d6580" tint={t} /></mesh>
-      {[-1, 1].map((k) => <group key={k}>{Array.from({ length: 16 }, (_, i) => <Box key={i} at={[-0.1 + k * 1.4, 0.06, -3.6 + i * 0.68]} size={[0.2, 0.12, 0.68]} c={i % 2 ? "#ffffff" : "#ff5a45"} tint={t} />)}<mesh position={[-0.1 + k * 1.65, 1.3, -1]}><cylinderGeometry args={[0.09, 0.09, 2.6, 10]} /><Flat c="#fff" tint={t} /></mesh></group>)}
-      <mesh position={[-0.1, 2.45, -0.98]}><planeGeometry args={[3.5, 0.72]} /><meshBasicMaterial map={check} color={t} toneMapped={false} /></mesh>
-      <mesh position={[-0.1, 0.045, -1]} rotation-x={-Math.PI / 2}><planeGeometry args={[2.7, 0.65]} /><meshBasicMaterial map={check} color={t} toneMapped={false} /></mesh>
-    </group></group>;
+/** The way out: stepping stones down to the grass and off over the meadow. */
+const STONES = [[0, -4.9, 0.5], [0.3, -5.75, 0.46], [-0.05, -6.65, 0.48], [0.4, -7.5, 0.42], [0.85, -8.3, 0.4], [1.0, -9.15, 0.38], [0.75, -10, 0.36], [0.35, -10.8, 0.34], [0.1, -11.7, 0.32]];
+function Path({ tint }: { tint: string }) {
+  return <group position-y={-0.34}>{STONES.map(([x, z, r], i) => <group key={i} position={[x, 0, z]} rotation-y={i * 1.3}>
+    <mesh position={[0, 0.02, 0.03]} rotation-x={-Math.PI / 2} scale={[r * 1.12, r * 0.92, 1]}><circleGeometry args={[1, 24]} /><Flat c="#5f9a48" tint={tint} /></mesh>
+    <mesh position-y={0.05} scale={[r, 0.09, r * 0.8]}><cylinderGeometry args={[1, 1.06, 1, 24]} /><Flat c="#a9a3b0" tint={tint} /></mesh>
+    <mesh position-y={0.098} rotation-x={-Math.PI / 2} scale={[r, r * 0.8, 1]}><circleGeometry args={[0.97, 24]} /><Flat c={i % 2 ? "#ded8dc" : "#d3ccd4"} tint={tint} /></mesh></group>)}</group>;
 }
 
-export function DojoRoom({ phase, open, colours, best, name, spots, table, gone = false }: { gone?: boolean; phase: DayPhase; open: boolean; colours: string[]; best: string; name: string; spots: V[]; table: V }) {
+export function DojoRoom({ phase, open, colours, name, spots, table, half = 2.35, gone = false }: { /** Half as wide as the way out. */ half?: number; gone?: boolean; phase: DayPhase; open: boolean; colours: string[]; name: string; spots: V[]; table: V }) {
   const t = INSIDE[phase], lit = phase === "day" ? 0 : phase === "dusk" ? 0.6 : 1, paper = phase === "night" ? "#6f7fc0" : phase === "dusk" ? "#ffcfa8" : "#ffffff";
   const [tatami, shoji, scroll, boards, wall] = useMemo(() => { const w = paintWall(); w.wrapS = w.wrapT = RepeatWrapping; return [paintTatami(), paintShoji(), paintScroll(), paintBoards(), w]; }, []);
   const Door = ({ x, z = 0, w = 1.75 }: { x: number; z?: number; w?: number }) => <group position={[x, RAIL / 2, BACK + z]}><mesh><planeGeometry args={[w, RAIL]} /><meshBasicMaterial map={shoji} color={paper} toneMapped={false} /></mesh>
@@ -99,23 +79,22 @@ export function DojoRoom({ phase, open, colours, best, name, spots, table, gone 
       <mesh rotation-x={-Math.PI / 2} position-y={0.012} receiveShadow><planeGeometry args={[14, 8]} /><shadowMaterial color="#4a3a20" opacity={0.34} depthWrite={false} /></mesh>
       <directionalLight castShadow intensity={0.001} position={[-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
       {/* doors */}
-      {open ? <>{[-1, 1].map((k) => <group key={k}><Door x={k * 3.1} /><Door x={k * 3.55} z={-0.09} /><Door x={k * 5.4} /></group>)}</>
+      {open ? <>{[-1, 1].map((k) => <group key={k}><Door x={k * (half + 0.75)} /><Door x={k * (half + 1.2)} z={-0.09} /><Door x={k * (half + 3.05)} /></group>)}</>
         : <>{[-1, 1].map((k) => <group key={k}><Door x={k * 1.95} w={1.7} /><Door x={k * 3.7} /><Door x={k * 5.5} /></group>)}
           <mesh position={[0, RAIL / 2, BACK - 0.3]}><planeGeometry args={[2.2, RAIL]} /><meshBasicMaterial map={wall} color={t} toneMapped={false} /></mesh><Box at={[0, 0.12, BACK]} size={[2.2, 0.24, 0.6]} c={WOOD} tint={t} />
           <mesh position={[0, 1.75, BACK - 0.27]}><planeGeometry args={[0.78, 1.95]} /><meshBasicMaterial map={scroll} color={t} toneMapped={false} /></mesh></>}
       {/* over the doors: a rail, a lattice, the big beam */}
       <Box at={[0, RAIL + 0.08, BACK + 0.06]} size={[16, 0.2, 0.26]} c={WOOD} tint={t} /><mesh position={[0, (RAIL + TOP) / 2 + 0.05, BACK]}><planeGeometry args={[16, TOP - RAIL]} /><meshBasicMaterial map={wall} color={mix(t, "#c49a70", 0.25)} toneMapped={false} /></mesh>
-      {[-4.4, 4.4].map((x) => <group key={x} position={[x, 4.32, BACK + 0.03]}><Box at={[0, 0, 0]} size={[2.5, 0.62, 0.03]} c={mix("#ffe9bd", "#ffc970", lit * 0.7)} tint={phase === "night" ? "#ffe2b0" : t} />{Array.from({ length: 13 }, (_, i) => <Box key={i} at={[-1.2 + i * 0.2, 0, 0.03]} size={[0.035, 0.62, 0.04]} c={WOOD} tint={t} />)}{[-0.32, 0, 0.32].map((y) => <Box key={y} at={[0, y, 0.035]} size={[2.56, 0.05, 0.05]} c={DEEP} tint={t} />)}</group>)}
+      {[-half - 2.05, half + 2.05].map((x) => <group key={x} position={[x, 4.32, BACK + 0.03]}><Box at={[0, 0, 0]} size={[2.5, 0.62, 0.03]} c={mix("#ffe9bd", "#ffc970", lit * 0.7)} tint={phase === "night" ? "#ffe2b0" : t} />{Array.from({ length: 13 }, (_, i) => <Box key={i} at={[-1.2 + i * 0.2, 0, 0.03]} size={[0.035, 0.62, 0.04]} c={WOOD} tint={t} />)}{[-0.32, 0, 0.32].map((y) => <Box key={y} at={[0, y, 0.035]} size={[2.56, 0.05, 0.05]} c={DEEP} tint={t} />)}</group>)}
       <Box at={[0, TOP - 0.1, BACK + 0.2]} size={[16, 0.34, 0.4]} c={DEEP} tint={t} />
-      {[-2.35, 2.35, 6.6, -6.6].map((x) => <group key={x}><Box at={[x, TOP / 2, BACK + 0.12]} size={[0.24, TOP, 0.24]} c={WOOD} tint={t} /><Box at={[x - 0.13, TOP / 2, BACK + 0.13]} size={[0.03, TOP, 0.24]} c={LIGHT} tint={t} /></group>)}
+      {[-half, half, 6.6, -6.6].map((x) => <group key={x}><Box at={[x, TOP / 2, BACK + 0.12]} size={[0.24, TOP, 0.24]} c={WOOD} tint={t} /><Box at={[x - 0.13, TOP / 2, BACK + 0.13]} size={[0.03, TOP, 0.24]} c={LIGHT} tint={t} /></group>)}
       {/* ceiling */}
       <mesh rotation-x={Math.PI / 2} position={[0, TOP, 0.9]}><planeGeometry args={[16, 9.4]} /><meshBasicMaterial map={boards} color={mix(t, "#d9b394", 0.35)} toneMapped={false} /></mesh>
       {[-1.9, -0.1, 1.7, 3.5].map((z) => <Box key={z} at={[0, TOP - 0.12, z]} size={[16, 0.24, 0.24]} c={DEEP} tint={t} />)}
       {[-1, 1].map((k) => <mesh key={k} position={[k * 7.2, TOP / 2, 0.6]} rotation-y={-k * Math.PI / 2}><planeGeometry args={[9, TOP]} /><meshBasicMaterial map={wall} color={mix(t, "#c49a70", 0.2)} toneMapped={false} /></mesh>)}
-      <Noren x={-1.17} text="Battle" colour="#2c3b86" tint={mix(t, "#ffffff", 0.3)} /><Noren x={1.17} text="Race" colour="#d9502f" tint={mix(t, "#ffffff", 0.3)} /><Plank text={name} tint={mix(t, "#ffffff", 0.3)} />
-      <Box at={[0, RAIL / 2, BACK + 0.1]} size={[0.18, RAIL, 0.2]} c={WOOD} tint={t} />
-      <Outside phase={phase} best={best} />
-      <Lamp at={[-1.72, TOP - 0.2, -1.95]} lit={lit} tint={t} n={0} /><Lamp at={[1.72, TOP - 0.2, -1.95]} lit={lit} tint={t} n={2} /><Lamp at={[-4.6, TOP - 0.2, -1.95]} lit={lit} tint={t} n={3} /><Lamp at={[4.6, TOP - 0.2, -1.95]} lit={lit} tint={t} n={5} />
+      <Plank text={name} tint={mix(t, "#ffffff", 0.3)} />
+      <Path tint={TINT[phase]} />
+      <Lamp at={[-half + 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={0} /><Lamp at={[half - 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={2} /><Lamp at={[-half - 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={3} /><Lamp at={[half + 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={5} />
       {!gone && spots.map((s, i) => <Cushion key={i} at={[s[0], 0, s[1] + 0.02]} colour={paint(colours[i])} tint={t} />)}
       {!gone && <Table at={table} tint={mix(t, "#ffffff", 0.25)} />}
       <Petals count={26} />

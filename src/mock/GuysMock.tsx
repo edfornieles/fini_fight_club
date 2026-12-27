@@ -25,15 +25,15 @@ const CLIPS = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 
 export default function GuysMock() {
   const narrow = useNarrow(), phase = currentPhase(), who = TEAM[pick], [head, setHead] = useState<[number, number] | null>(null);
-  const spots: [number, number, number][] = GO ? [[-1.75, -3.3, 3.0], [-1.15, -4.7, 3.14], [-0.35, -2.5, 3.35]] : narrow ? [[asleep.includes(0) ? -1.05 : -1.13, 0.35, 0.16], [0, -0.75, 0], [asleep.includes(2) ? 0.72 : 1.08, asleep.includes(2) ? 0.2 : 0.35, -0.16]] : [[-2.25, 0.35, 0.2], [0, -0.35, 0], [2.25, 0.35, -0.2]];
-  const aim = GO ? { x: 0.5, y: 0.6, high: narrow ? 6.4 : 5, at: -1.05 } : SWAP ? (narrow ? { x: 0.5, y: 0.45, high: 7.7, at: 0 } : { x: 0.5, y: 0.46, high: 6.1, at: 0 }) : pick >= 0 ? (narrow ? { x: 0.5, y: 0.53, high: 5.3, at: spots[pick][0] } : { x: 0.5, y: 0.6, high: 4.3, at: spots[pick][0] }) : narrow ? { x: 0.5, y: 0.605, high: 7.7, at: 0 } : { x: 0.5, y: 0.65, high: 5.7, at: 0 };
+  const spots: [number, number, number][] = GO ? [[-0.75, -3.4, 3.0], [0.25, -5.2, 3.0], [0.75, -2.7, 3.3]] : narrow ? [[asleep.includes(0) ? -1.05 : -1.13, 0.35, 0.16], [0, -0.75, 0], [asleep.includes(2) ? 0.72 : 1.08, asleep.includes(2) ? 0.2 : 0.35, -0.16]] : [[-2.25, 0.35, 0.2], [0, -0.35, 0], [2.25, 0.35, -0.2]];
+  const aim = GO ? { x: 0.5, y: 0.6, high: narrow ? 6.4 : 5, at: 0 } : SWAP ? (narrow ? { x: 0.5, y: 0.45, high: 7.7, at: 0 } : { x: 0.5, y: 0.46, high: 6.1, at: 0 }) : pick >= 0 ? (narrow ? { x: 0.5, y: 0.53, high: 5.3, at: spots[pick][0] } : { x: 0.5, y: 0.6, high: 4.3, at: spots[pick][0] }) : narrow ? { x: 0.5, y: 0.605, high: 7.7, at: 0 } : { x: 0.5, y: 0.65, high: 5.7, at: 0 };
   const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.7 : 1, talker = pick >= 0 ? pick : +(q.get("talk") ?? 1);
   return (
     <div className="home gm" style={{ "--fb-theirs": clanColor((who ?? TEAM[1]).clan) } as CSSProperties}>
       <section className="home-hero">
         <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0 }}>
           <Framing {...aim} />
-          {ROOM ? <Meadow><DojoRoom phase={phase} open={ROOM === "open"} colours={TEAM.map((f) => clanColor(f.clan))} best={clanColor(TEAM[1].clan)} name="My Guys" spots={spots} gone={GO} table={narrow ? [0, 0, 0.95] : [1.12, 0, 1.0]} /></Meadow> : <>
+          {ROOM ? <Meadow><DojoRoom phase={phase} open={ROOM === "open"} colours={TEAM.map((f) => clanColor(f.clan))} half={narrow ? 2.35 : 3.3} name="My Guys" spots={spots} gone={GO} table={narrow ? [0, 0, 0.95] : [1.12, 0, 1.0]} /></Meadow> : <>
           <Meadow><PaintedMeadow phase={phase} light /></Meadow>
           <HomeTree phase={phase} colours={TEAM.map((f) => clanColor(f.clan))} best={clanColor(TEAM[1].clan)} name="My Guys" up={TEAM.map((_, i) => !asleep.includes(i))} post={q.has("post")} basket={narrow ? [asleep.length ? -0.1 : 0, 0, asleep.length ? 1.15 : 0.75] : [1.12, 0, 0.75]} />
           </>}
@@ -51,7 +51,7 @@ export default function GuysMock() {
             <p>{LINE}</p>
           </div>
           <div className="gm-go">
-            {who ? <><button className="fb-button fb-button--light">Go to {who.name}</button><button className="fb-button gm-second">Back</button></> : <><button className="fb-button fb-button--light">Battle</button><button className="fb-button fb-button--light">Race</button></>}
+            {who ? <><button className="fb-button fb-button--light">Go to {who.name}</button><button className="fb-button gm-second">Back</button></> : <><button className="fb-button fb-button--light">Play</button></>}
           </div>
         </div>}
         {!SWAP && !GO && <div className="gm-dock">

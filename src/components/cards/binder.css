@@ -1,8 +1,10 @@
-/* A binder with clear pockets. The cover is the pack's violet, the pages are dark so the cards light up. */
+/* A binder with clear pockets. The page around it is the cover, in the pack's violet, and the dark pages reach both edges so the cards light up. */
 /* Never taller than the window, so a whole spread can be seen at once. */
-.binder { --cover: #2c1f63; position: relative; width: 100%; max-width: max(860px, calc((100svh - 150px) * 1.4)); margin: 0 auto; }
-.binder__book { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #3a2a86, var(--cover)); box-shadow: 0 30px 60px -20px rgba(30, 18, 80, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.12); perspective: 2600px; touch-action: pan-y; }
-.binder--one .binder__book { grid-template-columns: 1fr; padding: 8px; border-radius: 16px; overflow: hidden; }
+.binder { --wide: max(860px, calc((100svh - 150px) * 1.4)); position: relative; }
+.binder__sheet { padding: 12px max(0px, calc((100% - var(--wide)) / 2)) 28px; background: #1b1438; }
+.binder__book { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 16px; perspective: 2600px; touch-action: pan-y; }
+.binder--one .binder__book { grid-template-columns: 1fr; padding: 0; overflow: hidden; }
+.binder--one .binder__sheet { padding: 6px 0 20px; }
 .binder__page { box-sizing: border-box; height: 100%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, minmax(0, 1fr)); gap: 12px; padding: 20px; background: #1b1438; border-radius: 10px; align-content: start; }
 .binder__left .binder__page, .binder__leaf > :last-child .binder__page { padding-right: 38px; border-radius: 10px 0 0 10px; background: linear-gradient(90deg, #1b1438 82%, #0f0a24); }
 .binder__right .binder__page, .binder__leaf > :first-child .binder__page { padding-left: 38px; border-radius: 0 10px 10px 0; background: linear-gradient(270deg, #1b1438 82%, #0f0a24); }
@@ -15,7 +17,7 @@ button.pocket { cursor: pointer; }
 button.pocket::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, 0.24), transparent 26% 62%, rgba(255, 255, 255, 0.13) 70%, transparent 82%); }
 button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .pocket:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
-.pocket > b { position: absolute; z-index: 1; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--fb-star); color: var(--fb-ink); font-size: clamp(11px, 8.5cqw, 15px); line-height: 1.2; white-space: nowrap; }
+.pocket > b { position: absolute; z-index: 1; left: 50%; bottom: 14%; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--fb-star); color: var(--fb-ink); font-size: clamp(11px, 8.5cqw, 15px); line-height: 1.2; white-space: nowrap; }
 /* The first of a family or a clan carries its name. */
 .pocket > em { position: absolute; z-index: 2; left: -3px; top: -10px; max-width: calc(100% + 4px); box-sizing: border-box; padding: 3px 9px; border-radius: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--group) 62%, #fff); color: var(--fb-ink); font-size: clamp(11px, 8.5cqw, 15px); font-style: normal; font-weight: 700; line-height: 1.2; }
 /* Who is missing: their shape, and their number. */
@@ -35,16 +37,17 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .comes-left { animation: page-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); --from: -100%; }
 @keyframes page-in { from { transform: translateX(var(--from)); } }
 
-.binder__tabs { position: relative; display: flex; gap: 5px; padding: 6px 28px 0; overflow-x: auto; scrollbar-width: none; }
+.binder__tabs { position: relative; display: flex; gap: 5px; padding: 6px max(28px, calc((100% - var(--wide)) / 2 + 28px)) 0; overflow-x: auto; scrollbar-width: none; }
 .binder__tabs button { flex: 0 0 auto; min-width: 56px; height: 46px; padding: 0 13px 4px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--fb-ink); font: 600 16px var(--fb-font); white-space: nowrap; border: 0; border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--group) 72%, #fff); cursor: pointer; transform: translateY(10px); transition: transform 0.15s; }
 .binder__tabs button:is(:hover, .is-open) { transform: translateY(2px); }
 .binder__tabs .element { width: 30px; height: 30px; }
 .binder__tabs button:focus-visible { outline: 3px solid var(--fb-ink); outline-offset: -4px; }
-.binder__turn { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 22px; }
-.binder__turn .fb-button { background: var(--fb-wash); }
+.binder__turn { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 12px; }
+.binder__turn .fb-button { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.binder__turn .fb-button:hover:enabled { background: var(--fb-star); color: var(--fb-ink); }
 .binder__turn .fb-button:disabled { opacity: 0.4; cursor: default; }
 .binder__turn label { display: grid; gap: 4px; justify-items: center; width: min(360px, 40vw); font-size: 16px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
-.binder__turn input { width: 100%; accent-color: var(--fb-pack); height: 28px; }
+.binder__turn input { width: 100%; accent-color: var(--fb-star); height: 28px; }
 
 .card-open { max-width: none; max-height: none; width: 100vw; height: 100dvh; margin: 0; padding: 0; border: 0; background: rgba(20, 13, 48, 0.97); color: #fff; font-family: var(--fb-font); overflow: auto; }
 .card-open::backdrop { background: transparent; }

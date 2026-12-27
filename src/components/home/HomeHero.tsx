@@ -82,7 +82,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
         : (
           <div className="home-hero__pitch">
             <h1>Five in a pack. One of them gets you.</h1>
-            <p>Pick your favourite and it lives through your team, your weather and your games with you. The first pack is free.</p>
+            <p>Pick your favourite and it lives through your team, your weather and your games with you. Press the pack to open your first. It's free.</p>
             {/* You press the pack. This is the same thing for a keyboard or a screen reader. */}
             <button type="button" className="fb-button fb-button--light home-hero__key" disabled={stage === "ripping"} onClick={() => (ripper.current ? ripper.current.rip() : openAnyway())}>Rip the pack open</button>
           </div>

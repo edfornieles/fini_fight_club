@@ -1,12 +1,15 @@
 /** Fight Club and Rally, side by side. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAccount } from "../../state/accountStore";
 
 const RallyArt = lazy(() => import("../rally/RallyArt"));
 
 export function HomeGames({ driver }: { driver: number }) {
   const stage = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  // A fight starts from the team's own room.
+  const starters = useAccount((s) => s.starters);
   useEffect(() => {
     if (!stage.current) return;
     const seen = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "240px" });
@@ -15,7 +18,7 @@ export function HomeGames({ driver }: { driver: number }) {
   }, []);
   return (
     <section className="home-games">
-      <Link to="/run" className="home-game home-game--club">
+      <Link to={starters ? "/start" : "/run"} className="home-game home-game--club">
         <div className="home-game__stage">
           <img src="/fight-club.webp" alt="Finiboos in the middle of a fight" loading="lazy" />
         </div>
