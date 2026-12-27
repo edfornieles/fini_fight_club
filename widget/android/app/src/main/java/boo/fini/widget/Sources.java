@@ -109,12 +109,14 @@ final class Sources {
         String place = c.optString("label");
         if (at.length != 2) return Reading.problem(place, "Pick a town or city");
         JSONObject w = json("https://api.open-meteo.com/v1/forecast?latitude=" + enc(at[0]) + "&longitude=" + enc(at[1])
-            + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&forecast_days=7&timezone=auto");
+            + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
         JSONObject current = w.getJSONObject("current"), daily = w.getJSONObject("daily");
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
         r.subject = place;
         r.sky = sky(current.getInt("weather_code"));
+        int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
+        boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
         String word;
         switch (r.sky) {
             case "storm": word = "Stormy"; r.pose = "storm"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
@@ -122,17 +124,33 @@ final class Sources {
             case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
             case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
             case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
-            default: word = "Clear"; r.pose = Sun.dark(Sun.part(now, Sun.town(c.optString("value")))) ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
+            default: word = "Clear"; r.pose = dark ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
         }
         if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
         else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
+        else if (!dark || !r.sky.equals("clear")) remember(r, Spell.of(daily, today, r.sky)); // nobody is tired of the sun at midnight
         r.headline = word + ", " + temp + "°C";
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
-        r.series = numbers(highs);
-        if (highs.length() > 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(1))) + ", " + Math.round(highs.getDouble(1)) + "°C";
+        r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
+        if (highs.length() > today + 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(today + 1))) + ", " + Math.round(highs.getDouble(today + 1)) + "°C";
         return r;
     }
 
+    /** How it feels about today depends on the days before. Fed up is funny, never miserable. */
+    private static void remember(Reading r, Spell s) {
+        r.spell = s.kind;
+        boolean wet = r.sky.equals("rain"), snow = r.sky.equals("snow");
+        switch (s.kind) {
+            case "long":
+                r.mood = Reading.CALM;
+                r.say = wet ? "Rain, day " + s.days + ". Even my ears are wrinkly." : snow ? "Snow, day " + s.days + ". My boots need boots." : "Sun, day " + s.days + ". I am mostly toast.";
+                break;
+            case "rainbow": r.mood = Reading.THRILLED; r.say = "SUN! After " + s.days + " days of rain! EVERYBODY OUT!"; break;
+            case "over": r.mood = Reading.THRILLED; r.say = wet ? "RAIN! At last! The flowers are cheering!" : "Is that... the SUN? I'd forgotten its face!"; break;
+            case "first": r.mood = Reading.THRILLED; r.say = "The first snow! It's here! Boots! BOOTS!"; break;
+            default:
+        }
+    }
 
     /** WMO weather codes, https://open-meteo.com/en/docs */
     static String sky(int code) {

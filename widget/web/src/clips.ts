@@ -23,6 +23,11 @@ export const WISH = { clip: "fin_custom_wish", spots: 10 / 30, across: 46 / 30, 
 export const FLAKE = { clip: "fin_custom_snowflake", out: 50 / 30, lands: 84 / 30, looks: 97 / 30, melts: 118 / 30 };
 export const SNOWPLAY = { clip: "fin_custom_snowplay", pats: [22 / 30, 34 / 30, 46 / 30], admires: 60 / 30, scoop: 82 / 30, throws: 92 / 30, under: 104 / 30, shakes: [138 / 30, 146 / 30], done: 156 / 30 };
 
+/** Weather that has gone on too long, and the day it changes. */
+export const FEDUP = { clip: "fin_custom_fedup", looks: 40 / 30, breath: 64 / 30, sigh: 79 / 30, huffs: 104 / 30, taps: [112 / 30, 122 / 30, 132 / 30], gives: 150 / 30 };
+export const WILT = { clip: "fin_custom_wilt", brow: 46 / 30, wiped: 70 / 30, fans: [98 / 30, 108 / 30, 118 / 30, 128 / 30, 138 / 30], sags: 150 / 30 };
+export const ATLAST = { clip: "fin_custom_atlast", sees: 9 / 30, shakes: 22 / 30, shaken: 42 / 30, leaps: [55 / 30, 125 / 30], lands: [70 / 30, 142 / 30], spins: 78 / 30, sky: 152 / 30 };
+
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
 export const LOOP: Record<Mood | "rain", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },

@@ -12,7 +12,8 @@ import { Bursts, type BurstApi } from "./Bursts";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FLAKE, GAZE, LEAF } from "./clips";
+import { BASK, EAT, FEDUP, FLAKE, GAZE, LEAF, WILT } from "./clips";
+import type { Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
 import { type Snack, SnackModel, SNACKS } from "./Snacks";
@@ -27,6 +28,8 @@ export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
   fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
   phase: DayPart;
+  /** How long the weather has lasted. */
+  spell: Spell;
   actor: React.MutableRefObject<ActorApi | null>;
   onStroke: () => void;
   /** Returns false when it's too full. */
@@ -49,10 +52,12 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
   stars: { clip: GAZE.clip, news: [undefined, "sun", "evening"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
   snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
 };
+/** When it has gone on longer than it usually does there. */
+const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
 const HOMES: Record<Snack, [number, number, number]> = { strawberry: [-0.55, 0.24, 1.75], cookie: [0, 0.24, 1.95], cupcake: [0.55, 0.24, 1.75] };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, actor, onStroke, onFeed, pose, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift }: Props) {
+export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, onFeed, pose, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift }: Props) {
   const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
@@ -182,17 +187,17 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     });
   });
 
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, beats = useRef<OnMove>(() => {});
-  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} pose={wears} stance={living ? life!.clip : undefined} onMove={(...m) => beats.current(...m)} />, [fini, mood, actor, living, life, wears]);
-  const its = { actor, phase, holding: living, still: chat, living: beats, burst };
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} pose={wears} stance={living ? stands : undefined} onMove={(...m) => beats.current(...m)} />, [fini, mood, actor, living, stands, wears]);
+  const its = { actor, phase, spell, holding: living, still: chat, living: beats, burst };
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
-      {kind === "rain" && <RainLife key={fini} {...its} />}
-      {kind === "sun" && <SunLife key={fini} {...its} />}
-      {kind === "stars" && <StarLife key={fini} {...its} />}
-      {kind === "snow" && <SnowLife key={fini} {...its} />}
+      {kind === "rain" && <RainLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "sun" && <SunLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "stars" && <StarLife key={`${fini} ${spell}`} {...its} />}
+      {kind === "snow" && <SnowLife key={`${fini} ${spell}`} {...its} />}
       <group onPointerDown={touch}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>

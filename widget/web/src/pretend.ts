@@ -23,8 +23,10 @@ type News = Partial<Reading>;
 const DAILY: Record<string, News[]> = {
   weather: [
     { mood: "happy", pose: "rain", subject: "Leeds", headline: "Raining, 9°C", detail: "Tomorrow: clear, 11°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
-    { mood: "happy", pose: "sun", subject: "Leeds", headline: "Clear, 19°C", detail: "Tomorrow: snowing, 1°C", say: "What a sky! Everybody out!", sky: "clear" },
-    { mood: "thrilled", pose: "snow", subject: "Leeds", headline: "Snowing, 1°C", detail: "Tomorrow: stormy, 7°C", say: "SNOW! Put your boots on!", sky: "snow" },
+    { mood: "happy", pose: "sun", subject: "Leeds", headline: "Clear, 19°C", detail: "Tomorrow: raining, 9°C", say: "What a sky! Everybody out!", sky: "clear" },
+    { mood: "calm", pose: "rain", subject: "Leeds", headline: "Raining, 8°C", detail: "Tomorrow: clear, 14°C", say: "Rain, day 6. Even my ears are wrinkly.", sky: "rain", spell: "long" },
+    { mood: "thrilled", pose: "sun", subject: "Leeds", headline: "Clear, 14°C", detail: "Tomorrow: snowing, 1°C", say: "SUN! After 6 days of rain! EVERYBODY OUT!", sky: "clear", spell: "rainbow" },
+    { mood: "thrilled", pose: "snow", subject: "Leeds", headline: "Snowing, 1°C", detail: "Tomorrow: stormy, 7°C", say: "The first snow! It's here! Boots! BOOTS!", sky: "snow", spell: "first" },
     { mood: "poorly", pose: "storm", subject: "Leeds", headline: "Stormy, 7°C", detail: "Tomorrow: foggy, 6°C", say: "There's a storm. Hold my paw.", sky: "storm" },
     { mood: "calm", pose: "fog", subject: "Leeds", headline: "Foggy, 6°C", detail: "Tomorrow: raining, 9°C", say: "I can't see my own feet.", sky: "fog" },
   ],

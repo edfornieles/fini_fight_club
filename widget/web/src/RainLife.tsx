@@ -4,27 +4,31 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Mesh, Vector3, Vector4 } from "three";
 import { Leaf, type LeafPose, Rain, type SplashApi } from "../../../src/components/three/weather/Rain";
-import { LEAF, PUDDLE } from "./clips";
+import { Blooms } from "../../../src/components/three/weather/AtLast";
+import { ATLAST, FEDUP, LEAF, PUDDLE } from "./clips";
 import { haptic } from "./native";
-import { calm, type Life } from "./life";
+import { calm, isParty, type Life, partyBeats } from "./life";
 import { ambience, sound } from "./sound";
 
 const FIRST = 7, AGAIN = 16; // seconds between puddles
 const v = new Vector3(), paw = new Vector3();
 
-export function RainLife({ actor, phase, holding, still, living }: Life) {
+export function RainLife(life: Life) {
+  const { actor, phase, holding, still, living, spell } = life, party = isParty(spell);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), shelter = useMemo(() => new Vector4(0, 9, 0, 0), []);
   const splash = useRef<SplashApi>(null), drip = useRef<Mesh>(null);
   const leaf = useRef<LeafPose>({ grip: new Vector3(-0.5, 0.8, 0.1), over: new Vector3(0.4, 1.3, 0.05), radius: 1, shown: false });
-  const st = useRef({ wait: FIRST, jumping: false, drip: -1, planted: 0 }).current;
+  const st = useRef({ wait: party ? 1.2 : spell === "long" ? FIRST * 2 : FIRST, jumping: false, party, out: false, drip: -1, planted: 0 }).current;
 
   useEffect(() => ambience("rain"), []);
-  const jump = useCallback(() => {
+  const play = useCallback((clip: string) => {
     const a = actor.current;
     if (!a || st.jumping || !holding) return;
     st.jumping = true;
-    void a.act(PUDDLE.clip).then(() => { st.jumping = false; st.wait = AGAIN + Math.random() * 8; });
+    st.out = clip === ATLAST.clip; // the leaf is for keeping dry, and nobody wants to be dry
+    void a.act(clip).then(() => { st.jumping = st.out = false; st.wait = (st.party ? 4 : AGAIN) + Math.random() * 8; st.party = false; });
   }, [actor, holding, st]);
+  const jump = useCallback(() => play(PUDDLE.clip), [play]);
 
   // Faces, splashes and sounds land on the beats of the move being played.
   living.current = (clip, from, to) => {
@@ -39,7 +43,16 @@ export function RainLife({ actor, phase, holding, still, living }: Life) {
         if (a.paw("L", paw)) splash.current?.(paw, 0.12);
         sound.plip();
       }
-    } else if (clip === PUDDLE.clip) {
+    } else if (clip === FEDUP.clip) {
+      if (on(0.1)) a.face("sad", 1200);
+      if (on(FEDUP.looks)) a.face("calm", 800);
+      if (on(FEDUP.breath)) a.face("open", 480);
+      if (on(FEDUP.sigh)) { a.face("sad", 850); a.boing(-0.08); sound.sigh(); }
+      if (on(FEDUP.huffs)) a.face("cross", 1450);
+      FEDUP.taps.forEach((t) => { if (on(t)) { splash.current?.(v.set(-0.16, 0.02, 0.3), 0.16); sound.plip(); } });
+      if (on(FEDUP.gives)) a.face("sad", 900);
+    } else if (clip === ATLAST.clip) partyBeats(life, on);
+    else if (clip === PUDDLE.clip) {
       const at = (x: number) => v.set(x, 0.02, PUDDLE.reach * a.size());
       if (on(PUDDLE.spots)) a.face("wow", 800);
       if (on(PUDDLE.go)) { a.face("thrilled", 620); sound.swish(); }
@@ -55,7 +68,7 @@ export function RainLife({ actor, phase, holding, still, living }: Life) {
     if (!a || !a.paw("R", paw)) { l.shown = false; return; }
     l.shown = true;
     const tall = a.top(v).y; // its height standing, hat and all
-    st.planted += ((holding ? 0 : 1) - st.planted) * Math.min(1, d * 5);
+    st.planted += ((holding && !st.out ? 0 : 1) - st.planted) * Math.min(1, d * 5);
     const p = st.planted;
     l.grip.set(paw.x * (1 - p) - 1.02 * p, paw.y * (1 - p) + 0.22 * p, paw.z * (1 - p) - 0.75 * p);
     // Held: above its head and centred over it, however tall it is and wherever the paw goes.
@@ -78,11 +91,12 @@ export function RainLife({ actor, phase, holding, still, living }: Life) {
 
     if (!holding || still || quiet || st.jumping) return;
     st.wait -= d;
-    if (st.wait < 0) jump();
+    if (st.wait < 0) play(st.party ? ATLAST.clip : PUDDLE.clip);
   });
   return (
     <>
       <Rain ref={splash} phase={phase} shelter={shelter} time={time} calm={quiet} puddle={{ at: [0, 0.78], size: [2.2, 1.2] }} onPuddle={jump} />
+      {party && <Blooms time={time} />}
       <Leaf pose={leaf} shelter={shelter} time={time} phase={phase} />
       <mesh ref={drip} visible={false} raycast={() => null} renderOrder={5}><sphereGeometry args={[0.02, 12, 10]} /><meshBasicMaterial color="#f4fbff" toneMapped={false} fog={false} /></mesh>
     </>

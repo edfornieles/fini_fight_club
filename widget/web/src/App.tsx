@@ -222,7 +222,7 @@ export function App() {
         ) : at === "choose" ? (
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
-          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} series={reading?.series ?? NONE} phase={phase} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
+          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} phase={phase} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
             onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : 0} actor={actor}
             onStroke={() => { setCared(care(showing, "stroke")); if (home === "back") unwrap(); }}
             onFeed={(what, visitor) => {

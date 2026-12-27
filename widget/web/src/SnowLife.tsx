@@ -5,8 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { type Mesh, type MeshBasicMaterial, Vector3 } from "three";
 import type { PuffApi } from "../../../src/components/three/weather/kit";
 import { Flake, type SnowFini, SnowFriend, Snowy } from "../../../src/components/three/weather/Snowy";
-import { FLAKE, SNOWPLAY } from "./clips";
-import { calm, type Life, passed, useTreat } from "./life";
+import { ATLAST, FLAKE, SNOWPLAY } from "./clips";
+import { calm, type Life, partyBeats, passed, useTreat } from "./life";
 import { haptic } from "./native";
 import { ambience, sound } from "./sound";
 
@@ -21,7 +21,8 @@ export function SnowLife(life: Life) {
   living.current = (clip, from, to) => {
     const a = actor.current, on = passed(from, to);
     if (!a) return;
-    if (clip === FLAKE.clip) {
+    if (clip === ATLAST.clip) partyBeats(life, on);
+    else if (clip === FLAKE.clip) {
       if (on(FLAKE.out - 0.2)) st.fall = 0;
       if (on(FLAKE.lands)) { a.face("wow", 480); sound.melt(); haptic("tick"); }
       if (on(FLAKE.looks - 0.1)) a.face("open", 800);

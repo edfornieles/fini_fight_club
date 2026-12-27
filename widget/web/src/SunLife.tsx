@@ -4,14 +4,15 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { Butterfly, type Flight, Sunny } from "../../../src/components/three/weather/Sunny";
-import { BASK, FLUTTER } from "./clips";
-import { type Life, calm, passed, useTreat } from "./life";
+import { Blooms, Rainbow, Shaken, type ShakenApi } from "../../../src/components/three/weather/AtLast";
+import { ATLAST, BASK, FLUTTER, WILT } from "./clips";
+import { calm, isParty, type Life, partyBeats, passed, useTreat } from "./life";
 import { haptic } from "./native";
 import { ambience, sound } from "./sound";
 
 const paw = new Vector3();
 export function SunLife(life: Life) {
-  const { actor, phase, living, burst } = life;
+  const { actor, phase, living, burst, spell } = life, party = isParty(spell), drops = useRef<ShakenApi>(null);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []);
   const fly = useRef<Flight>({ to: new Vector3(1.1, 1.5, 0.2), sits: false });
   const st = useRef({ visit: "" as "" | "coming" | "here" | "off" }).current;
@@ -24,6 +25,13 @@ export function SunLife(life: Life) {
     if (clip === BASK.clip) {
       if (on(0.5)) a.face("smug", 3600);
       if (on(BASK.sigh)) sound.sigh();
+    } else if (clip === ATLAST.clip) partyBeats(life, on, () => { if (spell === "rainbow") drops.current?.(a.mouth(paw), a.size()); });
+    else if (clip === WILT.clip) {
+      if (on(0.1)) a.face("poorly", 1300);
+      if (on(WILT.brow)) a.face("calm", 700);
+      if (on(WILT.wiped)) { a.face("open", 650); sound.sigh(); if (a.paw("L", paw)) drops.current?.(paw, 0.35, 5); }
+      WILT.fans.forEach((t, i) => { if (on(t)) { if (!i) a.face("smug", 1500); if (i % 2) sound.flutter(); } });
+      if (on(WILT.sags)) a.face("poorly", 1000);
     } else if (clip === FLUTTER.clip) {
       if (on(FLUTTER.sees)) { a.face("wow", 700); st.visit = "coming"; }
       if (on(FLUTTER.lands - 0.35)) a.face("open", 600);
@@ -52,6 +60,9 @@ export function SunLife(life: Life) {
   return (
     <>
       <Sunny phase={phase} time={time} calm={quiet} />
+      {spell === "rainbow" && <Rainbow time={time} />}
+      {party && <Blooms time={time} />}
+      <Shaken ref={drops} />
       <Butterfly flight={fly} colours={phase === "dusk" || phase === "golden" || phase === "first" ? ["#ff8f6b", "#ffd0a0", "#a8456b"] : ["#5aa9ff", "#bfe6ff", "#3357b8"]} size={0.17} time={time} seed={0.4} onPress={go} />
     </>
   );

@@ -21,6 +21,8 @@ final class Reading {
     String say = "";
     /** clear, cloud, rain, snow, storm or fog. Only the weather link sets it. */
     String sky = "";
+    /** How long the weather has lasted: see {@link Spell}. */
+    String spell = "";
     /** Recent values, oldest first, for the flowers that grow as a chart. */
     double[] series = {};
     long at;
@@ -41,7 +43,7 @@ final class Reading {
             JSONArray s = new JSONArray();
             for (double v : series) s.put(v);
             return new JSONObject().put("mood", mood).put("pose", pose).put("subject", subject).put("headline", headline).put("detail", detail)
-                .put("say", say).put("sky", sky).put("series", s).put("at", at).put("problem", problem);
+                .put("say", say).put("sky", sky).put("spell", spell).put("series", s).put("at", at).put("problem", problem);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
@@ -56,6 +58,7 @@ final class Reading {
         r.detail = o.optString("detail");
         r.say = o.optString("say");
         r.sky = o.optString("sky");
+        r.spell = o.optString("spell");
         r.at = o.optLong("at");
         r.problem = o.optString("problem");
         JSONArray s = o.optJSONArray("series");
