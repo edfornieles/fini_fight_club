@@ -10,6 +10,7 @@ export default defineConfig({
   publicDir: here("../.public"),
   plugins: [react()],
   css: { postcss: { plugins: [] } },
+  define: { __DESK__: JSON.stringify(process.env.DESK === "1") },
   build: { outDir: here("../dist/web"), emptyOutDir: true, target: "chrome90", chunkSizeWarningLimit: 2000 },
   server: { fs: { allow: [here("../..")] } },
 });

@@ -39,7 +39,7 @@ async function attach() {
 }
 const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); waiting.set(++asked, r); socket.send(JSON.stringify({ id: asked, method, params })); });
 const page = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
-async function until(expression, ms = 60000) { for (const end = Date.now() + ms; Date.now() < end;) { if (await page(expression)) return true; await wait(500); } return false; }
+async function until(expression, ms = 60000) { for (const end = Date.now() + ms; Date.now() < end;) { try { if (await page(expression)) return true; } catch { /* the page is still opening */ } await wait(500); } return false; }
 let dpr = 1;
 const px = (n) => Math.round(n * dpr);
 const touch = (x, y) => sh(`input tap ${px(x)} ${px(y)}`);
@@ -166,9 +166,9 @@ try {
   shot("16-clan");
   await press("Close");
 
-  const moods = ["thrilled", "happy", "calm", "sad", "poorly", "sleepy", "love"], fav = (await state()).favourite;
+  const moods = ["happy", "eat", "love", "asleep", "sulk", "calm", "rain", "sun", "storm", "parcel", "packed"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
-  for (let i = 0; i < 60 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
+  for (let i = 0; i < 75 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
   check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
   const ids = (await state()).finis;
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
@@ -213,15 +213,21 @@ try {
   // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
   const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
   if (hour > 11.5 && hour < 20) {
+    // The widget is showing the Fini picked from its menu, so make that one the favourite: only the favourite goes out.
+    const shown = await page("JSON.parse(FiniNative.status()).fini");
+    await change({ favourite: shown });
+    await page("setTimeout(()=>location.reload(),50)");
+    await wait(3000);
+    check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
     const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
-    note("widget while it is out: " + (await lines()));
+    { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
     shot("25-widget-out");
     sh(`am start -n ${APP}/.MainActivity`);
     await wait(2000);
     await home({ met: minute - 60, unwrapped: 0 });
-    note("widget when it is back: " + (await lines()));
+    { const l = await lines(); check("the widget says it is back", /I'm home!/.test(l), l); }
     shot("26-widget-back");
     sh(`am force-stop ${APP}`);
     sh(`am start -W -n ${APP}/.MainActivity`);

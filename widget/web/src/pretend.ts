@@ -2,6 +2,23 @@
 import { clock } from "./clock";
 import type { Config, Reading } from "./native";
 
+const album = new Map<string, string[]>();
+/** The pretend phone around the app (Desk.tsx): its widget, and the pictures taken for it. */
+export const desk = {
+  on: false, widgets: 1, shown: 0, menu: -1, fini: 0, panel: "",
+  changed: () => {}, pinned: () => {},
+  keep(fini: number, pose: string, i: number, data: string) {
+    const all = album.get(`${fini}/${pose}`) ?? [];
+    all[i] = `data:image/webp;base64,${data}`;
+    album.set(`${fini}/${pose}`, all);
+    desk.changed();
+  },
+  count: (fini: number, pose: string) => album.get(`${fini}/${pose}`)?.length ?? 0,
+  any(fini: number) { for (const [k, all] of album) if (k.startsWith(`${fini}/`)) return all; },
+  /** A pose's pictures, once they have all been taken. */
+  frames(fini: number, pose: string) { const all = album.get(`${fini}/${pose}`); return all && all.length >= (fini ? 8 : 1) ? all : undefined; },
+};
+
 type News = Partial<Reading>;
 const DAILY: Record<string, News[]> = {
   weather: [
@@ -53,4 +70,11 @@ export function news(source: string, config: Config): News {
   began ||= slot;
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
+}
+
+/** A first visit starts with a few Finis already at home, so there is a widget to see straight away. */
+export function begin() {
+  if (localStorage.getItem("fini")) { if (!JSON.parse(localStorage.getItem("fini")!).favourite) desk.widgets = 0; return; }
+  const t = clock(), minute = Math.floor(t.getTime() / 60_000) - t.getTimezoneOffset(), finis = [1077, 1068, 1046, 1095, 1003], links = ["weather", "football", "investments", "countdown", "chess"];
+  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond", "duck"], out: ["duck", "pond"], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { value: "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
 }
