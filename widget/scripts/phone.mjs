@@ -172,6 +172,18 @@ try {
   check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
   const ids = (await state()).finis;
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
+  // Give it some history, so there are things about the place and it is home for now.
+  const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
+  const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
+  const has = ["pond", "duck", "robot", "goal"];
+  await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
+  await page("setTimeout(()=>location.reload(),50)");
+  await wait(3000);
+  check("the app opens again", await until(ready, 60000));
+  check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 90000));
+  await wait(4000);
+  shot("16-home-with-finds");
+
   // Android can only list what is on a screen that holds still, so the widget does for the taps.
   await press("Settings");
   check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
@@ -198,6 +210,31 @@ try {
   await tapScreen("open from the widget", /widget:id\/words"/);
   await wait(6000);
   shot("24-opened");
+  // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
+  const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
+  if (hour > 11.5 && hour < 20) {
+    const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    await home({ met: minute - 15, unwrapped: 0 });
+    const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
+    note("widget while it is out: " + (await lines()));
+    shot("25-widget-out");
+    sh(`am start -n ${APP}/.MainActivity`);
+    await wait(2000);
+    await home({ met: minute - 60, unwrapped: 0 });
+    note("widget when it is back: " + (await lines()));
+    shot("26-widget-back");
+    sh(`am force-stop ${APP}`);
+    sh(`am start -W -n ${APP}/.MainActivity`);
+    await attach();
+    check("the app opens after its adventure", await until(ready, 90000));
+    await press("See what");
+    await wait(3500);
+    shot("27-unwrapped");
+    await press("Put it in our home");
+    await wait(3500);
+    shot("28-put-out");
+    check("something new brought home", (await state()).finds.length === has.length + 1);
+  } else note("SKIP the adventure: too late in the day for a first one");
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
   check("the whole run", false, e.stack);

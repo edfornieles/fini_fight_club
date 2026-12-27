@@ -5,6 +5,7 @@ import { AnimationMixer, Euler, type Group, LoopOnce, LoopRepeat, type Object3D,
 import { MOOD_CLIP } from "./clips";
 import { type FaceName, fit, finiBody, measure, move, wear } from "./models";
 import type { Mood } from "./native";
+import { dress, type Dressed, type Pose, POSES } from "./props";
 
 export type ActorApi = {
   /** Plays a move once, then goes back to its mood. Resolves when it ends. */
@@ -34,8 +35,8 @@ export type OnMove = (clip: string, from: number, to: number) => void;
 const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow"]);
 const _q = new Quaternion(), _p = new Quaternion(), _e = new Euler(), _v = new Vector3(), _w = new Vector3();
 
-export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove }>(
-  function Actor({ fini, mood = "happy", onReady, lively = true, stance, onMove, ...group }, api) {
+export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove; /** What it is holding or hiding under, and how it feels about it. */ pose?: Pose }>(
+  function Actor({ fini, mood = "happy", onReady, lively = true, stance, onMove, pose, ...group }, api) {
     const holder = useRef<Group>(null), body = useRef<Group>(null);
     const [root, setRoot] = useState<Object3D | null>(null);
     const mixer = useMemo(() => (root ? new AnimationMixer(root) : null), [root]);
@@ -59,7 +60,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     useEffect(() => {
       if (!mixer || !root) return;
       let live = true;
-      const stands = stance ?? MOOD_CLIP[mood];
+      const stands = stance ?? (pose ? POSES[pose].clip : MOOD_CLIP[mood]);
       void move(stands).then((clip) => {
         if (!live) return;
         const next = mixer.clipAction(clip), first = !idle.current;
@@ -83,7 +84,13 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       }, () => {});
       return () => { live = false; };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mixer, root, mood, stance]);
+    }, [mixer, root, mood, stance, pose]);
+    const things = useRef<Dressed | null>(null);
+    useEffect(() => {
+      if (!root || !pose) return;
+      const d = (things.current = dress(root, pose));
+      return () => { things.current = null; d.off(); };
+    }, [root, pose]);
     useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; st.now = null; st.done?.(); st.done = null; }, [mixer, st]);
 
     useImperativeHandle(api, () => ({
@@ -167,9 +174,11 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         st.neck.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
       }
 
+      things.current?.tick((st.t / 2.6) % 1, st.t);
+
       if (st.face && st.t > st.faceUntil) st.face = null;
       if (st.t > st.blinkAt + 0.13) st.blinkAt = st.t + 1.8 + Math.random() * 3.6;
-      const face = st.face ?? mood, blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
+      const face = st.face ?? (pose ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
       if (key !== st.worn) { wear(root, face, blink); st.worn = key; }
     });
 

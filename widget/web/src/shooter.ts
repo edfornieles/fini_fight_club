@@ -3,15 +3,18 @@
 import { AnimationMixer, Box3, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3 } from "three";
 import { LOOP } from "./clips";
 import { type FaceName, finiBody, measure, move, wear } from "./models";
+import { makeFind } from "./finds";
 import { call, framesTaken } from "./native";
 import { type Dressed, dress, isPose, type Pose, POSES } from "./props";
 import { posesOf } from "./sources";
 import { snap, studio } from "./studio";
+import type { FindId } from "./trips";
 
 export const FRAMES = 8, SIZE = 400;
 export type Shot = Pose | "happy" | "calm";
 /** What every Fini needs, whatever it is linked to. */
-export const ALWAYS: Shot[] = ["happy", "eat", "love", "asleep", "calm"];
+export const ALWAYS: Shot[] = ["happy", "eat", "love", "asleep", "sulk", "calm"];
+export const TRAVEL: Shot[] = ["parcel", "packed"];
 export const ALBUM: Shot[] = ["happy", "calm", ...(Object.keys(POSES) as Pose[])];
 
 const breathe = () => new Promise((r) => setTimeout(r, 30));
@@ -24,11 +27,11 @@ async function giveWay(took: number) {
 }
 let queue: Promise<void> = Promise.resolve();
 
-export type Sitter = { fini: number; source: string; now?: string };
+export type Sitter = { fini: number; source: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
 /** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
 export function photograph(sitters: Sitter[], onDone?: () => void) {
   queue = queue.then(async () => {
-    const shots = ({ source, now }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...posesOf(source), ...ALWAYS])] as Shot[];
+    const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...posesOf(source), ...(travels ? TRAVEL : []), ...ALWAYS])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
@@ -53,6 +56,20 @@ async function album(fini: number, shots: Shot[]) {
       await giveWay(performance.now() - began);
     }
   }
+}
+
+/** The things about the place, one picture each. They are filed under Fini 0. */
+export function photographFinds(ids: FindId[], onDone?: () => void) {
+  queue = queue.then(async () => {
+    const todo = ids.filter((id) => !framesTaken(0, id));
+    for (const id of todo) {
+      const photo = await findPhoto(id, 240), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
+      if (blob) await call("frame", { fini: 0, mood: id, i: 0, data: await base64(blob) }).catch(() => {});
+      await giveWay(60);
+    }
+    if (todo.length) onDone?.();
+  });
+  return queue;
 }
 
 /** One Fini in front of the camera. */
@@ -82,10 +99,11 @@ export async function sitting(fini: number) {
       // Room for whatever it is holding.
       all.copy(box);
       if (things) { things.tick(0.25, 0); all.expandByObject(things.things); }
-      const top = all.max.y - Math.min(0, box.min.y), wide = 2 * Math.max(all.max.x - mid.x, mid.x - all.min.x), view = Math.max(own, top * 1.05, wide * 1.04);
+      const top = all.max.y - Math.min(0, box.min.y), wide = all.max.x - all.min.x, view = Math.max(own, top * 1.05, wide * 1.04);
+      const x = Math.max(all.max.x - view * 0.49, Math.min(all.min.x + view * 0.49, mid.x)); // only as far off-centre as it must be
       Object.assign(cam, { left: -view / 2, right: view / 2, top: view / 2, bottom: -view / 2 });
-      cam.position.set(mid.x + 0.5, box.min.y + view * 0.46 + 0.35, 6);
-      cam.lookAt(mid.x, box.min.y + view * 0.46, 0);
+      cam.position.set(x + 0.5, box.min.y + view * 0.46 + 0.35, 6);
+      cam.lookAt(x, box.min.y + view * 0.46, 0);
       cam.updateProjectionMatrix();
     },
     shoot(i: number, turn = 0) {
@@ -95,6 +113,23 @@ export async function sitting(fini: number) {
       return snap(scene, cam, SIZE);
     },
   };
+}
+
+/** One thing a Fini brought home, for the widget and the list. */
+export async function findPhoto(id: FindId, size = SIZE) {
+  const scene = new Scene(), { object, tick } = makeFind(id), key = new DirectionalLight("#fff6e8", 1.95), box = new Box3(), under = shadow();
+  await studio();
+  key.position.set(-3, 6.5, 6);
+  tick(0.1);
+  object.rotation.y = -0.3;
+  scene.add(object, key, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), under);
+  box.setFromObject(object);
+  const s = box.getSize(new Vector3()), c = box.getCenter(new Vector3()), v = Math.max(s.x, s.y + s.z * 0.33) * 1.1, cam = new OrthographicCamera(-v / 2, v / 2, v / 2, -v / 2, 0.1, 20);
+  under.scale.setScalar((v * 0.96) / 1.7); // all of it in the picture
+  under.position.x = c.x;
+  cam.position.set(c.x, box.min.y - s.z * 0.15 + v * 0.46 + 1.9, 6);
+  cam.lookAt(c.x, box.min.y - s.z * 0.15 + v * 0.46, 0);
+  return snap(scene, cam, size);
 }
 
 function shadow() {

@@ -1,4 +1,6 @@
 /** Talks to the phone. In a plain browser (for working on the look) a stand-in answers with made-up readings. */
+import { news } from "./pretend";
+
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
   mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; series: number[]; at: number; problem: string;
@@ -66,19 +68,8 @@ const pretend = (): Native => {
     pin: () => {},
     call: (id, method, json) => {
       const a = JSON.parse(json);
-      const readings: Record<string, Partial<Reading>> = {
-        weather: { mood: "happy", subject: "Leeds", headline: "Raining, 9°C", detail: "Tomorrow: clear, 11°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
-        football: { mood: "happy", subject: "Example FC", headline: "Beat Sample Town 2-1", detail: "Next: Test United, Wed 30 Dec", say: "We WON! I'm doing a lap of the garden!" },
-        company: { mood: "happy", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
-        investments: { mood: "thrilled", subject: "Your investments", headline: "Up 2.6% today", detail: "Biggest move: Example, up 4.0%", say: "Look at it GO! I made a little hat.", series: [90, 92, 91, 97, 99, 98, 104] },
-        steam: { mood: "happy", subject: "Player", headline: "11 hours in two weeks", detail: "Sample Quest: 31 of 49 achievements", say: "One more go. Then bed. Then one more go." },
-        chess: { mood: "happy", subject: "Player", headline: "Won 6, lost 4", detail: "Rapid rating 903", say: "Checkmate! I love that word.", series: [870, 880, 875, 890, 903] },
-        battery: { mood: "sleepy", subject: "Your phone", headline: "24% battery", detail: "Running on its own", say: "Getting sleepy. Got a cable?" },
-        countdown: { mood: "happy", subject: a.config?.label || "The big day", headline: "12 sleeps to go", detail: "Friday 8 January", say: "I'm counting on my toes. I ran out." },
-        daylight: { mood: "happy", subject: "Day and night", headline: "Good morning", say: "You're up! I'm up! Let's do something!" },
-      };
       const out = method === "read"
-        ? { mood: "calm", pose: "", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...readings[a.source], ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
+        ? { mood: "calm", pose: "", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...news(a.source, a.config), ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
         : method === "search" ? [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser" }] : true;
       setTimeout(() => window.__finiReply!(id, out), 500);
     },

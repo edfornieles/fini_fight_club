@@ -1,6 +1,6 @@
 /** Things to eat and the ball, modelled from simple shapes. */
 import { useMemo } from "react";
-import { LatheGeometry, Shape, Vector2 } from "three";
+import { LatheGeometry, Vector2 } from "three";
 
 export const SNACKS = ["strawberry", "cookie", "cupcake"] as const;
 export type Snack = (typeof SNACKS)[number];
@@ -33,21 +33,6 @@ export function SnackModel({ kind }: { kind: Snack }) {
       <mesh geometry={g.icing} castShadow><M c="#ff9ccb" r={0.4} /></mesh>
       <mesh position-y={0.265}><sphereGeometry args={[0.042, 14, 12]} /><M c="#ff3f5f" r={0.25} /></mesh>
       {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[Math.cos(i * 2.4) * 0.145, 0.105 + (i % 3) * 0.018, Math.sin(i * 2.4) * 0.145]} rotation={[i, i * 2, 0]} scale={[0.008, 0.022, 0.008]}><sphereGeometry args={[1, 6, 5]} /><M c={["#ffd84d", "#6fd3ff", "#ffffff"][i % 3]} /></mesh>)}
-    </group>
-  );
-}
-
-export function Ball() {
-  const star = useMemo(() => {
-    const s = new Shape();
-    for (let i = 0; i < 10; i++) s[i ? "lineTo" : "moveTo"](Math.sin((i * Math.PI) / 5) * (i % 2 ? 0.045 : 0.095), Math.cos((i * Math.PI) / 5) * (i % 2 ? 0.045 : 0.095));
-    return s;
-  }, []);
-  return (
-    <group>
-      <mesh castShadow><sphereGeometry args={[0.2, 30, 22]} /><M c="#7c6bf2" r={0.3} /></mesh>
-      <mesh scale={[1.012, 0.34, 1.012]}><sphereGeometry args={[0.2, 30, 14]} /><M c="#ffffff" r={0.4} /></mesh>
-      {[0, 1, 2, 3].map((i) => <mesh key={i} rotation-y={(i * Math.PI) / 2} position={[Math.sin((i * Math.PI) / 2) * 0.206, 0, Math.cos((i * Math.PI) / 2) * 0.206]} scale={0.62}><shapeGeometry args={[star]} /><meshBasicMaterial color="#ff7eb6" toneMapped={false} /></mesh>)}
     </group>
   );
 }

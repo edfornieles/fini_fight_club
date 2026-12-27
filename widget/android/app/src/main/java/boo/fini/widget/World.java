@@ -10,6 +10,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Random;
 
 /** Paints the place a Fini lives in, for the widget: where its link puts it, the hour, and the real weather. */
@@ -27,7 +28,7 @@ final class World {
     static String phase(int hour) { return hour >= 7 && hour < 17 ? "day" : hour >= 5 && hour < 20 ? "dusk" : "night"; }
 
     /** Always returns a picture, even if the painting is missing. */
-    static Bitmap paint(Context c, String source, Reading r, int hour, int w, int h, float corner) {
+    static Bitmap paint(Context c, String source, Reading r, List<Bitmap> finds, int hour, int w, int h, float corner) {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas g = new Canvas(out);
         Path round = new Path();
@@ -43,8 +44,21 @@ final class World {
             g.drawBitmap(b, new Rect(x, y, x + cw, y + ch), new Rect(0, 0, w, h), new Paint(Paint.FILTER_BITMAP_FLAG));
         } catch (IOException | RuntimeException e) { /* the plain sky is fine */ }
         if (r != null && place(source).equals("garden")) flowers(g, r.series, w, h);
+        finds(g, finds, w, h);
         if (r != null) weather(g, r.sky, w, h);
+        if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
         return out;
+    }
+
+    /** What it brought home, standing at the edges. In a wide widget the words have the right-hand half. */
+    private static void finds(Canvas g, List<Bitmap> finds, int w, int h) {
+        boolean wide = w > h * 1.4f;
+        float size = wide ? h * 0.5f : Math.min(w, h) * 0.34f, ground = h * (wide ? 0.86f : 0.78f), right = wide ? w * 0.5f : w;
+        float[][] spots = {{0.13f, 0}, {0.87f, 0}, {0.3f, 0.09f}, {0.7f, 0.09f}}; // across, and how far back
+        for (int i = Math.min(spots.length, finds.size()) - 1; i >= 0; i--) {
+            float s = size * (1 - spots[i][1] * 2), x = right * spots[i][0], y = ground - h * spots[i][1];
+            g.drawBitmap(finds.get(i), null, new RectF(x - s / 2, y - s, x + s / 2, y), new Paint(Paint.FILTER_BITMAP_FLAG));
+        }
     }
 
     /** The last few prices, grown as flowers. */
@@ -71,6 +85,21 @@ final class World {
         }
     }
 
+    private static void confetti(Canvas g, int w, int h) {
+        Random rnd = new Random(11);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float unit = Math.min(w, h) / 100f;
+        int[] colours = {0xffff7eb6, 0xffffd84d, 0xff6fd3ff, 0xff8be08b, 0xffb79bff};
+        for (int i = 0; i < 60; i++) {
+            float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h * 0.85f;
+            g.save();
+            g.rotate(rnd.nextFloat() * 180, x, y);
+            p.setColor(colours[i % colours.length]);
+            g.drawRoundRect(x, y, x + 3.4f * unit, y + 1.7f * unit, 0.5f * unit, 0.5f * unit, p);
+            g.restore();
+        }
+    }
+
     private static void weather(Canvas g, String sky, int w, int h) {
         Random rnd = new Random(7);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -80,6 +109,11 @@ final class World {
             p.setColor(0xb3e6f4ff);
             p.setStrokeWidth(1.1f * unit);
             p.setStrokeCap(Paint.Cap.ROUND);
+            Paint pool = new Paint(Paint.ANTI_ALIAS_FLAG);
+            for (float[] a : new float[][] {{0.18f, 0.93f, 0.15f}, {0.8f, 0.95f, 0.2f}}) { // puddles
+                pool.setColor(0x8cd3ecfb);
+                g.drawOval(w * (a[0] - a[2]), h * a[1] - a[2] * w * 0.2f, w * (a[0] + a[2]), h * a[1] + a[2] * w * 0.2f, pool);
+            }
             for (int i = 0; i < 70; i++) {
                 float x = rnd.nextFloat() * w * 1.1f, y = rnd.nextFloat() * h, l = (5 + rnd.nextFloat() * 6) * unit;
                 g.drawLine(x, y, x - l * 0.25f, y + l, p);

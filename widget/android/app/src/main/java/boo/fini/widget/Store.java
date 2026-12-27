@@ -8,6 +8,7 @@ import android.util.Base64;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -44,7 +45,37 @@ final class Store {
 
     int favourite() { return stateJson().optInt("favourite"); }
 
+    /** What it is up to on its daily outing. Only the favourite goes, and only if someone can look after the place. */
+    Trips trip(LocalDateTime now) {
+        JSONObject s = stateJson();
+        return Trips.now(favourite(), Trips.minute(now), finis().size() < 2 ? 0 : s.optInt("met"), s.optInt("unwrapped"));
+    }
+
+    /** Who is really on a widget: whoever minds the place while the favourite is out. */
+    int present(int widget, LocalDateTime now) {
+        int fini = shown(widget);
+        if (fini == 0 || fini != favourite()) return fini;
+        Trips t = trip(now);
+        return t.state == Trips.AWAY ? Trips.sitter(fini, finis(), t.day) : fini;
+    }
+
+    /** Pictures of the things standing about the place, newest first. */
+    List<Bitmap> finds(int most) {
+        List<Bitmap> out = new ArrayList<>();
+        JSONArray a = stateJson().optJSONArray("out");
+        for (int i = 0; a != null && i < a.length() && out.size() < most; i++) {
+            Bitmap b = BitmapFactory.decodeFile(new File(album(0, a.optString(i)), "0.webp").getPath());
+            if (b != null) out.add(b);
+        }
+        return out;
+    }
+
     boolean still() { return stateJson().optBoolean("still"); }
+
+    boolean sameFamily(int a, int b) {
+        JSONObject kin = stateJson().optJSONObject("kin");
+        return kin != null && !kin.optString(String.valueOf(a)).isEmpty() && kin.optString(String.valueOf(a)).equals(kin.optString(String.valueOf(b)));
+    }
 
     String name(int fini) {
         JSONObject names = stateJson().optJSONObject("called");
@@ -106,9 +137,9 @@ final class Store {
 
     void forget(int widget) { prefs.edit().remove("widget:" + widget).remove("menu:" + widget).apply(); }
 
-    // ---- Small pictures of each Fini in each mood, taken by the app for the widget.
+    // ---- Small pictures of each Fini in each pose, taken by the app for the widget.
 
-    private File album(int fini, String mood) { return new File(context.getFilesDir(), "frames/" + fini + "/" + mood); }
+    private File album(int fini, String mood) { return new File(context.getFilesDir(), "album/" + fini + "/" + mood); }
 
     void saveFrame(int fini, String mood, int i, String base64) throws IOException {
         if (!mood.matches("[a-z]{1,12}") || i < 0 || i > 40) throw new IOException("bad frame");
@@ -125,10 +156,9 @@ final class Store {
         return n;
     }
 
-    /** Falls back to a nearby mood while the pictures are still being taken. */
-    List<Bitmap> frames(int fini, String mood, int size, int most) {
-        String use = mood;
-        if (frameCount(fini, use) == 0) use = "happy";
+    /** Falls back to an ordinary happy picture while the others are still being taken. */
+    List<Bitmap> frames(int fini, String pose, int size, int most) {
+        String use = !pose.isEmpty() && frameCount(fini, pose) > 0 ? pose : "happy";
         List<Bitmap> out = new ArrayList<>();
         for (int i = 0, n = Math.min(most, frameCount(fini, use)); i < n; i++) {
             Bitmap b = BitmapFactory.decodeFile(new File(album(fini, use), i + ".webp").getPath());

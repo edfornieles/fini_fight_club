@@ -23,14 +23,14 @@ type Prop = {
 // ---------------------------------------------------------------- modelling
 
 const mats = new Map<string, Material>();
-function skin(colour: string, rough = 0.6, glow = 0.14): Material {
+export function skin(colour: string, rough = 0.6, glow = 0.14): Material {
   const key = `${colour} ${rough} ${glow}`;
   let m = mats.get(key);
   if (!m) mats.set(key, (m = new MeshStandardMaterial({ color: colour, roughness: rough, emissive: colour, emissiveIntensity: glow })));
   return m;
 }
-const flat = (colour: string, opacity = 1) => new MeshBasicMaterial({ color: colour, toneMapped: false, transparent: opacity < 1, opacity, side: DoubleSide });
-function m(g: BufferGeometry, mat: Material | string, at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0], size: V3 | number = 1) {
+export const flat = (colour: string, opacity = 1) => new MeshBasicMaterial({ color: colour, toneMapped: false, transparent: opacity < 1, opacity, side: DoubleSide });
+export function m(g: BufferGeometry, mat: Material | string, at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0], size: V3 | number = 1) {
   const o = new Mesh(g, typeof mat === "string" ? skin(mat) : mat);
   o.position.set(...at);
   o.rotation.set(...turn);
@@ -39,19 +39,21 @@ function m(g: BufferGeometry, mat: Material | string, at: V3 = [0, 0, 0], turn: 
   o.raycast = () => {};
   return o;
 }
-const group = (at: V3, ...parts: Object3D[]) => {
+export const group = (at: V3, ...parts: Object3D[]) => {
   const g = new Group();
   g.position.set(...at);
   if (parts.length) g.add(...parts);
   return g;
 };
-const ball = (r: number) => new SphereGeometry(r, 28, 20);
-const lathe = (pts: [number, number][], n = 40) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), n);
-const rod = (r: number, h: number, r2 = r) => new CylinderGeometry(r, r2, h, 24);
-const ring = (r: number, thick: number, arc = Math.PI * 2) => new TorusGeometry(r, thick, 14, 48, arc);
-const tube = (r: number, ...pts: V3[]) => new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), 40, r, 12);
+export const ball = (r: number) => new SphereGeometry(r, 28, 20);
+/** Turned on a wheel. Points may go up or down: either way the outside is the outside. */
+export const lathe = (pts: [number, number][], n = 40) => new LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? [...pts].reverse() : pts).map(([x, y]) => new Vector2(x, y)), n);
+export const rod = (r: number, h: number, r2 = r) => new CylinderGeometry(r, r2, h, 24);
+export const ring = (r: number, thick: number, arc = Math.PI * 2) => new TorusGeometry(r, thick, 14, 48, arc);
+export const tube = (r: number, ...pts: V3[]) => new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), 40, r, 12);
 /** A box with soft edges. */
-function soft(w: number, h: number, d: number, r = Math.min(w, h, d) * 0.35) {
+export function soft(w: number, h: number, d: number, r = Math.min(w, h, d) * 0.35) {
+  r = Math.min(r, w / 2, h / 2, d / 2);
   const g = new BoxGeometry(w, h, d, 14, 14, 14), p = g.attributes.position, v = new Vector3(), c = new Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
@@ -63,16 +65,16 @@ function soft(w: number, h: number, d: number, r = Math.min(w, h, d) * 0.35) {
   return g;
 }
 const clamp = (x: number, by: number) => Math.max(-by, Math.min(by, x));
-function cut(draw: (s: Shape) => void, deep: number, bevel = 0.012) {
+export function cut(draw: (s: Shape) => void, deep: number, bevel = 0.012) {
   const s = new Shape();
   draw(s);
   const g = new ExtrudeGeometry(s, { depth: deep, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 20 });
   g.translate(0, 0, -deep / 2);
   return g;
 }
-const star = (r: number) => (s: Shape) => { for (let i = 0; i < 10; i++) s[i ? "lineTo" : "moveTo"](Math.sin((i * Math.PI) / 5) * (i % 2 ? r * 0.48 : r), Math.cos((i * Math.PI) / 5) * (i % 2 ? r * 0.48 : r)); };
+export const star = (r: number) => (s: Shape) => { for (let i = 0; i < 10; i++) s[i ? "lineTo" : "moveTo"](Math.sin((i * Math.PI) / 5) * (i % 2 ? r * 0.48 : r), Math.cos((i * Math.PI) / 5) * (i % 2 ? r * 0.48 : r)); };
 const bolt = (k: number) => (s: Shape) => { s.moveTo(0.02 * k, 0.12 * k); s.lineTo(-0.06 * k, -0.015 * k); s.lineTo(-0.008 * k, -0.015 * k); s.lineTo(-0.025 * k, -0.12 * k); s.lineTo(0.06 * k, 0.025 * k); s.lineTo(0.008 * k, 0.025 * k); };
-function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+export function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -82,12 +84,12 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
   t.anisotropy = 4;
   return t;
 }
-const wobble = (u: number, k = 1) => Math.sin(u * Math.PI * 2 * k);
+export const wobble = (u: number, k = 1) => Math.sin(u * Math.PI * 2 * k);
 
 // ------------------------------------------------------------------- things
 
-const GOLD = skin("#ffc233", 0.22, 0.24), WOOD = "#b9804e";
-const trophy = () => group([0, 0.36, 0.52],
+export const GOLD = skin("#ffc233", 0.22, 0.24), WOOD = "#b9804e";
+export const trophy = () => group([0, 0.36, 0.52],
   m(lathe([[0, 0.02], [0.05, 0.02], [0.17, 0.12], [0.215, 0.25], [0.225, 0.4], [0.24, 0.41], [0.205, 0.41], [0.19, 0.26], [0, 0.12]]), GOLD),
   m(rod(0.028, 0.12), GOLD, [0, -0.03, 0]), m(ball(0.045), GOLD, [0, -0.01, 0]), m(rod(0.09, 0.05, 0.12), GOLD, [0, -0.1, 0]), m(soft(0.28, 0.12, 0.28, 0.03), "#6a4632", [0, -0.18, 0]),
   m(ring(0.1, 0.024, Math.PI * 1.15), GOLD, [0.2, 0.26, 0], [0, 0, -Math.PI * 0.57]), m(ring(0.1, 0.024, Math.PI * 1.15), GOLD, [-0.2, 0.26, 0], [0, Math.PI, -Math.PI * 0.57]),
@@ -170,8 +172,8 @@ const snoring = (g: Object3D, u: number) => g.children.forEach((c, i) => {
   c.rotation.z = -0.15 + Math.sin(v * 6) * 0.2;
 });
 
-const SNOW = skin("#ffffff", 0.85, 0.1);
-const snowman = () => group([0.78, 0, 0.18],
+export const SNOW = skin("#ffffff", 0.85, 0.1);
+export const snowman = () => group([0.78, 0, 0.18],
   m(ball(0.23), SNOW, [0, 0.19, 0], [0, 0, 0], [1, 0.9, 1]), m(ball(0.165), SNOW, [0, 0.5, 0]),
   ...[-0.055, 0.055].map((x) => m(ball(0.02), "#2b2430", [x, 0.54, 0.15])), m(new ConeGeometry(0.026, 0.13, 12), "#ff8a3c", [0, 0.5, 0.21], [Math.PI / 2, 0, 0]),
   ...[0.13, 0.22, 0.31].map((y) => m(ball(0.02), "#2b2430", [0, y, y > 0.3 ? 0.19 : 0.225])),
@@ -190,7 +192,7 @@ const lolly = () => group([0, 0, 0], m(rod(0.018, 0.2), "#e8c592", [0, 0.05, 0])
   m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.2); s.absarc(0, 0.2, 0.085, 0, Math.PI, false); }, 0.07, 0.02), skin("#ff6f8d", 0.25), [0, 0.13, 0]),
   m(soft(0.2, 0.1, 0.115, 0.02), skin("#ffd257", 0.25), [0, 0.2, 0]), m(soft(0.2, 0.05, 0.116, 0.02), skin("#ffffff", 0.25), [0, 0.27, 0]));
 
-function flower(petal: string, big: number, tall: number, bend = 0) {
+export function flower(petal: string, big: number, tall: number, bend = 0) {
   const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0];
   const head = group(top, ...Array.from({ length: 12 }, (_, i) => m(ball(1), petal, [Math.cos((i / 12) * 6.283) * big * 0.72, Math.sin((i / 12) * 6.283) * big * 0.72, i % 2 ? 0 : -0.012], [0, 0, (i / 12) * 6.283], [big * 0.46, big * 0.21, big * 0.09])),
     m(ball(big * 0.44), "#8a5230", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.45]), m(ball(big * 0.3), "#a96a3c", [0, 0, big * 0.14], [0, 0, 0], [1, 1, 0.3]));
@@ -209,7 +211,7 @@ const can = () => group([0, 0, 0],
 const toast = () => group([0, 0, 0.05],
   m(cut((s) => { s.moveTo(-0.2, -0.2); s.lineTo(0.2, -0.2); s.quadraticCurveTo(0.22, -0.02, 0.2, 0.05); s.bezierCurveTo(0.34, 0.12, 0.24, 0.27, 0.1, 0.24); s.quadraticCurveTo(0, 0.28, -0.1, 0.24); s.bezierCurveTo(-0.24, 0.27, -0.34, 0.12, -0.2, 0.05); s.quadraticCurveTo(-0.22, -0.02, -0.2, -0.2); }, 0.12, 0.07), skin("#ffffff", 1, 0.3)),
   ...[-0.07, 0.07].map((x) => m(ball(0.018), "#3a3346", [x, 0.03, 0.135])), m(tube(0.01, [-0.035, -0.03, 0.135], [0, -0.05, 0.138], [0.035, -0.03, 0.135]), "#3a3346"), ...[-0.13, 0.13].map((x) => m(ball(0.03), "#ffc2d4", [x, -0.02, 0.125], [0, 0, 0], [1, 0.65, 0.3])));
-const lantern = () => group([0, 0, 0], m(ring(0.075, 0.012, Math.PI), "#5a4a63", [0, 0, 0]), m(new ConeGeometry(0.13, 0.08, 6), "#5a4a63", [0, -0.05, 0]), m(rod(0.1, 0.2), flat("#ffe39a", 0.55), [0, -0.19, 0]),
+export const lantern = () => group([0, 0, 0], m(ring(0.075, 0.012, Math.PI), "#5a4a63", [0, 0, 0]), m(new ConeGeometry(0.13, 0.08, 6), "#5a4a63", [0, -0.05, 0]), m(rod(0.1, 0.2), flat("#ffe39a", 0.55), [0, -0.19, 0]),
   m(ball(0.055), flat("#fff6d2"), [0, -0.2, 0], [0, 0, 0], [0.8, 1.2, 0.8]), ...[0, 1, 2, 3, 4, 5].map((i) => m(rod(0.01, 0.2), "#5a4a63", [Math.cos(i * 1.047) * 0.105, -0.19, Math.sin(i * 1.047) * 0.105])), m(rod(0.12, 0.035), "#5a4a63", [0, -0.3, 0]), glow(0.5, "#ffd97a"));
 function glow(size: number, colour: string) {
   const map = drawn(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
@@ -218,7 +220,7 @@ function glow(size: number, colour: string) {
   return o;
 }
 
-const football = () => {
+export const football = () => {
   const g = group([0, 0, 0], m(ball(0.2), skin("#ffffff", 0.35)));
   const t = (1 + Math.sqrt(5)) / 2;
   for (const [x, y, z] of [[0, 1, t], [0, 1, -t], [0, -1, t], [0, -1, -t], [1, t, 0], [-1, t, 0], [1, -t, 0], [-1, -t, 0], [t, 0, 1], [-t, 0, 1], [t, 0, -1], [-t, 0, -1]]) {
@@ -237,27 +239,27 @@ const gamepad = () => {
   return group([0, 0.47, 0.53], m(body, skin("#6a5cf0", 0.35)), m(soft(0.075, 0.026, 0.02, 0.008), "#ffffff", [-0.145, 0.03, 0.055]), m(soft(0.026, 0.075, 0.02, 0.008), "#ffffff", [-0.145, 0.03, 0.055]),
     ...([["#ff6f9f", 0.145, 0.06], ["#ffd84d", 0.178, 0.028], ["#6fe0a8", 0.112, 0.028], ["#6fd3ff", 0.145, -0.004]] as const).map(([c, x, y]) => m(ball(0.017), skin(c, 0.3, 0.35), [x, y, 0.055])), ...[-0.055, 0.055].map((x) => m(rod(0.026, 0.03), "#3b3270", [x, -0.012, 0.06], [Math.PI / 2, 0, 0])));
 };
-const knight = (mat: Material) => group([0, 0.3, 0.5],
+export const knight = (mat: Material) => group([0, 0.3, 0.5],
   m(cut((s) => { s.moveTo(-0.11, -0.1); s.quadraticCurveTo(-0.09, 0.08, -0.03, 0.14); s.quadraticCurveTo(-0.1, 0.13, -0.15, 0.1); s.quadraticCurveTo(-0.215, 0.12, -0.2, 0.18); s.quadraticCurveTo(-0.15, 0.27, -0.08, 0.32); s.lineTo(-0.05, 0.4); s.lineTo(0, 0.34); s.bezierCurveTo(0.14, 0.31, 0.17, 0.1, 0.12, -0.1); }, 0.1, 0.03), mat),
   m(ball(0.018), "#3a2f22", [-0.075, 0.24, 0.085]), m(tube(0.02, [0.03, 0.36, 0], [0.13, 0.28, 0], [0.17, 0.12, 0], [0.155, 0, 0]), mat, [0, 0, 0], [0, 0, 0], [1, 1, 2.6]), m(rod(0.17, 0.05, 0.2), mat, [0, -0.13, 0]), m(rod(0.21, 0.05), mat, [0, -0.18, 0]));
 const pawn = () => group([0, 0.32, 0.48], m(lathe([[0, 0.12], [0.05, 0.1], [0.055, 0.02], [0.12, -0.12], [0.16, -0.14], [0.16, -0.19], [0, -0.19]]), skin("#f3e6cf", 0.4)), m(rod(0.09, 0.025), skin("#f3e6cf", 0.4), [0, 0.1, 0]), m(ball(0.09), skin("#f3e6cf", 0.4), [0, 0.19, 0]));
 
-function battery(level: number, colour: string, charging = false) {
+export function battery(level: number, colour: string, charging = false) {
   const g = group([0, 0.41, 0.5], m(new CapsuleGeometry(0.17, 0.2, 10, 30), skin("#fdfbff", 0.35), [0, 0, 0], [0, 0, 0], [1, 1, 0.86]), m(rod(0.065, 0.06), skin("#b9b3c9", 0.3), [0, 0.29, 0]),
     ...[0, 1, 2].map((i) => m(soft(0.22, 0.085, 0.05, 0.022), i < level ? skin(colour, 0.3, 0.45) : skin("#d9d3e6", 0.6), [0, -0.12 + i * 0.105, 0.135])));
   if (charging) g.add(m(cut(bolt(1.35), 0.03), skin("#ffd22e", 0.25, 0.5), [0, 0, 0.19]), m(tube(0.018, [0, -0.2, 0], [0.06, -0.36, 0.06], [0.42, -0.385, 0.02], [0.75, -0.385, -0.1]), "#5a4a63"));
   return g;
 }
-function balloons() {
+export function balloons() {
   const g = group([0, 0, 0]);
-  ([["#ff6f9f", -0.18, 1.42, -0.1], ["#ffd24d", 0.2, 1.5, -0.14], ["#6fc8ff", 0.02, 1.72, -0.18]] as const).forEach(([c, x, y, z]) => g.add(
+  ([["#ff6f9f", -0.42, 1.16, 0.05], ["#ffd24d", -0.08, 1.34, 0], ["#6fc8ff", -0.3, 1.52, -0.05]] as const).forEach(([c, x, y, z]) => g.add(
     m(lathe([[0, -0.21], [0.03, -0.2], [0.11, -0.12], [0.165, 0], [0.165, 0.07], [0.12, 0.155], [0.05, 0.19], [0, 0.195]]), skin(c, 0.18, 0.22), [x, y, z]), m(new ConeGeometry(0.03, 0.04, 10), skin(c, 0.3), [x, y - 0.215, z]),
     m(ball(0.03), flat("#ffffff", 0.7), [x - 0.07, y + 0.09, z + 0.12], [0, 0, 0.6], [0.7, 1.3, 0.4]), m(tube(0.006, [x, y - 0.22, z], [x * 0.6, y * 0.5, z * 0.4], [0, 0, 0]), "#ffffff")));
   return g;
 }
 const suitcase = () => group([0, 0.32, 0.5], m(soft(0.52, 0.36, 0.17, 0.05), skin("#e9785b", 0.5)), ...[-0.15, 0.15].map((x) => m(soft(0.055, 0.375, 0.185, 0.02), "#7a4a36", [x, 0, 0])), m(ring(0.075, 0.018, Math.PI), "#7a4a36", [0, 0.17, 0]),
   m(cut(star(0.055), 0.01, 0.004), "#ffd84d", [0, 0.02, 0.09]), m(ball(0.035), "#ff7eb6", [-0.045, -0.09, 0.075], [0, 0, 0], [1, 1, 0.3]), m(ball(0.03), "#7fdcff", [0.06, 0.1, 0.075], [0, 0, 0], [1, 1, 0.3]), m(soft(0.12, 0.05, 0.12, 0.02), "#6fd3ff", [0.19, 0.18, 0], [0.2, 0, -0.2]));
-function cake() {
+export function cake() {
   const g = group([0, 0.3, 0.52], m(rod(0.25, 0.19), "#f7c98f", [0, -0.04, 0]), m(lathe([[0, 0.1], [0.24, 0.1], [0.268, 0.07], [0.268, 0], [0, 0]]), skin("#ff9ccb", 0.35), [0, 0, 0]), m(rod(0.33, 0.02), skin("#ffffff", 0.3), [0, -0.14, 0]));
   for (let i = 0; i < 11; i++) g.add(m(ball(0.034), skin("#ff9ccb", 0.35), [Math.cos(i * 0.571) * 0.252, -0.005 - (i % 3) * 0.022, Math.sin(i * 0.571) * 0.252], [0, 0, 0], [1, 1.5, 0.6]));
   [["#6fd3ff", -0.11, 0.03], ["#ffd84d", 0, 0.09], ["#8be08b", 0.11, 0.03]].forEach(([c, x, z]) => {
@@ -268,13 +270,13 @@ function cake() {
   for (let i = 0; i < 10; i++) g.add(m(ball(0.014), ["#fff", "#ffd84d", "#6fd3ff"][i % 3], [Math.cos(i * 2.4) * 0.18, 0.103, Math.sin(i * 2.4) * 0.18]));
   return g;
 }
-const burning = (g: Object3D, u: number) => g.children.forEach((c, i) => { if (c.name === "flame") c.scale.y = 1.6 + wobble(u * 2 + i * 0.3) * 0.35; });
+export const burning = (g: Object3D, u: number) => g.children.forEach((c, i) => { if (c.name === "flame") c.scale.y = 1.6 + wobble(u * 2 + i * 0.3) * 0.35; });
 const partyHat = () => group([0.16, 0, 0.08], m(new ConeGeometry(0.13, 0.3, 26), new MeshStandardMaterial({ roughness: 0.6, emissive: "#ffffff", emissiveIntensity: 0.1, ...dots() }), [0, 0.12, 0]), m(ball(0.05), "#ffd84d", [0, 0.28, 0]));
 function dots() {
   const map = drawn(256, 128, (c) => { c.fillStyle = "#6a5cf0"; c.fillRect(0, 0, 256, 128); for (let i = 0; i < 24; i++) { c.fillStyle = ["#ffd84d", "#ff8fbd", "#ffffff"][i % 3]; c.beginPath(); c.arc((i % 8) * 32 + (Math.floor(i / 8) % 2) * 16 + 8, 24 + Math.floor(i / 8) * 38, 8, 0, 7); c.fill(); } });
   return { map, emissiveMap: map };
 }
-const strawberry = () => group([0, 0.72, 0.52], m(lathe([[0, -0.2], [0.05, -0.185], [0.11, -0.12], [0.16, -0.02], [0.175, 0.06], [0.15, 0.13], [0.08, 0.165], [0, 0.17]]), skin("#ff4d6a", 0.35)),
+const strawberry = () => group([0, 0.62, 0.54], m(lathe([[0, -0.2], [0.05, -0.185], [0.11, -0.12], [0.16, -0.02], [0.175, 0.06], [0.15, 0.13], [0.08, 0.165], [0, 0.17]]), skin("#ff4d6a", 0.35)),
   ...Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, y = 0.1 - (i / 16) * 0.24, r = 0.172 - Math.max(0, 0.02 - y) * 0.62; return m(ball(1), "#ffe9a3", [Math.cos(a) * r, y, Math.sin(a) * r], [0, 0, 0], [0.011, 0.017, 0.011]); }),
   ...Array.from({ length: 6 }, (_, i) => m(ball(1), "#58b368", [Math.cos(i * 1.047) * 0.07, 0.17, Math.sin(i * 1.047) * 0.07], [0, -i * 1.047, -0.25], [0.085, 0.016, 0.036])));
 function leaf() {
@@ -282,6 +284,8 @@ function leaf() {
   return group([0, 0, 0], top, m(tube(0.021, [-0.02, -0.16, 0], [0, 0, 0], [-0.03, 0.42, 0], [0.12, 0.84, -0.03], [0.42, 1.02, -0.05]), "#8dbf58"));
 }
 
+export const parcel = () => group([0, 0.4, 0.5], m(soft(0.36, 0.3, 0.3, 0.035), "#ffd7a1"), m(soft(0.375, 0.09, 0.313, 0.03), skin("#ff5f9e", 0.35), [0, 0.105, 0]), m(soft(0.06, 0.31, 0.313, 0.02), skin("#ff5f9e", 0.35)),
+  ...[-1, 1].map((k) => m(ring(0.062, 0.02), skin("#ff5f9e", 0.35), [k * 0.065, 0.2, 0], [0, 0, k * 0.5], [1.15, 0.75, 1])), m(ball(0.032), skin("#ff5f9e", 0.35), [0, 0.17, 0]));
 const hearts = () => {
   const h = cut((s) => { s.moveTo(0, -0.1); s.bezierCurveTo(-0.18, 0.02, -0.09, 0.145, 0, 0.055); s.bezierCurveTo(0.09, 0.145, 0.18, 0.02, 0, -0.1); }, 0.03, 0.02);
   return group([0, 0.75, 0.3], ...[0, 1, 2, 3].map((i) => m(h, skin(i % 2 ? "#ff8fb4" : "#ff4f86", 0.3, 0.35))));
@@ -327,6 +331,7 @@ const P = {
   balloons: { on: "right", make: balloons, tick: (o, u) => { o.rotation.z = wobble(u) * 0.05; } },
   suitcase: { on: "chest", make: suitcase, left: [0.25, 0.02, 0], right: [-0.25, 0.02, 0] },
   cake: { on: "chest", make: cake, left: [0.27, -0.08, 0], right: [-0.27, -0.08, 0], tick: burning },
+  parcel: { on: "chest", make: parcel, left: [0.2, 0, 0], right: [-0.2, 0, 0] },
   hat: { on: "head", make: partyHat, above: -0.05 },
   strawberry: { on: "chest", make: strawberry, left: [0.14, -0.1, 0], right: [-0.14, -0.1, 0] },
 } satisfies Record<string, Prop>;
@@ -362,6 +367,8 @@ export const POSES = {
   morning: { clip: "fin_neutral_yawn", face: "smile", props: ["mug"] },
   evening: { clip: "fin_neutral_idle", face: "smug", props: ["lantern"] },
   asleep: { clip: "fin_neutral_idle", face: "asleep", props: ["bed", "zzz"] },
+  parcel: { clip: "fin_happy_idle2", face: "thrilled", props: ["parcel"] },
+  sulk: { clip: "fin_neutral_idle", face: "cross", props: [] },
   love: { clip: "fin_dance", face: "love", props: ["hearts"] },
   eat: { clip: "fin_neutral_idle", face: "munch", props: ["strawberry"] },
 } satisfies Record<string, { clip: string; face: FaceName; props: (keyof typeof P)[] }>;

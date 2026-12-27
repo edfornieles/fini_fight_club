@@ -5,15 +5,22 @@ import type { ActorApi } from "./Actor";
 import { CARE_LINE, inCrisis, reply } from "./chat";
 import { ChooseScene } from "./ChooseScene";
 import { FAMILY, rarity } from "./families";
+import { type BallId, BALLS, nextBall, won } from "./balls";
+import type { BallNews } from "./BallGame";
+import { clock, jump } from "./clock";
+import { ROOM } from "./Finds";
 import { byId, drawPack, HEARTS_PER_PACK, nameOf, NEXT_PACK, PACK, shelves, useGame } from "./game";
 import { HomeScene, type Panel } from "./HomeScene";
 import { call, care, type Cared, type Config, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { PackScene } from "./PackScene";
 import { phaseFor } from "./Place";
-import { photograph } from "./shooter";
+import { isPose, type Pose } from "./props";
+import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
+import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, sitter, tripNow } from "./trips";
+import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
 type Screen = "age" | "young" | "pack" | "choose" | "link" | "pin" | "home";
 const NO_LINK: Link = { source: "daylight", config: {} };
@@ -22,9 +29,9 @@ export function App() {
   const g = useGame();
   const [phone, setPhone] = useState<Status>(status);
   const [screen, setScreen] = useState<Screen>(() => (!g.adult ? "age" : !g.finis.length ? "pack" : !g.favourite ? "choose" : "home"));
-  const [showing, setShowing] = useState(() => phone.fini || g.favourite);
+  const [wanted, setShowing] = useState(() => phone.fini || g.favourite);
   const [panel, setPanel] = useState<Panel>((phone.panel as Panel) || "");
-  const [sheet, setSheet] = useState<"" | "finis" | "settings">("");
+  const [sheet, setSheet] = useState<"" | "finis" | "finds" | "settings">("");
   const [linking, setLinking] = useState<Source | null>(null);
   const [say, setSay] = useState("");
   const [pack, setPack] = useState<number[]>(() => (g.finis.length ? [] : drawPack([], PACK)));
@@ -32,11 +39,21 @@ export function App() {
   const [picked, setPicked] = useState(0);
   const [readings, setReadings] = useState<Record<string, Reading>>({});
   const [cared, setCared] = useState<Cared | null>(null);
-  const [rally, setRally] = useState<{ n: number; over: boolean } | null>(null);
-  const actor = useRef<ActorApi | null>(null);
+  const [rally, setRally] = useState<(BallNews & { best: boolean; prize?: string }) | null>(null);
+  const [gift, setGift] = useState<{ find: FindId | null } | null>(null);
+  const [aside, setAside] = useState(""); // what the visitor is saying
+  const actor = useRef<ActorApi | null>(null), guestActor = useRef<ActorApi | null>(null);
+
+  // ---- the time, who is out and who has dropped in
+  const [now, setNow] = useState(clock);
+  useEffect(() => { const t = setInterval(() => setNow(clock()), 15_000); return () => clearInterval(t); }, []);
+  const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
+  const showing = away && wanted === g.favourite ? sitter(g.favourite, g.finis, trip.day) : wanted, home = showing === g.favourite ? trip.state : "home";
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
-  const mood = reading?.mood ?? "happy", night = phaseFor(new Date().getHours()) === "night";
+  const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = phaseFor(hour), night = phase === "night";
+  const news = (hour >= 23 || hour < 6) && mood !== "thrilled" ? "asleep" : reading?.pose ?? "", doing = home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const caller = screen === "home" && doing !== "asleep" ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const packsReady = Math.min(Math.floor((cared?.all ?? phone.hearts) / HEARTS_PER_PACK) - g.opened, Math.ceil((30 - g.finis.length) / NEXT_PACK));
 
   const speaking = useRef<ReturnType<typeof setTimeout>>();
@@ -63,12 +80,13 @@ export function App() {
   useEffect(() => {
     window.__finiBack = () => {
       if (linking) { setLinking(null); return true; }
+      if (gift) { setGift(null); return true; }
       if (sheet) { setSheet(""); return true; }
       if (panel && screen === "home") { setPanel(""); return true; }
       if (screen === "link" && g.links[showing]) { setScreen("home"); return true; }
       return false;
     };
-  }, [linking, sheet, panel, screen, showing, g.links]);
+  }, [linking, gift, sheet, panel, screen, showing, g.links]);
   useEffect(() => setQuiet(g.quiet), [g.quiet]);
   useEffect(() => { if (!g.quiet && screen !== "age") return music(night); }, [night, g.quiet, screen]);
   useEffect(() => {
@@ -93,15 +111,62 @@ export function App() {
     return () => { live = false; clearInterval(every); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showing, key, screen, fresh]);
+  // Two Finis in one place will talk.
+  const names = `${name}/${guestName}`, sky = reading?.sky ?? "", chatting = !!guest && !panel && !sheet && !gift;
+  useEffect(() => {
+    setAside("");
+    if (!chatting) return;
+    let n = slot(clock()), t: ReturnType<typeof setTimeout>;
+    const [a, b] = names.split("/");
+    const round = () => {
+      const said = chatter(bond, n++, { a, b }, sky);
+      const next = (i: number) => {
+        clearTimeout(t);
+        if (i >= said.length) { setAside(""); t = setTimeout(round, 24_000); return; }
+        const [who, text] = said[i], hold = 1500 + text.length * 55;
+        if (who === "a") { setAside(""); talk(text, 0); actor.current?.boing(0.16); actor.current?.face("happy", hold); }
+        else { talk("", 0); setAside(text); guestActor.current?.boing(0.16); speak(text, guest, "happy"); guestActor.current?.face(bond === RIVALS ? "smug" : bond === SHY ? "smile" : "grin", hold); }
+        t = setTimeout(() => { if (who === "a") talk("", 0); next(i + 1); }, hold);
+      };
+      next(0);
+    };
+    t = setTimeout(round, 7000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guest, chatting, names, bond, sky]);
+  const remark = (what: keyof typeof ASIDES) => {
+    if (!guest) return;
+    const line = ASIDES[what][bond];
+    setAside(line);
+    speak(line, guest, "happy");
+    setTimeout(() => setAside((now) => (now === line ? "" : now)), 2600);
+  };
+
+  function unwrap() {
+    if (home !== "back") return;
+    const find = chooseFind(g.finds, link.source, reading?.pose ?? "", trip.day);
+    setPanel("");
+    sound.burst();
+    haptic("heavy");
+    talk("", 0);
+    actor.current?.face("wow", 2600);
+    g.set({ unwrapped: trip.day, ...(find ? { finds: [...g.finds, find], out: [find, ...g.out].slice(0, ROOM) } : {}) });
+    setCared(care(showing, "play", 5));
+    setGift({ find });
+  }
+
   useEffect(() => { if (showing) setCared(care(showing, "")); }, [showing, fresh]);
 
   // Widget pictures: the favourite first.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.favourite, g.finis.length, screen === "pack"]);
+  }, [g.favourite, g.finis.length, screen === "pack", key]);
+  const put = g.out.join();
+  useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
+  useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);
 
   // ---- opening packs
   function nextCard() {
@@ -117,7 +182,7 @@ export function App() {
     else { setPack([]); setScreen("home"); setSheet("finis"); }
   }
   function choose() {
-    g.set({ favourite: picked });
+    g.set({ favourite: picked, met: g.met || minuteOf(clock()) });
     setShowing(picked);
     haptic("heavy");
     sound.cheer();
@@ -150,23 +215,29 @@ export function App() {
         ) : at === "choose" ? (
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
-          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} series={reading?.series ?? NONE} panel={screen === "home" ? panel : ""} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : 0} actor={actor}
-            onStroke={() => setCared(care(showing, "stroke"))}
-            onFeed={(what) => {
-              const c = care(showing, "feed");
-              setCared(c);
+          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} series={reading?.series ?? NONE} phase={phase} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
+            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : 0} actor={actor}
+            onStroke={() => { setCared(care(showing, "stroke")); if (home === "back") unwrap(); }}
+            onFeed={(what, visitor) => {
+              const c = care(visitor ? guest : showing, "feed");
+              if (!visitor) setCared(c);
+              else setCared((mine) => mine && { ...mine, all: c.all });
+              setTimeout(() => remark(visitor ? "gotFed" : "fed"), 2500);
+              if (visitor) { if (c.earned < 0) setAside("I couldn't eat another crumb."); return c.earned >= 0; }
               setTimeout(() => talk(c.earned < 0 ? "I'm full to the ears. Save it for later?" : FED[what]), c.earned < 0 ? 0 : 2300);
               return c.earned >= 0;
             }}
-            onRally={(n, over) => {
-              setRally({ n, over });
-              if (!over) return;
-              setCared(care(showing, "play", Math.ceil(n / 3)));
-              if (n > g.best) g.set({ best: n });
-              talk(n > g.best && n > 2 ? `${n}! That's our best EVER!` : n > 9 ? `${n}! I need a lie down.` : n > 2 ? `${n}! Again. Again!` : "Tap it when the ring gets small!");
+            onBall={(n) => {
+              const best = n.over && n.score > g.best, prize = best ? BALLS.find((b) => b.at > g.best && b.at <= n.score) : undefined;
+              setRally({ ...n, best, prize: prize?.name });
+              if (!n.over) { if (n.hits > 0 && n.hits % 5 === 0 && n.word) remark("cheer"); return; }
+              setCared(care(showing, "play", Math.ceil(n.score / 8)));
+              if (best) { g.set({ best: n.score, ...(prize ? { ball: won(n.score).at(-1)!.id } : {}) }); sound.cheer(); }
+              remark("missed");
+              talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
             }} />
         ))}
-        {at === "home" && <Follow actor={actor} />}
+        {at === "home" && <Follow actor={actor} guest={guestActor} />}
         <Ready />
       </Canvas>
 
@@ -208,6 +279,7 @@ export function App() {
       )}
 
       {at === "home" && say && screen !== "link" && <p className="bubble" key={say} role="status">{say}</p>}
+      {at === "home" && aside && guest > 0 && <p className="bubble theirs" key={aside} role="status">{aside}</p>}
 
       {screen === "link" && (
         <Sheet title={`What should ${name} care about?`} onClose={g.links[showing] ? () => setScreen("home") : undefined}>
@@ -238,17 +310,33 @@ export function App() {
             {packsReady > 0 && <button className="gift" onClick={() => { sound.cheer(); anotherPack(); }}>New pack!</button>}
             <button className="round" aria-label="Settings" onClick={() => { sound.tap(); setSheet("settings"); }}><Icon d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 1 0 0-.01M8 17a2 2 0 1 0 0-.01" /></button>
           </header>
-          {panel !== "chat" && panel !== "play" && (
+          {panel !== "chat" && panel !== "play" && !gift && (
             <button className="fact" onClick={() => { sound.tap(); setScreen("link"); }}>
               <span aria-hidden="true">{sourceOf(link.source).icon}</span>
               <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [reading.subject, reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
               <em>Change</em>
             </button>
           )}
-          {panel === "play" && <div className="score"><b key={rally?.n ?? 0}>{rally?.n ?? 0}</b><small>{g.best ? `Best ${g.best}` : "Tap the ball"}</small></div>}
+          {panel === "play" && !rally?.over && (
+            <div className="score"><b key={rally?.score ?? 0}>{rally?.score ?? 0}</b><small>{rally?.score ? `Best ${Math.max(g.best, rally.score)}` : "Tap as the ring closes. Flick for a trick."}</small>{rally?.word && <i key={`${rally.hits} ${rally.word}`}>{rally.word}</i>}</div>
+          )}
+          {panel === "play" && rally?.over && <Result rally={rally} best={g.best} ball={g.ball} onBall={(ball) => { sound.tap(); g.set({ ball }); }} />}
+          {!panel && !gift && home === "back" ? (
+            <section className="foot found-it"><button className="go" onClick={unwrap}>See what {name} found</button></section>
+          ) : !panel && !gift && g.favourite > 0 && (
+            <button className="trip" onClick={() => { sound.tap(); setSheet("finds"); }}><Icon d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21ZM12 7.200a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600" />{
+              away ? `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
+          )}
+          {gift && (
+            <section className="foot card gift-card">
+              <h1>{gift.find ? FINDS[gift.find].name : "Absolutely nothing"}</h1>
+              <p>“{gift.find ? FINDS[gift.find].story : "I've found everything there is to find. So I just went for a walk, and it was brilliant."}”</p>
+              <button className="go" onClick={() => { sound.cheer(); setGift(null); }}>{gift.find ? "Put it in our home" : "Lovely"}</button>
+            </section>
+          )}
           {panel === "feed" && <p className="tip">{cared && cared.full >= 5 ? `${name} is full. Come back in a few hours.` : `Drag a snack to ${name}`}</p>}
           {panel === "chat" && <Chat key={showing} name={name} reading={reading} full={cared?.full ?? 2} hearts={cared?.hearts ?? 0} online={phone.chat} onSay={talk} actor={actor} />}
-          {!(panel === "chat" && phone.keyboard > 0) && (
+          {!(panel === "chat" && phone.keyboard > 0) && !gift && (
             <nav className="dock">
               {([["feed", "Feed", "M12 21C7 19 3.5 14.5 3.5 10.5 3.5 8 5 6.5 7.5 6.6 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3"], ["play", "Play", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 9.500c5.500 2.600 11.500 2.600 17 0M3.500 14.500c5.500-2.600 11.500-2.600 17 0"], ["chat", "Chat", "M12 4C7 4 3.500 7 3.500 11c0 2.300 1.200 4.200 3 5.400L6 20l3.900-2.300c.7.100 1.400.200 2.100.200 5 0 8.500-3 8.500-7S17 4 12 4Z"]] as const).map(([id, label, d]) => (
                 <button key={id} aria-pressed={panel === id} onClick={() => { sound.tap(); haptic("tick"); setRally(null); setPanel(panel === id ? "" : id); }}><Icon d={d} />{label}</button>
@@ -261,6 +349,7 @@ export function App() {
       {sheet === "finis" && (
         <Collection showing={showing} hearts={cared?.all ?? 0} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packsReady > 0 ? anotherPack : undefined} />
       )}
+      {sheet === "finds" && <FindsSheet onClose={() => setSheet("")} />}
       {sheet === "settings" && (
         <Sheet title="Settings" onClose={() => setSheet("")}>
           {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Fini on the home screen"}</small></button>}
@@ -271,7 +360,7 @@ export function App() {
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
         </Sheet>
       )}
-      {!inApp && <span className="demo">Browser preview: made-up readings</span>}
+      {!inApp && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}
     </div>
   );
 }
@@ -294,12 +383,15 @@ function Sheet({ title, onClose, children, className = "" }: { title: string; on
 }
 
 /** Pulls the speech bubble along above the Fini's head. */
-function Follow({ actor }: { actor: React.MutableRefObject<ActorApi | null> }) {
+function Follow({ actor, guest }: { actor: React.MutableRefObject<ActorApi | null>; guest: React.MutableRefObject<ActorApi | null> }) {
   const { camera, gl } = useThree(), v = useMemo(() => new Vector3(), []);
   useFrame(() => {
-    if (!actor.current) return;
-    actor.current.top(v).project(camera);
-    document.documentElement.style.setProperty("--head", `${Math.round((1 - v.y) * 0.5 * gl.domElement.clientHeight)}px`);
+    for (const [who, y, x] of [[actor, "--head", "--headx"], [guest, "--guest", "--guestx"]] as const) {
+      if (!who.current) continue;
+      who.current.top(v).project(camera);
+      document.documentElement.style.setProperty(y, `${Math.round((1 - v.y) * 0.5 * gl.domElement.clientHeight)}px`);
+      document.documentElement.style.setProperty(x, `${Math.round((1 + v.x) * 0.5 * gl.domElement.clientWidth)}px`);
+    }
   });
   return null;
 }
@@ -328,6 +420,7 @@ function Collection({ showing, hearts, onClose, onShow, onOpen }: { showing: num
           </div>
         </div>
       </div>
+      {chosen !== g.favourite && <p className="fine">{nameOf(g.favourite, g.names)} and {name || f.name}: {BOND[bondOf(chosen, g.favourite)].toLowerCase()}</p>}
       {onOpen ? <button className="go" onClick={onOpen}>Open your new pack</button> : g.finis.length < 30 && (
         <div className="next"><progress max={HEARTS_PER_PACK} value={hearts - g.opened * HEARTS_PER_PACK} /><small>{Math.max(0, HEARTS_PER_PACK * (g.opened + 1) - hearts)} hearts to your next pack</small></div>
       )}
@@ -357,6 +450,53 @@ function Collection({ showing, hearts, onClose, onShow, onOpen }: { showing: num
     </Sheet>
   );
 }
+/** How it went, what you've won, and what's next. */
+function Result({ rally, best, ball, onBall }: { rally: BallNews & { best: boolean; prize?: string }; best: number; ball: BallId; onBall: (b: BallId) => void }) {
+  const have = won(best), next = nextBall(best), from = have[have.length - 1].at;
+  return (
+    <section className="result" aria-live="polite">
+      <div><b>{rally.score}</b><small>{rally.best ? "New best!" : `Best ${best}`}</small></div>
+      {rally.prize && <h1>You won the {rally.prize.toLowerCase()}!</h1>}
+      {next && <div className="next"><progress max={next.at - from} value={best - from} /><small>{next.name} at {next.at}</small></div>}
+      {have.length > 1 && <div className="balls" role="group" aria-label="Your balls">{have.map((b) => <button key={b.id} aria-pressed={ball === b.id} onClick={() => onBall(b.id)}>{b.name}</button>)}</div>}
+      <small>Tap the ball to go again</small>
+    </section>
+  );
+}
+
+/** Everything brought home so far. Tap one to hear its story, or to put it out or away. */
+function FindsSheet({ onClose }: { onClose: () => void }) {
+  const g = useGame(), [chosen, setChosen] = useState<FindId | null>(g.finds.at(-1) ?? null), out = !!chosen && g.out.includes(chosen);
+  return (
+    <Sheet title="Things we've found" className="tall" onClose={onClose}>
+      {chosen ? (
+        <div className="chosen" style={{ "--c": "#8fd0f4" } as CSSProperties}>
+          <FindPicture id={chosen} />
+          <div><h1>{FINDS[chosen].name}</h1><small>“{FINDS[chosen].story}”</small>
+            <div className="pair"><button className="go small pale" onClick={() => { sound.tap(); g.set({ out: out ? g.out.filter((x) => x !== chosen) : [chosen, ...g.out].slice(0, ROOM) }); }}>{out ? "Put away" : "Put out"}</button></div></div>
+        </div>
+      ) : <p>Your favourite goes exploring once a day, and comes home with something. What it finds depends on what it's linked to.</p>}
+      <div className="cells finds">
+        {FIND_IDS.map((id) => {
+          const mine = g.finds.includes(id);
+          return <button key={id} disabled={!mine} aria-pressed={chosen === id} onClick={() => { sound.tap(); setChosen(id); }}>{mine ? <FindPicture id={id} /> : <span className="missing" aria-hidden="true">?</span>}<b>{mine ? FINDS[id].name : "Not found yet"}</b></button>;
+        })}
+      </div>
+    </Sheet>
+  );
+}
+const pictures = new Map<FindId, Promise<string>>();
+function FindPicture({ id }: { id: FindId }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let live = true;
+    if (!pictures.has(id)) pictures.set(id, findPhoto(id, 220).then((c) => c.toDataURL("image/webp", 0.88)));
+    void pictures.get(id)!.then((s) => { if (live) setSrc(s); });
+    return () => { live = false; };
+  }, [id]);
+  return src ? <img src={src} alt="" /> : <span className="missing" aria-hidden="true" />;
+}
+
 /** A still of a Fini, taken once and kept while the app is open. */
 function Portrait({ id }: { id: number }) {
   const [src, setSrc] = useState("");

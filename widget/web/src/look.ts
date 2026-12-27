@@ -1,10 +1,11 @@
-/** For working on the looks: every face up close (`?look=faces&finis=1077,1068`), or every pose as the widget shows it
- *  (`?look=poses&only=rain,win&turn=0.6`). Never reached in the app. */
+/** For working on the looks: every face up close (`?look=faces&finis=1077,1068`), every pose as the widget shows it
+ *  (`?look=poses&only=rain,win&turn=0.6`), or everything it can bring home (`?look=finds`). Never reached in the app. */
 import { AnimationMixer, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { LOOP } from "./clips";
 import { FACES, finiBody, measure, move, wear } from "./models";
-import { ALBUM, sitting } from "./shooter";
+import { ALBUM, findPhoto, sitting } from "./shooter";
 import { openStudio, snap } from "./studio";
+import { FIND_IDS } from "./trips";
 
 export async function look() {
   const p = new URLSearchParams(location.search), finis = (p.get("finis") ?? "1077").split(",").map(Number), only = p.get("only")?.split(",");
@@ -19,6 +20,11 @@ export async function look() {
     f.append(c, name);
     document.body.firstElementChild!.append(f);
   };
+  if (p.get("look") === "finds") {
+    for (const f of FIND_IDS.filter((x) => !only || only.includes(x))) show(f, await findPhoto(f));
+    document.body.dataset.done = "1";
+    return;
+  }
   let i = 0;
   if (p.get("look") === "poses") {
     for (const pose of ALBUM.filter((f) => !only || only.includes(f))) for (const id of p.has("only") ? finis : [finis[i++ % finis.length]]) {
