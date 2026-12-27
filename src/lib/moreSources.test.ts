@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JavaScript, as Vercel runs it
-import { prices } from "../../api/company.js";
+import { companies, prices } from "../../api/company.js";
 import { against } from "./form";
 import { MOOD_SOURCES } from "./moodSources";
 import { bigDayReading, daysTo, groundReading, kpOf, lightsReading, moneyDay, moonAt, moonReading, near, priceReading, quakesOf, seaReading, toFull, wonderReading, type Quake } from "./moreSources";
@@ -24,6 +24,11 @@ describe("the Moon", () => {
 });
 
 describe("prices", () => {
+  it("finds each company once, where it is at home, by the name people use", () => {
+    const q = (symbol: string, longname: string, exchDisp: string, quoteType = "EQUITY") => ({ symbol, longname, exchDisp, quoteType });
+    expect(companies([q("NTDOY", "Nintendo Co., Ltd.", "OTC Markets"), q("7974.T", "Nintendo Co., Ltd.", "Tokyo Stock Exchange"), q("NTO.F", "Nintendo Co., Ltd.", "Frankfurt"), q("NIN", "Nintendo Fund", "NYSE", "ETF"), q("X", "Bitcoin Group", "XETRA")]))
+      .toEqual([{ symbol: "7974.T", name: "Nintendo", where: "Tokyo Stock Exchange" }]);
+  });
   it("knows the garden's eight kinds of day", () => {
     const flat = [100, 100, 100, 100, 100];
     expect(moneyDay([...flat, 105], false)).toBe("bigup");

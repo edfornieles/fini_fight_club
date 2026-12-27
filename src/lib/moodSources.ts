@@ -143,7 +143,7 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
   }).reverse();
   // Only against its own week: a sunny town has no head start.
   const week = diary.map((d) => PLEASANT[aboutWeather(d.weather!).mood] + (/^(clear|partly)/.test(d.weather!) ? 0.5 : 0)), today = PLEASANT[mood] + (/^(clear|partly)/.test(weather) ? 0.5 : 0);
-  return { form: against(week.slice(1), today), now: `It's ${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+  return { form: against(week.slice(1), today), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {

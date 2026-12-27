@@ -52,9 +52,9 @@ export const coin: MoodSource = {
   async resolve({ coin: id, name }) {
     if (!id) return nothing("Pick a coin");
     const q = await getJson(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=21&interval=daily`);
-    // One price for each midnight, and the one now.
+    // One price for each midnight, which is how the day before it ended, and the one now.
     const prices: [number, number][] = (q?.prices ?? []).filter((p: unknown) => Array.isArray(p) && Number.isFinite(p[1]) && (p[1] as number) > 0);
-    return priceReading(name || id, prices.map((p) => p[1]), prices.map((p) => p[0]), false, 2);
+    return priceReading(name || id, prices.map((p) => p[1]), prices.map((p, i) => (i < prices.length - 1 ? p[0] - DAY / 2 : p[0])), false, 2);
   },
 };
 

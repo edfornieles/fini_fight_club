@@ -17,6 +17,19 @@ async function ask(path) {
   return r.json();
 }
 
+/** "Nintendo Co., Ltd." is Nintendo to its friends. */
+const friendly = (name) => { let n = name, was; do { was = n; n = n.replace(/[\s,]+(the|inc|incorporated|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|a\.?g|s\.?e|holdings?|group)\.?$/i, "").trim(); } while (n !== was && n); return n || name; };
+/** One of each: a big company is on the list once for every place it is traded. Home first, as far as the exchange tells. */
+export function companies(quotes) {
+  const seen = new Map();
+  for (const x of quotes ?? []) {
+    if (x.quoteType !== "EQUITY" || COINS.test(`${x.shortname} ${x.longname}`)) continue;
+    const name = friendly(x.longname || x.shortname || x.symbol), key = name.toLowerCase(), was = seen.get(key), side = /otc|frankfurt|dusseldorf|düsseldorf|munich|berlin|stuttgart|hamburg|hanover|xetra|vienna|cboe|buenos|mexico|santiago|bao|são paulo|sao paulo/i.test(x.exchDisp ?? "");
+    if (!was || (was.side && !side)) seen.set(key, { symbol: x.symbol, name, where: x.exchDisp ?? "", side });
+  }
+  return [...seen.values()].slice(0, 6).map(({ side, ...c }) => c);
+}
+
 /** Days with no price are left out. `shut`: the price isn't from today where it is traded. */
 export function prices(raw, now = Date.now()) {
   const one = raw?.chart?.result?.[0], meta = one?.meta, close = one?.indicators?.quote?.[0]?.close ?? [];
@@ -32,7 +45,7 @@ export async function GET(request) {
   try {
     if (q) {
       const found = await ask(`/v1/finance/search?newsCount=0&quotesCount=12&q=${encodeURIComponent(q)}`);
-      return reply({ found: (found?.quotes ?? []).filter((x) => x.quoteType === "EQUITY" && !COINS.test(`${x.shortname} ${x.longname}`)).slice(0, 6).map((x) => ({ symbol: x.symbol, name: x.longname || x.shortname || x.symbol, where: x.exchDisp ?? "" })) }, 200, 86400);
+      return reply({ found: companies(found?.quotes) }, 200, 86400);
     }
     if (!/^[A-Z0-9.\-]{1,12}$/.test(symbol)) return reply({ error: "Which company?" }, 400, 0);
     const p = prices(await ask(`/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1mo`));
