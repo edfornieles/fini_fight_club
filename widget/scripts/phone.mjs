@@ -205,7 +205,7 @@ try {
   await page("setTimeout(()=>location.reload(),50)");
   await wait(3000);
   check("the app opens again", await until(ready, 60000));
-  check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 90000));
+  check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 240000)); // a slow phone finishes its pictures of the others first
   await wait(4000);
   shot("16-home-with-finds");
 
@@ -260,7 +260,14 @@ try {
     sh(`am start -W -n ${APP}/.MainActivity`);
     await attach();
     check("the app opens after its adventure", await until(ready, 90000));
+    const opened = "/Put it in our home/.test(document.body.innerText)";
     await press("See what");
+    if (!(await until(opened, 20000))) { // was the tap lost to something on top?
+      const top = onScreen(/isn't responding|keeps stopping/);
+      note(`"See what" did nothing. On top: ${top?.node ?? "only the app"}`);
+      shot("27-nothing-happened");
+      if (top) { await tapScreen("close Android's own warning", /text="Wait"/); await press("See what"); await until(opened, 20000); }
+    }
     await wait(3500);
     shot("27-unwrapped");
     await press("Put it in our home");

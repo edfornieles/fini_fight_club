@@ -12,7 +12,8 @@
   --fb-wash: #f2f1f5;         /* a fill for things lying on paper */
   --fb-star: #ffd95f;         /* the star in the logo: hover, focus, Stars */
   --fb-coral: #ff725a;        /* from the logo: Rally */
-  --fb-club: #1d1730;         /* Fight Club */
+  --fb-club: #1d1730;         /* dark rooms */
+  --fb-pack: #5b3fe0;         /* behind a pack, from sealed to everyone out */
   --fb-theirs: #d9d4e3;       /* whoever is on show: set it to the colour their clan was painted on (clanColors.json) */
   --fb-over: rgba(22, 18, 29, 0.5); /* small things lying on a picture */
 
@@ -29,3 +30,4 @@
 .fb-button--light { background: var(--fb-paper); color: var(--fb-ink); }
 .fb-button:hover { background: var(--fb-star); color: var(--fb-ink); }
 .fb-button:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
