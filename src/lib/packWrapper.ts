@@ -5,7 +5,7 @@ const TEAR = 146;
 
 export function paintPack(g: CanvasRenderingContext2D, logo: HTMLImageElement | null) {
   const bg = g.createLinearGradient(0, 0, PACK_W, PACK_H);
-  ([["#f6b9df", 0], ["#c3b8ff", 0.28], ["#a5e6f2", 0.55], ["#ffe9a0", 0.8], ["#ffb09c", 1]] as const).forEach(([c, p]) => bg.addColorStop(p, c));
+  ([["#ff9fd8", 0], ["#c4adff", 0.28], ["#8fe3f7", 0.55], ["#ffe588", 0.8], ["#ff9d85", 1]] as const).forEach(([c, p]) => bg.addColorStop(p, c));
   g.fillStyle = bg;
   g.fillRect(0, 0, PACK_W, PACK_H);
   // Cut-foil facets: each one catches the light a little differently.
@@ -18,7 +18,7 @@ export function paintPack(g: CanvasRenderingContext2D, logo: HTMLImageElement | 
     g.lineTo(x * 80 + (n > 0.3 ? -20 : 60), y * 80 + 80);
     g.fill();
   }
-  if (logo) sticker(g, logo, 48, 664);
+  if (logo) sticker(g, logo, 70, 620);
   // Crimped ends, and the crease it tears along.
   for (const y of [0, PACK_H - 58]) for (let x = 0; x < PACK_W; x += 14) { g.fillStyle = x % 28 ? "rgba(255,255,255,.5)" : "rgba(60,40,110,.2)"; g.fillRect(x, y, 14, 58); }
   g.fillStyle = "rgba(60,40,110,.22)";
