@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 
 /** Small web requests, with nothing about the player or the phone in them. */
 final class Web {
+    static final String AGENT = "Mozilla/5.0 (Android) FiniWidget/1.0";
     private static final int MOST = 4_000_000;
 
     static String get(String url) throws IOException { return send(url, null); }
@@ -17,7 +18,7 @@ final class Web {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(12000);
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) FiniWidget/1.0");
+        c.setRequestProperty("User-Agent", AGENT);
         for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
         try {
             if (body != null) {

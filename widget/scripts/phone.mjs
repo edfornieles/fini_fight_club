@@ -109,6 +109,12 @@ try {
     await wait(1500);
   }
   check("five Finis", (await state()).finis.length === 5);
+  // One that isn't packed in the app comes from fini.boo and stays on the phone, and one that doesn't exist is an error rather than a web page.
+  const bytes = (id) => page(`fetch('/characters/${id}.glb').then(r=>r.arrayBuffer()).then(b=>b.byteLength,()=>0)`);
+  const far = await bytes(2149);
+  check("fetches a Finiboo that isn't in the app", far > 100000, `${far} bytes`);
+  check("keeps it", await page("fetch('/here.json').then(r=>r.json()).then(l=>l.includes(2149)&&l.length===31)"));
+  check("knows when there is no such Finiboo", (await bytes(99999)) === 0);
   await wait(6000);
   shot("04-choose");
   touch(W / 2, H * 0.55);

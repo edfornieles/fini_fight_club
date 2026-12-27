@@ -24,6 +24,7 @@ import { dayOf } from "../../../src/world/home";
 import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
 import type { RipApi } from "../../../src/components/home/RipPack";
+import { onTheWay, useComing } from "./coming";
 import { PackScene } from "./PackScene";
 import { arrange, type Slot, type Sort } from "../../../src/components/cards/arrange";
 import { Binder } from "../../../src/components/cards/Binder";
@@ -87,6 +88,7 @@ export function App() {
   const care = homeOf(g.kept), stars = starsOf(g), treats = treatsFor(care, showing), full = !hungry(care, showing, now.getTime());
   const [opening, setOpening] = useState(false), giftReady = giftNow(care, now.getTime()).ready, packReady = stars >= PACK_STARS && g.finis.length < 30 && !opening;
 
+  const far = useComing((s) => s.on[showing]), farSay = !say && far && screen === "home" ? onTheWay(far) : "";
   const speaking = useRef<ReturnType<typeof setTimeout>>();
   const talk = useCallback((text: string, hold = 4200) => {
     clearTimeout(speaking.current);
@@ -224,7 +226,7 @@ export function App() {
     const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.favourite, g.finis.length, screen === "pack", key, showing, reading?.pose, readings[g.favourite]?.pose]);
+  }, [g.favourite, g.finis.length, screen === "pack", key, showing, !far, reading?.pose, readings[g.favourite]?.pose]);
   const put = g.out.join();
   useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
   useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);
@@ -352,6 +354,7 @@ export function App() {
       )}
 
       {at === "home" && say && screen !== "link" && <p className={say.length > 100 ? "bubble long" : "bubble"} key={say} role="status">{say}</p>}
+      {at === "home" && farSay && <p className="bubble" role="status">{farSay}</p>}
       {at === "home" && aside && guest > 0 && <p className="bubble theirs" key={aside} role="status">{aside}</p>}
 
       {screen === "link" && (

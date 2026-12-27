@@ -198,7 +198,9 @@ public class FiniWidget extends AppWidgetProvider {
         v.removeAllViews(R.id.row2);
         if (page < 0) return;
         List<Integer> all = store.finis();
-        int per = across * down, pages = Math.max(1, (all.size() + per - 1) / per), from = Math.min(page, pages - 1) * per, current = store.shown(id);
+        int current = store.shown(id);
+        all.removeIf((fini) -> fini != current && store.frameCount(fini, "happy") == 0); // one still on its way has no picture yet
+        int per = across * down, pages = Math.max(1, (all.size() + per - 1) / per), from = Math.min(page, pages - 1) * per;
         for (int i = 0; i < per; i++) {
             RemoteViews cell = new RemoteViews(c.getPackageName(), R.layout.widget_cell);
             if (from + i < all.size()) {

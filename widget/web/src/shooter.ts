@@ -28,13 +28,18 @@ async function giveWay(took: number) {
 let queue: Promise<void> = Promise.resolve(), asked = 0;
 
 export type Sitter = { fini: number; source: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
-/** Photographs these Finis in order, skipping any already done. Safe to call as often as you like: a newer list takes over
+/** Whose models are on this phone. Asks the app (MainActivity.java); anywhere else, everybody's are. */
+const here = () => fetch("/here.json").then((r) => (r.ok ? (r.json() as Promise<number[]>) : null)).then((ids) => ids && new Set(ids)).catch(() => null);
+/** Photographs these Finis in order, skipping any already done. The first two are the ones being looked at and the favourite:
+ *  the rest wait until they are on this phone, because somebody may own hundreds and a model is a few megabytes.  Safe to call as often as you like: a newer list takes over
  *  from an older one, so the pose the weather has just changed to comes first. */
 export function photograph(sitters: Sitter[], onDone?: () => void) {
   const mine = ++asked, stop = () => mine !== asked;
   queue = queue.then(async () => {
     const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...(travels ? TRAVEL : []), ...ALWAYS, ...posesOf(source)])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
+    const kept = await here();
+    sitters = sitters.filter((s, i) => i < 2 || !kept || kept.has(s.fini));
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
       const todo = take.filter((s) => framesTaken(fini, s) < FRAMES);

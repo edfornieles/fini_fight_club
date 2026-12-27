@@ -168,13 +168,22 @@ describe("the ball", () => {
 
 describe("tastes", () => {
   it("are known for every clan, love and mind different weathers, and fit in a speech bubble", async () => {
-    const { TASTE, fondOf, remark } = await import("./taste");
-    for (const f of roster) expect(TASTE[f.clan], f.clan).toBeTruthy();
-    for (const t of Object.values(TASTE)) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
-    expect(new Set(Object.values(TASTE).flatMap((t) => [t.yes, t.no])).size).toBe(60);
+    const { TASTE, FAMILY_TASTE, fondOf, remark } = await import("./taste"), all = [...Object.values(TASTE), ...Object.values(FAMILY_TASTE)];
+    for (const f of roster) expect(TASTE[f.clan] ?? FAMILY_TASTE[f.family], f.clan).toBeTruthy();
+    for (const t of all) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
+    expect(new Set(all.flatMap((t) => [t.yes, t.no])).size).toBe(all.length * 2);
     const splash = roster.find((f) => f.clan === "Splash Dragons")!.tokenId;
     expect([fondOf(splash, "rain"), fondOf(splash, "hot"), fondOf(splash, "fog"), fondOf(splash, null)]).toEqual([1, -1, 0, 0]);
     expect(remark(splash, "fog")).toBe("");
+  });
+});
+
+describe("a Finiboo that isn't in the app yet", () => {
+  it("is tried again soon, then once a minute, and says why it isn't here", async () => {
+    const { onTheWay, pause } = await import("./coming");
+    expect([0, 1, 2, 3, 4, 50].map(pause)).toEqual([4000, 8000, 16000, 32000, 60000, 60000]);
+    expect(onTheWay(undefined)).toBe("");
+    expect(onTheWay("slow")).not.toBe(onTheWay("lost"));
   });
 });
 
