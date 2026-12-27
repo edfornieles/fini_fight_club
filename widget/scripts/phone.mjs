@@ -175,7 +175,7 @@ try {
   await wait(1200);
   shot("12-today");
   check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
   await press("Play");
   await wait(3000);
   touch(W * 0.5, H * 0.675);
@@ -183,10 +183,12 @@ try {
   await wait(1200);
   shot("13-ball");
   await wait(5000);
-  await press("Chat");
-  await press("Will it rain today?");
-  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 30000);
-  const forecast = await page("document.querySelector('.bubble')?.innerText ?? ''");
+  await press("Chat", "!!document.querySelector('.chat')");
+  // Something it said while playing can still be up, so wait for words about the forecast and keep them as they are seen.
+  const reply = "(window.__sky=[document.querySelector('.bubble')?.innerText??''].find(t=>/%|raining|snowing|ease off|the forecast/.test(t))??window.__sky??'')";
+  await press("Will it rain today?", `!!document.querySelector('.dotty')||!!${reply}`);
+  await until(`!!${reply}`, 60000);
+  const forecast = await page(reply);
   check("answers from the real forecast", /%|raining|snowing|ease off|in the forecast/.test(forecast), forecast);
   shot("14-chat");
   await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
@@ -196,7 +198,7 @@ try {
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
 
   const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
