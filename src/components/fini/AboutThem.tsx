@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { formatWait, MAX_ENERGY, msToNext, PANTRY_SNACKS } from "../../game/energy";
+import { readRecord, recordKey } from "../../game/rally/records";
 import type { Fini } from "../../game/run/roster";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import { RARITY_PERKS, rarityForTier } from "../../lib/packRarity";
@@ -44,7 +45,7 @@ export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
 
 function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini; name: string; linked: LinkedMood }) {
   const points = useFriendPoints(tokenId), { level: bond, index, next } = levelFor(points);
-  const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId);
+  const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId), races = readRecord(recordKey(career.owner, tokenId));
   const nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
   const [editing, setEditing] = useState(false);
   const save = (e: FormEvent<HTMLFormElement>) => {
@@ -64,6 +65,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
         </div>
         <div><dt>Loves</dt><dd>{PANTRY_SNACKS[loves].name}</dd></div>
         <div><dt>Battles</dt><dd>{record.fought ? `${record.won} won of ${record.fought}` : "None yet"}</dd></div>
+        <div><dt>Races</dt><dd>{races ? `${races.wins} won of ${races.races}` : "None yet"}</dd></div>
         <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}
           <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
         {index >= 1 && <div className="is-wide"><dt>Calls you</dt><dd>{editing ? (
