@@ -1,5 +1,5 @@
 import { driftTier } from "../game/rally/handling";
-import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, type Trace } from "../game/rally/career";
+import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, RACE_ENERGY, type Trace } from "../game/rally/career";
 import { useEnergy } from "../state/energyStore";
 import { GEAR } from "../game/gear";
 import { ItemIcon as GearPicture } from "../components/ItemIcon";
@@ -278,11 +278,12 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   }, [mode]);
   /** The two round buttons. While the lights count down, Drift is the rev button; after that it needs a fresh press. */
   function press(what: "drift" | "drop", down: boolean) {
-    if (!down) {
+    if (what === "drop") {
+      if (down) drop.current = true;
+    } else if (!down) {
       keys.current.delete("gas");
       keys.current.delete("drift");
-    } else if (what === "drop") drop.current = true;
-    else keys.current.add(mode === "count" ? "gas" : "drift");
+    } else keys.current.add(mode === "count" ? "gas" : "drift");
   }
   function advance(dt: number) {
     score.current?.update(race, driver.tokenId, sound && (mode === "count" || mode === "driving"));
@@ -487,7 +488,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               {icons.back}
             </Link>
             <StarsChip tone="game" />
-            <Link className="race-round" to={track === "wood" ? "/leaderboard#rally" : `/leaderboard?track=${track}#rally`} aria-label="Fastest times">
+            <Link className="race-round" to={`/leaderboard?track=${track}#rally`} aria-label="Fastest times">
               {icons.cup}
             </Link>
             <button className="race-round" aria-label="Your kart" onClick={() => garage.current?.showModal()}>
@@ -650,6 +651,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           <div className="race-two">
             <button className="race-plain" disabled={tired} onClick={start}>
               Start again
+              {ownsDriver && <small>Uses {RACE_ENERGY} energy</small>}
             </button>
             <button className="race-plain" onClick={leave}>
               Leave race

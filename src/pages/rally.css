@@ -32,6 +32,7 @@
 .race-go:disabled .race-loud { opacity: 0.55; }
 .race-go:disabled::after { display: none; }
 .rally .race-plain { min-height: 52px; width: 100%; border-radius: 16px; background: rgba(255, 255, 255, 0.94); color: var(--fb-ink); font-weight: 600; }
+.race-plain small { display: block; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--fb-quiet); }
 .race-plain:active { transform: scale(0.97); }
 .race-plain:disabled { opacity: 0.5; }
 .race-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
