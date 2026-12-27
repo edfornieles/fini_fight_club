@@ -178,6 +178,31 @@ describe("tastes", () => {
   });
 });
 
+describe("places", () => {
+  it("adds a town, goes back to one, and forgets one without losing where it is", async () => {
+    const { drop, goTo, MOST, readingKey, SOMEWHERE, townsOf } = await import("./places");
+    const leeds = { source: "weather", config: { value: "53.8,-1.5", label: "Leeds" } }, tokyo = { source: "weather", config: goTo(leeds, SOMEWHERE[3]) };
+    expect(townsOf(tokyo).map((t) => t.label)).toEqual(["Leeds", "Tokyo"]);
+    expect(goTo(tokyo, townsOf(tokyo)[0])).toMatchObject({ label: "Leeds", towns: [{ label: "Leeds" }, { label: "Tokyo" }] });
+    expect(drop(tokyo, SOMEWHERE[3].value)).toMatchObject({ label: "Leeds", towns: [{ label: "Leeds" }] });
+    expect(drop(tokyo, "53.8,-1.5")).toMatchObject({ label: "Tokyo", towns: [{ label: "Tokyo" }] });
+    expect(drop(leeds, "53.8,-1.5").value).toBe("53.8,-1.5");
+    const many = SOMEWHERE.reduce<import("./native").Link>((l, t) => ({ source: "weather", config: goTo(l, t) }), leeds);
+    expect(townsOf(many).length).toBe(MOST);
+    expect(townsOf(many).at(-1)!.label).toBe(SOMEWHERE.at(-1)!.label);
+    expect(readingKey(7, tokyo)).not.toBe(readingKey(7, leeds));
+    expect(townsOf({ source: "football", config: { value: "1" } })).toEqual([]);
+  });
+  it("keeps the time of the town", async () => {
+    const { ahead, hourAt, SOMEWHERE } = await import("./places"), at = (i: number) => ({ source: "weather", config: SOMEWHERE[i] });
+    const now = new Date("2026-12-27T23:30:00Z"), here = now.getTimezoneOffset();
+    expect(ahead(now, at(3)) - here).toBe(540);
+    expect(ahead(now, at(1), { ahead: -18000 } as never) - here).toBe(-300);
+    expect(ahead(now, { source: "battery", config: {} })).toBe(0);
+    expect(hourAt(now, at(3))).toBe(new Date(now.getTime() + (540 + here) * 60000).getHours());
+  });
+});
+
 describe("a Finiboo that isn't in the app yet", () => {
   it("is tried again soon, then once a minute, and says why it isn't here", async () => {
     const { onTheWay, pause } = await import("./coming");

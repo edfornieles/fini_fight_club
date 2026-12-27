@@ -265,6 +265,27 @@ try {
   await wait(6000);
   check("the app counts what was eaten on the widget", (await page(fed)) === 2, String(await page(fed)));
   shot("24-opened");
+  // Two towns: the pin on the widget goes to the next one, and the app opens in the same place.
+  const title = () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "", traveller = Object.entries((await state()).called).find(([, n]) => n === then?.split(" ·")[0])?.[0];
+  if (traveller) {
+    const london = { value: "51.5,-0.12", label: "London" }, tokyo = { value: "35.69,139.69", label: "Tokyo" };
+    await change({ links: { ...(await state()).links, [traveller]: { source: "weather", config: { ...london, towns: [london, tokyo] } } } });
+    await page("setTimeout(()=>location.reload(),50)");
+    await wait(3000);
+    await until(ready);
+    await goHome();
+    const before = title();
+    check("the widget says which town", /· London/.test(before), before);
+    await tapScreen("next place on the widget", /widget:id\/place"/);
+    await wait(9000);
+    shot("24-widget-tokyo");
+    const news = onScreen(/widget:id\/headline"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
+    check("the widget goes to the next town", /· Tokyo/.test(title()) && /°C|warning|check/i.test(news), `${title()}: ${news}`);
+    await tapScreen("open from Tokyo", /widget:id\/words"/);
+    await wait(6000);
+    check("the app is in the same town", await until("document.querySelector('.towns [aria-pressed=true]')?.innerText==='Tokyo'", 20000));
+    shot("24-app-tokyo");
+  }
   // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
   const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
   if (hour > 11.5 && hour < 20) {

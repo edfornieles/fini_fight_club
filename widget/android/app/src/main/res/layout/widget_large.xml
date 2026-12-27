@@ -18,6 +18,7 @@
         <ImageButton android:id="@+id/chat" style="@style/WIcon" android:src="@drawable/ic_chat" android:contentDescription="Chat" />
         <ImageButton android:id="@+id/menu" style="@style/WIcon" android:src="@drawable/ic_menu" android:contentDescription="Choose another Finiboo" />
     </LinearLayout>
+    <ImageButton android:id="@+id/place" style="@style/WIcon" android:layout_gravity="top|end" android:layout_marginTop="4dp" android:src="@drawable/ic_place" android:contentDescription="Next place" />
     <LinearLayout android:id="@+id/picker" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/sheet" android:orientation="horizontal" android:padding="8dp" android:visibility="gone">
         <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
             <LinearLayout android:id="@+id/row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" />

@@ -18,10 +18,11 @@ import android.widget.RemoteViews;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONObject;
 
 /** The Fini on the home screen. */
 public class FiniWidget extends AppWidgetProvider {
-    private static final String STROKE = "boo.fini.widget.STROKE", FEED = "boo.fini.widget.FEED", MENU = "boo.fini.widget.MENU", SHOW = "boo.fini.widget.SHOW";
+    private static final String STROKE = "boo.fini.widget.STROKE", FEED = "boo.fini.widget.FEED", MENU = "boo.fini.widget.MENU", SHOW = "boo.fini.widget.SHOW", PLACE = "boo.fini.widget.PLACE";
     private static final int REACT_MS = 2600;
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -61,6 +62,11 @@ public class FiniWidget extends AppWidgetProvider {
             case SHOW:
                 store.show(id, arg);
                 store.menu(id, -1);
+                draw(c, m, id, null, null);
+                Refresh.now(c);
+                break;
+            case PLACE:
+                store.nextTown(id);
                 draw(c, m, id, null, null);
                 Refresh.now(c);
                 break;
@@ -111,7 +117,7 @@ public class FiniWidget extends AppWidgetProvider {
         int w = Math.max(1, Math.round(wdp * density * shrink)), h = Math.max(1, Math.round(hdp * density * shrink));
         float corner = (Build.VERSION.SDK_INT >= 31 ? c.getResources().getDimension(android.R.dimen.system_app_widget_background_radius) : 24 * density) * shrink;
         LocalDateTime now = LocalDateTime.now();
-        int hour = now.getHour(), fini = store.shown(id);
+        int fini = store.shown(id);
 
         if (fini == 0) { // no pack opened yet
             v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, new ArrayList<>(), Sun.part(now, null), w, h, corner));
@@ -122,26 +128,30 @@ public class FiniWidget extends AppWidgetProvider {
             v.setViewVisibility(R.id.feed, View.GONE);
             if (large) for (int b : new int[] {R.id.play, R.id.chat}) v.setViewVisibility(b, View.GONE);
             v.setViewVisibility(R.id.menu, View.GONE);
-            v.setOnClickPendingIntent(android.R.id.background, open(c, id, 0, ""));
+            v.setViewVisibility(R.id.place, View.GONE);
+            v.setOnClickPendingIntent(android.R.id.background, open(c, id, 0, "", ""));
             return v;
         }
 
-        String source = store.link(fini).optString("source", "daylight"), name = store.name(fini);
-        Reading r = store.reading(fini);
-        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, store.finds(large ? 4 : 2), Sun.part(now, store.town(fini)), w, h, corner));
+        JSONObject link = store.linkOn(id);
+        String source = link.optString("source", "daylight"), name = store.name(fini), town = Places.here(link);
+        Reading r = store.reading(fini, link);
+        int hour = Places.hour(now, link, r);
+        boolean travels = Places.next(link) != null;
+        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, store.finds(large ? 4 : 2), Sun.part(now, store.town(link)), w, h, corner));
         // Out on its daily adventure, about to go, or just back with something. It is always your own Fini here, wherever it has got to.
         Trips trip = fini == store.favourite() ? store.trip(now) : null;
         int minute = Trips.minute(now);
         boolean away = trip != null && trip.state == Trips.AWAY, packing = trip != null && trip.state == Trips.PACKING, parcel = trip != null && trip.state == Trips.BACK && minute < trip.back + Trips.SHOW;
         boolean warn = r != null && r.warn; // that comes before any adventure
         String told = warn ? null : away ? "Off exploring! Back about " + Trips.clock(trip.back) + "." : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
-        v.setTextViewText(R.id.name, away ? name + " is out" : r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
+        v.setTextViewText(R.id.name, away ? name + " is out" : r != null && !r.subject.isEmpty() ? name + " · " + r.subject : town.isEmpty() ? name : name + " · " + link.optJSONObject("config").optString("label"));
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
         v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : r.say);
 
         String pose = doing != null ? doing : warn ? pose(r, hour) : away || packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
-        String phase = Sun.painting(Sun.part(now, store.town(fini))), scene = World.scene(source, r), air = store.still() ? "" : World.air(scene, phase);
+        String phase = Sun.painting(Sun.part(now, store.town(link))), scene = World.scene(source, r), air = store.still() ? "" : World.air(scene, phase);
         List<Bitmap> frames = World.lit(store.frames(fini, pose, frameSize(c, w, h, large ? 420 : 340), 8), World.light(scene, phase));
         v.removeAllViews(R.id.fini);
         int n = frames.size();
@@ -165,10 +175,13 @@ public class FiniWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
         v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));
         v.setOnClickPendingIntent(R.id.menu, send(c, MENU, id, 0));
-        v.setOnClickPendingIntent(R.id.words, open(c, id, fini, ""));
+        v.setOnClickPendingIntent(R.id.place, send(c, PLACE, id, 0));
+        v.setViewVisibility(R.id.place, travels ? View.VISIBLE : View.GONE);
+        v.setOnClickPendingIntent(R.id.words, open(c, id, fini, "", town));
         if (large) {
-            v.setOnClickPendingIntent(R.id.play, open(c, id, fini, "play"));
-            v.setOnClickPendingIntent(R.id.chat, open(c, id, fini, "chat"));
+            v.setViewPadding(R.id.words, Math.round(18 * density), Math.round(14 * density), Math.round((travels ? 48 : 18) * density), Math.round(8 * density));
+            v.setOnClickPendingIntent(R.id.play, open(c, id, fini, "play", town));
+            v.setOnClickPendingIntent(R.id.chat, open(c, id, fini, "chat", town));
         }
         menu(c, v, store, id, large ? 3 : wide ? 4 : 2, wide ? 1 : 2);
         return v;
@@ -225,8 +238,8 @@ public class FiniWidget extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent open(Context c, int id, int fini, String panel) {
-        Intent i = new Intent(c, MainActivity.class).putExtra("fini", fini).putExtra("panel", panel)
+    private static PendingIntent open(Context c, int id, int fini, String panel, String town) {
+        Intent i = new Intent(c, MainActivity.class).putExtra("fini", fini).putExtra("panel", panel).putExtra("town", town)
             .setData(Uri.parse("fini://open/" + id + "/" + fini + "/" + panel)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }

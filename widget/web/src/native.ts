@@ -7,14 +7,14 @@ import { livePlaces, liveReading, spotOf } from "./pretendWeather";
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
   /** Football: the game this is about. */ game?: Game;
-  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; /** Something dangerous: the headline is a warning. */ warn?: boolean; series: number[]; at: number; problem: string;
+  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** Seconds the clocks there are ahead of Greenwich. */ ahead?: number; /** How long the weather has lasted. */ spell?: Spell; /** Something dangerous: the headline is a warning. */ warn?: boolean; series: number[]; at: number; problem: string;
 };
 export type Holding = { value: string; label: string; shares: number };
-export type Config = { value?: string; label?: string; /** A team's two colours, "#aabbcc,#ddeeff". */ colours?: string; holdings?: Holding[] };
+export type Config = { value?: string; label?: string; /** A team's two colours, "#aabbcc,#ddeeff". */ colours?: string; holdings?: Holding[]; /** Weather: everywhere it can go. See places.ts. */ towns?: { value: string; label: string }[] };
 export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string; colours?: string };
 export type Status = {
-  fini: number; panel: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
+  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
 };
 /** Something done on the home screen while the app was shut. */
 export type Done = { do: "feed" | "cuddle"; fini: number; treat: string; at: number };
@@ -58,7 +58,7 @@ const pretend = (): Native => {
   return {
     load: () => localStorage.getItem("fini") ?? "{}",
     save: (j) => localStorage.setItem("fini", j),
-    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
+    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), town: desk.town, top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
     done: () => "[]",
     haptic: () => {},
     frames: (fini, mood) => (desk.on ? desk.count(fini, mood) : 99),

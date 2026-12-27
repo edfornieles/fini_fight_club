@@ -56,6 +56,10 @@ Everything else is written by hand and picked on the phone (`chat.ts`), so it co
 
 `Chat.java` can ask an AI instead. It needs a server that checks the anonymous pass, limits each phone, and repeats the helpline check. That server isn't built yet, and it must not be the website's open `/api/bud-chat`. Build with `FINI_CHAT_URL`, `FINI_SUPABASE_URL` and `FINI_SUPABASE_ANON_KEY` to use it.
 
+## Places
+
+A Finiboo that watches the weather can go to six towns (`web/src/places.ts`, `Places.java`). The app has them in a row under the news. The widget has a pin that goes to the next one, and two widgets can look at two towns. The weather, the light and whether it's asleep are all the town's own. Adventures keep this phone's time.
+
 ## Finiboos that aren't in the app
 
 Thirty are packed in it. Any other is fetched from fini.boo the first time it's needed (`Fetched.java`), checked to be a whole file, and kept in the app's cache, which Android may clear. Only its number is sent. Until it's here, `web/src/coming.ts` keeps trying and says so in the Finiboo's bubble. On the widget, it joins the menu once it has been photographed. Only the one on screen, the favourite and those already on the phone are photographed, so owning hundreds doesn't download hundreds.
