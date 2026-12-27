@@ -26,7 +26,7 @@ export function RainLife(life: Life) {
     if (!a || st.jumping || !holding) return;
     st.jumping = true;
     st.out = clip === ATLAST.clip || clip === ROLL.clip; // the leaf is for keeping dry, and nobody wants to be dry
-    void a.act(clip).then(() => { st.jumping = st.out = false; st.wait = (st.party ? 4 : AGAIN) + Math.random() * 8; st.party = false; });
+    void a.act(clip, 1, clip === ROLL.clip ? ROLL.secs : undefined).then(() => { st.jumping = st.out = false; st.wait = (st.party ? 4 : AGAIN) + Math.random() * 8; st.party = false; });
   }, [actor, holding, st]);
   const jump = useCallback(() => play(PUDDLE.clip), [play]);
 

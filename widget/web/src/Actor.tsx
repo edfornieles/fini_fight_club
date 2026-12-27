@@ -44,7 +44,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     const mixer = useMemo(() => (root ? new AnimationMixer(root) : null), [root]);
     const st = useRef({
       stretch: 0, speed: 0, face: null as FaceName | null, faceUntil: 0, worn: "", blinkAt: 1.5 + Math.random() * 3, look: null as Vector3 | null,
-      yaw: 0, pitch: 0, height: 1.6, half: 0.8, above: 0.9, scale: 1, busy: 0, neck: null as Object3D | null, t: 0,
+      yaw: 0, pitch: 0, height: 1.6, half: 0.8, above: 0.9, scale: 1, busy: 0, neck: null as Object3D | null, neckWas: new Quaternion(), turned: false, t: 0,
       paws: {} as Partial<Record<"L" | "R", Object3D>>, now: null as null | { clip: string; action: ReturnType<AnimationMixer["clipAction"]>; at: number },
       ends: 0, done: null as null | (() => void),
     }).current;
@@ -148,6 +148,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
           st.now = { clip: idleName.current, action: idle.current, at: 0 };
         }
       }
+      if (st.neck && st.turned) st.neck.quaternion.copy(st.neckWas); // not every move sets the neck, and turning it twice would wring it
       mixer.update(d);
       if (st.now) {
         const { clip, action, at } = st.now;
@@ -171,7 +172,10 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       }
       st.yaw += (yaw - st.yaw) * Math.min(1, d * 7);
       st.pitch += (pitch - st.pitch) * Math.min(1, d * 7);
+      if (st.neck) st.neckWas.copy(st.neck.quaternion);
+      st.turned = false;
       if (st.neck?.parent && (Math.abs(st.yaw) > 0.002 || Math.abs(st.pitch) > 0.002)) {
+        st.turned = true;
         st.neck.parent.getWorldQuaternion(_p);
         _q.setFromEuler(_e.set(st.pitch, st.yaw, 0, "YXZ"));
         st.neck.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));

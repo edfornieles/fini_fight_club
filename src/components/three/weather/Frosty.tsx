@@ -9,7 +9,7 @@ import { Starry } from "./Starry";
 import { Sunny } from "./Sunny";
 
 const TINT: Record<DayPhase, { shade: string; rime: string; ice: string; deep: string; glint: string; mist: string; hoar: string; low: string }> = {
-  day: { shade: "#e8f1ff", rime: "#f6fbff", ice: "#e4f5ff", deep: "#8fc4e6", glint: "#ffffff", mist: "#ffe6e6", hoar: "#eaf4ff", low: "#ffd2c4" },
+  day: { shade: "#dbe9ff", rime: "#f6fbff", ice: "#e4f5ff", deep: "#8fc4e6", glint: "#ffffff", mist: "#ffe6e6", hoar: "#eaf4ff", low: "#ffd2c4" },
   dusk: { shade: "#ecdcf4", rime: "#ffeef2", ice: "#ffe6ee", deep: "#b39ad0", glint: "#fff0e0", mist: "#ffdfe2", hoar: "#ffeaf4", low: "#ffb59c" },
   night: { shade: "#a3b4e2", rime: "#b9ccf8", ice: "#a9c6f6", deep: "#3f5aa6", glint: "#dfeaff", mist: "#7f95d2", hoar: "#a9bdea", low: "#8f86d8" },
 };

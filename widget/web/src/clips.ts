@@ -13,7 +13,7 @@ export const WAVE = "fin_wave", JUMP = "fin_happy_jump", EAT = "fin_custom_eat",
 
 /** Older moves, given beats of their own. `secs` is how much of a long one is used. */
 export const BORED = { clip: "fin_bored", huffs: 2, looks: 5.2 }, GIGGLE = "fin_happy_jumpwave";
-export const ROLL = { clip: "fin_rollingaroundtherain", splashes: [0.5, 2.3, 3.2, 4.2, 5, 6.2], gets: 7.2 };
+export const ROLL = { clip: "fin_rollingaroundtherain", secs: 4.6, splashes: [0.5, 2.3, 3, 3.7], gets: 4 };
 export const CHASE = { clip: "fin_happy_butterfly", secs: 8.4, sees: 0.5, turns: [2, 4.6, 6.4], stops: 7.6 };
 export const TWIRL = { clip: "fin_dancingwithstars", spins: [1.2, 2.4, 4.6, 6.6], ends: 7.5 };
 

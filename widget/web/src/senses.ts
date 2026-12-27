@@ -92,7 +92,7 @@ export function useSenses(o: Senses) {
     else if (st.on === "sky") a.look(sky);
     else if (st.on === "door") a.look(v.set(SPOT[0] + 0.9, 0.9, 0.3));
     else if (st.on === "guest" && guestActor.current) a.look(guestActor.current.mouth(v));
-    else if (st.on === "thing" && thing) a.look(thing.at);
+    else if (st.on === "thing" && thing) a.look(v.copy(thing.at).lerp(camera.getWorldPosition(eye), 0.12)); // a glance, not a twist
     else a.look(camera.getWorldPosition(eye));
   });
 
