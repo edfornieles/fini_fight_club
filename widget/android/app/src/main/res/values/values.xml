@@ -8,8 +8,8 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
     <color name="sky">#8FD0F4</color>
-    <style name="W.Name"><item name="android:textColor">@color/soft</item><item name="android:textSize">12sp</item><item name="android:fontFamily">@font/fredoka</item><item name="android:singleLine">true</item><item name="android:ellipsize">end</item></style>
-    <style name="W.Head"><item name="android:textColor">@color/ink</item><item name="android:textSize">17sp</item><item name="android:fontFamily">@font/fredoka</item><item name="android:maxLines">2</item><item name="android:ellipsize">end</item></style>
-    <style name="W.Say"><item name="android:textColor">@color/ink</item><item name="android:textSize">13sp</item><item name="android:maxLines">2</item><item name="android:ellipsize">end</item></style>
-    <style name="W.Btn"><item name="android:layout_width">40dp</item><item name="android:layout_height">40dp</item><item name="android:background">@drawable/button</item><item name="android:padding">9dp</item><item name="android:scaleType">fitCenter</item></style>
+    <style name="WName"><item name="android:textColor">@color/soft</item><item name="android:textSize">12sp</item><item name="android:fontFamily">@font/fredoka</item><item name="android:singleLine">true</item><item name="android:ellipsize">end</item></style>
+    <style name="WHead"><item name="android:textColor">@color/ink</item><item name="android:textSize">17sp</item><item name="android:fontFamily">@font/fredoka</item><item name="android:maxLines">2</item><item name="android:ellipsize">end</item></style>
+    <style name="WSay"><item name="android:textColor">@color/ink</item><item name="android:textSize">13sp</item><item name="android:maxLines">2</item><item name="android:ellipsize">end</item></style>
+    <style name="WBtn"><item name="android:layout_width">40dp</item><item name="android:layout_height">40dp</item><item name="android:background">@drawable/button</item><item name="android:padding">9dp</item><item name="android:scaleType">fitCenter</item></style>
 </resources>

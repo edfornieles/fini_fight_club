@@ -5,14 +5,14 @@
         <ViewFlipper android:id="@+id/fini" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="42" android:autoStart="true" android:flipInterval="150" android:measureAllChildren="false" />
         <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="58" android:gravity="center_vertical" android:orientation="vertical">
             <LinearLayout android:id="@+id/words" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bubble" android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingVertical="8dp">
-                <TextView android:id="@+id/name" style="@style/W.Name" android:layout_width="match_parent" android:layout_height="wrap_content" />
-                <TextView android:id="@+id/headline" style="@style/W.Head" android:layout_width="match_parent" android:layout_height="wrap_content" />
-                <TextView android:id="@+id/say" style="@style/W.Say" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/name" style="@style/WName" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/headline" style="@style/WHead" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/say" style="@style/WSay" android:layout_width="match_parent" android:layout_height="wrap_content" />
                 <TextView android:id="@+id/detail" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="end" android:orientation="horizontal">
-                <ImageButton android:id="@+id/feed" style="@style/W.Btn" android:src="@drawable/ic_feed" android:contentDescription="Feed" />
-                <ImageButton android:id="@+id/menu" style="@style/W.Btn" android:layout_marginStart="6dp" android:src="@drawable/ic_menu" android:contentDescription="Choose another Fini" />
+                <ImageButton android:id="@+id/feed" style="@style/WBtn" android:src="@drawable/ic_feed" android:contentDescription="Feed" />
+                <ImageButton android:id="@+id/menu" style="@style/WBtn" android:layout_marginStart="6dp" android:src="@drawable/ic_menu" android:contentDescription="Choose another Fini" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -22,9 +22,9 @@
             <LinearLayout android:id="@+id/row2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" />
         </LinearLayout>
         <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="vertical" android:layout_marginStart="4dp">
-            <ImageButton android:id="@+id/close" style="@style/W.Btn" android:src="@drawable/ic_close" android:contentDescription="Close" />
+            <ImageButton android:id="@+id/close" style="@style/WBtn" android:src="@drawable/ic_close" android:contentDescription="Close" />
             <TextView android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
-            <ImageButton android:id="@+id/more" style="@style/W.Btn" android:src="@drawable/ic_more" android:contentDescription="More Finis" />
+            <ImageButton android:id="@+id/more" style="@style/WBtn" android:src="@drawable/ic_more" android:contentDescription="More Finis" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
