@@ -26,13 +26,17 @@ jobs:
       - uses: actions/cache@v4
         with: { path: widget/.models, key: fini-models-1 }
       - run: npm run widget:prepare
-      # Sign-in stays hidden until the repository has these two variables and Supabase allows finiboo://signed-in.
       - run: npm run widget:build
-        env: { VITE_FINI_SUPABASE_URL: '${{ vars.FINI_SUPABASE_URL }}', VITE_FINI_SUPABASE_KEY: '${{ vars.FINI_SUPABASE_KEY }}' }
-      # The same signature every time, so a new build installs over the old one and keeps your Finis.
+      # Signing in, without signing in: the key is accepted, Google is on, and the way back to the app is allowed.
+      - run: node widget/scripts/accounts.mjs
+      # The same signature every time, so a new build installs over the old one and keeps your Finiboos. GitHub keeps one key for each branch.
       - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: fini-widget-debug-key }
-      - run: gradle -p widget/android testDebugUnitTest assembleDebug
+        with: { path: ~/.android/debug.keystore, key: fini-widget-debug-key-2 }
+      # Without this, gradle makes a key somewhere the cache never sees.
+      - run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10950
+          ANDROID_USER_HOME="$HOME/.android" gradle -p widget/android testDebugUnitTest assembleDebug
       - run: ls -l widget/android/app/build/outputs/apk/debug/
       - uses: actions/upload-artifact@v4
         with:
