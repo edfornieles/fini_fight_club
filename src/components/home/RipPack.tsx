@@ -70,7 +70,7 @@ function useStudio() {
 }
 
 const Foil = ({ map, env }: { map?: Texture; env: Texture }) => (
-  <meshPhysicalMaterial map={map} color={map ? "#ffffff" : "#dcd6f2"} envMap={env} metalness={0.22} roughness={0.26} iridescence={0.75} iridescenceIOR={1.5} iridescenceThicknessRange={[180, 520]} envMapIntensity={0.7} side={DoubleSide} />
+  <meshPhysicalMaterial map={map} color={map ? "#ffffff" : "#dcd6f2"} envMap={env} metalness={0.08} roughness={0.26} iridescence={0.75} iridescenceIOR={1.5} iridescenceThicknessRange={[180, 520]} envMapIntensity={0.42} toneMapped={false} side={DoubleSide} />
 );
 
 export type RipApi = { rip: () => void };
