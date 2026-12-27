@@ -3,7 +3,7 @@
  *  Plain fetch and no stored state, so an app can keep the session wherever suits it. */
 import { cleanBond, MAX_NAME, mergeNames } from "../game/bond";
 import { roster } from "../game/run/roster";
-import { MOST_CARDS } from "./packs";
+import { START } from "./packs";
 
 /** `token` gives a fresh access token, or null when signed out. `key` is the public one the website uses. */
 export type Door = { url: string; key: string; token: () => Promise<string | null>; fetch?: typeof fetch };
@@ -104,7 +104,7 @@ export async function join(door: Door, phone: Phone): Promise<{ world: World; br
     if (cleanCards(p.about.starters).length) throw new WorldError("website-first");
     if (mine.length < TEAM) return { world: world(p, { cards: [], stars: 0 }), brought };
     const first = favouriteOf(phone.favourite, mine);
-    c = await club(door, p.id, { initial: [first, ...mine.filter((id) => id !== first)].slice(0, MOST_CARDS), balance: WELCOME_STARS });
+    c = await club(door, p.id, { initial: [first, ...mine.filter((id) => id !== first)].slice(0, START.cards), balance: WELCOME_STARS });
     brought = mine.every((id) => c!.cards.includes(id));
   }
   const names = mergeNames(cleanNames(phone.names), cleanNames(p.about.names), null, c.cards.map(String));

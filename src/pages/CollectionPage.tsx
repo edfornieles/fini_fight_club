@@ -22,9 +22,9 @@ import { rarityForFini } from "../lib/packRarity";
 import { elementsOf } from "../world/cards";
 import {
   BONUS_PACK_SIZE,
-  MAX_BENCH,
   PACK_COST_STARS,
   STARS_BY_RARITY,
+  roomFor,
   serverOwnsCards,
   useAccount,
 } from "../state/accountStore";
@@ -81,7 +81,7 @@ export function CollectionPage() {
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
-  const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
+  const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
   const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked;
@@ -200,7 +200,7 @@ export function CollectionPage() {
           <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
-              : benchFull ? "Swap or retire someone to open another pack."
+              : benchFull ? (serverOwnsCards(accountId ?? null) ? "Swap or retire someone to open another pack." : "This device is full. Sign in and there is room for everyone.")
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
               : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
           </p>

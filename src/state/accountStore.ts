@@ -11,7 +11,7 @@ import { isBestBud, restoreBestBud, clearBestBud } from "./bestBud";
 import type { User } from "@supabase/supabase-js";
 import { roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
-import { drawCards, MOST_CARDS } from "../world/packs";
+import { drawCards, drawOnDevice, MOST_CARDS, START } from "../world/packs";
 import { supabase, isOnline } from "../lib/supabase";
 
 export const HAND_SIZE = 10;
@@ -263,10 +263,8 @@ export const useAccount = create<AccountState>((set, get) => ({
     const { id, hand, starters, bench, stars } = get();
     // Guests, and signed-in players while the online trade service is away, open packs on this device.
     if (!id || !starters || stars < PACK_COST_STARS) return [];
-    const room = MAX_BENCH - bench.length;
-    if (room < BONUS_PACK_SIZE) return [];
-    const owned = new Set([...starters, ...bench]);
-    const added = drawCards(roster.filter((f) => !owned.has(f.tokenId)), BONUS_PACK_SIZE).map((f) => f.tokenId);
+    if (roomFor(id, starters.length + bench.length) < BONUS_PACK_SIZE) return [];
+    const added = drawOnDevice([...starters, ...bench], BONUS_PACK_SIZE);
     if (!added.length) return [];
     const nextBench = [...bench, ...added];
     const nextStars = stars - PACK_COST_STARS;
@@ -353,6 +351,8 @@ const creditKey = (id: string) => recordKey(id) + ".credits";
 const syncedKey = (id: string) => recordKey(id) + ".synced";
 /** True once the server has taken over this account's cards; after that, packs must open on the server. */
 export const serverOwnsCards = (id: string | null) => !!id && id !== GUEST && read(syncedKey(id)) === "1";
+/** How many more cards fit. A device holds fewer than an account does. */
+export const roomFor = (id: string | null, cards: number) => (serverOwnsCards(id) ? MOST_CARDS : START.cards) - cards;
 export function pendingCredits(id: string): Credit[] {
   try {
     return JSON.parse(read(creditKey(id)) ?? "[]");
