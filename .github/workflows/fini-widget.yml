@@ -71,9 +71,16 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
+          script: (adb logcat -v time > /tmp/android-runner-log.txt 2>&1 &) ; adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
       - if: failure()
-        run: free -m; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
+        run: |
+          free -m; df -h / /tmp /dev/shm; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
+          mkdir -p /tmp/why; tail -60 /tmp/android-runner-log.txt | cut -c1-240; cp -r /tmp/android-runner /tmp/android-runner-log.txt /tmp/why/ 2>/dev/null || true; find /tmp/why -type f | head -50
+          sudo journalctl --since '-15min' --no-pager | grep -iE 'emulator|qemu|core|oom|kill|segv|abort' | tail -40 || true
+          pip install -q minidump 2>/dev/null; for d in $(find /tmp/why -name '*.dmp'); do python3 -m minidump $d --all 2>&1 | grep -iE 'exception|crash|address|module' | head -40; strings $d | grep -iE 'abort|fatal|assert|vulkan|swiftshader|check failed' | sort -u | head -40; done || true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: emulator-crash, path: /tmp/why, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fini-widget-pictures, path: widget/shots }
