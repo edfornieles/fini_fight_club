@@ -10,6 +10,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Random;
 
 /** Paints the place a Fini lives in, for the widget: where its link puts it, the hour, and the real weather. */
@@ -27,7 +28,7 @@ final class World {
     static String phase(int hour) { return hour >= 7 && hour < 17 ? "day" : hour >= 5 && hour < 20 ? "dusk" : "night"; }
 
     /** Always returns a picture, even if the painting is missing. */
-    static Bitmap paint(Context c, String source, Reading r, int hour, int w, int h, float corner) {
+    static Bitmap paint(Context c, String source, Reading r, List<Bitmap> finds, int hour, int w, int h, float corner) {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas g = new Canvas(out);
         Path round = new Path();
@@ -43,9 +44,21 @@ final class World {
             g.drawBitmap(b, new Rect(x, y, x + cw, y + ch), new Rect(0, 0, w, h), new Paint(Paint.FILTER_BITMAP_FLAG));
         } catch (IOException | RuntimeException e) { /* the plain sky is fine */ }
         if (r != null && place(source).equals("garden")) flowers(g, r.series, w, h);
+        finds(g, finds, w, h);
         if (r != null) weather(g, r.sky, w, h);
         if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
         return out;
+    }
+
+    /** What it brought home, standing at the edges. In a wide widget the words have the right-hand half. */
+    private static void finds(Canvas g, List<Bitmap> finds, int w, int h) {
+        boolean wide = w > h * 1.4f;
+        float size = wide ? h * 0.5f : Math.min(w, h) * 0.34f, ground = h * (wide ? 0.86f : 0.78f), right = wide ? w * 0.5f : w;
+        float[][] spots = {{0.13f, 0}, {0.87f, 0}, {0.3f, 0.09f}, {0.7f, 0.09f}}; // across, and how far back
+        for (int i = Math.min(spots.length, finds.size()) - 1; i >= 0; i--) {
+            float s = size * (1 - spots[i][1] * 2), x = right * spots[i][0], y = ground - h * spots[i][1];
+            g.drawBitmap(finds.get(i), null, new RectF(x - s / 2, y - s, x + s / 2, y), new Paint(Paint.FILTER_BITMAP_FLAG));
+        }
     }
 
     /** The last few prices, grown as flowers. */

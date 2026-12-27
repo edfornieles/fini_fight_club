@@ -117,14 +117,16 @@ export async function sitting(fini: number) {
 
 /** One thing a Fini brought home, for the widget and the list. */
 export async function findPhoto(id: FindId, size = SIZE) {
-  const scene = new Scene(), { object, tick } = makeFind(id), key = new DirectionalLight("#fff6e8", 1.95), box = new Box3();
+  const scene = new Scene(), { object, tick } = makeFind(id), key = new DirectionalLight("#fff6e8", 1.95), box = new Box3(), under = shadow();
   await studio();
   key.position.set(-3, 6.5, 6);
   tick(0.1);
   object.rotation.y = -0.3;
-  scene.add(object, key, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), shadow());
+  scene.add(object, key, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), under);
   box.setFromObject(object);
   const s = box.getSize(new Vector3()), c = box.getCenter(new Vector3()), v = Math.max(s.x, s.y + s.z * 0.33) * 1.1, cam = new OrthographicCamera(-v / 2, v / 2, v / 2, -v / 2, 0.1, 20);
+  under.scale.setScalar((v * 0.96) / 1.7); // all of it in the picture
+  under.position.x = c.x;
   cam.position.set(c.x, box.min.y - s.z * 0.15 + v * 0.46 + 1.9, 6);
   cam.lookAt(c.x, box.min.y - s.z * 0.15 + v * 0.46, 0);
   return snap(scene, cam, size);

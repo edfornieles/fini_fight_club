@@ -18,7 +18,7 @@ import org.json.JSONObject;
 
 /** Looks at the world every half hour or so, and lets the widgets know. */
 public class Refresh extends JobService {
-    private static final int EVERY = 1, ONCE = 2;
+    private static final int EVERY = 1, ONCE = 2, TURN = 3;
 
     static void schedule(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
@@ -31,7 +31,17 @@ public class Refresh extends JobService {
         c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(ONCE, new ComponentName(c, Refresh.class)).setOverrideDeadline(0).build());
     }
 
-    static void cancel(Context c) { c.getSystemService(JobScheduler.class).cancel(EVERY); }
+    /** Be there when the favourite sets off or comes home. */
+    static void in(Context c, int minutes) {
+        JobScheduler jobs = c.getSystemService(JobScheduler.class);
+        if (minutes <= 0) jobs.cancel(TURN);
+        else jobs.schedule(new JobInfo.Builder(TURN, new ComponentName(c, Refresh.class)).setMinimumLatency(minutes * 60_000L).setOverrideDeadline((minutes + 5) * 60_000L).setPersisted(true).build());
+    }
+
+    static void cancel(Context c) {
+        c.getSystemService(JobScheduler.class).cancel(EVERY);
+        c.getSystemService(JobScheduler.class).cancel(TURN);
+    }
 
     @Override public boolean onStartJob(JobParameters params) {
         new Thread(() -> {

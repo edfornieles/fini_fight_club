@@ -8,6 +8,7 @@ import android.util.Base64;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -43,6 +44,31 @@ final class Store {
     }
 
     int favourite() { return stateJson().optInt("favourite"); }
+
+    /** What it is up to on its daily outing. Only the favourite goes, and only if someone can look after the place. */
+    Trips trip(LocalDateTime now) {
+        JSONObject s = stateJson();
+        return Trips.now(favourite(), Trips.minute(now), finis().size() < 2 ? 0 : s.optInt("met"), s.optInt("unwrapped"));
+    }
+
+    /** Who is really on a widget: whoever minds the place while the favourite is out. */
+    int present(int widget, LocalDateTime now) {
+        int fini = shown(widget);
+        if (fini == 0 || fini != favourite()) return fini;
+        Trips t = trip(now);
+        return t.state == Trips.AWAY ? Trips.sitter(fini, finis(), t.day) : fini;
+    }
+
+    /** Pictures of the things standing about the place, newest first. */
+    List<Bitmap> finds(int most) {
+        List<Bitmap> out = new ArrayList<>();
+        JSONArray a = stateJson().optJSONArray("out");
+        for (int i = 0; a != null && i < a.length() && out.size() < most; i++) {
+            Bitmap b = BitmapFactory.decodeFile(new File(album(0, a.optString(i)), "0.webp").getPath());
+            if (b != null) out.add(b);
+        }
+        return out;
+    }
 
     boolean still() { return stateJson().optBoolean("still"); }
 

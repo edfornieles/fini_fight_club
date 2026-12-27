@@ -44,14 +44,14 @@ export function BallGame({ actor, guest, burst, on, ball: kind, onNews }: {
       if (hit.perfect) sound.heart(st.rally.combo + 2);
       tell(hit.word);
     } else return;
-    st.press = { x: e.clientX, y: e.clientY, at: performance.now() };
+    st.press = { x: e.clientX, y: e.clientY, at: e.nativeEvent.timeStamp };
   };
   useEffect(() => { // a flick just after the hit turns it into a trick
     const flick = (e: PointerEvent) => {
       const p = st.press;
       if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      if (performance.now() - p.at > 380) st.press = null;
+      if (e.timeStamp - p.at > 380) st.press = null;
       else if (Math.hypot(dx, dy) > 34 && st.live && st.leg === "up" && !st.shot) {
         st.press = null;
         const shot: Trick = Math.abs(dx) > Math.abs(dy) ? "Curve" : dy < 0 ? "Rocket" : "Bounce", points = trick(st.rally, shot);

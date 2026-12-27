@@ -48,11 +48,11 @@ public class FiniWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         switch (action) {
             case STROKE:
-                store.give(store.shown(id), "stroke", 0);
+                store.give(store.present(id, LocalDateTime.now()), "stroke", 0);
                 react(c, m, id, "love", "Ooh. Left a bit.");
                 break;
             case FEED:
-                boolean full = store.give(store.shown(id), "feed", 0) < 0;
+                boolean full = store.give(store.present(id, LocalDateTime.now()), "feed", 0) < 0;
                 react(c, m, id, full ? "happy" : "eat", full ? "I'm full! Save it for later." : "Nom nom nom!");
                 break;
             case MENU:
@@ -85,6 +85,8 @@ public class FiniWidget extends AppWidgetProvider {
     static void drawAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : ids(c)) draw(c, m, id, null, null);
+        LocalDateTime now = LocalDateTime.now();
+        Refresh.in(c, new Store(c).trip(now).next(Trips.minute(now)));
     }
 
     /** `doing` and `line` are how it reacts to being touched. Without them it shows its news. */
@@ -113,7 +115,7 @@ public class FiniWidget extends AppWidgetProvider {
         int hour = now.getHour(), fini = store.shown(id);
 
         if (fini == 0) { // no pack opened yet
-            v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, hour, w, h, corner));
+            v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, new ArrayList<>(), hour, w, h, corner));
             v.setTextViewText(R.id.name, "Fini");
             v.setTextViewText(R.id.headline, "Tap to open your pack");
             v.setTextViewText(R.id.say, "Is it time?");
@@ -126,17 +128,23 @@ public class FiniWidget extends AppWidgetProvider {
 
         String source = store.link(fini).optString("source", "daylight"), name = store.name(fini);
         Reading r = store.reading(fini);
-        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, hour, w, h, corner));
-        v.setTextViewText(R.id.name, r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
+        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, store.finds(large ? 4 : 2), hour, w, h, corner));
+        // Out on its daily adventure, about to go, or just back with something.
+        Trips trip = fini == store.favourite() ? store.trip(now) : null;
+        int minute = Trips.minute(now), here = store.present(id, now);
+        boolean away = here != fini, packing = trip != null && trip.state == Trips.PACKING, parcel = trip != null && trip.state == Trips.BACK && minute < trip.back + Trips.SHOW;
+        String told = away ? "Off exploring! Back about " + Trips.clock(trip.back) + "." : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
+        v.setTextViewText(R.id.name, away ? name + " is out" : r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
 
-        String pose = doing != null ? doing : r == null ? "calm" : pose(r, hour);
-        int guest = large || wide ? pose.equals("asleep") ? 0 : Visits.guest(fini, store.finis(), now) : 0;
-        int bond = guest == 0 ? 0 : Visits.bond(fini, guest, store.sameFamily(fini, guest));
-        v.setTextViewText(R.id.say, line != null ? line : r == null ? "Ooh. Let me look." : guest != 0 ? Visits.line(bond, store.name(guest), Visits.slot(now)) : r.say);
+        String pose = doing != null ? doing : away ? "happy" : packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
+        int guest = large || wide ? pose.equals("asleep") ? 0 : Visits.guest(here, store.finis(), now) : 0;
+        if (away && guest == fini) guest = 0;
+        int bond = guest == 0 ? 0 : Visits.bond(here, guest, store.sameFamily(here, guest));
+        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : guest != 0 ? Visits.line(bond, store.name(guest), Visits.slot(now)) : r.say);
 
-        List<Bitmap> frames = store.frames(fini, pose, frameSize(c, w, h, guest != 0, large ? 420 : 340), 8);
+        List<Bitmap> frames = store.frames(here, pose, frameSize(c, w, h, guest != 0, large ? 420 : 340), 8);
         if (guest != 0) frames = together(frames, store.frames(guest, doing != null && bond != Visits.RIVALS ? "love" : Visits.pose(bond), frames.isEmpty() ? 300 : frames.get(0).getHeight() * 3 / 4, 8), wide);
         v.removeAllViews(R.id.fini);
         int n = frames.size();
@@ -146,7 +154,7 @@ public class FiniWidget extends AppWidgetProvider {
             v.addView(R.id.fini, f);
         }
         v.setInt(R.id.fini, "setFlipInterval", store.still() && doing == null ? 24 * 3600_000 : doing != null ? 90 : 150);
-        v.setContentDescription(R.id.fini, name + (guest == 0 ? "" : " and " + store.name(guest)) + ". " + (r == null ? "" : r.headline));
+        v.setContentDescription(R.id.fini, store.name(here) + (guest == 0 ? "" : " and " + store.name(guest)) + ". " + (r == null ? "" : r.headline));
 
         v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
         v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));

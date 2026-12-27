@@ -10,6 +10,8 @@ import java.util.Locale;
 final class Trips {
     static final int HOME = 0, PACKING = 1, AWAY = 2, BACK = 3;
     private static final int DAY = 1440, SOON = 30, LAST = 21 * 60;
+    /** How long it stands there holding the parcel before going back to its day. The app keeps the parcel until it is opened. */
+    static final int SHOW = 180;
 
     final int state, leaves, back, day;
 
@@ -40,6 +42,12 @@ final class Trips {
         if (last != null && last[0] > opened) return new Trips(BACK, last);
         if (today != null && now < today[1] && now >= today[1] - SOON) return new Trips(PACKING, today);
         return new Trips(HOME, today != null && now < today[1] ? today : outing(fini, day + 1, met));
+    }
+
+    /** Minutes until something changes, so the widget can be there to show it. 0 if nothing is coming up. */
+    int next(int now) {
+        for (int t : new int[] {leaves - SOON, leaves, back, back + SHOW}) if (leaves > 0 && t > now) return t - now;
+        return 0;
     }
 
     /** Who looks after the place while it's out. */
