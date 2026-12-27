@@ -6,6 +6,8 @@ const album = new Map<string, string[]>();
 /** The pretend phone around the app (Desk.tsx): its widget, and the pictures taken for it. */
 export const desk = {
   on: false, widgets: 1, shown: 0, menu: -1, fini: 0, panel: "",
+  /** Who the app is showing, and the weather picked beside the phone. */
+  looking: 0, sky: "",
   changed: () => {}, pinned: () => {},
   keep(fini: number, pose: string, i: number, data: string) {
     const all = album.get(`${fini}/${pose}`) ?? [];
@@ -59,6 +61,16 @@ const DAILY: Record<string, News[]> = {
     { mood: "thrilled", pose: "cake", headline: "It's today!", detail: "Friday 8 January", say: "IT'S TODAY! It's actually today!" },
   ],
 };
+/** Weathers to pick from, beside the phone. */
+export const SKIES: Record<string, News> = {
+  Rain: { mood: "happy", pose: "rain", headline: "Raining, 9°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
+  Clear: { mood: "happy", pose: "sun", headline: "Clear, 19°C", say: "What a sky! Everybody out!", sky: "clear" },
+  Snow: { mood: "thrilled", pose: "snow", headline: "Snowing, 1°C", say: "SNOW! Put your boots on!", sky: "snow" },
+  "Day 6 of rain": { mood: "calm", pose: "rain", headline: "Raining, 8°C", say: "Rain, day 6. Even my ears are wrinkly.", sky: "rain", spell: "long" },
+  "Sun at last": { mood: "thrilled", pose: "sun", headline: "Clear, 14°C", say: "SUN! After 6 days of rain! EVERYBODY OUT!", sky: "clear", spell: "rainbow" },
+  "Day 9 of sun": { mood: "calm", pose: "sun", headline: "Clear, 27°C", say: "Sun, day 9. I am mostly toast.", sky: "clear", spell: "long" },
+  "Rain at last": { mood: "thrilled", pose: "rain", headline: "Raining, 16°C", say: "RAIN! At last! The flowers are cheering!", sky: "rain", spell: "over" },
+};
 function daylight(h: number): News {
   if (h >= 6 && h < 11) return { mood: "happy", pose: "morning", headline: "Good morning", say: "You're up! I'm up! Let's do something!" };
   if (h >= 11 && h < 17) return { mood: "happy", pose: "sun", headline: "Good afternoon", say: "I found a warm patch. Come and sit." };
@@ -70,6 +82,7 @@ let began = 0;
 export function news(source: string, config: Config): News {
   const t = clock(), slot = Math.floor(t.getTime() / 1_800_000), all = DAILY[source];
   began ||= slot;
+  if (source === "weather" && SKIES[desk.sky]) return { subject: "Leeds", detail: "", ...SKIES[desk.sky] };
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
 }
