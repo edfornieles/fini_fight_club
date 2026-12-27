@@ -14,7 +14,7 @@ import { useTeamStore } from "../state/teamStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import {
   BATTLE_CAP, CUP_BONUS, DRAW_PTS, GROUP, RUNGS, WIN_PTS,
-  TROPHY_COINS, cupName, currentLeague, heldCup, mightiest, seatName, standings, weekEnds,
+  TROPHY_SNACKS, cupName, currentLeague, heldCup, mightiest, seatName, standings, weekEnds,
 } from "../game/dojo/league";
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { useRallyBoard } from "../lib/rallyBoard";
@@ -165,7 +165,7 @@ export function FiniLeaderboardPage() {
             <p>Play a cup battle to join this week’s season. Every win earns points for {teamName}.</p>
           )}
           {heldCup(league) != null && (
-            <p className="league-hero__cup">🏆 {teamName} holds the <b>{cupName(heldCup(league)!)}</b> this week: +{TROPHY_COINS} coin at the start of every cup run.</p>
+            <p className="league-hero__cup">🏆 {teamName} holds the <b>{cupName(heldCup(league)!)}</b> this week: +{TROPHY_SNACKS} snack in your bag for every cup run.</p>
           )}
           <div className="league-hero__meter">
             <div><dt>Points</dt><dd>{league.points}</dd></div>
@@ -223,7 +223,7 @@ export function FiniLeaderboardPage() {
               <div><dt>🏆 Points</dt><dd>Win {WIN_PTS}, draw {DRAW_PTS}. Winning the whole cup adds {CUP_BONUS}. Sunset Cup battles count double, Moonlit triple.</dd></div>
               <div><dt>🧠 Skill beats time</dt><dd>Only your first {BATTLE_CAP} battles each week count. Winning harder cups with a clever team earns more than playing all day.</dd></div>
               <div><dt>🪵 The podium</dt><dd>The top three teams in your group stand on the tree stumps, all three Finis together.</dd></div>
-              <div><dt>🌰 The league cup</dt><dd>The team that finishes 1st in its group holds that league’s cup for the whole next week. While you hold it, every cup run starts with {TROPHY_COINS} extra coin.</dd></div>
+              <div><dt>🌰 The league cup</dt><dd>The team that finishes 1st in its group holds that league’s cup for the whole next week. While you hold it, you can pack {TROPHY_SNACKS} extra snack for every cup run.</dd></div>
               <div><dt>🏆 What’s at stake</dt><dd>1st place holds the {cupName(0)} for the next week and wins 3 Acorn Packs. 2nd wins 2 packs, 3rd to 5th win 1. Play 10 battles in a week for a bonus pack. You never lose a Fini.</dd></div>
             </dl>
             {(league.ribbons?.length ?? 0) > 0 && (

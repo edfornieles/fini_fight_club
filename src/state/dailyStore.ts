@@ -12,7 +12,7 @@ export const JOBS: Record<JobId, { icon: string; text: string; need: number }> =
   win2: { icon: "🏆", text: "Win 2 cup battles", need: 2 },
   feed: { icon: "🍓", text: "Feed a Fini a snack", need: 1 },
   bud: { icon: "💛", text: "Visit your best bud", need: 1 },
-  camp: { icon: "🛍️", text: "Buy 2 things in cup camp", need: 2 },
+  camp: { icon: "🎒", text: "Hand out 2 snacks in a cup", need: 2 },
 };
 export const JOB_STARS = 20;
 export const ALL_JOBS_BONUS = 30;

@@ -2,13 +2,13 @@
  * Cozy Dojo engine — zero React deps, deterministic Mulberry32 RNG.
  *
  * Core promise: your 3 official Finis are NEVER sold or churned. Between
- * matches you coach *them* with a snack to carry, move scrolls, and order,
+ * matches you coach *them* with a snack from your bag and the right order,
  * then auto-battle async rival ghost trios until three wins or the last heart.
  */
 import { cupFor, type Tier } from "./ladder";
 import { signature } from "./signatures";
 import { bossFor } from "./bosses";
-import { giveItem, MOVE_LIST, SNACK_LIST, SNACKS } from "./items";
+import { giveSnack, MOVE_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
 import { roster, type Fini } from "../run/roster";
@@ -16,7 +16,6 @@ import type {
   DojoBattleResult,
   DojoFrame,
   DojoHit,
-  DojoOffer,
   DojoRun,
   DojoUnit,
   ItemUse,
@@ -30,7 +29,6 @@ export * from "./items";
 
 export const TOTAL_ROUNDS = 3;
 export const START_HEARTS = 3;
-export const START_COINS = 6;
 /** Attack this many times without being knocked out and the next attack is a Mega. */
 export const MEGA_AT = 3;
 export const MEGA_POWER = 2;
@@ -96,36 +94,11 @@ function nextSeed(rng: RNG): number {
   return rng.int(1, 2147483647);
 }
 
-const EARLY_SNACKS: SnackId[] = ["berry", "acorn", "chamomile", "fizzy_pop"];
-const PREMIUM_SNACKS: SnackId[] = ["chili", "honey", "lucky_charm"];
-
-function rollShop(rng: RNG, old: (DojoOffer | null)[] = [], round = 1): (DojoOffer | null)[] {
-  const pool = round <= 2 ? SNACK_LIST.filter((x) => EARLY_SNACKS.includes(x.id)) : SNACK_LIST;
-  const out: (DojoOffer | null)[] = [];
-  for (let i = 0; i < 3; i++) {
-    const prev = old[i];
-    if (prev?.frozen && prev.kind === "snack") out.push(prev);
-    else {
-      // Never offer the same snack twice at once; the last round guarantees one premium treat in slot 0.
-      const taken = [...out, ...old.slice(i + 1).filter((o) => o?.frozen)].map((o) => o?.item.id);
-      const source =
-        round >= TOTAL_ROUNDS && i === 0
-          ? SNACK_LIST.filter((x) => PREMIUM_SNACKS.includes(x.id) && !taken.includes(x.id))
-          : pool.filter((x) => !taken.includes(x.id));
-      const choices = source.length ? source : pool.filter((x) => !taken.includes(x.id));
-      out.push({ kind: "snack", item: rng.pick(choices.length ? choices : SNACK_LIST), frozen: false });
-    }
-  }
-  const prevMove = old[3];
-  if (prevMove?.frozen && prevMove.kind === "move") out.push(prevMove);
-  else out.push({ kind: "move", item: rng.pick(MOVE_LIST), frozen: false });
-  return out;
-}
-
 export function generateRival(
   round: number,
   rng: RNG,
   yours: number[] = [],
+  tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
   // Never face a copy of one of your own Finis.
   const pool = roster.filter((f) => !yours.includes(f.tokenId));
@@ -135,11 +108,13 @@ export function generateRival(
     if (!picks.some((p) => p.tokenId === f.tokenId)) picks.push(f);
   }
   const team = picks.map((f) => baseUnit(f));
-  // Ramp across the cup's rounds so coaching & order genuinely decide fights.
+  // Ramp across the cup's rounds so snacks & order genuinely decide fights.
   // The last round is as tough as round five of the old five-battle cups.
   // Round 1 is a gentle warm-up (a couple of points weaker), then each round adds strength.
   // -2, +1, +5: a gentle warm-up, a fair middle, then the boss round.
-  const bonus = [-2, 1, 5][Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1);
+  // The first island is a little kinder, because the bag is all you get.
+  const kinder = tier === "meadow" ? 2 : 0;
+  const bonus = [-2, 1, 5][Math.min(round, TOTAL_ROUNDS) - 1] - kinder + rng.int(-1, 1);
   for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
     if (bonus < 0) u.hp = Math.max(4, u.hp - 1);
@@ -172,6 +147,7 @@ export function newDojoRun(
     1,
     createRng(seed ^ 0x5f37),
     squad.map((f) => f.tokenId),
+    tier,
   );
   return {
     seed: nextSeed(rng),
@@ -179,13 +155,11 @@ export function newDojoRun(
     tier,
     hearts: cupFor(tier).hearts,
     wins: 0,
-    coins: START_COINS,
-    streak: 0,
+    bag: [],
     phase: "camp",
     team: squad.map((f) => baseUnit(f, namesByToken[String(f.tokenId)])),
     rival: rival.team,
     rivalLabel: rival.label,
-    shop: rollShop(rng),
   };
 }
 
@@ -288,7 +262,7 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     u.hp += hp;
     u.atk += atk;
     const gain = [hp && `+${hp} ♥`, atk && `+${atk} ⚔`].filter(Boolean).join(" ");
-    notes.push(`${snack.icon} ${u.name} had ${snack.name} (${gain})`);
+    notes.push(`${u.name} had ${snack.name} (${gain})`);
     used(u, snack.id, `Yum! ${gain}`);
     return true;
   };
@@ -505,7 +479,7 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     outcome === "you"
       ? `Victory! ${mvp.name} led the way (${mvp.damageDealt} dmg).`
       : outcome === "them"
-        ? `Close match! Adjust your order, snacks, or moves and try again.`
+        ? `Close match! Try another order or other snacks.`
         : `Dead heat! No hearts lost.`;
 
   // Deterministic Coach's Grade rewards smart resource use & matchups.
@@ -538,9 +512,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
 }
 
 export type DojoAction =
-  | { type: "buy"; offerIndex: number; targetIndex: number }
-  | { type: "freeze"; offerIndex: number }
-  | { type: "refresh" }
+  | { type: "pack"; bag: SnackId[] }
+  | { type: "give"; snack: SnackId; targetIndex: number }
   | { type: "swap"; from: number; to: number }
   | { type: "fight" }
   | { type: "continue" };
@@ -555,7 +528,6 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
     ];
     const wins = state.wins + (win ? 1 : 0);
     const hearts = Math.max(0, state.hearts - (loss ? 1 : 0));
-    const streak = loss ? Math.min(2, state.streak + 1) : 0;
     const rng = createRng(state.seed);
 
     if (wins >= TOTAL_ROUNDS) {
@@ -563,26 +535,26 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
         ...state,
         wins,
         hearts,
-        streak,
         phase: "won",
         ghostRounds,
         rewardSouvenir: rng.pick(SOUVENIRS),
       };
     }
     if (hearts <= 0) {
-      return { ...state, ghostRounds, wins, hearts, streak, phase: "lost" };
+      return { ...state, ghostRounds, wins, hearts, phase: "lost" };
     }
     const round = state.round + 1;
     const endFrame = state.battle.frames[state.battle.frames.length - 1];
     // A snack is gone only if it was actually used.
     const team = state.team.map((u, i) => {
       const fin = endFrame?.you[i];
-      return fin?.spent ? { ...u, held: null, spent: false } : { ...u, spent: false };
+      return fin?.spent ? { ...u, held: null, treated: false, spent: false } : { ...u, spent: false };
     });
     const generated = generateRival(
       wins + 1,
       createRng(state.seed ^ 0x5f37),
       team.map((u) => u.tokenId),
+      state.tier,
     );
     // The last win of a cup is against the island's boss, who leads two of the round's rivals.
     const boss = wins + 1 >= TOTAL_ROUNDS ? bossFor(state.tier) : null;
@@ -596,14 +568,10 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       matched: boss ? "boss" : undefined,
       wins,
       hearts,
-      streak,
       team,
-      coins: state.coins + START_COINS + streak,
-      income: { saved: state.coins, comeback: streak },
       phase: "camp",
       rival: rival.team,
       rivalLabel: rival.label,
-      shop: rollShop(rng, state.shop, round),
       seed: nextSeed(rng),
       battle: undefined,
     };
@@ -620,31 +588,19 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       [team[action.from], team[action.to]] = [team[action.to], team[action.from]];
       return { ...state, team };
     }
-    case "freeze": {
-      const offer = state.shop[action.offerIndex];
-      if (!offer) return state;
-      const shop = [...state.shop];
-      shop[action.offerIndex] = { ...offer, frozen: !offer.frozen };
-      return { ...state, shop };
+    case "pack": {
+      if (!state.packing) return state;
+      return { ...state, packing: undefined, bag: action.bag.slice(0, state.packing) };
     }
-    case "refresh": {
-      if (state.coins < 1) return state;
-      return {
-        ...state,
-        coins: state.coins - 1,
-        shop: rollShop(rng, state.shop, state.round),
-        seed: nextSeed(rng),
-      };
-    }
-    case "buy": {
-      const offer = state.shop[action.offerIndex];
+    case "give": {
+      const at = state.bag.indexOf(action.snack);
       const unit = state.team[action.targetIndex];
-      const given = offer && unit && state.coins >= offer.item.cost ? giveItem(unit, offer) : null;
+      const given = at >= 0 && unit ? giveSnack(unit, action.snack) : null;
       if (!given) return state;
       const team = state.team.map((u, i) => (i === action.targetIndex ? given.unit : u));
-      const shop = [...state.shop];
-      shop[action.offerIndex] = null;
-      return { ...state, team, shop, coins: state.coins - offer!.item.cost + given.refund };
+      const bag = state.bag.filter((_, i) => i !== at);
+      if (given.back) bag.push(given.back);
+      return { ...state, team, bag };
     }
     case "fight": {
       const battle = resolveDojoBattle(state.team, state.rival, nextSeed(rng));

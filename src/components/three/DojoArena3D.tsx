@@ -14,7 +14,8 @@ import {
   MathUtils,
   Vector3,
   type Group,
-  type Mesh,
+  type MeshPhysicalMaterial,
+  Mesh,
   type Object3D,
   type PerspectiveCamera,
 } from "three";
@@ -26,7 +27,9 @@ import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
 import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
-import { MOVES, SNACKS, type DojoFrame, type DojoUnit, type SnackId } from "../../game/dojo";
+import { itemModel } from "./itemModels";
+import { ItemIcon } from "../ItemIcon";
+import { type DojoFrame, type DojoUnit, type SnackId } from "../../game/dojo";
 import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import { currentPhase } from "../../lib/daylight";
@@ -163,6 +166,38 @@ function castShadows(rig: MutableRefObject<Object3D | null>, done: MutableRefObj
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+/** The snack a Fini is having, held in front of its tummy so its face stays clear: in it pops, three bites, gone. */
+function Treat({ snack, still }: { snack: SnackId; still: boolean }) {
+  const g = useRef<Group>(null);
+  const time = useRef(0);
+  const model = useMemo(() => itemModel(snack), [snack]);
+  useEffect(
+    () => () =>
+      model.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        o.geometry.dispose();
+        (o.material as MeshPhysicalMaterial).dispose();
+      }),
+    [model],
+  );
+  useFrame((_, dt) => {
+    if (!g.current) return;
+    time.current += dt * playbackSpeed();
+    const u = time.current / EAT_TIME;
+    const left = u < 0.27 ? 1 : u < 0.41 ? 0.74 : u < 0.55 ? 0.46 : 0;
+    // Quick to pop up, and a little squeeze with every bite.
+    const next = still ? 1 : u < 0.08 ? u / 0.08 : left;
+    const size = MathUtils.damp(g.current.scale.x, 0.46 * next, 22, dt);
+    g.current.scale.setScalar(Math.max(0.001, size));
+    if (!still) g.current.rotation.set(0.12, -0.25 + Math.sin(time.current * 4) * 0.3, Math.sin(time.current * 7) * 0.08);
+  });
+  return (
+    <group ref={g} position={[0, 0.6, 0.62]} scale={0.001}>
+      <primitive object={model} />
+    </group>
+  );
+}
+
 function ArenaFighter({
   unit,
   side,
@@ -199,7 +234,7 @@ function ArenaFighter({
   selected?: boolean;
   onSelect?: () => void;
   /** What it is eating right now, if anything. */
-  snack?: string;
+  snack?: SnackId;
 }) {
   const ref = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -331,7 +366,6 @@ function ArenaFighter({
           ? ["fin_neutral_wave", "fin_happy_idle2", "fin_neutral_idle2"][unit.tokenId % 3]
           : "fin_happy_idle2";
   const hpPct = Math.max(0, Math.min(100, (unit.hp / Math.max(1, maxHp)) * 100));
-  const held = unit.held ? SNACKS[unit.held] : null;
   const team = side === "you" ? "#f0609e" : "#5f7fe8";
   const bubble = !beat.settled && (acts.some((s) => s.n === beat.landed) || (entering && !acts.length));
   const hit = takes.find((h) => h.n === beat.landed - 1);
@@ -408,7 +442,7 @@ function ArenaFighter({
           >
             {bubble && (
               <div className="arena-bubble" key={beatIdx}>
-                {entering ? MOVES[unit.move].icon : ATTACKS[unit.family].icon}
+                {entering ? <ItemIcon id={unit.move} /> : ATTACKS[unit.family].icon}
               </div>
             )}
             {!solo && (
@@ -416,7 +450,7 @@ function ArenaFighter({
                 <div className="arena-tag__name">
                   {tall ? `${index + 1}. ` : ""}
                   {unit.name}
-                  {held ? ` ${held.icon}` : ""}
+                  {unit.held && <ItemIcon id={unit.held} />}
                 </div>
                 <div className="arena-tag__bar">
                   <i style={{ width: `${hpPct}%`, background: team }} />
@@ -431,10 +465,10 @@ function ArenaFighter({
         </Html>
       )}
 
+      {eating && <Treat snack={snack} still={calm} />}
       {eating && (
         <Html position={[0, 0.74, 0.75]} center distanceFactor={tall ? 7.5 : 6.5} zIndexRange={[14, 11]}>
           <div className="arena-snack" style={{ animationDuration: `${EAT_TIME / playbackSpeed()}s` }} aria-hidden="true">
-            <span>{snack}</span>
             <i>💗</i>
             <i>💗</i>
             <i>💗</i>
@@ -531,7 +565,7 @@ export default function DojoArena3D({
           !isCamp && settled
             ? frame.uses
                 ?.filter((x) => x.side === side && x.tokenId === u.tokenId && isEaten(x))
-                .map((x) => SNACKS[x.item as SnackId].icon)[0]
+                .map((x) => x.item as SnackId)[0]
             : undefined
         }
         onSelect={side === "you" && isCamp && onSelectUnit ? () => onSelectUnit(i) : undefined}

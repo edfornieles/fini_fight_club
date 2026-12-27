@@ -1,14 +1,12 @@
 /**
- * Everything you can buy, who loves it, and what giving it does.
+ * Every snack and move, who loves what, and what giving a snack does.
  *
- * The rules in one breath: each Fini carries one snack, chosen before the
- * battle, and uses it by itself at the right moment. A snack that wasn't needed
- * is kept for next round. Each Fini has one move that can level up from
- * ★1 → ★2 → ★3 when you buy a matching scroll.
+ * The rules in one breath: you pack a bag of snacks before the cup and hand them
+ * out between battles. Each Fini carries one and uses it by itself at the right
+ * moment. A snack that wasn't needed is kept for next round.
  */
 import type {
   DojoBattleResult,
-  DojoOffer,
   DojoUnit,
   ItemUse,
   MoveDef,
@@ -18,52 +16,52 @@ import type {
 } from "./types";
 
 export const MOVES: Record<MoveId, MoveDef> = {
-  shell_up: { id: "shell_up", name: "Shell Up", icon: "🛡️", cost: 3, summary: "Steps in: blocks 1 hit" },
-  cheer: { id: "cheer", name: "Cheer", icon: "📣", cost: 3, summary: "Steps in: whole team +1 ⚔" },
-  tea_time: { id: "tea_time", name: "Tea Time", icon: "🍵", cost: 3, summary: "Steps in: +3 ♥" },
+  shell_up: { id: "shell_up", name: "Shell Up", summary: "Steps in: blocks 1 hit" },
+  cheer: { id: "cheer", name: "Cheer", summary: "Steps in: whole team +1 ⚔" },
+  tea_time: { id: "tea_time", name: "Tea Time", summary: "Steps in: +3 ♥" },
   first_bounce: {
     id: "first_bounce",
     name: "First Bounce",
-    icon: "⚡",
-    cost: 3,
+   
+   
     summary: "Steps in: bumps rival for 2",
   },
-  tag_back: { id: "tag_back", name: "Tag Back", icon: "🔁", cost: 3, summary: "Knocked out: next friend +2 ⚔" },
+  tag_back: { id: "tag_back", name: "Tag Back", summary: "Knocked out: next friend +2 ⚔" },
   counter_pop: {
     id: "counter_pop",
     name: "Counter Pop",
-    icon: "💥",
-    cost: 3,
+   
+   
     summary: "When hit: pops back for 1",
   },
 };
 export const MOVE_LIST = Object.values(MOVES);
 
 export const SNACKS: Record<SnackId, SnackDef> = {
-  berry: { id: "berry", name: "Berry", icon: "🍓", cost: 2, summary: "+6 ♥ at half health", eat: { when: "low", hp: 6 } },
-  chili: { id: "chili", name: "Chili", icon: "🌶️", cost: 3, summary: "+4 ⚔ as it steps in", eat: { when: "enter", atk: 4 } },
-  honey: { id: "honey", name: "Honey", icon: "🍯", cost: 3, summary: "+5 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 5, atk: 2 } },
-  acorn: { id: "acorn", name: "Acorn", icon: "🌰", cost: 3, summary: "Blocks the first hit" },
+  berry: { id: "berry", name: "Berry", summary: "+6 ♥ at half health", eat: { when: "low", hp: 6 } },
+  chili: { id: "chili", name: "Chili", summary: "+4 ⚔ as it steps in", eat: { when: "enter", atk: 4 } },
+  honey: { id: "honey", name: "Honey", summary: "+5 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 5, atk: 2 } },
+  acorn: { id: "acorn", name: "Acorn", summary: "Blocks the first hit" },
   chamomile: {
     id: "chamomile",
     name: "Chamomile",
-    icon: "🫖",
-    cost: 2,
+   
+   
     summary: "+3 ♥ after the first hurt",
     eat: { when: "hurt", hp: 3 },
   },
   lucky_charm: {
     id: "lucky_charm",
     name: "Lucky Charm",
-    icon: "⭐",
-    cost: 4,
+   
+   
     summary: "Survives one knockout",
   },
   fizzy_pop: {
     id: "fizzy_pop",
     name: "Fizzy Pop",
-    icon: "🥤",
-    cost: 2,
+   
+   
     summary: "Starts with 2 of 3 Mega stars",
   },
 };
@@ -71,8 +69,9 @@ export const SNACK_LIST = Object.values(SNACKS);
 
 /** A favourite snack gives this much extra health, this Cup. */
 export const FAVE_HP = 1;
-/** Coins back when a snack or move is swapped for another. */
-export const TRADE_IN = 1;
+/** Snacks that fit in the bag for one cup, and the most of any one kind. */
+export const BAG_SIZE = 8;
+export const MOST_OF_ONE = 2;
 
 export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> = {
   BTC: { item: "honey", why: "A feast fit for a castle" },
@@ -87,30 +86,28 @@ export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> =
   XTZ: { item: "acorn", why: "Straight from the tree" },
 };
 
-export const loves = (u: DojoUnit, offer: DojoOffer) => FAVES[u.family].item === offer.item.id;
+export const loves = (u: DojoUnit, id: SnackId) => FAVES[u.family].item === id;
 
-/** The Fini after getting this, and any coins back. Null if invalid or already maxed. */
-export function giveItem(unit: DojoUnit, offer: DojoOffer): { unit: DojoUnit; refund: number } | null {
-  const next = { ...unit };
-  if (offer.kind === "move") {
-    if (unit.move === offer.item.id) {
-      const lv = unit.moveLv ?? 1;
-      if (lv >= 3) return null;
-      next.moveLv = (lv + 1) as 2 | 3;
-      return { unit: next, refund: 0 };
-    }
-    next.move = offer.item.id;
-    next.moveLv = 1;
-    return { unit: next, refund: TRADE_IN };
-  }
-  if (unit.held === offer.item.id) return null;
-  next.held = offer.item.id;
-  if (loves(unit, offer)) next.hp += FAVE_HP;
-  return { unit: next, refund: unit.held ? TRADE_IN : 0 };
+/** The Fini after getting this snack, and the one it handed back. Null if it already has the same one. */
+export function giveSnack(unit: DojoUnit, id: SnackId): { unit: DojoUnit; back: SnackId | null } | null {
+  if (unit.held === id) return null;
+  const treated = loves(unit, id);
+  const hp = unit.hp - (unit.treated ? FAVE_HP : 0) + (treated ? FAVE_HP : 0);
+  return { unit: { ...unit, held: id, hp, treated }, back: unit.held };
+}
+
+/** Strongest first, going by simulated cups. */
+const HANDY: SnackId[] = ["chili", "honey", "lucky_charm", "acorn", "berry", "chamomile", "fizzy_pop"];
+/** Fills the bag for this team: what they love, then the handiest snacks. Keeps what is already in it. */
+export function packFor(team: DojoUnit[], size = BAG_SIZE, packed: SnackId[] = []): SnackId[] {
+  const wish = [...team.map((u) => FAVES[u.family].item), ...HANDY, ...HANDY];
+  const bag = [...packed];
+  for (const id of wish) if (bag.length < size && bag.filter((x) => x === id).length < MOST_OF_ONE) bag.push(id);
+  return bag;
 }
 
 export interface RecapRow {
-  icon: string;
+  id: SnackId | MoveId;
   name: string;
   text: string;
   worked: boolean;
@@ -132,7 +129,7 @@ export function recapItems(battle: DojoBattleResult): { unit: DojoUnit; rows: Re
       const last: ItemUse | undefined = did[did.length - 1];
       if (isHeld) {
         const text = last ? `${last.text} · used up` : "Unused — kept for next round!";
-        return { icon: def.icon, name: def.name, text, worked: !!last ? last.worked : true };
+        return { id: def.id, name: def.name, text, worked: !!last ? last.worked : true };
       }
       const missed = !stepped.has(unit.tokenId)
         ? "Never had to step in"
@@ -142,7 +139,7 @@ export function recapItems(battle: DojoBattleResult): { unit: DojoUnit; rows: Re
             ? "No friend left to help"
             : "Knocked out before using it";
       return {
-        icon: def.icon,
+        id: def.id,
         name: `${def.name}${(unit.moveLv ?? 1) > 1 ? ` ★${unit.moveLv}` : ""}`,
         text: last
           ? def.id === "counter_pop" && did.length > 1

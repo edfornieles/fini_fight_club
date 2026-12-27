@@ -1,13 +1,14 @@
 // npx vite-node scripts/simulateDojo.ts
-import { newDojoRun, stepDojo } from "../src/game/dojo";
+import { newDojoRun, packFor, stepDojo } from "../src/game/dojo";
 import { familyMultiplier } from "../src/game/dojo/matchups";
 
-for (const policy of ["skip", "first", "coach", "scout"]) {
+for (const policy of ["skip", "coach", "scout"]) {
   let cups = 0,
     total = 0,
     longest = 0;
   for (let seed = 1; seed <= 500; seed++) {
     let r = newDojoRun(seed);
+    if (policy !== "skip") r = { ...r, bag: packFor(r.team) };
     while (r.phase === "camp" && r.round < 50) {
       if (policy === "scout") {
         const rival = r.rival[0];
@@ -19,13 +20,10 @@ for (const policy of ["skip", "first", "coach", "scout"]) {
         r = stepDojo(r, { type: "swap", from: scores.indexOf(Math.max(...scores)), to: 0 });
       }
       if (policy !== "skip") {
-        const priority = ["chili", "honey", "berry", "cheer", "acorn", "lucky_charm", "chamomile", "fizzy_pop"];
-        const order = r.shop.map((o, i) => ({ i, rank: priority.indexOf(o!.item.id) }));
-        if (policy !== "first") order.sort((a, b) => a.rank - b.rank);
-        for (const { i, rank } of order) {
-          if (policy !== "first" && rank < 0) continue;
-          r = stepDojo(r, { type: "buy", offerIndex: i, targetIndex: 0 });
-        }
+        // Whoever has nothing to eat gets the next snack from the bag, front to back.
+        r.team.forEach((u, targetIndex) => {
+          if (!u.held && r.bag[0]) r = stepDojo(r, { type: "give", snack: r.bag[0], targetIndex });
+        });
       }
       r = stepDojo(stepDojo(r, { type: "fight" }), { type: "continue" });
     }

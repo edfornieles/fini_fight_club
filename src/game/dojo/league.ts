@@ -45,7 +45,7 @@ export interface LeagueState {
 }
 
 /** Extra coins at the start of every cup run while you hold a league cup. */
-export const TROPHY_COINS = 1;
+export const TROPHY_SNACKS = 1;
 export const cupName = (rung: number) => RUNGS[rung].name.replace(" League", " Cup");
 /** The league cup you hold this week, if any. */
 export const heldCup = (s: LeagueState | undefined, t = Date.now()) =>
