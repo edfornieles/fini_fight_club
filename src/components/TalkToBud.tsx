@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { speakCute } from "../lib/finiBabble";
 import { replyTo } from "../game/budChat";
+import { CARE_LINE, inCrisis } from "../lib/crisis";
 import { moodFor, personality } from "../game/budMood";
 import { useChatMemory } from "../state/chatMemoryStore";
 import { useLinkedMood } from "../hooks/useLinkedMood";
@@ -19,6 +20,7 @@ import { ROLE_META } from "../game/familyRoles";
 import { rarityForFini } from "../lib/packRarity";
 
 type Line = { role: "user" | "assistant"; text: string };
+import "../styles/finiboo.css";
 import "./talkToBud.css";
 
 type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void };
@@ -42,8 +44,10 @@ function timeOfDayWords(d = new Date()) {
   return `${part}, ${d.toLocaleDateString(undefined, { weekday: "long" })}, ${d.toLocaleDateString(undefined, { month: "long" })}`;
 }
 
-export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; onReply?: (text: string) => void }) {
+export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; onReply?: (text: string, care?: boolean) => void }) {
   const [listening, setListening] = useState(false);
+  /** They may be in danger: show people to talk to (Helplines) until the next message. */
+  const [care, setCare] = useState(false);
   const rec = useRef<Rec | null>(null);
   const [thinking, setThinking] = useState(false);
   const points = useFriendPoints(tokenId);
@@ -62,6 +66,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   const answer = async (text: string) => {
     const t = text.trim();
     if (!t || thinking) return;
+    if (inCrisis(t)) { setCare(true); onReply?.(CARE_LINE, true); return; }
+    setCare(false);
     // Rude words get no answer at all: the Fini just doesn't respond.
     if (RUDE.test(t)) return;
     useFriendship.getState().visit(tokenId);
@@ -147,7 +153,19 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     r.start();
   };
 
-  return { answer, listen, listening, thinking, canListen: !!Recognition };
+  return { answer, listen, listening, thinking, canListen: !!Recognition, care };
+}
+
+/** Real people to talk to, in place of a cute answer. */
+export function Helplines() {
+  return (
+    <div className="helplines" role="alert">
+      <p>{CARE_LINE}</p>
+      <a href="tel:116123">Call Samaritans, 116 123</a>
+      <small>Free, day and night, in the UK and Ireland. If you're in danger now, call 999.</small>
+      <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">Help in other countries</a>
+    </div>
+  );
 }
 
 /** `stage` is a CSS selector for the 3D area the bubble floats in. */
@@ -190,7 +208,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenId, greeting]);
 
-  const { answer, listen, listening, thinking, canListen } = useBudChat({ tokenId, name, env, onReply: speak });
+  const { answer, listen, listening, thinking, canListen, care } = useBudChat({ tokenId, name, env, onReply: (t, serious) => { if (!serious) speak(t); } });
 
   return (
     <>
@@ -198,6 +216,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
         <div key={bubble.key} className="bud-bubble" role="status" style={{ "--bubble-stay": `${bubble.ms / 1000}s` } as CSSProperties}>{bubble.text}</div>,
         host,
       )}
+      {care && <Helplines />}
       <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); answer(draft); setDraft(""); }}>
         {canListen && (

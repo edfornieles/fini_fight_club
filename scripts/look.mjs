@@ -10,7 +10,7 @@ const D = { viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5 }, P 
 const jobs = [
   ["desk-dusk", D, "/?sky=dusk", seed(1207, 1), 1], ["desk-day", D, "/?sky=day", seed(1207, 0)], ["desk-night", D, "/?sky=night", seed(1068, 1)],
   ["phone-dusk", P, "/?sky=dusk", seed(1207, 1), 1], ["phone-night", P, "/?sky=night", seed(1068, 0)],
-  ["desk-new", D, "/?sky=dusk&visitor=1", seed(1207, 0)], ["phone-new", P, "/?sky=dusk&visitor=1", seed(1207, 0)], ["phone-day", P, "/?sky=day", seed(1034, 1)],
+  ["desk-new", D, "/?sky=dusk&visitor=1", { cute_tos_accepted_v1: "1" }], ["phone-new", P, "/?sky=dusk&visitor=1", { cute_tos_accepted_v1: "1" }], ["phone-day", P, "/?sky=day", seed(1034, 1)],
 ].filter(([n]) => !only || only.split(",").includes(n));
 for (const [name, ctx, url, store, more] of jobs) {
   const c = await b.newContext(ctx); await c.addInitScript((s) => { for (const k in s) localStorage.setItem(k, s[k]); }, store);

@@ -22,7 +22,7 @@ export function HomeTeam({ ids }: { ids: number[] }) {
       <ul>
         {team.map((f) => (
           <li key={f.tokenId}>
-            <Link to={`/fini/${f.tokenId}`} style={{ "--theirs": clanColor(f.clan) } as CSSProperties}>
+            <Link to={`/fini/${f.tokenId}`} style={{ "--fb-theirs": clanColor(f.clan) } as CSSProperties}>
               <span className="home-team__art"><Fini3DPreview tokenId={f.tokenId} clip="fin_neutral_idle2" mood="happy" interactive={false} /></span>
               <b>{displayFiniName(f)}</b>
               <small>{CUTE_FAMILY[f.family].name}</small>

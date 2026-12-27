@@ -10,3 +10,9 @@
 .bud-bubble::after { content: ""; position: absolute; bottom: -11px; left: 50%; width: 16px; height: 16px; background: #fff; border-right: 2.5px solid #111; border-bottom: 2.5px solid #111; transform: translateX(-50%) rotate(45deg); }
 @keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.6); } }
 @keyframes bubbleOut { to { opacity: 0; transform: translateX(-50%) translateY(-12px); } }
+
+.helplines { max-width: 400px; padding: 18px; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px/1.4 var(--fb-font); display: grid; gap: 12px; text-align: left; }
+.helplines p { margin: 0; }
+.helplines a { color: inherit; font-weight: 600; }
+.helplines a:first-of-type { padding: 14px; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: var(--fb-paper); text-align: center; text-decoration: none; }
+.helplines small { font-size: 15px; color: var(--fb-quiet); }

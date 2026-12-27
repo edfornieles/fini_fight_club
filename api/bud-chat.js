@@ -47,6 +47,9 @@ How you talk:
 
 /** Big, scary real-world topics: a Fini never explains these, it points the child to a grown-up. */
 const HEAVY = /\b(genocid\w*|holocaust|nazi\w*|ethnic cleansing|massacre\w*|war crimes?|wars?|bomb\w*|terror\w*|shoot\w*|guns?|weapons?|kill\w*|murder\w*|suicid\w*|self[- ]?harm|abuse\w*|drugs?|cocaine|heroin|alcohol|drunk|rape\w*|slaver\w*|torture\w*|dead bod\w*|die|dying|death)\b/i;
+/** Someone may be in danger. The pages catch this before sending (src/lib/crisis.ts); this is for anything that slips past. */
+const CRISIS = /suicid|kill(ing)? myself|\bkms\b|end my life|self[- ]?harm|(want|wanna|going) (to )?die\b|hurt(ing)? myself|cut(ting)? myself/i;
+const CARE = "I'm really glad you told me. Please talk to a person now: Samaritans, 116 123, or findahelpline.com.";
 const GROWN_UP = [
   "Ooh, that's a big question for a grown-up you trust. Want to play a game?",
   "That's a grown-up question. Ask someone you trust! Snack time?",
@@ -66,6 +69,7 @@ export default async function handler(req, res) {
   if (!history.length || history[history.length - 1].role !== "user") return res.status(400).json({ error: "say something" });
 
   const last = history[history.length - 1].content;
+  if (CRISIS.test(last)) return res.status(200).json({ text: CARE, remember: null });
   if (HEAVY.test(last)) return res.status(200).json({ text: GROWN_UP[Math.floor(Math.random() * GROWN_UP.length)], remember: null });
 
   try {

@@ -4,7 +4,7 @@ import { greetingMoment, line } from "../../game/budTalk";
 import { speakCute } from "../../lib/finiBabble";
 import { useChatMemory } from "../../state/chatMemoryStore";
 import { useFriendship } from "../../state/friendshipStore";
-import { useBudChat } from "../TalkToBud";
+import { Helplines, useBudChat } from "../TalkToBud";
 
 const SHOWN = 6;
 
@@ -16,8 +16,8 @@ export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
     const said = line(greetingMoment(useFriendship.getState().lastSeen));
     return nickname ? `Hi ${nickname}. ${said}` : said;
   }, [nickname]);
-  const { answer, listen, listening, thinking, canListen } = useBudChat({
-    tokenId, name, env: { place: "in the meadow at the top of the home page" }, onReply: (t) => speakCute(t, tokenId, "happy"),
+  const { answer, listen, listening, thinking, canListen, care } = useBudChat({
+    tokenId, name, env: { place: "in the meadow at the top of the home page" }, onReply: (t, serious) => { if (!serious) speakCute(t, tokenId, "happy"); },
   });
 
   // Yesterday's talk stays in its memory, not on the page: a visit starts with a hello.
@@ -29,12 +29,12 @@ export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
 
   return (
     <div className="home-chat">
-      <ol ref={end} aria-live="polite" aria-label={`Messages with ${name}`}>
+      {care ? <Helplines /> : <ol ref={end} aria-live="polite" aria-label={`Messages with ${name}`}>
         {lines.map((l, i) => (
           <li key={`${l.at}-${i}`} className={l.role === "user" ? "is-you" : ""}>{l.text}</li>
         ))}
         {thinking && <li className="is-thinking" aria-label={`${name} is thinking`}><i /><i /><i /></li>}
-      </ol>
+      </ol>}
       <form onSubmit={(e) => { e.preventDefault(); void answer(draft); setDraft(""); }}>
         <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={120}
           placeholder={listening ? "Listening" : `Message ${name}`} aria-label={`Message ${name}`} />

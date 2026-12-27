@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { FavouriteHero, PackHero } from "../components/home/HomeHero";
 import { HomeTeam } from "../components/home/HomeTeam";
 import { HomeGames } from "../components/home/HomeGames";
+import "../styles/finiboo.css";
 import "../components/home/home.css";
 
 export function LandingPage() {

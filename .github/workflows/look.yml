@@ -2,38 +2,53 @@ name: Temporary look at the home page
 on:
   push:
     branches: [claude/project-thread-neidbv]
-concurrency: { group: look-home, cancel-in-progress: true }
-permissions: { contents: read }
+concurrency:
+  group: look-home
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
   look:
-    if: "!startsWith(github.event.head_commit.message, 'Temporary: pictures')"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { part: ["desk-dusk", "phone-dusk", "desk-day,desk-night", "desk-new,phone-new", "phone-night,phone-day"] }
+      matrix:
+        part: ["desk-dusk", "phone-dusk", "desk-day,desk-night", "desk-new,phone-new", "phone-night,phone-day", "app"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: |
+      - if: matrix.part != 'app'
+        run: |
           VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
           sleep 6
-          node scripts/look.mjs ${{ matrix.part }}
+          node scripts/look.mjs "${{ matrix.part }}"
+      - if: matrix.part == 'app'
+        run: |
+          git fetch -q --depth 1 origin claude/project-thread-57wy72
+          git worktree add -q /tmp/app FETCH_HEAD
+          (cd /tmp/app && npm ci && npm run widget:prepare)
+          (cd /tmp/app && npx vite --config widget/web/vite.config.ts --port 5198) &
+          sleep 8
+          node scripts/look-app.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "look-${{ strategy.job-index }}", path: shots }
+        with:
+          name: look-${{ strategy.job-index }}
+          path: shots
   collect:
     needs: look
-    if: always() && !cancelled() && !startsWith(github.event.head_commit.message, 'Temporary: pictures')
+    if: always()
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: look-shots, merge-multiple: true }
       - run: |
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add look-shots && git commit -qm "Temporary: pictures to look at" && git pull -q --rebase && git push
+          git add look-shots && git commit -qm "Temporary pictures to look at" && git push
