@@ -1,10 +1,11 @@
-/** Little stills for the collection, all taken with one hidden camera. */
-import { AnimationMixer, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from "three";
+/** Little stills for the collection, kept while the app is open. */
+import { AnimationMixer, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3 } from "three";
 import { LOOP } from "./clips";
 import { finiBody, measure, move, wear } from "./models";
+import { snap, studio } from "./studio";
 
 const kept = new Map<number, Promise<string>>();
-let renderer: WebGLRenderer | null = null, queue: Promise<unknown> = Promise.resolve();
+let queue: Promise<unknown> = Promise.resolve();
 
 export function portrait(id: number): Promise<string> {
   let p = kept.get(id);
@@ -17,8 +18,7 @@ export function portrait(id: number): Promise<string> {
   return p;
 }
 async function take(id: number) {
-  renderer ??= new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(220, 220, false);
+  await studio();
   const scene = new Scene(), body = await finiBody(id), mixer = new AnimationMixer(body), sun = new DirectionalLight("#fff6e8", 2.3);
   sun.position.set(-3, 6.5, 6);
   scene.add(body, sun, new HemisphereLight("#eef6ff", "#f7e1d4", 1.7));
@@ -29,6 +29,5 @@ async function take(id: number) {
   const cam = new OrthographicCamera(-v / 2, v / 2, v / 2, -v / 2, 0.1, 20);
   cam.position.set(m.x + 1.2, m.y + 0.5, 6);
   cam.lookAt(m);
-  renderer.render(scene, cam);
-  return renderer.domElement.toDataURL("image/webp", 0.88);
+  return snap(scene, cam, 220).toDataURL("image/webp", 0.88);
 }

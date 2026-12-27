@@ -12,6 +12,7 @@ import { PackScene } from "./PackScene";
 import { phaseFor } from "./Place";
 import { photograph } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
+import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
 
 type Screen = "age" | "young" | "pack" | "choose" | "link" | "pin" | "home";
@@ -143,7 +144,7 @@ export function App() {
 
   return (
     <div className="app" style={space} data-screen={screen} data-night={night}>
-      <Canvas flat shadows="soft" dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }}>
+      <Canvas flat shadows="soft" dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
           <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} say={setSay} />
         ) : at === "choose" ? (

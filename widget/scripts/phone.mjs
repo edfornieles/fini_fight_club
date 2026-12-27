@@ -78,9 +78,8 @@ try {
   await wait(4000);
   shot("01-pack");
   for (let i = 0; i < 4 && !(await page("/turn it over/.test(document.body.innerText)")); i++) {
-    drag(W * 0.2, H * (0.283 + i * 0.015), W * 0.95, H * (0.283 + i * 0.015), 1200);
-    await wait(400);
-    if (!i) shot("02-rip");
+    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    note(`rip ${i + 1}`);
     await wait(5000);
   }
   for (let i = 0; i < 5; i++) {
@@ -99,7 +98,7 @@ try {
   await wait(3500);
   shot("05-picked");
   await press("Yes,");
-  await wait(3500);
+  await wait(8000);
   shot("06-link");
   await press("Weather");
   await wait(1200);
@@ -127,7 +126,7 @@ try {
   const real = {
     weather: { value: "51.5,-0.12", label: "London" }, football: null, company: { value: "AAPL", label: "Apple" },
     investments: { holdings: [{ value: "VOD.L", label: "Vodafone", shares: 10 }, { value: "MSFT", label: "Microsoft", shares: 1 }] },
-    steam: { value: "robinwalker" }, chess: { value: "hikaru" }, battery: {}, countdown: { value: `${new Date().getFullYear() + 1}-12-25`, label: "Christmas" }, daylight: {},
+    steam: { value: "76561197960435530" }, chess: { value: "hikaru" }, battery: {}, countdown: { value: `${new Date().getFullYear() + 1}-12-25`, label: "Christmas" }, daylight: {},
   };
   await page("window.__ask=(m,a)=>new Promise(r=>{const o=window.__finiReply,id=9e5+Math.floor(Math.random()*1e5);window.__finiReply=(i,v)=>{if(i===id){window.__finiReply=o;r(v)}else o(i,v)};FiniNative.call(id,m,JSON.stringify(a));setTimeout(()=>r({error:'no answer'}),30000)}).then(JSON.stringify)");
   for (const [source, q] of [["football", "Leeds United"], ["company", "Nintendo"], ["company", "bitcoin"]]) note(`search ${source} ${q}: ${(await page(`__ask('search',{source:'${source}',q:'${q}'})`)).slice(0, 400)}`);
@@ -136,6 +135,8 @@ try {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
     note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);
   }
+
+  try { const t = await (await fetch("https://steamcommunity.com/profiles/76561197960435530/?xml=1")).text(); note("steam from here: " + t.slice(0, 200).replace(/\s+/g, " ")); } catch (e) { note("steam from here: " + e); }
 
   await press("Feed");
   await wait(3500);
@@ -167,7 +168,13 @@ try {
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
   for (let i = 0; i < 60 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
   check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
-  await wait(40000); // the other four, for the menu
+  const ids = (await state()).finis;
+  await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
+  // Android can only list what is on a screen that holds still, so the widget does for the taps.
+  await press("Settings");
+  await wait(800);
+  shot("17-settings");
+  await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");
 
   sh("input keyevent KEYCODE_HOME");
   await wait(4000);
@@ -178,10 +185,13 @@ try {
   await wait(1000);
   shot("22-widget-menu");
   const now = onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1];
-  await tapScreen("another Fini in the menu", /widget:id\/cell"[^>]*/);
+  const other = onScreen(new RegExp(`text="(?!${now?.split(" ·")[0]}")[^"]+" resource-id="[^"]*widget:id/who"`));
+  check("another Fini in the menu", !!other);
+  if (other) sh(`input tap ${other.x} ${other.y}`);
   await wait(3000);
   shot("23-widget-changed");
-  note(`widget name before "${now}", after "${onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1]}"`);
+  const then = onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1];
+  check("the widget changes to the one you picked", !!then && then !== now, `${now} -> ${then}`);
   await tapScreen("open from the widget", /widget:id\/words"/);
   await wait(6000);
   shot("24-opened");

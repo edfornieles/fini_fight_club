@@ -1,9 +1,10 @@
 /** Takes the widget's pictures. Home screen widgets can't show 3D, so each Fini poses here, a few frames per mood,
  *  while you're doing something else. */
-import { AnimationMixer, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from "three";
+import { AnimationMixer, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3 } from "three";
 import { LOOP } from "./clips";
 import { finiBody, measure, move, wear } from "./models";
 import { call, framesTaken, type Mood } from "./native";
+import { snap, studio } from "./studio";
 
 const FRAMES = 8, SIZE = 400;
 const MOODS = Object.keys(LOOP) as (Mood | "love")[];
@@ -14,23 +15,14 @@ let queue: Promise<void> = Promise.resolve();
 export function photograph(finis: number[], onDone?: () => void) {
   queue = queue.then(async () => {
     const todo = finis.filter((id) => MOODS.some((m) => framesTaken(id, m) < FRAMES));
-    if (todo.length) {
-      const r = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-      r.setSize(SIZE, SIZE, false);
-      r.setClearColor(0, 0);
-      try {
-        for (const id of todo) await pose(r, id).catch((e) => console.warn("photo", id, e));
-      } finally {
-        r.dispose();
-        r.forceContextLoss();
-      }
-    }
+    if (todo.length) await studio();
+    for (const id of todo) await pose(id).catch((e) => console.warn("photo", id, e));
     onDone?.();
   });
   return queue;
 }
 
-async function pose(r: WebGLRenderer, id: number) {
+async function pose(id: number) {
   const scene = new Scene(), body = await finiBody(id), mixer = new AnimationMixer(body);
   const key = new DirectionalLight("#fff6e8", 2.3), rim = new DirectionalLight("#bfe0ff", 1.1);
   key.position.set(-3, 6.5, 6);
@@ -42,7 +34,7 @@ async function pose(r: WebGLRenderer, id: number) {
   mixer.clipAction(await move(LOOP.happy.clip)).play();
   mixer.setTime(LOOP.happy.from);
   const box = measure(body), size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3());
-  const view = Math.max(size.y * 1.22, size.x * 1.16);
+  const view = Math.max(size.y * 1.16, size.x * 1.06);
   const cam = new OrthographicCamera(-view / 2, view / 2, view / 2, -view / 2, 0.1, 20);
   cam.position.set(mid.x + 0.5, box.min.y + view * 0.46 + 0.35, 6);
   cam.lookAt(mid.x, box.min.y + view * 0.46, 0);
@@ -55,8 +47,7 @@ async function pose(r: WebGLRenderer, id: number) {
     for (let tries = 0; !wear(body, mood) && tries < 60; tries++) await breathe();
     for (let i = 0; i < FRAMES; i++) {
       mixer.setTime(from + (length * i) / FRAMES);
-      r.render(scene, cam);
-      const blob = await new Promise<Blob | null>((ok) => r.domElement.toBlob(ok, "image/webp", 0.86));
+      const photo = snap(scene, cam, SIZE), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
       if (!blob) throw new Error("no picture");
       await call("frame", { fini: id, mood, i, data: await base64(blob) });
       await breathe(); // let the game keep moving

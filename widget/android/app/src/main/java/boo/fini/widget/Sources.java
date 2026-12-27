@@ -86,16 +86,19 @@ final class Sources {
             JSONArray quotes = json("https://query1.finance.yahoo.com/v1/finance/search?newsCount=0&quotesCount=12&q=" + enc(q)).optJSONArray("quotes");
             for (int i = 0; quotes != null && i < quotes.length() && out.length() < 6; i++) {
                 JSONObject t = quotes.getJSONObject(i);
-                if (!tradable(t.optString("quoteType"), source.equals("investments"))) continue;
                 String name = t.optString("shortname", t.optString("longname", t.optString("symbol")));
+                if (!tradable(t.optString("quoteType"), source.equals("investments"), name + " " + t.optString("longname"))) continue;
                 out.put(new JSONObject().put("value", t.getString("symbol")).put("label", name).put("detail", join(" · ", t.optString("symbol"), t.optString("exchDisp"))));
             }
         }
         return out;
     }
 
-    /** Shares and funds only. */
-    static boolean tradable(String type, boolean fundsToo) {
+    private static final Pattern COINS = Pattern.compile("crypto|bitcoin|ethereum|\\bether\\b|solana|dogecoin|litecoin|\\bxrp\\b|blockchain|stablecoin", Pattern.CASE_INSENSITIVE);
+
+    /** Shares and funds only, and none that are really coins in disguise. */
+    static boolean tradable(String type, boolean fundsToo, String name) {
+        if (COINS.matcher(name).find()) return false;
         return type.equals("EQUITY") || (fundsToo && (type.equals("ETF") || type.equals("MUTUALFUND")));
     }
 

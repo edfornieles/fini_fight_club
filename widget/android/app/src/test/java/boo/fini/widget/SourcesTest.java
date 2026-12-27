@@ -111,7 +111,7 @@ public class SourcesTest {
     }
 
     @Test public void onlySharesAndFundsCanBePicked() throws Exception {
-        web.put("finance/search", "{\"quotes\":[{\"symbol\":\"BTC-USD\",\"quoteType\":\"CRYPTOCURRENCY\"},{\"symbol\":\"AAPL\",\"shortname\":\"Apple Inc.\",\"quoteType\":\"EQUITY\",\"exchDisp\":\"NASDAQ\"},{\"symbol\":\"VUSA.L\",\"quoteType\":\"ETF\"}]}");
+        web.put("finance/search", "{\"quotes\":[{\"symbol\":\"BTC-USD\",\"quoteType\":\"CRYPTOCURRENCY\"},{\"symbol\":\"AAPL\",\"shortname\":\"Apple Inc.\",\"quoteType\":\"EQUITY\",\"exchDisp\":\"NASDAQ\"},{\"symbol\":\"BTCC-B.TO\",\"shortname\":\"Purpose Bitcoin ETF\",\"quoteType\":\"ETF\"},{\"symbol\":\"VUSA.L\",\"quoteType\":\"ETF\"}]}");
         assertEquals(1, sources().search("company", "a stock").length());
         assertEquals(2, sources().search("investments", "a stock").length());
     }

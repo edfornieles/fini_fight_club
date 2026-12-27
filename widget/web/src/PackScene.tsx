@@ -367,6 +367,17 @@ function Card({ id, up, tilt }: { id: number; up: boolean; tilt: Vector2 }) {
   );
 }
 
+/** Softboxes for the foil to reflect. Only while the pack is there: they would bleach the Finis. */
+const Studio = () => (
+  <Environment resolution={128} frames={1}>
+    <color attach="background" args={["#cdbcf5"]} />
+    <Lightformer intensity={4} position={[0, 4, 5]} scale={[9, 1.2, 1]} color="#ffffff" />
+    <Lightformer intensity={2.6} position={[-5, 0, 4]} rotation-y={0.9} scale={[1.2, 9, 1]} color="#ffd1ec" />
+    <Lightformer intensity={2.6} position={[5, 0, 4]} rotation-y={-0.9} scale={[1.2, 9, 1]} color="#c9f0ff" />
+    <Lightformer intensity={1.6} position={[0, -4, 4]} scale={[9, 1.6, 1]} color="#fff0c4" />
+  </Environment>
+);
+
 const ray = new Raycaster(), ahead = new Plane(new Vector3(0, 0, 1), -1.4), eye = new Vector3();
 
 /** Sealed, then one card at a time. `onCard` says which is up, so the words can follow. */
@@ -411,17 +422,10 @@ export function PackScene({ ids, step, up, onOpen, onTap, say }: {
     <>
       <Camera at={[0, 0.1, 6.4]} look={[0, 0, 0]} across={2.75} sway={0.03} />
       <mesh ref={backdrop} position-z={-9} raycast={() => null}><planeGeometry args={[26, 34]} /><meshBasicMaterial map={sky} toneMapped={false} fog={false} /></mesh>
-      <hemisphereLight args={["#ffffff", "#ffd9ec", 1.6]} />
+      <hemisphereLight args={["#ffffff", "#ffd9ec", 1.7]} />
       <directionalLight position={[2.5, 5, 6]} intensity={2.4} color="#fff6e8" />
       <directionalLight position={[-4, 2, -3]} intensity={1.6} color="#bfe0ff" />
-      <Environment resolution={128} frames={1}>
-        <color attach="background" args={["#cdbcf5"]} />
-        <Lightformer intensity={4} position={[0, 4, 5]} scale={[9, 1.2, 1]} color="#ffffff" />
-        <Lightformer intensity={2.6} position={[-5, 0, 4]} rotation-y={0.9} scale={[1.2, 9, 1]} color="#ffd1ec" />
-        <Lightformer intensity={2.6} position={[5, 0, 4]} rotation-y={-0.9} scale={[1.2, 9, 1]} color="#c9f0ff" />
-        <Lightformer intensity={1.6} position={[0, -4, 4]} scale={[9, 1.6, 1]} color="#fff0c4" />
-      </Environment>
-      {step < 0 ? <Pack count={ids.length} onOpen={onOpen} say={say} /> : (
+      {step < 0 ? <><Studio /><Pack count={ids.length} onOpen={onOpen} say={say} /></> : (
         <group onClick={onTap}>
           <Card key={id} id={id} up={up} tilt={tilt} />
           {/* The next Fini is loaded while its card is still face down. */}

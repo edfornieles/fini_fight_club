@@ -47,7 +47,7 @@ final class Store {
     boolean still() { return stateJson().optBoolean("still"); }
 
     String name(int fini) {
-        JSONObject names = stateJson().optJSONObject("names");
+        JSONObject names = stateJson().optJSONObject("called");
         return names == null ? "Fini" : names.optString(String.valueOf(fini), "Fini");
     }
 

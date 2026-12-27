@@ -131,7 +131,7 @@ public class FiniWidget extends AppWidgetProvider {
         v.removeAllViews(R.id.fini);
         int n = frames.size();
         for (int i = 0; i < Math.max(n, 2 * n - 2); i++) { // forwards, then back, so the loop never jumps
-            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
+            RemoteViews f = new RemoteViews(c.getPackageName(), wide ? R.layout.widget_frame_low : R.layout.widget_frame);
             f.setImageViewBitmap(R.id.frame, frames.get(i < n ? i : 2 * n - 2 - i));
             v.addView(R.id.fini, f);
         }
