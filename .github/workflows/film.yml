@@ -1,0 +1,24 @@
+name: Temporary pictures
+on:
+  push:
+    branches: [claude/project-thread-i8enw0]
+    paths: [look/shots.mjs, .github/workflows/film.yml]
+concurrency: { group: finiboo-page, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
+          sleep 6
+          node look/shots.mjs
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add look/out; git commit -qm "Temporary pictures"; git pull -q --no-rebase origin claude/project-thread-i8enw0; git push -q

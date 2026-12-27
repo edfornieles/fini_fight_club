@@ -44,7 +44,7 @@ export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
 }
 
 function YouTwo({ tokenId, fini, name, isBud, linked, level }: { tokenId: number; fini?: Fini; name: string; isBud: boolean; linked: LinkedMood; level: number }) {
-  const { level: bond, index, next } = levelFor(useFriendPoints(tokenId)), points = useFriendPoints(tokenId);
+  const points = useFriendPoints(tokenId), { level: bond, index, next } = levelFor(points);
   const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId);
   const accountId = useAccount((s) => s.id), nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
   const [editing, setEditing] = useState<"" | "name" | "you">("");
@@ -65,7 +65,7 @@ function YouTwo({ tokenId, fini, name, isBud, linked, level }: { tokenId: number
     <section>
       <h2>You and {name}</h2>
       <dl>
-        <div><dt>You two</dt><dd>{bond.name}<small>{next ? `${next.at - points} more hearts to ${next.name.toLowerCase()}. ${next.unlock}.` : "As close as it gets."}</small><Awaken tokenId={tokenId} fini={fini} name={name} close={index >= 3} /></dd></div>
+        <div><dt>Friendship</dt><dd>{bond.name}<small>{next ? `${next.at - points} more hearts to ${next.name.toLowerCase()}. ${next.unlock}.` : "As close as it gets."}</small><Awaken tokenId={tokenId} fini={fini} name={name} close={index >= 3} /></dd></div>
         <div>
           <dt>Energy</dt>
           <dd>

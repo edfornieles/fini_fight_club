@@ -6,7 +6,7 @@
 .them__place .home-hero__who { pointer-events: none; }
 .them__place .home-hero__who a { pointer-events: auto; }
 .them__place .home-hero__who h1, .them__place .home-hero__who p { text-shadow: 0 1px 14px rgba(22, 18, 29, 0.45); }
-.them__place .home-hero__who p { max-width: 24em; }
+.them__place .home-hero__who p { max-width: 24em; text-wrap: balance; }
 
 /* What you see is 22px, what you can tap is 48. */
 .them__dock { position: absolute; z-index: 3; right: 32px; bottom: 40px; display: grid; }
@@ -26,6 +26,8 @@
 /* ── About them ── */
 .them__about { display: grid; grid-template-columns: minmax(280px, 400px) minmax(0, 680px); justify-content: center; align-items: start; gap: 88px; padding: 88px 40px 112px; scroll-margin-top: 0; }
 .them__card { position: sticky; top: 40px; display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+.them__about:not(:has(.them__facts > *)) { grid-template-columns: minmax(280px, 400px); }
+.them__facts:empty { display: none; }
 .them__facts { display: grid; gap: 72px; font-size: 17px; line-height: 1.4; }
 .them__facts dl { margin: 24px 0 0; }
 .them__facts dl > div { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 12px; padding: 13px 0; border-top: 1px solid #e3e0e9; }
@@ -37,6 +39,8 @@
 .them__energy i.is-on { background: var(--fb-ink); }
 .them__acts { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: -10px; }
 .them__acts > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-ink); font: 500 16px var(--fb-font); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.them__facts dd:has(> .them__acts):not(:has(> small)) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.them__facts dd:not(:has(> small)) > .them__acts { margin: -10px 0; }
 .them__facts form { display: flex; gap: 6px; }
 .them__facts input { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 500 17px var(--fb-font); }
 .them__facts input:focus-visible { outline: 3px solid var(--fb-star); }
