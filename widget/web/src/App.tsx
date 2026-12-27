@@ -206,13 +206,13 @@ export function App() {
     setGift({ find, treats });
   }
 
-  // Widget pictures: the favourite first.
+  // Widget pictures: whoever you are with first, then your best pal.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.favourite, g.finis.length, screen === "pack", key]);
+  }, [g.favourite, g.finis.length, screen === "pack", key, showing, reading?.pose, readings[g.favourite]?.pose]);
   const put = g.out.join();
   useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
   useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);

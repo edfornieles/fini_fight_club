@@ -117,7 +117,8 @@ final class World {
         if (!scene.endsWith("-storm") && !scene.endsWith("-tornado")) finds(g, finds, lit(light)); // brought in, out of the weather
         g.restore();
         if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
-        shade(g, w, h);
+        if (phase.equals("dusk")) sunset(g, h, scene);
+        shade(g, w, h, phase, scene);
         return out;
     }
 
@@ -127,11 +128,20 @@ final class World {
         } catch (IOException | RuntimeException e) { return null; }
     }
 
-    /** White words can be read over anything, even snow. */
-    private static void shade(Canvas g, int w, int h) {
-        boolean wide = w > h * 1.4f;
+    /** Low sun on everything, so the grass is gold and not brown. Not when it is raining or blowing. */
+    private static void sunset(Canvas g, int h, String scene) {
+        if (scene.matches(".*-(rain|storm|tornado|fog|bigdown)")) return;
         Paint p = new Paint();
-        p.setShader(wide ? new LinearGradient(w * 0.36f, 0, w * 0.72f, 0, 0x00182444, 0x8c182444, Shader.TileMode.CLAMP) : new LinearGradient(0, 0, 0, h * 0.44f, 0x94182444, 0x00182444, Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0, 0, 0, h, new int[] {0x00ff9a5c, 0x52ffa860, 0x2effb45c}, new float[] {0.1f, 0.5f, 1}, Shader.TileMode.CLAMP));
+        g.drawRect(0, 0, 10000, h, p);
+    }
+
+    /** White words can be read over anything, even snow. The sky only gets deeper, never grey, and a pale one more than a blue one. */
+    private static void shade(Canvas g, int w, int h, String phase, String scene) {
+        boolean wide = w > h * 1.4f, pale = scene.matches(".*-(snow|fog|cloud|frost|tornado)");
+        int to = (phase.equals("dusk") ? 0x4a2a6e : phase.equals("night") ? 0x182444 : 0x1f5490) | (pale || wide ? 0x94 : 0x68) << 24, from = to & 0xffffff;
+        Paint p = new Paint();
+        p.setShader(wide ? new LinearGradient(w * 0.36f, 0, w * 0.72f, 0, from, to, Shader.TileMode.CLAMP) : new LinearGradient(0, 0, 0, h * 0.44f, to, from, Shader.TileMode.CLAMP));
         g.drawRect(0, 0, w, h, p);
     }
 

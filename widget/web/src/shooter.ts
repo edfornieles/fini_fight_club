@@ -25,29 +25,33 @@ async function giveWay(took: number) {
   await new Promise((r) => setTimeout(r, Math.max(30, Math.min(took * 2, 1500))));
   while (performance.now() - touched < 700) await breathe();
 }
-let queue: Promise<void> = Promise.resolve();
+let queue: Promise<void> = Promise.resolve(), asked = 0;
 
 export type Sitter = { fini: number; source: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
-/** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
+/** Photographs these Finis in order, skipping any already done. Safe to call as often as you like: a newer list takes over
+ *  from an older one, so the pose the weather has just changed to comes first. */
 export function photograph(sitters: Sitter[], onDone?: () => void) {
+  const mine = ++asked, stop = () => mine !== asked;
   queue = queue.then(async () => {
     const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...(travels ? TRAVEL : []), ...ALWAYS, ...posesOf(source)])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
       const todo = take.filter((s) => framesTaken(fini, s) < FRAMES);
+      if (stop()) return;
       if (!todo.length) continue;
       await studio();
-      await album(fini, todo).catch((e) => console.warn("photo", fini, e));
+      await album(fini, todo, stop).catch((e) => console.warn("photo", fini, e));
       onDone?.();
     }
   });
   return queue;
 }
 
-async function album(fini: number, shots: Shot[]) {
+async function album(fini: number, shots: Shot[], stop: () => boolean) {
   const s = await sitting(fini);
   for (const shot of shots) {
+    if (stop()) return;
     await s.pose(shot);
     for (let i = 0; i < FRAMES; i++) {
       const began = performance.now(), photo = s.shoot(i), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));

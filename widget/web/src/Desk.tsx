@@ -181,7 +181,7 @@ function Frames({ fini, pose, late, fast = false, still = false }: { fini: numbe
   const all = desk.frames(fini, pose) ?? desk.frames(fini, "happy") ?? desk.any(fini) ?? [], n = all.length, [i, setI] = useState(late);
   useEffect(() => { if (still) return; const t = setInterval(() => setI((x) => x + 1), fast ? 90 : 150); return () => clearInterval(t); }, [fast, still]);
   const k = n < 2 ? 0 : i % (2 * n - 2);
-  return n ? <img src={all[k < n ? k : 2 * n - 2 - k] ?? all[0]} alt="" draggable={false} /> : <span className="waiting">Getting ready</span>;
+  return n ? <img src={all[k < n ? k : 2 * n - 2 - k] ?? all[0]} alt="" draggable={false} data-pose={desk.frames(fini, pose) ? pose : undefined} /> : <span className="waiting">Getting ready</span>;
 }
 
 function Air({ kind }: { kind: string }) {
@@ -245,8 +245,14 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
       for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], [x, y, z] = SPOTS[i]; if (q) c.drawImage(q, x - z / 2, y - z, z, z); }
       c.restore();
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 44; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); const far = 0.5 + rnd() * 0.6; c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 2.6 * far * unit, 1.4 * far * unit); c.restore(); }
+      if (phase === "dusk" && !/-(rain|storm|tornado|fog|bigdown)$/.test(scene)) { // low sun, so the grass is gold and not brown
+        const sun = c.createLinearGradient(0, 0, 0, h);
+        sun.addColorStop(0.1, "#ff9a5c00"); sun.addColorStop(0.5, "#ffa86052"); sun.addColorStop(1, "#ffb45c2e");
+        c.fillStyle = sun; c.fillRect(0, 0, w, h);
+      }
+      const deep = phase === "dusk" ? "#4a2a6e" : phase === "night" ? "#182444" : "#1f5490", pale = /-(snow|fog|cloud|frost|tornado)$/.test(scene);
       const shade = wide ? c.createLinearGradient(w * 0.36, 0, w * 0.72, 0) : c.createLinearGradient(0, h * 0.44, 0, 0); // white words can be read over anything, even snow
-      shade.addColorStop(0, "#18244400"); shade.addColorStop(1, wide ? "#1824448c" : "#18244494");
+      shade.addColorStop(0, `${deep}00`); shade.addColorStop(1, deep + (pale || wide ? "94" : "68"));
       c.fillStyle = shade; c.fillRect(0, 0, w, h);
     });
     return () => { live = false; };
