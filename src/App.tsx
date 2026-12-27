@@ -14,6 +14,7 @@ const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => (
 const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ default: m.FiniWidgetPage })));
 const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m.AdoptPage })));
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
+const LettersPage = lazy(() => import("./pages/LettersPage").then(m => ({ default: m.LettersPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ default: m.ProductPage })));
 
@@ -78,7 +79,7 @@ function MainApp() {
     <>
       {!isWidget && <SiteNav />}
       {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves. */}
-      {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
+      {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/letters" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Routes>
@@ -92,6 +93,7 @@ function MainApp() {
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/discord" element={<DiscordPage />} />
             <Route path="/terms" element={<TermsPage />} />
+            <Route path="/letters" element={<LettersPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Pages that no longer exist: old links and bookmarks still land somewhere. */}
