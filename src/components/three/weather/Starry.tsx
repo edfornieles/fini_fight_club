@@ -1,7 +1,7 @@
 /** A clear night: deep sky, a river of stars, a big soft moon, and shooting stars to wish on. */
 import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, ShaderMaterial, Vector4 } from "three";
+import { AdditiveBlending, ShaderMaterial, Vector3, Vector4 } from "three";
 import { cards, FLAT, NOISE, rgb, type Time, useDrawn } from "./kit";
 
 /** Sends a shooting star across, from the left of the picture to the right. */
@@ -67,10 +67,14 @@ function Heavens({ time, shot, when }: { time: Time; shot: Vector4; when: When }
   return <mesh position={[0, 12.6, -31]} material={m} raycast={() => null}><planeGeometry args={[136, 26]} /></mesh>;
 }
 
-function Moon({ time, when }: { time: Time; when: When }) {
+/** Which way the sun is, for a moon that has come this far round: 0 is full, half a turn is new, and above 0 it is growing. */
+export const sunOnMoon = (round: number) => new Vector3(Math.sin(round) * 0.94, Math.sin(round) * -0.34, Math.cos(round));
+/** How much of it that lights up, 0 to 1. */
+export const moonlit = (round: number) => (1 + Math.cos(round)) / 2;
+function Moon({ time, when, round = 0, big = 1 }: { time: Time; when: When; round?: number; big?: number }) {
   const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: time }, vertexShader: FLAT,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; ${NOISE}
+    transparent: true, depthWrite: false, uniforms: { uTime: time, uSun: { value: sunOnMoon(round) }, uPart: { value: moonlit(round) } }, vertexShader: FLAT,
+    fragmentShader: `varying vec2 vUv; uniform float uTime, uPart; uniform vec3 uSun; ${NOISE}
       void main(){
         vec2 p = (vUv - .5) * 9.; float r = length(p);
         float disc = smoothstep(1.02, .985, r);
@@ -79,10 +83,13 @@ function Moon({ time, when }: { time: Time; when: When }) {
         vec3 c = mix(vec3(1., .985, .9), vec3(.83, .82, .84), seas) * (.72 + .3 * lit);
         for (int i = 0; i < 5; i++) { float k = float(i); vec2 o = vec2(sin(k * 2.4 + 1.), cos(k * 3.7)) * (.3 + .1 * k); float d = length(p - o) / (.07 + .035 * mod(k, 3.)); c *= 1. - .09 * smoothstep(1., .8, d) + .07 * smoothstep(.2, 0., abs(d - 1.)); }
         float glow = .5 * exp(-(r - 1.) * 1.5) + .17 * exp(-(r - 1.) * .55); glow *= smoothstep(4.5, 2.4, r) * (.96 + .04 * sin(uTime * .6));
-        gl_FragColor = vec4(mix(vec3(.80, .86, 1.), c, disc), max(disc, clamp(glow, 0., 1.)));
+        // The part the sun can't see: only a breath of light, borrowed from us.
+        float day = max(step(.999, uPart), smoothstep(-.03, .12, dot(vec3(p, z), uSun)));
+        glow *= .1 + .9 * uPart; c = mix(vec3(.2, .25, .5) * (.8 + .3 * c.r) + .12 * smoothstep(.75, 1., r), c, day);
+        gl_FragColor = vec4(mix(vec3(.80, .86, 1.), c, disc), max(disc * mix(.72, 1., day), clamp(glow, 0., 1.)));
       }`,
-  }), [time]);
-  return <mesh position={when === "evening" ? [4.1, 8.6, -30.4] : [3.7, 11.2, -30.4]} material={m} raycast={() => null}><planeGeometry args={[13, 13]} /></mesh>;
+  }), [time, round]);
+  return <mesh position={when === "evening" ? [4.1, 8.6, -30.4] : [3.7, 11.2, -30.4]} scale={big} material={m} raycast={() => null}><planeGeometry args={[13, 13]} /></mesh>;
 }
 
 /** Fireflies: warm, slow, each with its own rhythm of glowing and going out. */
@@ -118,14 +125,14 @@ function Moonlit({ time }: { time: Time }) {
   return <mesh position={[0.2, 0.014, 0.6]} rotation-x={-Math.PI / 2} material={m} raycast={() => null} renderOrder={1}><planeGeometry args={[7.4, 6]} /></mesh>;
 }
 
-export const Starry = forwardRef<StarApi, { time: Time; when: When; onSky?: () => void }>(function Starry({ time, when, onSky }, api) {
+export const Starry = forwardRef<StarApi, { time: Time; when: When; onSky?: () => void; /** See sunOnMoon. */ round?: number; big?: number }>(function Starry({ time, when, onSky, round, big }, api) {
   const shot = useMemo(() => new Vector4(-99, 1, 3, 0), []);
   useImperativeHandle(api, () => () => { shot.set(time.value, 0.6 + Math.random() * 1.6, 2 + Math.random() * 1.6, 0); }, [shot, time]);
   useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
   return (
     <>
       <Heavens time={time} shot={shot} when={when} />
-      <Moon time={time} when={when} />
+      <Moon time={time} when={when} round={round} big={big} />
       <Moonlit time={time} />
       <Fireflies time={time} />
       {onSky && <mesh position={[0, 12, -24]} visible={false} onPointerDown={(e) => { e.stopPropagation(); onSky(); }}><planeGeometry args={[60, 22]} /></mesh>}

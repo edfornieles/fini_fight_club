@@ -2048,7 +2048,7 @@ def knock(arm):
         wave = math.sin((f - 142) / 4 * math.pi) * bell(f, 141, 169) ** .5 if 141 < f < 169 else 0
         step = math.sin((f - 8) / 8 * math.pi) * (bell(f, 7, 42) ** .4 if 7 < f < 42 else 0) + math.sin((f - 170) / 7 * math.pi) * (bell(f, 170, 199) ** .4 if 170 < f < 199 else 0)
         rots = upright(lo, lf, le, ro + wave * 13, rf - tap * 10 + pull * 8, re + tap * 26 - pull * 14, sp + tap * 1.5, hd + tap * 2, turn, tilt - step * 3, cr, {"L": max(0, step) * .45, "R": max(0, -step) * .45}, hip=step * 3 + wave * 2)
-        stood(P, f, rots, cr, up=abs(step) * .02, y=-near * .30, sq=-tap * .012)
+        stood(P, f, rots, cr, up=abs(step) * .02, y=-near * 1.0, sq=-tap * .012)
     checks(arm, "Fin_Bone_Hand_R", (66, 70, 120, 154)); checks(arm, "Fin_Bone_Head", (0, 50)); checks(arm, "Fin_Bone_Foot_L", (0, 24, 70))
     return P.act
 
