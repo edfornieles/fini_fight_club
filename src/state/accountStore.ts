@@ -11,11 +11,12 @@ import { isBestBud, restoreBestBud, clearBestBud } from "./bestBud";
 import type { User } from "@supabase/supabase-js";
 import { roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
+import { drawCards, MOST_CARDS } from "../world/packs";
 import { supabase, isOnline } from "../lib/supabase";
 
 export const HAND_SIZE = 10;
 export const PICKS = 3;
-export const MAX_BENCH = 57;
+export const MAX_BENCH = MOST_CARDS - 3;
 export const PACK_COST_STARS = 250;
 export const BONUS_PACK_SIZE = 3;
 export const WELCOME_STARS = 100;
@@ -61,11 +62,8 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 /** Ten random Finis, with at least two of each role so any team is possible. */
 export function dealHand(): number[] {
-  const deck = shuffle(roster);
-  const sure = (["tank", "striker", "healer"] as const).flatMap((role) =>
-    deck.filter((f) => f.role === role).slice(0, 2),
-  );
-  const rest = deck.filter((f) => !sure.includes(f)).slice(0, HAND_SIZE - sure.length);
+  const sure = (["tank", "striker", "healer"] as const).flatMap((role) => drawCards(roster.filter((f) => f.role === role), 2));
+  const rest = drawCards(roster.filter((f) => !sure.includes(f)), HAND_SIZE - sure.length);
   return shuffle([...sure, ...rest]).map((f) => f.tokenId);
 }
 
@@ -268,9 +266,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     const room = MAX_BENCH - bench.length;
     if (room < BONUS_PACK_SIZE) return [];
     const owned = new Set([...starters, ...bench]);
-    const pool = shuffle(roster.filter((f) => !owned.has(f.tokenId)));
-    const count = Math.min(BONUS_PACK_SIZE, room, pool.length);
-    const added = pool.slice(0, count).map((f) => f.tokenId);
+    const added = drawCards(roster.filter((f) => !owned.has(f.tokenId)), BONUS_PACK_SIZE).map((f) => f.tokenId);
     if (!added.length) return [];
     const nextBench = [...bench, ...added];
     const nextStars = stars - PACK_COST_STARS;

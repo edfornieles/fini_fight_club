@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { roster, type Fini } from "../../game/run/roster";
+import { firstThirty, type Fini } from "../../game/run/roster";
 import { arrange, type Slot } from "./arrange";
 
-const all: Slot[] = roster.map((fini) => ({ fini, have: true }));
+const all: Slot[] = firstThirty.map((fini) => ({ fini, have: true }));
 /** A made-up big collection: everyone, `times` over, each with a number of its own. */
-const many = (times: number): Slot[] => Array.from({ length: times }, (_, n) => roster.map((f) => ({ have: true, fini: { ...f, tokenId: f.tokenId + n * 10000 } as Fini }))).flat();
+const many = (times: number): Slot[] => Array.from({ length: times }, (_, n) => firstThirty.map((f) => ({ have: true, fini: { ...f, tokenId: f.tokenId + n * 10000 } as Fini }))).flat();
 
 describe("arranging a binder", () => {
   it("gives each family a row of its own when there are three of each", () => {
@@ -21,7 +21,7 @@ describe("arranging a binder", () => {
 
   it("keeps a clan together, in order of name, without holes while clans are small", () => {
     const { pockets, groups } = arrange(many(2), "clan");
-    expect(groups.map((g) => g.name)).toEqual([...new Set(roster.map((f) => f.clan))].sort((a, b) => a.localeCompare(b)));
+    expect(groups.map((g) => g.name)).toEqual([...new Set(firstThirty.map((f) => f.clan))].sort((a, b) => a.localeCompare(b)));
     expect(pockets.every(Boolean)).toBe(true);
     for (const g of groups) expect(pockets.slice(g.at, g.at + g.count).every((s) => s!.fini.clan === g.name)).toBe(true);
   });

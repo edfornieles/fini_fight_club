@@ -187,6 +187,7 @@ export function CollectionPage() {
             <option value="rarity">Rarest first</option>
             <option value="level">Highest level first</option>
             <option value="number">By number</option>
+            <option value="generation">By generation</option>
           </select>
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
         </div>

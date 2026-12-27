@@ -12,7 +12,7 @@ import "./binder.css";
 
 /** Whether what someone typed fits this one. `name`: what its person calls it, if they have it. */
 export const fitsWords = (f: Fini, words: string, name: string = f.name) =>
-  [name, String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words.trim().toLowerCase()));
+  [name, String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, `Gen ${f.gen}`, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words.trim().toLowerCase()));
 
 export function CardPicker({ title, from, onPick, onClose }: { title: string; from: Fini[]; onPick: (tokenId: number) => void; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), narrow = useNarrow(), [find, setFind] = useState("");
