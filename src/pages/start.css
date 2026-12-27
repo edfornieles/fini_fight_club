@@ -6,7 +6,7 @@
 .guys :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 
 .guys-room { position: relative; height: calc(100svh - 64px); min-height: 540px; max-height: 960px; overflow: hidden; background: #cbb28d; color: #fff; }
-.guys-room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(22, 18, 29, 0.5), transparent 30%, transparent 72%, rgba(22, 18, 29, 0.42)); }
+.guys-room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(22, 18, 29, 0.78), rgba(22, 18, 29, 0.4) 26%, transparent 46%, transparent 66%, rgba(22, 18, 29, 0.66)); }
 .guys-room > header, .guys-room__go, .guys-room__hint { position: absolute; z-index: 7; }
 .guys-room > header { top: 36px; left: 40px; right: 40px; pointer-events: none; }
 .guys-room > header > * { pointer-events: auto; width: fit-content; max-width: 100%; }
@@ -46,7 +46,7 @@
 .guys-shelf .is-got { color: var(--fb-ink); }
 
 @media (max-width: 820px) {
-  .guys-room { height: calc(100svh - 64px - 60px); min-height: 480px; }
+  .guys-room { height: min(calc(100svh - 124px), 138vw); min-height: 440px; }
   .guys-room canvas { touch-action: pan-y !important; } /* swiping up over the room still scrolls the page */
   .guys-room > header { top: 20px; left: 20px; right: 20px; }
   .guys-room h1 { font-size: clamp(34px, 11vw, 56px); }

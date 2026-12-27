@@ -143,7 +143,7 @@ function WalkingFini({
         />
       </Suspense>
       {selected && (
-        <Html position={[0, 1.88, 0]} center distanceFactor={narrow ? 9 : 13} zIndexRange={[5, 0]}>
+        <Html position={[0, 1.88, 0]} center distanceFactor={narrow ? 9 : 7.5} zIndexRange={[5, 0]}>
           <div
             style={{
               padding: "2px 10px",

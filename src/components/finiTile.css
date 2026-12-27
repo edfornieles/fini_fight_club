@@ -1,6 +1,10 @@
 /* A card, and the one canvas that draws every card's Finiboo over the page. */
 .card { position: relative; display: flex; flex-direction: column; min-width: 0; font-family: var(--fb-font); color: var(--fb-ink); text-align: left; }
 .card__art { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 4 / 5; margin-bottom: 14px; border-radius: var(--fb-radius); overflow: hidden; background: var(--fb-theirs); box-shadow: inset 0 0 0 1px rgba(22, 18, 29, 0.08); }
+/* Rare ones have their own backdrop, painted over the page as a square: round its corners from above. */
+.card:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .card__art { overflow: visible; border-radius: 0; box-shadow: none; }
+.card:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .card__art::after { content: ""; position: absolute; inset: -1px; z-index: 5; pointer-events: none; --r: calc(var(--fb-radius) + 1px); --cut: transparent calc(var(--r) - 1px), var(--fb-paper) var(--r);
+  background: radial-gradient(circle at 100% 100%, var(--cut)) 0 0, radial-gradient(circle at 0 100%, var(--cut)) 100% 0, radial-gradient(circle at 100% 0, var(--cut)) 0 100%, radial-gradient(circle at 0 0, var(--cut)) 100% 100%; background-size: var(--r) var(--r); background-repeat: no-repeat; }
 button.card__art { cursor: pointer; }
 .card.is-selected .card__art { outline: 4px solid var(--fb-ink); outline-offset: 3px; }
 .card h3 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); overflow-wrap: anywhere; }

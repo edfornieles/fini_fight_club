@@ -8,8 +8,10 @@ const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 /** A first pack: five from the dealt hand, with every role in it so any favourite makes a playable team.
  *  You keep all five: one favourite, and the start of a collection. */
 export const FIRST_PACK = 5;
+/** Cocoa's model file comes out in pieces. Not someone's first impression, until it is repaired. */
+const BROKEN = 1020;
 export function firstPack(hand: number[]): number[] {
-  const known = hand.filter((id) => byId.has(id));
+  const known = hand.filter((id) => byId.has(id) && id !== BROKEN);
   const sure = (["tank", "striker", "healer"] as const).flatMap((r) => known.filter((id) => byId.get(id)!.role === r).slice(0, 1));
   return [...sure, ...known.filter((id) => !sure.includes(id))].slice(0, FIRST_PACK).sort((a, b) => known.indexOf(a) - known.indexOf(b));
 }

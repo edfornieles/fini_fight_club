@@ -2,7 +2,7 @@
 .cards-page { min-height: calc(100svh - 64px); background: var(--fb-paper); color: var(--fb-ink); font-family: var(--fb-font); }
 .cards-page :is(h1, h2) { margin: 0; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); text-wrap: balance; }
 .cards-page h2 { font-size: clamp(32px, 3.6vw, 52px); }
-.cards-page p { margin: 0; font-size: 17px; line-height: 1.4; text-wrap: pretty; }
+:where(.cards-page) p { margin: 0; font-size: 17px; line-height: 1.4; text-wrap: pretty; }
 .cards-page a:not(.fb-button) { color: inherit; text-underline-offset: 4px; }
 .cards-page :is(a, button, select):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 .cards-page--empty { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px; box-sizing: border-box; padding: 40px; }
@@ -52,7 +52,7 @@
 .swap-head p { max-width: 32em; font-size: 19px; }
 
 /* A swap going through: both cards change places. An offer: yours comes forward. */
-.swap-done { position: fixed; inset: 0; z-index: 210; display: grid; place-content: center; justify-items: center; gap: 32px; background: var(--fb-paper); cursor: pointer; }
+.swap-done { min-height: calc(100svh - 64px); overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 32px; background: var(--fb-paper); cursor: pointer; }
 .swap-done h2 { font-size: clamp(44px, 7vw, 96px); letter-spacing: -0.045em; }
 .swap-done > div { display: flex; justify-content: center; gap: 24px; }
 .swap-done .card { width: min(300px, 40vw); }

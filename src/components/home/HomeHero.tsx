@@ -81,7 +81,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
     : stage === "out" ? (narrow ? { x: 0.5, y: 0.52, tall: 0.4, across: 2.5, at: spotOf(focus) } : { x: 0.5, y: 0.58, tall: 0.42, across: 8.8 })
-    : narrow ? { x: 0.5, y: 0.785, tall: 0.36, across: 2.6 } : { x: 0.69, y: 0.63, tall: 0.45 };
+    : narrow ? { x: 0.5, y: 0.77, tall: 0.35, across: 2.6 } : { x: 0.69, y: 0.63, tall: 0.45 };
 
   return (
     <section className={`home-hero${favourite === null ? ` home-hero--${stage}` : ""}`} data-phase={phase}

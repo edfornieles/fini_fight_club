@@ -63,7 +63,7 @@
 .home-pick > p { font-size: 19px; font-weight: 500; }
 .home-pick__names { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .home-pick__names button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-over); color: #fff; font: 600 17px var(--fb-font); cursor: pointer; }
-.home-pick__names button[aria-pressed="true"] { background: var(--fb-theirs); color: var(--fb-ink); }
+.home-pick__names button[aria-pressed="true"] { background: var(--fb-paper); color: var(--fb-ink); }
 
 .home-name { left: 50%; bottom: 32px; width: min(460px, calc(100vw - 32px)); transform: translateX(-50%); text-align: center; }
 .home-name > div { display: flex; padding: 6px; border-radius: var(--fb-radius); background: var(--fb-paper); }
