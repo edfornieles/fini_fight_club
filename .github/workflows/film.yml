@@ -2,7 +2,7 @@ name: Temporary films
 on:
   push:
     branches: [claude/project-thread-neidbv]
-    paths: [scripts/film.mjs, .github/workflows/film.yml, src/components/home/**]
+    paths: [scripts/film.mjs, .github/workflows/film.yml, src/components/cards/**]
 concurrency: { group: film, cancel-in-progress: true }
 permissions:
   contents: write
@@ -23,7 +23,8 @@ jobs:
           VITE_ASSET_CDN=https://fini.boo npx vite --port 5199 &
           sleep 6
           node scripts/film.mjs ${{ matrix.what }}
-          mkdir -p look-shots; ffmpeg -loglevel error -framerate 25 -i shots/${{ matrix.what }}/%04d.jpg -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 19 -movflags +faststart look-shots/rip-${{ matrix.what }}.mp4
+          mkdir -p look-shots; ffmpeg -loglevel error -framerate 25 -i shots/${{ matrix.what }}/%04d.jpg -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 19 -movflags +faststart look-shots/binder-${{ matrix.what }}.mp4
+          cp shots/*-card.png look-shots/
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add look-shots; git commit -qm "Temporary film ${{ matrix.what }}"
           for i in 1 2 3 4 5 6; do git pull -q --no-rebase origin claude/project-thread-neidbv && git push -q && break; sleep $((RANDOM % 5 + 1)); done
