@@ -122,6 +122,7 @@ a.guys-game:active { transform: scale(0.97); }
 .guys-book .is-you::after { content: ""; position: absolute; inset: 1px -13px 3px -12px; border: 2.5px solid #c2452f; border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%; transform: rotate(-5deg); opacity: 0.8; }
 .guys-book li:nth-child(3n + 1) { transform: rotate(-0.4deg); }
 .guys-book li:nth-child(3n + 2) { transform: translateX(3px) rotate(0.35deg); }
+.guys-shelf { width: 100%; max-width: 1120px; margin: 0 auto; }
 .guys-shelf h2 { font-size: clamp(32px, 3.6vw, 52px); }
 .guys-shelf p { margin-top: 12px; }
 .guys-shelf ul { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: clamp(22px, 2.4vw, 34px); font-weight: 600; letter-spacing: -0.02em; color: #aaa4b5; }
