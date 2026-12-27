@@ -55,7 +55,7 @@ export default function GuysMock() {
         </div>}
       </section>
       <section className="gm-below">
-        <div className="gm-title"><h2>Who lives here</h2><a href="#x">Swap someone in</a></div>
+        <div className="gm-title"><h2>Who lives here</h2><a href="#x">Swap</a></div>
         <ul className="gm-cards">{[1, 0, 2].map((i) => <li key={i}><FiniCard fini={TEAM[i]} level={[3, 4, 2][i]} /></li>)}</ul>
         <div className="gm-record"><h2>12 won, 7 lost</h2><p>One cup so far, and a souvenir to show for it.</p>
           <ol>{[["Won", "The Puddle Club", "Floss stood out"], ["Won", "Night Shift", "Ember stood out"], ["Lost", "Big Kevin's Lot", "Zip stood out"]].map(([a, b, c]) => <li key={b}><b>{a}</b><span>{b}</span><span>{c}</span></li>)}</ol></div>

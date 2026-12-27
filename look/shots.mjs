@@ -3,7 +3,7 @@ import { chromium } from "playwright"; import fs from "node:fs";
 const out = process.env.OUT ?? "look/out", only = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const S = process.env.DUMMY ? 1 : 2, VIEW = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: S, isMobile: true, hasTouch: true }, desk: { viewport: { width: 1440, height: 860 }, deviceScaleFactor: S === 2 ? 1.5 : 1 } };
-const night = "sky=night&asleep=0,2&says=Shh. They've only just gone off.&head=Two down, one to go&line=Zip and Ember are asleep.", ember = "sky=day&pick=2&says=I could eat.&line=A bit tired. One treat should do it.";
+const night = "sky=night&asleep=0,2&says=Shh. They've only just gone off.&head=Keep your voice down&line=Zip and Ember are asleep.", ember = "sky=day&pick=2&says=I could eat.&line=A bit tired. One treat should do it.";
 const SHOTS = [["phone-day", "phone", "sky=day"], ["phone-dusk", "phone", "sky=dusk&says=Stay for a bit.&head=Good evening&line=They won one today. You missed the dancing."], ["phone-night", "phone", night], ["phone-pick", "phone", ember], ["phone-swap", "phone", "sky=day&swap=1"], ["phone-below", "phone", "sky=day", 1], ["desk-day", "desk", "sky=day&post=1&talk=0&says=There you are. We saved you a spot."], ["desk-night", "desk", night], ["desk-below", "desk", "sky=day", 1]].filter((s) => !only.length || only.includes(s[0]));
 await Promise.all(SHOTS.map(async ([name, screen, query, below]) => {
   const c = await b.newContext(VIEW[screen]), p = await c.newPage();
