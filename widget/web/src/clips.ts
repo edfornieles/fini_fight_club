@@ -53,6 +53,14 @@ export const LOLLY = { clip: "fin_custom_lolly", out: 10 / 30, licks: [44 / 30, 
 export const STAMP = { clip: "fin_custom_stamp", steps: [7, 15, 22, 30, 37, 45, 157, 165, 172].map((f) => f / 30), breath: 62 / 30, blows: [80 / 30, 88 / 30, 96 / 30], rubs: 110 / 30 };
 export const SLIP = { clip: "fin_custom_slip", toe: 14 / 30, on: 38 / 30, whoas: [56 / 30, 70 / 30], glides: 93 / 30, off: 135 / 30, tada: 144 / 30 };
 
+/** Looking after today's plant. Same rule. */
+export const WATER = { clip: "fin_custom_water", hup: 14 / 30, tips: 40 / 30, stops: 88 / 30, looks: 112 / 30, pleased: 124 / 30, puts: 146 / 30 };
+export const INSPECT = { clip: "fin_custom_inspect", close: 36 / 30, other: 60 / 30, boop: 87 / 30, back: 93 / 30, nods: [110 / 30, 119 / 30] };
+export const TEND = { clip: "fin_custom_tend", under: 40 / 30, up: 64 / 30, tells: [70 / 30, 84 / 30, 98 / 30], down: 113 / 30, gone: 124 / 30, pats: [136 / 30, 146 / 30] };
+export const BRACE = { clip: "fin_custom_brace", blown: 12 / 30, holds: 54 / 30, peeps: 126 / 30, goes: 150 / 30 };
+/** Old moves for money, with how much of each is used. */
+export const COUGH = { clip: "fin_cough", secs: 6 }, FRET = { clip: "fin_distresssway", secs: 6.5 }, SHIVER = { clip: "fin_shiver", secs: 5 }, HUNGRY = { clip: "fin_hungrystomach", secs: 6.5 }, CROSS = { clip: "fin_angry", secs: 6 }, HELLO = { clip: "fin_neutral_wave", secs: 6 }, YAWN = { clip: "fin_neutral_yawn", secs: 7 };
+export const TILTS = "fin_neutral_idle2", HOPELESS = "fin_supersad_idle", DROWSY = "fin_neutral_sleepyeyes";
 /** A storm, from inside a den. */
 export const HUDDLE = { clip: "fin_custom_huddle", up: 44 / 30, peeps: 104 / 30, shivers: 148 / 30 };
 export const THUNDER = { clip: "fin_custom_thunder", flash: 2 / 30, counts: [34 / 30, 52 / 30, 70 / 30], boom: 83 / 30, eye: 137 / 30, gone: 160 / 30, brave: 179 / 30, bows: 214 / 30 };

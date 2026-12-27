@@ -130,6 +130,14 @@ export const sound = {
   /** A string pulled tight. */
   twang: (n = 0) => { tone(note(2 + n, 196), 0, 0.5, 0.12, "triangle", 1.06); },
   rustle: () => { for (let i = 0; i < 5; i++) hiss(i * 0.07, 0.06, 0.09, 2600 + Math.random() * 1500, 1400, 1.2); },
+  /** Something green going up, and the flower opening at the top. */
+  grow: (high = 1) => { const n = 5 + Math.round(high * 5); for (let i = 0; i < n; i++) pluck(note(i, 294), i * 0.06, 0.09); hiss(0, 0.5, 0.05, 700, 2600, 1.4); for (let i = 0; i < 5 * high; i++) tone(2100 + Math.random() * 2200, n * 0.06 + i * 0.06, 0.4, 0.022); },
+  /** Something green coming down. */
+  wilts: (low = 1) => { for (let i = 0; i < 4 + low * 2; i++) tone(note(5 - i, 294), i * 0.15, 0.6, 0.075, "triangle", 0.94); hiss(0.1, 1, 0.03, 900, 320, 0.8); },
+  /** Water out of a can. */
+  pour: () => { hiss(0, 1.5, 0.07, 2300, 3300, 0.8); for (let i = 0; i < 12; i++) plip(0.12 + i * 0.12 + Math.random() * 0.05, 0.035); },
+  /** Tin on earth. */
+  clank: () => { tone(840, 0, 0.16, 0.05, "triangle", 0.96); tone(1390, 0, 0.1, 0.03); },
   cheer: () => { [0, 2, 4, 5, 4, 5, 7].forEach((s, i) => pluck(note(s), i * 0.09, 0.15)); },
 };
 

@@ -1331,6 +1331,128 @@ def slip(arm):
     checks(arm, "Fin_Bone_Pelvis", (0, 38, 60, 80, 100, 130, 150, 190, 210)); checks(arm, "Fin_Bone_Foot_R", (110,))
     return P.act
 
+def leaning(f, K, P, n, extra=None, wob=None):
+    """The gardener's moves share one skeleton: K is [(frame, armL out, fwd, fore, armR out, fwd, fore, spine, side lean, head nod (-=up),
+    head turn, head tilt, crouch, hips across), ...]. Everything points to its left, where today's plant grows."""
+    lo, lf, le, ro, rf, re, sp, side, hd, turn, tilt, cr, across = keyed(K, f)
+    b = sin(f / n * 3) * (1 - min(1, abs(side) / 30))
+    e = extra or {}
+    cp = max(cr, 0)
+    rots = {
+        "Fin_Bone_UpperArm_L": [(Y, -D(lo + e.get("lo", 0))), (X, D(lf + e.get("lf", 0)))], "Fin_Bone_ForeArm_L": [(X, D(le + e.get("le", 0)))],
+        "Fin_Bone_UpperArm_R": [(Y, D(ro + e.get("ro", 0))), (X, D(rf + e.get("rf", 0)))], "Fin_Bone_ForeArm_R": [(X, D(re + e.get("re", 0)))],
+        "Fin_Bone_Pelvis": [(Y, D(side) * .3 + b * D(2)), (Z, D(turn) * .3)],
+        "Fin_Bone_Spine001": [(X, D(sp + e.get("sp", 0))), (Y, D(side) * .7), (Z, D(turn) * .4 + D(e.get("sz", 0)))],
+        "Fin_Bone_Head": [(X, D(hd + e.get("hd", 0))), (Z, D(turn) * .7 + D(e.get("hz", 0))), (Y, D(tilt) - D(side) * .35 + b * D(2) + D(e.get("ht", 0)))],
+        "Fin_Bone_Belly_001": [(X, sin(f / n * 6) * D(2))],
+        **legs(cp),
+    }
+    if cr < 0:
+        for s in "LR": rots[f"Fin_Bone_Ankle_{s}"] = [(X, -cr * D(60))]
+    sq = 1 - cp * .11 - min(cr, 0) * .4
+    P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((across + b * .012, 0, -cp * .07 - min(cr, 0) * .09))},
+          scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+
+def water(arm):
+    """Waters today's plant: heaves the can up (f18), leans over on tiptoe and pours (f42-88), gives it a last shake
+    (f90-98), stands back to look (f112) and is very pleased (f124-140)."""
+    n = 156
+    K = [
+        (0,    12,  -6, -14,  10,   0, -10,   2,   0,  -4,   0,  0,  .10,  0),
+        (14,   10,  10,  -8,  16, -10, -20,  14,   8,   8,  18,  0,  .55, .00),    # hup
+        (30,   54, -66, -30,  34,  16, -14,  -4,  -4,  -6,  20, -4,  -.05, .02),
+        (42,   66, -76, -14,  52,  22, -14,   6,  17,   8,  34,  8,  -.16, .08),   # leans over and tips it
+        (88,   66, -76, -14,  52,  22, -14,   7,  18,  10,  34, 10,  -.16, .08),
+        (100,  60, -62, -20,  46,  18, -14,   4,  12,   6,  32,  4,  .10, .06),
+        (112,  18,   2, -12,  14,   4, -14,  -6, -10,  -8,  30, 12,  .16, -.04),   # stands back
+        (126,  24, -10, -40,  44, -50, -80,  -7,  -8, -12,  22, 14, -.10, -.03),   # a paw to its cheek
+        (140,  24, -10, -40,  44, -50, -80,  -7,  -8, -12,  22, 14,  .02, -.03),
+        (156,  12,  -6, -14,  10,   0, -10,   2,   0,  -4,   0,  0,  .10,  0),
+    ]
+    P = Pose(arm, "fin_custom_water", n)
+    for f in range(n + 1):
+        shake = math.sin((f - 88) / 2 * math.pi) * bell(f, 87, 100)
+        slosh = math.sin(f / 5 * math.pi) * bell(f, 40, 92) * .6
+        glee = math.sin((f - 122) / 3 * math.pi) * bell(f, 121, 144)
+        leaning(f, K, P, n, dict(lf=shake * 12 + slosh * 3, lo=slosh * 2, sz=glee * 3, ht=glee * 4, ro=glee * 4))
+    checks(arm, "Fin_Bone_Hand_L", (0, 14, 30, 42, 88, 112))
+    checks(arm, "Fin_Bone_Head", (42, 88))
+    return P.act
+
+def inspect(arm):
+    """Is it doing anything? Tiptoes in (f20), nose right up to today's plant (f36-78), head one way then the other,
+    gives it one tiny poke (f88), jumps back (f92) and nods, satisfied (f112, 120)."""
+    n = 142
+    K = [
+        (0,    10,   0, -10,  10,   0, -10,   2,   0,  -4,   0,  0,  .10,  0),
+        (20,    6,  26, -10,   6,  26, -10,  -2,  -2,  -6,  26,  0, -.18, .02),
+        (36,   -6,  34, -16,  -6,  34, -16,  16,  20,   6,  38, 14,  .30, .13),
+        (52,   -6,  34, -16,  -6,  34, -16,  17,  21,   6,  38, 16,  .32, .13),
+        (62,   -6,  34, -16,  -6,  34, -16,  15,  18,  -2,  40,-14,  .20, .13),
+        (78,   -6,  34, -16,  -6,  34, -16,  15,  18,  -2,  40,-15,  .20, .13),
+        (87,   64, -46,  -6,  -6,  30, -16,  12,  16,   2,  36,  6,  .18, .12),    # boop
+        (94,   40,  10, -50,  50, -10, -50, -12, -14, -14,  30,  0, -.22, -.08),   # oh!
+        (102,  14,   0, -20,  14,   0, -20,   0,  -4,  -4,  18,  4,  .14, -.02),
+        (126,  12,   0, -14,  12,   0, -14,   2,   0,  -4,  10,  4,  .10,  0),
+        (142,  10,   0, -10,  10,   0, -10,   2,   0,  -4,   0,  0,  .10,  0),
+    ]
+    P = Pose(arm, "fin_custom_inspect", n)
+    for f in range(n + 1):
+        nod = bell(f, 106, 114) + bell(f, 115, 123)
+        leaning(f, K, P, n, dict(hd=nod * 17, sp=nod * 4))
+    checks(arm, "Fin_Bone_Hand_L", (0, 87, 94))
+    checks(arm, "Fin_Bone_Head", (36, 62))
+    return P.act
+
+def tend(arm):
+    """A hard day for the plant. Goes over (f24), gets both paws under its hanging head and lifts it (f40-66), holds it there and
+    tells it something (f66-112), lets go ever so gently (f120), and pats the earth twice (f136, 146)."""
+    n = 176
+    K = [
+        (0,     4,   0,  -8,   4,   0,  -8,  11,   0,  14,   0,  5,  .30,  0),
+        (24,    8, -14, -12,   6,  -8, -12,   8,  10,  10,  34,  4,  .22, .07),
+        (40,   44, -58, -10,  -8, -44, -20,  18,  20,  14,  38,  4,  .60, .12),    # under its chin
+        (66,   52, -96, -26, -18, -82, -34,   2,  13,  -4,  36, 10,  .02, .12),    # up you come
+        (112,  52, -96, -26, -18, -82, -34,   3,  14,  -3,  36, 14,  .04, .12),
+        (124,  48, -46, -14,  -6, -46, -14,   8,  10,   6,  34, -4,  .20, .08),
+        (134,  34, -40,  -6,   4,  -6, -10,  30,  22,  16,  32,  4,  .85, .11),    # pat, pat
+        (150,  34, -40,  -6,   4,  -6, -10,  30,  22,  16,  32,  4,  .85, .11),
+        (164,   8,   4, -10,   8,   4, -10,   4,   2,   2,  26, 10,  .16, .03),
+        (176,   4,   0,  -8,   4,   0,  -8,  11,   0,  14,   0,  5,  .30,  0),
+    ]
+    P = Pose(arm, "fin_custom_tend", n)
+    for f in range(n + 1):
+        pat = bell(f, 132, 140) + bell(f, 142, 150)
+        talk = math.sin((f - 70) / 7 * math.pi) * bell(f, 68, 112)
+        leaning(f, K, P, n, dict(lf=-pat * 16, ht=talk * 5, hd=abs(talk) * 3, lo=talk * 2, ro=talk * 2))
+    checks(arm, "Fin_Bone_Hand_L", (40, 66, 112, 138))
+    checks(arm, "Fin_Bone_Hand_R", (40, 66, 112))
+    return P.act
+
+def brace(arm):
+    """Everything is blowing away. An arm up against it (f12-44), throws itself round today's plant (f56) and hangs on, eyes shut,
+    shuddering (f56-118); peeps out (f126), and slowly lets go, still standing (f150)."""
+    n = 178
+    K = [
+        (0,     2,  -8, -16,   2,  -8, -16,  12,   0,  12,   0,  4,  .32,  0),
+        (12,   10,  14, -14,  58, -76, -52,  -8,  12,   2, -14,  6,  .24, .05),    # blown at, from its right
+        (44,   10,  14, -14,  58, -76, -52,  -6,  15,   6, -14,  8,  .30, .08),
+        (56,   60, -84, -40, -26, -78, -26,  12,  21,  15,  34, 10,  .55, .17),    # got you
+        (118,  60, -84, -40, -26, -78, -26,  13,  22,  17,  34, 12,  .60, .17),
+        (128,  58, -80, -38, -24, -74, -26,   6,  15,  -6, -16,  0,  .42, .15),    # is it over?
+        (142,  58, -80, -38, -24, -74, -26,   6,  15,  -6, -20,  0,  .42, .15),
+        (160,  10,  -4, -16,   8,  -4, -16,   2,   2,  -2,  20,  6,  .14, .03),
+        (178,   2,  -8, -16,   2,  -8, -16,  12,   0,  12,   0,  4,  .32,  0),
+    ]
+    P = Pose(arm, "fin_custom_brace", n)
+    for f in range(n + 1):
+        blown = math.sin(f / 3.1 * math.pi) * bell(f, 8, 50)
+        shud = math.sin(f / 1.5 * math.pi) * bell(f, 56, 122) ** .5 if 56 < f < 122 else 0
+        leaning(f, K, P, n, dict(sz=blown * 2 + shud * 1.4, ht=blown * 3, hz=shud * 1.6, rf=blown * 5))
+    checks(arm, "Fin_Bone_Hand_L", (56, 90, 118))
+    checks(arm, "Fin_Bone_Hand_R", (20, 56, 90))
+    return P.act
+
 def huddle(arm):
     """Sat in the den hugging itself. A long look up at the noise (f40-80), a peep to either side (f100-140), and a shiver now and then. Loops."""
     n = 192
@@ -1485,7 +1607,8 @@ if "puddle" in WANT:
 for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", stargaze), ("wish", wish), ("snowflake", snowflake), ("snowplay", snowplay),
                    ("fedup", fedup), ("wilt", wilt), ("atlast", atlast), ("slumber", slumber), ("nestle", nestle), ("rouse", rouse), ("stretch", stretch), ("wash", wash),
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
-                   ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter)):
+                   ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
+                   ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

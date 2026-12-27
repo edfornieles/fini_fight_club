@@ -10,6 +10,7 @@ import { heatShade } from "../../../src/components/three/weather/Heat";
 import { frost, snowShade } from "../../../src/components/three/weather/Snowy";
 import { fogShade } from "../../../src/components/three/weather/Foggy";
 import { windShade } from "../../../src/components/three/weather/Windy";
+import { type Money, moneyShade } from "../../../src/components/three/money/moods";
 import { stormShade } from "../../../src/components/three/weather/Stormy";
 import { twisterShade } from "../../../src/components/three/weather/Twister";
 import { sunShade } from "../../../src/components/three/weather/Sunny";
@@ -20,8 +21,8 @@ export type PlaceName = "meadow" | "pitch" | "garden" | "den" | "party";
 export const placeFor = (source: string): PlaceName =>
   source === "football" ? "pitch" : source === "company" || source === "investments" ? "garden" : source === "steam" || source === "chess" ? "den" : source === "countdown" ? "party" : "meadow";
 
-export function Place({ name, phase, sky, series, bare = false, alive = false, gust }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** How hard it blows this moment. */ gust?: Gust }) {
-  const light = partLight(phase), dim = isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" || sky === "tornado" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
+export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, gust }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** How hard it blows this moment. */ gust?: Gust }) {
+  const alive = weather || !!money, light = partLight(phase), dim = money === "bigdown" ? 0.72 : money === "down" ? 0.84 : isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" || sky === "tornado" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
   const meadow = useRef<Group>(null), white = alive && (sky === "snow" || sky === "frost");
   useLayoutEffect(() => { if (white) frost(meadow.current!, phase, sky === "frost" ? hoar(phase) : undefined); }, [white, phase, sky]);
   useLayoutEffect(() => { // the site looks from further away: up close, the nearest flowers are only big white blobs
@@ -34,12 +35,12 @@ export function Place({ name, phase, sky, series, bare = false, alive = false, g
   }, []);
   return (
     <>
-      <group ref={meadow}><PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} shade={sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "tornado" ? twisterShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
+      <group ref={meadow}><PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} shade={money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "tornado" ? twisterShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
       {name === "pitch" && <Pitch />}
-      {name === "garden" && !bare && <Garden series={series} />}
+      {name === "garden" && !bare && !money && <Garden series={series} />}
       {name === "den" && <Den />}
       {name === "party" && <Party />}
       {!bare && sky !== "rain" && !alive && <Sky sky={sky} />}

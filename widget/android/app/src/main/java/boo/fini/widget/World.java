@@ -41,7 +41,7 @@ final class World {
             int cw = Math.round(w / scale), ch = Math.round(h / scale), x = (b.getWidth() - cw) / 2, y = b.getHeight() - ch;
             g.drawBitmap(b, new Rect(x, y, x + cw, y + ch), new Rect(0, 0, w, h), new Paint(Paint.FILTER_BITMAP_FLAG));
         } catch (IOException | RuntimeException e) { /* the plain sky is fine */ }
-        if (r != null && place(source).equals("garden")) flowers(g, r.series, w, h);
+        if (r != null && place(source).equals("garden")) garden(g, r, phase.equals("day"), w, h);
         finds(g, finds, w, h);
         if (r != null) weather(g, r.sky, w, h);
         if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
@@ -59,8 +59,49 @@ final class World {
         }
     }
 
-    /** The last few prices, grown as flowers. */
-    private static void flowers(Canvas g, double[] v, int w, int h) {
+    /** The kind of day the money is having: its light, a string of lanterns for the month, and the week as flowers. Desk.tsx draws the same. */
+    private static void garden(Canvas g, Reading r, boolean day, int w, int h) {
+        switch (r.pose) {
+            case "bigup": g.drawColor(0x2effd45c); break;
+            case "down": g.drawColor(0x33506088); break;
+            case "bigdown": g.drawColor(0x66354368); break;
+            case "swing": weather(g, "wind", w, h); break;
+            case "shut": g.drawColor(0x26705aa0); break;
+            default: break;
+        }
+        lanterns(g, r.series, !day || r.pose.equals("shut"), w, h);
+        flowers(g, r.series, r.pose, w, h);
+    }
+
+    private static void lanterns(Canvas g, double[] v, boolean lit, int w, int h) {
+        int n = Math.min(22, v.length);
+        if (n < 8) return;
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (int i = v.length - n; i < v.length; i++) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float unit = Math.min(w, h) / 100f, wasX = 0, wasY = 0;
+        int[] paper = {0xffff99a8, 0xffffe09e, 0xffb8a8ff};
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < n; i++) { // the string first, then what hangs on it
+            double t = hi == lo ? 0.5 : (v[v.length - n + i] - lo) / (hi - lo);
+            float x = w * (-0.01f + 1.02f * i / (n - 1)), y = h * (0.17f - 0.11f * (float) t);
+            if (pass == 0) {
+                p.setColor(0x995a4a48);
+                p.setStrokeWidth(0.5f * unit);
+                if (i > 0) g.drawLine(wasX, wasY, x, y, p);
+            } else {
+                float s = (i == n - 1 ? 2.6f : 1.7f) * unit;
+                if (lit || i == n - 1) { p.setColor(0x40ffd27a); g.drawCircle(x, y + s, s * 2.2f, p); }
+                p.setColor(lit ? 0xffffecb0 : paper[i % 3]);
+                g.drawCircle(x, y + s, s, p);
+            }
+            wasX = x;
+            wasY = y;
+        }
+    }
+
+    /** The last few prices, grown as flowers. They hang their heads on a bad day. */
+    private static void flowers(Canvas g, double[] v, String pose, int w, int h) {
+        float hang = pose.equals("bigdown") ? 1 : pose.equals("down") ? 0.6f : 0;
         int n = Math.min(7, v.length);
         if (n < 2) return;
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
@@ -74,7 +115,16 @@ final class World {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2.2f * unit);
             p.setColor(0xff4c9a55);
-            g.drawLine(x, ground, x, top, p);
+            float bend = hang * 7 * unit;
+            if (bend > 0) { // over the top and down the other side
+                Path stem = new Path();
+                stem.moveTo(x, ground);
+                stem.lineTo(x, top + bend);
+                stem.quadTo(x, top - bend * 0.4f, x + bend, top + bend * 0.5f);
+                g.drawPath(stem, p);
+                x += bend;
+                top += bend * 0.9f;
+            } else g.drawLine(x, ground, x, top, p);
             p.setStyle(Paint.Style.FILL);
             p.setColor(petals[i % petals.length]);
             for (int k = 0; k < 6; k++) g.drawCircle(x + (float) Math.cos(k * Math.PI / 3) * 4.2f * unit, top + (float) Math.sin(k * Math.PI / 3) * 4.2f * unit, 3.4f * unit, p);
