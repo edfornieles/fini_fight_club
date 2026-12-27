@@ -286,13 +286,13 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
   c.rotation.z = -k * 0.2 + Math.sin(v * 5) * 0.2;
 });
 
-/** A patchwork blanket round its shoulders, open at the front so its paws are free. */
+/** A patchwork blanket pulled round it, with its paws out over the top. Open at the back, where wings and tails are. */
 function blanket() {
   const wide = Math.PI * 1.46, g = new LatheGeometry([[0.17, 0.735], [0.25, 0.715], [0.335, 0.655], [0.4, 0.55], [0.445, 0.42], [0.47, 0.28], [0.495, 0.13], [0.51, 0.055]].map(([x, y]) => new Vector2(x, y)), 72, Math.PI - wide / 2 + Math.PI, wide);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { // it hangs in folds, more of them the lower it gets
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), low = clamp((0.72 - y) / 0.66, 1), k = 1 + Math.sin(a * 9 + 1) * 0.055 * Math.max(0, low) + Math.sin(a * 17) * 0.018 * Math.max(0, low);
-    p.setXYZ(i, x * k, y + Math.sin(a * 9 + 1) * 0.012 * Math.max(0, low), z * k * 0.92 - 0.03);
+    p.setXYZ(i, x * k, y + Math.sin(a * 9 + 1) * 0.012 * Math.max(0, low), z * k - 0.01);
   }
   g.computeVertexNormals();
   const map = drawn(512, 256, (c) => {
@@ -307,7 +307,7 @@ function blanket() {
       c.strokeStyle = "rgba(120,70,80,.35)"; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(x + 3, y + 3, w - 6, h - 6);
     }
   });
-  return group([0, 0, 0], m(g, new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.12, roughness: 0.95, side: DoubleSide })), m(tube(0.03, ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - wide / 2 + (wide * i) / 12 + Math.PI; return [Math.sin(a) * 0.25, 0.715, Math.cos(a) * 0.25 * 0.92 - 0.03]; })), "#fff1dc"));
+  return group([0, 0, 0], m(g, new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.12, roughness: 0.95, side: DoubleSide })), m(tube(0.03, ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - wide / 2 + (wide * i) / 12 + Math.PI; return [Math.sin(a) * 0.25, 0.715, Math.cos(a) * 0.25 - 0.01]; })), "#fff1dc"));
 }
 
 // ------------------------------------------------------------------- poses

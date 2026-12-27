@@ -29,7 +29,7 @@ export const STATES: Record<Soul, State> = {
   sleptwell: { setting: "awake", shade: GOLD }, shortnight: { setting: "drowsy", shade: SOFT },
   putdown: { setting: "flowers", shade: GOLD }, screens: { setting: "plain" }, scrolling: { setting: "glass" },
   moonfull: { setting: "moon", moon: 0 }, moonnew: { setting: "moon", moon: Math.PI }, moonhalf: { setting: "moon", moon: Math.PI / 2 }, moongrowing: { setting: "moon", moon: 2.05 }, moonshrinking: { setting: "moon", moon: -2.05 },
-  lightsstorm: { setting: "lights", lights: 1.25 }, lightslively: { setting: "lights", lights: 0.85 }, lightssoft: { setting: "lights", lights: 0.5 }, lightsquiet: { setting: "lights", lights: 0.16 },
+  lightsstorm: { setting: "lights", lights: 1.05 }, lightslively: { setting: "lights", lights: 0.85 }, lightssoft: { setting: "lights", lights: 0.5 }, lightsquiet: { setting: "lights", lights: 0.16 },
   seahuge: { setting: "wind", gust: 0.75, shade: STILL }, seabig: { setting: "wind", gust: 0.45 }, seafair: { setting: "wind", gust: 0.16 }, seaflat: { setting: "plain" },
   groundrestless: { setting: "ground" }, groundstill: { setting: "plain" }, groundusual: { setting: "plain" }, grave: { setting: "ground", shade: STILL, hush: true },
   stationday: { setting: "station" }, stationnight: { setting: "station" },

@@ -1,12 +1,13 @@
 /** What a Finiboo's link means for the place it lives in, in the words the app's scene understands (widget/web/src/HomeScene). */
 import type { Mood } from "../../../widget/web/src/native";
-import { isPose, type Pose } from "../../../widget/web/src/props";
+import type { Pose } from "../../../widget/web/src/props";
+import { isSoul, type Soul } from "../three/soul/states";
 import type { Game } from "../three/football/days";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import type { FiniLiveMood } from "../../lib/finiMood";
 import type { WeatherKind } from "../../lib/weather";
 
-export type Life = { mood: Mood; source: string; sky: string; pose?: Pose; game?: Game; /** Prices, for the garden. */ series?: number[]; sleep: "" | "night" | "morning" };
+export type Life = { mood: Mood; source: string; sky: string; pose?: Pose | Soul; game?: Game; /** Prices, for the garden. */ series?: number[]; sleep: "" | "night" | "morning" };
 
 const MOOD: Record<FiniLiveMood, Mood> = { happy: "happy", neutral: "calm", sad: "sad", angry: "sad", sick: "poorly" };
 const SKY: Record<WeatherKind, string> = {
@@ -17,9 +18,9 @@ type News = Pick<LinkedMood, "mood" | "sourceId" | "weather" | "football" | "gam
 
 /** What the rest of the links look like from outside: the pose for each kind of day. The scene decides what each of them is. */
 const POSE_OF: Record<string, string> = { moon: "moon", lights: "lights", sea: "sea", ground: "ground", station: "station", wonder: "love", bigday: "wait" };
-function poseOf(news: News): Pose | undefined {
+function poseOf(news: News): Soul | undefined {
   const kind = news.reading?.kind, name = news.sourceId === "game" ? `battle${{ happy: "winning", sad: "losing" }[news.mood as string] ?? "even"}` : kind === "grave" ? kind : `${POSE_OF[news.sourceId ?? ""] ?? ""}${kind ?? ""}`;
-  return isPose(name) ? name : undefined;
+  return isSoul(name) ? name : undefined;
 }
 
 /** `hour` is yours, not its town's: it sleeps when you do, and wakes when you look in. `woken`: it has been up already this morning. */
