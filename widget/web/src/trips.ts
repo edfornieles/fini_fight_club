@@ -3,7 +3,7 @@
 import type { Pose } from "./props";
 import { mix } from "./visits";
 
-export type FindId = "pond" | "duck" | "snowman" | "igloo" | "windmill" | "sunflower" | "deckchair" | "campfire" | "lantern" | "goal" | "flag" | "trophy" | "football" | "gnome" | "beehive" | "fountain" | "scarecrow"
+export type FindId = "pond" | "snowman" | "igloo" | "windmill" | "sunflower" | "deckchair" | "campfire" | "lantern" | "goal" | "flag" | "trophy" | "football" | "gnome" | "beehive" | "fountain" | "scarecrow"
   | "arcade" | "robot" | "rocket" | "knight" | "rook" | "board" | "balloons" | "cake" | "bunting" | "lamp" | "telescope" | "tent" | "mushroom";
 
 /** Minutes, counted from a midnight long ago on the wall clock. */
@@ -30,17 +30,11 @@ export function tripNow(fini: number, now: number, met: number, opened: number):
   if (today && now < today.leaves && now >= today.leaves - SOON) return at("packing", today);
   return at("home", today && now < today.leaves ? today : outing(fini, day + 1, met));
 }
-/** Who looks after the place while it's out. */
-export function sitter(fini: number, all: number[], day: number) {
-  const others = all.filter((f) => f !== fini);
-  return others.length ? others[mix(fini, day, 6) % others.length] : 0;
-}
 export const clockTime = (minute: number) => `${Math.floor((minute % DAY) / 60)}:${String(minute % 60).padStart(2, "0")}`;
 
 type Find = { name: string; from: string[]; when: Pose[]; story: string };
 export const FINDS: Record<FindId, Find> = {
   pond: { name: "A pond", from: ["weather"], when: ["rain"], story: "It rained and rained, and then there was a pond. I carried it home very, very carefully." },
-  duck: { name: "A large duck", from: ["weather"], when: ["rain", "storm"], story: "I followed a duck to see where ducks go. It turned round. It had been following me." },
   snowman: { name: "A snowman", from: ["weather"], when: ["snow", "cold"], story: "We met on a hill. I said hello for an hour. Good listener." },
   igloo: { name: "An igloo", from: ["weather"], when: ["snow", "cold"], story: "I built it in one go. Then I noticed I was inside. Then I invented the door." },
   windmill: { name: "A windmill", from: ["weather", "battery"], when: ["storm", "toast", "charged", "plugged"], story: "The wind took my hat, so I took something of the wind's. Fair's fair." },
@@ -52,10 +46,10 @@ export const FINDS: Record<FindId, Find> = {
   flag: { name: "The big flag", from: ["football"], when: ["loss", "match"], story: "Win or lose, somebody has to hold the flag. I held it all the way home." },
   trophy: { name: "The cup", from: ["football", "chess"], when: ["win", "bigwin", "checkmate"], story: "They left the cup next to me for one second. ONE second. We'll give it back on Tuesday." },
   football: { name: "The match ball", from: ["football"], when: ["win", "bigwin", "match"], story: "It came over the fence and landed on my head. I've decided that counts as a save." },
-  gnome: { name: "A gnome", from: ["company", "investments"], when: ["level"], story: "He was standing very still, so I stood very still. He won. I had to bring him home." },
-  beehive: { name: "A beehive", from: ["company", "investments"], when: ["up"], story: "The bees said business is booming. I think they said booming. It was mostly buzz." },
+  gnome: { name: "A gnome", from: ["company", "investments"], when: ["level", "shut"], story: "He was standing very still, so I stood very still. He won. I had to bring him home." },
+  beehive: { name: "A beehive", from: ["company", "investments"], when: ["up", "rebound"], story: "The bees said business is booming. I think they said booming. It was mostly buzz." },
   fountain: { name: "A fountain", from: ["company", "investments"], when: ["bigup", "up"], story: "You throw in a coin and make a wish. I threw in a button. I wished for a coin." },
-  scarecrow: { name: "A scarecrow", from: ["company", "investments"], when: ["down"], story: "Things looked a bit droopy, so I found someone to keep an eye on it all. He has two eyes." },
+  scarecrow: { name: "A scarecrow", from: ["company", "investments"], when: ["down", "bigdown"], story: "Things looked a bit droopy, so I found someone to keep an eye on it all. He has two eyes." },
   arcade: { name: "An arcade machine", from: ["steam"], when: ["game"], story: "It only takes old coins. I've been paying in raisins, and it hasn't noticed." },
   robot: { name: "A small robot", from: ["steam", "battery"], when: ["game", "charged", "halfway"], story: "I taught it to wave. Then it taught me to beep. I think we're best friends. Beep." },
   rocket: { name: "A rocket", from: ["steam", "countdown", "battery"], when: ["game", "packed", "charged"], story: "I went to the moon and back. It was shut." },

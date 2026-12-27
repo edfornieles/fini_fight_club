@@ -25,29 +25,33 @@ async function giveWay(took: number) {
   await new Promise((r) => setTimeout(r, Math.max(30, Math.min(took * 2, 1500))));
   while (performance.now() - touched < 700) await breathe();
 }
-let queue: Promise<void> = Promise.resolve();
+let queue: Promise<void> = Promise.resolve(), asked = 0;
 
 export type Sitter = { fini: number; source: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
-/** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
+/** Photographs these Finis in order, skipping any already done. Safe to call as often as you like: a newer list takes over
+ *  from an older one, so the pose the weather has just changed to comes first. */
 export function photograph(sitters: Sitter[], onDone?: () => void) {
+  const mine = ++asked, stop = () => mine !== asked;
   queue = queue.then(async () => {
     const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...(travels ? TRAVEL : []), ...ALWAYS, ...posesOf(source)])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
       const todo = take.filter((s) => framesTaken(fini, s) < FRAMES);
+      if (stop()) return;
       if (!todo.length) continue;
       await studio();
-      await album(fini, todo).catch((e) => console.warn("photo", fini, e));
+      await album(fini, todo, stop).catch((e) => console.warn("photo", fini, e));
       onDone?.();
     }
   });
   return queue;
 }
 
-async function album(fini: number, shots: Shot[]) {
+async function album(fini: number, shots: Shot[], stop: () => boolean) {
   const s = await sitting(fini);
   for (const shot of shots) {
+    if (stop()) return;
     await s.pose(shot);
     for (let i = 0; i < FRAMES; i++) {
       const began = performance.now(), photo = s.shoot(i), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
@@ -98,6 +102,7 @@ export async function sitting(fini: number) {
       wear(body, face);
       // Room for whatever it is holding.
       all.copy(box);
+      if (loop === LOOP.asleep) all.union(measure(body)); // lying down is wider
       if (things) { things.tick(0.25, 0); all.expandByObject(things.things); }
       const top = all.max.y - Math.min(0, box.min.y), wide = all.max.x - all.min.x, view = Math.max(own, top * 1.05, wide * 1.04);
       const x = Math.max(all.max.x - view * 0.49, Math.min(all.min.x + view * 0.49, mid.x)); // only as far off-centre as it must be
@@ -140,8 +145,8 @@ function shadow() {
   l.addColorStop(1, "rgba(35,70,80,0)");
   g.fillStyle = l;
   g.fillRect(0, 0, 128, 128);
-  const m = new Mesh(new PlaneGeometry(1.7, 1), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2 + 0.35; // tipped towards the camera, which looks almost straight ahead
+  const m = new Mesh(new PlaneGeometry(1.7, 0.5), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2 + 0.35; // tipped towards the camera, which looks almost straight ahead, and shallow enough to fit under its feet
   m.position.y = 0.01;
   return m;
 }

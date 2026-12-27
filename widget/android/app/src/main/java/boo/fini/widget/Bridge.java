@@ -102,6 +102,7 @@ final class Bridge {
                         break;
                     }
                     case "search": out = Refresh.sources(activity).search(a.getString("source"), a.getString("q")).toString(); break;
+                    case "look": out = new JSONObject(Refresh.sources(activity).look(a.getString("url"))).toString(); break;
                     case "frame": store.saveFrame(a.getInt("fini"), a.getString("mood"), a.getInt("i"), a.getString("data")); out = "true"; break;
                     case "chat": out = JSONObject.quote(Chat.say(activity, a)); break;
                     default: throw new JSONException("unknown: " + method);
@@ -109,7 +110,8 @@ final class Bridge {
             } catch (Exception e) {
                 out = "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
             }
-            String js = "window.__finiReply(" + id + "," + out + ")";
+            // The page may have just started again, and not be listening yet.
+            String js = "window.__finiReply?.(" + id + "," + out + ")";
             web.post(() -> web.evaluateJavascript(js, null));
         });
     }

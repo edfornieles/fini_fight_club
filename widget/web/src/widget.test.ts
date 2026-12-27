@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { FEEDS_A_DAY } from "../../../src/world/home";
 import { roster } from "../../../src/game/run/roster";
@@ -102,18 +102,35 @@ describe("links", () => {
     for (const pose of taken) expect(asked, pose).toContain(pose);
     for (const p of Object.values(POSES)) expect(Object.values(LOOP).map((l) => l.clip)).toContain(p.clip);
     for (const [, pose] of java("FiniWidget").matchAll(/react\(c, m, id, (?:ate \? "(?:\w+)" : )?"(\w+)"/g)) expect(ALWAYS).toContain(pose);
-    for (const [, pose] of java("Visits").matchAll(/(?:\?|:) "(\w+)"/g)) expect(ALWAYS).toContain(pose);
+  });
+});
+
+describe("the widget's world", () => {
+  const world = java("World"), desk = readFileSync(new URL("./Desk.tsx", import.meta.url), "utf8"), lists = (s: string) => [...s.matchAll(/(clear\|cloud[\w|]+|bigup\|[\w|]+)/g)].map((m) => m[1]);
+  it("has a photograph for every place, weather and money day, at every time of day", () => {
+    const [skies, money] = lists(world).map((s) => s.split("|")), names = ["meadow", "pitch", "garden", "den", "party", ...skies.map((s) => `meadow-${s}`), ...money.map((m) => `garden-${m}`)];
+    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`flower-${i}`, `flower-${i}-sad`])];
+    for (const f of files) expect(existsSync(new URL(`../public/worlds/${f}.webp`, import.meta.url)), f).toBe(true);
+  });
+  it("is lit and laid out the same in the simulated phone", () => {
+    expect(lists(desk)).toEqual(lists(world));
+    const numbers = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number), cut = (s: string, from: string, to: string) => s.slice(s.indexOf(from), s.indexOf(to, s.indexOf(from)));
+    expect(numbers(cut(desk, "const BEDS = ", ", SPOTS"))).toEqual(numbers(cut(world, "BEDS = {", ";")));
+    expect(numbers(cut(desk, "SPOTS = ", ";"))).toEqual(numbers(cut(world, "spots = {", ";")));
+    const tints = (s: string) => s.match(/\b0\.\d+/g);
+    expect(tints(cut(desk, "const by = ", ";"))).toEqual(tints(cut(world, "float[] by = ", "for (int i")));
   });
 });
 
 describe("visits", () => {
-  const ALL = [1077, 1068, 1046, 10, 1095], other = readFileSync(new URL("../../android/app/src/test/java/boo/fini/widget/VisitsTest.java", import.meta.url), "utf8");
-  const [, guests, bonds] = other.match(/assertEquals\("([\d ]+)"[\s\S]+?assertEquals\("([\d ]+)"/)!;
-  it("agree with the widget", () => {
-    const seen: number[] = [];
-    for (let day = 1; day <= 3; day++) for (let hour = 0; hour < 24; hour += 3) seen.push(visits.guestOf(1077, ALL, new Date(2026, 11, day, hour, 30)));
-    expect(seen.join(" ")).toBe(guests);
-    expect([[1077, 1068, 0], [1068, 1077, 0], [10, 1095, 0], [1046, 1077, 0], [10, 1095, 1]].map(([a, b, same]) => visits.bondOf(a, b, !!same)).join(" ")).toBe(bonds);
+  const ALL = [1077, 1068, 1046, 10, 1095], half = Array.from({ length: 48 * 60 }, (_, i) => new Date(2026, 0, 1, 0, i * 30));
+  it("happen now and then, never at night, and it is never its own guest", () => {
+    const by = half.map((t) => ({ t, guest: visits.guestOf(10, ALL, t) })), day = by.filter(({ t }) => t.getHours() >= 8 && t.getHours() < 22), share = day.filter(({ guest }) => guest).length / day.length;
+    expect(share).toBeGreaterThan(0.08);
+    expect(share).toBeLessThan(0.2);
+    expect(by.filter(({ t, guest }) => guest && (t.getHours() < 8 || t.getHours() >= 22))).toEqual([]);
+    expect(by.some(({ guest }) => guest === 10)).toBe(false);
+    expect(visits.guestOf(10, [10], new Date(2026, 0, 1, 12))).toBe(0);
   });
   it("have something to say, with names in it", () => {
     for (const bond of [0, 1, 2, 3] as const) for (let n = 0; n < 6; n++) for (const [, line] of visits.chatter(bond, n, { a: "Pip", b: "Dot" }, n > 3 ? "rain" : "")) { expect(line).not.toMatch(/[{}]/); expect(line.length).toBeLessThan(60); }
@@ -122,12 +139,10 @@ describe("visits", () => {
 
 describe("outings", () => {
   const other = readFileSync(new URL("../../android/app/src/test/java/boo/fini/widget/TripsTest.java", import.meta.url), "utf8");
-  const [, states, sitters] = other.match(/assertEquals\("(\d+)"[\s\S]+?assertEquals\("([\d ]+)"/)!, code = { home: 0, packing: 1, away: 2, back: 3 };
+  const [, states] = other.match(/assertEquals\("(\d+)"/)!, code = { home: 0, packing: 1, away: 2, back: 3 };
   it("agree with the widget", () => {
     const met = trips.minuteOf(new Date(2026, 11, 1, 13, 0));
     expect(Array.from({ length: 87 }, (_, i) => code[trips.tripNow(1077, met + i * 50, met, i > 40 ? Math.floor(met / 1440) + 1 : 0).state]).join("")).toBe(states);
-    const ALL = [1077, 1068, 1046, 10, 1095];
-    expect([trips.sitter(1077, ALL, 20788), trips.sitter(1077, ALL, 20789), trips.sitter(10, ALL, 20790)].join(" ")).toBe(sitters);
   });
   it("find all thirty things, never the same one twice, from any link", () => {
     for (const source of SOURCES) {
@@ -154,14 +169,46 @@ describe("the ball", () => {
   });
 });
 
+describe("tastes", () => {
+  it("are known for every clan, love and mind different weathers, and fit in a speech bubble", async () => {
+    const { TASTE, fondOf, remark } = await import("./taste");
+    for (const f of roster) expect(TASTE[f.clan], f.clan).toBeTruthy();
+    for (const t of Object.values(TASTE)) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
+    expect(new Set(Object.values(TASTE).flatMap((t) => [t.yes, t.no])).size).toBe(60);
+    const splash = roster.find((f) => f.clan === "Splash Dragons")!.tokenId;
+    expect([fondOf(splash, "rain"), fondOf(splash, "hot"), fondOf(splash, "fog"), fondOf(splash, null)]).toEqual([1, -1, 0, 0]);
+    expect(remark(splash, "fog")).toBe("");
+  });
+});
+
 describe("chat", () => {
-  it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
+  it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "i hate myself", "i want to disappear", "i cant do this anymore", "nobody would miss me", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
   it.each(["my phone died", "this game is killing me", "we got killed 4-0", "I'm dying to see you", "you're killing me", "cut the cake", "tell me a joke"])("carries on for: %s", (s) => expect(chat.inCrisis(s)).toBe(false));
   it("remembers what you love, and says so", () => {
     const t = { name: "Pip", reading: null, told: [], full: 3, hour: 12, hearts: 0 };
     const a = chat.reply("I love pancakes!", t, 1);
     expect(a.remember).toBe("you love pancakes");
     expect(chat.reply("what do you remember?", { ...t, told: [a.remember!] }, 0).text).toContain("you love pancakes");
+  });
+  const calm = { name: "Pip", reading: { mood: "thrilled", subject: "Leeds", headline: "Snowing, 1°C", detail: "", say: "SNOW! Put your boots on!", sky: "snow", series: [], at: 0, problem: "", pose: "snow" } as import("./native").Reading, told: [], full: 3, hour: 12, hearts: 0 };
+  it.each([
+    ["how are you", /how about you|how are you|your day/i], ["i feel sick", /water|rest|lie down/i], ["I'm sad", /sorry|hard|come here/i], ["I'm scared of thunder", /breathe|carry|here/i], ["my dog died", /so sorry/i],
+    ["what are you doing", /leaf|standing|come by/i], ["are you real?", /made-up/i], ["I'm good thanks", /good|lovely/i], ["I've got an exam tomorrow", /minutes|know more/i], ["I'm tired", /small day|rest/i], ["I passed my driving test!", /yes!|brilliant/i],
+    ["my stepdad hits me", /0800 1111/], ["my chest hurts and I can't breathe", /999/], ["I'm being bullied", /not your fault|your side/i], ["what's the capital of Peru?", /don't know|no idea/i], ["good night", /night|sleep well/i],
+  ])("makes sense for: %s", (q, a) => { for (let i = 0; i < 6; i++) expect(chat.reply(q, calm, i).text).toMatch(a); });
+  it("doesn't grin at bad news", () => {
+    for (const q of ["i feel sick", "I'm sad", "my dog died"]) expect(chat.reply(q, calm, 1).gentle).toBe(true);
+    expect(chat.reply("how are you", calm, 1).gentle).toBeFalsy();
+  });
+  it("takes trouble seriously, and sums less so", () => {
+    for (const [q, a] of [["i want to run away", /116 000/], ["i'm being followed", /999/], ["im lost", /ring someone/], ["i failed my exam", /sorry/i]] as [string, RegExp][]) { const r = chat.reply(q, calm, 1); expect(r.text).toMatch(a); expect(r.gentle).toBe(true); }
+    expect(chat.reply("what's 2+2", calm, 1).text).toMatch(/^4\./);
+    expect(chat.reply("whats the date", { ...calm, date: "Sunday 27 December" }, 1).text).toBe("It's Sunday 27 December.");
+    expect(chat.reply("cool", calm, 1).text).not.toMatch(/feel about that/);
+  });
+  it("never answers a feeling with the news, and never says the same thing twice running", () => {
+    for (const q of ["how are you", "i feel sick", "are you ok", "hey", "what's up"]) for (let i = 0; i < 9; i++) expect(chat.reply(q, calm, i).text).not.toMatch(/boots|snow/i);
+    for (let i = 0; i < 9; i++) { const last = chat.reply("how are you", calm, i).text; expect(chat.reply("how are you", { ...calm, last }, i).text).not.toBe(last); }
   });
   it("answers with the real news", () => {
     const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "", pose: "rain" } as const;

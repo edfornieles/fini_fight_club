@@ -1,28 +1,38 @@
 /** Living with your Fini: stroke it, feed it by hand, or keep the ball up together. */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type DayPart, isDark } from "../../../src/lib/dayparts";
+import { isMoney, type Money, moneyOf } from "../../../src/components/three/money/moods";
 import { Actor, type ActorApi, type OnMove } from "./Actor";
+import { FogLife } from "./FogLife";
+import { FrostLife } from "./FrostLife";
+import { LIVING, MoneyLife } from "./MoneyLife";
+import { HeatLife } from "./HeatLife";
 import { RainLife } from "./RainLife";
 import { SnowLife } from "./SnowLife";
 import { StarLife } from "./StarLife";
+import { StormLife } from "./StormLife";
 import { SunLife } from "./SunLife";
+import { TwisterLife } from "./TwisterLife";
+import { WindLife } from "./WindLife";
 import { Bursts, type BurstApi } from "./Bursts";
 import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FEDUP, FLAKE, GAZE, LEAF, WILT } from "./clips";
-import type { Spell } from "./life";
+import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, LEAF, PEER, STAMP, SWELTER, TILTS, WILT } from "./clips";
+import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
-import { Finds, Unwrapped } from "./Finds";
+import { Finds, Unwrapped } from "./Found";
 import type { Pose } from "./props";
+import { useSenses } from "./senses";
 import { useSlowly } from "./slowly";
 import { sound, type Weather } from "./sound";
+import { fondOf } from "./taste";
 import type { FindId } from "./trips";
 import { Visitor } from "./Visitor";
 
@@ -45,35 +55,56 @@ type Props = {
   ball: BallId; onBall: (n: BallNews) => void;
   /** What stands about the place, and the thing being unwrapped. */
   out: FindId[]; gift: FindId | null;
-  /** In bed, and which kind of waking up it will be. `visit` changes each time you come to look. */
+  /** Asleep, and which kind of waking up it will be. `visit` changes each time you come to look. */
   sleep: Sleep; visit: string; onSees: () => void; onUp: () => void;
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
 export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
-  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" ? "snow" : sky !== "clear" ? null : isDark(phase) ? "stars" : "sun";
+  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "storm" || sky === "tornado" || sky === "snow" || sky === "wind" || sky === "fog" || sky === "frost" || (sky === "hot" && !isDark(phase)) ? sky : sky !== "clear" && sky !== "hot" ? null : isDark(phase) ? "stars" : "sun";
 /** How it stands there, when its paws are free, and the news that has it standing so. */
 const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [number, number, number]; look: [number, number, number]; across: number }> = {
   rain: { clip: LEAF.clip, news: [undefined, "rain"], at: [0, 2.25, 6.6], look: [0, 1.05, 0], across: 2.7 },
   sun: { clip: BASK.clip, news: [undefined, "sun", "evening"], at: [0, 1.25, 6.6], look: [0, 1.12, 0], across: 2.7 },
-  stars: { clip: GAZE.clip, news: [undefined, "sun", "evening"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
+  stars: { clip: GAZE.clip, news: [undefined, "sun", "evening", "hot"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
+  wind: { clip: GALE.clip, news: [undefined, "wind"], at: [0.3, 1.1, 6.6], look: [0.3, 1.25, 0], across: 3.1 },
+  fog: { clip: PEER.clip, news: [undefined, "fog"], at: [0.22, 1.35, 6.6], look: [0.22, 1.05, 0], across: 2.9 },
+  storm: { clip: HUDDLE.clip, news: [undefined, "storm"], at: [0, 1.3, 6.6], look: [0, 1.16, 0], across: 3.4 },
+  tornado: { clip: HUDDLE.clip, news: [undefined, "storm"], at: [-0.95, 1.5, 7], look: [-0.95, 1.5, 0], across: 4.8 },
+  hot: { clip: SWELTER.clip, news: [undefined, "hot"], at: [0.1, 1.2, 6.6], look: [0.1, 1.22, 0], across: 3.1 },
+  frost: { clip: STAMP.clip, news: [undefined, "cold"], at: [0, 2.3, 6.6], look: [0, 1, 0], across: 3 },
   snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
 };
+/** Money is a garden to live in too, when nothing is falling on it. */
+export const moneyFor = (source: string, sky: string, pose: string | undefined, series: number[]): Money | null =>
+  (source === "company" || source === "investments") && sky !== "rain" && series.length > 1 ? moneyOf(pose, series) : null;
+/** Room for today's plant beside it, and for a very tall one. */
+const GARDEN = { at: [0.34, 1.35, 6.8] as [number, number, number], look: [0.34, 1.22, 0] as [number, number, number], across: 3.05 }, TALL = { ...GARDEN, look: [0.34, 1.32, 0] as [number, number, number], across: 3.3 };
+/** Nobody home, for the widget's backgrounds (scripts/worlds.mjs). It stands a third of the way across: World.java knows where. Between the trees, unless something in the scene is there for it. */
+const EMPTY: Partial<Record<Weather, number>> = { storm: 5.3, tornado: 6.3, hot: 5.2 };
 /** When it has gone on longer than it usually does there. */
 const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
+/** Everything is brought in before a storm. */
+const INDOORS: FindId[] = [];
 /** Side by side in front of it, up to five kinds. */
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
-  const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
+export function HomeScene({ fini, mood, source, sky: above, series: told, panel, lift, phase: light, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
+  const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices }), [light, above, lasted, cash, prices]);
+  // The evening comes on slowly. Weather turns while you watch.
+  const { phase, sky, spell, money, series } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.money !== b.money || a.series !== b.series ? 1.2 : a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
     const r = gl.domElement.getBoundingClientRect();
     ray.setFromCamera(ndc.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
     return ray.ray.intersectPlane(finger, hit);
   };
-  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
-  const wake = () => { actor.current?.boing(0.35); bed.nudge(); };
+  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
+  const fond = fondOf(fini, lifeFor(source, sky, phase));
+  const sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest, sees, at });
+  const wake = () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); };
 
   // ---- stroking
   const rub = useRef({ on: false, far: 0, x: 0, y: 0, count: 0 }).current;
@@ -197,20 +228,31 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     });
   });
 
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const [seesIt, setSees] = useState(false);
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind ? LIVES[kind] : money && (money === "bigup" || money === "rebound" ? TALL : GARDEN), living = !!life && bed.up && !busy && (money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const bedside = useRef<OnMove>(bed.beats);
-  bedside.current = bed.beats;
+  bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); };
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
-  const its = { actor, phase, spell, holding: living, tucked: !!bed.pose, still: chat, living: beats, burst };
+  if ((!kind && !money) || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
+  const gust = useRef({ value: 0 }).current;
+  if (kind !== "wind" && kind !== "storm" && kind !== "tornado" && !money) gust.value = 0;
+  const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst, sees, fond };
   return (
     <>
-      <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
-      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
+      {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />}
+      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} gust={gust} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "wind" && <WindLife key={`${visit} ${spell}`} {...its} gust={gust} empty={empty} />}
+      {kind === "fog" && <FogLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "storm" && <StormLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "tornado" && <TwisterLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
+      {money && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} />}
       <group onPointerDown={touch}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
@@ -223,7 +265,7 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
       ))}
       <BallGame actor={actor} guest={guestActor} burst={burst} on={panel === "play"} ball={ball} onNews={onBall} />
       {guest > 0 && !chat && !gift && <Visitor key={guest} fini={guest} mood={guestMood} actor={guestActor} onPoke={onPoke} />}
-      <Finds out={out} />
+      <Finds out={kind === "storm" || kind === "tornado" ? INDOORS : out} />
       {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
       <Bursts ref={burst} />
     </>
