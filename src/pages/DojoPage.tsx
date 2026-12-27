@@ -865,7 +865,7 @@ function Tournament() {
             <p style={{ maxWidth: 420, color: "#475569", fontWeight: 700, margin: 0 }}>
               {run.phase === "won"
                 ? `${teamName} earned three wins in ${run.round} rounds and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`
-                : `Your guys kept every bit of XP they earned. Rest up, tweak your moves, and challenge the Dojo again!`}
+                : `Your guys kept every bit of XP they earned. Rest up, tweak your moves, and take on the cup again!`}
             </p>
             <SnackBag
               compact
