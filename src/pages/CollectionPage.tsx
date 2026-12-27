@@ -11,7 +11,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { arrange, type Slot, type Sort } from "../components/cards/arrange";
 import { Binder } from "../components/cards/Binder";
 import { CardOpen } from "../components/cards/CardOpen";
-import { FiniCard } from "../components/cards/FiniCard";
 import { PackOpening, PackStage } from "../components/PackOpening";
 import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
@@ -161,6 +160,7 @@ export function CollectionPage() {
       </main>
     );
 
+  const aim = narrow ? { x: 0.5, y: 0.86, tall: 0.55 } : { x: 0.74, y: 0.72, tall: 0.5 };
   const treats = Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0);
   const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap" : mat.unread ? "A swap went through" : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}` : "Swap with a friend";
 
@@ -177,81 +177,60 @@ export function CollectionPage() {
   }
 
   return (
-    <main className="cards-page">
-      <div className="cards-page__in">
-        <header className="cards-top">
-          <div>
-            <h1>Your binder</h1>
-            <p>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</p>
-          </div>
-          <div>
-            {canBuyPack && <button type="button" className="fb-button" onClick={() => setOpening(true)}>Open a pack</button>}
-            <Link to="/trade" className="fb-button cards-quiet">{swapNews}</Link>
-          </div>
-        </header>
-        {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
-        {toast && <p className="cards-news" role="status">{toast}</p>}
+    <main className="cards-page is-binder">
+      <header className="cards-top">
+        <div>
+          <h1>Your binder</h1>
+          <p>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</p>
+        </div>
+        {canBuyPack && <a href="#next-pack">A pack is waiting</a>}
+      </header>
+      {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
+      {toast && <p className="cards-news" role="status">{toast}</p>}
 
-        <section aria-label="Binder">
-          <div className="cards-filter">
-            <div role="group" aria-label="Which cards">
-              <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>All</button>
-              <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mine</button>
-            </div>
-            <label>Order
-              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                <option value="family">Family</option>
-                <option value="clan">Clan</option>
-                <option value="rarity">Rarest first</option>
-                <option value="level">Highest level first</option>
-                <option value="number">Number</option>
-              </select>
-            </label>
-            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
+      <section aria-label="Cards">
+        <div className="cards-filter">
+          <div role="group" aria-label="Which cards">
+            <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>All</button>
+            <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mine</button>
           </div>
-          {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} onOpen={setOpenId} />
-            : <p className="cards-page__none">Nobody like that in here.</p>}
-        </section>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order">
+            <option value="family">By family</option>
+            <option value="clan">By clan</option>
+            <option value="rarity">Rarest first</option>
+            <option value="level">Highest level first</option>
+            <option value="number">By number</option>
+          </select>
+          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
+        </div>
+        {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} onOpen={setOpenId} />
+          : <p className="binder__none">Nobody like that in here.</p>}
+      </section>
 
-        <section>
-          <header>
-            <h2>Your three</h2>
-            <p>They fight, in this order.</p>
-          </header>
-          <div className="cards cards--three">
-            {activeTeam.map((f) => (
-              <button key={f.tokenId} type="button" className="cards-one" aria-label={displayFiniName(f)} onClick={() => setOpenId(f.tokenId)}>
-                <FiniCard fini={f} level={levelFromXp(career.xpByToken[f.tokenId] ?? 0)} tilt />
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      <section className="pack-band">
+      {/* The inside of the back cover, where the next pack is kept. The pack is the button. */}
+      <section id="next-pack" className="pack-band">
         <div className="pack-band__words">
-          <h1>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to the next pack`}</h1>
+          <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to the next pack`}</h2>
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
               : benchFull ? "Swap or retire someone to open another pack."
-              : canBuyPack ? `Three Finiboos, any rarity. ${PACK_COST_STARS} of your ${stars} Stars.`
-              : "Win battles and cups, or race. Every pack has three Finiboos in it."}
+              : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
+              : <><Link to="/play">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
           </p>
-          {canBuyPack ? <button type="button" className="fb-button fb-button--light" onClick={() => setOpening(true)}>Open it</button>
-            : !packBlocked && !benchFull && <Link to="/play" className="fb-button fb-button--light">Win some Stars</Link>}
         </div>
         {canBuyPack ? (
-          <button type="button" className="pack-band__pack" onClick={() => setOpening(true)} aria-label="Open a pack" tabIndex={-1}>
-            <Suspense fallback={null}><PackStage idle /></Suspense>
+          <button type="button" className="pack-band__pack" onClick={() => setOpening(true)} aria-label="Open the pack">
+            <Suspense fallback={null}><PackStage idle aim={aim} /></Suspense>
           </button>
         ) : (
-          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut /></Suspense></div>
+          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut aim={aim} /></Suspense></div>
         )}
       </section>
 
-      <div className="cards-page__in">
-        <Link to="/pantry" className="cards-pantry"><h2>Pantry</h2><p>{treats} {treats === 1 ? "treat" : "treats"} to feed them, and gear for battles.</p></Link>
-      </div>
+      <nav className="cards-more" aria-label="More for your collection">
+        <Link to="/trade"><h2>{swapNews}</h2><p>Offer one of yours for one you'd love.</p></Link>
+        <Link to="/pantry"><h2>Pantry</h2><p>{treats} {treats === 1 ? "treat" : "treats"} to feed them, and gear for battles.</p></Link>
+      </nav>
 
       {taken && (
         <CardOpen slot={taken} onStep={yours.length > 1 ? step : undefined} onClose={() => { setOpenId(null); setMaking(false); }}>

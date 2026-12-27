@@ -1,6 +1,6 @@
-import { lazy, Suspense, Component, type ReactNode } from "react";
+import { lazy, Suspense, Component, useLayoutEffect, type ReactNode } from "react";
 import { reloadForNewVersion, STALE } from "./lib/staleReload";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-router-dom";
 import { sharePath } from "./game/dojo/shareLinks";
 import { useAccount } from "./state/accountStore";
 import { SiteNav } from "./components/SiteNav";
@@ -49,7 +49,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
 }
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation(), how = useNavigationType();
+  // A new page starts at its top. Going back keeps your place.
+  useLayoutEffect(() => { if (how !== "POP" && !hash) window.scrollTo({ top: 0, behavior: "instant" }); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   // Normally api/share.js answers these; this covers local dev and other hosts.
   const shared = sharePath(pathname);
   if (shared) return <Navigate to={shared} replace />;

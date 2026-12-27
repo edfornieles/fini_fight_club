@@ -56,30 +56,32 @@ export function Binder({ slots, groups, narrow, onOpen }: { /** With gaps where 
           ))}
         </nav>
       )}
-      <div {...swipe} className="binder__book" role="group" aria-label={`Page ${at + 1} of ${pages}`}>
-        {narrow ? <div key={at} className={`binder__single${turning ? (on ? " comes-right" : " comes-left") : ""}`}>{page(at)}</div> : (
-          <>
-            {/* What lies flat: whatever the turning page hasn't covered or uncovered yet. */}
-            <div className="binder__left">{page(turning && on ? from : at)}</div>
-            <div className="binder__right">{page((turning && !on ? from : at) + 1)}</div>
-            {turning && (
-              <div key={`${from}-${at}`} className={`binder__leaf ${on ? "goes-on" : "goes-back"}`} aria-hidden="true">
-                <div>{page((on ? from : at) + 1)}</div>
-                <div>{page(on ? at : from)}</div>
-              </div>
-            )}
-            <div className="binder__rings" aria-hidden="true"><i /><i /></div>
-          </>
+      <div className="binder__sheet">
+        <div {...swipe} className="binder__book" role="group" aria-label={`Page ${at + 1} of ${pages}`}>
+          {narrow ? <div key={at} className={`binder__single${turning ? (on ? " comes-right" : " comes-left") : ""}`}>{page(at)}</div> : (
+            <>
+              {/* What lies flat: whatever the turning page hasn't covered or uncovered yet. */}
+              <div className="binder__left">{page(turning && on ? from : at)}</div>
+              <div className="binder__right">{page((turning && !on ? from : at) + 1)}</div>
+              {turning && (
+                <div key={`${from}-${at}`} className={`binder__leaf ${on ? "goes-on" : "goes-back"}`} aria-hidden="true">
+                  <div>{page((on ? from : at) + 1)}</div>
+                  <div>{page(on ? at : from)}</div>
+                </div>
+              )}
+              <div className="binder__rings" aria-hidden="true"><i /><i /></div>
+            </>
+          )}
+        </div>
+        {pages > each && (
+          <div className="binder__turn">
+            <button type="button" className="fb-button fb-button--light" disabled={at === 0} onClick={() => go(at - each)}>Back</button>
+            <label><span>{each === 2 && at + 1 < pages ? `Pages ${at + 1} and ${at + 2} of ${pages}` : `Page ${at + 1} of ${pages}`}</span>
+              <input type="range" min={0} max={last / each} value={at / each} onChange={(e) => { setFrom(null); setOpen(+e.target.value * each); }} aria-label="Page" /></label>
+            <button type="button" className="fb-button fb-button--light" disabled={at === last} onClick={() => go(at + each)}>Next</button>
+          </div>
         )}
       </div>
-      {pages > each && (
-        <div className="binder__turn">
-          <button type="button" className="fb-button fb-button--light" disabled={at === 0} onClick={() => go(at - each)}>Back</button>
-          <label><span>{each === 2 && at + 1 < pages ? `Pages ${at + 1} and ${at + 2} of ${pages}` : `Page ${at + 1} of ${pages}`}</span>
-            <input type="range" min={0} max={last / each} value={at / each} onChange={(e) => { setFrom(null); setOpen(+e.target.value * each); }} aria-label="Page" /></label>
-          <button type="button" className="fb-button fb-button--light" disabled={at === last} onClick={() => go(at + each)}>Next</button>
-        </div>
-      )}
     </div>
   );
 }

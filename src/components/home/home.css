@@ -78,6 +78,25 @@
 .home-name > p { margin-top: 14px; font-size: 15px; line-height: 1.45; }
 .home-name > p a, .home-name > p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
+/* ── The app ── A phone standing on the edge of the next section. */
+.home-app { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; height: min(82vh, 760px); min-height: 600px; padding: 0 40px; box-sizing: border-box; overflow: hidden; background: #c5e6fb; color: var(--fb-ink); }
+.home-app h2 { margin: 0; max-width: 9em; font-size: clamp(44px, 5.4vw, 84px); font-weight: 700; line-height: 0.95; letter-spacing: -0.04em; text-wrap: balance; }
+.home-app__words > p { margin: 20px 0 0; max-width: 26em; font-size: 19px; font-weight: 500; line-height: 1.4; }
+.home-app__skies { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 14px 0 26px; }
+.home-app__skies button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 19px var(--fb-font); opacity: 0.62; cursor: pointer; }
+.home-app__skies button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.home-app__form { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; }
+.home-app__form input { flex: 1 1 200px; min-width: 0; min-height: 54px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: #fff; color: var(--fb-ink); font: 500 17px var(--fb-font); }
+.home-app__form input::placeholder { color: var(--fb-quiet); opacity: 1; }
+.home-app__form .fb-button { min-height: 54px; white-space: nowrap; }
+.home-app__form small { flex-basis: 100%; font-size: 15px; line-height: 1.4; }
+.home-app__form a { color: inherit; text-underline-offset: 3px; }
+.home-app .home-app__done { margin: 0; font-weight: 600; }
+.home-app :is(button, input, a):focus-visible { outline: 3px solid var(--fb-ink); outline-offset: 3px; }
+.home-app__phone { position: relative; align-self: start; justify-self: center; width: min(400px, 100%); margin-top: 64px; aspect-ratio: 640 / 1348; border: 11px solid var(--fb-ink); border-radius: 58px; overflow: hidden; background: #6fb6e8; box-shadow: 0 30px 60px -24px rgba(20, 40, 90, 0.5); }
+.home-app__phone img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; }
+.home-app__phone img.is-on { opacity: 1; }
+
 /* ── Games ── */
 .home-games { display: grid; grid-template-columns: 7fr 5fr; }
 .home-game { position: relative; height: min(76vh, 720px); min-height: 540px; overflow: hidden; display: flex; align-items: flex-end; padding: 40px; color: #fff; text-decoration: none; }
@@ -119,12 +138,19 @@
   .home-name { bottom: 16px; }
   .home-name .fb-button { padding: 0 16px; }
 
+  .home-app { grid-template-columns: minmax(0, 1fr); gap: 36px; height: auto; min-height: 0; padding: 56px 20px 0; }
+  .home-app h2 { font-size: clamp(38px, 11.6vw, 56px); }
+  .home-app__words > p { margin-top: 14px; font-size: 17px; }
+  .home-app__form .fb-button { flex: 1 1 auto; }
+  .home-app__form input { flex-basis: 180px; }
+  .home-app__skies { justify-content: space-between; gap: 0 10px; max-width: 340px; }
+  .home-app__phone { width: min(300px, 80%); margin: 0 0 -210px; border-width: 9px; border-radius: 46px; }
   .home-games { grid-template-columns: 1fr; }
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
   .home-game--club .home-game__stage { inset: 16px 0 236px; }
   .home .fini-shop { padding: 56px 20px 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .home-app__phone img { transition: none; } .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }
 .home-hero__who p a { color: inherit; text-underline-offset: 4px; }
 
 /* /play is the two games and nothing else, so they fill the screen. */
