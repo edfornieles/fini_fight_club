@@ -70,7 +70,7 @@ export const SNACK_LIST = Object.values(SNACKS);
 /** A favourite snack gives this much extra health, this Cup. */
 export const FAVE_HP = 1;
 /** Snacks that fit in the bag for one cup, and the most of any one kind. */
-export const BAG_SIZE = 8;
+export const BAG_SIZE = 5;
 export const MOST_OF_ONE = 2;
 
 export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> = {

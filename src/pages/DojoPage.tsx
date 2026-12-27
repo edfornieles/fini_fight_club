@@ -409,7 +409,8 @@ function ItemGuide({ mine }: { mine: DojoUnit["family"][] }) {
   return (
     <>
       <p>
-        Win three battles before your hearts run out. Draws cost no hearts. Select a teammate to see their
+        A cup is three battles. The last is against the boss, and beating or drawing with them wins the trophy. A loss costs
+        a heart, and the cup ends early if you run out. Select a teammate to see their
         signature and tap another to swap. A ✦ predicts a matching condition against the displayed rival.
       </p>
       <p>
@@ -837,7 +838,7 @@ function Tournament() {
         <h1>
           {tournament.icon} {tournament.name} Cup
         </h1>
-        Finding a team for round {run.round}…
+        Finding a team for battle {run.round}…
       </main>
     );
   if (run.phase === "won" || run.phase === "lost") {
@@ -864,7 +865,7 @@ function Tournament() {
             })()}
             <p style={{ maxWidth: 420, color: "#475569", fontWeight: 700, margin: 0 }}>
               {run.phase === "won"
-                ? `${teamName} earned three wins in ${run.round} rounds and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`
+                ? `${teamName} beat ${run.rivalLabel} and brought home a ${run.rewardSouvenir?.label ?? "Meadow Cup"} for your team room!`
                 : `Your guys kept every bit of XP they earned. Rest up, tweak your moves, and take on the cup again!`}
             </p>
             <SnackBag
@@ -922,14 +923,9 @@ function Tournament() {
         </div>
         <div className="dojo-hud">
           <StarsChip tone="game" />
-          <span className="dojo-pill">
-            {practice ? (week ? "Weekly" : "Friendly") : tournament.icon + " " + run.round}
+          <span className="dojo-pill" title={practice ? undefined : `${tournament.name} Cup, battle ${run.round} of ${TOTAL_ROUNDS}`}>
+            {practice ? (week ? "Weekly" : "Friendly") : `${tournament.icon} ${Math.min(run.round, TOTAL_ROUNDS)}/${TOTAL_ROUNDS}`}
           </span>
-          {!practice && (
-            <span className="dojo-pill" title={tournament.name + " Cup · three wins"}>
-              🏆 {run.wins}/{TOTAL_ROUNDS}
-            </span>
-          )}
           {!practice && <span className="dojo-pill">{"❤️".repeat(run.hearts) || "💤"}</span>}
           {run.phase === "camp" && !practice && <span className="dojo-pill" title="Snacks left in your bag for this cup">🎒 {run.bag.length}<span className="wide-only"> left</span></span>}
           {!practice && run.phase === "camp" && (
@@ -939,7 +935,7 @@ function Tournament() {
               title="Leave this cup and pick again. Your Finiboos keep all the XP they earned."
               aria-label="Leave cup"
               onClick={() => {
-                if (window.confirm(`Leave the ${tournament.name} Cup? Your Finiboos keep all their XP, but this run's wins won't count toward the trophy.`)) startNew();
+                if (window.confirm(`Leave the ${tournament.name} Cup? Your Finiboos keep all their XP, but this cup's battles won't count.`)) startNew();
               }}
             >
               🏳️<span className="wide-only"> Leave cup</span>

@@ -100,7 +100,7 @@ export function generateRival(
   yours: number[] = [],
   tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
-  // Never face a copy of one of your own Finis.
+  // `yours` keeps out copies of your own Finis, and anyone already met in this cup.
   const pool = roster.filter((f) => !yours.includes(f.tokenId));
   const picks: Fini[] = [];
   while (picks.length < 3) {
@@ -108,13 +108,10 @@ export function generateRival(
     if (!picks.some((p) => p.tokenId === f.tokenId)) picks.push(f);
   }
   const team = picks.map((f) => baseUnit(f));
-  // Ramp across the cup's rounds so snacks & order genuinely decide fights.
-  // The last round is as tough as round five of the old five-battle cups.
-  // Round 1 is a gentle warm-up (a couple of points weaker), then each round adds strength.
-  // -2, +1, +5: a gentle warm-up, a fair middle, then the boss round.
-  // The first island is a little kinder, because the bag is all you get.
-  const kinder = tier === "meadow" ? 2 : 0;
-  const bonus = [-2, 1, 5][Math.min(round, TOTAL_ROUNDS) - 1] - kinder + rng.int(-1, 1);
+  // Ramp across the cup's battles so snacks & order genuinely decide fights.
+  // A gentle warm-up, a fair middle, then the boss's two friends. Set by simulated cups.
+  const ramp = { meadow: [-4, -1, 3], sunset: [-2, 1, 3], moonlit: [-2, 1, 5] }[tier];
+  const bonus = ramp[Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1);
   for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
     if (bonus < 0) u.hp = Math.max(4, u.hp - 1);
@@ -127,7 +124,7 @@ export function generateRival(
   return { team, label: rng.pick(RIVAL_NAMES) };
 }
 
-/** Start a fresh five-win Cozy Dojo tournament with your exact 3 Finis. */
+/** Start a fresh three-battle cup with your exact 3 Finis. */
 export function newDojoRun(
   seed: number,
   starterIds?: number[] | null,
@@ -524,13 +521,15 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
     const loss = state.battle.outcome === "them";
     const ghostRounds = [
       ...(state.ghostRounds ?? []),
-      { stage: state.wins + 1, attempt: state.round, team: state.team },
+      { stage: Math.min(state.round, TOTAL_ROUNDS), attempt: state.round, team: state.team },
     ];
     const wins = state.wins + (win ? 1 : 0);
     const hearts = Math.max(0, state.hearts - (loss ? 1 : 0));
     const rng = createRng(state.seed);
+    // The last battle decides the trophy, whatever came before. A draw there is enough.
+    const last = state.round >= TOTAL_ROUNDS;
 
-    if (wins >= TOTAL_ROUNDS) {
+    if (last && !loss) {
       return {
         ...state,
         wins,
@@ -540,7 +539,7 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
         rewardSouvenir: rng.pick(SOUVENIRS),
       };
     }
-    if (hearts <= 0) {
+    if (last || hearts <= 0) {
       return { ...state, ghostRounds, wins, hearts, phase: "lost" };
     }
     const round = state.round + 1;
@@ -550,14 +549,16 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       const fin = endFrame?.you[i];
       return fin?.spent ? { ...u, held: null, treated: false, spent: false } : { ...u, spent: false };
     });
+    // Nobody you have already fought comes back in the same cup.
+    const met = [...(state.met ?? []), ...state.rival.map((u) => u.tokenId)];
     const generated = generateRival(
-      wins + 1,
+      round,
       createRng(state.seed ^ 0x5f37),
-      team.map((u) => u.tokenId),
+      [...team.map((u) => u.tokenId), ...met],
       state.tier,
     );
-    // The last win of a cup is against the island's boss, who leads two of the round's rivals.
-    const boss = wins + 1 >= TOTAL_ROUNDS ? bossFor(state.tier) : null;
+    // The last battle of a cup is against the island's boss, who leads two more rivals.
+    const boss = round >= TOTAL_ROUNDS ? bossFor(state.tier) : null;
     const rival = boss
       ? { team: [{ ...boss.unit }, ...generated.team.slice(1)], label: boss.title }
       : generated;
@@ -566,6 +567,7 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       round,
       ghostRounds,
       matched: boss ? "boss" : undefined,
+      met,
       wins,
       hearts,
       team,

@@ -112,6 +112,8 @@ export interface DojoRun {
   tier?: import("./ladder").Tier;
   ghostRounds?: { stage: number; attempt: number; team: DojoUnit[] }[];
   matched?: "player" | "generated" | "boss";
+  /** Everyone already fought in this cup. */
+  met?: number[];
   entered?: boolean;
   seed: number;
   round: number; // Attempts, including draws and losses

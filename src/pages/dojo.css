@@ -1896,36 +1896,3 @@
   .dojo-stage-full .dojo-camp-actions { align-self: end; position: sticky; bottom: 0; }
 }
 
-/* ── Packing the bag before a cup ── */
-.pack-bag { display: flex; flex-direction: column; align-items: center; gap: 10px; box-sizing: border-box; min-height: 100dvh; padding: max(16px, env(safe-area-inset-top)) 12px 0;
-  background: linear-gradient(180deg, #bfe7ff 0%, #e8f4d8 55%, #f7e8c4 100%); color: #3a2a1a; font-family: Fredoka, sans-serif; }
-.pack-bag header { text-align: center; }
-.pack-bag h1 { margin: 0; font-size: clamp(28px, 8vw, 44px); font-weight: 700; line-height: 1.05; }
-.pack-bag header p { margin: 4px 0 0; font-size: 15px; line-height: 1.25; }
-.pack-bag__shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(640px, 100%); margin: auto 0; padding: 0; list-style: none; }
-.pack-bag__shelf li:last-child { grid-column: span 2; }
-.pack-bag__shelf button { position: relative; display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; height: 100%; min-height: clamp(76px, 13dvh, 118px); padding: 6px 8px; border: 2.5px solid transparent; border-radius: 18px;
-  background: #fffaee; color: inherit; font: inherit; text-align: left; box-shadow: 0 3px 0 rgba(90, 60, 20, .14); cursor: pointer; transition: transform .12s; }
-.pack-bag__shelf button:not(:disabled):active { transform: scale(.96); }
-.pack-bag__shelf .is-in { border-color: #35b56a; }
-.pack-bag__shelf button:disabled { cursor: default; }
-.pack-bag__shelf button:disabled:not(.is-in) { opacity: .5; }
-.pack-bag__shelf .item-icon { flex: none; width: clamp(50px, 7.4dvh, 66px); height: auto; margin: 0; }
-.pack-bag__shelf span { min-width: 0; line-height: 1.15; }
-.pack-bag__shelf strong { display: block; font-size: 16px; font-weight: 600; }
-.pack-bag__shelf small { display: block; font-size: 13px; color: #55504a; }
-.pack-bag__shelf em { display: block; font-size: 13px; font-style: normal; font-weight: 600; color: #c2366b; }
-.pack-bag__shelf button > b { position: absolute; top: -6px; right: -4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #35b56a; color: #fff; font-size: 14px; }
-.pack-bag footer { position: sticky; bottom: 0; box-sizing: border-box; width: min(640px, calc(100% + 24px)); padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fffaee; box-shadow: 0 -6px 20px rgba(60, 40, 10, .16); }
-.pack-bag__slots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
-.pack-bag__slots > * { box-sizing: border-box; width: 100%; aspect-ratio: 1; max-height: 56px; min-height: 40px; padding: 0; border: 2px dashed #dcc79c; border-radius: 12px; background: #f8eed6; }
-.pack-bag__slots > button { display: grid; place-items: center; border: 2px solid #ecd9ae; background: #fff; cursor: pointer; animation: note-in .18s ease-out; }
-.pack-bag__slots .item-icon { width: 86%; height: 86%; margin: 0; }
-.pack-bag__go { display: flex; gap: 8px; margin-top: 10px; }
-.pack-bag__go .dojo-btn { flex: 1; min-height: 50px; justify-content: center; font-size: 17px; }
-.pack-bag__go .dojo-btn:disabled { opacity: .55; cursor: default; }
-.pack-bag button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-@media (max-width: 345px) { .pack-bag__shelf .item-icon { width: 38px; } .pack-bag__shelf strong { font-size: 15px; } }
-@media (min-width: 900px) and (min-height: 600px) { .pack-bag__shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(980px, 100%); } }
-@media (min-width: 700px) { .pack-bag__shelf small, .pack-bag__shelf em { font-size: 14px; } .pack-bag header p { font-size: 17px; } }
-@media (prefers-reduced-motion: reduce) { .pack-bag__slots > button { animation: none; } }

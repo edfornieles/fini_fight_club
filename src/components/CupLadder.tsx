@@ -46,7 +46,7 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
         <div className="cup-world__toprow"><Link to="/start">← My Guys</Link><StarsChip tone="game" /></div>
         <small>Tournament</small>
         <h1>Choose your Cup</h1>
-        <p>Win three battles to lift the trophy. Each loss costs a heart.</p>
+        <p>Three battles. Get through two teams, then beat the boss to lift the trophy.</p>
         <p className="cup-world__xp">
           ✨ Your team has <b>{teamXp} XP</b>. New islands rise as your three grow.
         </p>

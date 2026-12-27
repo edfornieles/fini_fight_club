@@ -73,7 +73,7 @@ export function TeamRecord({ team }: { team: Fini[] }) {
       <section className="guys-battles">
         <div>
           <h2>{played ? `${career.matchesWon} won, ${career.matchesLost} lost` : "No battles yet"}</h2>
-          <p>{career.cupsWon ? `${career.cupsWon} ${career.cupsWon === 1 ? "cup" : "cups"} so far.` : played ? "No cup yet. It'll come." : `Your first cup is ${TOTAL_ROUNDS} rounds. The order you stand in matters most.`}</p>
+          <p>{career.cupsWon ? `${career.cupsWon} ${career.cupsWon === 1 ? "cup" : "cups"} so far.` : played ? "No cup yet. It'll come." : `Your first cup is ${TOTAL_ROUNDS} battles. The order you stand in matters most.`}</p>
           <Link className="fb-button" to="/run">{played ? "Start a cup" : "Start your first cup"}</Link>
         </div>
         {history.length > 0 && (
