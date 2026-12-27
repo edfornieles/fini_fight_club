@@ -86,7 +86,7 @@ export default function FiniStage({ tokenId, clip, interactive = true, timeScale
         env={!compact}
       />
       <Suspense fallback={null}>
-        <FiniModel key={tokenId} tokenId={tokenId} clip={resolvedClip} timeScale={timeScale} mood={mood} compact={compact} workout={workout} rigRef={rigRef} />
+        <FiniModel key={tokenId} tokenId={tokenId} clip={resolvedClip} timeScale={timeScale} mood={mood} compact={compact} workout={workout} rigRef={rigRef} fit />
       </Suspense>
       {/* A clip with its own prop scene shouldn't also get a loose contextual
           prop (e.g. a watching-tv Fini + a stray balloon) — show one or the other. */}
