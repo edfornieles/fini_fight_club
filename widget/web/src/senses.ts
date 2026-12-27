@@ -100,7 +100,8 @@ export function useSenses(o: Senses) {
       else attend("", 2.2 + Math.random() * 3.5);
     }
     const thing = sees.current;
-    if (st.on === "finger") a.look(st.finger);
+    if (thing?.now) a.look(thing.at);
+    else if (st.on === "finger") a.look(st.finger);
     else if (a.acting() || !st.on) a.look(null); // a move has its own ideas about where to look
     else if (st.on === "sky") a.look(sky);
     else if (st.on === "door") a.look(v.set(SPOT[0] + 0.9, 0.9, 0.3));

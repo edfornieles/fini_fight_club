@@ -290,11 +290,13 @@ final class Sources {
         double price, before;
         String currency = "";
         double[] closes = {};
+        /** The day this price is from, when that isn't today where it is traded: a weekend, or before the doors open. */
+        LocalDate old;
         double change() { return before == 0 ? 0 : (price / before - 1) * 100; }
     }
 
     private Quote quote(String symbol) throws IOException, JSONException {
-        JSONObject q = json("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(symbol) + "?interval=1d&range=10d")
+        JSONObject q = json("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(symbol) + "?interval=1d&range=1mo")
             .getJSONObject("chart").getJSONArray("result").getJSONObject(0);
         JSONObject meta = q.getJSONObject("meta");
         Quote out = new Quote();
@@ -303,6 +305,11 @@ final class Sources {
         out.closes = numbers(q.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close"));
         // The last close in the list is today's (or the latest day's), so the one before it is what "today" is measured from.
         out.before = out.closes.length > 1 ? out.closes[out.closes.length - 2] : meta.optDouble("chartPreviousClose", out.price);
+        if (meta.has("regularMarketTime")) {
+            long there = meta.optLong("gmtoffset");
+            LocalDate from = day(meta.getLong("regularMarketTime") + there), today = day(now.atZone(ZoneId.systemDefault()).toEpochSecond() + there);
+            if (from.isBefore(today)) out.old = from;
+        }
         if (out.currency.equals("GBp")) { // London prices are in pence
             out.currency = "GBP";
             out.price /= 100;
@@ -311,6 +318,11 @@ final class Sources {
         return out;
     }
 
+    private static LocalDate day(long seconds) { return LocalDate.ofEpochDay(Math.floorDiv(seconds, 86400L)); }
+
+    /** "today", or the day the price is really from. */
+    private static String when(LocalDate old) { return old == null ? " today" : old.format(DateTimeFormatter.ofPattern(" 'on' EEEE", Locale.UK)); }
+
     private Reading company(JSONObject c) throws IOException, JSONException {
         String symbol = c.optString("value"), name = shortName(c.optString("label"));
         if (symbol.isEmpty()) return Reading.problem(name, "Pick a company");
@@ -318,9 +330,9 @@ final class Sources {
         Reading r = new Reading();
         r.subject = name;
         r.series = q.closes;
-        r.headline = move(q.change()) + " today";
+        r.headline = move(q.change()) + when(q.old);
         r.detail = money(q.price, q.currency) + " a share";
-        feel(r, q.change(), 1);
+        feel(r, q.change(), 1, q.old != null);
         return r;
     }
 
@@ -330,6 +342,10 @@ final class Sources {
         String home = null, best = "";
         double now = 0, before = 0, bestMove = 0;
         double[] series = {};
+        List<Quote> quotes = new ArrayList<>();
+        List<Double> worth = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        LocalDate old = LocalDate.MIN;
         int missing = 0;
         for (int i = 0; i < list.length(); i++) {
             JSONObject h = list.getJSONObject(i);
@@ -343,30 +359,64 @@ final class Sources {
                 missing++;
                 continue;
             }
-            now += q.price * shares * rate;
-            before += q.before * shares * rate;
-            if (Math.abs(q.change()) >= Math.abs(bestMove)) { bestMove = q.change(); best = shortName(h.optString("label")); }
+            quotes.add(q);
+            worth.add(shares * rate);
+            names.add(shortName(h.optString("label")));
+            old = q.old == null ? null : old == null || old.isAfter(q.old) ? old : q.old;
             double scale = q.closes.length == 0 ? 0 : q.price * shares * rate / q.closes[q.closes.length - 1];
             series = add(series, q.closes, scale);
         }
         if (home == null) throw new IOException("no prices");
+        for (int i = 0; i < quotes.size(); i++) {
+            Quote q = quotes.get(i);
+            boolean asleep = q.old != null && !q.old.equals(old); // its market hasn't opened yet: yesterday's move is not part of today's
+            double move = asleep ? 0 : q.change();
+            now += q.price * worth.get(i);
+            before += (asleep ? q.price : q.before) * worth.get(i);
+            if (Math.abs(move) >= Math.abs(bestMove)) { bestMove = move; best = names.get(i); }
+        }
         double change = before == 0 ? 0 : (now / before - 1) * 100;
         Reading r = new Reading();
         r.subject = "Your investments";
         r.series = series;
-        r.headline = move(change) + " today";
+        r.headline = move(change) + when(old);
         r.detail = missing > 0 ? "Couldn't check " + missing + " of " + list.length() : "Biggest move: " + best + ", " + move(bestMove).toLowerCase(Locale.UK);
-        feel(r, change, 0.7);
+        feel(r, change, 0.7, old != null);
         return r;
     }
 
-    private static void feel(Reading r, double change, double scale) {
+    /** Which of the garden's eight kinds of day it is. `scale` makes a whole portfolio count for more: it moves less than one company does. */
+    private static void feel(Reading r, double change, double scale, boolean shut) {
         double c = change / scale;
-        if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! I made a little hat."; }
+        if (shut) { r.pose = "shut"; r.mood = Reading.CALM; r.say = "The market's shut. The flowers are having a lie-in."; }
+        else if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! It's taller than me!"; }
+        else if (c <= -3) { r.pose = "bigdown"; r.mood = Reading.POORLY; r.say = "It's all blowing about. I'm holding on to our flower."; }
+        else if (c >= 0.3 && falls(r.series) >= 3) { r.pose = "rebound"; r.mood = Reading.HAPPY; r.say = "It's UP again! After " + falls(r.series) + " days of down!"; }
+        else if (wobbly(r.series, scale)) { r.pose = "swing"; r.mood = Reading.CALM; r.say = "Up, down, up, down. I feel a bit seasick."; }
         else if (c >= 0.3) { r.pose = "up"; r.mood = Reading.HAPPY; r.say = "It's growing! I've been watering it."; }
         else if (c > -0.3) { r.pose = "level"; r.mood = Reading.CALM; r.say = "Nothing's happening. I quite like that."; }
-        else if (c > -3) { r.pose = "down"; r.mood = Reading.SAD; r.say = "It went down a bit. It's still ours."; }
-        else { r.pose = "down"; r.mood = Reading.POORLY; r.say = "Ouch. Let's look at a tree instead."; }
+        else { r.pose = "down"; r.mood = Reading.SAD; r.say = "It went down a bit. I'm holding its head up."; }
+    }
+
+    /** How many days running it fell before the latest one. */
+    private static int falls(double[] v) {
+        int n = 0;
+        for (int i = v.length - 2; i > 0 && v[i] < v[i - 1]; i--) n++;
+        return n;
+    }
+
+    /** Five big days in different directions that go nowhere much. */
+    private static boolean wobbly(double[] v, double scale) {
+        int days = 5, turns = 0;
+        if (v.length <= days) return false;
+        double far = 0, last = 0;
+        for (int i = v.length - days; i < v.length; i++) {
+            double step = v[i] / v[i - 1] - 1;
+            far += Math.abs(step);
+            if (step * last < 0) turns++;
+            last = step;
+        }
+        return turns >= 3 && far * 100 / days >= 2 * scale && Math.abs(v[v.length - 1] / v[v.length - 1 - days] - 1) < far / 3;
     }
 
     static String move(double pct) {
