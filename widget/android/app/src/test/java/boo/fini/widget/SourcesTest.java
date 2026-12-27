@@ -29,6 +29,34 @@ public class SourcesTest {
         return "{\"current\":{\"temperature_2m\":" + temp + ",\"weather_code\":" + code + "},\"daily\":{\"weather_code\":[" + code + ",61],\"temperature_2m_max\":[9.4,7.6]}}";
     }
 
+    private static String alert(String event, String severity, String type, String onset, String ends) {
+        return "{\"properties\":{\"status\":\"Actual\",\"messageType\":\"" + type + "\",\"event\":\"" + event + "\",\"severity\":\"" + severity + "\",\"onset\":\"" + onset + "\",\"ends\":" + ends + ",\"expires\":\"2026-12-28T06:00:00Z\"}}";
+    }
+
+    @Test public void aRealWarningTakesOverAndSaysSo() throws Exception {
+        java.time.Instant at = now.atZone(java.time.ZoneId.systemDefault()).toInstant();
+        String before = at.minusSeconds(600).toString(), soon = "\"" + at.plusSeconds(1800) + "\"", later = at.plusSeconds(7200).toString();
+        web.put("api.open-meteo.com", weather(95, 21).replace("{\"current\"", "{\"timezone\":\"UTC\",\"current\""));
+        web.put("api.weather.gov", "{\"features\":[" + alert("Severe Thunderstorm Warning", "Severe", "Alert", before, soon) + "," + alert("Tornado Warning", "Extreme", "Alert", before, soon) + "]}");
+        Reading r = sources().read("weather", pick("35.22,-97.44", "Norman"));
+        assertEquals("Tornado warning", r.headline);
+        assertEquals("tornado", r.sky);
+        assertTrue(r.warn && r.detail.startsWith("Until ") && r.detail.contains("National Weather Service"));
+        assertTrue("kept for the app", Reading.from(r.json()).warn);
+        web.put("api.weather.gov", "{\"features\":[" + alert("Tornado Warning", "Extreme", "Cancel", before, soon) + "," + alert("Tornado Watch", "Extreme", "Alert", before, soon) + "," + alert("Blizzard Warning", "Extreme", "Alert", later, "null") + "]}");
+        r = sources().read("weather", pick("35.22,-97.44", "Norman"));
+        assertFalse("cancelled, only a watch, or not yet", r.warn);
+        assertEquals("storm", r.sky);
+        web.put("api.weather.gov", "not json");
+        assertEquals("the weather still comes without it", "Stormy, 21°C", sources().read("weather", pick("35.22,-97.44", "Norman")).headline);
+        web.remove("api.weather.gov");
+        assertFalse("nobody else's town is sent there", Warning.covers(53.8, -1.55));
+        web.put("api.open-meteo.com", weather(3, 9).replace("\"weather_code\":3}", "\"weather_code\":3,\"wind_gusts_10m\":104.4}"));
+        r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
+        assertEquals("Very strong wind", r.headline);
+        assertTrue(r.warn && r.sky.equals("wind") && r.detail.contains("104 km/h"));
+    }
+
     @Test public void weatherDecidesTheSkyAndTheMood() throws Exception {
         web.put("api.open-meteo.com", weather(0, 18.4));
         Reading r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
@@ -185,5 +213,20 @@ public class SourcesTest {
             assertEquals(s, Reading.CALM, r.mood);
             assertFalse(s, r.problem.isEmpty());
         }
+    }
+
+    @Test public void heatAndFrostNeedAClearSky() {
+        assertEquals("hot", Sources.felt("clear", 30, false));
+        assertEquals("clear", Sources.felt("clear", 31, true));
+        assertEquals("clear", Sources.felt("clear", 29, false));
+        assertEquals("frost", Sources.felt("clear", 0, true));
+        for (String sky : new String[] {"rain", "snow", "fog", "storm", "wind", "cloud"}) assertEquals(sky, Sources.felt(sky, -5, false));
+    }
+
+    @Test public void windShowsOnlyWhenNothingFallsOrHides() {
+        assertEquals("wind", Sources.windy("clear", 40, 0));
+        assertEquals("wind", Sources.windy("cloud", 20, 65));
+        assertEquals("clear", Sources.windy("clear", 25, 45));
+        for (String sky : new String[] {"rain", "snow", "fog", "storm"}) assertEquals(sky, Sources.windy(sky, 90, 120));
     }
 }

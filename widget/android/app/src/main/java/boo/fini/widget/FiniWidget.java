@@ -134,13 +134,14 @@ public class FiniWidget extends AppWidgetProvider {
         Trips trip = fini == store.favourite() ? store.trip(now) : null;
         int minute = Trips.minute(now), here = store.present(id, now);
         boolean away = here != fini, packing = trip != null && trip.state == Trips.PACKING, parcel = trip != null && trip.state == Trips.BACK && minute < trip.back + Trips.SHOW;
-        String told = away ? "Off exploring! Back about " + Trips.clock(trip.back) + "." : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
+        boolean warn = r != null && r.warn; // that comes before any adventure
+        String told = warn ? null : away ? "Off exploring! Back about " + Trips.clock(trip.back) + "." : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
         v.setTextViewText(R.id.name, away ? name + " is out" : r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
 
-        String pose = doing != null ? doing : away ? "happy" : packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
-        int guest = large || wide ? pose.equals("asleep") ? 0 : Visits.guest(here, store.finis(), now) : 0;
+        String pose = doing != null ? doing : warn ? pose(r, hour) : away ? "happy" : packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
+        int guest = large || wide ? pose.equals("asleep") || warn ? 0 : Visits.guest(here, store.finis(), now) : 0;
         if (away && guest == fini) guest = 0;
         int bond = guest == 0 ? 0 : Visits.bond(here, guest, store.sameFamily(here, guest));
         v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : guest != 0 ? Visits.line(bond, store.name(guest), Visits.slot(now)) : r.say);
@@ -171,7 +172,7 @@ public class FiniWidget extends AppWidgetProvider {
 
     /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. Weather can wait till morning. */
     private static String pose(Reading r, int hour) {
-        boolean night = hour >= 23 || hour < 6;
+        boolean night = (hour >= 23 || hour < 6) && !r.warn;
         return night && (!r.mood.equals(Reading.THRILLED) || !r.sky.isEmpty()) ? "asleep" : r.pose.isEmpty() ? "calm" : r.pose;
     }
 

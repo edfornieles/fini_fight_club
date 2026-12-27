@@ -115,12 +115,12 @@ final class Sources {
         String place = c.optString("label");
         if (at.length != 2) return Reading.problem(place, "Pick a town or city");
         JSONObject w = json("https://api.open-meteo.com/v1/forecast?latitude=" + enc(at[0]) + "&longitude=" + enc(at[1])
-            + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
+            + "&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
         JSONObject current = w.getJSONObject("current"), daily = w.getJSONObject("daily");
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
         r.subject = place;
-        r.sky = sky(current.getInt("weather_code"));
+        r.sky = windy(sky(current.getInt("weather_code")), current.optDouble("wind_speed_10m", 0), current.optDouble("wind_gusts_10m", 0));
         int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
         boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
         String word;
@@ -128,19 +128,50 @@ final class Sources {
             case "storm": word = "Stormy"; r.pose = "storm"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
             case "snow": word = "Snowing"; r.pose = "snow"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
             case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
-            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
+            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "Hello? Is that you, or a bush?"; break;
+            case "wind": word = "Windy"; r.pose = "wind"; r.mood = Reading.HAPPY; r.say = "Hold on to your hat! And your sandwiches!"; break;
             case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
             default: word = "Clear"; r.pose = dark ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
         }
         if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
         else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
         else if (!dark || !r.sky.equals("clear")) remember(r, Spell.of(daily, today, r.sky)); // nobody is tired of the sun at midnight
+        r.sky = felt(r.sky, temp, dark);
         r.headline = word + ", " + temp + "°C";
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
         r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
         if (highs.length() > today + 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(today + 1))) + ", " + Math.round(highs.getDouble(today + 1)) + "°C";
+        warn(r, Double.parseDouble(at[0]), Double.parseDouble(at[1]), w.optString("timezone"), current.optDouble("wind_gusts_10m", 0));
         return r;
     }
+
+    /** Serious weather takes over from the rest of the news. Official warnings where there are any, and very strong wind everywhere. */
+    private void warn(Reading r, double lat, double lon, String zone, double gusts) {
+        Instant now = this.now.atZone(ZoneId.systemDefault()).toInstant();
+        Warning w = null;
+        if (Warning.covers(lat, lon)) try {
+            w = Warning.worst(json(Warning.url(lat, lon)), now);
+        } catch (IOException | JSONException e) { /* the ordinary weather is still worth having */ }
+        if (w == null && gusts < DANGEROUS) return;
+        r.warn = true;
+        r.spell = "";
+        r.mood = Reading.POORLY;
+        r.pose = "storm";
+        if (w != null) {
+            if (w.tornado()) r.sky = "tornado";
+            r.headline = w.what;
+            r.detail = w.until(now, zone) + ". Follow the National Weather Service.";
+            r.say = "This one's real. Please listen to the weather service, not to me.";
+        } else {
+            r.sky = r.sky.equals("storm") ? "storm" : r.sky.equals("rain") || r.sky.equals("snow") ? r.sky : "wind";
+            if (!r.sky.equals("storm")) r.pose = r.sky.equals("wind") ? "wind" : r.sky;
+            r.headline = "Very strong wind";
+            r.detail = "Gusts of " + Math.round(gusts) + " km/h. Check your local weather warnings.";
+            r.say = "That's a LOT of wind. Please check the warnings.";
+        }
+    }
+    /** Gusts in km/h that bring down branches and slates. */
+    private static final double DANGEROUS = 90;
 
     /** How it feels about today depends on the days before. Fed up is funny, never miserable. */
     private static void remember(Reading r, Spell s) {
@@ -166,6 +197,16 @@ final class Sources {
         if (code == 45 || code == 48) return "fog";
         if (code == 2 || code == 3) return "cloud";
         return "clear";
+    }
+
+    /** Rain, snow and fog come first; otherwise a fresh wind (umbrellas are hard work, 38 km/h) or strong gusts are what you'd notice. */
+    static String windy(String sky, double wind, double gusts) {
+        return (sky.equals("clear") || sky.equals("cloud")) && (wind >= 38 || gusts >= 60) ? "wind" : sky;
+    }
+
+    /** Under a clear sky, great heat and hard frost are weathers of their own. On a hot night there are only stars. */
+    static String felt(String sky, int temp, boolean dark) {
+        return !sky.equals("clear") ? sky : temp <= 0 ? "frost" : temp >= 30 && !dark ? "hot" : sky;
     }
 
     private static String skyWord(String sky) {
