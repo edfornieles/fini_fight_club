@@ -1,18 +1,19 @@
 /** Talks to the phone. In a plain browser (for working on the look) a stand-in answers with made-up readings. */
 import type { Game } from "../../../src/components/three/football/days";
+import type { Sport } from "../../../src/components/three/football/sports";
 import type { Spell } from "./life";
-import { desk, news } from "./pretend";
+import { desk, news, sportIn } from "./pretend";
 import { livePlaces, liveReading, spotOf } from "./pretendWeather";
 
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
-  /** Football: the game this is about. */ game?: Game;
+  /** A team: the game this is about. */ game?: Game;
   mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; /** Something dangerous: the headline is a warning. */ warn?: boolean; series: number[]; at: number; problem: string;
 };
 export type Holding = { value: string; label: string; shares: number };
-export type Config = { value?: string; label?: string; /** A team's two colours, "#aabbcc,#ddeeff". */ colours?: string; holdings?: Holding[] };
+export type Config = { value?: string; label?: string; /** A team's two colours, "#aabbcc,#ddeeff". */ colours?: string; /** And what it plays. */ sport?: Sport; holdings?: Holding[] };
 export type Link = { source: string; config: Config };
-export type Suggestion = { value: string; label: string; detail: string; colours?: string };
+export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport; /** Teams: one of ours, still to be found by this name (teams.ts). */ find?: string };
 export type Status = {
   fini: number; panel: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
 };
@@ -74,7 +75,7 @@ const pretend = (): Native => {
       if (desk.on && method === "read" && a.source === "weather" && !desk.sky && spotOf(a.config)) return void liveReading(a.config, web).then(answer, sorry);
       const out = method === "read"
         ? { mood: "calm", pose: "", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...news(a.source, a.config), ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
-        : method === "search" ? [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser" }] : true;
+        : method === "search" ? [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser", ...(a.source === "football" ? { value: "1", label: a.q, sport: sportIn(a.q), detail: "" } : {}) }] : true;
       setTimeout(() => window.__finiReply!(id, out), method === "frame" ? 0 : 500);
     },
   };

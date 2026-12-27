@@ -2,6 +2,8 @@
  *  readings do that. This only says what a kind of day looks and feels like. */
 import type { DayPhase } from "../../../lib/daylight";
 import { blend, type DayPart } from "../../../lib/dayparts";
+import { FACTS, type Sport } from "./sports";
+import { kitOf, type Look, teamCalled } from "./teams";
 
 /** The names Sources.java gives. "match" is an ordinary day between games, "rest" is when there are none for weeks. */
 export const FOOTBALL = ["matchday", "playing", "bigwin", "win", "draw", "loss", "bigloss", "match", "rest"] as const;
@@ -16,9 +18,16 @@ export type Game = {
   /** The game on the board: when it starts, in milliseconds. 0 when only the day is known, or nothing is. */ kick: number;
   /** The next one after that, the same way, and the nights until it (-1: none known). */ next: number; sleeps: number;
   /** The last few results, oldest first, from W, D and L. */ form: string;
-  /** Two colours to paint things. */ colours: [string, string];
+  /** What to paint things in: the home shirt, what goes with it, and a third. */ colours: Colours;
+  /** Football, when it doesn't say. */ sport?: Sport; /** How the shirt is made up. */ look?: Look;
 };
-export const COLOURS: [string, string] = ["#e5395c", "#ffffff"];
+export type Colours = readonly string[];
+export const COLOURS: Colours = ["#e5395c", "#ffffff", "#33283f"];
+/** The game in its team's real colours. Sources only knows what TheSportsDB says, which is often the badge's. */
+export function dressed(g: Game): Game {
+  const sport = g.sport ?? "soccer", kit = kitOf(g.us, teamCalled(g.us, sport) ? sport : null, g.colours);
+  return { ...g, sport, colours: kit.colours, look: kit.look };
+}
 export const NO_GAME: Game = { kind: "rest", us: "", foe: "", home: true, score: null, kick: 0, next: 0, sleeps: -1, form: "", colours: COLOURS };
 
 export type Ground = {
@@ -50,14 +59,15 @@ export function litBy(k: Football, phase: DayPart): string {
   return "#" + [0, 1, 2].map((i) => Math.round((at(a, i) * at(b, i)) / 255).toString(16).padStart(2, "0")).join("");
 }
 
-/** The plate along the bottom of the scoreboard. Times are on this phone's clock. */
+/** The plate along the top of the scoreboard. Times are on this phone's clock. */
 export function notice(g: Game): string {
+  const over = FACTS[g.sport ?? "soccer"].over;
   const time = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   if (g.kind === "matchday") return g.kick ? `TODAY ${time(g.kick)}` : "TODAY";
   if (g.kind === "playing") return "PLAYING NOW";
   if (g.kind === "rest") return g.sleeps > 0 ? `${g.sleeps} SLEEPS TO GO` : "SEE YOU SOON";
-  if (g.kind === "match") return !g.score && g.foe && g.kick && g.kick < g.next ? "FULL TIME" : g.sleeps > 1 ? `${g.sleeps} SLEEPS TO GO` : g.sleeps === 1 ? "TOMORROW!" : "FULL TIME";
-  return "FULL TIME";
+  if (g.kind === "match") return !g.score && g.foe && g.kick && g.kick < g.next ? over : g.sleeps > 1 ? `${g.sleeps} SLEEPS TO GO` : g.sleeps === 1 ? "TOMORROW!" : over;
+  return over;
 }
 /** Black or white, whichever can be read on it. */
 export function inkOn(c: string) {

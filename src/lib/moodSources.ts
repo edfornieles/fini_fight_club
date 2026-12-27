@@ -13,6 +13,8 @@
  */
 import type { FiniLiveMood } from "./finiMood";
 import type { Game } from "../components/three/football/days";
+import { FACTS, type Sport, sportOf } from "../components/three/football/sports";
+import { askFor, look, teamCalled } from "../components/three/football/teams";
 import { gameOf } from "./football";
 import { aboutWeather, weatherKind, type WeatherKind } from "./weather";
 
@@ -36,7 +38,7 @@ export interface MoodReading {
   weather?: WeatherKind;
   /** Where that sky is, so its light can be right too. Only the weather link sets it. */
   spot?: { lat: number; lng: number };
-  /** A football team, rather than some other sport. */
+  /** A team whose sport has a ground of its own here. */
   football?: boolean;
   /** What the football ground shows today. */
   game?: Game;
@@ -164,7 +166,8 @@ const weatherSource: MoodSource = {
 };
 
 /* ------------------------------------------------------------------- Sports */
-function pickBestTeam(teams: any[] | undefined, query: string): any | null {
+/** The same choice as functions/api/sports.js. */
+function pickBestTeam(teams: any[] | undefined, query: string, sport?: Sport | null): any | null {
   if (!Array.isArray(teams) || teams.length === 0) return null;
   const q = query.trim().toLowerCase();
   const wantsSubteam = /\b(women|wfc|ladies|u\d+|reserves|youth|academy|b)\b/.test(q);
@@ -176,28 +179,13 @@ function pickBestTeam(teams: any[] | undefined, query: string): any | null {
       else if (name === `${q} united` || name === `${q} fc` || name === `${q} city`) s += 80;
       else if (name.startsWith(q)) s += 40;
       if (!wantsSubteam && /\b(women|wfc|ladies|u\d+|reserves|youth|academy)\b/.test(name)) s -= 60;
-      if (/soccer|football/i.test(String(t?.strSport || ""))) s += 10;
+      if (/^soccer$/i.test(String(t?.strSport || ""))) s += 10;
+      if (sport) s += sportOf(t?.strSport) === sport ? 200 : -200;
       return s;
     };
     return score(b) - score(a);
   })[0];
 }
-
-// Well-known teams for the typing dropdown (the free sports API returns one match per search).
-const POPULAR_TEAMS: [string, string][] = [
-  ...["Arsenal", "Aston Villa", "Bournemouth", "Brentford", "Brighton and Hove Albion", "Burnley", "Chelsea",
-    "Crystal Palace", "Everton", "Fulham", "Leeds United", "Liverpool", "Manchester City", "Manchester United",
-    "Newcastle United", "Nottingham Forest", "Sunderland", "Tottenham Hotspur", "West Ham United",
-    "Wolverhampton Wanderers"].map((t): [string, string] => [t, "Soccer · English Premier League"]),
-  ...["Celtic", "Rangers"].map((t): [string, string] => [t, "Soccer · Scottish Premiership"]),
-  ...["Barcelona", "Real Madrid", "Atlético Madrid", "Bayern Munich", "Borussia Dortmund", "Paris SG", "Juventus",
-    "Inter Milan", "AC Milan", "Napoli", "Ajax", "Benfica", "Porto"].map((t): [string, string] => [t, "Soccer · Europe"]),
-  ...["Los Angeles Lakers", "Golden State Warriors", "Boston Celtics", "Chicago Bulls", "New York Knicks"].map(
-    (t): [string, string] => [t, "Basketball · NBA"]),
-  ...["Kansas City Chiefs", "Dallas Cowboys", "Green Bay Packers", "New England Patriots"].map(
-    (t): [string, string] => [t, "American Football · NFL"]),
-  ...["New York Yankees", "Los Angeles Dodgers", "Boston Red Sox"].map((t): [string, string] => [t, "Baseball · MLB"]),
-];
 
 const sportsSource: MoodSource = {
   id: "sports",
@@ -208,19 +196,17 @@ const sportsSource: MoodSource = {
     key: "team",
     label: "Team",
     placeholder: "e.g. Arsenal",
-    presets: ["Arsenal", "Liverpool", "Chelsea", "Barcelona", "Real Madrid"],
+    presets: ["Arsenal", "Kansas City Chiefs", "Los Angeles Lakers", "New York Yankees", "Toronto Maple Leafs"],
     async suggest(q) {
-      const needle = q.toLowerCase();
-      const local = POPULAR_TEAMS.filter(([t]) => t.toLowerCase().split(/\s+/).some((w) => w.startsWith(needle)) || t.toLowerCase().startsWith(needle))
-        .map(([value, detail]) => ({ value, detail }));
+      const local = look(q).map(({ value, detail }) => ({ value, detail }));
       let remote: { value: string; detail?: string }[] = [];
       try {
         const res = await getJson(
           `https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(q)}`,
         );
         remote = ((res?.teams ?? []) as any[])
-          .filter((t) => t?.strTeam && !/defunct/i.test(t.strLeague ?? ""))
-          .map((t) => ({ value: t.strTeam, detail: [t.strSport, t.strLeague].filter(Boolean).join(" · ") }));
+          .filter((t) => { const sport = sportOf(t?.strSport); return t?.strTeam && sport && !/defunct/i.test(t.strLeague ?? "") && !teamCalled(t.strTeam, sport); })
+          .map((t) => ({ value: t.strTeam, detail: [FACTS[sportOf(t.strSport)!].name, t.strLeague].filter(Boolean).join(" · ") }));
       } catch {
         /* offline: the built-in list still works */
       }
@@ -231,6 +217,7 @@ const sportsSource: MoodSource = {
   async resolve(config) {
     const team = (config.team || "").trim();
     if (!team) return neutral("Pick a team to cheer for");
+    const { q, sport: want } = askFor(team), ours = want && teamCalled(q, want);
     // Prefer the edge-cached /api/sports proxy so fans of the same club share
     // one upstream fetch. Fall back to direct TheSportsDB when /api/sports is
     // unavailable (e.g. a static preview without Functions).
@@ -247,7 +234,7 @@ const sportsSource: MoodSource = {
     let results: any[] = [];
     let nextEvent: any = null;
     try {
-      const proxied = await getJson(`/api/sports?team=${encodeURIComponent(team)}`);
+      const proxied = await getJson(`/api/sports?team=${encodeURIComponent(q)}${want ? `&sport=${encodeURIComponent(FACTS[want].db)}` : ""}`);
       teamRow = proxied?.team ?? null;
       standing = proxied?.standing ?? null;
       results = proxied?.results ?? [];
@@ -255,9 +242,9 @@ const sportsSource: MoodSource = {
     } catch {
       try {
         const search = await getJson(
-          `https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(team)}`,
+          `https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(q)}`,
         );
-        teamRow = pickBestTeam(search?.teams, team);
+        teamRow = pickBestTeam(search?.teams, q, want);
         if (teamRow?.idTeam) {
           const last = await getJson(
             `https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id=${teamRow.idTeam}`,
@@ -276,9 +263,9 @@ const sportsSource: MoodSource = {
     }
     const t = teamRow;
     if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
-    const football = /^soccer$/i.test(String(t.strSport ?? results[0]?.strSport ?? ""));
-    const game = football ? gameOf(t, results, nextEvent) : undefined;
-    if (!results.length) return { ...neutral(`${t.strTeam}: no recent games`), subject: t.strTeam, football, game };
+    const sport = t.strSport ?? results[0]?.strSport, football = !!sportOf(sport), called = ours?.name ?? t.strTeam;
+    const game = football ? gameOf({ ...t, strSport: sport, called }, results, nextEvent) : undefined;
+    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game };
     const read = (ev: any) => {
       const home = ev.strHomeTeam === t.strTeam;
       const us = Number(home ? ev.intHomeScore : ev.intAwayScore);
@@ -301,12 +288,13 @@ const sportsSource: MoodSource = {
       const foe = nextEvent.strHomeTeam === t.strTeam ? nextEvent.strAwayTeam : nextEvent.strHomeTeam;
       diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral" });
     }
-    // Calibrate mood so a single close 1-goal loss doesn't trigger a full
+    // Calibrate mood so a single close loss doesn't trigger a full
     // torrential downpour — weigh recent results/form and heavy margins.
     const recentParsed = results.slice(0, 5).map(read);
     const netForm = recentParsed.reduce((s, r) => s + (r.mood === "happy" ? 1 : r.mood === "sad" ? -1 : 0), 0);
     let mood: FiniLiveMood = latest.mood;
-    if (latest.mood === "sad" && latest.margin === -1 && netForm >= -1) {
+    const close = Math.max(1, Math.floor(FACTS[sportOf(sport) ?? "soccer"].big / 5));
+    if (latest.mood === "sad" && latest.margin >= -close && netForm >= -1) {
       mood = "neutral";
     } else if (latest.mood === "happy" && netForm <= -2) {
       mood = "neutral";
@@ -322,7 +310,7 @@ const sportsSource: MoodSource = {
         mood: mood === "happy" ? "happy" : mood === "sad" ? "sad" : "neutral",
       });
     }
-    return { mood, football, game, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+    return { mood, football, game, subject: called, headline: `${latest.icon} ${called} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
   },
 };
 

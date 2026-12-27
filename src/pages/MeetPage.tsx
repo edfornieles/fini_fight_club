@@ -98,7 +98,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); if (answer.trim()) connect(love, answer); }}>
                 <SuggestInput value={answer} onChange={setAnswer} suggest={field?.suggest} ariaLabel={field?.label} autoFocus
-                  placeholder={love.id === "sports" ? "Arsenal, Lakers…" : "Leeds, Tokyo…"} />
+                  placeholder={love.id === "sports" ? "Arsenal, Lakers, Yankees…" : "Leeds, Tokyo…"} />
                 <button className="meet__go" disabled={!answer.trim()}>Show {name}</button>
                 <button type="button" className="meet__quiet" onClick={() => setLove(null)}>Something else</button>
               </form>

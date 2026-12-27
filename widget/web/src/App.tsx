@@ -40,6 +40,7 @@ import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
+import { ours, settle, withOthers } from "./teams";
 import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow } from "./trips";
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
@@ -433,7 +434,7 @@ export function App() {
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
-          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Football by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
+          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
         </Sheet>
       )}
@@ -580,9 +581,17 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
     setBad("");
     if (!searching || text.trim().length < 2) { setFound(null); return; }
     let live = true;
-    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(r); }, () => { if (live) { setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
+    const known = source.id === "football" ? ours(text) : null;
+    if (known?.length) setFound(known);
+    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(known ? withOthers(known, r) : r); }, () => { if (live) { if (!known?.length) setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
     return () => { live = false; clearTimeout(t); };
   }, [text, searching, source.id]);
+  async function choose(f: Suggestion) {
+    setBad("");
+    const it = source.id === "football" ? await settle(f, (q) => call<Suggestion[]>("search", { source: source.id, q })).catch(() => undefined) : f;
+    if (it) onDone({ value: it.value, label: it.label, ...(it.colours ? { colours: it.colours } : {}), ...(it.sport ? { sport: it.sport } : {}) });
+    else setBad(it === null ? `I can't find any scores for ${f.label}. Try another team?` : "Couldn't look that up. Are you online?");
+  }
   function done(e: FormEvent) {
     e.preventDefault();
     if (source.kind === "text" && text.trim()) onDone({ value: text.trim(), label: "" });
@@ -603,9 +612,9 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
         {bad && <p className="fine" role="alert">{bad}</p>}
         {found && (found.length ? (
           <ul className="found">{found.map((f) => (
-            <li key={f.value}><button type="button" onClick={() => {
+            <li key={f.value || f.find}><button type="button" onClick={() => {
               sound.tap();
-              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}) });
+              if (source.kind === "search") return void choose(f);
               if (!own.some((h) => h.value === f.value)) setOwn([...own, { value: f.value, label: f.label, shares: 1 }]);
               setText("");
             }}><b>{f.label}</b><small>{f.detail}</small></button></li>
