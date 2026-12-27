@@ -35,8 +35,14 @@ export const ROUSE = { clip: "fin_custom_rouse", peeps: 8 / 30, no: 18 / 30, up:
 export const STRETCH = { clip: "fin_custom_stretch", folds: 4 / 30, up: 38 / 30, phew: 90 / 30, shakes: 98 / 30 };
 export const WASH = { clip: "fin_custom_wash", scrubs: [12 / 30, 22 / 30, 32 / 30, 42 / 30], ear: 60 / 30, clean: 97 / 30 };
 
+/** Wind and fog. Same rule. */
+export const GALE = { clip: "fin_custom_gale", gust: 66 / 30, held: 98 / 30, digs: 112 / 30 };
+export const KITE = { clip: "fin_custom_kite", tugs: [10 / 30, 24 / 30], up: 40 / 30, wee: 62 / 30, down: 128 / 30, again: 155 / 30, lands: 164 / 30 };
+export const PEER = { clip: "fin_custom_peer", steps: [48 / 30, 61 / 30, 74 / 30, 200 / 30, 213 / 30, 226 / 30], toes: 146 / 30, over: 196 / 30 };
+export const WHO = { clip: "fin_custom_whosthere", jumps: 11 / 30, hides: 22 / 30, waves: 56 / 30, light: 98 / 30, bush: 121 / 30, giggles: 132 / 30, bows: 172 / 30, up: 190 / 30 };
+
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
-export const LOOP: Record<Mood | "rain" | "asleep", { clip: string; from: number; length: number }> = {
+export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },
   happy: { clip: "fin_happy_idle2", from: 0.4, length: 1.2 },
   calm: { clip: "fin_neutral_idle", from: 0.5, length: 1.4 },
@@ -44,5 +50,7 @@ export const LOOP: Record<Mood | "rain" | "asleep", { clip: string; from: number
   sad: { clip: "fin_mope", from: 1, length: 1.6 },
   poorly: { clip: "fin_neutral_littlecold", from: 1, length: 1 },
   asleep: { clip: "fin_custom_slumber", from: 0, length: 3.2 },
+  wind: { clip: "fin_custom_gale", from: 0.2, length: 1.2 },
+  fog: { clip: "fin_custom_peer", from: 0.2, length: 1.1 },
   rain: { clip: "fin_custom_leaf", from: 4.7, length: 1.2 },
 };

@@ -194,4 +194,11 @@ public class SourcesTest {
         assertEquals(0, c.full);
         assertEquals(17, Care.from(c.json()).hearts);
     }
+
+    @Test public void windShowsOnlyWhenNothingFallsOrHides() {
+        assertEquals("wind", Sources.windy("clear", 40, 0));
+        assertEquals("wind", Sources.windy("cloud", 20, 65));
+        assertEquals("clear", Sources.windy("clear", 25, 45));
+        for (String sky : new String[] {"rain", "snow", "fog", "storm"}) assertEquals(sky, Sources.windy(sky, 90, 120));
+    }
 }

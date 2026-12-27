@@ -109,12 +109,12 @@ final class Sources {
         String place = c.optString("label");
         if (at.length != 2) return Reading.problem(place, "Pick a town or city");
         JSONObject w = json("https://api.open-meteo.com/v1/forecast?latitude=" + enc(at[0]) + "&longitude=" + enc(at[1])
-            + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
+            + "&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
         JSONObject current = w.getJSONObject("current"), daily = w.getJSONObject("daily");
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
         r.subject = place;
-        r.sky = sky(current.getInt("weather_code"));
+        r.sky = windy(sky(current.getInt("weather_code")), current.optDouble("wind_speed_10m", 0), current.optDouble("wind_gusts_10m", 0));
         int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
         boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
         String word;
@@ -122,7 +122,8 @@ final class Sources {
             case "storm": word = "Stormy"; r.pose = "storm"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
             case "snow": word = "Snowing"; r.pose = "snow"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
             case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
-            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
+            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "Hello? Is that you, or a bush?"; break;
+            case "wind": word = "Windy"; r.pose = "wind"; r.mood = Reading.HAPPY; r.say = "Hold on to your hat! And your sandwiches!"; break;
             case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
             default: word = "Clear"; r.pose = dark ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
         }
@@ -160,6 +161,11 @@ final class Sources {
         if (code == 45 || code == 48) return "fog";
         if (code == 2 || code == 3) return "cloud";
         return "clear";
+    }
+
+    /** Rain, snow and fog come first; otherwise a fresh wind (umbrellas are hard work, 38 km/h) or strong gusts are what you'd notice. */
+    static String windy(String sky, double wind, double gusts) {
+        return (sky.equals("clear") || sky.equals("cloud")) && (wind >= 38 || gusts >= 60) ? "wind" : sky;
     }
 
     private static String skyWord(String sky) {

@@ -113,6 +113,11 @@ export const sound = {
   poof: () => { hiss(0, 0.5, 0.2, 2400, 500, 0.5); },
   /** A flake turning into a drop. */
   melt: () => { tone(1900, 0, 0.35, 0.035); tone(2540, 0.07, 0.4, 0.025); },
+  /** A big gust. */
+  gust: () => { hiss(0, 1.5, 0.2, 240, 1500, 0.9); hiss(0.25, 1.2, 0.08, 1600, 500, 0.7); },
+  /** A string pulled tight. */
+  twang: (n = 0) => { tone(note(2 + n, 196), 0, 0.5, 0.12, "triangle", 1.06); },
+  rustle: () => { for (let i = 0; i < 5; i++) hiss(i * 0.07, 0.06, 0.09, 2600 + Math.random() * 1500, 1400, 1.2); },
   cheer: () => { [0, 2, 4, 5, 4, 5, 7].forEach((s, i) => pluck(note(s), i * 0.09, 0.15)); },
 };
 
@@ -129,6 +134,10 @@ const AIR = {
   stars: { from: 180, to: 600, loud: 0.009, every: [650, 1500], also: () => { const f = 4100 + Math.random() * 350; for (let i = 0; i < 4; i++) tone(f, i * 0.055, 0.035, 0.007, "triangle"); } },
   /** Snow makes a hush. */
   snow: { from: 120, to: 520, loud: 0.02, every: [2600, 5200], also: () => { hiss(0, 1.8, 0.012, 380, 760, 1.6); } },
+  /** Wind that comes and goes, and whistles a little round the corners. */
+  wind: { from: 160, to: 780, loud: 0.034, every: [1300, 3000], also: () => { hiss(0, 1.5 + Math.random(), 0.05, 260, 900, 1.4); tone(520 + Math.random() * 160, 0.2, 1.3, 0.004, "sine", 1.25); } },
+  /** Fog swallows everything: a hush, a drip, and an owl who can't see either. */
+  fog: { from: 100, to: 360, loud: 0.016, every: [2600, 6000], also: () => { if (Math.random() < 0.6) plip(0, 0.02); else { tone(392, 0, 0.32, 0.012, "sine", 0.94); tone(370, 0.42, 0.6, 0.014, "sine", 0.9); } } },
 } satisfies Record<string, Air>;
 export type Weather = keyof typeof AIR;
 /** Returns a way to stop it. */

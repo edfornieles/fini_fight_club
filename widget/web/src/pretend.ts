@@ -66,6 +66,8 @@ export const SKIES: Record<string, News> = {
   Rain: { mood: "happy", pose: "rain", headline: "Raining, 9°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
   Clear: { mood: "happy", pose: "sun", headline: "Clear, 19°C", say: "What a sky! Everybody out!", sky: "clear" },
   Snow: { mood: "thrilled", pose: "snow", headline: "Snowing, 1°C", say: "SNOW! Put your boots on!", sky: "snow" },
+  Wind: { mood: "happy", pose: "wind", headline: "Windy, 13°C", say: "Hold on to your hat! And your sandwiches!", sky: "wind" },
+  Fog: { mood: "calm", pose: "fog", headline: "Foggy, 6°C", say: "Hello? Is that you, or a bush?", sky: "fog" },
   "Day 6 of rain": { mood: "calm", pose: "rain", headline: "Raining, 8°C", say: "Rain, day 6. Even my ears are wrinkly.", sky: "rain", spell: "long" },
   "Sun at last": { mood: "thrilled", pose: "sun", headline: "Clear, 14°C", say: "SUN! After 6 days of rain! EVERYBODY OUT!", sky: "clear", spell: "rainbow" },
   "Day 9 of sun": { mood: "calm", pose: "sun", headline: "Clear, 27°C", say: "Sun, day 9. I am mostly toast.", sky: "clear", spell: "long" },

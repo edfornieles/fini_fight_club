@@ -4,16 +4,18 @@ import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type DayPart, isDark } from "../../../src/lib/dayparts";
 import { Actor, type ActorApi, type OnMove } from "./Actor";
+import { FogLife } from "./FogLife";
 import { RainLife } from "./RainLife";
 import { SnowLife } from "./SnowLife";
 import { StarLife } from "./StarLife";
 import { SunLife } from "./SunLife";
+import { WindLife } from "./WindLife";
 import { Bursts, type BurstApi } from "./Bursts";
 import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FEDUP, FLAKE, GAZE, LEAF, WILT } from "./clips";
+import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, LEAF, PEER, WILT } from "./clips";
 import type { Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
@@ -47,12 +49,14 @@ type Props = {
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
 export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
-  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" ? "snow" : sky !== "clear" ? null : isDark(phase) ? "stars" : "sun";
+  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" || sky === "wind" || sky === "fog" ? sky : sky !== "clear" ? null : isDark(phase) ? "stars" : "sun";
 /** How it stands there, when its paws are free, and the news that has it standing so. */
 const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [number, number, number]; look: [number, number, number]; across: number }> = {
   rain: { clip: LEAF.clip, news: [undefined, "rain"], at: [0, 2.25, 6.6], look: [0, 1.05, 0], across: 2.7 },
   sun: { clip: BASK.clip, news: [undefined, "sun", "evening"], at: [0, 1.25, 6.6], look: [0, 1.12, 0], across: 2.7 },
   stars: { clip: GAZE.clip, news: [undefined, "sun", "evening"], at: [0, 0.82, 6.6], look: [0, 1.22, 0], across: 2.8 },
+  wind: { clip: GALE.clip, news: [undefined, "wind"], at: [0.3, 1.1, 6.6], look: [0.3, 1.25, 0], across: 3.1 },
+  fog: { clip: PEER.clip, news: [undefined, "fog"], at: [0.22, 1.35, 6.6], look: [0.22, 1.05, 0], across: 2.9 },
   snow: { clip: FLAKE.clip, news: [undefined, "snow"], at: [0.12, 1.75, 6.6], look: [0.12, 1.02, 0], across: 2.8 },
 };
 /** When it has gone on longer than it usually does there. */
@@ -196,14 +200,18 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
   const bedside = useRef<OnMove>(bed.beats);
   bedside.current = bed.beats;
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
+  const gust = useRef({ value: 0 }).current;
+  if (kind !== "wind") gust.value = 0;
   const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst };
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
-      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
+      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} gust={gust} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
+      {kind === "wind" && <WindLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "fog" && <FogLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
       <group onPointerDown={touch}>
         {body}

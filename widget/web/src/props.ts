@@ -220,6 +220,12 @@ function glow(size: number, colour: string) {
   return o;
 }
 
+/** A kite on a short string, for the widget's pictures. */
+const kite = () => group([0, 0, 0], m(tube(0.008, [0, 0, 0], [0.1, 0.2, 0], [0.2, 0.52, 0]), "#ffffff"),
+  m(cut((s) => { s.moveTo(0, 0.22); s.lineTo(0.18, 0.06); s.lineTo(0, -0.24); s.lineTo(-0.18, 0.06); }, 0.02, 0.012), "#ff8fb4", [0.24, 0.64, 0], [0, 0, -0.35]),
+  m(cut((s) => { s.moveTo(0, 0.13); s.lineTo(0.1, 0.05); s.lineTo(0, -0.14); s.lineTo(-0.1, 0.05); }, 0.02, 0.008), "#ffe07a", [0.24, 0.64, 0.02], [0, 0, -0.35]),
+  m(tube(0.012, [0.15, 0.42, 0], [0.28, 0.36, 0], [0.36, 0.42, 0], [0.48, 0.34, 0]), "#8fd0ff"));
+
 export const football = () => {
   const g = group([0, 0, 0], m(ball(0.2), skin("#ffffff", 0.35)));
   const t = (1 + Math.sqrt(5)) / 2;
@@ -313,6 +319,8 @@ const P = {
   toast: { on: "head", make: toast, above: 0.36, tick: (o, u) => { o.rotation.z = wobble(u) * 0.05; } },
   hearts: { on: "ground", make: hearts, tick: floating },
   lantern: { on: "right", make: () => group([0, 0, 0], lantern()), tick: nodding },
+  lamp: { on: "left", make: () => group([0, 0, 0], lantern()), tick: nodding },
+  kite: { on: "left", make: kite, tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   trophy: { on: "chest", make: trophy, left: [0.27, 0.2, 0], right: [-0.27, 0.2, 0] },
   football: { on: "ground", make: () => group([-0.62, 0.2, 0.35], football()), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
   bloom: { on: "ground", make: () => { const o = pot(flower("#ffc629", 0.25, 0.62)); o.position.set(-0.86, 0.13, 0.1); return o; } },
@@ -344,7 +352,8 @@ export const POSES = {
   hot: { clip: "fin_neutral_idle", face: "smug", props: ["shades", "lolly"] },
   sun: { clip: "fin_happy_idle2", face: "happy", props: ["sunflower"] },
   toast: { clip: "fin_neutral_idle", face: "smile", props: ["toast"] },
-  fog: { clip: "fin_neutral_idle", face: "open", props: ["lantern"] },
+  fog: { clip: "fin_custom_peer", face: "open", props: ["lamp"] },
+  wind: { clip: "fin_custom_gale", face: "fierce", props: ["kite"] },
   win: { clip: "fin_happy_idle2", face: "laugh", props: ["trophy"] },
   bigwin: { clip: "fin_dance", face: "wow", props: ["trophy", "scarf"] },
   loss: { clip: "fin_mope", face: "sad", props: ["scarf"] },

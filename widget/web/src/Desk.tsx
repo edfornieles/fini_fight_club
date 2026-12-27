@@ -213,6 +213,9 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
       } else if (sky === "snow") {
         wash("#ffffff30"); c.fillStyle = "#fffffff2";
         for (let i = 0; i < 80; i++) { c.beginPath(); c.arc(rnd() * w, rnd() * h, (0.7 + rnd() * 1.5) * unit, 0, 7); c.fill(); }
+      } else if (sky === "wind") {
+        c.strokeStyle = "#ffffffcc"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
+        for (const [x, y, l] of [[0.06, 0.3, 0.34], [0.52, 0.2, 0.3], [0.6, 0.62, 0.32], [0.02, 0.74, 0.24]]) { const q = 5 * unit, ex = w * (x + l); c.beginPath(); c.moveTo(w * x, h * y); c.lineTo(ex, h * y); c.arc(ex, h * y - q, q, Math.PI / 2, Math.PI / 2 - 4.36, true); c.stroke(); }
       } else if (sky === "cloud") wash("#70809626"); else if (sky === "fog") wash("#e8eef280");
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 60; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 3.4 * unit, 1.7 * unit); c.restore(); }
     });

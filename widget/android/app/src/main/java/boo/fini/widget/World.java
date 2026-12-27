@@ -120,6 +120,16 @@ final class World {
             g.drawColor(0x30ffffff);
             p.setColor(0xf2ffffff);
             for (int i = 0; i < 80; i++) g.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.7f + rnd.nextFloat() * 1.5f) * unit, p);
+        } else if (sky.equals("wind")) {
+            p.setColor(0xccffffff);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(1.1f * unit);
+            for (float[] a : new float[][] {{0.06f, 0.3f, 0.34f}, {0.52f, 0.2f, 0.3f}, {0.6f, 0.62f, 0.32f}, {0.02f, 0.74f, 0.24f}}) { // a line with a curl at its end
+                float x = w * a[0], y = h * a[1], l = w * a[2], c = 5 * unit;
+                g.drawLine(x, y, x + l, y, p);
+                g.drawArc(x + l - c, y - 2 * c, x + l + c, y, 90, -250, false, p);
+            }
         } else if (sky.equals("cloud")) g.drawColor(0x26708096);
         else if (sky.equals("fog")) g.drawColor(0x80e8eef2);
     }
