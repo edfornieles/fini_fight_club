@@ -16,7 +16,7 @@
 .them__dock button[aria-pressed="true"] { opacity: 1; color: var(--fb-star); }
 
 .home .them__tip, .them__score { position: absolute; z-index: 2; left: 0; right: 0; text-align: center; color: #fff; text-shadow: 0 1px 10px rgba(22, 18, 29, 0.7); pointer-events: none; }
-.home .them__tip { bottom: 116px; font-size: 19px; font-weight: 600; line-height: 1.3; }
+.home .them__tip { left: 40px; right: auto; bottom: 40px; text-align: left; font-size: 19px; font-weight: 600; line-height: 1.3; }
 .them__tip small, .them__score small { display: block; margin-top: 2px; font-size: 16px; font-weight: 500; }
 .them__tip a { color: inherit; pointer-events: auto; text-underline-offset: 4px; }
 .them__score { top: 88px; }
@@ -65,7 +65,7 @@
   .them__place .home-says { top: max(calc(var(--head, 34%) - 14px), 152px); }
   .them__place .home-hero__who { left: 56px; right: 56px; }
   .them__dock { right: 4px; bottom: 96px; }
-  .home .them__tip { bottom: 88px; left: 40px; right: 40px; }
+  .home .them__tip { bottom: 88px; right: 40px; text-align: center; }
   .them__score { top: 72px; }
   .home-hero .them__done { left: 16px; right: 16px; bottom: 16px; transform: none; }
   .them__about { grid-template-columns: minmax(0, 1fr); gap: 56px; padding: 48px 20px 72px; }
