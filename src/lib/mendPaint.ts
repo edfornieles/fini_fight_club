@@ -22,17 +22,19 @@ type Paint = {
 const CHIPS = { 44: "#6b4534", 36: "#6b4534", 26: "#6b4534" };
 const CANDY = ["#ee6fc0", "#c79be0", "#f7a8cf", "#efe0d4", "#b946c2", "#f0a05a"];
 const PAINT: Record<number, Paint> = {
-  1020: { head: "#c0605f", body: "#704644", tail: "#5e3a38", worn: { ...CHIPS, 507: "#e0a058", 164: "#c93fda" }, bits: CANDY },
-  7623: { head: "#6b4c49", body: "#6b4c49", worn: { 352: "#a4333a", 127: "#cdb67c", 89: "#ab5d3e" }, bits: CANDY },
-  1830: { head: "#c0605f", body: "#66403f", worn: { 495: "#7f5546", 289: "#c48850" }, bits: ["#fffaf4", "#f3e6dc", "#ffffff"] },
-  5487: { head: "#604144", body: "#b9ae9c", tail: "#93887a", worn: { 317: "#a4333a", 132: "#cdb67c", 69: "#ab5d3e" }, bits: CANDY },
-  679: { head: "#92725f", body: "#92725f", tail: "#6b5044", worn: { ...CHIPS, 499: "#e8ab5c", 164: "#2a86ea" }, bits: ["#f0e0d0", "#e3c9b6", "#f7bfd2"] },
-  9542: { head: ["#f5bdef", "#ffdf74"], body: ["#ffc2a0", "#bdf08f"], bits: ["#f2b632", "#d98a2b", "#ffd566"] },
-  1023: { head: "#c6c5fc", body: "#c6c5fc", ears: "#28d3a4", tail: "#28d3a4", bits: ["#a99ad8", "#e2d096", "#8f84c4"] },
-  3185: { head: "#f4c0f3", body: "#c5ecba", tail: "#b06be0", bits: ["#b9a6e6", "#d4c6f4", "#f1dc8e"] },
+  1020: { head: "#b5504e", body: "#673c39", tail: "#543230", worn: { ...CHIPS, 507: "#e0a058", 164: "#c93fda" }, bits: CANDY },
+  7623: { head: "#634541", body: "#634541", worn: { 352: "#a4333a", 127: "#cdb67c", 89: "#ab5d3e" }, bits: CANDY },
+  1830: { head: "#b5504e", body: "#5d3837", worn: { 495: "#c48850", 289: "#7f5546" }, bits: ["#fffaf4", "#f3e6dc", "#ffffff"] },
+  5487: { head: "#5a3c3d", body: "#b3a794", tail: "#93887a", worn: { 317: "#a4333a", 132: "#cdb67c", 69: "#ab5d3e" }, bits: CANDY },
+  679: { head: "#8a6a55", body: "#8a6a55", tail: "#654a3e", worn: { 499: "#e8ab5c", 164: "#2a86ea", 54: "#f0e0d0" }, bits: ["#6b4534"] },
+  9542: { head: ["#f0a4e6", "#ffd44e"], body: ["#ffb088", "#a9ea74"], bits: ["#f2b632", "#d98a2b", "#ffd566"] },
+  1023: { head: "#aeacfa", body: "#aeacfa", ears: "#28d3a4", tail: "#28d3a4", bits: ["#a99ad8", "#e2d096", "#8f84c4"] },
+  3185: { head: "#eda8ec", body: "#aee49e", tail: "#b06be0", bits: ["#b9a6e6", "#d4c6f4", "#f1dc8e"] },
 };
 export const isMended = (tokenId: number) => tokenId in PAINT;
 
+/** How high the head starts, for the curls that hang on no bone of the body. */
+const NECK = 0.68;
 const done = new WeakMap<BufferGeometry, BufferGeometry>();
 
 /** Which separate piece each point belongs to. Points in the same place are the same piece. */
@@ -61,9 +63,10 @@ function paint(mesh: SkinnedMesh, p: Paint, skin: boolean): BufferGeometry {
     for (let o: Object3D | null = b; o; o = o.parent) {
       if (/^tailrig/.test(o.name)) return "tail";
       if (/^earsrig/.test(o.name)) return "ears";
-      if (o.name === "Fin_Bone_Head" || /^baserig/.test(o.name)) return "head";
+      if (o.name === "Fin_Bone_Head") return "head";
+      if (/^Fin_Bone_/.test(o.name)) return "body";
     }
-    return "body";
+    return "loose";
   });
   const size = new Map<number, number>(), turn = new Map<number, number>();
   for (const at of piece) { size.set(at, (size.get(at) ?? 0) + 1); if (!turn.has(at)) turn.set(at, turn.size); }
@@ -81,7 +84,7 @@ function paint(mesh: SkinnedMesh, p: Paint, skin: boolean): BufferGeometry {
         const w = weights.getComponent(i, k);
         if (!w) continue;
         const part = names[joints.getComponent(i, k)];
-        side(c, part === "tail" ? p.tail ?? p.body : part === "ears" ? p.ears ?? p.head : part === "head" ? p.head : p.body, pos.getX(i));
+        side(c, part === "tail" ? p.tail ?? p.body : part === "ears" ? p.ears ?? p.head : part === "head" || (part === "loose" && pos.getY(i) > NECK) ? p.head : p.body, pos.getX(i));
         sum.add(c.multiplyScalar(w)); all += w;
       }
       sum.multiplyScalar(1 / (all || 1));
