@@ -13,6 +13,7 @@ const SHOTS = [
   ["phone-chat", "phone", 1081, "12:30", 0, "chat"], ["phone-chat-small", "tiny", 1081, "12:30", 0, "chat"], ["mid-chat", "mid", 1207, "12:30", 0, "chat"], ["phone-home-chat", "phone", "", "12:30", 0, "chat"], ["desk-home-chat", "desk", "", "12:30", 0, "chat"],
   ["phone-whole", "phone", 1081, "12:30", 0, "whole"], ["desk-whole", "desk", 1081, "12:30", 0, "whole"],
   ["desk-stars", "desk", 1207, "20:30", 0], ["phone-stars", "phone", 1207, "20:30", 0], ["desk-sun", "desk", 1207, "12:30", 0], ["desk-night-chat", "desk", 1207, "20:30", 0, "chat"], ["desk-tall", "desk", 1, "12:30", 0], ["desk-small", "desk", 112, "20:30", 0],["phone-small", "phone", 112, "12:30", 0],
+  ["phone-hungry", "phone", 1081, "12:30", 0], ["phone-feed-hungry", "phone", 1081, "12:30", 0, "Feed"], ["phone-feed-full", "phone", 1145, "12:30", 0, "Feed"], ["desk-energy", "desk", 1081, "12:30", 0], ["desk-play", "desk", 1081, "12:30", 0, "play"],
   ["phone-stranger", "phone", 1095, "12:30", 0],
   ["desk-rain", "desk", 1207, "12:30", 63], ["desk-plain", "desk", 1052, "12:30", 0], ["desk-football", "desk", 1081, "12:30", 0], ["desk-feed", "desk", 1207, "12:30", 0, "Feed"], ["desk-about", "desk", 1207, "12:30", 63, "about"],
 ].filter((s) => !only.length || only.includes(s[0]));
@@ -27,7 +28,7 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
     put("fini.account.guest.v1", { hand: [1207, 1563, 1081, 1145, 121, 1052, 10, 1095, 1030, 1029], starters: [1207, 1145, 1081], bench: [1563, 121, 1052, 10], stars: 300 });
     put("fini.account.guest.diary", [["2026-12-27T20:00Z", "We lost to Player team. It's okay. Next time I'll try even harder."], ["2026-12-27T18:00Z", "We beat Player team together. I think I'm getting braver."], ["2026-12-23T18:00Z", "You gave me a strawberry at the offering tray. Yum!"]].map(([d, text]) => ({ at: Date.parse(d), icon: "", text })));
     put("fini.account.guest.friendship", { care: { 1207: 9, 1081: 9 } });
-    put("fini.account.guest.energy", { energy: {}, pantry: { berry: 3, acorn: 2, honey: 1, chili: 1 }, gear: {}, equipped: {}, budGiftDay: "2026-12-28" }); put("fini.woke.1207", new Date().toDateString());
+    put("fini.account.guest.energy", { energy: { 1081: { e: 2, at: Date.now() } }, pantry: { berry: 3, acorn: 2, honey: 1, chili: 1 }, gear: {}, equipped: {}, budGiftDay: "2026-12-28" }); put("fini.woke.1207", new Date().toDateString());
     put("fini-mood-links-v1", { state: { linksByToken: Object.fromEntries(Object.entries(links).map(([k, [sourceId, config]]) => [k, { sourceId, config }])) }, version: 0 });
   }, [links]);
   if (process.env.STANDIN) await p.route(/\/characters\/\d+\.glb/, (r) => r.fulfill({ path: process.env.STANDIN, contentType: "model/gltf-binary" }));
@@ -45,7 +46,18 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
   for (let i = 0; i < 150 && !(await here()); i++) { await p.clock.runFor(17); await p.waitForTimeout(400); }
   if (!(await here())) console.log(name, "nobody came");
   await step(+(process.env.FRAMES ?? 60));
-  if (act && !["about", "chat", "whole"].includes(act)) { await p.getByRole("button", { name: act }).dispatchEvent("click"); await step(40); }
+  if (act && !["about", "chat", "whole", "play"].includes(act)) { await p.getByRole("button", { name: act }).dispatchEvent("click"); await step(40); }
+  if (act === "play") {
+    const on = () => p.evaluate(() => [!!document.querySelector(".them__score"), document.querySelector(".them__dock [aria-pressed=true]")?.getAttribute("aria-label"), [...document.querySelectorAll("button")].some((b) => b.textContent === "Done")].join(" "));
+    await p.getByRole("button", { name: "Play ball" }).dispatchEvent("click"); await step(6); console.log("playing", await on());
+    await p.keyboard.press("Escape"); await step(2); console.log("escape", await on());
+    await p.getByRole("button", { name: "Play ball" }).dispatchEvent("click"); await step(3); await p.getByRole("button", { name: "Put the ball away" }).dispatchEvent("click"); await step(2); console.log("icon", await on());
+    await p.getByRole("button", { name: "Play ball" }).dispatchEvent("click"); await step(3); await p.clock.fastForward(21000); await step(2); console.log("left alone", await on());
+    await p.getByRole("button", { name: "Play ball" }).dispatchEvent("click"); await step(30);
+    const c0 = await p.locator("canvas").first().boundingBox(); for (const y of [0.8, 0.77, 0.83, 0.74]) { await p.mouse.click(c0.x + c0.width / 2, c0.y + c0.height * y); await step(1); }
+    for (let i = 0; i < 80 && !(await p.evaluate(() => /go again/.test(document.querySelector(".them__score")?.textContent ?? ""))); i++) await step(2);
+    await step(6); console.log("dropped", await p.evaluate(() => document.querySelector(".them__score")?.textContent + " | " + document.querySelector(".home-says")?.textContent));
+  }
   if (act === "chat") {
     await p.evaluate(async () => (await import("/src/state/accountStore.ts")).useAccount.setState({ email: "a@example.com" })); await step(4);
     await p.fill(".home-chat input", "How are we doing?"); await p.press(".home-chat input", "Enter"); await step(6);
