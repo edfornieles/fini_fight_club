@@ -135,10 +135,27 @@ function boost(r: Race, i: number, t: number) {
   if (i) r.cars[i].turbo = Math.max(r.cars[i].turbo, t);
   else r.boost = Math.max(r.boost, t);
 }
+export function announce(r: Race, text: string) {
+  r.message = text;
+  r.notice = 0.94;
+  r.event++;
+}
+/** Gear that shrugs off a bump. True if this one won't stop them. */
+export function spared(r: Race, i: number) {
+  if (i || r.guard <= 0) return false;
+  r.guard--;
+  const c = r.cars[0];
+  c.speed *= 0.8; // it still knocks a little out of them
+  c.shield = Math.max(c.shield, 0.4); // and then they are past it
+  announce(r, "Shrugged it off!");
+  return true;
+}
+/** How long a bump slows this kart down. */
+export const slowFor = (r: Race, i: number, seconds: number) => seconds * (i ? 1 : r.gear.recover ?? 1);
 function hit(r: Race, i: number, t = 0.62) {
   const c = r.cars[i];
-  if (c.finishTime || c.shield || c.air || c.slow) return;
-  c.slow = t;
+  if (c.finishTime || c.shield || c.air || c.slow || spared(r, i)) return;
+  c.slow = slowFor(r, i, t);
   c.speed *= 0.6;
   c.turbo = 0;
   if (!i) {

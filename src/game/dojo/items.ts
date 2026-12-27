@@ -47,7 +47,7 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     name: "Chamomile",
    
    
-    summary: "+3 ♥ after the first hurt",
+    summary: "+3 ♥ when hurt. Steady Mega bar",
     eat: { when: "hurt", hp: 3 },
   },
   lucky_charm: {
@@ -62,7 +62,7 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     name: "Fizzy Pop",
    
    
-    summary: "Starts with 2 of 3 Mega stars",
+    summary: "Mega bar starts nearly full",
   },
 };
 export const SNACK_LIST = Object.values(SNACKS);
@@ -70,7 +70,7 @@ export const SNACK_LIST = Object.values(SNACKS);
 /** A favourite snack gives this much extra health, this Cup. */
 export const FAVE_HP = 1;
 /** Snacks that fit in the bag for one cup, and the most of any one kind. */
-export const BAG_SIZE = 8;
+export const BAG_SIZE = 5;
 export const MOST_OF_ONE = 2;
 
 export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> = {
@@ -128,7 +128,7 @@ export function recapItems(battle: DojoBattleResult): { unit: DojoUnit; rows: Re
       );
       const last: ItemUse | undefined = did[did.length - 1];
       if (isHeld) {
-        const text = last ? `${last.text} · used up` : "Unused — kept for next round!";
+        const text = last ? `${last.text} · used up` : "Not needed yet. Kept for the next battle";
         return { id: def.id, name: def.name, text, worked: !!last ? last.worked : true };
       }
       const missed = !stepped.has(unit.tokenId)

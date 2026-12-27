@@ -150,6 +150,27 @@ try {
     return (await mat(2, "retire", id)).stars - before;
   };
   assert.deepEqual([await worth(1), await worth(3), await worth(4), await worth(5), await worth(6)], [40, 65, 90, 160, 260]);
+  // A first sign-in brings what a device can collect. What is over the limit stays out, and nobody is refused.
+  const start = async (cards, stars) => {
+    await db.exec("reset role");
+    await q("delete from dojo_club where player=$1", [ids[1]]);
+    await user(1);
+    return (await q("select dojo_mat($1,'view',$2,$3) as mat", [ids[1], cards, stars]))[0].mat;
+  };
+  const old = [1077, 1029, 1081], rare = (tier) => everyone.filter((id) => tiers.get(id) === tier);
+  const first = JSON.parse("[" + fs.readFileSync("supabase/migrations/0044_first_wave.sql", "utf8").match(/first_thirty constant int\[\] := '\{([\d,]+)\}'/)[1] + "]");
+  assert.deepEqual(await start(first, 273).then((m) => [m.cards, m.stars]), [first, 273]);
+  const fresh = (tier) => rare(tier).filter((id) => !first.includes(id));
+  const honest = [...first, ...fresh(1).slice(0, 17), ...fresh(5).slice(0, 10), ...fresh(6).slice(0, 3)];
+  assert.deepEqual((await start(honest, 5000)).cards, honest);
+  assert.deepEqual((await start([...fresh(6), ...old], 100)).cards, [...fresh(6).slice(0, 3), ...old]);
+  assert.deepEqual((await start([...old, ...fresh(5), ...fresh(6)], 100)).cards, [...old, ...fresh(5).slice(0, 10), ...fresh(6).slice(0, 3)]);
+  const all = await start(everyone, 2000000000);
+  assert.deepEqual([all.cards.length, all.stars, all.cards.slice(0, 3)], [60, 5000, everyone.slice(0, 3)]);
+  // Once a collection is on the account, what a device says no longer matters.
+  await user(1);
+  assert.deepEqual((await q("select dojo_mat($1,'view',$2,9000) as mat", [ids[1], old]))[0].mat, all);
+  await assert.rejects(start([1077, 1029, 4321], 100), /Check your team/);
   // Everyone's home is their own: nobody else can read it, change it or put one in their name.
   await user(0);
   await q("insert into fini_home(player,home) values($1,'{\"treats\":{\"berry\":3}}')", [ids[0]]);
