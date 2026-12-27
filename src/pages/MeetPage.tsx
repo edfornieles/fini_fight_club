@@ -9,9 +9,10 @@ import { firstReaction, linkFailed } from "../game/meet";
 import { roster } from "../game/run/roster";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { clanColor } from "../lib/clanColor";
-import { moodSourceById } from "../lib/moodSources";
+import { moodSourceById, plain } from "../lib/moodSources";
 import { drawShareCard } from "../lib/shareCard";
 import { useAccount } from "../state/accountStore";
+import { useBestBud } from "../state/bestBud";
 import { remember } from "../state/diaryStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useMoodLinks } from "../state/moodLinkStore";
@@ -23,6 +24,7 @@ const LOVES = [
   { id: "sports", label: "My team", ask: "Which team?", key: "team" },
   { id: "weather", label: "The weather", ask: "Which town or city?", key: "city" },
   { id: "daycycle", label: "My day and night" },
+  { id: "game", label: "Our battles" },
 ] as const;
 type Love = (typeof LOVES)[number];
 
@@ -65,6 +67,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
     setStep("react");
   }
 
+  const page = useBestBud((s) => s.bestBud) === tokenId ? "/" : `/fini/${tokenId}`;
   const mood = reaction?.mood ?? (failed || waiting ? "neutral" : "happy");
   const bubble =
     step === "link" ? "So what are you into? I'll take an interest."
@@ -90,7 +93,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
                     <button key={l.id} type="button" onClick={() => { setAnswer(""); if ("ask" in l) setLove(l); else connect(l); }}>{l.label}</button>
                   ))}
                 </div>
-                <Link className="meet__quiet" to="/">Not now</Link>
+                <Link className="meet__quiet" to={page}>Not now</Link>
               </>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); if (answer.trim()) connect(love, answer); }}>
@@ -105,11 +108,11 @@ function LinkThem({ tokenId }: { tokenId: number }) {
         {step === "react" && (
           <>
             <h1 ref={heading} tabIndex={-1}>{waiting ? `${name} is looking` : failed ? "Shall we try again?" : `${name} felt that`}</h1>
-            {reaction && <p className="meet__why">{linked.headline}</p>}
+            {reaction && <p className="meet__why">{plain(linked.headline)}</p>}
             {failed && <button type="button" className="meet__go" onClick={() => setStep("link")}>Try another</button>}
             {reaction && (
               <>
-                <Link className="meet__go" to="/">Talk to {name}</Link>
+                <Link className="meet__go" to={page}>Talk to {name}</Link>
                 <SharePicture stage={stage} name={name} line={reaction.card} colour={clanColor(fini.clan)} />
                 <div className="meet__next">
                   {!email && <Link to="/start?login=1">Keep {name} safe on every device</Link>}

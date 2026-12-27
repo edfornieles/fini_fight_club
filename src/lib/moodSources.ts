@@ -30,6 +30,10 @@ export interface MoodReading {
   tempC?: number;
   /** What the sky is doing. Only the weather link sets it. */
   weather?: WeatherKind;
+  /** Where that sky is, so its light can be right too. Only the weather link sets it. */
+  spot?: { lat: number; lng: number };
+  /** A football team, rather than some other sport. */
+  football?: boolean;
   /** Recent important events for the diary, newest first. */
   diary?: DiaryEntry[];
   detail?: string;
@@ -70,6 +74,9 @@ export interface MoodSource {
   resolve: (config: Record<string, string>, ctx: ResolveCtx) => Promise<MoodReading>;
 }
 
+/** A headline without the little picture in front. */
+export const plain = (headline: string | null) => (headline ?? "").replace(/^[^\p{L}\p{N}"']+/u, "");
+
 const neutral = (headline: string): MoodReading => ({ mood: "neutral", headline });
 
 async function getJson(url: string, signal?: AbortSignal): Promise<any> {
@@ -107,7 +114,7 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
     const r = aboutWeather(weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }));
     return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood };
   }).reverse();
-  return { mood, weather, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+  return { mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {
@@ -263,7 +270,8 @@ const sportsSource: MoodSource = {
     }
     const t = teamRow;
     if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
-    if (!results.length) return { ...neutral(`${t.strTeam}: no recent games`), subject: t.strTeam };
+    const football = /^soccer$/i.test(String(t.strSport ?? results[0]?.strSport ?? ""));
+    if (!results.length) return { ...neutral(`${t.strTeam}: no recent games`), subject: t.strTeam, football };
     const read = (ev: any) => {
       const home = ev.strHomeTeam === t.strTeam;
       const us = Number(home ? ev.intHomeScore : ev.intAwayScore);
@@ -307,7 +315,7 @@ const sportsSource: MoodSource = {
         mood: mood === "happy" ? "happy" : mood === "sad" ? "sad" : "neutral",
       });
     }
-    return { mood, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+    return { mood, football, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
   },
 };
 

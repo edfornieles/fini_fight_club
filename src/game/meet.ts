@@ -59,6 +59,11 @@ export function firstReaction(sourceId: string, mood: FiniLiveMood, headline: st
     if (/ drew with /i.test(headline)) return { mood: "neutral", line: `A draw. I don't know what to do with my face.`, card: `${it} drew. I have no idea what to do with my face.` };
     return { mood: "neutral", line: `No recent games for ${it}. I'll keep my scarf on.`, card: `Waiting for ${it} to play. Scarf on.` };
   }
+  if (sourceId === "game") {
+    if (mood === "happy") return { mood, line: "We keep winning. I've started walking differently.", card: "We keep winning. I've started walking differently." };
+    if (mood === "sad") return { mood, line: "We've had better weeks. I'm not naming names.", card: "We've had better weeks. We'll be back." };
+    return { mood, line: "Our battles? Then we'd better have some.", card: "I have a plan. It's mostly running at them." };
+  }
   if (sourceId === "weather") return { mood, ...skyReaction(weather ?? "grey", it) };
   if (mood === "sad") return { mood, line: "It's so late. Neither of us should be up.", card: "It's past my bedtime. Don't tell anyone." };
   if (mood === "neutral") return { mood, line: "Evening. My favourite bit.", card: "It's evening. My favourite bit." };
