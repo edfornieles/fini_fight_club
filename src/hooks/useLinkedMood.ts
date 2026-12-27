@@ -11,6 +11,7 @@ import { useMoodLinks } from "../state/moodLinkStore";
 import { useFiniRecords } from "../state/finiRecords";
 import { moodSourceById, type MoodReading, type DiaryEntry } from "../lib/moodSources";
 import type { FiniLiveMood } from "../lib/finiMood";
+import type { Game } from "../components/three/football/days";
 import type { WeatherKind } from "../lib/weather";
 
 const REFRESH_MS = 10 * 60 * 1000; // 10 min — these signals move slowly
@@ -28,6 +29,12 @@ export interface LinkedMood {
   tempC: number | null;
   /** What the sky is doing, when linked to weather. */
   weather: WeatherKind | null;
+  /** Where that sky is. */
+  spot: { lat: number; lng: number } | null;
+  /** Linked to a football team. */
+  football: boolean;
+  /** What the football ground shows today. */
+  game: Game | null;
   diary: DiaryEntry[];
 }
 
@@ -39,6 +46,9 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
   subject: null,
   tempC: null,
   weather: null,
+  spot: null,
+  football: false,
+  game: null,
   diary: [],
 };
 
@@ -100,6 +110,9 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     subject: reading?.subject ?? null,
     tempC: reading?.tempC ?? null,
     weather: reading?.weather ?? null,
+    spot: reading?.spot ?? null,
+    football: reading?.football ?? false,
+    game: reading?.game ?? null,
     diary: reading?.diary ?? [],
   };
 }

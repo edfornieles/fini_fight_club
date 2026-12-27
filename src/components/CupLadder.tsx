@@ -1,11 +1,9 @@
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
 import { StarsChip } from "./StarsChip";
 import { useEnergy } from "../state/energyStore";
-import { MAX_ENERGY } from "../game/energy";
 const finiByToken = (id: number) => roster.find((f) => f.tokenId === id);
 import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
-import { useState } from "react";
 import { useDojoCareer } from "../state/dojoStore";
 import { useAccount } from "../state/accountStore";
 import { Link } from "react-router-dom";
@@ -18,24 +16,11 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
   const wins = useDojoCareer((s) => s.tierWins);
   const starters = useAccount((s) => s.starters);
   const energy = useEnergy();
-  const [tiredNote, setTiredNote] = useState<string | null>(null);
   const team = starters ?? [];
   const nameOf = (id: number) => { const f = finiByToken(id); return f ? displayFiniName(f) : `#${id}`; };
-  // Finis rest and eat in the Dojo. A cup only takes a fully rested team.
-  const resting = team.filter((id) => energy.energyOf(id) < MAX_ENERGY);
-  const go = (tier: Tier) => {
-    if (resting.length) {
-      setTiredNote(`${resting.map(nameOf).join(" and ")} ${resting.length > 1 ? "need" : "needs"} a rest first.`);
-      return;
-    }
-    const tired = energy.enterCup(team);
-    if (tired.length) {
-      const names = tired.map((id) => { const f = finiByToken(id); return f ? displayFiniName(f) : `#${id}`; });
-      setTiredNote(`${names.join(" and ")} ${tired.length > 1 ? "are" : "is"} too sleepy for a cup. Feed them a snack, let them nap, or swap in someone from your binder.`);
-      return;
-    }
-    enter(tier);
-  };
+  // Everyone going needs some energy. They rest and eat in My Guys.
+  const tired = team.filter((id) => !energy.energyOf(id));
+  const go = (tier: Tier) => { if (!energy.enterCup(team).length) enter(tier); };
   const teamXp = useDojoCareer((s) => (starters ?? []).reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
   return (
     <main className="cup-world">
@@ -44,16 +29,16 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
       </div>
       <header className="cup-world__head">
         <div className="cup-world__toprow"><Link to="/start">← My Guys</Link><StarsChip tone="game" /></div>
-        <small>Dojo Tournament</small>
+        <small>Tournament</small>
         <h1>Choose your Cup</h1>
         <p>Win three battles to lift the trophy. Each loss costs a heart.</p>
         <p className="cup-world__xp">
           ✨ Your team has <b>{teamXp} XP</b>. New islands rise as your three grow.
         </p>
-        {resting.length > 0 && (
+        {tired.length > 0 && (
           <p className="cup-energy__note" role="alert">
-            {tiredNote ?? `${resting.map(nameOf).join(" and ")} ${resting.length > 1 ? "aren't" : "isn't"} fully rested.`} Head back to the Dojo to rest and feed your team.{" "}
-            <Link to="/start">Back to the Dojo →</Link>
+            {tired.map(nameOf).join(" and ")} {tired.length > 1 ? "are" : "is"} too tired to play. A treat or a rest will help.{" "}
+            <Link to="/start">Back to My Guys →</Link>
           </p>
         )}
       </header>
@@ -85,7 +70,7 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
                   {won > 0 && <span> · 🏆 ×{won}</span>}
                 </p>
                 {open ? (
-                  <button onClick={() => go(cup.id)}>{won ? "Play again →" : "Set sail →"}</button>
+                  <button disabled={tired.length > 0} onClick={() => go(cup.id)}>{won ? "Play again →" : "Set sail →"}</button>
                 ) : (
                   <div className="cup-isle__progress">
                     <div><span style={{ width: `${pct}%` }} /></div>

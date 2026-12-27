@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { hideGlazeShell } from "../../lib/finiToon";
+import { mendPaint } from "../../lib/mendPaint";
 import { Group, Vector3, AnimationClip, Mesh, Material, type PerspectiveCamera } from "three";
 import { fitScale, standingOutline } from "../../lib/finiFit";
 import { useFrame } from "@react-three/fiber";
@@ -95,9 +96,10 @@ export function FiniFighter({
         ? mesh.material.map(m => m.clone())
         : mesh.material.clone();
     });
+    mendPaint(c, tokenId);
     hideGlazeShell(c);
     return c;
-  }, [char.scene]);
+  }, [char.scene, tokenId]);
 
   // Big hats and wings: shrink to fit the window, once and again whenever its shape changes.
   const fitRef = useRef<Group>(null);

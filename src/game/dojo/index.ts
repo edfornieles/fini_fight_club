@@ -11,7 +11,7 @@ import { bossFor } from "./bosses";
 import { giveSnack, MOVE_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
-import { roster, type Fini } from "../run/roster";
+import { firstThirty, likeIt, roster, type Fini } from "../run/roster";
 import type {
   DojoBattleResult,
   DojoFrame,
@@ -101,12 +101,15 @@ export function generateRival(
   tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
   // Never face a copy of one of your own Finis.
-  const pool = roster.filter((f) => !yours.includes(f.tokenId));
+  // How strong the team is comes from the first thirty. Who turns up can be anyone just as strong.
+  const pool = firstThirty.filter((f) => !yours.includes(f.tokenId));
   const picks: Fini[] = [];
   while (picks.length < 3) {
     const f = rng.pick(pool);
     if (!picks.some((p) => p.tokenId === f.tokenId)) picks.push(f);
   }
+  const free = (f: Fini, i: number) => !yours.includes(f.tokenId) && !picks.some((p, k) => k !== i && p.tokenId === f.tokenId);
+  for (let i = 0; i < 3; i++) picks[i] = rng.pick(likeIt(picks[i]).filter((f) => free(f, i)));
   const team = picks.map((f) => baseUnit(f));
   // Ramp across the cup's rounds so snacks & order genuinely decide fights.
   // The last round is as tough as round five of the old five-battle cups.
@@ -142,7 +145,7 @@ export function newDojoRun(
   const squad =
     chosen.length === 3
       ? chosen
-      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(roster.filter((f) => f.role === role)));
+      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(firstThirty.filter((f) => f.role === role)));
   const rival = generateRival(
     1,
     createRng(seed ^ 0x5f37),

@@ -1053,3 +1053,7 @@
   padding-inline: 14px;
 }
 .rally .kart-gear { font-size: 1.35em; line-height: 1; }
+/* Out of energy: they rest or eat before the next race. */
+.race-tired { max-width: 22em; margin: 14px 0 0; padding: 10px 16px; border-radius: 16px; background: var(--cream); color: var(--ink); font-size: 17px; line-height: 1.35; text-shadow: none; }
+.race-tired a { color: inherit; font-weight: 700; }
+.rally .race-btn:disabled { opacity: 0.45; cursor: default; transform: none; }

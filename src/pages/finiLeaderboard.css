@@ -1,3 +1,4 @@
+.starter-art { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1; border-radius: 20px; background: radial-gradient(ellipse 30% 6% at 50% 88%, rgb(0 0 0 / 0.16), transparent), color-mix(in srgb, var(--family) 34%, #fff); }
 .fini-board > div:not(.portrait-layer) { width: 100%; max-width: 720px; margin: 0 auto; }
 .fini-board { align-items: flex-start; }
 .fini-board__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0 16px; }

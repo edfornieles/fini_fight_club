@@ -1,633 +1,196 @@
-import { useState, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { useFriendship } from "../state/friendshipStore";
-import { asset } from "../lib/assetUrl";
-import { useParams, Link } from "react-router-dom";
-import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
-import { fetchOwnedFini } from "../game/wallet/metadata";
-import type { OwnedFini } from "../game/wallet/types";
-import { useFiniNames } from "../state/finiNamesStore";
+/** /fini/1207: being with one Finiboo. The whole screen is the place it lives in, the same as in the app: stroke it, feed it by hand,
+ *  play ball, talk. Everything there is to know about it is underneath. */
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { AboutThem } from "../components/fini/AboutThem";
+import { TheirName } from "../components/fini/TheirName";
+import { lifeOf } from "../components/fini/life";
+import type { Doing, Rally } from "../components/fini/LivingScene";
+import { ChatBox, Says, useHello } from "../components/home/HomeChat";
+import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
+import { PANTRY_SNACKS, type SnackKind } from "../game/energy";
+import { roster } from "../game/run/roster";
+import { seasonAt, specialAt } from "../../widget/web/src/seasons";
+import { useLinkedMood } from "../hooks/useLinkedMood";
+import { useNarrow } from "../hooks/useNarrow";
+import { clanColor } from "../lib/clanColor";
+import { currentPhase } from "../lib/daylight";
+import { guessSpot, partAt } from "../lib/dayparts";
+import { setVoiceMuted, speakCute, voiceMuted } from "../lib/finiBabble";
+import { plain } from "../lib/moodSources";
+import { aboutWeather } from "../lib/weather";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
-import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext } from "../game/energy";
-import { familyLabel, familyEmoji, familyColor } from "../lib/familyTheme";
-import { MoodSourcePicker } from "../components/MoodSourcePicker";
-import { useLinkedMood } from "../hooks/useLinkedMood";
-import { Fini3DPreview } from "../components/Fini3DPreview";
-import { clipHasScene } from "../components/three/FiniProps";
-import type { FiniToyAction } from "../components/three/FiniToys";
-import { WEATHER_CLIPS, aboutWeather, pageSky } from "../lib/weather";
-import { CATCH_THROW, EAT, clipActivityLabel, moodClipPool } from "../lib/finiAssets";
-import { FiniDiary } from "../components/FiniDiary";
-import { DailyPanel } from "../components/DailyPanel";
-import { BudDiary } from "../components/BudDiary";
-import { FriendMeter } from "../components/FriendMeter";
-import { TalkToBud } from "../components/TalkToBud";
-import { roster as ALL_FINIS } from "../game/run/roster";
-import type { PlayHandlers } from "../components/three/FiniPlayItems";
-import { ItemIcon } from "../components/ItemIcon";
+import { remember } from "../state/diaryStore";
+import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
+import { useFriendship } from "../state/friendshipStore";
 import { favouriteFood } from "../world/home";
+import "../styles/finiboo.css";
+import "../components/home/home.css";
 import "./finiProfile.css";
 
-const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
+const LivingScene = lazy(() => import("../components/fini/LivingScene"));
 
-function slugify(s: string) { return s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
+/** What each treat is like. */
+const FED: Record<SnackKind, string> = {
+  berry: "Good berry. No notes.", acorn: "Crunchy. I kept the hat.", chili: "Hot. Very hot. Can I have another?", chamomile: "I might sit down for a bit.",
+  lucky_charm: "I feel lucky. Ask me anything.", honey: "My paws are stuck together. Worth it.", fizzy_pop: "I can hear the bubbles.", picnic: "A picnic. Now you're talking.",
+};
 
 export function FiniProfilePage() {
-  const { tokenId: idStr } = useParams<{ tokenId: string }>();
-  const tokenId = parseInt(idStr ?? "0", 10);
-  const record = useFiniRecords(s => s.records[tokenId]) ?? {
-    tokenId, wins: 0, losses: 0, draws: 0, xp: 0, level: 1,
-    lastBattleAt: null, restingUntil: null, traitsEarned: [],
-  };
-  const isResting = useFiniRecords(s => s.isResting(tokenId));
-  const restMs    = useFiniRecords(s => s.restingMsLeft(tokenId));
+  const tokenId = Number(useParams().tokenId);
+  if (!Number.isInteger(tokenId) || tokenId <= 0 || tokenId > 10_000) return <Navigate to="/collection" replace />;
+  return <Them key={tokenId} tokenId={tokenId} />;
+}
 
-  // Data-linked mood (the companion layer). Unlinked Finis idle happily.
-  const linkedMood = useLinkedMood(tokenId);
+const TREAT: Record<SnackKind, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "chamomile tea", lucky_charm: "a lucky charm", honey: "honey", fizzy_pop: "fizzy pop", picnic: "a whole picnic" };
 
-  const starters = useAccount((s) => s.starters);
-  const canEdit = useAccount((s) => !s.starters || s.starters.includes(tokenId) || s.bench.includes(tokenId));
-  const accountId = useAccount((s) => s.id);
-  const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
-  useEffect(() => loadBud(accountId), [accountId, loadBud]);
-  const onMyTeam = !!accountId && !!starters?.includes(tokenId);
-  const bench = useAccount((s) => s.bench);
-  const mine = !!accountId && (onMyTeam || bench.includes(tokenId));
-  const isMyBud = mine && bestBud === tokenId;
-  const energyState = useEnergy();
-  const myEnergy = energyState.energyOf(tokenId);
-  const [budGift, setBudGift] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isMyBud) return;
-    useFriendship.getState().visit(tokenId);
-    const got = useEnergy.getState().claimBudGift(tokenId);
-    if (got) setBudGift(`Your favourite found ${got === "acorn" ? "an" : "a"} ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
-  }, [isMyBud, tokenId]);
-  const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
-  const setName  = useFiniNames(s => s.setName);
-  const [editingName, setEditingName] = useState(false);
-  const [draftName, setDraftName] = useState("");
-  const [showDataEditor, setShowDataEditor] = useState(false);
-  const [clipIdx, setClipIdx] = useState(0);
-  // Direct LUCA-style physical interactions: pick up / drag, tickle, tap.
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [interaction, setInteraction] = useState<{ clip: string; label: string; mood: "happy" | null } | null>(null);
-  // Earning mood lift through real interaction (tap +1, lift +2, tickle +3, ball/snack +2).
-  const [joyPoints, setJoyPoints] = useState(0);
-  const [toy, setToy] = useState<FiniToyAction | null>(null);
-  const toySeq = useRef(0);
-  const pointerStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const tickleRef = useRef<{ lastX: number; lastDir: number; flips: number; lastAt: number }>({
-    lastX: 0, lastDir: 0, flips: 0, lastAt: 0,
-  });
-  const interactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+/** The first look of a morning finds it still in bed. Once a day each, on this device. */
+const wokeKey = (id: number) => `fini.woke.${id}`;
+const wokenToday = (id: number) => { try { return localStorage.getItem(wokeKey(id)) === new Date().toDateString(); } catch { return true; } };
 
-  function addJoy(amount: number) {
-    setJoyPoints((p) => Math.min(6, p + amount));
-  }
+function Them({ tokenId }: { tokenId: number }) {
+  useFiniNames((s) => s.namesByToken); // re-render on rename
+  const narrow = useNarrow(), frame = useRef<HTMLElement>(null);
+  const fini = roster.find((f) => f.tokenId === tokenId), name = displayFiniName(fini ?? { tokenId, name: `Finiboo ${tokenId}` });
+  const { id: accountId, starters, bench } = useAccount();
+  const { bestBud, load, choose } = useBestBud();
+  useEffect(() => load(accountId), [accountId, load]);
+  const mine = !!accountId && [...(starters ?? []), ...bench].includes(tokenId), isBud = mine && bestBud === tokenId;
 
-  function triggerReaction(clip: string, label: string, happyMs = 0, joy = 0) {
-    if (joy > 0) addJoy(joy);
-    if (interactTimer.current) clearTimeout(interactTimer.current);
-    setInteraction({ clip, label, mood: happyMs > 0 ? "happy" : null });
-    interactTimer.current = setTimeout(() => setInteraction(null), happyMs || 3200);
-  }
+  const linked = useLinkedMood(tokenId);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
+  const spot = linked.spot ?? guessSpot(now), year = { season: seasonAt(now, spot.lat), special: specialAt(now) };
+  // `?sky=` shows another time of day, as on the home page.
+  const phase = new URLSearchParams(location.search).has("sky") ? currentPhase() : partAt(now, spot);
 
-  const ballBusyUntil = useRef(0);
-  const [ballAway, setBallAway] = useState(false);
-  const playStart = useRef<PlayHandlers["startRef"]["current"]>(null);
-  // Their favourite food is always on the blanket, next to a berry (or an acorn, if berries are the favourite).
+  const { pantry, energyOf, feed, feedTeam } = useEnergy();
   const loves = favouriteFood(tokenId);
-  const foods: PlayHandlers["foods"] = [loves === "berry" ? "acorn" : "berry", loves];
-  const tray = [{ spot: "left", food: foods[0] }, { spot: "right", food: foods[1] }, { spot: "ball", food: null }] as const;
-  const playHandlers: PlayHandlers = {
-    foods,
-    ballAway,
-    startRef: playStart,
-    onThrow: (from) => throwToy("ball", from),
-    onFeed: (spot) => {
-      const food = foods[spot === "left" ? 0 : 1], got = mine ? useEnergy.getState().feed(tokenId, food) : null;
-      if (mine && !got) { triggerReaction("fin_neutral_wave", "Too full! Save it for later.", 2600); return; }
-      const yum = food === loves ? `${PANTRY_SNACKS[food].name}! My favourite!` : `Mmm, ${PANTRY_SNACKS[food].name.toLowerCase()}!`;
-      triggerReaction(EAT.clip, `${yum}${got?.energy ? ` +${got.energy} ⚡` : ""}${got?.closer ? ` +${got.closer} 💗` : ""}`, Math.round(EAT.length * 1000) - 60, 2);
-    },
-  };
-  function throwToy(kind: "ball" | "snack", from?: [number, number, number]) {
-    // One catch at a time: a re-throw mid-catch would restart the ball but not
-    // the (same-named) body clip, so they'd fall out of sync.
-    if (kind === "ball") {
-      if (performance.now() < ballBusyUntil.current) return;
-      ballBusyUntil.current = performance.now() + CATCH_THROW.length * 1000 + 150;
-      setBallAway(true);
-      setTimeout(() => setBallAway(false), CATCH_THROW.length * 1000 + 300);
-    }
-    toySeq.current += 1;
-    setToy({ kind, seq: toySeq.current, from });
-    if (kind === "ball") {
-      if (mine) useFriendship.getState().play(tokenId);
-      triggerReaction(CATCH_THROW.clip, "Got it! Catch it back!", Math.round(CATCH_THROW.length * 1000) - 60, 2);
-    } else {
-      triggerReaction("fin_superhappy_jumpwave", "Nom nom — yummy snack!", 3800, 2);
-    }
-  }
+  const treats = useMemo(() => !mine ? [] : (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((t) => pantry[t])
+    .sort((a, b) => Number(b === loves) - Number(a === loves) || pantry[b]! - pantry[a]!), [mine, pantry, loves]);
 
-  // Gently let earned mood fade back toward real-world data if left idle.
-  useEffect(() => {
-    if (joyPoints <= 0) return;
-    const id = setTimeout(() => setJoyPoints((p) => Math.max(0, p - 1)), 25000);
-    return () => clearTimeout(id);
-  }, [joyPoints]);
+  const [woken, setWoken] = useState(() => wokenToday(tokenId)), hour = now.getHours();
+  const life = lifeOf(linked, { hour, tired: mine && energyOf(tokenId) === 0, woken });
+  const wake = useCallback(() => {
+    if (hour < 5 || hour >= 11) return;
+    try { localStorage.setItem(wokeKey(tokenId), new Date().toDateString()); } catch { /* blocked */ }
+    setWoken(true);
+  }, [hour, tokenId]);
 
-  useEffect(() => () => { if (interactTimer.current) clearTimeout(interactTimer.current); }, []);
-
-  function onCreatureDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (isResting) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointerStart.current = { x: e.clientX, y: e.clientY, moved: false };
-    setIsDragging(true);
-  }
-
-  function onCreatureMove(e: ReactPointerEvent<HTMLDivElement>) {
-    if (isResting) return;
-    const now = Date.now();
-    // Rapid left/right rubbing across the creature = tickle!
-    if (!isDragging) {
-      const t = tickleRef.current;
-      const dx = e.clientX - t.lastX;
-      if (Math.abs(dx) > 10) {
-        const dir = dx > 0 ? 1 : -1;
-        if (now - t.lastAt > 700) t.flips = 0;
-        if (t.lastDir !== 0 && dir !== t.lastDir) t.flips++;
-        t.lastDir = dir;
-        t.lastX = e.clientX;
-        t.lastAt = now;
-        if (t.flips >= 3) {
-          t.flips = 0;
-          triggerReaction("fin_superhappy_jumpwave", "Heehee — tickles!", 4800, 3);
-        }
-      }
-      return;
-    }
-    const start = pointerStart.current;
-    if (!start) return;
-    const dx = Math.max(-130, Math.min(130, e.clientX - start.x));
-    const dy = Math.max(-140, Math.min(24, e.clientY - start.y));
-    if (Math.hypot(dx, dy) > 10 && !start.moved) {
-      start.moved = true;
-      setInteraction({ clip: "fin_happy_flying", label: "Wheee! Put me down gently", mood: "happy" });
-    }
-    setDragOffset({ x: dx, y: dy });
-  }
-
-  function onCreatureUp() {
-    if (!isDragging) return;
-    const start = pointerStart.current;
-    pointerStart.current = null;
-    setIsDragging(false);
-    setDragOffset({ x: 0, y: 0 });
-    if (start?.moved) {
-      triggerReaction("fin_happy_jumpwave", "Boing! Soft landing", 3200, 2);
-    } else {
-      triggerReaction("fin_hugesurprise", "Oh! Hi there", 2800, 1);
-    }
-  }
-
-  // Cycle naturally across multiple mood clips so the Fini feels like it's
-  // genuinely living in its space rather than looping a single animation.
-  // Real mood progression: enough interaction lifts sad/sick → neutral (3+) → happy (6).
-  const baseMood = linkedMood.mood;
-  const liftedMood =
-    joyPoints >= 6
-      ? "happy"
-      : joyPoints >= 3 && (baseMood === "sad" || baseMood === "sick" || baseMood === "angry")
-        ? "neutral"
-        : joyPoints >= 3 && baseMood === "neutral"
-          ? "happy"
-          : baseMood;
-  const shownMood = interaction?.mood ?? liftedMood;
-  const localHour = new Date().getHours();
-  const timePeriod =
-    localHour >= 6 && localHour < 10
-      ? "morning"
-      : localHour >= 10 && localHour < 17
-        ? "day"
-        : localHour >= 17 && localHour < 20
-          ? "dusk"
-          : "night";
-  const weather = linkedMood.weather;
-  const weatherKind = pageSky(weather);
-  const clipMood = (shownMood === "angry" ? "sad" : shownMood) as "happy" | "neutral" | "sad" | "sick";
-  // Living in its weather comes first; once it has been cheered up, it plays its happy moves.
-  const weatherClips = weather && shownMood === baseMood ? WEATHER_CLIPS[weather] : undefined;
-  const clipPool = weatherClips ?? moodClipPool(clipMood, false);
-  useEffect(() => {
-    setClipIdx(tokenId % clipPool.length);
-  }, [clipMood, weather, tokenId, clipPool.length]);
-  useEffect(() => {
-    if (clipPool.length <= 1 || interaction || isDragging) return;
-    // Irregular dwell (9–14s) avoids feeling metronomic.
-    const ms = 9000 + Math.floor(Math.random() * 5000);
-    const id = setTimeout(() => setClipIdx((i) => (i + 1) % clipPool.length), ms);
-    return () => clearTimeout(id);
-  }, [clipIdx, clipPool.length, interaction, isDragging]);
-  const activeClip = interaction?.clip ?? clipPool[clipIdx % clipPool.length];
-  const liftScale = Math.max(0.45, 1 + dragOffset.y / 180);
-
-  // Family and clan from the public Fini details API.
-  const [live, setLive] = useState<OwnedFini | null>(null);
-  useEffect(() => {
-    let on = true;
-    if (Number.isInteger(tokenId) && tokenId > 0) {
-      fetchOwnedFini(tokenId).then(f => { if (on) setLive(f); }).catch(() => {});
-    }
-    return () => { on = false; };
+  // ---- what it says
+  const hello = useHello(), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
+  const hush = useRef<number>();
+  /** For a moment, and out loud. Replies in the chat stay until the next one. */
+  const say = useCallback((text: string) => {
+    window.clearTimeout(hush.current);
+    setSaid(text);
+    speakCute(text, tokenId, "happy");
+    hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), 4200 + text.length * 45);
   }, [tokenId]);
+  const reply = useCallback((text: string) => { window.clearTimeout(hush.current); setSaid(text); }, []);
+  useEffect(() => () => window.clearTimeout(hush.current), []);
+  const words = said ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
 
-  // Invalid tokenId (e.g. /fini/abc → NaN) — bail with a friendly not-found.
-  // CRITICAL: this return is AFTER every hook above; moving it earlier would
-  // change the hook count between renders and reintroduce React error #310.
-  if (!Number.isInteger(tokenId) || tokenId <= 0) {
-    return (
-      <div style={{ ...S, minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, background: "#f8f9fa" }}>
-        <div style={{ fontSize: 48 }}>🔍</div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: "#111" }}>Finiboo not found</div>
-        <div style={{ fontSize: 14, color: "#888" }}>That Finiboo number isn't valid.</div>
-        <Link to="/" style={{ marginTop: 8, fontSize: 14, color: "#f472b6", fontWeight: 700, textDecoration: "none" }}>← Back home</Link>
-      </div>
-    );
+  const asleep = useRef(false);
+  asleep.current = !!life.sleep;
+  useEffect(() => {
+    if (!mine) return;
+    useFriendship.getState().visit(tokenId);
+    const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);
+    const found = isBud && !asleep.current ? useEnergy.getState().claimBudGift(tokenId) : null;
+    const tell = found && window.setTimeout(() => say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`), 7000);
+    return () => { window.clearTimeout(t); if (tell) window.clearTimeout(tell); };
+  }, [mine, isBud, tokenId, say]);
+
+  // ---- what you do together
+  const [doing, setDoing] = useState<Doing>(""), [rally, setRally] = useState<Rally | null>(null), [quiet, setQuiet] = useState(voiceMuted);
+  const start = (what: Doing) => { setRally(null); setSaid(""); setDoing(doing === what ? "" : what); };
+  function give(what: SnackKind) {
+    const full = energyOf(tokenId);
+    const ate = what === "picnic" ? feedTeam([tokenId, ...(starters ?? []).filter((x) => x !== tokenId)].slice(0, 3)) : !!feed(tokenId, what);
+    window.setTimeout(() => say(!ate ? "I'm full. Save it for later?" : what === loves ? `${PANTRY_SNACKS[what].name}. My favourite. You remembered.` : FED[what]), ate ? 2300 : 0);
+    if (ate) remember("fed", "", `Was given ${TREAT[what]}${full ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
+    return ate;
   }
+  const played = useCallback((r: Rally) => {
+    setRally(r);
+    if (!r.over) return;
+    if (mine && r.hits > 0) useFriendship.getState().play(tokenId);
+    say(r.isBest && r.score > 5 ? "That's our best ever." : r.hits > 9 ? "I need a lie down." : r.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small.");
+  }, [mine, tokenId, say]);
 
-  // Real family/clan from the metadata API; neutral placeholders until it loads.
-  const famCode = live?.traits.family ?? "";
-  const clanName = live?.traits.clan ?? "";
-  const family = { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" };
-  const power = computeFiniPower(record);
-  const tier = tierFor(power);
-  const xpInfo = xpToNextLevel(record.xp);
-  const totalBattles = record.wins + record.losses + record.draws;
-  const winRate = totalBattles > 0 ? Math.round((record.wins / totalBattles) * 100) : 0;
-
+  const about = linked.linked ? [linked.subject, plain(linked.headline)].filter(Boolean) : [];
+  const sky = linked.weather ? aboutWeather(linked.weather).word : "";
   return (
-    <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
-      {/* Living atmospheric habitat inspired by LUCA — luminous, minimal, data-responsive */}
-      <section className="fini-habitat" data-mood={shownMood} data-time={timePeriod} data-weather={weatherKind} data-scene={clipHasScene(activeClip) ? "1" : undefined}>
-        <div className="hab-stars" aria-hidden="true" />
-        <div className="hab-celestial" aria-hidden="true" />
-        <div className="hab-clouds" aria-hidden="true" />
-        <div className="hab-aurora" aria-hidden="true" />
-        <div className="hab-orbit" aria-hidden="true" />
-        <div className="hab-rain" aria-hidden="true" />
-        <div className="hab-snow" aria-hidden="true" />
-        <div className="hab-horizon" aria-hidden="true" />
+    <div className="home them" style={{ "--fb-theirs": clanColor(fini?.clan) } as CSSProperties}>
+      <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
+        <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
+          <Suspense fallback={null}>
+            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} lift={narrow ? 0.07 : 0} frame={frame}
+              onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
+              onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
+          </Suspense>
+        </ArenaErrorBoundary>
 
-        <div className="hab-inner">
-          <div className="hab-topbar">
-            <Link to="/start" className="hab-back">
-              ← My Guys
-            </Link>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {linkedMood.tempC != null && (
-                <div className="hab-power" aria-label={`Temperature ${linkedMood.tempC} degrees Celsius`}>
-                  <span style={{ fontSize: 18, fontWeight: 900 }}>{linkedMood.tempC}°C</span>
-                </div>
-              )}
-              <div className="hab-power">
-                <span style={{ fontSize: 10, fontWeight: 800, opacity: 0.68, textTransform: "uppercase", letterSpacing: "0.07em" }}>Power</span>
-                <span style={{ fontSize: 18, fontWeight: 900 }}>{power.toLocaleString()}</span>
-                <span style={{ fontSize: 11, fontWeight: 800, padding: "2px 9px", borderRadius: 100, background: tier.color + "30", color: tier.color }}>
-                  {tier.name}
-                </span>
-              </div>
-            </div>
-          </div>
+        <div className="home-says" aria-live="polite">{(!doing || said) && <Says name={name} words={words} thinking={thinking} />}</div>
 
-          <div className="hab-main">
-            {/* Interactive 3D creature centered in the habitat — tap, tickle, or lift */}
-            <div
-              className={`hab-creature${isDragging ? " is-dragging" : ""}`}
-              onPointerDown={onCreatureDown}
-              onPointerMove={onCreatureMove}
-              onPointerUp={onCreatureUp}
-              onPointerCancel={onCreatureUp}
-            >
-              <div className="hab-ripple" aria-hidden="true" />
-              <div className="hab-ripple hab-ripple--2" aria-hidden="true" />
-              <div
-                className="hab-shadow"
-                aria-hidden="true"
-                style={{
-                  transform: `translate(calc(-50% + ${dragOffset.x * 0.6}px), 50%) scale(${liftScale})`,
-                  opacity: Math.max(0.2, liftScale),
-                }}
-              />
-              {isResting ? (
-                <img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ height: 210, width: "auto", objectFit: "contain", filter: "grayscale(0.5)", marginBottom: 24, position: "relative", zIndex: 2 }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-              ) : (
-                <div
-                  className="hab-actor"
-                  style={{
-                    transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${dragOffset.x * 0.06}deg)`,
-                  }}
-                >
-                  <Fini3DPreview
-                    tokenId={tokenId}
-                    clip={activeClip}
-                    // The catch is choreographed against the ball's flight, so
-                    // it must not be sped up by the mood's playback speed.
-                    timeScale={activeClip === CATCH_THROW.clip || activeClip === EAT.clip ? 1 : undefined}
-                    mood={shownMood}
-                    interactive={false}
-                    aura={linkedMood.linked || !!interaction}
-                    weather={weather}
-                    toy={toy}
-                    play={playHandlers}
-                    fallback={<img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ position: "absolute", inset: 0, margin: "auto", height: 190, width: "auto", objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />}
-                  />
-                </div>
-              )}
-              {isResting && (
-                <div style={{ position: "absolute", inset: 0, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                  <div style={{ background: "rgba(255,255,255,0.85)", borderRadius: 20, padding: "8px 16px", textAlign: "center" }}>
-                    <div style={{ fontSize: 22 }}>💤</div>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: "#555" }}>Resting · {fmtRestTime(restMs)}</div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Compact spacer keeps the habitat clean and lets Bob breathe */}
-          </div>
-        </div>
-        <div className="hab-corner-right">
-          {!isResting && (
-            <>
-            </>
-          )}
-          <div className="hab-lvl">LVL {record.level}</div>
-        </div>
-        {!isResting && (
-          <div className="hab-whisper" aria-live="polite">
-            <span>{interaction?.label ?? `${clipActivityLabel(activeClip)} · tap, tickle, or lift`}</span>
-            {baseMood !== "happy" && (
-              <span className="hab-joy" title="Interact to cheer them up">
-                <i style={{ width: `${Math.round((joyPoints / 6) * 100)}%` }} />
-              </span>
-            )}
-            {clipPool.length > 1 && !interaction && (
-              <button
-                type="button"
-                title="Try another moment"
-                aria-label="Try another moment"
-                onClick={() => setClipIdx((i) => (i + 1) % clipPool.length)}
-              >
-                ↻
-              </button>
-            )}
+        {!doing && (
+          <div className="home-hero__who" style={{ "--letters": name.length } as CSSProperties}>
+            <TheirName tokenId={tokenId} name={name} given={fini?.name} mine={mine} />
+            {linked.weather ? <p>{linked.subject}. {sky}, {Math.round(linked.tempC ?? 0)}°C</p>
+              : about.length ? <p>{linked.sourceId === "sports" || linked.sourceId === "game" ? about[1] || about[0] : about[0]}</p>
+              : mine ? <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>
+              : fini && <p>{fini.clan}</p>}
           </div>
         )}
-      {onMyTeam && (
-        <div className="hab-talk">
-          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Finiboo"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weather ? aboutWeather(weather).word.toLowerCase() : timePeriod === "night" ? "clear night with stars" : "clear and sunny", tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
-        </div>
-      )}
 
+        {doing === "feed" && (
+          <p className="them__tip">{treats.length
+            ? <>Drag a treat to {name}<small>{treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></>
+            : <>The cupboard's empty<small><Link to="/pantry">Get treats with your stars</Link>, or win some in a cup.</small></>}</p>
+        )}
+        {doing === "play" && (
+          <div className="them__score" aria-live="polite">
+            <b key={rally?.score ?? 0}>{rally?.score ?? 0}</b>
+            <small>{!rally ? "Tap the ball as the ring closes. Flick it for a trick."
+              : rally.over ? <>{rally.prize ? `You won the ${rally.prize.toLowerCase()}.` : rally.isBest ? "New best." : `Best ${rally.best}.`} Tap the ball to go again.</>
+              : rally.word || `Best ${rally.best}`}</small>
+          </div>
+        )}
+
+        {/* One favourite at a time. White, so it isn't taken for a star to spend. */}
+        {mine && (
+          <button type="button" className="them__fav" aria-pressed={isBud} aria-label={isBud ? `${name} is your favourite` : `Make ${name} my favourite`} title={isBud ? "Your favourite" : "Make it my favourite"}
+            onClick={() => { if (isBud) return say("Still your favourite. I checked."); choose(accountId!, tokenId); say("Me? Your favourite? I'll need to sit down."); }}>
+            <svg viewBox="0 0 24 24" fill={isBud ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 3.200 2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17.200l-5.500 3 1.200-6.200L3.100 9.700l6.200-.8Z" /></svg>
+          </button>
+        )}
+
+        {/* Small and quiet, on the edge, as in the app. */}
+        <div className="them__dock" role="toolbar" aria-label={`Things to do with ${name}`}>
+          {mine && <Small label="Feed" on={doing === "feed"} onClick={() => start("feed")} d="M12 21C7 19 3.500 14.500 3.500 10.500 3.500 8 5 6.500 7.500 6.600 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3" />}
+          <Small label="Play ball" on={doing === "play"} onClick={() => start("play")} d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 9.500c5.500 2.600 11.500 2.600 17 0M3.500 14.500c5.500-2.600 11.500-2.600 17 0" />
+          <Small label={quiet ? "Sound on" : "Sound off"} onClick={() => { setVoiceMuted(!quiet); setQuiet(!quiet); }} d={quiet ? "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5" : "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"} />
+          <Small label={`About ${name}`} onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} d="M6.500 3h11A1.500 1.500 0 0 1 19 4.500v15a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19.500v-15A1.500 1.500 0 0 1 6.500 3ZM8.500 6.500h7v6h-7ZM8.500 16h7" />
+        </div>
+
+        {doing ? <button type="button" className="fb-button fb-button--light them__done" onClick={() => start(doing)}>Done</button>
+          : mine ? <ChatBox tokenId={tokenId} name={name} onSaid={reply} onThinking={setThinking} env={{
+              place: "at home, in your own little world, with your person right in front of you", weather: sky.toLowerCase(), tempC: linked.tempC, news: linked.headline ?? "",
+            }} />
+          : <div className="home-chat"><Link className="fb-button fb-button--light" to={starters ? "/collection" : "/"}>{starters ? "See your own collection" : "Open your first pack"}</Link></div>}
       </section>
-      {!isResting && (
-        <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
-          <span className="hab-tray__hint">Grab one and drag it to your Finiboo: feed treats to their mouth, flick the ball to throw</span>
-          {mine && (
-            <span className={`hab-energy${myEnergy === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Snacks refill it.">
-              {"⚡".repeat(myEnergy)}<i>{"⚡".repeat(MAX_ENERGY - myEnergy)}</i>
-              <small>
-                {myEnergy === 0
-                  ? `💤 Napping · wakes in ${formatWait(msToNext(energyState.energy[tokenId], Date.now()))}`
-                  : myEnergy < MAX_ENERGY
-                    ? `+1 in ${formatWait(msToNext(energyState.energy[tokenId], Date.now()))}`
-                    : "Full of beans"}
-              </small>
-            </span>
-          )}
-          {tray.map((t) => {
-            const label = t.food ? PANTRY_SNACKS[t.food].name : "Ball";
-            const left = !t.food || !mine ? null : energyState.pantry[t.food] ?? 0;
-            const empty = left === 0;
-            return (
-              <button
-                key={t.spot}
-                type="button"
-                className={`hab-tray__item${empty ? " is-empty" : ""}`}
-                aria-label={left === null ? label : `${label}, ${left} left`}
-                title={empty ? `No more ${label.toLowerCase()}. Win battles, open packs or visit the Pantry for more!` : t.food ? `${label}: +${PANTRY_SNACKS[t.food].energy} ⚡${t.food === loves ? ", their favourite" : ""}` : label}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  if (empty) return;
-                  playStart.current?.(t.spot, e.clientX, e.clientY);
-                }}
-              >
-                <span aria-hidden="true">{t.food ? <ItemIcon id={t.food} /> : "⚽️"}</span>
-                <small>{label}</small>
-                {left !== null && <em className="hab-tray__count">×{left}</em>}
-              </button>
-            );
-          })}
-          {budGift && <span className="hab-gift">{budGift}</span>}
-        </div>
-      )}
-
-      {/* Identity strip directly below the habitat */}
-      <div className="fini-id-band">
-        <div className="fini-id-inner">
-          <div style={{ flex: 1, minWidth: 240 }}>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-              {canEdit && editingName ? (
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <input
-                    autoFocus
-                    value={draftName}
-                    maxLength={24}
-                    onChange={e => setDraftName(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === "Enter") { setName(tokenId, draftName); setEditingName(false); }
-                      if (e.key === "Escape") setEditingName(false);
-                    }}
-                    placeholder={`Finiboo #${tokenId}`}
-                    style={{ padding: "8px 12px", borderRadius: 12, border: "1.5px solid #f0c8dc", fontSize: 18, fontWeight: 800, fontFamily: "inherit", outline: "none", width: 220 }}
-                  />
-                  <button onClick={() => { setName(tokenId, draftName); setEditingName(false); }}
-                    style={{ padding: "9px 16px", borderRadius: 999, border: "none", background: "#111", color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Save</button>
-                  <button onClick={() => setEditingName(false)}
-                    style={{ padding: "9px 14px", borderRadius: 999, border: "1.5px solid #e5e7eb", background: "#fff", color: "#666", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Cancel</button>
-                </div>
-              ) : (
-                <>
-                  <h1 style={{ fontSize: "clamp(28px, 3.6vw, 36px)", fontWeight: 900, color: "#111", margin: 0, lineHeight: 1.05 }}>
-                    {nickname || `Finiboo #${tokenId}`}
-                  </h1>
-                  <span style={{ fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "1e", color: family.color }}>
-                    {family.emoji} {famCode ? familyLabel(famCode) : "…"}
-                  </span>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => { setDraftName(nickname); setEditingName(true); }}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #ece3e8", background: "#fff", color: "#6e5a65", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
-                    >✏️ Rename</button>
-                  )}
-                  {isMyBud ? (
-                    <span title="Your true Finiboo. Can't be lost, traded or put up in a duel."
-                      style={{ fontSize: 12, fontWeight: 800, padding: "5px 11px", borderRadius: 999, background: "#ffe58a", border: "1.5px solid #f5c542", color: "#5a4300" }}>
-                      💛 Favourite
-                    </span>
-                  ) : mine && (
-                    <button
-                      type="button"
-                      onClick={() => accountId && chooseBud(accountId, tokenId)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #f5c542", background: "#fff", color: "#6e5a00", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
-                    >💛 Make favourite</button>
-                  )}
-                </>
-              )}
-            </div>
-            <div style={{ fontSize: 14, color: "#6b7280", marginTop: 6, fontWeight: 600 }}>
-              {nickname ? `#${tokenId} · ` : ""}{clanName ? `${clanName} · ` : ""}{family.name} family
-            </div>
-            {linkedMood.linked && linkedMood.headline && (
-              <div style={{ fontSize: 14, marginTop: 6, fontWeight: 700, color: "#2d1f28" }}>
-                {linkedMood.headline}
-              </div>
-            )}
-            {record.traitsEarned.length > 0 && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-                {record.traitsEarned.map(t => (
-                  <span key={t} style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 100, background: "#fdf0f7", color: "#be185d" }}>✦ {t}</span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Link to={`/widget/${tokenId}`} style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              fontSize: 13, fontWeight: 800, color: "#be185d", textDecoration: "none",
-              padding: "8px 16px", borderRadius: 999,
-              background: "#fdf2f8", border: "1.5px solid #f4cfe3",
-            }}>
-              Open widget ↗
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowDataEditor((v) => !v)}
-              style={{
-                fontSize: 12.5, fontWeight: 700, color: "#6b7280",
-                padding: "8px 14px", borderRadius: 999,
-                background: "#fff", border: "1.5px solid #e5e7eb", cursor: "pointer",
-              }}
-            >
-              {showDataEditor ? "Done editing" : "Change data"}
-            </button>
-          </div>
-        </div>
-        {showDataEditor && (
-          <div className="fini-data-drawer">
-            <MoodSourcePicker tokenId={tokenId} />
-          </div>
-        )}
-      </div>
-
-      {/* Body */}
-      <div className="fini-body">
-
-        {/* Left column */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          {isMyBud && (
-            <div className="bud-own">
-              <FriendMeter tokenId={tokenId} name={nickname || `Finiboo #${tokenId}`} />
-              <DailyPanel budId={tokenId} />
-              <BudDiary budId={tokenId} />
-            </div>
-          )}
-          <FiniDiary name={nickname || `Finiboo #${tokenId}`} linked={linkedMood} />
-          <Card title="Battle Record" subtitle="Lifetime stats for this Finiboo">
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
-              <Stat label="Wins"   value={record.wins}    color="#16a34a" />
-              <Stat label="Losses" value={record.losses}  color="#dc2626" />
-              <Stat label="Draws"  value={record.draws}   color="#888" />
-            </div>
-            <div style={{ background: "#f9fafb", borderRadius: 12, padding: "12px 14px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#666", marginBottom: 6 }}>
-                <span>Win rate</span><span style={{ fontWeight: 800, color: "#111" }}>{winRate}%</span>
-              </div>
-              <div style={{ height: 8, borderRadius: 100, background: "#e5e7eb", overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${winRate}%`, background: "linear-gradient(90deg, #22c55e, #16a34a)" }} />
-              </div>
-              <div style={{ fontSize: 11, color: "#888", marginTop: 8 }}>{totalBattles} total battles</div>
-            </div>
-          </Card>
-
-        </div>
-
-        {/* Right column */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <Card title="Experience" subtitle={`Level ${record.level} · ${record.xp.toLocaleString()} XP total`}>
-            <div style={{ background: "linear-gradient(135deg, #fef3c7, #fde68a)", borderRadius: 12, padding: "16px 18px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#854d0e", fontWeight: 700, marginBottom: 8 }}>
-                <span>Level {record.level}</span>
-                <span>{xpInfo.current} / {xpInfo.needed} XP</span>
-              </div>
-              <div style={{ height: 10, borderRadius: 100, background: "rgba(133,77,14,0.2)", overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${xpInfo.pct}%`, background: "linear-gradient(90deg, #f59e0b, #d97706)", borderRadius: 100 }} />
-              </div>
-              <div style={{ fontSize: 11, color: "#854d0e", marginTop: 6, fontWeight: 600 }}>
-                {xpInfo.needed - xpInfo.current} XP to Level {record.level + 1}
-              </div>
-            </div>
-            <div style={{ fontSize: 11, color: "#888", lineHeight: 1.6, marginTop: 10 }}>
-              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Finiboo hits harder and tanks more — and higher levels shorten rest cooldowns. Your Finiboo keeps everything it learns, forever.
-            </div>
-          </Card>
-          <Card title="Rest Cooldown" subtitle="When this Finiboo can battle next">
-            {isResting ? (
-              <div style={{ background: "linear-gradient(135deg, #dbeafe, #bfdbfe)", borderRadius: 12, padding: "16px 18px", textAlign: "center" }}>
-                <div style={{ fontSize: 24, marginBottom: 6 }}>💤</div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: "#1e40af" }}>Resting</div>
-                <div style={{ fontSize: 20, fontWeight: 900, color: "#111", marginTop: 4, fontFamily: "monospace" }}>{fmtRestTime(restMs)}</div>
-                <div style={{ fontSize: 11, color: "#1e40af", marginTop: 8, fontWeight: 600 }}>
-                  Only losing Finiboos rest. Winners stay fresh and can battle again immediately.
-                </div>
-              </div>
-            ) : (
-              <div style={{ background: "#dcfce7", borderRadius: 12, padding: "16px 18px", textAlign: "center" }}>
-                <div style={{ fontSize: 24, marginBottom: 6 }}>⚔️</div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: "#15803d" }}>Ready for battle</div>
-              </div>
-            )}
-          </Card>
-        </div>
-      </div>
+      <AboutThem tokenId={tokenId} fini={fini} name={name} mine={mine} isBud={isBud} linked={linked} />
     </div>
   );
 }
 
-function Card({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+function Small({ label, d, on, onClick }: { label: string; d: string; on?: boolean; onClick: () => void }) {
   return (
-    <div style={{ background: "#fff", borderRadius: 20, border: "1.5px solid #f0f0f0", padding: "22px 24px" }}>
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: "#111" }}>{title}</div>
-        {subtitle && <div style={{ fontSize: 12, color: "#aaa", marginTop: 2 }}>{subtitle}</div>}
-      </div>
-      {children}
-    </div>
+    <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+    </button>
   );
 }
-
-function Stat({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div style={{ background: "#f9fafb", borderRadius: 12, padding: "12px", textAlign: "center" }}>
-      <div style={{ fontSize: 10, color: "#aaa", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 900, color, marginTop: 2 }}>{value}</div>
-    </div>
-  );
-}
-

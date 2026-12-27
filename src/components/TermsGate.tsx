@@ -1,7 +1,8 @@
-/** First-run disclaimer. Shown once until accepted (localStorage), so every
- *  player sees the play-only / not-gambling framing before they play. */
+/** Shown once, until accepted (kept in localStorage): who Finiboo is for, and that nothing in it is worth money. */
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import "../styles/finiboo.css";
+import "./termsGate.css";
 
 const KEY = "cute_tos_accepted_v1";
 
@@ -17,28 +18,12 @@ export function TermsGate() {
   }
 
   return (
-    <div style={{
-      position: "fixed", inset: 0, zIndex: 9999, background: "rgba(17,17,17,0.55)",
-      display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
-      fontFamily: "'Nunito', system-ui, sans-serif",
-    }}>
-      <div style={{ background: "#fff", borderRadius: 20, maxWidth: 460, width: "100%", padding: "28px 28px 24px", boxShadow: "0 20px 60px rgba(0,0,0,0.3)" }}>
-        <div style={{ fontSize: 40, textAlign: "center" }}>🎮</div>
-        <h2 style={{ fontSize: 22, fontWeight: 900, color: "#111", textAlign: "center", margin: "8px 0 6px" }}>Welcome to Finiboo!</h2>
-        <p style={{ fontSize: 14, color: "#444", lineHeight: 1.6, textAlign: "center", margin: "0 0 16px" }}>
-          Choose your <b>Finiboos</b>, look after them and battle. It's <b>free to play</b>,
-          and any points are just for fun, not real money. Under 13? Ask a grown-up
-          before you make an account. 🐾
-        </p>
-        <button onClick={accept} style={{
-          width: "100%", padding: "13px 0", borderRadius: 100, border: "none",
-          background: "#f472b6", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer",
-        }}>
-          Got it — let's play
-        </button>
-        <div style={{ textAlign: "center", marginTop: 12 }}>
-          <Link to="/terms" onClick={accept} style={{ fontSize: 12, color: "#888", fontWeight: 700 }}>Read the rules →</Link>
-        </div>
+    <div className="terms-gate">
+      <div role="dialog" aria-modal="true" aria-labelledby="terms-title">
+        <h2 id="terms-title">Before you start</h2>
+        <p>Finiboo is free to play and made for people of 14 and over. Stars are part of the game and never worth real money.</p>
+        <button type="button" className="fb-button" onClick={accept}>I'm 14 or over</button>
+        <Link to="/terms" onClick={accept}>Read the terms</Link>
       </div>
     </div>
   );

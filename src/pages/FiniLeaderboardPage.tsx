@@ -5,7 +5,7 @@ import {clock} from "../game/rally/race";
 import { lazy, useEffect, useRef, useState, Suspense, useMemo, type CSSProperties } from "react";
 import { courses,type Track } from "../game/rally/course";
 import { Link,useLocation } from "react-router-dom";
-import { roster } from "../game/run/roster";
+import { firstThirty, roster } from "../game/run/roster";
 import { careerLevel } from "../game/run";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { useAccount } from "../state/accountStore";
@@ -19,7 +19,6 @@ import {
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { useRallyBoard } from "../lib/rallyBoard";
 import { isFounder } from "../state/founder";
-import "./start.css";
 import "./finiLeaderboard.css";
 import { AcornPacks } from "../components/AcornPacks";
 
@@ -122,7 +121,7 @@ export function FiniLeaderboardPage() {
   const rung = RUNGS[league.rung];
   const squad = starters ?? [];
   const rows = useMemo(
-    () => standings(league, roster.map((f) => f.tokenId), { name: teamName, finis: squad }),
+    () => standings(league, firstThirty.map((f) => f.tokenId), { name: teamName, finis: squad }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [league.week, league.rung, league.points, league.group, teamName, squad.join()],
   );
@@ -172,7 +171,7 @@ export function FiniLeaderboardPage() {
             <div><dt>Battles</dt><dd>{league.battles}<small>/{BATTLE_CAP}</small></dd></div>
             <div><dt>Wins</dt><dd>{league.wins}</dd></div>
           </div>
-          <Link className="league-btn" to="/run">{league.battles ? "Earn more points →" : "Start a battle →"}</Link>
+          <Link className="league-btn" to="/start">{league.battles ? "Earn more points →" : "Start a battle →"}</Link>
         </div>
       </section>
 

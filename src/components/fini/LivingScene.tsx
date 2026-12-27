@@ -1,0 +1,80 @@
+/** Being with a Finiboo on fini.boo: the very same living place as in the app (widget/web/src/HomeScene), with the website's
+ *  models and moves. Change how they live there, and both change together. */
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Vector3 } from "three";
+import type { ActorApi } from "../../../widget/web/src/Actor";
+import { BALLS, won } from "../../../widget/web/src/balls";
+import { HomeScene, type Panel } from "../../../widget/web/src/HomeScene";
+import { KEPT } from "../../../widget/web/src/models";
+import type { Year } from "../../../widget/web/src/seasons";
+import { pauseSound, setQuiet, sound } from "../../../widget/web/src/sound";
+import type { SnackKind } from "../../game/energy";
+import { useOnScreen } from "../../hooks/useOnScreen";
+import { asset } from "../../lib/assetUrl";
+import type { DayPart } from "../../lib/dayparts";
+import { finiModelUrl } from "../../lib/finiAssets";
+import type { Life } from "./life";
+
+KEPT.body = finiModelUrl;
+KEPT.move = (name) => asset(`/anim/${name}.glb`);
+KEPT.draco = "https://www.gstatic.com/draco/versioned/decoders/1.5.5/"; // where the rest of the website gets it
+
+export type Doing = Exclude<Panel, "chat">;
+export type Rally = { score: number; word: string; hits: number; over: boolean; best: number; isBest: boolean; prize?: string };
+
+const BEST = "fini.ball.best";
+const bestSoFar = () => { try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; } };
+const NONE: number[] = [], NOTHING: never[] = [], nobody = () => {};
+
+export default function LivingScene({ tokenId, life, phase, year, doing, treats, quiet, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
+  tokenId: number; life: Life; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean;
+  /** How far up the picture moves, as a share of its height, to leave room for words below. */
+  lift: number;
+  /** Gets --head and --headx: where to put the speech bubble. */
+  frame: RefObject<HTMLElement>;
+  onStroke: () => void; /** False when it's too full. */ onFeed: (what: SnackKind) => boolean; onRally: (r: Rally) => void;
+  /** It has woken and seen you, and it is on its feet. */
+  onSees: () => void; onUp: () => void;
+}) {
+  const [box, onScreen] = useOnScreen();
+  const actor = useRef<ActorApi | null>(null), noGuest = useRef<ActorApi | null>(null);
+  const [best, setBest] = useState(bestSoFar), ball = useMemo(() => won(best).at(-1)!.id, [best]);
+  useEffect(() => setQuiet(quiet), [quiet]);
+  useEffect(() => { if (!onScreen) pauseSound(); }, [onScreen]);
+  useEffect(() => () => pauseSound(), []);
+  const news = useCallback((n: { score: number; hits: number; word: string; over: boolean }) => {
+    const isBest = n.over && n.score > best, prize = isBest ? BALLS.find((b) => b.at > best && b.at <= n.score)?.name : undefined;
+    if (isBest) { setBest(n.score); sound.cheer(); try { localStorage.setItem(BEST, String(n.score)); } catch { /* blocked */ } }
+    onRally({ ...n, best: Math.max(best, n.score), isBest, prize });
+  }, [best, onRally]);
+
+  return (
+    <div ref={box} style={{ position: "absolute", inset: 0 }}>
+      {/* A swipe up or down still scrolls the page, unless there is something in your hand. */}
+      <Canvas flat shadows="soft" frameloop={onScreen ? "always" : "never"} resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }}
+        camera={{ position: [0, 1.5, 6.6], fov: 40 }} style={{ position: "absolute", inset: 0, touchAction: doing ? "none" : "pan-y" }}>
+        <HomeScene fini={tokenId} mood={life.mood} source={life.source} sky={life.sky} spell="" series={NONE} game={life.game} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} pose={life.pose}
+          actor={actor} guest={0} guestMood="happy" guestActor={noGuest} onPoke={nobody} out={NOTHING} gift={null}
+          treats={treats} onStroke={onStroke} onFeed={(what) => onFeed(what)} ball={ball} onBall={news}
+          sleep={life.sleep} visit={String(tokenId)} onSees={onSees} onUp={onUp} />
+        <Follow actor={actor} frame={frame} />
+      </Canvas>
+    </div>
+  );
+}
+
+/** Pulls the speech bubble along above its head. */
+function Follow({ actor, frame }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement> }) {
+  const { camera, size } = useThree(), at = useMemo(() => new Vector3(), []), was = useRef("");
+  useFrame(() => {
+    if (!actor.current || !frame.current || !actor.current.paw("L", at)) return; // not here yet
+    actor.current.top(at).project(camera);
+    const y = `${Math.round((1 - at.y) * 0.5 * size.height)}px`, x = `${Math.round((1 + at.x) * 0.5 * size.width)}px`;
+    if (was.current === x + y) return;
+    was.current = x + y;
+    frame.current.style.setProperty("--head", y);
+    frame.current.style.setProperty("--headx", x);
+  });
+  return null;
+}

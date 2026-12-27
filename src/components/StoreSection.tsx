@@ -23,9 +23,9 @@ export function StoreSection() {
     <section id="shop" className="fini-shop">
       <style>{CSS}</style>
       <div className="fini-shop__head">
-        <h2 className="fini-shop__title">Shop 💫</h2>
+        <h2 className="fini-shop__title">Shop</h2>
         <p className="fini-shop__sub">
-          Cosy things for Finiboo friends — wear your favourite creature.
+          The plush and the tees. You need to be 18 or over to buy.
         </p>
       </div>
       <div className="fini-shop__grid">

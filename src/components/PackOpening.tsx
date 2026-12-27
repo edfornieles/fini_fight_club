@@ -1,100 +1,100 @@
-/** Full-screen pack opening: tap the sealed booster to tear it, then flip each
- *  card to meet the new Finis. `open` is called on the tear and returns the
- *  token ids inside (empty = it couldn't open). */
-import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react";
+/** Opening a pack, full screen: press it or pull along the top to tear it, then turn over three cards and meet who is on them.
+ *  `open` is called on the first tear and returns who is inside (empty: it couldn't open). */
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { roster } from "../game/run/roster";
+import { PackCards } from "./home/PackCards";
+import { fetchInside, useLanded, useTurning } from "./home/useTurning";
+import { clanColor } from "../lib/clanColor";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini } from "../lib/packRarity";
-import "../pages/start.css";
+import { RipPack, type RipApi } from "./home/RipPack";
+import type { Aim, Standing } from "./home/HomeScene";
+import { ArenaErrorBoundary } from "./three/ArenaErrorBoundary";
+import "../styles/finiboo.css";
+import "./home/home.css";
 import "./packOpening.css";
 
-const Portrait = lazy(() => import("./three/RunPortraits").then((m) => ({ default: m.Portrait })));
+const HomeScene = lazy(() => import("./home/HomeScene"));
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
+const GAP = 1.75;
+const narrowNow = () => window.innerWidth <= 820;
 
-export function PackOpening({ open, onClose, label = "3 new Finiboos", renderCard }: {
-  /** Draws the full card for the front face (falls back to a portrait). */
-  renderCard?: (id: number) => ReactNode;
-  open: () => Promise<number[]> | number[];
-  onClose: (ids: number[]) => void;
-  label?: string;
-}) {
-  const [stage, setStage] = useState<"sealed" | "ripping" | "cards">("sealed");
+/** The sealed pack. `idle`: only for looking at. `shut`: it can't be opened yet. */
+export function PackStage({ idle, shut, aim }: { idle?: boolean; shut?: boolean; aim: Aim }) {
+  return (
+    <ArenaErrorBoundary fallback={null}>
+      <HomeScene plain phase="day" cast={[]} aim={aim}>
+        <Suspense fallback={null}><RipPack idle={idle} shut={shut} onStart={() => {}} onOpen={() => {}} /></Suspense>
+      </HomeScene>
+    </ArenaErrorBoundary>
+  );
+}
+
+export function PackOpening({ open, onClose }: { open: () => Promise<number[]> | number[]; onClose: (ids: number[]) => void }) {
+  const narrow = narrowNow();
+  const [stage, setStage] = useState<"sealed" | "ripping" | "out">("sealed");
+  const [torn, setTorn] = useState(false);
   const [ids, setIds] = useState<number[]>([]);
-  const [flipped, setFlipped] = useState<number[]>([]);
   const [error, setError] = useState("");
+  const [tries, setTries] = useState(0);
+  const pack = useRef<RipApi>(null);
+  const { turned, focus, setFocus, press, turnNext, swipe, all } = useTurning(ids, { ready: stage === "out" });
 
-  async function tear() {
+  async function start() {
     if (stage !== "sealed") return;
     setStage("ripping");
+    setError("");
     const got = await open();
-    if (!got.length) {
-      setError("This pack couldn't open just now. Your stars are safe.");
-      setStage("sealed");
-      return;
-    }
-    setIds(got);
-    setTimeout(() => setStage("cards"), 700);
+    if (got.length) { fetchInside(got); return setIds(got); }
+    setError("We couldn't open this pack just now. Wait a moment, then try again.");
+    setTorn(false);
+    setTries((n) => n + 1); // a whole pack again
+    setStage("sealed");
   }
-  const done = flipped.length >= ids.length && ids.length > 0;
+  // Out they come once the pack is torn and the answer is in, whichever is last.
+  useEffect(() => { if (torn && ids.length) setStage("out"); }, [torn, ids]);
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, []);
+
+  const landed = useLanded(stage === "out");
+  const middle = (ids.length - 1) / 2, spot = (i: number) => (i - middle) * GAP;
+  const f = turned.includes(focus) ? byId.get(ids[focus]) : undefined;
+  const cast: Standing[] = ids.flatMap((tokenId, i) => !turned.includes(i) ? [] : [{ tokenId, x: spot(i), z: 0.1, turn: (middle - i) * 0.1, jump: true, onPress: () => press(i), picked: all ? i === focus : undefined }]);
+  const aim: Aim = stage !== "out" ? { x: 0.5, y: 0.72, tall: narrow ? 0.36 : 0.46, across: 2.6 } : narrow ? { x: 0.5, y: 0.58, tall: 0.38, across: landed ? 3.4 : 5.4, at: landed ? spot(focus) : 0 } : { x: 0.5, y: 0.645, tall: 0.355, across: 6.4 };
 
   return (
-    <div className="pack-open" role="dialog" aria-modal="true" aria-label="Open your pack">
-      <div className="pack-open__burst" aria-hidden="true" />
-      {stage !== "cards" ? (
-        <div className="pack-open__stage">
-          <h2>{stage === "ripping" ? "Tearing…" : "Tap to tear it open!"}</h2>
-          <button type="button" className={`booster-pack pack-open__pack${stage === "ripping" ? " is-ripping is-torn" : ""}`} onClick={tear} aria-label="Tear open the pack">
-            <div className="booster-pack__top">TEAR HERE ✂</div>
-            <div className="booster-pack__body">
-              <span className="booster-pack__tag">SERIES 1</span>
-              <div className="booster-pack__emblem" aria-hidden="true">✨</div>
-              <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
-              <div className="booster-pack__stars">{label}</div>
-            </div>
-          </button>
-          {error && <p className="pack-open__error" role="alert">{error}</p>}
-          {stage === "sealed" && (
-            <button type="button" className="pack-open__skip" onClick={() => onClose([])}>Not now</button>
-          )}
-        </div>
+    <div {...swipe} className={`home home-hero pack-open${stage === "out" ? " home-hero--out" : ""}`} role="dialog" aria-modal="true" aria-label="Opening a pack" style={{ "--fb-theirs": clanColor(f?.clan) } as CSSProperties}>
+      <ArenaErrorBoundary fallback={stage === "sealed" ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={() => { setTorn(true); void start(); }}>Open the pack</button> : null}>
+        <Suspense fallback={null}>
+          <HomeScene plain phase="day" cast={cast} aim={aim}>
+            {stage === "out" && <Suspense fallback={null}><PackCards ids={ids} spot={spot} turned={turned} focus={focus} onPress={press} /></Suspense>}
+            <Suspense fallback={null}><RipPack key={tries} ref={pack} onStart={() => void start()} onOpen={() => setTorn(true)} /></Suspense>
+          </HomeScene>
+        </Suspense>
+      </ArenaErrorBoundary>
+      {stage === "out" ? (
+        <>
+          <div className="home-hero__found" aria-live="polite">
+            <h1 key={`${focus}${!!f}`}>{f?.name}</h1>
+            <p>{f && `${CUTE_FAMILY[f.family].name}, ${rarityForFini(f).label.toLowerCase()}`}</p>
+          </div>
+          <div className="home-pick">
+            {all && <div className="sr-only" role="group" aria-label="Who was inside">
+              {ids.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} onFocus={() => setFocus(i)} onClick={() => setFocus(i)}>{byId.get(id)?.name}</button>)}
+            </div>}
+            {all ? <button type="button" className="fb-button fb-button--light" onClick={() => onClose(ids)}>Bring them home</button>
+              : <button type="button" className="fb-button fb-button--light" disabled={turned.length === ids.length} onClick={turnNext}>Turn it over</button>}
+          </div>
+        </>
       ) : (
-        <div className="pack-open__stage">
-          <h2>{done ? "Welcome to the collection!" : "Tap each card to flip it"}</h2>
-          <div className="pack-open__cards">
-            {ids.map((id, i) => {
-              const f = byId.get(id);
-              if (!f) return null;
-              const r = rarityForFini(f);
-              const on = flipped.includes(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`pack-card pack-open__card${renderCard ? " is-full" : ""} rarity-${r.id}${on ? " is-revealed" : ""}${r.stars >= 2 ? ` hint-${r.id}` : ""}`}
-                  style={{ "--i": i } as CSSProperties}
-                  onClick={() => !on && setFlipped([...flipped, id])}
-                  aria-label={on ? `${f.name}, ${r.label}` : "Flip card"}
-                >
-                  <div className="pack-card-inner">
-                    <div className="pack-face pack-face--back" aria-hidden="true"><span>★</span><img src="/finiboo-logo.svg" alt="" /></div>
-                    <div className="pack-face pack-face--front">
-                      {on && renderCard ? renderCard(id) : on && (
-                        <span className="starter-art" style={{ "--family": CUTE_FAMILY[f.family].color } as CSSProperties}>
-                          <Suspense fallback={null}><Portrait f={f} dance /></Suspense>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {!renderCard && <strong>{on ? f.name : "???"}</strong>}
-                  {!renderCard && <small>{on ? `${r.emoji} ${r.label} · ${CUTE_FAMILY[f.family].name}` : "Tap to flip"}</small>}
-                </button>
-              );
-            })}
-          </div>
-          <div className="pack-open__actions">
-            {!done && <button type="button" className="pack-open__skip" onClick={() => setFlipped(ids)}>Flip all</button>}
-            {done && <button type="button" className="pack-open__done" onClick={() => onClose(ids)}>Add to my binder →</button>}
-          </div>
+        <div className="home-pick">
+          {error && <p role="alert">{error}</p>}
+          {/* You press the pack. This is the same thing for a keyboard or a screen reader. */}
+          <button type="button" className="fb-button fb-button--light home-hero__key" disabled={stage === "ripping"} onClick={() => { if (pack.current) pack.current.rip(); else { setTorn(true); void start(); } }}>Rip the pack open</button>
+          <button type="button" className="pack-open__later" disabled={stage === "ripping"} onClick={() => onClose([])}>Not now</button>
         </div>
       )}
     </div>
