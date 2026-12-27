@@ -1,5 +1,5 @@
 /** Talking to a Finiboo. useBudChat is the conversation itself; TalkToBud draws it as a speech bubble over
- *  their head and one slim pill to type or speak in. The home page draws it as a message thread (home/HomeChat). */
+ *  their head and one slim pill to type or speak in. The home page has its own version (home/HomeChat). */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { speakCute } from "../lib/finiBabble";
@@ -23,8 +23,16 @@ type Line = { role: "user" | "assistant"; text: string };
 import "../styles/finiboo.css";
 import "./talkToBud.css";
 
-type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void };
+type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: (e: { error?: string }) => void; start: () => void; stop: () => void; abort: () => void };
 const Recognition = (typeof window !== "undefined" && ((window as unknown as { SpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition)) || null;
+
+/** Why the microphone gave nothing, in words the person can act on. Stopping it yourself needs none. */
+const micTrouble = (why = "", name: string) =>
+  why === "not-allowed" || why === "service-not-allowed" ? "The microphone is blocked. Allow it in your browser's settings for this site."
+  : why === "audio-capture" ? "No microphone found."
+  : why === "network" ? "Speaking isn't working in this browser right now. You can still type."
+  : why === "aborted" ? ""
+  : `${name} didn't catch that. Try again?`;
 
 const RUDE = /\b(f+u+c+k\w*|sh[i1]+t\w*|b[i1]tch\w*|bastard|cunt|dick\w*|cock\w*|puss(y|ies)|wank\w*|twat|slut|whore|fag\w*|n[i1]gg\w*|retard\w*|piss\w*|arse\w*|ass(hole)?|crap|bollocks|sex\w*|porn\w*|nude\w*|kill yourself|kys)\b/i;
 
@@ -46,7 +54,10 @@ function timeOfDayWords(d = new Date()) {
 
 export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; onReply?: (text: string, care?: boolean) => void }) {
   const [listening, setListening] = useState(false);
-  /** They may be in danger: show people to talk to (Helplines) until the next message. */
+  /** What the microphone has made out so far, and why it stopped if it made out nothing. */
+  const [heard, setHeard] = useState("");
+  const [micNote, setMicNote] = useState("");
+  /** They may be in danger: show people to talk to (Helplines) until the person closes it. */
   const [care, setCare] = useState(false);
   const rec = useRef<Rec | null>(null);
   const [thinking, setThinking] = useState(false);
@@ -67,7 +78,6 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     const t = text.trim();
     if (!t || thinking) return;
     if (inCrisis(t)) { setCare(true); onReply?.(CARE_LINE, true); return; }
-    setCare(false);
     // Rude words get no answer at all: the Fini just doesn't respond.
     if (RUDE.test(t)) return;
     useFriendship.getState().visit(tokenId);
@@ -139,31 +149,46 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     onReply?.(reply);
   };
 
+  // Always the newest answer(): the one from when the microphone opened would miss anything said since.
+  const latest = useRef(answer);
+  latest.current = answer;
+  useEffect(() => () => rec.current?.abort(), []);
+
+  /** Words show up as they are heard and are sent once, when the microphone closes. (Safari can close it
+   *  without ever marking the words as final, so waiting for "final" would lose them.) */
   const listen = () => {
     if (!Recognition) return;
     if (listening) { rec.current?.stop(); return; }
     const r = new Recognition();
+    let words = "", trouble: string | undefined;
     r.lang = navigator.language || "en-GB";
-    r.interimResults = false;
-    r.onresult = (e) => answer(e.results[0][0].transcript);
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
+    r.interimResults = true;
+    r.onresult = (e) => { words = Array.from(e.results, (x) => x[0].transcript).join(" ").replace(/\s+/g, " ").trim(); setHeard(words); };
+    r.onerror = (e) => { trouble = e.error ?? ""; };
+    r.onend = () => {
+      setListening(false);
+      setHeard("");
+      if (words && trouble !== "aborted") void latest.current(words);
+      else if (!words) setMicNote(micTrouble(trouble, name));
+    };
     rec.current = r;
+    setMicNote("");
     setListening(true);
-    r.start();
+    try { r.start(); } catch { setListening(false); setMicNote(micTrouble("network", name)); }
   };
 
-  return { answer, listen, listening, thinking, canListen: !!Recognition, care };
+  return { answer, listen, listening, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false) };
 }
 
-/** Real people to talk to, in place of a cute answer. */
-export function Helplines() {
+/** Real people to talk to, in place of a cute answer. Stays until closed: nobody should have to hurry. */
+export function Helplines({ onClose }: { onClose: () => void }) {
   return (
     <div className="helplines" role="alert">
       <p>{CARE_LINE}</p>
       <a href="tel:116123">Call Samaritans, 116 123</a>
       <small>Free, day and night, in the UK and Ireland. If you're in danger now, call 999.</small>
       <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">Help in other countries</a>
+      <button type="button" onClick={onClose}>Close</button>
     </div>
   );
 }
@@ -208,7 +233,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenId, greeting]);
 
-  const { answer, listen, listening, thinking, canListen, care } = useBudChat({ tokenId, name, env, onReply: (t, serious) => { if (!serious) speak(t); } });
+  const { answer, listen, listening, heard, micNote, thinking, canListen, care, closeCare } = useBudChat({ tokenId, name, env, onReply: (t, serious) => { if (!serious) speak(t); } });
 
   return (
     <>
@@ -216,17 +241,24 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
         <div key={bubble.key} className="bud-bubble" role="status" style={{ "--bubble-stay": `${bubble.ms / 1000}s` } as CSSProperties}>{bubble.text}</div>,
         host,
       )}
-      {care && <Helplines />}
+      {care && <Helplines onClose={closeCare} />}
       <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); answer(draft); setDraft(""); }}>
         {canListen && (
           <button type="button" className="talk-pill__mic" onClick={listen} aria-label={listening ? "Stop listening" : `Speak to ${name}`}>
-            {listening ? "👂" : "🎙️"}
+            <MicIcon />
           </button>
         )}
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={listening ? "Listening…" : thinking ? `${name} is thinking…` : `Say hi to ${name}`} maxLength={120} aria-label={`Say something to ${name}`} />
+        <input value={listening ? heard : draft} readOnly={listening} onChange={(e) => setDraft(e.target.value)} placeholder={listening ? "Listening" : thinking ? `${name} is thinking` : `Say hi to ${name}`} maxLength={120} aria-label={`Say something to ${name}`} />
         {draft.trim() && <button type="submit" className="talk-pill__send" aria-label="Send">↑</button>}
       </form>
+      {micNote && <p className="talk-note" role="status">{micNote}</p>}
     </>
   );
 }
+
+export const MicIcon = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4a2.8 2.8 0 0 1 2.8 2.8v4.4a2.8 2.8 0 0 1-5.6 0V6.8A2.8 2.8 0 0 1 12 4ZM6 11a6 6 0 0 0 12 0M12 17v3" />
+  </svg>
+);

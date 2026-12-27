@@ -35,14 +35,14 @@ export function FavouriteHero({ tokenId }: { tokenId: number }) {
     <section className="home-hero" data-phase={phase} style={{ "--fb-theirs": clanColor(fini?.clan), "--letters": name.length } as CSSProperties} aria-label={name}>
       <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
         <Suspense fallback={null}>
-          <HomeScene phase={phase} cast={[{ tokenId, x: 0, turn: narrow ? 0 : 0.16 }]} aim={narrow ? { x: 0.5, y: 0.42, tall: 0.4, across: 2.1 } : { x: 0.43, y: 0.56, tall: 0.62 }} />
+          <HomeScene phase={phase} cast={[{ tokenId, x: 0, turn: 0 }]} aim={narrow ? { x: 0.5, y: 0.5, tall: 0.38, across: 2.1 } : { x: 0.5, y: 0.57, tall: 0.5 }} />
         </Suspense>
       </ArenaErrorBoundary>
       <div className="home-hero__who">
         <h1><Link to={`/fini/${tokenId}`}>{name}</Link></h1>
-        {linked.linked && linked.subject && (
+        {linked.linked ? linked.subject && (
           <p>{linked.subject}{linked.tempC != null ? `, ${Math.round(linked.tempC)}°C` : ""}</p>
-        )}
+        ) : <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
       </div>
       <HomeChat tokenId={tokenId} name={name} />
     </section>

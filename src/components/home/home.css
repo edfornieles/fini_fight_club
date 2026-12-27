@@ -32,28 +32,34 @@
   background: linear-gradient(180deg, rgba(22, 18, 29, 0.38), transparent 24%, transparent 56%, rgba(22, 18, 29, 0.5));
 }
 .home-hero--pack::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.72), rgba(22, 18, 29, 0.6) 34%, transparent 62%, rgba(22, 18, 29, 0.35)); }
-.home-hero__who, .home-hero__pitch, .home-chat { position: absolute; z-index: 2; }
+.home-hero__who, .home-hero__pitch, .home-chat, .home-says, .home-care { position: absolute; z-index: 2; }
 .home-hero__who { left: 40px; bottom: 40px; }
-.home-hero__who h1 { font-size: clamp(44px, min(11.5vw, 66vw / var(--letters, 6)), 168px); letter-spacing: -0.045em; line-height: 0.82; }
+.home-hero__who { max-width: calc(50vw - 264px); }
+.home-hero__who h1 { font-size: clamp(36px, min(9vw, (50vw - 264px) * 1.75 / var(--letters, 6)), 132px); letter-spacing: -0.045em; line-height: 0.82; }
 .home-hero__who h1 a { color: inherit; text-decoration: none; }
 .home-hero__who p { margin-top: 20px; font-size: 19px; font-weight: 500; }
 
-.home-chat { right: 40px; bottom: 40px; width: min(400px, 34vw); display: flex; flex-direction: column; gap: 14px; }
-.home-chat ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 52svh; overflow-y: auto; scrollbar-width: none; }
-.home-chat li { align-self: flex-start; max-width: 84%; padding: 11px 15px; border-radius: 16px 16px 16px 4px; background: var(--fb-paper); color: var(--fb-ink); font-size: 17px; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
-.home-chat li.is-you { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: var(--fb-ink); color: #fff; }
-.home-chat li.is-thinking { display: flex; gap: 5px; padding: 17px 16px; }
-.home-chat li.is-thinking i { width: 7px; height: 7px; border-radius: 50%; background: var(--fb-quiet); animation: home-think 1s infinite; }
-.home-chat li.is-thinking i:nth-child(2) { animation-delay: 0.15s; }
-.home-chat li.is-thinking i:nth-child(3) { animation-delay: 0.3s; }
+/* What they say, over their head (HomeHero's aim puts the head just below), and the box underneath. */
+.home-says { left: 0; right: 0; bottom: 70%; display: flex; justify-content: center; pointer-events: none; }
+.home-says p { position: relative; margin: 0; max-width: min(400px, calc(100vw - 48px)); box-sizing: border-box; padding: 13px 20px; border-radius: var(--fb-radius-bubble); background: var(--fb-paper); color: var(--fb-ink); font-size: 20px; line-height: 1.3; font-weight: 500; text-align: center; text-wrap: balance; overflow-wrap: anywhere; animation: home-say 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); transform-origin: 50% 100%; }
+.home-says p::after { content: ""; position: absolute; left: 50%; bottom: -9px; border: 10px solid transparent; border-top-color: var(--fb-paper); border-bottom: 0; transform: translateX(-50%); }
+@keyframes home-say { from { transform: scale(0.85); opacity: 0; } }
+.home-says .is-thinking { display: flex; gap: 6px; padding: 19px 20px; }
+.home-says i { width: 8px; height: 8px; border-radius: 50%; background: var(--fb-quiet); animation: home-think 1s infinite; }
+.home-says i:nth-child(2) { animation-delay: 0.15s; }
+.home-says i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes home-think { 50% { opacity: 0.25; } }
+.home-care { right: 40px; bottom: 40px; z-index: 3; }
+
+.home-chat { left: 50%; bottom: 40px; width: 400px; transform: translateX(-50%); }
+.home-chat .talk-note { margin: 0 0 8px; text-align: center; }
 .home-chat form { display: flex; align-items: center; height: 58px; padding: 0 7px 0 18px; border-radius: var(--fb-radius); background: var(--fb-paper); }
 .home-chat form:focus-within { box-shadow: 0 0 0 3px var(--fb-theirs); }
 .home-chat input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--fb-ink); font: 500 17px var(--fb-font); }
 .home-chat input::placeholder { color: var(--fb-quiet); opacity: 1; }
 .home-chat button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: #fff; cursor: pointer; }
 .home-chat button[type="button"] { background: none; color: var(--fb-ink); }
-.home-chat button[aria-pressed="true"] { background: var(--fb-theirs); }
+.home-chat button[aria-pressed="true"] { background: var(--fb-star); }
 
 .home-hero__pitch { left: 40px; right: 40px; top: 15%; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .home-hero__pitch h1 { font-size: clamp(44px, 6.4vw, 100px); letter-spacing: -0.04em; line-height: 0.95; max-width: 13em; }
@@ -98,12 +104,14 @@
   .home { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
 
   .home-hero { height: calc(100svh - 56px); min-height: 520px; }
-  .home-hero__who { left: 20px; right: 20px; bottom: auto; top: 80px; }
-  .home-hero__who h1 { font-size: clamp(36px, min(17vw, 150vw / var(--letters, 6)), 84px); }
-  .home-hero__who p { margin-top: 12px; font-size: 17px; }
-  .home-chat { left: 16px; right: 16px; bottom: 16px; width: auto; gap: 10px; }
-  .home-chat ol { max-height: 34svh; }
-  .home-chat li:not(:nth-last-child(-n + 3)) { display: none; }
+  .home-hero__who { left: 20px; right: 20px; bottom: 92px; max-width: none; text-align: center; }
+  .home-hero__who h1 { font-size: clamp(32px, min(14vw, 140vw / var(--letters, 6)), 64px); }
+  .home-hero__who p { margin-top: 10px; font-size: 17px; }
+  .home-chat { left: 16px; right: 16px; bottom: 16px; width: auto; transform: none; }
+  .home-says { bottom: 71%; }
+  .home-says p { font-size: 18px; }
+  .home-care { left: 16px; right: 16px; bottom: 84px; }
+  .home-care .helplines { max-width: none; }
   .home-hero__pitch { left: 20px; right: 20px; top: 84px; align-items: flex-start; text-align: left; }
   .home-hero__pitch p { margin: 16px 0 20px; font-size: 18px; }
 
@@ -114,4 +122,5 @@
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
   .home .fini-shop { padding: 56px 20px 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .home-chat li.is-thinking i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .home-says p, .home-says i { animation: none; } }
+.home-hero__who p a { color: inherit; text-underline-offset: 4px; }
