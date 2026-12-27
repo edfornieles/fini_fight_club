@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { MOST_OF_ONE, packFor, SNACK_LIST, loves, type DojoUnit, type SnackId } from "../../game/dojo";
+import type { Boss } from "../../game/dojo/bosses";
 import { useNarrow } from "../../hooks/useNarrow";
 import { ItemIcon } from "../ItemIcon";
 import { Basket } from "./Basket";
@@ -7,7 +8,7 @@ import "../pantry/shelf.css";
 import "./packBag.css";
 
 /** Before a cup: take snacks off the pantry shelves. They have to last until the end of it. */
-export function PackBag({ team, size, go }: { team: DojoUnit[]; size: number; go: (bag: SnackId[]) => void }) {
+export function PackBag({ team, size, boss, go }: { team: DojoUnit[]; size: number; boss: Boss; go: (bag: SnackId[]) => void }) {
   const [bag, setBag] = useState<SnackId[]>([]);
   /** Where on the shelf the last snack stood, so it can hop from there into the basket. */
   const from = useRef<DOMRect | null>(null);
@@ -37,7 +38,7 @@ export function PackBag({ team, size, go }: { team: DojoUnit[]; size: number; go
     <main className="pack-bag pantry-wall">
       <header>
         <h1>Take {size} snacks</h1>
-        <p>They have to last all three battles.</p>
+        <p>They have to last until {boss.unit.name}. <span>{boss.intro.split(". ")[0]}.</span></p>
       </header>
       <ul className="shelf" style={{ "--across": across } as CSSProperties}>
         {SNACK_LIST.map((s) => {

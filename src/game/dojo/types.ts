@@ -56,14 +56,31 @@ export interface DojoUnit {
   spent?: boolean;
   /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. */
   special?: "bubble" | "rainbow" | "crown";
+  /** A boss's one rule of its own. See bosses.ts. */
+  rule?: BossRule;
+  /** Starts the next battle with a full Mega bar. */
+  charged?: boolean;
+  /** Met on the way and here only until the cup ends. One of your three rests meanwhile. */
+  guest?: boolean;
 }
+
+/** Drinks back health every round; begins with a full Mega bar; grows stronger with each knockout. */
+export type BossRule = "regrow" | "wave" | "charge";
+
+/** What turns up between battles. You take one of three. */
+export type Surprise =
+  | { kind: "snack"; snack: SnackId }
+  | { kind: "mega" }
+  | { kind: "star" }
+  | { kind: "picnic" }
+  | { kind: "friend"; unit: DojoUnit };
 
 /** A held item or move doing something, so the screen can point at it. */
 export interface ItemUse {
   tokenId?: number;
   side: "you" | "them";
   name: string;
-  item: SnackId | MoveId;
+  item: SnackId | MoveId | "rule";
   text: string;
   worked: boolean;
   /** Which of the beat's hits set it off. */
@@ -129,6 +146,12 @@ export interface DojoRun {
   bag: SnackId[];
   /** Still packing: how many snacks fit in the bag. Gone once the cup begins. */
   packing?: number;
+  /** Three surprises to choose from before the next battle. Gone once one is taken. */
+  offer?: Surprise[];
+  /** Kinds already offered in this cup, so new ones come first. */
+  seen?: Surprise["kind"][];
+  /** Whoever is resting while a new friend stands in. */
+  resting?: DojoUnit;
   phase: "camp" | "battle" | "won" | "lost";
   team: DojoUnit[]; // always your exact 3 Finis
   rival: DojoUnit[]; // async ghost snapshot (same round strength)
