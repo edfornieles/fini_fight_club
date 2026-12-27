@@ -14,7 +14,7 @@ class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
   state = { broke: false };
   static getDerivedStateFromError() { return { broke: true }; }
   render() {
-    return this.state.broke ? <section className="cover"><h1>Something fell over</h1><p>Your Finis are safe.</p><button className="go" onClick={() => location.reload()}>Try again</button></section> : this.props.children;
+    return this.state.broke ? <section className="cover"><h1>Something fell over</h1><p>Your Finiboos are safe.</p><button className="go" onClick={() => location.reload()}>Try again</button></section> : this.props.children;
   }
 }
 

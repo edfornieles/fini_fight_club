@@ -47,7 +47,7 @@ const drag = (x1, y1, x2, y2, ms) => sh(`input swipe ${px(x1)} ${px(y1)} ${px(x2
 /** Taps the button that says this. */
 async function press(text) {
   const find = `(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).includes(${JSON.stringify(text)}));if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`;
-  if (!(await until(`!!${find}`, 20000))) { check(`find "${text}"`, false); shot("lost-" + text.replace(/\W/g, "")); return; }
+  if (!(await until(`!!${find}`, 20000))) { check(`find "${text}"`, false, "on a page saying: " + (await page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)"))); shot("lost-" + text.replace(/\W/g, "")); return; }
   await wait(700);
   touch(...(await page(find)));
   await wait(900);
@@ -102,8 +102,16 @@ try {
   await wait(8000);
   shot("06-link");
   await press("Weather");
-  await wait(1200);
-  sh("input text London");
+  for (let i = 0; i < 4 && !(await page("document.querySelector('.sheet input, input')?.value")); i++) { // a busy phone can take a while to put the cursor there
+    await until("!!document.querySelector('input')", 15000);
+    const box = await page("(()=>{const r=document.querySelector('input')?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2]})()");
+    if (!box) { await press("Weather"); continue; }
+    await wait(1200);
+    touch(...box);
+    await wait(1500);
+    sh("input text London");
+    await wait(1500);
+  }
   await until("!!document.querySelector('.found button')", 25000);
   await wait(500);
   shot("07-search");

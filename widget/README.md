@@ -1,4 +1,4 @@
-# The Fini widget app
+# The Finiboo widget app
 
 ![The app and the widget on an emulated Pixel 4](pictures.jpg)
 

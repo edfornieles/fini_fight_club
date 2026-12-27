@@ -4,7 +4,7 @@
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; background: #8fd0f4; }
 body { font: 600 16px/1.4 Nunito, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; }
-h1, h2, b, button, .logo, .bubble { font-family: Fredoka, sans-serif; font-weight: 600; }
+h1, h2, b, button, .bubble { font-family: Fredoka, sans-serif; font-weight: 600; }
 h1 { font-size: 25px; line-height: 1.15; text-wrap: balance; }
 button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
 button { font-family: Fredoka, sans-serif; cursor: pointer; touch-action: manipulation; transition: transform .28s var(--spring), opacity .2s; }
@@ -24,7 +24,7 @@ svg { width: 24px; height: 24px; }
 
 .cover { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; background: linear-gradient(#8f7bea, #ff9cc9 65%, #ffd9b8); }
 .cover p { max-width: 300px; font-size: 18px; margin-bottom: 20px; }
-.logo { font-size: 104px; line-height: .9; font-weight: 700; color: #fff; text-shadow: 0 6px 0 #7c5bd6; animation: bob 3.4s ease-in-out infinite; }
+.logo { width: min(320px, 80vw); filter: drop-shadow(0 6px 0 rgba(90, 60, 170, .35)); animation: bob 3.4s ease-in-out infinite; } .logo svg { width: 100%; height: auto; display: block; }
 
 .foot { position: absolute; inset: auto 0 0; padding: 0 24px calc(var(--bottom) + 26px); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; pointer-events: none; }
 .foot > *, .reveal { pointer-events: auto; animation: rise .5s var(--spring) both; }

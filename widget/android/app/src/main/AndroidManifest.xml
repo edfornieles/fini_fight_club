@@ -5,7 +5,7 @@
     <!-- Keeps the half-hourly look at the world going after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <application android:label="Fini Widget" android:icon="@mipmap/icon" android:theme="@style/Fini" android:allowBackup="true"
+    <application android:label="Finiboo" android:icon="@mipmap/icon" android:theme="@style/Fini" android:allowBackup="true"
         android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/extraction">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustNothing" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
@@ -14,7 +14,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <receiver android:name=".FiniWidget" android:exported="false" android:label="Your Fini">
+        <receiver android:name=".FiniWidget" android:exported="false" android:label="Your Finiboo">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
         </receiver>

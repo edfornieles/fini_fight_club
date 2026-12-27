@@ -40,7 +40,7 @@ jobs:
       # The same app as one web page, to open on a computer straight from the run.
       - run: npm run widget:laptop
       - uses: actions/upload-artifact@v7
-        with: { path: widget/dist/fini-on-your-laptop.html, archive: false, if-no-files-found: error }
+        with: { path: widget/dist/finiboo-phone.html, archive: false, if-no-files-found: error }
   phone:
     needs: build
     runs-on: ubuntu-latest
