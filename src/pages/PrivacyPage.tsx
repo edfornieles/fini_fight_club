@@ -4,7 +4,7 @@ import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy policy" updated="23 December 2026">
+    <PolicyPage title="Privacy policy" updated="27 December 2026">
       <PolicySection title="The short version">
         <p>If you make an account, Finiboo stores your name, your email address, the Finiboos you chose and your friendship with them. We don't show adverts, use tracking tools or sell your information.</p>
         <p>Finiboo is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
@@ -26,6 +26,11 @@ export function PrivacyPage() {
       <PolicySection title="What stays on your device">
         <p>If you play without an account, everything stays in your browser. With an account, your browser still keeps your battle results, what you tell your Finiboos when you chat, and the nickname they call you. It also remembers that you're logged in.</p>
         <p>This stays in your browser after you log out. To remove it, clear the site data for fini.boo in your browser settings. If you do this without an account, your Finiboos will be lost.</p>
+      </PolicySection>
+
+      <PolicySection title="When you chat with your Finiboo">
+        <p>What you type, and what your Finiboo knows about you two (such as its name, your battles, and what you linked it to), goes to Anthropic, whose AI writes the answer. We don't send them your email. We keep a count of today's messages, not the messages.</p>
+        <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words.</p>
       </PolicySection>
 
       <PolicySection title="Your location">
@@ -52,8 +57,8 @@ export function PrivacyPage() {
         <p>Some of these companies work outside the UK, including in the United States.</p>
       </PolicySection>
 
-      <PolicySection title="Children">
-        <p>If you're under 13, ask a parent or guardian before you make an account. You can play without one.</p>
+      <PolicySection title="Under 18">
+        <p>Finiboo is for people of 14 and over.</p>
         <p>Parents and guardians can email <HelpEmail /> to see or delete what we hold about their child.</p>
       </PolicySection>
 

@@ -1,12 +1,10 @@
-.policy { font-family: "Nunito", system-ui, sans-serif; background: #cff5fc; min-height: 100vh; color: #111; }
-.policy > div { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
-.policy h1 { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 0 0 8px; }
-.policy-date { font-size: 15px; margin: 0 0 28px; }
-.policy section { background: #fff; border-radius: 20px; padding: 22px 24px; margin-bottom: 16px; font-size: 16px; line-height: 1.6; }
-.policy h2 { font-size: 20px; font-weight: 900; margin: 0 0 8px; }
+.policy { min-height: 100vh; background: var(--fb-paper); color: var(--fb-ink); font-family: var(--fb-font); }
+.policy > div { max-width: 720px; margin: 0 auto; padding: 64px 20px 96px; }
+.policy h1 { margin: 0 0 14px; font-size: clamp(44px, 7vw, 80px); font-weight: 700; line-height: 0.95; letter-spacing: -0.045em; }
+.policy-date { margin: 0 0 48px; color: var(--fb-quiet); font-size: 16px; }
+.policy section { margin-bottom: 44px; font-size: 18px; line-height: 1.55; }
+.policy h2 { margin: 0 0 12px; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 .policy section p { margin: 0 0 12px; }
 .policy section ul { list-style: disc; margin: 0 0 12px; padding-left: 22px; }
 .policy section li { margin-bottom: 6px; }
-.policy section > :last-child { margin-bottom: 0; }
-.policy section a { color: #b8336a; font-weight: 700; }
-.policy-back { color: #111; font-weight: 800; }
+.policy a { color: inherit; font-weight: 600; text-underline-offset: 4px; }

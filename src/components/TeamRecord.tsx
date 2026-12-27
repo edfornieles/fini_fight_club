@@ -2,7 +2,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { formatWait, MAX_ENERGY, msToNext } from "../game/energy";
-import { FAVES, SNACKS, SOUVENIRS } from "../game/dojo";
+import { FAVES, SNACKS, SOUVENIRS, TOTAL_ROUNDS } from "../game/dojo";
 import { ROLE_META } from "../game/familyRoles";
 import type { Fini } from "../game/run/roster";
 import { clanColor } from "../lib/clanColor";
@@ -73,7 +73,7 @@ export function TeamRecord({ team }: { team: Fini[] }) {
       <section className="guys-battles">
         <div>
           <h2>{played ? `${career.matchesWon} won, ${career.matchesLost} lost` : "No battles yet"}</h2>
-          <p>{career.cupsWon ? `${career.cupsWon} ${career.cupsWon === 1 ? "cup" : "cups"} so far.` : played ? "No cup yet. It'll come." : "Your first cup is five rounds. The order you stand in matters most."}</p>
+          <p>{career.cupsWon ? `${career.cupsWon} ${career.cupsWon === 1 ? "cup" : "cups"} so far.` : played ? "No cup yet. It'll come." : `Your first cup is ${TOTAL_ROUNDS} rounds. The order you stand in matters most.`}</p>
           <Link className="fb-button" to="/run">{played ? "Start a cup" : "Start your first cup"}</Link>
         </div>
         {history.length > 0 && (

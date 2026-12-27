@@ -34,14 +34,14 @@ export type FirstReaction = { mood: FiniLiveMood; line: string; card: string };
 
 function skyReaction(k: WeatherKind, place: string): { line: string; card: string } {
   switch (k) {
-    case "clear": case "partly": return { line: `Sunshine in ${place}! Everybody out!`, card: "It's sunny. I live outside now." };
+    case "clear": case "partly": return { line: `Sun's out in ${place}. So why are we inside?`, card: "It's sunny. I live outside now." };
     case "clear-night": return { line: `So many stars over ${place}. I've counted nine.`, card: "I'm counting stars. I'm up to nine." };
-    case "drizzle": case "rain": return { line: `It's raining in ${place}! I found a leaf AND a puddle!`, card: "It's raining. I have a leaf and a puddle. Best day." };
-    case "downpour": return { line: `It's POURING in ${place}! This is a two-puddle day!`, card: "It's pouring. I've got two puddles now." };
-    case "snow": case "heavy-snow": return { line: `SNOW in ${place}! Put your boots on!`, card: "SNOW! I'm not coming in." };
-    case "storm": case "hail": return { line: `There's a storm in ${place}. Hold my paw.`, card: "There is a storm. I am holding someone's paw." };
+    case "drizzle": case "rain": return { line: `It's raining in ${place}. I have a leaf and a puddle. I'm set.`, card: "It's raining. I have a leaf and a puddle. Best day." };
+    case "downpour": return { line: `It's pouring in ${place}. This is a two-puddle day.`, card: "It's pouring. I've got two puddles now." };
+    case "snow": case "heavy-snow": return { line: `Snow in ${place}. Get your boots. Now.`, card: "It's snowing. I'm not coming in." };
+    case "storm": case "hail": return { line: `There's a storm in ${place}. Stay close, for my sake.`, card: "There is a storm. I'm fine. Stay close anyway." };
     case "ice": case "frost": return { line: `It's freezing in ${place}. Can I live in your sleeve?`, card: "It's freezing. I live in a sleeve now." };
-    case "wind": return { line: `It's so windy in ${place}! I nearly flew!`, card: "It's so windy that I nearly flew." };
+    case "wind": return { line: `It's so windy in ${place} I nearly took off.`, card: "It's so windy that I nearly flew." };
     case "hot": return { line: `Too hot in ${place}. I am mostly soup.`, card: "Too hot. I am mostly soup." };
     case "fog": return { line: `Foggy in ${place}. I can't see my own feet.`, card: "It's foggy. I've lost my own feet." };
     default: return { line: `Cloudy in ${place}. I'm watching one shaped like toast.`, card: "I found a cloud shaped like toast." };
@@ -52,15 +52,15 @@ function skyReaction(k: WeatherKind, place: string): { line: string; card: strin
 export function firstReaction(sourceId: string, mood: FiniLiveMood, headline: string, subject: string | null, weather?: WeatherKind | null): FirstReaction {
   const it = subject ?? "that";
   if (sourceId === "sports") {
-    if (/ beat /i.test(headline)) return { mood: "happy", line: `${it} WON! I'm doing a lap of the kitchen!`, card: `${it} won. I haven't sat down since.` };
-    if (/ lost to /i.test(headline)) return { mood: "sad", line: `${it} lost?! I need a minute. And a snack.`, card: `${it} lost. Please send snacks.` };
+    if (/ beat /i.test(headline)) return { mood: "happy", line: `${it} won. I'm doing a lap of the kitchen.`, card: `${it} won. I haven't sat down since.` };
+    if (/ lost to /i.test(headline)) return { mood: "sad", line: `${it} lost. I need a minute. And a snack.`, card: `${it} lost. Please send snacks.` };
     if (/ drew with /i.test(headline)) return { mood: "neutral", line: `A draw. I don't know what to do with my face.`, card: `${it} drew. I have no idea what to do with my face.` };
     return { mood: "neutral", line: `No recent games for ${it}. I'll keep my scarf on.`, card: `Waiting for ${it} to play. Scarf on.` };
   }
   if (sourceId === "weather") return { mood, ...skyReaction(weather ?? "grey", it) };
-  if (mood === "sad") return { mood, line: "It's so late. Are you sleepy too?", card: "It's past my bedtime. Don't tell anyone." };
+  if (mood === "sad") return { mood, line: "It's so late. Neither of us should be up.", card: "It's past my bedtime. Don't tell anyone." };
   if (mood === "neutral") return { mood, line: "Evening. My favourite bit.", card: "It's evening. My favourite bit." };
-  return { mood, line: "You're up! I'm up! Let's do something!", card: "I'm awake and I have plans." };
+  return { mood, line: "You're up, I'm up. Let's do something.", card: "I'm awake and I have plans." };
 }
 
 /** The sources answer in words, not error codes, when a team or town can't be found or reached. */

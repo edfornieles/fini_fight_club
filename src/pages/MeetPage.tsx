@@ -110,7 +110,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
             {reaction && (
               <>
                 <Link className="meet__go" to="/">Talk to {name}</Link>
-                <SharePicture stage={stage} name={name} line={reaction.card} mood={reaction.mood} />
+                <SharePicture stage={stage} name={name} line={reaction.card} colour={clanColor(fini.clan)} />
                 <div className="meet__next">
                   {!email && <Link to="/start?login=1">Keep {name} safe on every device</Link>}
                   <Link to="/collection">See your collection: {(starters?.length ?? 0) + bench.length} of {roster.length}</Link>
@@ -125,7 +125,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
   );
 }
 
-function SharePicture({ stage, name, line, mood }: { stage: React.RefObject<HTMLDivElement>; name: string; line: string; mood: Parameters<typeof drawShareCard>[0]["mood"] }) {
+function SharePicture({ stage, name, line, colour }: { stage: React.RefObject<HTMLDivElement>; name: string; line: string; colour: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   async function share() {
@@ -133,7 +133,7 @@ function SharePicture({ stage, name, line, mood }: { stage: React.RefObject<HTML
     if (!canvas) return setNote(`${name} isn't ready for a picture yet. Try again in a moment.`);
     setBusy(true);
     setNote("");
-    const blob = await drawShareCard({ stage: canvas, name, line, mood });
+    const blob = await drawShareCard({ stage: canvas, name, line, colour });
     setBusy(false);
     if (!blob) return setNote("That picture didn't come out. Try again?");
     const file = new File([blob], "my-finiboo.png", { type: "image/png" });
