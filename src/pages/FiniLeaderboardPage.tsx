@@ -5,7 +5,7 @@ import {clock} from "../game/rally/race";
 import { lazy, useEffect, useRef, useState, Suspense, useMemo, type CSSProperties } from "react";
 import { courses,type Track } from "../game/rally/course";
 import { Link,useLocation } from "react-router-dom";
-import { roster } from "../game/run/roster";
+import { firstThirty, roster } from "../game/run/roster";
 import { careerLevel } from "../game/run";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { useAccount } from "../state/accountStore";
@@ -121,7 +121,7 @@ export function FiniLeaderboardPage() {
   const rung = RUNGS[league.rung];
   const squad = starters ?? [];
   const rows = useMemo(
-    () => standings(league, roster.map((f) => f.tokenId), { name: teamName, finis: squad }),
+    () => standings(league, firstThirty.map((f) => f.tokenId), { name: teamName, finis: squad }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [league.week, league.rung, league.points, league.group, teamName, squad.join()],
   );

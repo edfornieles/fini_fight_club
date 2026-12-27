@@ -11,6 +11,7 @@
 import { roleForClan, type FamilyRole } from "../game/familyRoles";
 import type { Fini } from "../game/run/roster";
 import type { RarityId } from "../lib/packRarity";
+import { GEN_ONE_WORDS } from "./genOneWords";
 
 export type Element = "stone" | "spark" | "metal" | "earth" | "fire" | "light" | "sky" | "sugar" | "spore" | "leaf" | "water" | "shadow";
 export type Family = Fini["family"];
@@ -50,7 +51,7 @@ const CLANS: Partial<Record<Element, string>> = {
   sugar: "Candy Kids, Ice Cream Splats, Candy Splats, Creamies, Honey Monsters, Choccies, Yummies, Pop Pops, Strawberries, Raspberries",
   spore: "Enoki, Agaricaz, Polypore Dreamers, Hiratake Ancients",
   leaf: "Healthies, Leafies, Lushies, Nurses, Doctors",
-  water: "Splash Dragons, Sea Dragons, Royal Water, Coral Kids, Oyster Lords, Sailers, Navy, Pirates, Swim Team, Inkcappers, Reedies, Flowsies, Coolies",
+  water: "Splash Dragons, Sea Dragons, Royal Water, Coral Kids, Oyster Lords, Sailers, Navy, Pirates, Swim Team, Inkcappers, Reedies, Flowsies, Coolers",
   shadow: "Death, Goth-WAVE, Inner Seers, Thieves, Sarks, Ginza, Boogies, Richies, Soldiers of Fate, Thorny Punks",
 };
 const CLAN_ELEMENT = new Map((Object.keys(CLANS) as Element[]).flatMap((e) => CLANS[e]!.split(", ").map((c) => [c, e] as const)));
@@ -166,4 +167,4 @@ const WORDS: Record<number, string> = {
   1251: "Bends in every argument and is still standing at the end.",
   1: "Number one of ten thousand. Mentions it about once a day.",
 };
-export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);
+export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? GEN_ONE_WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);

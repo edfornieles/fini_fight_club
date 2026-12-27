@@ -74,7 +74,7 @@ export function CollectionPage() {
     const words = find.trim().toLowerCase();
     const has = (f: Fini) => have.has(f.tokenId);
     const cards = roster
-      .filter((f) => (!mine || has(f)) && (!words || [has(f) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
+      .filter((f) => (!mine || has(f)) && (!words || [has(f) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, `Gen ${f.gen}`, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
       .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
     return arrange(cards, sort);
   }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
@@ -186,6 +186,7 @@ export function CollectionPage() {
             <option value="rarity">Rarest first</option>
             <option value="level">Highest level first</option>
             <option value="number">By number</option>
+            <option value="generation">By generation</option>
           </select>
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
         </div>

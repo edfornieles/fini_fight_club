@@ -11,7 +11,7 @@ try {
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home"])
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home", "0044_first_wave"])
     await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
@@ -120,6 +120,36 @@ try {
   assert.equal((await q("select * from dojo_activity")).length, 2);
   await user(2);
   assert.equal((await q("select * from dojo_activity")).length, 0);
+  // Packs (0044): nobody can read or change the list of cards, and the odds are the ones players are told.
+  await user(0);
+  await assert.rejects(q("select * from fini_cards"), /permission denied/);
+  await assert.rejects(q("select dojo_mat($1,'list',null,0,1046,4321)", [ids[0]]), /Check your cards/);
+  await db.exec("reset role");
+  const tiers = new Map((await q("select token,tier from fini_cards")).map((r) => [r.token, r.tier])), drawn = {};
+  const everyone = [...tiers.keys()], rich = ids[2];
+  await q("update dojo_club set stars=1000000 where player=$1", [rich]);
+  for (let i = 0; i < 1500; i++) {
+    await db.exec("reset role");
+    await q("update dojo_club set cards='{1068,10,121}' where player=$1", [rich]);
+    const { cards } = await mat(2, "pack");
+    assert.equal(new Set(cards).size, 6);
+    for (const id of cards.slice(3)) { const t = Math.max(2, tiers.get(id)); drawn[t] = (drawn[t] ?? 0) + 1; }
+  }
+  for (const [tier, share] of [[2, 55], [3, 25], [4, 14], [5, 5], [6, 1]]) {
+    const got = drawn[tier] / 45;
+    assert.ok(Math.abs(got - share) < 1 + Math.sqrt(share) / 2, `tier ${tier}: ${got} in 100, not ${share}`);
+  }
+  console.log("Drawn in 100:", Object.fromEntries(Object.entries(drawn).map(([t, n]) => [t, +(n / 45).toFixed(1)])));
+  // The last two come together, and then there is no one left to charge for.
+  await db.exec("reset role");
+  await q("update dojo_club set cards=$1 where player=$2", [everyone.slice(0, -2), rich]);
+  assert.equal((await mat(2, "pack")).cards.length, everyone.length);
+  await assert.rejects(mat(2, "pack"), /You have everyone/);
+  const worth = async (tier) => {
+    const id = everyone.findLast((x, i) => i > 2 && tiers.get(x) === tier), before = (await mat(2)).stars;
+    return (await mat(2, "retire", id)).stars - before;
+  };
+  assert.deepEqual([await worth(1), await worth(3), await worth(4), await worth(5), await worth(6)], [40, 65, 90, 160, 260]);
   // Everyone's home is their own: nobody else can read it, change it or put one in their name.
   await user(0);
   await q("insert into fini_home(player,home) values($1,'{\"treats\":{\"berry\":3}}')", [ids[0]]);

@@ -1,10 +1,10 @@
-import { roster } from "../run/roster";
+import { firstThirty, roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
 import { sharePath } from "./shareLinks";
 // @ts-expect-error plain JS, shared with the Vercel functions
-import { FINIS, readShare, teamIds } from "../../../api/_lib/share.js";
+import { FINIS, nameOf, readShare, teamIds } from "../../../api/_lib/share.js";
 // @ts-expect-error plain JS
 import { finiFor, GET, messages } from "../../../api/daily.js";
 
@@ -12,8 +12,8 @@ const q = (s: string) => readShare(new URLSearchParams(s));
 
 describe("link previews", () => {
   it("knows every Fini in the game by the same name", () => {
-    expect(Object.keys(FINIS).map(Number).sort()).toEqual(roster.map((f) => f.tokenId).sort());
-    for (const f of roster) expect(FINIS[f.tokenId][0]).toBe(f.name);
+    expect(Object.keys(FINIS).map(Number).sort()).toEqual(firstThirty.map((f) => f.tokenId).sort());
+    for (const f of roster) expect(nameOf(f.tokenId)).toBe(f.name);
   });
   it("accepts any team the game can share", () => {
     for (let seed = 1; seed < 60; seed++) {

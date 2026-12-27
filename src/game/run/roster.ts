@@ -1,4 +1,5 @@
 import { roleForClan, type FamilyRole } from "../familyRoles";
+import { genOne } from "./genOne";
 
 // One representative per family and clan role. The same ID has a local
 // portrait in clan-finis and a rigged model through the asset proxy.
@@ -60,6 +61,8 @@ export type Fini = {
   clan: string;
   role: FamilyRole;
   tokenId: number;
+  /** Which generation it came out in. The original ten thousand are all the first. */
+  gen: number;
   name: string;
   tier: number;
   ability: string;
@@ -71,29 +74,51 @@ export type Fini = {
   honey: boolean;
   boost: number;
 };
-export const roster: Fini[] = (Object.keys(families) as Fini["family"][]).flatMap((family) =>
-  families[family].map(([clan, tokenId, tier, name, ability]) => {
-    const role = roleForClan(clan);
-    return {
-      family,
-      clan,
-      role,
-      tokenId,
-      name,
-      tier,
-      ability,
-      atk: { tank: 2, striker: 4, healer: 3 }[role] + tier - 1,
-      hp: { tank: 6, striker: 3, healer: 4 }[role] + tier - 1,
-      owned: false,
-      merges: 0,
-      shield: false,
-      honey: false,
-      boost: 0,
-    };
-  }),
+function fini(family: Fini["family"], clan: string, tokenId: number, tier: number, name: string, ability: string): Fini {
+  const role = roleForClan(clan);
+  return {
+    family,
+    clan,
+    role,
+    tokenId,
+    gen: 1,
+    name,
+    tier,
+    ability,
+    atk: { tank: 2, striker: 4, healer: 3 }[role] + tier - 1,
+    hp: { tank: 6, striker: 3, healer: 4 }[role] + tier - 1,
+    owned: false,
+    merges: 0,
+    shield: false,
+    honey: false,
+    boost: 0,
+  };
+}
+/** The first thirty, one for each family and role. Battles are balanced around them. */
+export const firstThirty: Fini[] = (Object.keys(families) as Fini["family"][]).flatMap((family) =>
+  families[family].map(([clan, tokenId, tier, name, ability]) => fini(family, clan, tokenId, tier, name, ability)),
 );
+const abilities = new Map(firstThirty.map((f) => [skill(f), f.ability]));
+/** Everyone who can be in a pack. What one can do in a battle depends on its family and role, so they share the thirty abilities. */
+export const roster: Fini[] = [
+  ...firstThirty,
+  ...genOne.flatMap(([family, clan, them]) =>
+    them.split(", ").map((one) => {
+      const [, id, tier, name] = /^(\d+) (\d) (.+)$/.exec(one)!,
+        f = fini(family as Fini["family"], clan, +id, +tier, name, "");
+      f.ability = abilities.get(skill(f))!;
+      return f;
+    }),
+  ),
+];
+/** Models of 8 to 19 MB. Fine to open on purpose, too much to send someone as a surprise. */
+const HEAVY = new Set([351, 360, 3787, 6090, 6588, 7648, 8320]);
+/** Everyone as strong as this one and with the same role: who can stand in for it without changing a battle. */
+export const likeIt = (f: Fini) => roster.filter((x) => x.role === f.role && x.tier === f.tier && !HEAVY.has(x.tokenId));
 export const level = (f: Fini) => (f.merges >= 5 ? 3 : f.merges >= 2 ? 2 : 1);
-export const skill = (f: Fini) => f.family + "-" + f.role;
+export function skill(f: Fini) {
+  return f.family + "-" + f.role;
+}
 export const treats = [
   { name: "Strawberry", icon: "🍓", tier: 1, detail: "+1 attack and +1 HP" },
   { name: "Cookie", icon: "🍪", tier: 1, detail: "+2 HP" },
