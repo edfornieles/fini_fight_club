@@ -128,7 +128,7 @@ export function StartPage() {
 function Steps({ now }: { now: number }) {
   return (
     <ol className="starter-steps" aria-label="Getting started">
-      {["Sign in", "Open your pack", "Name & best bud", "Link their world"].map((label, i) => (
+      {["Sign in", "Open your pack", "Name & favourite", "Link their world"].map((label, i) => (
         <li key={label} aria-current={now === i + 1 ? "step" : undefined}>
           <span>{i + 1}</span>
           {label}
@@ -466,12 +466,12 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
   return (
     <form className="starter-naming" onSubmit={submit}>
       <h1 ref={heading} tabIndex={-1}>
-        Name your companions, and pick your best bud
+        Name your companions, and pick your favourite
       </h1>
       <p className="starter-lead">
         {luckText}
         {packSnacks.length > 0 && ` Your pack also had ${packSnacks.map((k) => PANTRY_SNACKS[k].icon).join("")} snacks for the pantry!`}{" "}
-        Keep the names they came with, or choose your own. Then choose your best bud: your
+        Keep the names they came with, or choose your own. Then choose your favourite: your
         true Finiboo. They're the face of your account, and they can never be lost, traded or put up in a duel.
       </p>
       <div className="starter-names starter-names--cards">
@@ -484,7 +484,7 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
                 role="radio"
                 aria-checked={isBud}
                 tabIndex={0}
-                aria-label={`Make ${displayFiniName(f)} your best bud`}
+                aria-label={`Make ${displayFiniName(f)} your favourite`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -507,9 +507,9 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
           );
         })}
       </div>
-      <p className="starter-fine">{bud ? "💛 Best bud chosen. Tap another card to change." : "Tap a card to make them your best bud."}</p>
+      <p className="starter-fine">{bud ? "💛 Favourite chosen. Tap another card to change." : "Tap a card to make them your favourite."}</p>
       <button className="starter-button" disabled={!bud}>
-        {bud ? "Next: link their world →" : "Pick your best bud to continue"}
+        {bud ? "Next: link their world →" : "Pick your favourite to continue"}
       </button>
     </form>
   );
@@ -715,7 +715,6 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
   const [selectedId, setSelectedId] = useState<number | null>(bestBud ?? starters[0] ?? null);
 
   const team = finis(starters);
-  const budFini = team.find((f) => f.tokenId === bestBud);
   const summary = readTeamSummary(starters);
   const [bannerOpen, setBannerOpen] = useState(false);
   const selectedFini = team.find((f) => f.tokenId === selectedId);
@@ -769,10 +768,10 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
               </button>
             </div>
           )}
-          {!budFini && selectedFini && accountId && (
+          {selectedFini && selectedFini.tokenId !== bestBud && accountId && (
             <div className="room-stats-pills">
               <button type="button" className="is-badge" onClick={() => chooseBud(accountId, selectedFini.tokenId)}>
-                💛 Make {selectedName} my best bud
+                💛 Make {selectedName} my favourite
               </button>
             </div>
           )}

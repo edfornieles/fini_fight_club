@@ -466,7 +466,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                     <span>
                       <Portrait f={f} />
                     </span>
-                    {favorite === f.tokenId && <i aria-label="Best Bud">♥</i>}
+                    {favorite === f.tokenId && <i aria-label="Your favourite">♥</i>}
                     <b>{displayFiniName(f)}</b>
                   </button>
                 ))}

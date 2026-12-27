@@ -11,7 +11,7 @@ export const JOBS: Record<JobId, { icon: string; text: string; need: number }> =
   win1: { icon: "🏆", text: "Win a cup battle", need: 1 },
   win2: { icon: "🏆", text: "Win 2 cup battles", need: 2 },
   feed: { icon: "🍓", text: "Feed a Finiboo a snack", need: 1 },
-  bud: { icon: "💛", text: "Visit your best bud", need: 1 },
+  bud: { icon: "💛", text: "Visit your favourite", need: 1 },
   camp: { icon: "🎒", text: "Hand out 2 snacks in a cup", need: 2 },
 };
 export const JOB_STARS = 20;

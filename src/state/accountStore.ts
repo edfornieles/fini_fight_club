@@ -213,7 +213,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     if (id !== GUEST || !starters) return;
     const ai = starters.indexOf(activeId);
     const bi = bench.indexOf(benchId);
-    if (ai < 0 || bi < 0 || isBestBud(id, activeId)) return; // your best bud never leaves the team
+    if (ai < 0 || bi < 0) return;
     const nextStarters = [...starters];
     const nextBench = [...bench];
     nextStarters[ai] = benchId;
@@ -335,14 +335,14 @@ function signedIn(user: User) {
       Object.assign(account, guest);
       guestBud = bringGuestThings(user.id);
     }
-    const bud = guestBud && account.starters?.includes(guestBud) ? guestBud : undefined;
+    const bud = guestBud && [...(account.starters ?? []), ...(account.bench ?? [])].includes(guestBud) ? guestBud : undefined;
     if (bud) restoreBestBud(user.id, bud);
     if (account.starters) setTimeout(() => void saveToUser(account.starters!, bud), 0);
     write(recordKey(GUEST), null);
   }
   write(recordKey(user.id), JSON.stringify(account));
   const bud = user.user_metadata?.bestBud;
-  if (account.starters?.includes(bud)) restoreBestBud(user.id, bud);
+  if (account.starters?.includes(bud) || account.bench?.includes(bud)) restoreBestBud(user.id, bud); // otherwise worldSync does, once the cards arrive
   useAccount.setState({ id: user.id, email: user.email, ...account });
 }
 

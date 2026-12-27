@@ -97,7 +97,7 @@ export function FiniTile({
       </div>
 
       {/* Live 3D portrait window (stays aligned under .portrait-layer) */}
-      {bud && <span className="poke-bud" aria-label="Your best bud">💛 Best bud</span>}
+      {bud && <span className="poke-bud" aria-label="Your favourite">💛 Favourite</span>}
       <div className="loft-card__art poke-art">
         <Suspense fallback={null}>
           <Portrait f={fini} dance={dance ?? selected} rarity={rarity.id} />

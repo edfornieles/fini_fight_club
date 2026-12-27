@@ -79,10 +79,6 @@ export function CollectionPage() {
 
   async function handleSwap(activeId: number) {
     if (pickedBench == null) return;
-    if (activeId === bestBud) {
-      flash("Your best bud always stays on the team. Pick another seat to swap.");
-      return;
-    }
     const a = byId.get(activeId);
     const b = byId.get(pickedBench);
     if (mat.online) {
@@ -94,6 +90,10 @@ export function CollectionPage() {
 
   async function handleRelease(benchId: number) {
     const f = byId.get(benchId)!;
+    if (benchId === bestBud) {
+      flash(displayFiniName(f) + " is your favourite, so they stay with you.");
+      return;
+    }
     if (
       !window.confirm(
         "Retire " +
@@ -268,7 +268,7 @@ export function CollectionPage() {
             <span>
               {pickedBench != null
                 ? "Tap a seat below to swap them with your binder pick"
-                : "Your best bud always stays. Choose “Put on team” in your binder to change the others"}
+                : "Choose “Put on team” in your binder to change who battles"}
             </span>
           </div>
           <div className="loft-grid is-3">
@@ -279,7 +279,7 @@ export function CollectionPage() {
                 owned
                 bud={f.tokenId === bestBud}
                 badge={
-                  (f.tokenId === bestBud ? "Always on team · " : pickedBench != null ? "Swap here · " : `Seat ${i + 1} · `) +
+                  (f.tokenId === bestBud ? "Favourite · " : pickedBench != null ? "Swap here · " : `Seat ${i + 1} · `) +
                   ePill(f.tokenId)
                 }
                 onClick={pickedBench != null ? () => handleSwap(f.tokenId) : undefined}
@@ -340,8 +340,9 @@ export function CollectionPage() {
                     key={f.tokenId}
                     fini={f}
                     owned
+                    bud={f.tokenId === bestBud}
                     selected={pickedBench === f.tokenId}
-                    badge={"In binder · " + ePill(f.tokenId)}
+                    badge={(f.tokenId === bestBud ? "Favourite · " : "In binder · ") + ePill(f.tokenId)}
                     onClick={() => {
                       setPickedBench(pickedBench === f.tokenId ? null : f.tokenId);
                     }}
@@ -354,20 +355,22 @@ export function CollectionPage() {
                         >
                           {pickedBench === f.tokenId ? "Pick seat ↑" : "Put on team"}
                         </button>
-                        {mat.signed && (
+                        {mat.signed && f.tokenId !== bestBud && (
                           <button type="button" className="loft-mini is-trade" onClick={() => offerCard(f.tokenId)}>
                             Offer to trade
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="loft-mini"
-                          disabled={locked}
-                          onClick={() => handleRelease(f.tokenId)}
-                          title={`Retire for ${value} Dojo Stars`}
-                        >
-                          +{value} ⭐
-                        </button>
+                        {f.tokenId !== bestBud && (
+                          <button
+                            type="button"
+                            className="loft-mini"
+                            disabled={locked}
+                            onClick={() => handleRelease(f.tokenId)}
+                            title={`Retire for ${value} Dojo Stars`}
+                          >
+                            +{value} ⭐
+                          </button>
+                        )}
                       </>
                     }
                   />

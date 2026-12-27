@@ -252,7 +252,7 @@ export function TradePage() {
                         : canSwap
                           ? `Swap your ${byId.get(invite.want)?.name} for ${byId.get(invite.give)?.name} →`
                           : invite.want === bestBud
-                            ? `${byId.get(invite.want)?.name} is your best bud and stays with you`
+                            ? `${byId.get(invite.want)?.name} is your favourite and stays with you`
                             : `You need ${byId.get(invite.want)?.name} to accept`}
                     </button>
                     <button className="loft-mini" onClick={closeOffer}>No thanks</button>

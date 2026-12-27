@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
-import "./state/bondSync"; // friendship, diary and names follow the account
+import "./state/bondSync"; // friendship and diary follow the account
+import "./state/worldSync"; // so do the favourite and names, shared with the apps
 
 import { reloadForNewVersion, STALE } from "./lib/staleReload";
 window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadForNewVersion(); });

@@ -7,7 +7,7 @@ import "./budDiary.css";
 export function BudDiary({ budId }: { budId: number }) {
   useFiniNames((s) => s);
   const f = roster.find((x) => x.tokenId === budId);
-  const name = f ? displayFiniName(f) : "Your best bud";
+  const name = f ? displayFiniName(f) : "Your favourite";
   const entries = useDiary((s) => s.entries);
   return (
     <section className="bud-diary" aria-label={`${name}'s diary`}>

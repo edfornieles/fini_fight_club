@@ -51,12 +51,14 @@ export function FiniProfilePage() {
   const linkedMood = useLinkedMood(tokenId);
 
   const starters = useAccount((s) => s.starters);
-  const canEdit = !starters || starters.includes(tokenId);
+  const canEdit = useAccount((s) => !s.starters || s.starters.includes(tokenId) || s.bench.includes(tokenId));
   const accountId = useAccount((s) => s.id);
   const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
   useEffect(() => loadBud(accountId), [accountId, loadBud]);
   const onMyTeam = !!accountId && !!starters?.includes(tokenId);
-  const isMyBud = onMyTeam && bestBud === tokenId;
+  const bench = useAccount((s) => s.bench);
+  const mine = !!accountId && (onMyTeam || bench.includes(tokenId));
+  const isMyBud = mine && bestBud === tokenId;
   const energyState = useEnergy();
   const myEnergy = energyState.energyOf(tokenId);
   const [budGift, setBudGift] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function FiniProfilePage() {
     useDaily.getState().bump("bud");
     useFriendship.getState().visit(tokenId);
     const got = useEnergy.getState().claimBudGift(tokenId);
-    if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your best bud found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
+    if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your favourite found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
   }, [isMyBud, tokenId]);
   const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
   const setName  = useFiniNames(s => s.setName);
@@ -473,14 +475,14 @@ export function FiniProfilePage() {
                   {isMyBud ? (
                     <span title="Your true Finiboo. Can't be lost, traded or put up in a duel."
                       style={{ fontSize: 12, fontWeight: 800, padding: "5px 11px", borderRadius: 999, background: "#ffe58a", border: "1.5px solid #f5c542", color: "#5a4300" }}>
-                      💛 Best bud
+                      💛 Favourite
                     </span>
-                  ) : onMyTeam && (
+                  ) : mine && (
                     <button
                       type="button"
                       onClick={() => accountId && chooseBud(accountId, tokenId)}
                       style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #f5c542", background: "#fff", color: "#6e5a00", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
-                    >💛 Make best bud</button>
+                    >💛 Make favourite</button>
                   )}
                 </>
               )}
