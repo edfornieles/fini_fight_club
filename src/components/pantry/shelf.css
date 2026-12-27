@@ -1,0 +1,26 @@
+/* The pantry's shelves, for the Pantry and for packing a bag. Used as <ul class="shelf" style="--across: 3">.
+   Each place draws its own piece of plank, so a row is one long board. Fill a short row with empty places: <li aria-hidden="true">. */
+.pantry-wall { background:
+    radial-gradient(60% 420px at 50% 0, rgba(255, 196, 120, 0.5), transparent),
+    repeating-linear-gradient(90deg, rgba(20, 8, 50, 0.22) 0 2px, transparent 2px 92px),
+    linear-gradient(#5b3a8c, #38286f 45%, #241b52); color: #fff; }
+.shelf { --plank: 26px; list-style: none; margin: 0; padding: 0 14px; display: grid; grid-template-columns: repeat(var(--across, 3), minmax(0, 1fr)); row-gap: 14px; }
+.shelf > li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 96px; padding-bottom: calc(var(--plank) + 34px); }
+/* The board, its lit top edge, the grain, and the shade it throws on the wall. */
+.shelf > li::before { content: ""; position: absolute; inset: auto 0 34px; height: var(--plank); background:
+    linear-gradient(#ffe2a6, #f3bd6f 7px, transparent 7px),
+    repeating-linear-gradient(91deg, rgba(110, 52, 18, 0.16) 0 3px, transparent 3px 19px, rgba(255, 226, 160, 0.14) 19px 23px, transparent 23px 41px),
+    linear-gradient(#cf8743, #a9602c 70%, #7d421f); box-shadow: 0 16px 18px -4px rgba(14, 6, 40, 0.5); }
+.shelf > li:nth-child(1)::before { border-radius: 8px 0 0 8px; }
+/* The glow of a lantern behind whatever stands there. */
+.shelf > li:not([aria-hidden])::after { content: ""; position: absolute; z-index: 0; inset: -8% -6% 60px; background: radial-gradient(closest-side, rgba(255, 205, 130, 0.42), transparent); pointer-events: none; }
+.shelf button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; margin-bottom: calc((var(--plank) - 6px) * -1 - 2px); padding: 0; border: 0; background: none; color: inherit; font: 600 16px/1.2 var(--fb-font); cursor: pointer; touch-action: manipulation; }
+.shelf button .item-icon { width: min(100%, 148px); height: auto; aspect-ratio: 1; margin: 0; filter: drop-shadow(0 7px 5px rgba(50, 18, 20, 0.45)); transform-origin: 50% 92%; transition: transform 0.35s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.shelf button:active:not(:disabled) .item-icon { transform: scale(1.06, 0.9); }
+.shelf button:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 4px; border-radius: 14px; }
+/* The name hangs under the board. How many there are is a paper tag on a string. */
+.shelf__name { position: absolute; top: calc(100% + 8px); left: -6px; right: -6px; text-align: center; white-space: nowrap; }
+.shelf__tag { position: absolute; right: 6%; bottom: 14px; min-width: 30px; box-sizing: border-box; padding: 5px 7px; border-radius: 5px 5px 9px 9px; background: #fff4d9; color: #4a2413; font-weight: 700; line-height: 1; text-align: center; box-shadow: 0 3px 5px rgba(40, 14, 20, 0.45); transform: rotate(5deg); }
+.shelf__tag.is-none { opacity: 0.6; }
+@media (hover: hover) { .shelf button:hover:not(:disabled) .item-icon { transform: translateY(-9px) rotate(-4deg) scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .shelf button .item-icon { transition: none; } }
