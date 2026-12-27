@@ -72,7 +72,7 @@ export function Scarf({ wool, colours: [a, b] }: { wool: MutableRefObject<Wool>;
         const k = i / (N - 1), r = 0.06 + k * 0.78, th = angle - k * 1.9;
         // Round and round beside it, like a windmill: on the way past its own face it goes behind.
         const side = Math.cos(th), behind = Math.max(0, side);
-        v.set(R.x - 0.06 + side * r, R.y + 0.12 + Math.sin(th) * r, R.z + 0.14 - behind * k * 0.95);
+        v.set(R.x - 0.06 + side * r, R.y + 0.12 + Math.sin(th) * r, R.z + 0.14 - behind * Math.min(1, k * 6) * (0.45 + k * 0.5));
         w.set(-Math.sin(th), side, 0.35).normalize();
         put(i, v, w);
       }

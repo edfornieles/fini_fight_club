@@ -58,7 +58,7 @@ export function Crowd({ who, ground, time, gust, lit, stir, colours, calm }: { /
       void main(){
         float i = float(gl_InstanceID), side = mod(i, 2.) * 2. - 1., x = side * (.55 + floor(i / 2.) * .85) + seed.x * .3, sw = sin(uTime * (1.3 + uFast * 1.5) + i * 1.9) * (.12 + uFast * .26);
         vec2 q = vec2(uv.x * .74 - .02, uv.y * 1.15); q = mat2(cos(sw), sin(sw), -sin(sw), cos(sw)) * q;
-        vUv = uv; vK = i; vec4 v = viewMatrix * vec4(x - .25, 1.45 + mod(i * 7., 3.) * .2 - .5 * smoothstep(.1, .5, x), -2.95 - mod(i, 3.) * .3, 1.); v.xy += q; gl_Position = i < uMany ? projectionMatrix * v : vec4(2., 2., 2., 1.);
+        vUv = uv; vK = i; vec4 v = viewMatrix * vec4(x - .25, 1.45 + mod(i * 7., 3.) * .2 - .5 * smoothstep(-.3, .1, x), -2.95 - mod(i, 3.) * .3, 1.); v.xy += q; gl_Position = i < uMany ? projectionMatrix * v : vec4(2., 2., 2., 1.);
       }`,
     fragmentShader: `varying vec2 vUv; varying float vK; uniform float uTime, uFast; uniform vec3 uA, uB, uLit;
       void main(){
