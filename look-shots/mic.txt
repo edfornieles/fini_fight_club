@@ -1,10 +1,10 @@
-live-chrome | microphone itself: NotFoundError
+live-chrome | microphone itself: NotAllowedError
 live-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: 
-new-old-setting-chrome | microphone itself: NotFoundError
+new-old-setting-chrome | microphone itself: NotAllowedError
 new-old-setting-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: Oh good, it's you. / The microphone is blocked. Allow it in your browser's settings for this site.
-new-chrome | microphone itself: NotFoundError
-new-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: I was about to start talking to the trees. / The microphone is blocked. Allow it in your browser's settings for this site.
-new-edge | microphone itself: NotFoundError
-new-edge | browser 159.0.4402.55 | events: error:not-allowed, end | sent:  | reply:  | on screen: Oh good, it's you. / The microphone is blocked. Allow it in your browser's settings for this site.
-new-silence-chrome | microphone itself: NotFoundError
-new-silence-chrome | browser 159.0.8154.58 | events: error:not-allowed, end | sent:  | reply:  | on screen: I had a thought earlier. It's gone, but it was a good one. / The microphone is blocked. Allow it in your browser's settings for this site.
+new-chrome | microphone itself: opens
+new-chrome | browser 159.0.8154.58 | events: start, audiostart, speechstart, result:what, result:what did, result:what did you, result:what did you do, result:what  did you do, result:what  did you do today, result:what did  you do today, result:what did you  do today, result:what did you do  today, result:what did you do today, result:what did you do today, speechend, end | sent: what did you do today | reply: 200 {"text":"Hmm, I just zoomed around the meadow! Sunset's so golden. What about you?","remember":null} | on screen: Hmm, I just zoomed around the meadow! Sunset's so golden. What about you?
+new-edge | microphone itself: opens
+new-edge | browser 159.0.4402.55 | events: start, audiostart, speechstart, result:what did you, result:what did you do, result:what did you do today, speechend, result:What did you do today?, end | sent: What did you do today? | reply: 200 {"text":"Hehe, I've been zooming around the meadow all golden and sleepy-sunset! What about you?","remember":null} | on screen: Hehe, I've been zooming around the meadow all golden and sleepy-sunset! What about you?
+new-silence-chrome | microphone itself: opens
+new-silence-chrome | browser 159.0.8154.58 | events: start, audiostart, error:no-speech, end | sent:  | reply:  | on screen: I was about to start talking to the trees. / Floss didn't catch that. Try again?
