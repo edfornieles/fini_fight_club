@@ -35,7 +35,7 @@ export function rgb(c: string): RGB {
 export const css = ([r, g, b]: RGB, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 export const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
-const GRASS: Partial<Record<DayPart, [string, number]>> = { first: ["#8fdc8c", 0.4], dusk: ["#8ed878", 0.42], evening: ["#58c8a4", 0.72], night: ["#58c8a0", 0.45] };
+const GRASS: Partial<Record<DayPart, [string, number]>> = { first: ["#84e09c", 0.5], dusk: ["#74dc94", 0.62], evening: ["#58c8a4", 0.72], night: ["#58c8a0", 0.45] };
 
 export class Light {
   readonly mix: Mix;

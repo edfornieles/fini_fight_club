@@ -26,8 +26,8 @@ function skin(map: CanvasTexture, lamp: { value: number }) {
       vec4 paint = texture2D(map, vMapUv);
       if (paint.a < .004) discard;
       vec3 seen = paint.rgb / paint.a;
-      // A grey day dims everything but the lamps, which are only the cosier for it.
-      float lit = uLamp * smoothstep(.2, .34, seen.r - seen.b) * smoothstep(.84, .97, seen.r);
+      // A grey day dims everything but the lamps, which are only the cosier for it. After dark, nothing but a lamp is this bright.
+      float lit = uLamp > .85 ? uLamp * smoothstep(.7, .9, seen.r) : uLamp * .6 * smoothstep(.24, .38, seen.r - seen.b) * smoothstep(.9, .99, seen.r);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), lit);
       diffuseColor *= vec4(pow(seen, vec3(2.2)), paint.a);`);
   };
