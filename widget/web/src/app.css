@@ -63,10 +63,8 @@ svg { width: 24px; height: 24px; }
 
 .chat { position: absolute; inset: auto 14px calc(var(--bottom) + 88px + var(--keys)); display: flex; flex-direction: column; gap: 10px; max-height: 40vh; }
 .app:has(.chat) .dock { translate: 0 0; }
-.lines { overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 6px; -webkit-mask: linear-gradient(transparent, #000 18px); mask: linear-gradient(transparent, #000 18px); padding-top: 18px; }
-.lines > p { max-width: 82%; width: fit-content; padding: 8px 14px; border-radius: 20px 20px 20px 6px; background: var(--paper); font-size: 16px; user-select: text; -webkit-user-select: text; animation: rise .35s var(--spring) both; }
-.lines > .me { align-self: flex-end; border-radius: 20px 20px 6px 20px; background: #5b3fae; color: #fff; }
-.dotty { display: flex; gap: 5px; padding: 14px !important; } .dotty i { width: 8px; height: 8px; border-radius: 4px; background: var(--soft); animation: bob 0.9s infinite; } .dotty i:nth-child(2) { animation-delay: .15s; } .dotty i:nth-child(3) { animation-delay: .3s; }
+.dotty { position: fixed; left: var(--headx, 50vw); top: calc(var(--head, 40vh) - 14px); translate: -50% -100%; display: flex; gap: 5px; padding: 14px; border-radius: 20px; background: var(--paper); }
+.check { align-self: center; min-height: 44px; padding: 11px 20px; border-radius: 22px; background: var(--ink); color: #fff; font: 600 15px/22px Fredoka, sans-serif; text-decoration: none; } .dotty i { width: 8px; height: 8px; border-radius: 4px; background: var(--soft); animation: bob 0.9s infinite; } .dotty i:nth-child(2) { animation-delay: .15s; } .dotty i:nth-child(3) { animation-delay: .3s; }
 .help { padding: 18px; border-radius: 24px; background: var(--paper); display: flex; flex-direction: column; gap: 10px; } .help p { font-size: 17px; } .help small { font-size: 14px; }
 .help a { font-family: Fredoka, sans-serif; color: #5b3fae; } .help a:first-of-type { padding: 14px; text-align: center; border-radius: 24px; background: #5b3fae; color: #fff; text-decoration: none; font-size: 18px; }
 .quick { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } .quick button { min-height: 44px; padding: 8px 14px; border-radius: 22px; background: var(--paper); font-size: 15px; }

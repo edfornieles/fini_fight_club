@@ -134,6 +134,16 @@ describe("chat", () => {
     expect(a.remember).toBe("you love pancakes");
     expect(chat.reply("what do you remember?", { ...t, told: [a.remember!] }, 0).text).toContain("you love pancakes");
   });
+  const calm = { name: "Pip", reading: { mood: "thrilled", subject: "Leeds", headline: "Snowing, 1°C", detail: "", say: "SNOW! Put your boots on!", sky: "snow", series: [], at: 0, problem: "", pose: "snow" } as import("./native").Reading, told: [], full: 3, hour: 12, hearts: 0 };
+  it.each([
+    ["how are you", /how about you|how are you|your day/i], ["i feel sick", /water|rest|lie down/i], ["I'm sad", /sorry|hard|come here/i], ["I'm scared of thunder", /breathe|carry|here/i], ["my dog died", /so sorry/i],
+    ["what are you doing", /leaf|standing|come by/i], ["are you real?", /made-up/i], ["I'm good thanks", /good|lovely/i], ["I've got an exam tomorrow", /minutes|know more/i], ["I'm tired", /small day|rest/i], ["I passed my driving test!", /yes!|brilliant/i],
+    ["my stepdad hits me", /0800 1111/], ["my chest hurts and I can't breathe", /999/], ["I'm being bullied", /not your fault|your side/i], ["what's the capital of Peru?", /don't know|no idea/i], ["good night", /night|sleep well/i],
+  ])("makes sense for: %s", (q, a) => { for (let i = 0; i < 6; i++) expect(chat.reply(q, calm, i).text).toMatch(a); });
+  it("never answers a feeling with the news, and never says the same thing twice running", () => {
+    for (const q of ["how are you", "i feel sick", "are you ok", "hey", "what's up"]) for (let i = 0; i < 9; i++) expect(chat.reply(q, calm, i).text).not.toMatch(/boots|snow/i);
+    for (let i = 0; i < 9; i++) { const last = chat.reply("how are you", calm, i).text; expect(chat.reply("how are you", { ...calm, last }, i).text).not.toBe(last); }
+  });
   it("answers with the real news", () => {
     const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "", pose: "rain" } as const;
     expect(chat.reply("what's the weather?", { name: "Pip", reading: { ...reading, series: [] }, told: [], full: 3, hour: 12, hearts: 0 }, 0).text).toContain("raining, 9°C");

@@ -1,7 +1,7 @@
 name: Fini widget app
 on:
   push:
-    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f]
+    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f, claude/project-thread-xyql41]
     paths: ['widget/**', '.github/workflows/fini-widget.yml']
 permissions:
   contents: read

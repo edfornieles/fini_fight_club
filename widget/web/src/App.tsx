@@ -2,7 +2,10 @@ import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEff
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { ActorApi } from "./Actor";
-import { CARE_LINE, inCrisis, reply } from "./chat";
+import { CARE_LINE, inCrisis, notMySky, reply } from "./chat";
+import type { Town } from "./forecast";
+import { asPretended } from "./pretendWeather";
+import { aboutSky, type Before, type Said, weatherAnswer } from "./weatherTalk";
 import { ChooseScene } from "./ChooseScene";
 import { FAMILY, rarity } from "./families";
 import { type BallId, BALLS, nextBall, won } from "./balls";
@@ -350,7 +353,7 @@ export function App() {
             </section>
           )}
           {panel === "feed" && <p className="tip">{cared && cared.full >= 5 ? `${name} is full. Come back in a few hours.` : `Drag a snack to ${name}`}</p>}
-          {panel === "chat" && <Chat key={showing} name={name} reading={reading} full={cared?.full ?? 2} hearts={cared?.hearts ?? 0} online={phone.chat} onSay={talk} actor={actor} />}
+          {panel === "chat" && <Chat key={showing} name={name} link={link} reading={reading} full={cared?.full ?? 2} hearts={cared?.hearts ?? 0} online={phone.chat} onSay={talk} actor={actor} />}
           {!(panel === "chat" && phone.keyboard > 0) && !gift && (
             <nav className="dock">
               {([["feed", "Feed", "M12 21C7 19 3.5 14.5 3.5 10.5 3.5 8 5 6.5 7.5 6.6 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3"], ["play", "Play", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 9.500c5.500 2.600 11.500 2.600 17 0M3.500 14.500c5.500-2.600 11.500-2.600 17 0"], ["chat", "Chat", "M12 4C7 4 3.500 7 3.500 11c0 2.300 1.200 4.200 3 5.400L6 20l3.900-2.300c.7.100 1.400.200 2.100.200 5 0 8.500-3 8.500-7S17 4 12 4Z"]] as const).map(([id, label, d]) => (
@@ -569,52 +572,69 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
   );
 }
 
-type Line = { me: boolean; text: string; help?: boolean };
-function Chat({ name, reading, full, hearts, online, onSay, actor }: { name: string; reading: Reading | null; full: number; hearts: number; online: boolean; onSay: (s: string, hold?: number) => void; actor: React.MutableRefObject<ActorApi | null> }) {
-  const g = useGame(), [lines, setLines] = useState<Line[]>([]), [text, setText] = useState(""), [thinking, setThinking] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { onSay("What shall we talk about?"); /* once, on opening */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [lines, thinking]);
-  async function send(e?: FormEvent, quick?: string) {
-    e?.preventDefault();
-    const said = (quick ?? text).trim().slice(0, 200);
-    if (!said || thinking) return;
-    setText("");
-    haptic("tick");
-    const so = [...lines, { me: true, text: said }];
-    if (inCrisis(said)) { // never a joke, never a babble, never sent anywhere
-      actor.current?.face("calm", 6000);
-      onSay("");
-      setLines([...so, { me: false, text: CARE_LINE, help: true }]);
-      return;
+/** What was said, for whoever answers next. Only the Finiboo's last reply is shown, over its head. */
+type Line = { me: boolean; text: string };
+function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { name: string; link: Link; reading: Reading | null; full: number; hearts: number; online: boolean; onSay: (s: string, hold?: number) => void; actor: React.MutableRefObject<ActorApi | null> }) {
+  const g = useGame(), said = useRef<Line[]>([]), before = useRef<Before>(), [text, setText] = useState(""), [thinking, setThinking] = useState(false), [help, setHelp] = useState(false), [check, setCheck] = useState<Said["link"]>(), [fresh, setFresh] = useState(true);
+  const [lat, lng] = link.source === "weather" ? (link.config.value ?? "").split(",") : [], town: Town | null = lat && lng ? { at: `${lat},${lng}`, name: link.config.label || "your town" } : null;
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    onSay(town ? `Ask me about the weather in ${town.name}. Or anywhere.` : "What shall we talk about?", 0);
+    return () => { here.current = false; onSay(""); };
+    /* once, on opening */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /** The real forecast first, then the AI if there is one, then the lines kept on the phone. */
+  async function think(asked: string): Promise<{ text: string; link?: Said["link"] }> {
+    if (town) {
+      const sky = await weatherAnswer(asked, { town, now: clock().getTime(), look: (url) => call("look", { url }), before: before.current, change: asPretended });
+      if (sky) { before.current = sky.before; return sky; }
+    } else if (aboutSky(asked)) {
+      const who = g.finis.find((f) => g.links[f]?.source === "weather" && g.links[f].config.label);
+      return { text: notMySky(who ? { name: nameOf(who, g.names), place: g.links[who].config.label! } : undefined) };
     }
-    setLines(so);
-    setThinking(true);
-    const t = { name, reading, told: g.told, full, hour: new Date().getHours(), hearts };
-    const own = reply(said, t);
-    let answer = own.text;
+    const own = reply(asked, { name, reading, told: g.told, full, hour: clock().getHours(), hearts, last: said.current.filter((l) => !l.me).pop()?.text });
+    if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
     if (online) {
       try {
-        answer = await call<string>("chat", { name, mood: reading?.mood ?? "happy", subject: reading?.subject ?? "", headline: reading?.headline ?? "", told: g.told.slice(-8), history: so.slice(-8).filter((l) => !l.help).map((l) => ({ me: l.me, text: l.text })) });
+        return { text: await call<string>("chat", { name, mood: reading?.mood ?? "happy", subject: reading?.subject ?? "", headline: reading?.headline ?? "", told: g.told.slice(-8), history: said.current.slice(-8) }) };
       } catch { /* the phone's own answer will do */ }
     } else await new Promise((r) => setTimeout(r, 500 + own.text.length * 9));
-    if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
+    return own;
+  }
+  async function send(e?: FormEvent, quick?: string) {
+    e?.preventDefault();
+    const asked = (quick ?? text).trim().slice(0, 200);
+    if (!asked || thinking) return;
+    setText("");
+    setFresh(false);
+    setCheck(undefined);
+    haptic("tick");
+    if (inCrisis(asked)) { // never a joke, never a babble, never sent anywhere
+      actor.current?.face("calm", 6000);
+      onSay("");
+      setHelp(true);
+      return;
+    }
+    setHelp(false);
+    onSay("");
+    said.current.push({ me: true, text: asked });
+    setThinking(true);
+    const answer = await think(asked);
+    if (!here.current) return;
+    said.current.push({ me: false, text: answer.text });
     setThinking(false);
-    setLines([...so, { me: false, text: answer }]);
+    setCheck(answer.link);
     actor.current?.boing(0.22);
-    actor.current?.face("happy", 1500);
-    onSay(answer);
+    actor.current?.face(answer.link ? "calm" : "happy", 1500);
+    onSay(answer.text, 0);
   }
   return (
     <section className="chat">
-      <div className="lines" aria-live="polite">
-        {lines.map((l, i) => (l.help ? (
-          <div key={i} className="help"><p>{l.text}</p><a href="tel:116123">Call Samaritans, 116 123</a><small>Free, day and night, in the UK and Ireland. If you're in danger now, call 999.</small><a href="https://findahelpline.com">Help in other countries</a></div>
-        ) : <p key={i} className={l.me ? "me" : ""}>{l.text}</p>))}
-        {thinking && <p className="dotty" aria-label={`${name} is thinking`}><i /><i /><i /></p>}
-        <div ref={end} />
-      </div>
-      {!lines.length && <div className="quick">{["How are you?", "What's happening?", "Tell me a joke"].map((q) => <button key={q} onClick={() => void send(undefined, q)}>{q}</button>)}</div>}
+      {help && <div className="help" role="alert"><p>{CARE_LINE}</p><a href="tel:116123">Call Samaritans, 116 123</a><small>Free, day and night, in the UK and Ireland. If you're in danger now, call 999.</small><a href="https://findahelpline.com">Help in other countries</a></div>}
+      {thinking && <p className="dotty" role="status" aria-label={`${name} is thinking`}><i /><i /><i /></p>}
+      {check && <a className="check" href={check.url} target="_blank" rel="noreferrer">{check.label}</a>}
+      {fresh && <div className="quick">{(town ? ["Will it rain today?", "What should I wear?", "How's the weekend?"] : ["How are you?", "What's happening?", "Tell me a joke"]).map((q) => <button key={q} onClick={() => void send(undefined, q)}>{q}</button>)}</div>}
       <form onSubmit={(e) => void send(e)}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Say something to ${name}`} aria-label={`Say something to ${name}`} maxLength={200} enterKeyHint="send" autoComplete="off" />
         <button className="round" aria-label="Send" disabled={!text.trim()}><Icon d="M12 19V5M6 11l6-6 6 6" /></button>

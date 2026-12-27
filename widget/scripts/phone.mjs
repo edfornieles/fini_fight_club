@@ -168,8 +168,10 @@ try {
   shot("13-ball");
   await wait(5000);
   await press("Chat");
-  await press("Tell me a joke");
-  await wait(2500);
+  await press("Will it rain today?");
+  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 30000);
+  const forecast = await page("document.querySelector('.bubble')?.innerText ?? ''");
+  check("answers from the real forecast", /%|raining|snowing|ease off/.test(forecast), forecast);
   shot("14-chat");
   await press("Your collection");
   await wait(7000);

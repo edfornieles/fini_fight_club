@@ -44,6 +44,16 @@ public class SourcesTest {
         assertEquals("cold", sources().read("weather", pick("1,2", "Oslo")).pose);
     }
 
+    @Test public void theChatCanOnlyLookAtForecasts() throws Exception {
+        web.put("open-meteo.com", "{}");
+        assertEquals("{}", sources().look("https://api.open-meteo.com/v1/forecast?latitude=1"));
+        assertEquals("{}", sources().look("https://geocoding-api.open-meteo.com/v1/search?name=Leeds"));
+        for (String bad : new String[] {"https://api.open-meteo.com.example.com/v1/forecast?", "http://api.open-meteo.com/v1/forecast?", "file:///etc/hosts", "https://example.com/?open-meteo.com"}) {
+            try { sources().look(bad); } catch (IOException e) { continue; }
+            throw new AssertionError(bad);
+        }
+    }
+
     private static String game(String home, String away, String hs, String as, String date) {
         return "{\"idHomeTeam\":\"" + home.length() + "\",\"idAwayTeam\":\"" + away.length() + "\",\"strHomeTeam\":\"" + home + "\",\"strAwayTeam\":\"" + away
             + "\",\"intHomeScore\":" + hs + ",\"intAwayScore\":" + as + ",\"dateEvent\":\"" + date + "\"}";
