@@ -4,7 +4,7 @@ import { lazy, Suspense, useMemo, useRef, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { TreatPacks } from "../components/TreatPacks";
 import { cardPicture } from "../components/cards/FiniCard";
-import type { Spot } from "../components/three/StarIsles3D";
+import type { Spot, World } from "../components/three/LeagueWorld3D";
 import { BATTLE_CAP, currentLeague, DRAW_PTS, seatName, standings, WIN_PTS, weekEnds } from "../game/dojo/league";
 import { courses, type Track } from "../game/rally/course";
 import { clock } from "../game/rally/race";
@@ -21,7 +21,7 @@ import { useTeamStore } from "../state/teamStore";
 import "../styles/finiboo.css";
 import "./finiLeaderboard.css";
 
-const StarIsles3D = lazy(() => import("../components/three/StarIsles3D"));
+const LeagueWorld3D = lazy(() => import("../components/three/LeagueWorld3D"));
 const KNOWN = new Set(roster.map((f) => f.tokenId)), BY_ID = new Map(roster.map((f) => [f.tokenId, f]));
 const TRACKS: [Track, string][] = [["wood", "Acornwood"], ["cove", "Coral Cove"], ["star", "Starlight"]];
 const nth = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
@@ -54,6 +54,8 @@ export function FiniLeaderboardPage() {
   const asked = params.get("track") as Track | null, racing = params.get("board") === "race" || !!asked || location.hash === "#rally";
   const track = asked && asked in courses ? asked : "wood";
   const battles = useBattles(), { races, online } = useRaces(track), lines = racing ? races : battles;
+  // Battles are the Acorn League's. Each track has a world of its own; Coral Cove borrows the wood until it gets one.
+  const world: World = racing && track === "star" ? "star" : "acorn";
   const go = (to: Record<string, string>) => setParams(to, { replace: true, preventScrollReset: true });
 
   const at = lines.findIndex((l) => l.you), you = lines[at], ahead = lines[at - 1];
@@ -65,10 +67,10 @@ export function FiniLeaderboardPage() {
   const next = Math.max(lines.length, 3) + 1, game = racing ? `/race?track=${track}` : "/start";
 
   return (
-    <main className={`board${racing ? " is-race" : ""}`}>
+    <main className={`board is-${world}${racing ? " is-race" : ""}`}>
       <h1 className="sr-only">Leaderboard</h1>
       <section ref={top} className="board-sky" aria-hidden="true">
-        <Suspense fallback={null}><StarIsles3D spots={spots} board={racing ? track : "battle"} narrow={narrow} /></Suspense>
+        <Suspense fallback={null}><LeagueWorld3D key={world} world={world} spots={spots} board={racing ? track : "battle"} narrow={narrow} /></Suspense>
       </section>
 
       <div className="board-pick" role="group" aria-label="Which game">

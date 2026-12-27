@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [phone-battle phone-race, phone-list phone-full, desk-battle desk-full, film-battle, film-race] } }
+    strategy: { fail-fast: false, matrix: { what: [phone-battle phone-star, phone-list phone-race, desk-battle desk-star, film-battle] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
