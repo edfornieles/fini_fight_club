@@ -1,6 +1,27 @@
 page: Failed to load resource: the server responded with a status of 404 (Not Found)
-yes 33 frames 20s
-night 48 frames 29s
-what 29 frames 17s
-goon 30 frames 17s
+yes 33 frames 24s
+night 48 frames 32s
+what 29 frames 20s
+goon 30 frames 20s
 ['goon', 'night', 'what', 'yes']
+hi: no frames
+yes: 33 frames, quality 86/70, 445 KB; gif 1043 KB
+nope: no frames
+love: no frames
+haha: no frames
+sob: no frames
+night: 48 frames, quality 58/22, 466 KB; gif 1206 KB
+sorry: no frames
+thanks: no frames
+waiting: no frames
+hmm: no frames
+what: 29 frames, quality 86/70, 417 KB; gif 848 KB
+rude: no frames
+five: no frames
+didit: no frames
+luck: no frames
+goon: 30 frames, quality 86/70, 454 KB; gif 927 KB
+obviously: no frames
+actually: no frames
+omw: no frames
+Some are still missing, so no pack yet
