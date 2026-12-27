@@ -6,3 +6,4 @@ for f in hi.webp what.webp tray.png; do adb exec-out content read --uri $U/stick
 adb shell content read --uri $U/stickers_asset/finiboo_moments_1/contents.json 2>&1 | head -3
 adb shell dumpsys package boo.fini.widget | grep -iA3 "stickers"; adb logcat -d | grep -E "AndroidRuntime|FATAL" | head; } > look/phone.txt 2>&1
 cat look/phone.txt
+# run 1
