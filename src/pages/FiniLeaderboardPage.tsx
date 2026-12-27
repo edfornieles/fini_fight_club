@@ -171,7 +171,7 @@ export function FiniLeaderboardPage() {
             <div><dt>Battles</dt><dd>{league.battles}<small>/{BATTLE_CAP}</small></dd></div>
             <div><dt>Wins</dt><dd>{league.wins}</dd></div>
           </div>
-          <Link className="league-btn" to="/run">{league.battles ? "Earn more points →" : "Start a battle →"}</Link>
+          <Link className="league-btn" to="/start">{league.battles ? "Earn more points →" : "Start a battle →"}</Link>
         </div>
       </section>
 

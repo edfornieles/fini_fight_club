@@ -1,0 +1,16 @@
+.site-foot { display: grid; justify-items: center; gap: 48px; padding: 72px 40px 28px; background: var(--fb-ink); color: #fff; font-family: var(--fb-font); }
+/* The arrow has a column of its own, so it is never off the edge of a phone. */
+.site-foot__hello { display: grid; grid-template-columns: 241px 84px; align-items: start; gap: 18px 12px; }
+.site-foot__hello img { display: block; width: 100%; height: auto; }
+.site-foot__hello svg { width: 100%; margin-top: 4px; color: #f9a8d4; }
+.site-foot__hello p { grid-column: 1 / -1; margin: 0; font-size: 21px; font-weight: 600; text-align: center; }
+.site-foot__hello a { display: inline-flex; align-items: center; min-height: 44px; color: #f9a8d4; text-underline-offset: 4px; }
+.site-foot__small { width: 100%; max-width: 1200px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.2); color: rgba(255, 255, 255, 0.72); font-size: 15px; }
+.site-foot__small span { margin-right: auto; }
+.site-foot__small a { display: flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: 3px; }
+.site-foot a:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 820px) {
+  .site-foot { gap: 36px; padding: 52px 20px 20px; }
+  .site-foot__hello { grid-template-columns: minmax(0, 200px) 64px; }
+  .site-foot__small span { flex-basis: 100%; padding: 8px 0 4px; }
+}

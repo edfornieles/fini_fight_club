@@ -118,7 +118,7 @@ export function AdoptPage() {
               <Link to={`/fini/${fini.tokenId}`} className="adopt-btn adopt-btn--soft">
                 Customize mood & diary
               </Link>
-              <Link to="/run" className="adopt-note">
+              <Link to="/start" className="adopt-note">
                 Or take friends to the clearing →
               </Link>
             </div>

@@ -44,7 +44,7 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
       </div>
       <header className="cup-world__head">
         <div className="cup-world__toprow"><Link to="/start">← My Guys</Link><StarsChip tone="game" /></div>
-        <small>Dojo Tournament</small>
+        <small>Tournament</small>
         <h1>Choose your Cup</h1>
         <p>Win three battles to lift the trophy. Each loss costs a heart.</p>
         <p className="cup-world__xp">
@@ -52,8 +52,8 @@ export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
         </p>
         {resting.length > 0 && (
           <p className="cup-energy__note" role="alert">
-            {tiredNote ?? `${resting.map(nameOf).join(" and ")} ${resting.length > 1 ? "aren't" : "isn't"} fully rested.`} Head back to the Dojo to rest and feed your team.{" "}
-            <Link to="/start">Back to the Dojo →</Link>
+            {tiredNote ?? `${resting.map(nameOf).join(" and ")} ${resting.length > 1 ? "aren't" : "isn't"} fully rested.`} Head back to My Guys to rest and feed your team.{" "}
+            <Link to="/start">Back to My Guys →</Link>
           </p>
         )}
       </header>
