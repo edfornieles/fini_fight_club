@@ -44,7 +44,7 @@ Prices only ever cover shares and funds.
 
 The rules are the website's: `../src/world/home.ts` says what a treat, a cuddle, the daily gift and the daily jobs do, and a pack costs 250 stars. `web/src/care.ts` keeps this phone's copy. The widget can't run those rules while the app is shut, so the app leaves it a note of what's in the cupboard, `Care.java` feeds from that, and the app counts it all when it next opens.
 
-Signing in is optional (`web/src/member.ts`). Signed out, everything stays on the phone. Signed in, the cards, stars, favourite, names and treats are the ones on the fini.boo account. Links and what people tell a Finiboo stay on the phone either way. Sign-in is hidden unless the app is built with `VITE_FINI_SUPABASE_URL` and `VITE_FINI_SUPABASE_KEY` (the public key), and Supabase has to allow `finiboo://signed-in` as a redirect address.
+Signing in is optional (`web/src/member.ts`). Signed out, everything stays on the phone. Signed in, the cards, stars, favourite, names and treats are the ones on the fini.boo account. Links and what people tell a Finiboo stay on the phone either way. The address and the public key are in `web/src/server.json`, and Supabase has to allow `finiboo://signed-in` as a redirect address. That is the live server, with real players: automatic tests stay signed out. `scripts/accounts.mjs` checks what can be checked without signing in. The page for a computer has no sign-in, because the browser can't come back to it.
 
 ## Chat
 
