@@ -106,7 +106,7 @@ try {
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Yes,");
+  await press("Pick ");
   await wait(8000);
   shot("06-link");
   await press("Weather");
@@ -267,14 +267,7 @@ try {
     sh(`am start -W -n ${APP}/.MainActivity`);
     await attach();
     check("the app opens after its adventure", await until(ready, 90000));
-    const opened = "/Put it in our home/.test(document.body.innerText)";
-    await press("See what");
-    if (!(await until(opened, 20000))) { // was the tap lost to something on top?
-      const top = onScreen(/isn't responding|keeps stopping/);
-      note(`"See what" did nothing. On top: ${top?.node ?? "only the app"}`);
-      shot("27-nothing-happened");
-      if (top) { await tapScreen("close Android's own warning", /text="Wait"/); await press("See what"); await until(opened, 20000); }
-    }
+    await press("See what", "/Put it in our home/.test(document.body.innerText)");
     await wait(3500);
     shot("27-unwrapped");
     await press("Put it in our home");
