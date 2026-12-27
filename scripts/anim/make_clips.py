@@ -1453,6 +1453,75 @@ def brace(arm):
     checks(arm, "Fin_Bone_Hand_R", (20, 56, 90))
     return P.act
 
+def huddle(arm):
+    """Sat in the den hugging itself. A long look up at the noise (f40-80), a peep to either side (f100-140), and a shiver now and then. Loops."""
+    n = 192
+    K = [  # frame, arms out, fwd, fore, spine, nod, turn, tilt
+        (0,   -27, -72, -80,  9,   5,   0,  4),
+        (32,  -27, -72, -80, 10,   6,   0,  2),
+        (46,  -27, -74, -82, -1, -20,  -9, -5),
+        (78,  -27, -74, -82, -1, -20,   8,  5),
+        (92,  -27, -72, -80, 12,   8,   0,  0),
+        (106, -27, -72, -80, 10,   2,  24,  6),
+        (126, -27, -72, -80, 10,   2, -24, -6),
+        (146, -27, -72, -80, 11,   7,   0,  0),
+        (192, -27, -72, -80,  9,   5,   0,  4),
+    ]
+    P = Pose(arm, "fin_custom_huddle", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, nod, turn, tilt = keyed(K, f)
+        br, brr = sin(f / n * 5), math.sin(f / 1.4 * math.pi) * (bell(f, 146, 174) + bell(f, 8, 26) * .6)
+        rots = {
+            "Fin_Bone_UpperArm_L": [(Y, -D(out)), (X, D(fwd))], "Fin_Bone_ForeArm_L": [(X, D(fore))],
+            "Fin_Bone_UpperArm_R": [(Y, D(out)), (X, D(fwd))], "Fin_Bone_ForeArm_R": [(X, D(fore))],
+            "Fin_Bone_Spine001": [(X, D(sp) + br * D(1)), (Y, brr * D(1.6))],
+            "Fin_Bone_Head": [(X, D(nod)), (Z, D(turn) + brr * D(1.8)), (Y, D(tilt))],
+            "Fin_Bone_Belly_001": [(X, br * D(4))], **sitting(brr * .4, br),
+        }
+        sq = 1 + br * .012 - .03
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((0, 0, -SEAT))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_L", (0,))
+    return P.act
+
+def thunder(arm):
+    """A flash (f0). It counts on a raised paw: one, two, three (f34, 52, 70). BOOM (f84): dives, paws over its head, shaking.
+    One eye (f136). Is it gone? Looks up (f152). It's GONE. It was BRAVE (f176-208): both paws up, and a little bow to nobody."""
+    n = 236
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, down
+        (0,   -27, -72, -80, -27, -72, -80,   9,   5,   0,  4, 0),
+        (8,    20, -20, -40,  20, -20, -40, -12, -18, -10,  0, -.25),   # oh!
+        (22,   10, -50, -50,  34, -96, -60,  -4,  -8, -10,  4, 0),
+        (78,   10, -50, -50,  34, -96, -60,  -2, -10, -10, -4, 0),
+        (84,   30, -30, -30,  30, -30, -30, -16, -24,   0,  0, -.4),    # BOOM
+        (94,  -14, -172, -92, -14, -172, -92, 50, 34,   0,  0, 1),      # under its paws
+        (130, -14, -172, -92, -14, -172, -92, 50, 34,   0,  0, 1),
+        (138, -14, -172, -92,  26, -150, -60, 38,  6,   8, 12, .75),    # one eye
+        (150, -14, -172, -92,  26, -150, -60, 38,  4, -14, -8, .75),
+        (162,  14, -40, -40,  14, -40, -40,   0, -16,   0,  0, .1),
+        (172,  20, -60, -70,  20, -60, -70,  12,   8,   0,  0, .3),
+        (182, 112, -30,   0, 112, -30,   0, -13, -20,   0,  0, -.35),   # hooray
+        (204, 112, -30,   0, 112, -30,   0, -11, -18,   0,  8, -.2),
+        (218,  -4, -50, -60,  -4, -50, -60,  20,  16,   0,  0, .15),    # thank you, thank you
+        (236, -27, -72, -80, -27, -72, -80,   9,   5,   0,  4, 0),
+    ]
+    P = Pose(arm, "fin_custom_thunder", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, nod, turn, tilt, down = keyed(K, f)
+        count = sum(bell(f, a - 7, a + 9) for a in (34, 52, 70))
+        brr = math.sin(f / 1.3 * math.pi) * bell(f, 88, 146) ** .5 if 88 < f < 146 else 0
+        yay = math.sin((f - 178) / 5 * math.pi) * bell(f, 176, 210)
+        rots = {
+            "Fin_Bone_UpperArm_L": [(Y, -D(lo) + brr * D(1.5)), (X, D(lf) + yay * D(8))], "Fin_Bone_ForeArm_L": [(X, D(le))],
+            "Fin_Bone_UpperArm_R": [(Y, D(ro) + brr * D(1.5)), (X, D(rf) + count * D(20) - yay * D(8))], "Fin_Bone_ForeArm_R": [(X, D(re) + count * D(26))],
+            "Fin_Bone_Spine001": [(X, D(sp)), (Y, brr * D(1.6))],
+            "Fin_Bone_Head": [(X, D(nod) + count * D(11)), (Z, D(turn) + brr * D(2)), (Y, D(tilt))],
+            "Fin_Bone_Belly_001": [(X, brr * D(3))], **sitting(brr * .5 + yay * 2.4, 0),
+        }
+        sq = 1 - max(down, 0) * .16 - min(down, 0) * .22
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((0, max(down, 0) * .03, -SEAT + bell(f, 82, 92) * .06 + abs(yay) * .02))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .7, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_L", (0, 110, 190)); checks(arm, "Fin_Bone_Head", (110,))
+    return P.act
+
 def checks(arm, bone, frames):
     for f in frames:
         bpy.context.scene.frame_set(f)
@@ -1508,7 +1577,7 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("fedup", fedup), ("wilt", wilt), ("atlast", atlast), ("slumber", slumber), ("nestle", nestle), ("rouse", rouse), ("stretch", stretch), ("wash", wash),
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
                    ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
-                   ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace)):
+                   ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

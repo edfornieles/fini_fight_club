@@ -11,6 +11,7 @@ import { frost, snowShade } from "../../../src/components/three/weather/Snowy";
 import { fogShade } from "../../../src/components/three/weather/Foggy";
 import { windShade } from "../../../src/components/three/weather/Windy";
 import { type Money, moneyShade } from "../../../src/components/three/money/moods";
+import { stormShade } from "../../../src/components/three/weather/Stormy";
 import { sunShade } from "../../../src/components/three/weather/Sunny";
 import { type DayPart, isDark, partLight } from "../../../src/lib/dayparts";
 
@@ -33,7 +34,7 @@ export function Place({ name, phase, sky, series, bare = false, alive: weather =
   }, []);
   return (
     <>
-      <group ref={meadow}><PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} shade={money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
+      <group ref={meadow}><PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} shade={money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
