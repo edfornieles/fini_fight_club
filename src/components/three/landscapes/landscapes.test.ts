@@ -15,6 +15,14 @@ describe("landscapes", () => {
     expect(floor.back).toBeLessThan(-6);
   });
 
+  it("lets things go by only behind the Finiboos, and out of sight before they come round again", () => {
+    for (const name of LANDS) for (const m of SCENES[name].movers ?? []) {
+      expect(m.flat.z).toBeGreaterThan(-30);
+      expect(m.flat.z).toBeLessThan(-6);
+      expect(Math.min(Math.abs(m.from), Math.abs(m.to))).toBeGreaterThan(30);
+    }
+  });
+
   it.each(DAY_PARTS)("shade is darker than sun in %s light", (part) => {
     const l = new Light(part);
     expect(bright(l.tone("#c0a080", 0))).toBeLessThan(bright(l.tone("#c0a080", 1)));

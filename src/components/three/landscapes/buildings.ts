@@ -198,8 +198,8 @@ export function lanterns(g: G, l: Light, a: Pt, b: Pt, sag: number, n: number, s
   g.strokeStyle = l.of("#7b6470", 0.5); g.lineWidth = 0.016; g.beginPath(); cord.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
   cord.slice(1, -1).forEach(([x, y], i) => {
     const c = colours[i % colours.length], on = l.mix.lamp > 0.25;
-    dot(g, x, y - size * 1.1, size, on ? css(mix(rgb(c), rgb("#ffc561"), 0.6)) : l.of(c, 0.55), size * 1.15);
-    dot(g, x + size * 0.25 * l.from, y - size * 0.9, size * 0.6, on ? "#fff0c4" : l.of(c, 1), size * 0.75);
+    dot(g, x, y - size * 1.1, size, on ? css(mix(rgb(c), rgb("#ffc561"), size > 0.15 ? 0.22 : 0.6)) : l.of(c, 0.55), size * 1.15);
+    dot(g, x + size * 0.25 * l.from, y - size * 0.9, size * 0.6, on ? (size > 0.15 ? "#ff9a5c" : "#fff0c4") : l.of(c, 1), size * 0.75);
     glow(g, x, y - size, size * 5, LAMP, 0.3 * l.mix.lamp);
   });
 }

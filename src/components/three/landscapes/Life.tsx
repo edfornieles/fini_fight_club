@@ -2,8 +2,8 @@
 import { useMemo } from "react";
 import { Color, InstancedBufferAttribute, ShaderMaterial, Vector3 } from "three";
 import { cards, FLAT, NOISE, type Time, useDrawn } from "../weather/kit";
+import type { Scene } from "./common";
 import { type Light, rgb } from "./light";
-import type { Scene } from "./scenes";
 
 /** A colour for these shaders, already dimmed by the weather. */
 const dim = (c: string, shade: string) => { const a = rgb(c), b = rgb("#" + new Color(shade).getHexString()); return new Vector3(a[0] * b[0], a[1] * b[1], a[2] * b[2]); };
@@ -79,5 +79,6 @@ function Birds({ at, l, shade, time, count }: { at: NonNullable<Scene["birds"]>;
         if (a < .02) discard; gl_FragColor = vec4(uC, a);
       }`,
   }), [colour, time, at]);
-  return <mesh geometry={g} material={m} frustumCulled={false} raycast={() => null} />;
+  // The shader places them; the position here only tells three.js what they fly behind.
+  return <mesh position={[0, at.y, at.z]} geometry={g} material={m} frustumCulled={false} raycast={() => null} />;
 }

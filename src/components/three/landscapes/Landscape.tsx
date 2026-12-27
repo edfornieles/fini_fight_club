@@ -2,14 +2,15 @@
  *  `snow` paints the roofs, trees and rocks white; the ground is left for the weather to cover. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type InstancedMesh, LinearMipmapLinearFilter, Object3D, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, LinearMipmapLinearFilter, Object3D, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPart } from "../../../lib/dayparts";
 import { noise } from "./brush";
+import { type Scene, turfAt } from "./common";
 import { Life } from "./Life";
 import { css, Light } from "./light";
 import { Painted } from "./Painted";
-import { type LandName, type Scene, SCENES, turfAt } from "./scenes";
+import { type LandName, SCENES } from "./scenes";
 
 type Wind = { value: number };
 type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean };
@@ -25,6 +26,7 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
       <color attach="background" args={[fog]} />
       <fog attach="fog" args={[fog, 17, 52]} />
       {scene.flats.map((f, i) => <Painted key={`${name} ${i}`} z={f.z} area={f.area} fine={f.fine} dots={(f.dots ?? 28) * k} sharp={(f.sharp ?? 84) * k} paint={paints[i]} shade={shade} lamp={l.mix.lamp > 0.5 ? l.mix.lamp : 0} />)}
+      {scene.movers?.map((m, i) => <Mover key={`${name} mover ${i}`} m={m} l={l} k={k} shade={shade} />)}
       <Floor scene={scene} l={l} shade={shade} />
       {/* Crisp cast shadows, tinted cool like a painter would. */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow raycast={() => null}>
@@ -38,6 +40,18 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
       <Life scene={scene} l={l} shade={shade} time={wind} calm={light} />
     </>
   );
+}
+
+function Mover({ m, l, k, shade }: { m: NonNullable<Scene["movers"]>[number]; l: Light; k: number; shade: string }) {
+  const at = useRef<Group>(null), born = useRef<number | null>(null), { flat } = m;
+  const paint = useCallback((g: CanvasRenderingContext2D) => flat.paint(g, l), [flat, l]);
+  useFrame(({ clock }) => {
+    born.current ??= clock.elapsedTime;
+    const t = (clock.elapsedTime - born.current + m.at * m.secs) % (m.secs + (m.wait ?? 0));
+    at.current!.position.set(m.from + (m.to - m.from) * (t / m.secs), m.bob ? Math.sin(clock.elapsedTime * 0.9) * m.bob : 0, 0);
+    at.current!.visible = t < m.secs;
+  });
+  return <group ref={at}><Painted z={flat.z} area={flat.area} dots={(flat.dots ?? 60) * k} paint={paint} shade={shade} lamp={l.mix.lamp > 0.5 ? l.mix.lamp : 0} /></group>;
 }
 
 const NEAR = { x0: -8, x1: 8, z0: -6, z1: 6 };
