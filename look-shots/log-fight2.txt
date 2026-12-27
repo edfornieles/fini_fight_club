@@ -1,0 +1,14 @@
+battle-mountains-camp
+battle-mountains-1
+battle-mountains-2
+battle-mountains-3
+battle-mountains-4
+battle-mountains-5
+battle-mountains-6
+battle-big-city-camp
+battle-big-city-1
+battle-big-city-2
+battle-big-city-3
+battle-big-city-4
+battle-big-city-5
+battle-big-city-6
