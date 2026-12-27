@@ -4,10 +4,10 @@ import { useFrame } from "@react-three/fiber";
 import { type Group, Shape, ShapeGeometry } from "three";
 import { roster } from "../../game/run/roster";
 import { cardPicture } from "../cards/FiniCard";
-import { paintCard, paintFoil } from "../cards/paintCard";
+import { CARD, paintCard, paintFoil } from "../cards/paintCard";
 import { canvas, Foil, picture, useStudio } from "./foil";
 
-const W = 1.66, H = 2.324, PX = 340, EDGE = 14;
+const W = 1.66, H = W * CARD, PX = 340, EDGE = 14;
 const w = W * PX, h = H * PX;
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

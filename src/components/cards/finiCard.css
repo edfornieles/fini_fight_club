@@ -1,5 +1,6 @@
-/* A trading card. Everything is measured in hundredths of its width (cqw), so it is the same card at any size. */
-.fc { --edge: 3.4cqw; container-type: inline-size; position: relative; width: 100%; aspect-ratio: 5 / 7; perspective: 1500px; font-family: var(--fb-font); color: var(--fb-ink); }
+/* A trading card: a square picture, and room under it for every word. Its shape is --fb-card. Everything is measured in hundredths of its width (cqw), so it is the same card at any size. */
+.fc { --edge: 3.4cqw; container-type: inline-size; position: relative; width: 100%; aspect-ratio: var(--fb-card); perspective: 1500px; font-family: var(--fb-font); color: var(--fb-ink); }
+/* Every rule about words starts with .fc, or the page a card is on would size them. */
 .fc :is(h3, p, ul, dl, dd) { margin: 0; padding: 0; }
 .fc ul { list-style: none; }
 .fc__body { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(calc(var(--ry, 0) * -8deg)) rotateY(calc(var(--rx, 0) * 12deg + var(--turn, 0deg))); transition: transform 0.18s ease-out; }
@@ -11,14 +12,14 @@
 .fc[data-rarity="uncommon"] .fc__face { background: linear-gradient(115deg, #b9bccb, #f7f8fc 28%, #a9adc0 46%, #eef0f7 66%, #b3b7c8); background-size: 180% 180%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
 .fc:is([data-rarity="rare"], [data-rarity="ultra"]) .fc__face, .fc .fc__face--back { background: var(--foil) calc(50% + var(--rx, 0) * 45%) calc(50% + var(--ry, 0) * 45%) / 118% 118%; }
 .fc[data-rarity="mythic"] .fc__face:not(.fc__face--back) { background: linear-gradient(115deg, #b87a12, #ffe08a 24%, #fff6cf 38%, #d89a25 55%, #ffe9a6 74%, #b87a12); background-size: 200% 200%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
-.fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(120% 60% at 20% 0, color-mix(in srgb, var(--element) 26%, #fff), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--element) 66%, #fff), color-mix(in srgb, var(--element) 44%, #fff) 55%, color-mix(in srgb, var(--element) 70%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
+.fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(120% 60% at 20% 0, color-mix(in srgb, var(--element) 26%, #fff), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--element) 66%, #fff), color-mix(in srgb, var(--element) 44%, #fff) 55%, color-mix(in srgb, var(--element) 70%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
 .fc .element { width: 6.4cqw; height: 6.4cqw; flex: none; display: block; }
 .fc header { display: flex; align-items: center; gap: 1.2cqw; min-height: 8.4cqw; margin-bottom: 1.4cqw; }
 .fc h3 { flex: 1; min-width: 0; font-size: 8.6cqw; font-weight: 700; line-height: 1.3; margin-block: -0.15em; letter-spacing: var(--fb-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fc__health { flex: none; display: flex; align-items: baseline; gap: 1cqw; margin-right: 0.6cqw; font-size: 3.2cqw; font-weight: 600; }
-.fc__health b { font-size: 7.6cqw; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.fc .fc__health { flex: none; display: flex; align-items: baseline; gap: 1cqw; margin-right: 0.6cqw; font-size: 3.2cqw; font-weight: 600; }
+.fc .fc__health b { font-size: 7.6cqw; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
-.fc__art { position: relative; flex: 1 1 0; min-height: 0; border-radius: 2cqw; background: var(--theirs) var(--scene) center / cover; box-shadow: 0 0 0 0.6cqw #fff, 0 0.8cqw 2cqw rgba(30, 18, 70, 0.22); }
+.fc__art { position: relative; flex: none; aspect-ratio: 1; border-radius: 2cqw; background: var(--theirs) var(--scene) center / cover; box-shadow: 0 0 0 0.6cqw #fff, 0 0.8cqw 2cqw rgba(30, 18, 70, 0.22); }
 .fc__art::after { content: ""; position: absolute; z-index: 0; left: 24%; right: 24%; bottom: 3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 10, 70, 0.45), transparent); }
 .fc__art img { position: absolute; z-index: 1; left: 4%; right: 4%; bottom: 5%; width: 92%; height: 98%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0.6cqw 1.4cqw rgba(30, 10, 60, 0.35)); transform: translate(calc(var(--rx, 0) * 1.6cqw), calc(var(--ry, 0) * 0.8cqw)); transition: opacity 0.3s; }
 .fc__art img.is-out { opacity: 0; }
@@ -27,11 +28,11 @@
 .fc__light { position: absolute; inset: 0; border-radius: inherit; }
 .fc:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .fc__light { mix-blend-mode: color-dodge; opacity: 0.55; background: linear-gradient(115deg, transparent 18%, #ff7ad0 32%, #ffe27a 42%, #7dffd9 52%, #7ab4ff 62%, transparent 78%) calc(50% + var(--rx, 0) * 60%) calc(50% + var(--ry, 0) * 45%) / 260% 260%; }
 
-.fc__kind { display: flex; justify-content: space-between; gap: 2cqw; margin: 1.6cqw 0 0 !important; padding: 0 0.6cqw !important; font-size: 3.6cqw; font-weight: 600; line-height: 1.3; }
+.fc .fc__kind { display: flex; justify-content: space-between; gap: 2cqw; margin: 1.6cqw 0 0 !important; padding: 0 0.6cqw !important; font-size: 3.6cqw; font-weight: 600; line-height: 1.3; }
 .fc__powers { display: grid; gap: 1cqw; margin-top: 1.4cqw !important; }
 .fc__powers li { display: grid; grid-template-columns: 9cqw 1fr; gap: 1.8cqw; align-items: center; min-height: 9cqw; }
-.fc__powers p { font-size: 3.7cqw; line-height: 1.2; }
-.fc__powers b { font-size: 4.7cqw; letter-spacing: -0.02em; }
+.fc .fc__powers p { font-size: 3.7cqw; line-height: 1.2; }
+.fc .fc__powers b { font-size: 4.7cqw; letter-spacing: -0.02em; }
 .fc__powers .item-icon { width: 9cqw; height: 9cqw; margin: 0; }
 .fc__special { width: 7.6cqw; height: 7.6cqw; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 9%, transparent 22%), radial-gradient(circle at 60% 66%, rgba(255, 255, 255, 0.2), rgba(125, 211, 252, 0.75) 62%, rgba(192, 132, 252, 0.9)); box-shadow: inset 0 0 0 0.3cqw rgba(255, 255, 255, 0.7); }
 .fc__special.is-rainbow { background: radial-gradient(circle at 50% 100%, transparent 0 24%, #7ab4ff 25% 36%, #7dffb0 37% 48%, #ffe27a 49% 60%, #ff8f6b 61% 72%, transparent 73%); border-radius: 50% 50% 0 0; box-shadow: none; }
@@ -41,9 +42,9 @@
 .fc__stats dt { font-size: 3.1cqw; font-weight: 600; line-height: 1.1; text-transform: capitalize; }
 .fc__stats dd { font-size: 6.8cqw; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .fc__odds { display: flex; justify-content: space-between; gap: 2cqw; margin-top: 1.5cqw; padding: 0 0.6cqw; }
-.fc__odds p { display: flex; align-items: center; gap: 0.8cqw; font-size: 3.2cqw; font-weight: 600; }
+.fc .fc__odds p { display: flex; align-items: center; gap: 0.8cqw; font-size: 3.2cqw; font-weight: 600; }
 .fc__odds .element { width: 4.6cqw; height: 4.6cqw; }
-.fc__words { margin-top: 1.5cqw !important; padding: 0 0.6cqw !important; font-size: 3.7cqw; line-height: 1.25; font-style: italic; text-wrap: pretty; }
+.fc .fc__words { margin-top: 1.5cqw !important; padding: 0 0.6cqw !important; font-size: 3.7cqw; line-height: 1.25; font-style: italic; text-wrap: pretty; }
 .fc footer { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; margin-top: 1.4cqw; padding: 0 0.6cqw; font-size: 2.9cqw; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fc footer > span { display: flex; align-items: center; gap: 1.4cqw; }
 .fc footer > .fc__clan { display: none; }
@@ -52,12 +53,13 @@
 /* The two rarest: the picture is the whole card, and the words stand on it. */
 .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__face:not(.fc__face--back) { --edge: 2.6cqw; }
 .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__face:not(.fc__face--back) .fc__sheet > :not(.fc__art) { position: relative; z-index: 2; }
-.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art { position: absolute; inset: 0; border-radius: inherit; box-shadow: none; background-position: 50% 0; background-size: auto 78%; background-color: color-mix(in srgb, var(--element) 60%, #fff); }
-.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, 0.55), transparent 15% 42%, color-mix(in srgb, var(--element) 52%, #fff) 64%, color-mix(in srgb, var(--element) 62%, #fff)); }
-.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art img { z-index: 1; left: 2%; width: 96%; top: 8%; bottom: auto; height: 46%; }
-.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__alive { top: 4%; height: 54% !important; }
-.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { z-index: 1; top: 51.5%; bottom: auto; height: 4.5%; }
-.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__kind { margin-top: auto !important; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art { position: absolute; inset: 0; aspect-ratio: auto; border-radius: inherit; box-shadow: none; background-position: 50% 0; background-size: auto 112cqw; background-color: color-mix(in srgb, var(--element) 60%, #fff); }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, 0.55), transparent 22cqw 84cqw, color-mix(in srgb, var(--element) 52%, #fff) 102cqw, color-mix(in srgb, var(--element) 62%, #fff)); }
+/* They stand clear of the words, in a square of their own. */
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art img { z-index: 1; left: 4%; width: 92%; top: 12cqw; bottom: auto; height: 83cqw; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__alive { top: 3cqw; height: 102cqw !important; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { z-index: 1; top: 91cqw; bottom: auto; height: 7cqw; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) header { margin-bottom: 88cqw; }
 .fc[data-rarity="mythic"] .fc__sign { color: #8a5200; }
 
 /* Rare foil runs over the whole card as it tips. */
@@ -68,23 +70,27 @@
 .fc__face--back .fc__sheet { background: #4429c4; display: grid; place-items: center; }
 .fc__face--back img { width: 66%; box-sizing: border-box; padding: 4cqw 5cqw; border-radius: 4cqw; background: #fff; }
 
-/* Too small to read: the picture, the name and what matters most, a little larger. */
+/* Too small to read: the name, the picture and what matters most, larger. The health and the elements move under the picture, so a name has the whole width. */
 @container (max-width: 215px) {
   .fc__kind, .fc__powers, .fc__stats, .fc__odds, .fc__words { display: none !important; }
-  .fc h3 { font-size: 11.5cqw; }
-  .fc header { min-height: 11cqw; }
-  .fc__health span { display: none; }
-  .fc__health { margin-right: 1.2cqw; }
-  .fc__health b { font-size: 10.5cqw; }
-  .fc .element { width: 9cqw; height: 9cqw; }
-  .fc footer { margin-top: 2.6cqw; font-size: 7.4cqw; }
+  .fc__sheet { display: grid; grid-template: auto minmax(0, 1fr) auto auto / 1fr auto auto; align-items: center; column-gap: 1.6cqw; }
+  .fc__face--back .fc__sheet { grid-template: 1fr / 1fr; }
+  .fc header { display: contents; }
+  .fc h3 { grid-area: 1 / 1 / 2 / -1; margin-block: 0 1cqw; font-size: 13cqw; line-height: 1.15; }
+  .fc__art { grid-area: 2 / 1 / 3 / -1; align-self: stretch; aspect-ratio: auto; }
+  .fc .fc__health { grid-area: 3 / 1; margin-top: 2.6cqw !important; }
+  .fc .fc__health span { display: none; }
+  .fc .fc__health b { font-size: 16cqw; }
+  .fc .element { grid-row: 3; width: 13cqw; height: 13cqw; margin-top: 2.6cqw; }
+  .fc footer { grid-area: 4 / 1 / 5 / -1; margin-top: 1.4cqw; font-size: 8cqw; }
   .fc footer > .fc__clan { display: block; overflow: hidden; text-overflow: ellipsis; }
   .fc footer :is(.fc__rarity, .fc__number) { display: none; }
   .fc__sign { height: 7.4cqw; }
-  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) footer { margin-top: auto; }
-  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art { background-size: cover; }
-  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art img { top: 14%; height: 72%; }
-  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { top: 83%; }
-  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { background: linear-gradient(rgba(255, 255, 255, 0.6), transparent 22% 74%, color-mix(in srgb, var(--element) 50%, #fff) 91%); }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__face:not(.fc__face--back) header > * { position: relative; z-index: 2; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art { grid-area: auto; background-size: cover; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art img { top: 19cqw; height: 109cqw; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__alive { top: 6cqw; height: 134cqw !important; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { top: 124cqw; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { background: linear-gradient(rgba(255, 255, 255, 0.6), transparent 34cqw 118cqw, color-mix(in srgb, var(--element) 50%, #fff) 142cqw); }
 }
 @media (prefers-reduced-motion: reduce) { .fc__body { transition: none; } }
