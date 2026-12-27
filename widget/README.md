@@ -47,7 +47,11 @@ Signing in is optional (`web/src/member.ts`). Signed out, everything stays on th
 
 ## Chat
 
-Replies are written by hand and picked on the phone (`web/src/chat.ts`), so they cost nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
+Only the Finiboo's reply is shown, in a bubble over its head.
+
+A Finiboo linked to the weather answers questions about it from the real forecast: `web/src/forecast.ts` fetches it hour by hour, `weatherTalk.ts` works out what was asked, when and where, and `weatherFacts.ts` explains how weather works. Only the town goes to Open-Meteo, never what was typed. It goes back to yesterday and 13 days ahead, and says so past that. It never says anyone is safe: those questions, and bad weather, get a link to the official warnings for that country. Keep it that way.
+
+Everything else is written by hand and picked on the phone (`chat.ts`), so it costs nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
 
 `Chat.java` can ask an AI instead. It needs a server that checks the anonymous pass, limits each phone, and repeats the helpline check. That server isn't built yet, and it must not be the website's open `/api/bud-chat`. Build with `FINI_CHAT_URL`, `FINI_SUPABASE_URL` and `FINI_SUPABASE_ANON_KEY` to use it.
 
