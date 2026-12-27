@@ -87,7 +87,7 @@ const J = {
     const [x, y] = await mid(p.locator(".soul__hold")); await dot(x, y, true); await m.move(x, y); await m.down(); await roll(s, 1600); await m.up(); await dot(x, y, false);
     await roll(s, 11000); // the moment, and the light it ends in
     await auto(s, true); await p.waitForSelector(".them__place", { timeout: 60000 }); for (let i = 0; i < 80 && !(await p.evaluate(() => document.querySelector(".them__place")?.style.getPropertyValue("--head"))); i++) await p.waitForTimeout(300);
-    await auto(s, false); await roll(s, short ? 4000 : 9000); await s.c.close();
+    await auto(s, false); await roll(s, short ? 5000 : 13500); await s.c.close();
   },
   async all(screen) { const s = await open({ screen, link: linkOf("moon") }); await steady(s, 7000); await s.p.locator(".soul__quiet button").first().dispatchEvent("click"); await s.p.waitForTimeout(700); await snap(s, `all-${screen}`); await s.c.close(); },
   // Does each of them answer a browser, today?

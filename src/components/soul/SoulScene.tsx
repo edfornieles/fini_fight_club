@@ -221,7 +221,7 @@ function Heart({ now, colour, T, still }: { now: MutableRefObject<Now>; colour: 
 const N = 260;
 /** Threads of light that come up out of the ground, wind round it and go in; then everything they were flies out again. */
 function Threads({ now, sky, T }: { now: MutableRefObject<Now>; sky: Sky; T: typeof FULL }) {
-  const mesh = useRef<InstancedMesh>(null), c = useMemo(() => [sky[3], sky[4], sky[1]].map((x) => new Color(x)), [sky]);
+  const mesh = useRef<InstancedMesh>(null), c = useMemo(() => [sky[3], sky[4], sky[2]].map((x) => new Color(x)), [sky]);
   useEffect(() => { for (let i = 0; i < N; i++) mesh.current!.setColorAt(i, c[i % 3]); mesh.current!.instanceColor!.needsUpdate = true; }, [c]);
   useFrame(() => {
     const b = now.current.beat, start = T.gone + 0.5, m = mesh.current!;

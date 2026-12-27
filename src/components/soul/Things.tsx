@@ -2,10 +2,11 @@
 import { useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { AdditiveBlending, BackSide, DoubleSide, type Group, type Mesh, RepeatWrapping, ShaderMaterial, Shape, TextureLoader, Vector2, Vector3 } from "three";
-import type { Quake } from "../../lib/moreSources";
+import { moonAt, type Quake } from "../../lib/moreSources";
+import type { WeatherKind } from "../../lib/weather";
 import { FLAT, NOISE, rgb, useDrawn } from "../three/weather/kit";
 
-export type Told = { moon?: { lit: number; growing: boolean }; quakes?: Quake[] };
+export type Told = { moon?: { lit: number; growing: boolean }; quakes?: Quake[]; weather?: WeatherKind };
 type Clock = MutableRefObject<{ value: number }>;
 const M = ({ c, glow = 0.22, rough = 0.6, metal = 0 }: { c: string; glow?: number; rough?: number; metal?: number }) => <meshStandardMaterial color={c} roughness={rough} metalness={metal} emissive={c} emissiveIntensity={glow} />;
 const star = (r = 1, k = 0.45) => { const s = new Shape(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5, d = i % 2 ? r * k : r; s[i ? "lineTo" : "moveTo"](Math.sin(a) * d, Math.cos(a) * d); } return s.closePath(); };
@@ -29,22 +30,31 @@ function Moon({ time, told }: { time: Clock; told: Told }) {
   return <mesh material={m}><sphereGeometry args={[0.92, 64, 48]} /></mesh>;
 }
 
-function Weather({ time }: { time: Clock }) {
-  const cloud = useRef<Group>(null), rays = useRef<Group>(null), drops = useRef<Group>(null);
+const WET = new Set(["drizzle", "rain", "downpour", "storm", "hail", "ice"]), WHITE = new Set(["snow", "heavy-snow", "hail"]), DRY = new Set(["clear", "hot", "clear-night"]), DARK = new Set(["storm", "downpour", "hail"]), OUT = new Set(["clear", "hot", "partly"]);
+/** The sky over the town that was picked. Before that, a bit of everything. */
+function Weather({ time, told }: { time: Clock; told: Told }) {
+  const cloud = useRef<Group>(null), rays = useRef<Group>(null), drops = useRef<Group>(null), bolt = useRef<Mesh>(null), k = told.weather;
+  const sun = !k || OUT.has(k), night = k === "clear-night", clouds = !k || !DRY.has(k), falling = !k || WET.has(k) || WHITE.has(k), snow = !!k && WHITE.has(k), grey = k && DARK.has(k) ? "#a9b3d6" : k && !OUT.has(k) ? "#e6ebfa" : "#ffffff";
+  const zag = useMemo(() => { const p = new Shape(); ([[0.02, 0], [0.16, 0], [0.06, -0.2], [0.17, -0.2], [-0.1, -0.56], [-0.02, -0.27], [-0.12, -0.27]] as const).forEach(([x, y], i) => p[i ? "lineTo" : "moveTo"](x, y)); return p; }, []), spark = useMemo(() => star(0.1, 0.42), []);
   useFrame(() => {
     const t = time.current.value;
-    cloud.current!.position.x = 0.2 + Math.sin(t * 0.7) * 0.1;
-    rays.current!.rotation.z = t * 0.25;
-    drops.current!.children.forEach((d, i) => { const u = (t * 0.7 + i * 0.29) % 1; d.position.y = -0.28 - u * 0.5; d.scale.setScalar(u < 0.1 ? u * 10 : u > 0.8 ? (1 - u) * 5 : 1); });
+    if (cloud.current) cloud.current.position.x = (sun ? 0.2 : 0) + Math.sin(t * 0.7) * 0.1;
+    if (rays.current) rays.current.rotation.z = t * 0.25;
+    if (bolt.current) bolt.current.scale.setScalar(Math.sin(t * 2.3) > 0.55 || Math.sin(t * 5.1) > 0.93 ? 1 : 0.001); // slow, never a strobe
+    drops.current?.children.forEach((d, i) => { const u = (t * (snow ? 0.28 : 0.7) + i * 0.29) % 1; d.position.y = -0.28 - u * 0.5; if (snow) d.position.z = Math.sin(t + i * 2) * 0.1; d.scale.setScalar(u < 0.1 ? u * 10 : u > 0.8 ? (1 - u) * 5 : 1); });
   });
   return (
     <group>
-      <group position={[-0.25, 0.25, -0.15]}>
+      {sun && <group position={clouds ? [-0.25, 0.25, -0.15] : [0, 0, 0]} scale={clouds ? 1 : 1.35}>
         <mesh><sphereGeometry args={[0.42, 32, 24]} /><M c="#ffc92e" glow={0.75} /></mesh>
         <group ref={rays}>{Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return <mesh key={i} position={[Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0]} rotation-z={a - Math.PI / 2}><capsuleGeometry args={[0.045, 0.1, 4, 10]} /><M c="#ffdd6b" glow={0.8} /></mesh>; })}</group>
-      </group>
-      <group ref={cloud} position={[0.2, -0.12, 0.25]}>{([[-0.36, 0, 0.23], [-0.1, 0.14, 0.31], [0.22, 0.08, 0.27], [0.45, -0.03, 0.19], [0.05, -0.08, 0.26]] as const).map(([x, y, r], i) => <mesh key={i} position={[x, y, i % 2 ? 0.06 : 0]}><sphereGeometry args={[r, 24, 18]} /><M c="#ffffff" glow={0.35} rough={1} /></mesh>)}</group>
-      <group ref={drops} position={[0.2, -0.12, 0.25]}>{[-0.3, -0.1, 0.12, 0.33].map((x, i) => <mesh key={i} position-x={x} scale={[0.8, 1.3, 0.8]}><sphereGeometry args={[0.05, 12, 10]} /><M c="#5cc4ff" glow={0.5} rough={0.2} /></mesh>)}</group>
+      </group>}
+      {night && <><group scale={0.56}><Moon time={time} told={{ moon: moonAt(Date.now()) }} /></group>{[[-0.68, 0.36, 1.2], [0.62, 0.5, 0.9], [0.72, -0.28, 1.3], [-0.55, -0.5, 0.8], [-0.02, 0.8, 0.7]].map(([x, y, z], i) => <mesh key={i} position={[x, y, 0.1]} scale={z}><extrudeGeometry args={[spark, { depth: 0.04, bevelEnabled: false }]} /><M c="#ffe58a" glow={0.8} /></mesh>)}</>}
+      {clouds && <group ref={cloud} position={[0.2, -0.12, 0.25]} scale={sun ? 1 : 1.3}>
+        {([[-0.36, 0, 0.23], [-0.1, 0.14, 0.31], [0.22, 0.08, 0.27], [0.45, -0.03, 0.19], [0.05, -0.08, 0.26]] as const).map(([x, y, r], i) => <mesh key={i} position={[x, y, i % 2 ? 0.06 : 0]}><sphereGeometry args={[r, 24, 18]} /><M c={grey} glow={0.35} rough={1} /></mesh>)}
+        {k === "storm" && <mesh ref={bolt} position={[0.05, -0.2, 0.3]}><extrudeGeometry args={[zag, { depth: 0.06, bevelEnabled: false }]} /><M c="#ffd23f" glow={0.9} /></mesh>}
+      </group>}
+      {falling && <group ref={drops} position={[sun ? 0.2 : 0.02, -0.12, 0.25]}>{(k ? [-0.42, -0.26, -0.1, 0.06, 0.22, 0.38, 0.5] : [-0.3, -0.1, 0.12, 0.33]).map((x, i) => <mesh key={i} position-x={x}><sphereGeometry args={[snow ? 0.055 : 0.05, 12, 10]} /><M c={snow ? "#ffffff" : "#5cc4ff"} glow={0.5} rough={snow ? 1 : 0.2} /></mesh>)}</group>}
     </group>
   );
 }

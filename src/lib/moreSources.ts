@@ -96,7 +96,7 @@ export function lightsReading(all: { at: number; kp: number }[], now = Date.now(
   const top = Math.max(...recent.map((k) => k.kp)), is = top >= 5 ? "storm" : top >= 4 ? "lively" : top >= 2.5 ? "soft" : "quiet";
   const days = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ at: now - d * DAY, kp: Math.max(...all.filter((k) => now - k.at >= d * DAY && now - k.at < (d + 1) * DAY).map((k) => k.kp)) })).filter((d) => Number.isFinite(d.kp));
   const words = { storm: "There's a storm coming off the Sun. The lights are out much further south than usual.", lively: "The Sun is restless. Good lights over the Arctic.", soft: "Some lights over the Arctic. Nothing wild.", quiet: "The Sun is quiet today, so the lights are faint." }[is];
-  return { mood: top >= 4 ? "happy" : "neutral", subject: "The northern lights", headline: `The northern lights are ${{ storm: "wild", lively: "lively", soft: "soft", quiet: "faint" }[is]}: ${top.toFixed(0)} out of 9`, now: `${top.toFixed(0)} out of 9 today. ${words}`, kind: is,
+  return { mood: top >= 4 ? "happy" : "neutral", subject: "The northern lights", headline: `The northern lights are ${{ storm: "wild", lively: "lively", soft: "soft", quiet: "faint" }[is]}: ${top.toFixed(0)} out of 9`, now: `The lights are ${top.toFixed(0)} out of 9. ${words}`, kind: is,
     diary: days.slice(0, 6).map((d) => ({ when: dayName(d.at), at: d.at, emoji: "", text: `The lights reached ${d.kp.toFixed(0)} out of 9`, mood: "neutral", page: d.kp >= 4 ? "lights" : "lightsquiet" })), form: against(days.slice(1).map((d) => d.kp), top) };
 }
 export const lights: MoodSource = {
