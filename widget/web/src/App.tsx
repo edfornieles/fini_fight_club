@@ -275,7 +275,7 @@ export function App() {
         ) : (
           <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} phase={phase} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
             sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
-            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : 0} actor={actor}
+            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
             onStroke={() => { act({ do: "cuddle", fini: showing }); if (home === "back") unwrap(); }}
             treats={treats}
             onFeed={(what, visitor) => {
