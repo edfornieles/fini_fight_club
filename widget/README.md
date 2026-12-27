@@ -18,9 +18,9 @@ npm run widget:build       # then: gradle -p widget/android assembleDebug
 npm run widget:laptop      # a whole phone in one web page: home screen, widget and app
 ```
 
-`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Visits` and `Trips` are worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers.
+`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Trips` is worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers. The widget only ever shows your own Finiboo; others drop in now and then inside the app (`visits.ts`).
 
-In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds. Football has nine kinds of day (`src/components/three/football/days.ts`), and `Sources.java` says which one it is; the crowd on the terrace is `web/public/crowd.webp`, photographed from the real Finiboos by `node widget/scripts/crowd.mjs`.
+In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. The widget's backgrounds are photographs of the app's own scenes with nobody in them. After changing how a scene looks, run `node widget/scripts/worlds.mjs` (or with a name, such as `rain`) to take them again. Football has nine kinds of day (`src/components/three/football/days.ts`), and `Sources.java` says which one it is; the crowd on the terrace is `web/public/crowd.webp`, photographed from the real Finiboos by `node widget/scripts/crowd.mjs`.
 
 `scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them. Add `hand=head`, `tummy`, `paw` or `tap` to see it touched, `season=autumn` for the time of year and `special=newyear`, `lights` or `halloween` for a special day (`web/src/seasons.ts` has the dates).
 
@@ -59,3 +59,7 @@ Everything else is written by hand and picked on the phone (`chat.ts`), so it co
 ## Fonts
 
 Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+## Cards and the binder
+
+The website's own: `../src/components/cards/` (the card, the binder, a card out of its pocket), `../src/world/cards.ts` (stats) and `../src/components/home/RipPack.tsx` (the pack). Change them there. Only `web/src/CardAlive.tsx` is the app's: it stands in for the website's (see `web/vite.config.ts`), so the moving Finiboo on a card is drawn by the game's one renderer.

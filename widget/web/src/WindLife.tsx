@@ -13,7 +13,7 @@ import { haptic } from "./native";
 import { ambience, sound } from "./sound";
 
 const v = new Vector3();
-export function WindLife(life: Life & { gust: Gust }) {
+export function WindLife(life: Life & { gust: Gust; /** Nobody there to hold the kite. */ empty: boolean }) {
   const { actor, phase, holding, tucked, living, burst, gust, sees } = life;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), puff = useRef<PuffApi>(null);
   const kite = useRef<KitePose>({ grip: new Vector3(0.45, 0.8, 0.1), to: new Vector3(1.15, 2.5, -0.5), pull: 0.5, shown: true });
@@ -57,7 +57,7 @@ export function WindLife(life: Life & { gust: Gust }) {
   return (
     <>
       <Windy phase={phase} time={time} gust={gust} calm={quiet} />
-      <Kite pose={kite} time={time} onPress={go} />
+      {!life.empty && <Kite pose={kite} time={time} onPress={go} />}
       <Puffs ref={puff} colour="#f3f0dc" opacity={0.6} />
     </>
   );

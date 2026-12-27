@@ -2,8 +2,6 @@ package boo.fini.widget;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 /** The favourite's daily outing. The same sums as trips.ts, so the widget and the app always agree. */
@@ -28,7 +26,7 @@ final class Trips {
     private static int[] outing(int fini, int day, int met) {
         int from = met / DAY;
         if (met == 0 || day < from) return null;
-        int leaves = day * DAY + 9 * 60 + Visits.mix(fini, day, 5) % 120, length = 90;
+        int leaves = day * DAY + 9 * 60 + mix(fini, day, 5) % 120, length = 90;
         if (day == from && met + SOON > leaves) { leaves = met + 10; length = 20; }
         return leaves + length > day * DAY + LAST ? null : new int[] {day, leaves, leaves + length};
     }
@@ -50,11 +48,11 @@ final class Trips {
         return 0;
     }
 
-    /** Who looks after the place while it's out. */
-    static int sitter(int fini, List<Integer> all, int day) {
-        List<Integer> others = new ArrayList<>(all);
-        others.remove((Integer) fini);
-        return others.isEmpty() ? 0 : others.get(Visits.mix(fini, day, 6) % others.size());
+    static int mix(int a, int b, int c) {
+        int h = a * 73856093 ^ b * 19349663 ^ c * 83492791;
+        h ^= h >>> 13;
+        h *= 0x5bd1e995;
+        return (h ^ h >>> 15) & 0x7fffffff;
     }
 
     static String clock(int minute) { return String.format(Locale.UK, "%d:%02d", minute % DAY / 60, minute % 60); }

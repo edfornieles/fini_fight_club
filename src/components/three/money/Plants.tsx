@@ -135,7 +135,8 @@ export function Plants({ days, money, phase, time, gust, today, onTouch }: { day
 }
 
 const HIGH = (tall: number) => 0.7 + tall * 0.9;
-function Plant({ bed, day, was, money, phase, time, gust, today, wait, onTouch }: { bed: number; day: Day; was?: Day; money: Money; phase: DayPart; time: Time; gust: Gust; today?: MutableRefObject<Today>; wait: number; onTouch: (today: boolean, x: number) => void }) {
+/** One of them by itself, for the widget's pictures. */
+export function Plant({ bed, day, was, money, phase, time, gust, today, wait, onTouch }: { bed: number; day: Day; was?: Day; money: Money; phase: DayPart; time: Time; gust: Gust; today?: MutableRefObject<Today>; wait: number; onTouch: (today: boolean, x: number) => void }) {
   const k = KINDS[bed], all = useRef<Group>(null), earth = useRef<Mesh>(null), touch = useRef<Mesh>(null), lit = useMemo(() => { const l = rgb(litBy(money, phase)); return today && money !== "down" && money !== "bigdown" ? l.lerp(l.clone().set(1, 0.97, 0.9), 0.5) : l; }, [money, phase, today]); // today's has a light of its own
   const g = useDrawn(() => plant(k, bed), [k, bed]), soil = useEarth();
   const m = useDrawn(() => new ShaderMaterial({

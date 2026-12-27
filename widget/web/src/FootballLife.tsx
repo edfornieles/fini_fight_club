@@ -60,10 +60,10 @@ const FACES: Record<string, [at: number, face: FaceName, ms: number, also?: () =
 const SPOT = new Vector3(-0.34, 0.17, 0.56), v = new Vector3(), BOARD = new Vector3(1.3, 2.7, -4);
 const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
-export function FootballLife(life: Life & { game: Game; fini: number; guest: number; gust: Gust; onSeen: (seen: boolean) => void }) {
-  const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, onSeen } = life, k = game.kind, is = PLAYING[k], ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
+export function FootballLife(life: Life & { game: Game; fini: number; guest: number; gust: Gust; /** Nobody is here: it is being photographed for the widget, which is about any team. */ empty?: boolean; onSeen: (seen: boolean) => void }) {
+  const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, empty, onSeen } = life, k = game.kind, is = PLAYING[k], ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null), ballAt = useRef<Group>(null);
-  const who = useMemo(() => roster.map((f, i) => ({ id: f.tokenId, i })).filter((f) => f.id !== fini && f.id !== guest).sort((a, b) => ((a.i * 7) % 30) - ((b.i * 7) % 30)).map((f) => f.i), [fini, guest]);
+  const who = useMemo(() => (empty ? [] : roster).map((f, i) => ({ id: f.tokenId, i })).filter((f) => f.id !== fini && f.id !== guest).sort((a, b) => ((a.i * 7) % 30) - ((b.i * 7) % 30)).map((f) => f.i), [fini, guest, empty]);
   const ball = useMemo(football, []);
   useEffect(() => () => ball.traverse((o) => { const m = o as { geometry?: { dispose(): void } }; m.geometry?.dispose(); }), [ball]);
   const stir = useRef<Stir>({ wave: -99, leap: 0 }), wool = useRef<Wool>({ how: "", left: new Vector3(-0.4, 0.7, 0), right: new Vector3(0.4, 0.7, 0), angle: 0, long: 0.3 });
@@ -201,12 +201,12 @@ export function FootballLife(life: Life & { game: Game; fini: number; guest: num
       {(BAD(k) || k === "rest" || k === "match") && <Mist time={time} colour={dark ? "#7f92cf" : phase === "day" || phase === "morning" ? "#eef5f2" : "#ffdfe0"} thick={BAD(k) ? 0.7 : 0.4} />}
       {k === "bigwin" && dark && !quiet && <Fireworks time={time} from={show} />}
       {is.drift && <Drift key={is.drift} what={is.drift} time={time} gust={gust} lit={lit} calm={quiet || k === "bigloss"} colours={is.drift === "tape" ? [colours[0], colours[1], "#fff3cf"] : undefined} />}
-      <Board game={game} shown={over ? st.told || up.current : true} lit={lit} onFlip={flipped} onPress={lookUp} />
-      <Pennants form={game.form} colours={colours} lit={lit} gust={gust} />
+      {!empty && <Board game={game} shown={over ? st.told || up.current : true} lit={lit} onFlip={flipped} onPress={lookUp} />}
+      <Pennants form={empty ? "" : game.form} colours={colours} lit={lit} gust={gust} />
       <Crowd who={who} ground={ground} time={time} gust={gust} lit={lit} stir={stir} colours={colours} calm={quiet} />
       <mesh position={[0, 1.1, -2.6]} visible={false} onPointerDown={(e) => { e.stopPropagation(); if (ground.full > 0) wave(); }}><boxGeometry args={[11, 1.7, 0.5]} /></mesh>
       <Scarf wool={wool} colours={colours} />
-      <group ref={ballAt} position={SPOT}>
+      <group ref={ballAt} position={SPOT} scale={empty ? 0 : 1}>
         <primitive object={ball} scale={0.85} />
         <mesh visible={false} onPointerDown={(e) => { e.stopPropagation(); kicked(); }}><sphereGeometry args={[0.27, 8, 6]} /></mesh>
       </group>

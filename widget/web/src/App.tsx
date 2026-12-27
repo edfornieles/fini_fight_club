@@ -12,8 +12,8 @@ import { type BallId, BALLS, nextBall, won } from "./balls";
 import type { BallNews } from "./BallGame";
 import { clock, jump } from "./clock";
 import { desk } from "./pretend";
-import { ROOM } from "./Finds";
-import { byId, drawPack, nameOf, NEXT_PACK, PACK, PACK_STARS, shelves, useGame } from "./game";
+import { ROOM } from "./Found";
+import { byId, drawPack, nameOf, NEXT_PACK, PACK, PACK_STARS, useGame } from "./game";
 import { HomeScene, lifeFor, type Panel } from "./HomeScene";
 import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, starsOf, type Treat, treatsFor } from "./care";
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
@@ -23,7 +23,13 @@ import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
 import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
+import type { RipApi } from "../../../src/components/home/RipPack";
 import { PackScene } from "./PackScene";
+import { arrange, type Slot, type Sort } from "../../../src/components/cards/arrange";
+import { Binder } from "../../../src/components/cards/Binder";
+import { CardOpen } from "../../../src/components/cards/CardOpen";
+import { roster } from "../../../src/game/run/roster";
+import { useFiniNames } from "../../../src/state/finiNamesStore";
 import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
 import { lightAt } from "./light";
@@ -34,11 +40,15 @@ import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
-import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, sitter, tripNow } from "./trips";
+import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow } from "./trips";
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
 type Screen = "age" | "young" | "pack" | "choose" | "link" | "pin" | "home";
 const NO_LINK: Link = { source: "daylight", config: {} };
+// The website's cards ask its own list what everyone is called.
+const called = () => useFiniNames.setState({ namesByToken: useGame.getState().names });
+called();
+useGame.subscribe((now, was) => { if (now.names !== was.names) called(); });
 
 export function App() {
   const g = useGame();
@@ -58,22 +68,22 @@ export function App() {
   const [gift, setGift] = useState<{ find: FindId | null; treats: Treat[] } | null>(null);
   const [aside, setAside] = useState(""); // what the visitor is saying
   const [fresh, setFresh] = useState(0); // counts the times to look at everything again
-  const actor = useRef<ActorApi | null>(null), guestActor = useRef<ActorApi | null>(null);
+  const sealed = useRef<RipApi>(null), actor = useRef<ActorApi | null>(null), guestActor = useRef<ActorApi | null>(null);
 
   // ---- the time, who is out and who has dropped in
   const [now, setNow] = useState(clock);
   useEffect(() => { const t = setInterval(() => setNow(clock()), 15_000); return () => clearInterval(t); }, []);
   const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
-  const showing = away && wanted === g.favourite ? sitter(g.favourite, g.finis, trip.day) : wanted, home = showing === g.favourite ? trip.state : "home";
+  const showing = wanted, home = showing === g.favourite ? trip.state : "home";
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
   desk.looking = showing;
-  const caller = screen === "home" && !sleep && !reading?.warn ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
+  const guest = screen === "home" && home !== "away" && !sleep && !reading?.warn ? guestOf(showing, g.finis, now) : 0, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const care = homeOf(g.kept), stars = starsOf(g), treats = treatsFor(care, showing), full = !hungry(care, showing, now.getTime());
   const [opening, setOpening] = useState(false), giftReady = giftNow(care, now.getTime()).ready, packReady = stars >= PACK_STARS && g.finis.length < 30 && !opening;
 
@@ -108,6 +118,8 @@ export function App() {
   }), []);
   useEffect(() => {
     window.__finiBack = () => {
+      const card = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (card) { card.close(); return true; }
       if (linking) { setLinking(null); return true; }
       if (sheet === "signin") { setSheet("settings"); return true; }
       if (gift) { setGift(null); return true; }
@@ -206,13 +218,13 @@ export function App() {
     setGift({ find, treats });
   }
 
-  // Widget pictures: the favourite first.
+  // Widget pictures: whoever you are with first, then your best pal.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.favourite, g.finis.length, screen === "pack", key]);
+  }, [g.favourite, g.finis.length, screen === "pack", key, showing, reading?.pose, readings[g.favourite]?.pose]);
   const put = g.out.join();
   useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
   useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);
@@ -271,7 +283,7 @@ export function App() {
     <div className="app" style={space} data-screen={screen} data-night={night}>
       <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
-          <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} say={setSay} />
+          <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} pack={sealed} />
         ) : at === "choose" ? (
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
@@ -321,7 +333,7 @@ export function App() {
 
       {screen === "pack" && (
         <section className="foot">
-          {card.step < 0 ? <h1 key="rip">{say || "Rip it open"}</h1> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
+          {card.step < 0 ? <><h1>Press the pack to open it</h1><button className="unseen" onClick={() => sealed.current?.rip()}>Rip the pack open</button></> : !card.up ? <h1 key={`t${card.step}`}>Tap to turn it over</h1> : cardFini && (
             <div key={card.step} className="reveal">
               <b className={`rare r-${rarity(cardFini).id}`}>{rarity(cardFini).label}</b>
               <button className="go" onClick={nextCard}>{card.step + 1 < pack.length ? "Next card" : g.finis.length ? "Take them home" : "Meet them all"}</button>
@@ -386,7 +398,7 @@ export function App() {
             <section className="foot found-it"><button className="go" onClick={unwrap}>See what {name} found</button></section>
           ) : !panel && !gift && g.favourite > 0 && !reading?.warn && (
             <button className="trip" onClick={() => { sound.tap(); setSheet("finds"); }}><Icon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6" />{
-              away ? `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
+              away ? home === "away" ? `Out exploring together. Home about ${clockTime(trip.back)}` : `${nameOf(g.favourite, g.names)} is out exploring. Back about ${clockTime(trip.back)}` : home === "packing" ? `Setting off at ${clockTime(trip.leaves)}` : trip.leaves ? `Next adventure ${trip.leaves > minute + 60 * 9 || Math.floor(trip.leaves / 1440) > Math.floor(minute / 1440) ? "tomorrow" : "at"} ${clockTime(trip.leaves)}` : "Things we've found"}</button>
           )}
           {gift && (
             <section className="foot card gift-card">
@@ -471,52 +483,46 @@ function Ready() {
   return null;
 }
 
+/** Your binder, the same one as on the website: a pocket for every Finiboo there is. Take a card out to read it and to do things with whoever is on it. */
 function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
-  const g = useGame(), [by, setBy] = useState<"family" | "clan">("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(showing);
-  const list = shelves(by).filter((s) => !only || s.have), f = byId.get(chosen)!, link = g.links[chosen] ?? NO_LINK, [name, setName] = useState(nameOf(chosen, g.names));
-  const pick = (id: number) => { sound.tap(); setChosen(id); setName(nameOf(id, g.names)); };
-  const rename = () => { const n = name.trim().slice(0, 16), was = nameOf(chosen, g.names); if (n !== was) callIt(chosen, n === f.name ? "" : n); if (!n) setName(f.name); };
+  const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
+  const { pockets, groups } = useMemo(() => {
+    const own = new Set(g.finis);
+    return arrange(roster.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
+  }, [g.finis, g.favourite, by, only]);
+  const yours = pockets.filter((s): s is Slot => !!s?.have), at = yours.findIndex((s) => s.fini.tokenId === chosen);
   return (
-    <Sheet title="Your Finiboos" className="tall" onClose={onClose}>
-      <div className="chosen" style={{ "--c": FAMILY[f.family].color } as CSSProperties}>
-        <Portrait id={chosen} />
-        <div>
-          <input value={name} aria-label="Name" maxLength={16} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
-          <small>{FAMILY[f.family].name} · {f.clan}<br />{sourceOf(link.source).icon} {about(link.source, link.config)}</small>
-          <div className="pair">
-            <button className="go small" onClick={() => onShow(chosen)}>Visit</button>
-            <button className="go small pale" disabled={g.favourite === chosen} onClick={() => { sound.cheer(); haptic("click"); chooseFavourite(chosen); }}>{g.favourite === chosen ? "Your favourite" : "Make favourite"}</button>
-          </div>
-        </div>
-      </div>
-      {chosen !== g.favourite && <p className="fine">{nameOf(g.favourite, g.names)} and {name || f.name}: {BOND[bondOf(chosen, g.favourite)].toLowerCase()}</p>}
-      {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < 30 && (
-        <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} stars to your next pack</small></div>
-      )}
+    <Sheet title={`Your binder, ${g.finis.length} of ${roster.length}`} className="tall is-binder" onClose={onClose}>
       <div className="sort">
         <div role="group" aria-label="Group by">
           {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}
         </div>
         <button aria-pressed={only} onClick={() => { sound.tap(); setOnly(!only); }}>Only mine</button>
       </div>
-      {list.map((s) => (
-        <section key={s.key} className="shelf" style={{ "--c": s.colour } as CSSProperties}>
-          <h2>{s.title}{by === "clan" && <small> {FAMILY[s.clans[0].finis[0].family].name}</small>}<span>{s.have} of {s.clans.reduce((n, c) => n + c.finis.length, 0)}</span></h2>
-          <div className="cells">
-            {s.clans.flatMap((c) => c.finis.filter((x) => !only || g.finis.includes(x.tokenId)).map((x) => {
-              const mine = g.finis.includes(x.tokenId);
-              return (
-                <button key={x.tokenId} disabled={!mine} aria-pressed={chosen === x.tokenId} onClick={() => pick(x.tokenId)}>
-                  {mine ? <Portrait id={x.tokenId} /> : <span className="missing" aria-hidden="true">?</span>}
-                  <b>{mine ? nameOf(x.tokenId, g.names) : "Not met yet"}</b>{by === "family" && <small>{c.clan}</small>}
-                  {g.favourite === x.tokenId && <i aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.400A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.400C21.500 12 19 15.500 12 21Z" fill="currentColor" /></svg></i>}
-                </button>
-              );
-            }))}
-          </div>
-        </section>
-      ))}
+      <Binder key={`${by}${only}`} slots={pockets} groups={groups} narrow onOpen={(id) => { sound.swish(); haptic("click"); setChosen(id); }} />
+      {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < 30 && (
+        <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} stars to your next pack</small></div>
+      )}
+      {at >= 0 && (
+        <CardOpen slot={yours[at]} onClose={() => setChosen(0)} onStep={yours.length > 1 ? (n) => { sound.swish(); setChosen(yours[(at + n + yours.length) % yours.length].fini.tokenId); } : undefined}>
+          <CardMenu key={chosen} id={chosen} here={chosen === showing} onShow={() => onShow(chosen)} />
+        </CardOpen>
+      )}
     </Sheet>
+  );
+}
+function CardMenu({ id, here, onShow }: { id: number; here: boolean; onShow: () => void }) {
+  const g = useGame(), f = byId.get(id)!, link = g.links[id] ?? NO_LINK, [name, setName] = useState(nameOf(id, g.names)), best = g.favourite === id;
+  const rename = () => { const n = name.trim().slice(0, 16), was = nameOf(id, g.names); if (n !== was) callIt(id, n === f.name ? "" : n); if (!n) setName(f.name); };
+  return (
+    <div className="card-menu">
+      <label>Name<input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>
+      <p>{about(link.source, link.config)}{best ? "." : `. ${BOND[bondOf(id, g.favourite)]} with ${nameOf(g.favourite, g.names)}.`}</p>
+      <div className="pair">
+        <button className="go small" onClick={onShow}>{here ? "Go back to them" : "Visit"}</button>
+        <button className="go small pale" disabled={best} onClick={() => { sound.cheer(); haptic("click"); chooseFavourite(id); }}>{best ? "Your favourite" : "Make favourite"}</button>
+      </div>
+    </div>
   );
 }
 /** How it went, what you've won, and what's next. */
@@ -561,17 +567,6 @@ function FindPicture({ id }: { id: FindId }) {
     let live = true;
     if (!pictures.has(id)) pictures.set(id, findPhoto(id, 220).then((c) => c.toDataURL("image/webp", 0.88)));
     void pictures.get(id)!.then((s) => { if (live) setSrc(s); });
-    return () => { live = false; };
-  }, [id]);
-  return src ? <img src={src} alt="" /> : <span className="missing" aria-hidden="true" />;
-}
-
-/** A still of a Fini, taken once and kept while the app is open. */
-function Portrait({ id }: { id: number }) {
-  const [src, setSrc] = useState("");
-  useEffect(() => {
-    let live = true;
-    void import("./portrait").then((m) => m.portrait(id)).then((s) => { if (live) setSrc(s); }, () => {});
     return () => { live = false; };
   }, [id]);
   return src ? <img src={src} alt="" /> : <span className="missing" aria-hidden="true" />;

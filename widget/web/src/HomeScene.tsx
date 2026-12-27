@@ -29,7 +29,7 @@ import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
-import { Finds, Unwrapped } from "./Finds";
+import { Finds, Unwrapped } from "./Found";
 import type { Pose } from "./props";
 import { useSenses } from "./senses";
 import { useSlowly } from "./slowly";
@@ -86,8 +86,12 @@ export const moneyFor = (source: string, sky: string, pose: string | undefined, 
 const GARDEN = { at: [0.34, 1.35, 6.8] as [number, number, number], look: [0.34, 1.22, 0] as [number, number, number], across: 3.05 }, TALL = { ...GARDEN, look: [0.34, 1.32, 0] as [number, number, number], across: 3.3 };
 /** So is football: a small ground at the edge of the meadow. */
 export const gameFor = (source: string, sky: string, game?: Game): Game | null => (source === "football" && sky !== "rain" ? game ?? NO_GAME : null);
+/** The logo's yellow, for the widget's backgrounds: they are for any team. */
+const PLAIN: [string, string] = ["#ffd95f", "#fffaf0"];
 /** Room for the steps behind it, and the scoreboard over its shoulder. */
 const GROUND = { at: [0.12, 1.5, 6.9] as [number, number, number], look: [0.12, 1.36, 0] as [number, number, number], across: 3.15 };
+/** Nobody home, for the widget's backgrounds (scripts/worlds.mjs). It stands a third of the way across: World.java knows where. Between the trees, unless something in the scene is there for it. */
+const EMPTY: Partial<Record<Weather, number>> = { storm: 5.3, tornado: 6.3, hot: 5.2 };
 /** What it does between one thing and the next, where its paws are free. */
 const ANYTIME = [HUM.clip, PLOP.clip], NONE: string[] = [];
 const PASTIMES: Partial<Record<Weather, string[]>> = { sun: [SNEEZE.clip, HUM.clip, PLOP.clip], stars: [PLOP.clip, HUM.clip], snow: [SNEEZE.clip, HUM.clip], frost: [SNEEZE.clip] };
@@ -105,7 +109,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const played = useMemo(() => gameFor(source, above, match), [source, above, JSON.stringify(match)]);
+  const played = useMemo(() => { const m = gameFor(source, above, match); return m && !fini ? { ...m, colours: PLAIN } : m; }, [source, above, JSON.stringify(match), !fini]);
   const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices, game: played }), [light, above, lasted, cash, prices, played]);
   // The evening comes on slowly. Weather turns while you watch.
   const { phase, sky, spell, money, series, game } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.game !== b.game || a.money !== b.money || a.series !== b.series ? 1.2 : a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
@@ -219,24 +223,24 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   if ((!kind && !money && !game) || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
   if (kind !== "wind" && kind !== "storm" && kind !== "tornado" && !money && !game) gust.value = 0;
-  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
+  const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
   return (
     <>
-      <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
+      {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />}
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} game={game} gust={gust} season={year.season} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
-      {kind === "wind" && <WindLife key={`${visit} ${spell}`} {...its} gust={gust} />}
+      {kind === "wind" && <WindLife key={`${visit} ${spell}`} {...its} gust={gust} empty={empty} />}
       {kind === "fog" && <FogLife key={`${visit} ${spell}`} {...its} />}
       {kind === "storm" && <StormLife key={`${visit} ${spell}`} {...its} gust={gust} />}
       {kind === "tornado" && <TwisterLife key={`${visit} ${spell}`} {...its} gust={gust} />}
       {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
       {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
-      {money && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} onSeen={setSees} />}
+      {money && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} />}
       <YearLife year={money || game ? gardenYear(year) : year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={kind ? kind === "sun" || kind === "stars" || kind === "wind" : money ? money === "up" || money === "level" || money === "shut" : game ? game.kind !== "loss" && game.kind !== "bigloss" : source !== "weather"} />
-      {game && <FootballLife key={visit} {...its} game={game} fini={fini} guest={guest} gust={gust} onSeen={setSees} />}
+      {game && <FootballLife key={visit} {...its} game={game} fini={fini} guest={guest} gust={gust} empty={empty} onSeen={setSees} />}
       <group onPointerDown={touch.down}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
