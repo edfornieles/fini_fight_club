@@ -67,7 +67,7 @@ describe("chat", () => {
     expect(chat.reply("what do you remember?", { ...t, told: [a.remember!] }, 0).text).toContain("you love pancakes");
   });
   it("answers with the real news", () => {
-    const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "" } as const;
+    const reading = { mood: "sad", pose: "", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "" } as const;
     expect(chat.reply("what's the weather?", { name: "Pip", reading: { ...reading, series: [] }, told: [], full: 3, hour: 12, hearts: 0 }, 0).text).toContain("raining, 9°C");
   });
 });

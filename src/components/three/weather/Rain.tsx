@@ -314,7 +314,7 @@ const outline = (a: number) => {
   const back = Math.max(0, Math.cos(a)); // a = 0 points behind the Fini, where the notch is
   return 0.9 + 0.1 * Math.cos(2 * a) * -0.6 - 0.34 * back ** 14 + 0.13 * Math.max(0, -Math.cos(a)) ** 9 + 0.012 * Math.sin(a * 11);
 };
-function leafShape() {
+export function leafShape() {
   const R = 14, A = 72, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let i = 0; i <= R; i++)
     for (let j = 0; j <= A; j++) {
@@ -331,7 +331,7 @@ function leafShape() {
   g.computeVertexNormals();
   return g;
 }
-function paintLeaf() {
+export function paintLeaf() {
   const c = document.createElement("canvas"), S = (c.width = c.height = 512), g = c.getContext("2d")!, rng = createRng(9), mid = S / 2;
   const f = g.createRadialGradient(mid, mid, 10, mid, mid, mid);
   f.addColorStop(0, "#c5ea86");

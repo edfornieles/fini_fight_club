@@ -16,12 +16,12 @@ export const LEAF = { clip: "fin_custom_leaf", up: 62 / 30, down: 92 / 30, drip:
 export const PUDDLE = { clip: "fin_custom_puddle", spots: 10 / 30, go: 34 / 30, land: 51 / 30, stomps: [70 / 30, 80 / 30, 90 / 30], proud: 96 / 30, home: 121 / 30, reach: 0.6 };
 
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
-export const LOOP: Record<Mood | "love", { clip: string; from: number; length: number }> = {
+export const LOOP: Record<Mood | "rain", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },
   happy: { clip: "fin_happy_idle2", from: 0.4, length: 1.2 },
   calm: { clip: "fin_neutral_idle", from: 0.5, length: 1.4 },
   sleepy: { clip: "fin_neutral_yawn", from: 0.5, length: 1.6 },
   sad: { clip: "fin_mope", from: 1, length: 1.6 },
   poorly: { clip: "fin_neutral_littlecold", from: 1, length: 1 },
-  love: { clip: "fin_superhappy_jumpwave", from: 1, length: 0.9 },
+  rain: { clip: "fin_custom_leaf", from: 4.7, length: 1.2 },
 };

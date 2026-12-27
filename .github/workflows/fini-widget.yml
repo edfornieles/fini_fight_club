@@ -1,7 +1,7 @@
 name: Fini widget app
 on:
   push:
-    branches: [fini-phone, claude/project-thread-57wy72]
+    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f]
     paths: ['widget/**', '.github/workflows/fini-widget.yml']
 permissions:
   contents: read
@@ -37,6 +37,10 @@ jobs:
           name: fini-widget
           path: widget/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      # The same app as one web page, to open on a computer straight from the run.
+      - run: npm run widget:laptop
+      - uses: actions/upload-artifact@v7
+        with: { path: widget/dist/fini-on-your-laptop.html, archive: false, if-no-files-found: error }
   phone:
     needs: build
     runs-on: ubuntu-latest

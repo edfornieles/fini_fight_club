@@ -30,6 +30,8 @@ export type ActorApi = {
 /** The move being played, from the last frame to this one, in seconds: so splashes land exactly when feet do. */
 export type OnMove = (clip: string, from: number, to: number) => void;
 
+/** Faces with nothing to blink. */
+const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow"]);
 const _q = new Quaternion(), _p = new Quaternion(), _e = new Euler(), _v = new Vector3(), _w = new Vector3();
 
 export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove }>(
@@ -167,8 +169,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
 
       if (st.face && st.t > st.faceUntil) st.face = null;
       if (st.t > st.blinkAt + 0.13) st.blinkAt = st.t + 1.8 + Math.random() * 3.6;
-      const face = st.face ?? mood, blink = lively && st.t > st.blinkAt && face !== "love" && face !== "munch", key = face + blink;
-      if (key !== st.worn && wear(root, face, blink)) st.worn = key;
+      const face = st.face ?? mood, blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
+      if (key !== st.worn) { wear(root, face, blink); st.worn = key; }
     });
 
     return (

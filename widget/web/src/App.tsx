@@ -98,7 +98,7 @@ export function App() {
   // Widget pictures: the favourite first.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])], () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.favourite, g.finis.length, screen === "pack"]);
@@ -144,7 +144,7 @@ export function App() {
 
   return (
     <div className="app" style={space} data-screen={screen} data-night={night}>
-      <Canvas flat shadows="soft" dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
+      <Canvas flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
           <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} say={setSay} />
         ) : at === "choose" ? (
