@@ -588,6 +588,6 @@ const L3 = localStorage.getItem("look3d") === "1";
 function Look3({ icon }: { icon: string }) {
   const g = useRef<Group>(null), t = useRef(0);
   const o = useMemo(() => snackModel(SNACK_3D[Math.max(0, ["🍓", "🌶️", "🍯", "🌰"].indexOf(icon))]), [icon]);
-  useFrame((_, dt) => { t.current += dt * playbackSpeed(); const u = t.current / EAT_TIME, k = u < 0.12 ? u / 0.12 : u < 0.24 ? 1 : u < 0.37 ? 0.75 : u < 0.5 ? 0.45 : 0; if (g.current) { g.current.scale.setScalar(Math.max(0.001, 0.46 * k)); g.current.rotation.y = -0.3 + Math.sin(t.current * 3) * 0.25; } });
+  useFrame((_, dt) => { t.current += dt * playbackSpeed(); const u = t.current / EAT_TIME, k = Math.min(1, u / 0.05); if (g.current) { g.current.scale.setScalar(Math.max(0.001, 0.46 * k)); g.current.rotation.y = -0.3 + Math.sin(t.current * 3) * 0.25; } });
   return <group ref={g} position={[0, 0.62, 0.62]}><primitive object={o} /></group>;
 }

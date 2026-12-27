@@ -53,7 +53,7 @@ async function snack(size, team, item, name) {
 
 const B = process.env.BASE ?? "http://localhost:5198", A = "http://localhost:5199", KINDS = { "🍓": "berry", "🌶️": "chili", "🍯": "honey", "🌰": "acorn" };
 const pics = (p) => p.evaluate((K) => { const w = document.createTreeWalker(document.querySelector(".dojo-stage-full") ?? document.body, 4), hit = []; while (w.nextNode()) for (const k in K) if (w.currentNode.data.includes(k)) hit.push([w.currentNode, k]);
-  for (const [n, k] of hit) { const s = document.createElement("span"); s.innerHTML = n.data.replace(k, `<img src="/look3d/${K[k]}.png" style="height:1.45em;width:1.45em;vertical-align:-0.38em;margin:-0.2em -0.1em">`); n.replaceWith(s); } return Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); }, KINDS);
+  for (const [n, k] of hit) { const s = document.createElement("span"); s.innerHTML = n.data.replace(k, `<img src="/look3d/${K[k]}.png" style="display:inline-block;height:1.45em;width:1.45em;vertical-align:-0.38em;margin:-0.2em -0.1em">`); n.replaceWith(s); } return Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); }, KINDS);
 async function run(base, size, item, name, d3, steps) {
   const team = [1077, 1068, 1052], p = await open(size, team, 2, d3 ? { look3d: "1" } : {});
   try {
@@ -62,10 +62,10 @@ async function run(base, size, item, name, d3, steps) {
       const o = j.cup.shop.find((x) => x && x.item.id in SNACKS); j.cup.shop = ["berry", "chili", "honey", "acorn"].map((id) => ({ ...o, item: SNACKS[id], frozen: false })); localStorage.setItem(k, JSON.stringify(j)); }, item);
     await p.reload(); await p.locator(".coach").first().waitFor(); await settle(p, 6000);
     if (steps) { if (d3) await pics(p); await shot(p, name + "-camp"); await tap(p.getByRole("button", { name: /Items$/ })); await p.waitForTimeout(1500); if (d3) await pics(p); await shot(p, name + "-items"); await p.context().close(); return; }
-    await tap(p.getByRole("button", { name: /^Do battle/ })); await p.locator(".arena-snack").first().waitFor({ timeout: 60000 }); await p.waitForTimeout(150); await shot(p, name); await p.waitForTimeout(400); await shot(p, name + "2");
+    await tap(p.getByRole("button", { name: /^Do battle/ })); await p.addStyleTag({ content: ".arena-snack *{animation:none!important}" }); await p.locator(".arena-snack").first().waitFor({ timeout: 60000 }); for (const t of ["", "2", "3"]) { await p.waitForTimeout(350); await shot(p, name + t); }
   } catch (e) { console.log("FAIL", name, e.message.slice(0, 300)); process.exitCode = 1; await shot(p, `${name}-FAIL`).catch(() => {}); }
   await p.context().close();
 }
-if (mode === "camp") { if (!process.env.BASE) await run(B, "i13", "berry", "old", 0, 1); await run(A, "i13", "berry", "emoji", 0, 1); await run(A, "i13", "berry", "model", 1, 1); await run(A, "small", "berry", "small", 0, 1); }
+if (mode === "camp") { if (!process.env.BASE) await run(B, "i13", "berry", "old", 0, 1); await run(A, "i13", "berry", "emoji", 0, 1); await run(A, "i13", "berry", "model", 1, 1); }
 else for (const i of ["berry", "chili", "honey"]) { await run(A, "i13", i, `eat-${i}-emoji`, 0); await run(A, "i13", i, `eat-${i}-model`, 1); }
 await b.close();
