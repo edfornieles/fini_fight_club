@@ -215,7 +215,7 @@ export function CollectionPage() {
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
               : benchFull ? "Swap or retire someone to open another pack."
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
-              : <><Link to="/play">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
+              : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
           </p>
         </div>
         {canBuyPack ? (

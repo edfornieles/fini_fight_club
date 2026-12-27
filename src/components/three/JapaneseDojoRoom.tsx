@@ -583,29 +583,6 @@ function SakuraVase() {
   );
 }
 
-/** Cute plush round zabuton cushion marking a Fini's cozy home spot. */
-export function Zabuton({
-  position,
-  color,
-}: {
-  position: [number, number];
-  color: string;
-}) {
-  return (
-    <group position={[position[0], 0.008, position[1]]}>
-      <mesh scale={[0.68, 0.085, 0.62]}>
-        <sphereGeometry args={[1, 24, 12]} />
-        <meshStandardMaterial color={color} roughness={0.92} />
-      </mesh>
-      {/* Center stitched button */}
-      <mesh position={[0, 0.072, 0]}>
-        <sphereGeometry args={[0.05, 12, 8]} />
-        <meshStandardMaterial color="#fff8e8" roughness={0.85} />
-      </mesh>
-    </group>
-  );
-}
-
 export function JapaneseDojoRoom({ phase }: { phase: DayPhase }) {
   const p = PALETTE[phase];
   const floorTex = useHinokiFloorTexture(phase);

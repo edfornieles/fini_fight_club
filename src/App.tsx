@@ -23,7 +23,6 @@ const RallyPage = lazy(() => import("./pages/RallyPage").then(m => ({ default: m
 const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
 const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default: m.PantryPage })));
 const DiscordPage = lazy(() => import("./pages/DiscordPage").then(m => ({ default: m.DiscordPage })));
-const PlayPage = lazy(() => import("./pages/PlayPage").then(m => ({ default: m.PlayPage })));
 const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
 const CollectionPage = lazy(() => import("./pages/CollectionPage").then(m => ({ default: m.CollectionPage })));
 const FiniLeaderboardPage = lazy(() => import("./pages/FiniLeaderboardPage").then(m => ({ default: m.FiniLeaderboardPage })));
@@ -48,7 +47,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
   }
 }
 
-const GuysMock = lazy(() => import("./mock/GuysMock"));
 export default function App() {
   const { pathname, hash } = useLocation(), how = useNavigationType();
   // A new page starts at its top. Going back keeps your place.
@@ -88,19 +86,17 @@ function MainApp() {
             <Route path="/meet" element={<MeetPage />} />
             <Route path="/errand" element={<ErrandPage />} />
             <Route path="/visit/:fini?" element={<VisitPage />} />
-            {import.meta.env.DEV && <Route path="/guys-mock" element={<GuysMock />} />}
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<CollectionPage />} />
             <Route path="/pantry" element={<PantryPage />} />
-            <Route path="/play" element={<PlayPage />} />
             <Route path="/discord" element={<DiscordPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Pages that no longer exist: old links and bookmarks still land somewhere. */}
             {["/crypto/*", "/battle/*", "/claim"].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}
-            {["/account", "/profile", "/p/*", "/challenge", "/strategies", "/tournament"].map((p) => <Route key={p} path={p} element={<Navigate to="/start" replace />} />)}
+            {["/account", "/profile", "/p/*", "/challenge", "/strategies", "/tournament", "/play"].map((p) => <Route key={p} path={p} element={<Navigate to="/start" replace />} />)}
             <Route path="/fight-club/*" element={<Navigate to="/run" replace />} />
             <Route path="/leaderboard" element={<FiniLeaderboardPage />} />
             <Route path="/fini/:tokenId" element={<FiniProfilePage />} />

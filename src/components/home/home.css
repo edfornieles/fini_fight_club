@@ -153,6 +153,3 @@
 @media (prefers-reduced-motion: reduce) { .home-app__phone img { transition: none; } .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }
 .home-hero__who p a { color: inherit; text-underline-offset: 4px; }
 
-/* /play is the two games and nothing else, so they fill the screen. */
-.home--play .home-game { height: calc(100svh - 64px); max-height: 1000px; }
-@media (max-width: 820px) { .home--play .home-game { height: 540px; } }
