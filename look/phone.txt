@@ -1,0 +1,46 @@
+Row: 0 sticker_pack_identifier=finiboo_moments_1, sticker_pack_name=Finiboo, sticker_pack_publisher=Finiboo, sticker_pack_icon=tray.png, android_play_store_link=, ios_app_download_link=, sticker_pack_publisher_email=, sticker_pack_publisher_website=https://fini.boo, sticker_pack_privacy_policy_website=, sticker_pack_license_agreement_website=, image_data_version=1, whatsapp_will_not_cache_stickers=0, animated_sticker_pack=1
+Row: 0 sticker_file_name=hi.webp, sticker_emoji=👋, sticker_accessibility_text=Pip in a horned helmet waves hello
+Row: 1 sticker_file_name=yes.webp, sticker_emoji=🙌,✅, sticker_accessibility_text=Wags the fox jumps for joy
+Row: 2 sticker_file_name=nope.webp, sticker_emoji=🙅,❌, sticker_accessibility_text=Ember the fire dragon slowly shakes its head
+Row: 3 sticker_file_name=love.webp, sticker_emoji=😍,❤️, sticker_accessibility_text=Floss, made of candyfloss, dances with hearts in its eyes
+Row: 4 sticker_file_name=haha.webp, sticker_emoji=😂,🤣, sticker_accessibility_text=Jelly rolls about, crying with laughter
+Row: 5 sticker_file_name=sob.webp, sticker_emoji=😭, sticker_accessibility_text=Nimbus the cloud sobs, tears flying everywhere
+Row: 6 sticker_file_name=night.webp, sticker_emoji=😴,🌙, sticker_accessibility_text=Orbit is fast asleep on the floor
+Row: 7 sticker_file_name=sorry.webp, sticker_emoji=🥺,🙏, sticker_accessibility_text=Twiggy holds out a drooping flower
+Row: 8 sticker_file_name=thanks.webp, sticker_emoji=🙏,💛, sticker_accessibility_text=Button the mushroom bows
+Row: 9 sticker_file_name=waiting.webp, sticker_emoji=⏳,🙄, sticker_accessibility_text=Comet taps a foot beside a watch
+Row: 10 sticker_file_name=hmm.webp, sticker_emoji=🤔, sticker_accessibility_text=Pixel tilts its head, not convinced
+Row: 11 sticker_file_name=what.webp, sticker_emoji=😱,🤯, sticker_accessibility_text=Twix cannot believe it
+Row: 12 sticker_file_name=rude.webp, sticker_emoji=😤,😠, sticker_accessibility_text=Ripple the water dragon steams with crossness
+Row: 13 sticker_file_name=five.webp, sticker_emoji=🥱,😴, sticker_accessibility_text=Fern opens one eye, refuses, and goes back to sleep
+Row: 14 sticker_file_name=didit.webp, sticker_emoji=🎉,🥳, sticker_accessibility_text=Sunny dances in a shower of confetti
+Row: 15 sticker_file_name=luck.webp, sticker_emoji=🍀,🌠, sticker_accessibility_text=Prism makes a wish on a shooting star for you
+Row: 16 sticker_file_name=goon.webp, sticker_emoji=🍿,👀, sticker_accessibility_text=Scout eats popcorn and listens closely
+Row: 17 sticker_file_name=obviously.webp, sticker_emoji=😎,💅, sticker_accessibility_text=Bolt in sunglasses with an ice lolly, unbothered
+Row: 18 sticker_file_name=actually.webp, sticker_emoji=🤓,☝️, sticker_accessibility_text=Bongo, in a beret and glasses, has a point to make
+Row: 19 sticker_file_name=omw.webp, sticker_emoji=🏃,💨, sticker_accessibility_text=Nova runs so fast it leaves dust behind
+- widget/stickers/app/stickers/hi.webp differ: byte 1, line 1
+- widget/stickers/app/stickers/what.webp differ: byte 1, line 1
+- widget/stickers/app/stickers/tray.png differ: byte 1, line 1
+Error while accessing provider:boo.fini.widget.stickers
+java.io.FileNotFoundException: No files supported by provider at content://boo.fini.widget.stickers/stickers_asset/finiboo_moments_1/contents.json
+	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:151)
+  boo.fini.widget/.Stickers:
+    Provider{11893 boo.fini.widget/.Stickers}
+
+ContentProvider Authorities:
+  [boo.fini.widget.stickers]:
+    Provider{11893 boo.fini.widget/.Stickers}
+      applicationInfo=ApplicationInfo{aa670d0 boo.fini.widget}
+
+Key Set Manager:
+12-27 23:47:36.755   290   290 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 23:47:36.821   290   290 I AndroidRuntime: Using default boot image
+12-27 23:47:36.821   290   290 I AndroidRuntime: Leaving lock profiling enabled
+12-27 23:47:36.984   291   291 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 23:47:37.035   291   291 I AndroidRuntime: Using default boot image
+12-27 23:47:37.035   291   291 I AndroidRuntime: Leaving lock profiling enabled
+12-27 23:47:45.528   882   882 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 23:47:45.540   864   864 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 23:47:49.049  1741  1741 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 23:47:49.116  1741  1741 I AndroidRuntime: Using default boot image
