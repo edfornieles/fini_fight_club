@@ -1,0 +1,5 @@
+coin | Never sleeps. Never sits still. Good luck.
+ground | 17 strong earthquakes in the last day, all round the world. The biggest was 5.8, near Kavieng, Papua New Guinea.
+bigday | A birthday, a gig, the last exam. It counts down and gets worse at hiding it.
+game | Every cup you've fought together.
+ring:desk:coin,ground,bigday,game 81 s
