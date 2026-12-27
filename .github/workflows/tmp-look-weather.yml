@@ -9,6 +9,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { part: [hot, frost, more] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +23,6 @@ jobs:
           npm run widget:dev & sleep 6
           mkdir -p widget/shots
           export CHROMIUM=/usr/bin/google-chrome
-          bash .github/tmp/look-weather.sh > widget/shots/log-day.txt 2>&1 || true
+          bash .github/tmp/look-weather.sh ${{ matrix.part }} > widget/shots/log-${{ matrix.part }}.txt 2>&1 || true
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f widget/shots && git commit -m "Temporary look" && git pull --rebase && git push
+          git add -f widget/shots && git commit -m "Temporary look" && (git pull --rebase && git push || (sleep 7; git pull --rebase && git push))
