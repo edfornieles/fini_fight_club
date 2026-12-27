@@ -14,6 +14,7 @@ export const FRAMES = 8, SIZE = 400;
 export type Shot = Pose | "happy" | "calm";
 /** What every Fini needs, whatever it is linked to. */
 export const ALWAYS: Shot[] = ["happy", "eat", "love", "asleep", "sulk", "calm"];
+export const TRAVEL: Shot[] = ["parcel", "packed"];
 export const ALBUM: Shot[] = ["happy", "calm", ...(Object.keys(POSES) as Pose[])];
 
 const breathe = () => new Promise((r) => setTimeout(r, 30));
@@ -26,11 +27,11 @@ async function giveWay(took: number) {
 }
 let queue: Promise<void> = Promise.resolve();
 
-export type Sitter = { fini: number; source: string; now?: string };
+export type Sitter = { fini: number; source: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
 /** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
 export function photograph(sitters: Sitter[], onDone?: () => void) {
   queue = queue.then(async () => {
-    const shots = ({ source, now }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...posesOf(source), ...ALWAYS])] as Shot[];
+    const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...posesOf(source), ...(travels ? TRAVEL : []), ...ALWAYS])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
@@ -55,6 +56,20 @@ async function album(fini: number, shots: Shot[]) {
       await giveWay(performance.now() - began);
     }
   }
+}
+
+/** The things about the place, one picture each. They are filed under Fini 0. */
+export function photographFinds(ids: FindId[], onDone?: () => void) {
+  queue = queue.then(async () => {
+    const todo = ids.filter((id) => !framesTaken(0, id));
+    for (const id of todo) {
+      const photo = await findPhoto(id, 240), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
+      if (blob) await call("frame", { fini: 0, mood: id, i: 0, data: await base64(blob) }).catch(() => {});
+      await giveWay(60);
+    }
+    if (todo.length) onDone?.();
+  });
+  return queue;
 }
 
 /** One Fini in front of the camera. */

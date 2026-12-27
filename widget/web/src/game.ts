@@ -3,6 +3,8 @@ import { create } from "zustand";
 import { roster, type Fini } from "../../../src/game/run/roster";
 import { load, save, type Link } from "./native";
 import { FAMILY, rarity } from "./families";
+import type { BallId } from "./balls";
+import type { FindId } from "./trips";
 
 export const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 export const PACK = 5, NEXT_PACK = 3, HEARTS_PER_PACK = 40; // the last one matches Care.java
@@ -18,11 +20,19 @@ export type Saved = {
   quiet: boolean;
   /** Hold the widget still. */
   still: boolean;
+  /** Best score with the ball, and the ball you play with. */
   best: number;
+  ball: BallId;
+  /** The minute you chose a favourite, and the day of the last thing you unwrapped. Outings are worked out from these. */
+  met: number;
+  unwrapped: number;
+  /** Everything brought home, oldest first, and what stands about the place, newest first. */
+  finds: FindId[];
+  out: FindId[];
   /** Little things you told a Fini. They stay on this phone. */
   told: string[];
 };
-const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, links: {}, opened: 0, quiet: false, still: false, best: 0, told: [] };
+const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, links: {}, opened: 0, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [] };
 
 type Game = Saved & { set: (change: Partial<Saved>) => void; reload: () => void };
 export const useGame = create<Game>((put, get) => ({

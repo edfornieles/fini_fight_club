@@ -1,0 +1,56 @@
+/** Made-up readings, for looking at the app in a browser. Skip ahead in time and the news changes. */
+import { clock } from "./clock";
+import type { Config, Reading } from "./native";
+
+type News = Partial<Reading>;
+const DAILY: Record<string, News[]> = {
+  weather: [
+    { mood: "happy", pose: "rain", subject: "Leeds", headline: "Raining, 9°C", detail: "Tomorrow: clear, 11°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
+    { mood: "happy", pose: "sun", subject: "Leeds", headline: "Clear, 19°C", detail: "Tomorrow: snowing, 1°C", say: "What a sky! Everybody out!", sky: "clear" },
+    { mood: "thrilled", pose: "snow", subject: "Leeds", headline: "Snowing, 1°C", detail: "Tomorrow: stormy, 7°C", say: "SNOW! Put your boots on!", sky: "snow" },
+    { mood: "poorly", pose: "storm", subject: "Leeds", headline: "Stormy, 7°C", detail: "Tomorrow: foggy, 6°C", say: "There's a storm. Hold my paw.", sky: "storm" },
+    { mood: "calm", pose: "fog", subject: "Leeds", headline: "Foggy, 6°C", detail: "Tomorrow: raining, 9°C", say: "I can't see my own feet.", sky: "fog" },
+  ],
+  football: [
+    { mood: "thrilled", pose: "bigwin", subject: "Example FC", headline: "Beat Sample Town 4-0", detail: "Next: Test United, Wed 30 Dec", say: "FOUR! I've lost my voice and one sock!" },
+    { mood: "calm", pose: "match", subject: "Example FC", headline: "Test United today", detail: "Kick-off 15:00", say: "I've got my scarf on. Both ends." },
+    { mood: "happy", pose: "win", subject: "Example FC", headline: "Beat Test United 2-1", detail: "Next: Sample Rovers, Sat 2 Jan", say: "We WON! I'm doing a lap of the garden!" },
+    { mood: "sad", pose: "loss", subject: "Example FC", headline: "Lost to Sample Rovers 0-1", detail: "Next: Sample Town, Sat 9 Jan", say: "We lost. I'd like a biscuit and a sit down." },
+  ],
+  company: [
+    { mood: "happy", pose: "up", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
+    { mood: "sad", pose: "down", subject: "Example", headline: "Down 1.9% today", detail: "£3.73 a share", say: "It went down a bit. It's still ours.", series: [3.9, 3.8, 3.85, 3.8, 3.78, 3.75, 3.73] },
+  ],
+  investments: [
+    { mood: "thrilled", pose: "bigup", subject: "Your investments", headline: "Up 3.6% today", detail: "Biggest move: Example, up 5.0%", say: "Look at it GO! I made a little hat.", series: [90, 92, 91, 97, 99, 98, 104] },
+    { mood: "calm", pose: "level", subject: "Your investments", headline: "Level today", detail: "Biggest move: Example, up 0.2%", say: "Nothing's happening. I quite like that.", series: [104, 103.8, 104, 104.1, 103.9, 104, 104.1] },
+  ],
+  steam: [{ mood: "happy", pose: "game", subject: "Player", headline: "11 hours in two weeks", detail: "Sample Quest: 31 of 49 achievements", say: "One more go. Then bed. Then one more go." }],
+  chess: [
+    { mood: "happy", pose: "checkmate", subject: "Player", headline: "Won 6, lost 4", detail: "Rapid rating 903", say: "Checkmate! I love that word.", series: [870, 880, 875, 890, 903] },
+    { mood: "calm", pose: "chess", subject: "Player", headline: "Won 4, lost 6", detail: "Rapid rating 888", say: "I'm thinking. It looks like napping.", series: [870, 880, 875, 903, 888] },
+  ],
+  battery: [
+    { mood: "sleepy", pose: "flat", subject: "Your phone", headline: "24% battery", detail: "Running on its own", say: "Getting sleepy. Got a cable?" },
+    { mood: "happy", pose: "plugged", subject: "Your phone", headline: "61% battery", detail: "Charging", say: "Mmm. Electric soup." },
+  ],
+  countdown: [
+    { mood: "happy", pose: "balloon", headline: "12 sleeps to go", detail: "Friday 8 January", say: "I'm counting on my toes. I ran out." },
+    { mood: "thrilled", pose: "packed", headline: "2 sleeps to go", detail: "Friday 8 January", say: "I've packed. It's all socks." },
+    { mood: "thrilled", pose: "cake", headline: "It's today!", detail: "Friday 8 January", say: "IT'S TODAY! It's actually today!" },
+  ],
+};
+function daylight(h: number): News {
+  if (h >= 6 && h < 11) return { mood: "happy", pose: "morning", headline: "Good morning", say: "You're up! I'm up! Let's do something!" };
+  if (h >= 11 && h < 17) return { mood: "happy", pose: "sun", headline: "Good afternoon", say: "I found a warm patch. Come and sit." };
+  if (h >= 17 && h < 21) return { mood: "calm", pose: "evening", headline: "Good evening", say: "Evening. My favourite bit." };
+  return { mood: "sleepy", pose: "asleep", headline: "Sleepy time", say: h >= 21 ? "I'm not tired. You're ti... zzz" : "Why are we awake?" };
+}
+let began = 0;
+/** The first one in each list, then the next each half hour. */
+export function news(source: string, config: Config): News {
+  const t = clock(), slot = Math.floor(t.getTime() / 1_800_000), all = DAILY[source];
+  began ||= slot;
+  if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
+  return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
+}
