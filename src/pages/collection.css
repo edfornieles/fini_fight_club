@@ -88,10 +88,23 @@
 .swap-done > div { display: flex; justify-content: center; gap: 24px; }
 .swap-done .fc { width: min(300px, 40vw); }
 .swap-done .fc { animation: swap-in 0.7s cubic-bezier(0.2, 1.1, 0.3, 1) both; }
-.is-swap .fc:first-child { --from: 110%; }
-.is-swap .fc:last-child { --from: -110%; }
 @keyframes swap-in { from { transform: translateX(var(--from, 0)); opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .swap-done .fc { animation: none; } }
+/* A swap that went through: dark, so the light shows, then the new card on its element's colour. */
+.cards-page.swap-stage { position: relative; min-height: calc(100svh - 64px); display: grid; place-items: center; background: #170b3d; color: #fff; overflow: hidden; }
+.swap-stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: 260vmax; height: 260vmax; margin: -130vmax; background: radial-gradient(circle, color-mix(in srgb, var(--glow), #fff 45%), var(--glow) 12%, transparent 34%), repeating-conic-gradient(from 5deg, color-mix(in srgb, var(--glow), #4a2fd0 45%) 0 9deg, color-mix(in srgb, var(--glow), #4a2fd0 72%) 9deg 18deg); opacity: 0; }
+.swap-stage.is-here::before { opacity: 1; transition: opacity 0.5s; animation: swap-rays 60s linear infinite; }
+.swap-play { position: absolute; inset: 0; pointer-events: none; }
+.swap-stage__got { position: relative; display: grid; justify-items: center; gap: 18px; padding: 24px 20px 32px; }
+.swap-stage__got > h2, .swap-stage__got > p { text-align: center; }
+.swap-stage__got > h2 { font-size: clamp(40px, 7vw, 84px); letter-spacing: -0.045em; line-height: 0.95; }
+.swap-stage__got .fc { width: min(320px, 66vw, 40svh); animation: swap-got 0.7s cubic-bezier(0.2, 1.5, 0.35, 1) both; }
+.swap-stage__got > p { font-size: 18px; font-weight: 600; }
+.swap-stage__got > :not(.fc) { animation: swap-words 0.4s 0.5s both; }
+@keyframes swap-got { from { transform: scale(0.35) rotate(-14deg); } }
+@keyframes swap-words { from { opacity: 0; transform: translateY(14px); } }
+@keyframes swap-rays { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .swap-stage.is-here::before, .swap-stage__got .fc, .swap-stage__got > :not(.fc) { animation: none; } }
 
 @media (max-width: 820px) {
   .cards-page.is-binder { --in: 16px; }
