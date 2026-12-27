@@ -10,7 +10,7 @@
  * Players are 14 and over.
  */
 const MODEL = "claude-haiku-5-5";
-const MAX_IN = 200;
+const MAX_IN = 400;
 
 /** The longest reply shown. The page tells anything over a few lines as several bubbles. */
 const MAX_OUT = 300;
@@ -149,7 +149,7 @@ export default async function handler(req, res) {
     if (HEAVY.test(text)) return res.status(200).json({ text: pick(NOT_ME), remember: null });
     if (!text) return res.status(502).json({ error: "friend is napping" });
     res.setHeader("cache-control", "no-store");
-    return res.status(200).json({ text: HELPLINE.test(text) ? text : whole(text, MAX_OUT, cut && !m), remember: m && !cut ? clip(m[1], 120) : null });
+    return res.status(200).json({ text: HELPLINE.test(text) ? text : whole(text, MAX_OUT, cut && !m), remember: m && !cut ? clip(m[1], 120) : null, left });
   } catch {
     return res.status(502).json({ error: "friend is napping" });
   }

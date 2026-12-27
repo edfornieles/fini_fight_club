@@ -27,7 +27,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("who may chat", () => {
   it("answers someone signed in with messages left", async () => {
-    expect(await say("hi")).toEqual({ status: 200, body: { text: "Maths started it.", remember: null } });
+    expect(await say("hi")).toEqual({ status: 200, body: { text: "Maths started it.", remember: null, left: 49 } });
   });
   it("asks nobody signed out to pay for the model", async () => {
     expect((await say("hi", "")).status).toBe(401);
