@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { part: [day, golden, rain, night, snow, cup, cup-phone] }
+      matrix: { part: [ny-day, ny-golden, ny-snow, ny-night, ny-cup, sh-day, sh-golden, sh-rain, sh-night, sh-cup] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +23,8 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: npm run widget:prepare
       - run: |
-          sed -i 's,SHOWN: readonly LandName\[\] = \[\],SHOWN: readonly LandName[] = ["london"],' src/components/three/landscapes/scenes.ts
+          L='"new-york", "shanghai"'; case ${{ matrix.part }} in ny-*) L='"new-york"';; sh-*) L='"shanghai"';; esac
+          sed -i "s|SHOWN: readonly LandName\[\] = \[\]|SHOWN: readonly LandName[] = [$L]|" src/components/three/landscapes/scenes.ts
           npm run widget:dev & npx vite --port 5198 &
           sleep 8
           export CHROMIUM=/usr/bin/google-chrome

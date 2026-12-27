@@ -1,20 +1,10 @@
 /** Places painted as pictures: how each was cut, and where its pieces stand. All positions are in the picture's own pixels. */
 import type { LandName } from "../scenes";
-import box from "./london/layers.json";
-import barge from "./london/barge.webp";
-import far from "./london/far.webp";
-import farLit from "./london/far-lit.webp";
-import ground from "./london/ground.webp";
-import groundLit from "./london/ground-lit.webp";
-import left from "./london/left.webp";
-import leftLit from "./london/left-lit.webp";
-import right from "./london/right.webp";
-import rightLit from "./london/right-lit.webp";
-import river from "./london/river.webp";
-import riverLit from "./london/river-lit.webp";
-import skiff from "./london/skiff.webp";
-import sky from "./london/sky.webp";
-import wall from "./london/wall.webp";
+import londonBox from "./london/layers.json";
+import newYorkBox from "./new-york/layers.json";
+import shanghaiBox from "./shanghai/layers.json";
+
+const files = import.meta.glob<string>("./*/*.webp", { eager: true, import: "default" });
 
 type Box = [x0: number, y0: number, x1: number, y1: number];
 export type Layer = {
@@ -39,21 +29,50 @@ export type PictureOf = {
   ground: { url: string; lit: string; box: Box }; layers: Layer[];
   smoke?: [number, number, number][]; birds?: { y: number; z: number }; lamps?: [number, number, number][];
 };
-const at = box as unknown as Record<string, Box>, AFAR = 1.9;
-const london: PictureOf = {
-  from: 11, eye: 2.66, horizon: 806, middle: 1500, lens: 2500,
-  ground: { url: ground, lit: groundLit, box: [-9, -4.3, 9, 6.4] },
-  layers: [
-    { url: sky, box: at.sky, depth: 43, eye: AFAR, tall: -2.6, sky: true },
-    { url: river, lit: riverLit, box: at.river, depth: 40.2, eye: AFAR, tall: -2.6, water: true },
-    { url: far, lit: farLit, box: at.far, depth: 40, eye: AFAR, tall: -2.6 },
-    { url: skiff, box: at.skiff, depth: 38, eye: AFAR, tall: -2.6, rides: [1.1, 97] },
-    { url: barge, box: at.barge, depth: 36, eye: AFAR, tall: -2.6, rides: [-0.8, 71] },
-    { url: wall, box: at.wall, depth: 15, low: 0.66, tall: -2.3 },
-    { url: left, lit: leftLit, tall: 3, box: at.left, foot: [[0, 1590], [310, 1590], [380, 1390], [640, 1330], [810, 1270], [900, 1250]], stir: [[1150, 200, 560, 420, 5], [560, 180, 420, 420, 3.5], [640, 940, 170, 260, 2.5], [230, 1330, 160, 200, 2]] },
-    { url: right, lit: rightLit, tall: -2.45, box: at.right, foot: [[2070, 1290], [2300, 1320], [2330, 1400], [2580, 1450], [2720, 1480], [2880, 1660]], stir: [[2740, 700, 230, 190, 5], [2460, 420, 200, 420, 2.5], [2660, 1080, 200, 170, 3], [2800, 1000, 110, 260, 4]] },
-    { url: left, box: at.left, cut: [610, 0, 1580, 640], depth: 13, tall: 2.1, lift: -1.8, only: true, stir: [[1150, 200, 560, 420, 6]] },
-  ],
-  smoke: [[-8.6, 3.1, -28.6], [9.7, 3.9, -28.6]], birds: { y: 8.4, z: -27 }, lamps: [[-3.6, 2.4, 0.6], [3.5, 2.9, -1.6]],
+const AFAR = 1.9;
+type Stir = NonNullable<Layer["stir"]>;
+/** What differs from one city to the next. The layers themselves are the same everywhere: a street corner each side, a wall, two boats, the far bank. */
+type City = {
+  boxes: unknown; wall: number; canopy: { cut: Box; tall: number };
+  left: { foot: [number, number][]; stir: Stir; tall: number }; right: { foot: [number, number][]; stir: Stir; tall: number };
+  smoke?: PictureOf["smoke"]; lamps: PictureOf["lamps"];
 };
-export const PICTURES: Partial<Record<LandName, PictureOf>> = { london };
+function city(name: LandName, { boxes, wall, canopy, left, right, smoke, lamps }: City): PictureOf {
+  const at = boxes as Record<string, Box>, url = (piece: string) => files[`./${name}/${piece}.webp`], far = { eye: AFAR, tall: -2.6 };
+  return {
+    from: 11, eye: 2.66, horizon: 806, middle: 1500, lens: 2500,
+    ground: { url: url("ground"), lit: url("ground-lit"), box: at.ground ?? [-9, -4.3, 9, 6.4] },
+    layers: [
+      { url: url("sky"), box: at.sky, depth: 43, ...far, sky: true },
+      { url: url("river"), lit: url("river-lit"), box: at.river, depth: 40.2, ...far, water: true },
+      { url: url("far"), lit: url("far-lit"), box: at.far, depth: 40, ...far },
+      { url: url("skiff"), box: at.skiff, depth: 38, ...far, rides: [1.1, 97] },
+      { url: url("barge"), box: at.barge, depth: 36, ...far, rides: [-0.8, 71] },
+      { url: url("wall"), box: at.wall, depth: wall, low: 0.66, tall: -2.3 },
+      { url: url("left"), lit: url("left-lit"), box: at.left, ...left },
+      { url: url("right"), lit: url("right-lit"), box: at.right, ...right },
+      { url: url("left"), box: at.left, ...canopy, depth: 13, lift: -1.8, only: true, stir: [[1150, 200, 560, 420, 6]] },
+    ],
+    smoke, birds: { y: 8.4, z: -27 }, lamps,
+  };
+}
+export const PICTURES: Partial<Record<LandName, PictureOf>> = {
+  london: city("london", {
+    boxes: londonBox, wall: 15, canopy: { cut: [610, 0, 1580, 640], tall: 2.1 },
+    left: { tall: 3, foot: [[0, 1590], [310, 1590], [380, 1390], [640, 1330], [810, 1270], [900, 1250]], stir: [[1150, 200, 560, 420, 5], [560, 180, 420, 420, 3.5], [640, 940, 170, 260, 2.5], [230, 1330, 160, 200, 2]] },
+    right: { tall: -2.45, foot: [[2070, 1290], [2300, 1320], [2330, 1400], [2580, 1450], [2720, 1480], [2880, 1660]], stir: [[2740, 700, 230, 190, 5], [2460, 420, 200, 420, 2.5], [2660, 1080, 200, 170, 3], [2800, 1000, 110, 260, 4]] },
+    smoke: [[-8.6, 3.1, -28.6], [9.7, 3.9, -28.6]], lamps: [[-3.6, 2.4, 0.6], [3.5, 2.9, -1.6]],
+  }),
+  "new-york": city("new-york", {
+    boxes: newYorkBox, wall: 15.4, canopy: { cut: [610, 0, 1580, 600], tall: 2.1 },
+    left: { tall: 2.05, foot: [[0, 1590], [200, 1590], [360, 1500], [640, 1405], [840, 1365]], stir: [[1150, 200, 560, 420, 5], [560, 180, 420, 420, 3.5], [660, 880, 200, 160, 2.5], [260, 900, 260, 160, 2]] },
+    right: { tall: -2.45, foot: [[2100, 1250], [2170, 1310], [2380, 1370], [2580, 1410], [2880, 1410]], stir: [[2230, 230, 90, 130, 4], [2640, 760, 220, 300, 2.5], [2820, 1150, 140, 240, 3]] },
+    lamps: [[-3.6, 2.4, 0.6], [3.5, 2.9, -1.6]],
+  }),
+  shanghai: city("shanghai", {
+    boxes: shanghaiBox, wall: 15, canopy: { cut: [600, 0, 1500, 500], tall: 1.35 },
+    left: { tall: 2.55, foot: [[0, 1580], [160, 1570], [340, 1490], [520, 1435], [740, 1380], [880, 1300]], stir: [[1100, 160, 560, 380, 5], [500, 180, 420, 380, 3.5], [190, 640, 90, 120, 2.5], [654, 690, 60, 100, 2.5]] },
+    right: { tall: -2.45, foot: [[2130, 1290], [2220, 1300], [2440, 1390], [2640, 1450], [2880, 1540]], stir: [[2620, 300, 260, 300, 4], [2760, 620, 130, 160, 5], [2700, 1050, 200, 240, 3]] },
+    lamps: [[-3.6, 2.4, 0.6], [3.4, 2.7, -1.2]],
+  }),
+};
