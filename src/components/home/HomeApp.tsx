@@ -1,39 +1,34 @@
-/** The app, which isn't out yet: your Finiboo on a phone's home screen, in whatever weather you press. */
+/** The app, which isn't out yet: six Finiboos at once, each living something different that a person can link. */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 
-const SKIES = [["sun", "Sun"], ["rain", "Rain"], ["snow", "Snow"], ["storm", "Storm"], ["night", "Night"]] as const;
-
 export function HomeApp() {
-  const [sky, setSky] = useState(0);
-  const [chosen, setChosen] = useState(false);
-  const [near, setNear] = useState(false);
-  const box = useRef<HTMLElement>(null);
+  const film = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  // The still picture stays until the film really runs, so a phone that saves power never shows a play button.
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setNear(e.isIntersecting));
-    seen.observe(box.current!);
+    const v = film.current!;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    v.muted = true;
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { rootMargin: "200px" });
+    seen.observe(v);
     return () => seen.disconnect();
   }, []);
-  // The weather turns by itself until somebody picks one.
-  useEffect(() => {
-    if (chosen || !near || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => setSky((s) => (s + 1) % SKIES.length), 3200);
-    return () => window.clearInterval(t);
-  }, [chosen, near]);
 
   return (
-    <section ref={box} className="home-app" aria-labelledby="home-app">
-      <div className="home-app__words">
-        <h2 id="home-app">Your favourite, on your home screen</h2>
-        <p>The Finiboo app is coming soon. Yours stands outside in your weather all day, and goes to sleep when it's late.</p>
-        <div className="home-app__skies" role="group" aria-label="Weather on the phone">
-          {SKIES.map(([id, name], i) => <button key={id} type="button" aria-pressed={i === sky} onClick={() => { setChosen(true); setSky(i); }}>{name}</button>)}
-        </div>
-        <SignUp />
+    <section className="home-app" aria-labelledby="home-app">
+      <h2 id="home-app">Finiboo app coming soon</h2>
+      <div className="home-app__film">
+        <picture>
+          <source media="(max-width: 820px)" srcSet="/app/linked-tall.webp" width={800} height={1240} />
+          <img src="/app/linked-wide.webp" width={1600} height={720} loading="lazy" alt="Six Finiboos: one sheltering from a storm, one at a football match, one in the heat, one in the snow, and two in gardens where the flowers follow the market" />
+        </picture>
+        <video ref={film} className={playing ? "is-on" : undefined} onPlaying={() => setPlaying(true)} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1}>
+          <source media="(max-width: 820px)" src="/app/linked-tall.mp4" type="video/mp4" />
+          <source src="/app/linked-wide.mp4" type="video/mp4" />
+        </video>
       </div>
-      <div className="home-app__phone" role="img" aria-label="A phone with a Finiboo on its home screen">
-        {SKIES.map(([id], i) => <img key={id} src={`/app/${id}.webp`} width={640} height={1348} alt="" loading="lazy" className={i === sky ? "is-on" : undefined} />)}
-      </div>
+      <SignUp />
     </section>
   );
 }
@@ -47,12 +42,12 @@ function SignUp() {
     const { error } = await supabase.rpc("app_news_join", { address: email });
     setState(error ? "failed" : "done");
   }
-  if (state === "done") return <p className="home-app__done" role="status">You're on the list. We'll send one email when it's out.</p>;
+  if (state === "done") return <p className="home-app__form" role="status">You're on the list.</p>;
   return (
     <form className="home-app__form" onSubmit={(e) => void send(e)}>
-      <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Your email" />
-      <button className="fb-button" disabled={state === "sending"}>Tell me when</button>
-      <small role={state === "failed" ? "alert" : undefined}>{state === "failed" ? "That didn't save. Check the address, or try again in a while." : <>One email when it's out, and nothing else. <a href="/privacy">Privacy</a></>}</small>
+      <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Your email, for one message when the app is out" />
+      <button className="fb-button fb-button--light" disabled={state === "sending"}>Tell me</button>
+      {state === "failed" ? <small role="alert">That didn't save. Check the address, or try again in a while.</small> : <small><a href="/privacy">Privacy</a></small>}
     </form>
   );
 }
