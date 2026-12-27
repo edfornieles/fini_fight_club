@@ -61,7 +61,8 @@ const DAILY: Record<string, News[]> = {
     { mood: "thrilled", pose: "cake", headline: "It's today!", detail: "Friday 8 January", say: "IT'S TODAY! It's actually today!" },
   ],
 };
-/** Weathers to pick from, beside the phone. */
+export const LEEDS = "53.79648,-1.54785";
+/** Weathers to pick from, beside the phone, when the real one won't do. */
 export const SKIES: Record<string, News> = {
   Rain: { mood: "happy", pose: "rain", headline: "Raining, 9°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
   Clear: { mood: "happy", pose: "sun", headline: "Clear, 19°C", say: "What a sky! Everybody out!", sky: "clear" },
@@ -100,7 +101,7 @@ let began = 0;
 export function news(source: string, config: Config): News {
   const t = clock(), slot = Math.floor(t.getTime() / 1_800_000), all = DAILY[source];
   began ||= slot;
-  if (source === "weather" && SKIES[desk.sky]) return { subject: "Leeds", detail: "", ...SKIES[desk.sky] };
+  if (source === "weather" && SKIES[desk.sky]) return { subject: config?.label || "Leeds", detail: "", ...SKIES[desk.sky] };
   if (source === "investments" && MARKETS[desk.market]) return MARKETS[desk.market];
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
@@ -110,5 +111,5 @@ export function news(source: string, config: Config): News {
 export function begin() {
   if (localStorage.getItem("fini")) { if (!JSON.parse(localStorage.getItem("fini")!).favourite) desk.widgets = 0; return; }
   const t = clock(), minute = Math.floor(t.getTime() / 60_000) - t.getTimezoneOffset(), finis = [1077, 1068, 1046, 1095, 1003], links = ["weather", "football", "investments", "countdown", "chess"];
-  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond", "duck"], out: ["duck", "pond"], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { value: "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
+  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond"], out: [], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { value: i === 0 ? LEEDS : "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
 }
