@@ -31,7 +31,7 @@ export type Sitter = { fini: number; source: string; now?: string; /** Goes on o
 /** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
 export function photograph(sitters: Sitter[], onDone?: () => void) {
   queue = queue.then(async () => {
-    const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...posesOf(source), ...(travels ? TRAVEL : []), ...ALWAYS])] as Shot[];
+    const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...(travels ? TRAVEL : []), ...ALWAYS, ...posesOf(source)])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {

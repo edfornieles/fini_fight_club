@@ -15,8 +15,10 @@ npm run widget:prepare     # fetches the 30 Finis once (about 50 MB)
 npm run widget:dev         # http://localhost:5199, with made-up readings
 npm run widget:test
 npm run widget:build       # then: gradle -p widget/android assembleDebug
-npm run widget:laptop      # the whole app as one web page, for trying on a computer
+npm run widget:laptop      # a whole phone in one web page: home screen, widget and app
 ```
+
+`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Visits` and `Trips` are worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers.
 
 In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
 

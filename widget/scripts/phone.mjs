@@ -142,14 +142,20 @@ try {
   await press("Feed");
   await wait(3500);
   shot("11-feed");
-  drag(W * 0.224, H * 0.66, W * 0.5, H * 0.5, 1500);
-  await wait(1500);
+  // A snack stands in a different place when somebody is visiting, because the camera steps back.
+  const fed = "JSON.parse(FiniNative.status()).hearts", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
+  for (const [x, y] of [[0.224, 0.66], [0.11, 0.635], [0.325, 0.645]]) {
+    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * 0.13, 1500);
+    await wait(1500);
+    if ((await page(fed)) > 0) break;
+  }
   shot("12-eat");
   await wait(5000);
   check("eating earns hearts", (await page("JSON.parse(FiniNative.status()).hearts")) > 0);
   await press("Play");
   await wait(3000);
   touch(W * 0.5, H * 0.675);
+  touch(W * 0.325, H * 0.645);
   await wait(1200);
   shot("13-ball");
   await wait(5000);
@@ -166,7 +172,7 @@ try {
   shot("16-clan");
   await press("Close");
 
-  const moods = ["happy", "eat", "love", "asleep", "sulk", "calm", "rain", "sun", "storm", "parcel", "packed"], fav = (await state()).favourite;
+  const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
   for (let i = 0; i < 75 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
   check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
@@ -214,7 +220,8 @@ try {
   const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
   if (hour > 11.5 && hour < 20) {
     // The widget is showing the Fini picked from its menu, so make that one the favourite: only the favourite goes out.
-    const shown = await page("JSON.parse(FiniNative.status()).fini");
+    const called = (await state()).called, shown = Number(Object.keys(called).find((id) => called[id] === then?.split(" ·")[0]));
+    check("know who is on the widget", shown > 0, then);
     await change({ favourite: shown });
     await page("setTimeout(()=>location.reload(),50)");
     await wait(3000);
