@@ -9,7 +9,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { part: [live, united, gridiron, basketball, baseball, hockey, desk-united, desk-brighton, desk-gridiron, desk-basketball, desk-baseball, desk-hockey, phone-united, phone-gridiron] } }
+    strategy: { fail-fast: false, matrix: { part: [live, gridiron, basketball, baseball, hockey, united, phone-united, phone-gridiron, phone-hockey] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
