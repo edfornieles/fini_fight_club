@@ -266,7 +266,7 @@ const replaced = (u: DojoUnit, o: DojoOffer) =>
 
 type Give = { offer: number; target: number; gain: number };
 
-/** How much each item would change the win chance on each of your three. Null where it can't be given. */
+/** How much each item would help on each of your three. Null where it can't be given. */
 function useGains(run: DojoRun, on: boolean): (number | null)[][] {
   const { team, rival, shop, coins, phase } = run;
   return useMemo(() => {
@@ -285,7 +285,7 @@ const bestOf = (gains: (number | null)[][]): Give | null =>
   gains
     .flatMap((row, offer) => row.map((gain, target) => ({ offer, target, gain: gain ?? -1 })))
     .reduce<Give | null>((best, g) => (g.gain >= WORTH_IT && g.gain > (best?.gain ?? 0) ? g : best), null);
-/** Smaller changes than this are mostly luck in the forecast. */
+/** Smaller changes than this are mostly luck. */
 const WORTH_IT = 4;
 
 /** Every item on one sheet. Tap a face to give: no picking first, no second step. */
@@ -582,9 +582,6 @@ function ShareScore({ score, team }: { score: number; team: DojoRun["team"] }) {
     </button>
   );
 }
-/** Replays the coming fight many times with the team as it stands right now, so
- *  every snack bought, item equipped or swap made shows up as a better or worse
- *  chance. The real fight still uses its own seed: this is a forecast. */
 /** Your best bud says something out loud before and after a battle, if they're on the team. */
 function BattleBud({ team, moment }: { team: DojoRun["team"]; moment: Moment }) {
   const bud = useBestBud((s) => s.bestBud);
@@ -593,6 +590,8 @@ function BattleBud({ team, moment }: { team: DojoRun["team"]; moment: Moment }) 
   return <BudSpeech className="battle-bud" tokenId={bud} text={text} mood={moment === "lost" || moment === "boss" ? "calm" : "happy"} />;
 }
 
+/** Replays the coming fight many times, only to pick which item to suggest. Players never see the
+ *  number: how a battle goes is a surprise. */
 const oddsOf = (team: DojoUnit[], rival: DojoUnit[], n = 40) => {
   let won = 0;
   for (let i = 0; i < n; i++) {
@@ -601,32 +600,6 @@ const oddsOf = (team: DojoUnit[], rival: DojoUnit[], n = 40) => {
   }
   return (won / n) * 100;
 };
-
-function WinChance({ team, rival }: { team: DojoUnit[]; rival: DojoUnit[] }) {
-  const odds = useMemo(() => Math.round(oddsOf(team, rival)), [team, rival]);
-  const last = useRef<{ rival: DojoUnit[]; odds: number } | null>(null);
-  const [delta, setDelta] = useState(0);
-  useEffect(() => {
-    const prev = last.current;
-    if (prev && prev.rival === rival && prev.odds !== odds) setDelta(odds - prev.odds);
-    else if (!prev || prev.rival !== rival) setDelta(0);
-    last.current = { rival, odds };
-  }, [odds, rival]);
-  const mood = odds >= 65 ? "good" : odds >= 40 ? "even" : "bad";
-  return (
-    <div className={`win-chance win-chance--${mood}`} aria-live="polite">
-      <span>Win chance</span>
-      <b>{odds}%</b>
-      {delta !== 0 && (
-        <em key={odds} className={delta > 0 ? "up" : "down"}>
-          {delta > 0 ? "▲ +" : "▼ "}
-          {delta}%<span className="wide-only"> from that</span>
-        </em>
-      )}
-      <i style={{ width: `${odds}%` }} />
-    </div>
-  );
-}
 
 /** 1× → 2× → 3× battle playback, remembered between visits. Takes effect from the next beat. */
 function SpeedButton() {
@@ -1053,7 +1026,6 @@ function Tournament() {
         </>
       ) : (
         <section className="duel-rivals" aria-label={`Matchups against ${run.rivalLabel}`}>
-          {run.phase === "camp" && <WinChance team={run.team} rival={run.rival} />}
           {!practice && run.phase === "camp" && <BattleBud team={run.team} moment={run.matched === "boss" ? "boss" : "preBattle"} />}
           {!practice && (
             <small className="cup-source">
@@ -1204,7 +1176,7 @@ function Tournament() {
                           {run.shop[tip.offer]!.item.icon} {run.shop[tip.offer]!.item.name} for {run.team[tip.target].name}?
                         </b>
                         <small>
-                          Win chance +{Math.round(tip.gain)}% · 🪙 {run.shop[tip.offer]!.item.cost}
+                          {plain(run.shop[tip.offer]!.item.summary)} · 🪙 {run.shop[tip.offer]!.item.cost}
                           {swapped && ` · replaces ${swapped.name}`}
                         </small>
                       </span>
@@ -1214,7 +1186,7 @@ function Tournament() {
                     </>
                   ) : (
                     <span>
-                      <b>Your team is ready!</b>
+                      <b>Ready when you are!</b>
                       {run.coins > 0 && <small>Coins you don’t spend are kept for next round.</small>}
                     </span>
                   )}
