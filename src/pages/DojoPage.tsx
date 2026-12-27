@@ -16,7 +16,7 @@ import { ItemIcon } from "../components/ItemIcon";
 import { Basket } from "../components/battle/Basket";
 import { CupEnd } from "../components/battle/CupEnd";
 import { PackBag } from "../components/battle/PackBag";
-import { inWood, roundLight } from "../components/battle/stage";
+import { roundLight } from "../components/battle/stage";
 import { currentPhase } from "../lib/daylight";
 import { Back, CupLadder } from "../components/CupLadder";
 import { cupFor } from "../game/dojo/ladder";
@@ -753,7 +753,7 @@ function Tournament() {
           frame={frame}
           beat={beat}
           onFace={onFace}
-          wood={!practice && inWood(run.tier)}
+          world={practice ? undefined : run.tier ?? "meadow"}
           phase={practice ? currentPhase() : roundLight(run.tier, run.round)}
           final={final}
           frameIdx={run.phase === "battle" ? frameIdx : 0}

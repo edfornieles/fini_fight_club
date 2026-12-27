@@ -3,7 +3,8 @@ import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
-import { AcornWood } from "../three/AcornWood";
+import { CupWorld } from "../three/CupWorld";
+import type { Tier } from "../../game/dojo/ladder";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { useOnScreen } from "../../hooks/useOnScreen";
@@ -27,14 +28,14 @@ export type Aim = { x: number; y: number; tall: number; across?: number; at?: nu
 const IDLES = ["fin_happy_idle2", "fin_neutral_idle2", "fin_happy_idle2", "fin_neutral_yawn"];
 const HELLO_MS = 3600, IDLE_MS = 9000;
 
-export default function HomeScene({ cast, phase, aim, plain = false, wood = false, children }: { cast: Standing[]; phase: DayPart; /** The Acorn Cup's oak wood instead of the meadow. */ wood?: boolean; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
+export default function HomeScene({ cast, phase, aim, plain = false, world, children }: { cast: Standing[]; phase: DayPart; /** A cup's own world instead of the meadow. */ world?: Tier; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
   const light = partLight(plain ? "day" : phase), dim = !plain && isDark(phase) ? 0.7 : 1;
   const [box, onScreen] = useOnScreen();
   return (
     <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
       {plain ? <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 30]} /><shadowMaterial color="#1a0f4a" opacity={0.32} /></mesh>
-        : <Suspense fallback={null}><Meadow phase={phase} wood={wood} /></Suspense>}
+        : <Suspense fallback={null}><Meadow phase={phase} world={world} /></Suspense>}
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
@@ -49,7 +50,7 @@ export default function HomeScene({ cast, phase, aim, plain = false, wood = fals
 }
 
 /** The nearest flowers are only big blobs from here, so they stay out of the picture. */
-function Meadow({ phase, wood }: { phase: DayPart; wood: boolean }) {
+function Meadow({ phase, world }: { phase: DayPart; world?: Tier }) {
   const all = useRef<Group>(null);
   useLayoutEffect(() => {
     const o = new Object3D();
@@ -59,8 +60,8 @@ function Meadow({ phase, wood }: { phase: DayPart; wood: boolean }) {
       for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, o.matrix); if (o.matrix.elements[14] > 1.2) f.setMatrixAt(i, o.matrix.makeScale(0, 0, 0)); }
       f.instanceMatrix.needsUpdate = true;
     });
-  }, [phase, wood]);
-  return <group ref={all}>{wood ? <AcornWood phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
+  }, [phase, world]);
+  return <group ref={all}>{world ? <CupWorld tier={world} phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
 }
 
 function Someone({ tokenId, x, y = 0, z = 0, turn = 0, clips, onPress, picked }: Standing) {

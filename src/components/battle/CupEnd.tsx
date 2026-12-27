@@ -11,10 +11,10 @@ import { GEAR } from "../../game/gear";
 import { useNarrow } from "../../hooks/useNarrow";
 import { burstSound, chargeSound } from "../../lib/packSound";
 import { ItemIcon } from "../ItemIcon";
-import { inARow, inWood, roundLight, underSky } from "./stage";
+import { inARow, roundLight, underSky } from "./stage";
 
 const HomeScene = lazy(() => import("../home/HomeScene"));
-const Stumps = lazy(() => import("./Stumps"));
+const Podium = lazy(() => import("./Podium"));
 const Prize = lazy(async () => {
   const [{ Trophy }, { Rays }, { Fireworks }] = await Promise.all([import("../three/CupIsland"), import("../three/Magic"), import("../three/weather/Seasons")]);
   const time = { value: 0 };
@@ -40,7 +40,7 @@ const WEARY = [["fin_neutral_yawn", "fin_neutral_idle2"], ["fin_neutral_idle2", 
 export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   const narrow = useNarrow();
   const won = run.phase === "won";
-  const cup = cupFor(run.tier), wood = inWood(run.tier), light = roundLight(run.tier, 3);
+  const cup = cupFor(run.tier), light = roundLight(run.tier, 3);
   const prize = cupPrize(run.tier, run.seed);
   const treats = Object.entries(prize.snacks.reduce<Record<string, number>>((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {})) as [SnackKind, number][];
   useEffect(() => {
@@ -52,8 +52,8 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   return (
     <main className={`fight cup-end is-${run.phase}`} data-phase={light}>
       <Suspense fallback={null}>
-        <HomeScene phase={light} wood={wood} cast={inARow(run.team.map((u) => u.tokenId), won ? DANCE : WEARY, wood)} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
-          {wood && <Suspense fallback={null}><Stumps tint="#a79bd0" /></Suspense>}
+        <HomeScene phase={light} world={cup.id} cast={inARow(run.team.map((u) => u.tokenId), won ? DANCE : WEARY, true)} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
+          <Suspense fallback={null}><Podium tier={cup.id} phase={light} /></Suspense>
           {won && <Suspense fallback={null}><Prize theme={cup.theme} narrow={narrow} /></Suspense>}
         </HomeScene>
       </Suspense>

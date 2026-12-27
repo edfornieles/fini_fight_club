@@ -164,8 +164,8 @@
 .recap p { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--fb-quiet); font-size: 15px; line-height: 1.25; }
 .recap p i { font-size: 20px; }
 .recap p.is-good { color: var(--fb-ink); }
-.cup-end__prize { list-style: none; display: flex; justify-content: center; gap: 12px; margin: 0; padding: 0; }
-.cup-end__prize li { display: grid; justify-items: center; gap: 2px; font-size: 15px; animation: prize-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.cup-end__prize { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0; padding: 0; }
+.cup-end__prize li { display: grid; justify-items: center; gap: 2px; line-height: 1.15; text-align: center; font-size: 15px; animation: prize-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .cup-end__prize li:nth-child(1) { animation-delay: 0.5s; } .cup-end__prize li:nth-child(2) { animation-delay: 0.62s; } .cup-end__prize li:nth-child(3) { animation-delay: 0.74s; } .cup-end__prize li:nth-child(n + 4) { animation-delay: 0.86s; }
 .cup-end__prize :is(svg, .item-icon) { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 10px rgba(22, 18, 29, 0.5)); }
 @keyframes prize-in { from { transform: translateY(-90px) scale(0.2) rotate(-40deg); opacity: 0; } }

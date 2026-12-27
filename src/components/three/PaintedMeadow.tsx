@@ -10,6 +10,7 @@ import {
 } from "three";
 import { createRng, type RNG } from "../../game/rng";
 import { type DayPart, partLight } from "../../lib/dayparts";
+import { FloorShadow, Sky } from "./diorama";
 
 const PAINT: Record<DayPart, {
   sky: string[]; cloud: [string, string, string]; far: string; mid: string; wood: string; meadow: string; tint: string;
@@ -44,11 +45,9 @@ const PAINT: Record<DayPart, {
   },
 };
 
-/** Low sun, long shadows; and they fall the other way in the morning. */
-const SUN_FROM: Partial<Record<DayPart, [number, number, number]>> = { first: [8.5, 4.4, 3.6], morning: [7, 7, 4.4], golden: [-8.6, 4.4, 3.6], dusk: [-8.6, 5, 3.6] };
 const CLEARING = { x: 6.1, z: 3.7 };
 
-function noise(x: number, z: number) {
+export function noise(x: number, z: number) {
   const h = (a: number, b: number) => {
     const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
     return s - Math.floor(s);
@@ -70,8 +69,9 @@ function groundColor(x: number, z: number, out: Color, [DEEP, FRESH, SUN]: Soil 
   return out.lerp(SUN, Math.min(1, Math.max(0, (1.08 - d) * 3.2)) * 0.8);
 }
 
-export function paintBackdrop(phase: DayPart) {
-  const p = PAINT[phase], rng = createRng(77);
+/** The top of a painted backdrop: a graded sky, stars when it is dark, and heaps of cumulus. */
+export function paintSky(phase: DayPart, p: { sky: string[]; cloud: [string, string, string] } = PAINT[phase]) {
+  const rng = createRng(77);
   const c = document.createElement("canvas");
   const W = (c.width = 4096), H = (c.height = 1024);
   const g = c.getContext("2d")!;
@@ -111,6 +111,21 @@ export function paintBackdrop(phase: DayPart) {
   [[330, 560, 330], [760, 470, 230], [1240, 590, 400], [1620, 500, 190], [1830, 585, 300], [2130, 520, 380], [2420, 600, 260], [2700, 480, 250], [3080, 585, 420], [3560, 500, 280], [3880, 590, 340]]
     .forEach(([x, y, w]) => cloud(x, y, w));
 
+  return { c, g, W, H, horizon, rng };
+}
+export const paintTint = (phase: DayPart) => PAINT[phase].tint;
+export const paintedSky = (phase: DayPart) => PAINT[phase].sky;
+
+/** A finished backdrop, ready to hang. */
+export function hang(c: HTMLCanvasElement) {
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function paintBackdrop(phase: DayPart) {
+  const p = PAINT[phase], { c, g, W, H, horizon, rng } = paintSky(phase);
   const ridge = (base: number, height: number, step: number, seed: number, color: string, fade: string, flat = 0) => {
     g.beginPath();
     g.moveTo(0, H);
@@ -148,10 +163,7 @@ export function paintBackdrop(phase: DayPart) {
   }
   g.fillStyle = p.meadow;
   g.fillRect(0, horizon + 58, W, H);
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return hang(c);
 }
 
 export function paintGround(of?: Soil) {
@@ -391,36 +403,12 @@ export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = 
     <>
       <color attach="background" args={[new Color(PAINT[phase].sky[0]).multiply(new Color(shade))]} />
       <fog attach="fog" args={[new Color(partLight(phase).fog).multiply(new Color(shade)), 17, 52]} />
-      <mesh position={[0, 9.95, -32]}>
-        <planeGeometry args={[136, 34]} />
-        <meshBasicMaterial map={backdrop} color={shade} fog={false} toneMapped={false} />
-      </mesh>
-      {/* More of the same sky, for pictures that look up past the painting. */}
-      <mesh position={[0, 56, -32.5]}>
-        <planeGeometry args={[240, 80]} />
-        <meshBasicMaterial color={new Color(PAINT[phase].sky[0]).multiply(new Color(shade))} fog={false} toneMapped={false} />
-      </mesh>
+      <Sky painting={backdrop} top={PAINT[phase].sky[0]} shade={shade} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.02}>
         <planeGeometry args={[80, 48]} />
         <meshBasicMaterial map={ground} color={tint} toneMapped={false} />
       </mesh>
-      {/* Crisp cast shadows, tinted cool like a painter would. */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow>
-        <planeGeometry args={[18, 13]} />
-        <shadowMaterial color="#235a5c" opacity={0.42} depthWrite={false} />
-      </mesh>
-      <directionalLight
-        castShadow
-        intensity={0.001}
-        position={SUN_FROM[phase] ?? [-5, 9, 4.6]}
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
-        shadow-camera-far={24}
-        shadow-radius={3}
-      />
+      <FloorShadow phase={phase} colour="#235a5c" />
       <Trees season={season} tint={tint} wind={wind.current} gust={gust} />
       <Grass tint={tint} wind={wind.current} gust={gust} of={of} count={light ? 9000 : 17000} />
       <Flowers tint={tint} />

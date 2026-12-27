@@ -9,11 +9,11 @@ import { useAccount } from "../state/accountStore";
 import { useDojoCareer } from "../state/dojoStore";
 import { useEnergy } from "../state/energyStore";
 import { displayFiniName } from "../state/finiNamesStore";
-import { CUP_LIGHT, inARow, inWood, underSky } from "./battle/stage";
+import { CUP_LIGHT, inARow, underSky } from "./battle/stage";
 import { StarsChip } from "./StarsChip";
 
 const HomeScene = lazy(() => import("./home/HomeScene"));
-const Stumps = lazy(() => import("./battle/Stumps"));
+const Podium = lazy(() => import("./battle/Podium"));
 const CupIsland = lazy(() => import("./three/CupIsland").then((m) => ({ default: m.CupIsland })));
 const EXCITED = [["fin_happy_idle2", "fin_neutral_wave"], ["fin_happy_jumpwave", "fin_happy_idle2"], ["fin_happy_idle2", "fin_happy_jump"]];
 
@@ -40,9 +40,9 @@ export function CupLadder({ enter, children }: { enter: (tier: Tier) => void; ch
   return (
     <main className="fight cup-pick" data-phase={CUP_LIGHT[cup.id]}>
       <Suspense fallback={null}>
-        <HomeScene phase={CUP_LIGHT[cup.id]} wood={inWood(cup.id)} cast={inARow(team, EXCITED, inWood(cup.id))} aim={underSky(narrow)}>
+        <HomeScene phase={CUP_LIGHT[cup.id]} world={cup.id} cast={inARow(team, EXCITED, true)} aim={underSky(narrow)}>
           <Suspense fallback={null}>
-            {inWood(cup.id) && <Stumps />}
+            <Podium tier={cup.id} phase={CUP_LIGHT[cup.id]} />
             <group position={narrow ? [0, 3.95, -0.9] : [-4.4, 2.9, -0.9]} scale={narrow ? 0.95 : 0.8}>
               <CupIsland key={cup.id} theme={cup.theme} />
             </group>

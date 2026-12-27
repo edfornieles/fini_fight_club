@@ -25,7 +25,8 @@ import { FiniFaces } from "./FiniFaces";
 import { MegaCharge } from "./MegaCharge";
 import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
-import { AcornWood } from "./AcornWood";
+import type { Tier } from "../../game/dojo/ladder";
+import { CupWorld } from "./CupWorld";
 import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { itemModel } from "./itemModels";
@@ -518,7 +519,7 @@ export default function DojoArena3D({
   frame,
   beat,
   phase,
-  wood = false,
+  world,
   final = false,
   frameIdx,
   battleDone,
@@ -531,8 +532,8 @@ export default function DojoArena3D({
   frame: DojoFrame;
   beat: DojoBeat;
   phase: DayPart;
-  /** The Acorn Cup is fought in the oak wood. */
-  wood?: boolean;
+  /** Each cup is fought in its own world. A practice stays in the meadow. */
+  world?: Tier;
   /** The battle for the trophy: strings of lights, and fireworks if you win it. */
   final?: boolean;
   frameIdx: number;
@@ -596,7 +597,7 @@ export default function DojoArena3D({
         dpr={[1, 1.5]}
         style={{ width: "100%", height: "100%" }}
       >
-        {wood ? <AcornWood phase={phase} light={small} /> : <PaintedMeadow phase={phase} light={small} />}
+        {world ? <CupWorld tier={world} phase={phase} light={small} /> : <PaintedMeadow phase={phase} light={small} />}
         <FiniLighting phase={phase} sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
         {final && <Festival fire={done && outcome !== "them"} />}
         {done && outcome !== "draw" && <WinnersLight side={outcome} />}
