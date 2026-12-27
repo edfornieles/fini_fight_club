@@ -259,6 +259,145 @@ def eat(arm):
         print(f"CHECK f{f}: paw z {h.z:.2f} fwd {-h.y:.2f} x {h.x:.2f} | head z {hd.z:.2f} fwd {-hd.y:.2f}")
     return P.act
 
+def keyed(K, f):
+    """Eased values between hand-set key poses: K is [(frame, value, value, ...), ...]."""
+    for (fa, *a), (fb, *b) in zip(K, K[1:]):
+        if fa <= f <= fb:
+            u = ease((f - fa) / (fb - fa))
+            return [lerp(x, y, u) for x, y in zip(a, b)]
+    return K[-1][1:]
+
+def bell(f, a, b):
+    """0 -> 1 -> 0 across frames a..b."""
+    return math.sin((f - a) / (b - a) * math.pi) if a < f < b else 0
+
+def holding_leaf(wave=0.0, lift=0.0):
+    """Right paw up beside the head, holding a stem. Shared, so the two rain moves join up."""
+    return {
+        "Fin_Bone_UpperArm_R": [(Y, D(78 + wave + lift * 26)), (X, D(24 + lift * 6))],
+        "Fin_Bone_ForeArm_R": [(Y, D(34 + wave * 0.5 + lift * 10)), (X, D(12))],
+    }
+
+def leaf(arm):
+    """Cosy under a leaf, in the rain. Sways to the patter, peeks up at the leaf (f62-92), holds out
+    a paw for a drip (caught f112), giggles, and settles. Loops."""
+    n = 150
+    K = [  # frame, armL out, armL fwd, foreL, spine, head nod (-=up), head tilt, crouch, body turn
+        (0,    0, -18, -30,  3,  -2,  0, .18,  0),
+        (54,   0, -18, -30,  3,  -2,  0, .18,  0),
+        (66,  -6, -10, -20, -5, -17,  7, .05, -4),   # looks up at the leaf
+        (86,  -6, -10, -20, -5, -17,  9, .05, -4),
+        (102, -26, -62, -18, 4,   9, -9, .22,  9),   # paw out for a drip
+        (111, -26, -62, -18, 4,   9, -9, .22,  9),
+        (114, -24, -54, -30, 6,  12, -9, .38,  9),   # plip!
+        (120, -14, -58, -62, 2,  -4,  4, .26,  3),   # paw to its cheek, giggling
+        (134, -14, -58, -62, 2,  -4,  4, .26,  3),
+        (150,  0, -18, -30,  3,  -2,  0, .18,  0),
+    ]
+    P = Pose(arm, "fin_custom_leaf", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, hd, tilt, cr, turn = keyed(K, f)
+        t = f / n
+        sway, beat = sin(t * 3), abs(sin(t * 6))          # three slow sways, a soft bounce on each side
+        still = 1 - 0.75 * ease((f - 96) / 8) * (1 - ease((f - 116) / 6))
+        gig = math.sin((f - 118) / 2.6 * math.pi) * bell(f, 117, 138)
+        c = cr + beat * 0.10 * still
+        rots = {
+            **holding_leaf(sway * 3 * still + gig * 2),
+            "Fin_Bone_UpperArm_L": [(Y, D(out) - sway * D(4)), (X, D(fwd))],
+            "Fin_Bone_ForeArm_L": [(X, D(fore))],
+            "Fin_Bone_Pelvis": [(Y, sway * D(4.5) * still), (Z, D(turn) * 0.4)],
+            "Fin_Bone_Spine001": [(X, D(sp)), (Y, -sway * D(2) * still + gig * D(3)), (Z, D(turn) * 0.6)],
+            "Fin_Bone_Head": [(X, D(hd) + gig * D(2)), (Y, D(tilt) + sway * D(3.5) * still - gig * D(3)), (Z, D(turn) * 0.5)],
+            "Fin_Bone_Thigh_L": [(X, -c * D(32))], "Fin_Bone_Thigh_R": [(X, -c * D(32))],
+            "Fin_Bone_Leg_L": [(X, c * D(58))], "Fin_Bone_Leg_R": [(X, c * D(58))],
+            "Fin_Bone_Ankle_L": [(X, -c * D(26))], "Fin_Bone_Ankle_R": [(X, -c * D(26))],
+            "Fin_Bone_Belly_001": [(X, sin(t * 6 - 0.12) * D(2.5) * still)],
+        }
+        sq = 1 - c * 0.07 + (0.03 if 66 <= f <= 86 else 0) * bell(f, 60, 94)
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((sway * 0.022 * still, 0, -c * 0.05))},
+              scales={"Fin_Bone_Spine001": (1 + (1 - sq) * 0.6, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_R", (0, 25, 66, 111, 126))
+    checks(arm, "Fin_Bone_Hand_L", (0, 111, 126))
+    return P.act
+
+PUDDLE = dict(leave=36, land=51, stomps=(70, 80, 90), back=112, home=121, end=132)
+def puddle(arm):
+    """Spots a puddle, wiggles, jumps in with both feet (lands f51), stomps three times (f70, 80, 90),
+    is very pleased with itself, and hops home (lands f121). The leaf stays up throughout."""
+    B, n = PUDDLE, PUDDLE["end"]
+    REACH, HOME = 0.60, 0.0
+    K = [  # frame, armL out, armL fwd, foreL, spine, head nod, crouch, lift of the leaf
+        (0,     0, -18, -30,   3,  -2, .18, 0),
+        (10,   -8, -30, -20,  12,  16, .20, 0),    # is that a puddle?
+        (17,   -8, -30, -20,  12,  16, .20, 0),
+        (23,  -14,  24, -12,  20,   2, .85, -.3),  # winds up
+        (33,  -16,  34,  -8,  24,   0, 1.0, -.5),
+        (37,  -70, -60,  10,  -8, -12, -.3, .8),   # GO
+        (44, -100, -30,  -6,   2,   4, .30, 1),
+        (50,  -84, -30,  -6,   4,   8, .05, 1),
+        (54,  -48, -20, -20,  18,  10, 1.1, .1),   # SPLASH
+        (62,  -40, -26, -20,   6,  10, .20, .2),
+        (92,  -46, -26, -20,   6,  10, .20, .2),
+        (98, -104, -20,  -8,  -8, -14, -.2, .6),   # ta-da
+        (105, -100, -20, -8,  -6, -12, .05, .6),
+        (111, -20,  20, -14,  14,   4, .70, 0),
+        (115, -46, -10, -10,   0,   0, .10, .5),
+        (121, -30, -20, -20,   4,   2, .10, .4),
+        (125, -10, -20, -30,  10,   5, .70, 0),
+        (132,   0, -18, -30,   3,  -2, .18, 0),
+    ]
+    P = Pose(arm, "fin_custom_puddle", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, hd, cr, lf = keyed(K, f)
+        air = fwd_y = 0.0
+        if B["leave"] <= f <= B["land"]:
+            u = (f - B["leave"]) / (B["land"] - B["leave"])
+            air, fwd_y = 4 * u * (1 - u) * 0.46, REACH * u
+        elif f < B["leave"]: fwd_y = HOME
+        elif f <= B["back"]: fwd_y = REACH
+        elif f <= B["home"]:
+            u = (f - B["back"]) / (B["home"] - B["back"])
+            air, fwd_y = 4 * u * (1 - u) * 0.2, REACH * (1 - u)
+        tuck = bell(f, B["leave"] + 1, B["land"] - 1)
+        hop2 = bell(f, B["back"], B["home"])
+        wig = math.sin((f - 22) / 3.4 * math.pi) * bell(f, 21, 36)                   # bottom wiggle
+        glee = math.sin((f - 96) / 3 * math.pi) * bell(f, 95, 108)
+        knee = {"L": 0.0, "R": 0.0}                                                   # high knees, then STOMP
+        dip = 0.0
+        for i, s in enumerate(B["stomps"]):
+            knee["LR"[i % 2]] = max(knee["LR"[i % 2]], math.sin(ease((f - s + 9) / 9) * math.pi) if s - 9 < f < s else 0)
+            dip = max(dip, bell(f, s - 1, s + 6))
+        c = cr + dip * 0.35
+        lean = (knee["L"] - knee["R"])
+        cp = max(c, 0)
+        rots = {
+            **holding_leaf(glee * 5 + lean * 4 + wig * 2, lf),
+            "Fin_Bone_UpperArm_L": [(Y, D(out) - glee * D(14) - lean * D(10)), (X, D(fwd))],
+            "Fin_Bone_ForeArm_L": [(X, D(fore))],
+            "Fin_Bone_Pelvis": [(Y, wig * D(9) + lean * D(6)), (Z, wig * D(7))],
+            "Fin_Bone_Spine001": [(X, D(sp)), (Y, -wig * D(6) - lean * D(4) + glee * D(6)), (Z, -wig * D(4))],
+            "Fin_Bone_Head": [(X, D(hd) - dip * D(5)), (Y, -wig * D(3) + lean * D(7) - glee * D(6))],
+            "Fin_Bone_Belly_001": [(X, (dip + bell(f, 51, 60)) * D(7))],
+        }
+        for s in "LR":
+            k = knee[s]
+            rots[f"Fin_Bone_Thigh_{s}"] = [(X, -(cp * D(34) + tuck * D(48) + hop2 * D(20) + k * D(74)))]
+            rots[f"Fin_Bone_Leg_{s}"] = [(X, cp * D(62) + tuck * D(38) + hop2 * D(30) + k * D(64))]
+            rots[f"Fin_Bone_Ankle_{s}"] = [(X, -cp * D(28) - tuck * D(10) + (D(26) if c < 0 else 0) * -c)]
+        sq = 1 - cp * 0.15 - min(c, 0) * 0.35 + (tuck * 0.05) + max(lf - .5, 0) * 0.05
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((lean * 0.02, -fwd_y, air - cp * 0.075 - min(c, 0) * 0.05))},
+              scales={"Fin_Bone_Spine001": (1 + (1 - sq) * 0.6, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_R", (0, 33, 44, 51, 54, 98, 121))
+    checks(arm, "Fin_Bone_Foot_L", (0, 33, 44, 51, 54, 61, 65, 70, 98))
+    return P.act
+
+def checks(arm, bone, frames):
+    for f in frames:
+        bpy.context.scene.frame_set(f)
+        h = arm.matrix_world @ arm.pose.bones[bone].head
+        print(f"CHECK f{f} {bone}: right {-h.x:.2f}  up {h.z:.2f}  forward {-h.y:.2f}")
+
 def export(arm, act, path):
     for o in bpy.data.objects: o.select_set(o == arm)
     bpy.context.view_layer.objects.active = arm
@@ -300,5 +439,9 @@ if "catch" in WANT:
     built["catch"] = catch_throw(arm)
 if "eat" in WANT:
     built["eat"] = eat(arm)
+if "leaf" in WANT:
+    built["leaf"] = leaf(arm)
+if "puddle" in WANT:
+    built["puddle"] = puddle(arm)
 for k, act in built.items():
     export(arm, act, f"{OUT}/{act.name}.glb")

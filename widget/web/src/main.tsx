@@ -17,4 +17,5 @@ class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
 
 // Pictures of the empty places, for the widget's backgrounds (scripts/worlds.mjs). Never reached in the app.
 if (import.meta.env.DEV && location.search.includes("place=")) void import("./PlaceShot").then(({ PlaceShot }) => createRoot(document.getElementById("root")!).render(<PlaceShot />));
+else if (import.meta.env.DEV && location.search.includes("film=")) void import("./Film").then(({ Film }) => createRoot(document.getElementById("root")!).render(<Film />));
 else void document.fonts.load("600 40px Fredoka").finally(() => createRoot(document.getElementById("root")!).render(<Safe><App /></Safe>));

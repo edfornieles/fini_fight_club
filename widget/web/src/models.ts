@@ -55,7 +55,7 @@ export function fit(box: Box3, tall = 1.95, across = 2) {
 
 // Eyes, mouth and brows, by place in public/face (see src/lib/faceExpressions.ts).
 const EYES = { own: 0, happy: 1, closed: 2, sleepy: 3, wide: 4, hearts: 6, stars: 7, sad: 8 }, MOUTH = { own: 0, open: 1, munch: 2, flat: 3, frown: 4, o: 5, grin: 7, wavy: 9 };
-export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow";
+export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh";
 const FACE: Record<FaceName, FaceExpression> = {
   thrilled: { eyes: EYES.happy, mouth: MOUTH.grin, brows: 1 },
   happy: { eyes: 0, mouth: MOUTH.grin, brows: 0 },
@@ -67,6 +67,7 @@ const FACE: Record<FaceName, FaceExpression> = {
   open: { eyes: EYES.wide, mouth: MOUTH.open, brows: 1 },
   munch: { eyes: EYES.happy, mouth: MOUTH.munch, brows: 0 },
   blink: { eyes: EYES.closed, mouth: MOUTH.grin, brows: 0 },
+  laugh: { eyes: EYES.happy, mouth: MOUTH.open, brows: 1 },
   wow: { eyes: EYES.stars, mouth: MOUTH.open, brows: 1 },
 };
 /** False while the face pictures are still loading: ask again next frame. */

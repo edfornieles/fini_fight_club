@@ -328,21 +328,22 @@ function Trees({ tint }: { tint: string }) {
   );
 }
 
-export function PaintedMeadow({ phase, light = false }: { phase: DayPhase; light?: boolean }) {
+/** `shade` dims the whole painting at once, for a day without sun. */
+export function PaintedMeadow({ phase, light = false, shade = "#ffffff" }: { phase: DayPhase; light?: boolean; shade?: string }) {
   const backdrop = useMemo(() => paintBackdrop(phase), [phase]);
   const ground = useMemo(paintGround, []);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
   useEffect(() => () => ground.dispose(), [ground]);
   const wind = useRef<WindRef>({ value: 0 });
   useFrame(({ clock }) => { wind.current.value = clock.elapsedTime; });
-  const { tint } = PAINT[phase];
+  const tint = useMemo(() => "#" + new Color(PAINT[phase].tint).multiply(new Color(shade)).getHexString(), [phase, shade]);
   return (
     <>
-      <color attach="background" args={[PAINT[phase].sky[0]]} />
-      <fog attach="fog" args={[PHASE_LIGHT[phase].fog, 17, 52]} />
+      <color attach="background" args={[new Color(PAINT[phase].sky[0]).multiply(new Color(shade))]} />
+      <fog attach="fog" args={[new Color(PHASE_LIGHT[phase].fog).multiply(new Color(shade)), 17, 52]} />
       <mesh position={[0, 9.95, -32]}>
         <planeGeometry args={[136, 34]} />
-        <meshBasicMaterial map={backdrop} fog={false} toneMapped={false} />
+        <meshBasicMaterial map={backdrop} color={shade} fog={false} toneMapped={false} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.02}>
         <planeGeometry args={[80, 48]} />

@@ -2,10 +2,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type Mesh, type MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { Actor, type ActorApi } from "./Actor";
+import type { DayPhase } from "../../../src/lib/daylight";
+import { Actor, type ActorApi, type OnMove } from "./Actor";
+import { RainLife } from "./RainLife";
 import { Bursts, type BurstApi } from "./Bursts";
 import { Camera } from "./camera";
-import { EAT } from "./clips";
+import { EAT, LEAF } from "./clips";
 import { haptic, type Mood } from "./native";
 import { phaseFor, Place, placeFor } from "./Place";
 import { Ball, type Snack, SnackModel, SNACKS } from "./Snacks";
@@ -14,6 +16,8 @@ import { sound } from "./sound";
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
   fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
+  /** The time of day, when it isn't now: for taking pictures. */
+  phase?: DayPhase;
   actor: React.MutableRefObject<ActorApi | null>;
   onStroke: () => void;
   /** Returns false when it's too full. */
@@ -24,7 +28,7 @@ const HOMES: Record<Snack, [number, number, number]> = { strawberry: [-0.55, 0.2
 const REST = new Vector3(0, 0.22, 1.95);
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, actor, onStroke, onFeed, onRally }: Props) {
+export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase = phaseFor(new Date().getHours()), actor, onStroke, onFeed, onRally }: Props) {
   const { camera, gl } = useThree();
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
@@ -220,12 +224,13 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, actor,
     b.rotation.set(game.spin, game.spin * 0.4, 0);
   });
 
-  const chat = panel === "chat", phase = phaseFor(new Date().getHours());
-  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} />, [fini, mood, actor]);
+  const chat = panel === "chat", rain = sky === "rain", sheltering = rain && (chat || !panel), living = useRef<OnMove>(() => {});
+  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} stance={sheltering ? LEAF.clip : undefined} onMove={(...m) => living.current(...m)} />, [fini, mood, actor, sheltering]);
   return (
     <>
-      <Camera at={chat ? [0, 1.15, 5.2] : [0, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [0, panel ? 0.8 : 0.98, 0]} across={chat ? 2.7 : panel ? 2.7 : 2.5} lift={lift} />
+      <Camera at={chat ? [0, 1.15, 5.2] : [0, sheltering ? 2.25 : 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [0, panel ? 0.8 : sheltering ? 1.05 : 0.98, 0]} across={chat ? 2.7 : panel || rain ? 2.7 : 2.5} lift={lift} />
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} />
+      {rain && <RainLife key={fini} actor={actor} phase={phase} holding={sheltering} still={chat} living={living} />}
       <group onPointerDown={touch}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
