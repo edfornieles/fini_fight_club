@@ -148,7 +148,7 @@
 .battle-bud :is(.bud-speech__waves, .bud-speech__mute) { display: none; }
 .recap { position: absolute; z-index: 9; left: 16px; right: 16px; bottom: calc(150px + env(safe-area-inset-bottom)); max-width: 560px; max-height: 52dvh; box-sizing: border-box; overflow-y: auto; margin: 0 auto; padding: 18px; border-radius: 22px; background: var(--fb-paper); color: var(--fb-ink); user-select: text; animation: note-in 0.25s ease-out; }
 .recap__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.recap h2 { margin: 0; font-weight: 700; font-size: 28px; line-height: 1; letter-spacing: var(--fb-tight); }
+.recap h2 { margin: 0; white-space: nowrap; font-weight: 700; font-size: 28px; line-height: 1; letter-spacing: var(--fb-tight); }
 .recap article { display: flex; gap: 12px; padding: 12px 0 0; }
 .recap .duel-face { width: 44px; height: 44px; }
 .recap strong { font-size: 17px; }

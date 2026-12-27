@@ -56,7 +56,8 @@ function useStaging(camp: boolean) {
       fov: 50,
       dist: camp ? Math.max(7.7, 2.28 / (0.466 * aspect)) : Math.max(6.9, 1.9 / (0.466 * aspect)),
       camY: camp ? 5.1 : 2.9,
-      lookY: camp ? 1.35 : 1.45,
+      // A short phone has the cards higher up, so everyone moves up too.
+      lookY: camp ? (aspect > 0.52 ? 0.45 : 1.35) : 1.45,
     };
   return {
     tall,

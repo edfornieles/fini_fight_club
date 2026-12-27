@@ -12,6 +12,7 @@ import { giveSnack, MOVE_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
 import { roster, type Fini } from "../run/roster";
+import { BROKEN } from "../meet";
 import type {
   DojoBattleResult,
   DojoFrame,
@@ -101,7 +102,7 @@ export function generateRival(
   tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
   // `yours` keeps out copies of your own Finis, and anyone already met in this cup.
-  const pool = roster.filter((f) => !yours.includes(f.tokenId));
+  const pool = roster.filter((f) => f.tokenId !== BROKEN && !yours.includes(f.tokenId));
   const picks: Fini[] = [];
   while (picks.length < 3) {
     const f = rng.pick(pool);
