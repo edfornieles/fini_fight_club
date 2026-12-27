@@ -1,0 +1,3 @@
+station | Right now it's flying near New Zealand, in full sunlight. It's back here in about 90 minutes.
+station home | My feet left the ground and forgot to tell me.
+walk:phone:station 87 s
