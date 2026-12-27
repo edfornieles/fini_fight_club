@@ -49,7 +49,7 @@ export async function likely(name: string, look: Look, home = ""): Promise<(Town
   if (BIG.test(n)) return { at: "", name: /^(uk|gb|usa|us|uae)$/.test(n) ? `The ${n.toUpperCase()}` : n.replace(/(^| )\p{L}/gu, (c) => c.toUpperCase()).replace(/^(?=.*(District|Highlands|Dales|Cotswolds|Midlands|Alps|Algarve|Balearics|Canaries|Islands|Counties|States|East|Caribbean)$)/, "The "), whole: true };
   const asked = SHORT[n] ?? name, got = ((await look(`${PLACES}count=10&name=${encodeURIComponent(asked)}`)) as { results?: Found[] }).results ?? [];
   const [lat, lon] = home.split(",").map(Number);
-  const people = (p: Found) => (p.population ?? 0) * (Math.abs(p.latitude - lat) < 6 && Math.abs(p.longitude - lon) < 8 ? 5 : 1);
+  const people = (p: Found) => (p.population ?? 0) * (Math.abs(p.latitude - lat) < 6 && Math.abs(p.longitude - lon) < 8 ? 8 : 1);
   const same = got.filter((p) => bald(p.name).replace(/ (upon|on|under|by) .+$/, "") === bald(asked).replace(/ (upon|on|under|by) .+$/, "")), town = same.filter((p) => !/^PCL/.test(p.feature_code ?? "")), from = town.some((p) => (p.population ?? 0) > 100_000) || !same.length ? town : same;
   const p = (from.length ? from : got).reduce<Found | undefined>((a, b) => (!a || (!!from.length && people(b) > people(a)) ? b : a), undefined);
   return p && { at: `${p.latitude},${p.longitude}`, name: p.name, country: p.country_code, whole: /^PCL/.test(p.feature_code ?? "") };
