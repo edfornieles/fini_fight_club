@@ -1,0 +1,38 @@
+/* /make: the idea on one side, the form on the other with a few Finiboos looking over the top of it. */
+.make { background: var(--fb-club); color: #fff; font-family: var(--fb-font); }
+.make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
+.make h1 { margin: 0; font-size: clamp(52px, 7.6vw, 128px); font-weight: 700; line-height: 0.88; letter-spacing: -0.045em; text-wrap: balance; }
+.make h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+.make p { margin: 0; text-wrap: pretty; }
+.make__apply { grid-area: apply; }
+.make__more { grid-area: more; font-size: 19px; line-height: 1.45; font-weight: 500; }
+.make__top p { margin-top: 24px; max-width: 24em; font-size: 22px; line-height: 1.35; font-weight: 500; }
+.make__more h2 { margin-top: 44px; color: var(--fb-star); }
+.make__more ul { display: grid; gap: 10px; max-width: 34em; margin: 14px 0 0; padding: 0; list-style: none; }
+.make__crowd { display: flex; justify-content: space-evenly; align-items: flex-end; height: 170px; padding: 0 12px; }
+.make__crowd img { flex: 0 1 auto; min-width: 0; height: 190px; max-width: 27%; object-fit: contain; object-position: 50% 100%; margin-bottom: -26px; }
+.make__form { position: relative; display: grid; gap: 20px; padding: 32px; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font-size: 17px; line-height: 1.4; }
+.make__form > label, .make legend { display: grid; gap: 8px; padding: 0; font-weight: 600; }
+.make__form :is(textarea, input:not([type="radio"], [type="checkbox"])) { width: 100%; min-height: 54px; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 500 17px/1.4 var(--fb-font); resize: vertical; }
+.make__form ::placeholder { color: var(--fb-quiet); opacity: 1; }
+.make fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.make legend { margin-bottom: 8px; }
+.make fieldset input { position: absolute; opacity: 0; }
+.make fieldset span { display: grid; place-items: center; min-height: 50px; border-radius: var(--fb-radius-small); background: var(--fb-wash); font-weight: 600; font-size: 16px; text-align: center; cursor: pointer; }
+.make fieldset input:checked + span { background: var(--fb-ink); color: #fff; }
+.make__form > .make__tick { grid-template-columns: 24px 1fr; gap: 12px; font-weight: 500; font-size: 16px; }
+.make__tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--fb-ink); }
+.make__form .fb-button { min-height: 56px; font-size: 19px; background: var(--fb-star); color: var(--fb-ink); }
+.make__form .fb-button:hover { background: var(--fb-ink); color: #fff; }
+.make__form .fb-button:disabled { background: var(--fb-wash); color: var(--fb-quiet); cursor: default; }
+.make__form [role="alert"] { color: #b3261e; font-weight: 600; }
+.make__small { color: var(--fb-quiet); font-size: 15px; }
+.make__small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.make :is(input, textarea, button, a):focus-visible, .make fieldset input:focus-visible + span { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+@media (max-width: 1000px) {
+  .make__main { grid-template: "top" auto "apply" auto "more" auto / minmax(0, 1fr); padding: 44px 20px 64px; }
+  .make__apply { margin-top: 28px; }
+  .make__form { padding: 24px 18px; }
+  .make__crowd { height: 130px; }
+  .make__crowd img { height: 146px; margin-bottom: -20px; }
+}
