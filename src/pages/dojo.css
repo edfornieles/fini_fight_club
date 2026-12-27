@@ -1786,6 +1786,21 @@
 .item-sheet footer .dojo-btn { flex: none; min-height: 44px; padding: 4px 14px; font-size: 14px; background: #fff2cf; }
 @media (prefers-reduced-motion: reduce) { .camp-note, .item-sheet { animation: none; } }
 
+/* A Fini having its snack: three bites, and a few hearts. */
+.arena-snack { position: relative; font-size: 64px; line-height: 1; pointer-events: none; }
+.arena-snack span { display: block; animation: snack-bites linear both; animation-duration: inherit; }
+.arena-snack i { position: absolute; left: 50%; top: 0; font-size: 22px; font-style: normal; opacity: 0; animation: snack-heart ease-out; animation-duration: inherit; }
+.arena-snack i:nth-of-type(1) { --x: -58px; } .arena-snack i:nth-of-type(2) { --x: -10px; } .arena-snack i:nth-of-type(3) { --x: 38px; }
+@keyframes snack-bites {
+  0% { transform: translateY(26px) scale(0.2); }
+  12%, 23% { transform: none; }
+  25%, 36% { transform: scale(0.72) rotate(-8deg); }
+  38%, 49% { transform: scale(0.42) rotate(8deg); }
+  52%, 100% { transform: scale(0); }
+}
+@keyframes snack-heart { 0%, 48% { transform: translate(-50%, 0) scale(0.3); opacity: 0; } 62% { opacity: 1; } 100% { transform: translate(var(--x), -74px) scale(1.15); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .arena-snack span, .arena-snack i { animation: none; } }
+
 /* ── Phones held upright ──
  * Laid out the way pocket battle games do it: who you face at the top, your Finis in the middle,
  * and everything you tap within reach of a thumb at the bottom. Nothing under 12px. */

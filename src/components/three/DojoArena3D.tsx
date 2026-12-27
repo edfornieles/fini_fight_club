@@ -6,7 +6,7 @@ import { Friendship } from "./DojoRewards";
  * Battles are one against one, like a Pokémon duel: the next Fini pops in
  * when a teammate is knocked out, and nobody acts from off screen.
  */
-import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html } from "@react-three/drei";
 import {
@@ -26,10 +26,11 @@ import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
 import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
-import { MOVES, SNACKS, type DojoFrame, type DojoUnit } from "../../game/dojo";
-import { ATTACKS, beatClock, LAND_AT, MEGA_WIND, shotAt, WALK_IN } from "../../game/dojo/beats";
+import { MOVES, SNACKS, type DojoFrame, type DojoUnit, type SnackId } from "../../game/dojo";
+import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import { currentPhase } from "../../lib/daylight";
+import { EAT } from "../../lib/finiAssets";
 
 type Side = "you" | "them";
 type Spot = [x: number, z: number];
@@ -178,6 +179,7 @@ function ArenaFighter({
   shooters,
   selected,
   onSelect,
+  snack,
 }: {
   unit: DojoUnit;
   side: Side;
@@ -196,6 +198,8 @@ function ArenaFighter({
   shooters: Shooters;
   selected?: boolean;
   onSelect?: () => void;
+  /** What it is eating right now, if anything. */
+  snack?: string;
 }) {
   const ref = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -207,6 +211,7 @@ function ArenaFighter({
   const shadowed = useRef<Object3D | null>(null);
   const motion = useRef(newMotion(unit.tokenId % 11));
   const saved = useMemo(() => new Map(), []);
+  const munch = useRef(false);
   const { tall } = useStaging(campMode);
   const short = useThree((s) => s.size.height < 520);
   const solo = !campMode;
@@ -291,14 +296,32 @@ function ArenaFighter({
       ? 0
       : campMode
         ? dir * 0.27
-        : isFront && (acting || (intro && t > WALK_IN))
+        : munch.current // Turns to you while it eats, so you can see its face.
+          ? dir * 0.3
+          : isFront && (acting || (intro && t > WALK_IN))
           ? dir * (tall ? 1.12 : 1.35)
           : dir * (isFront ? 1.02 : 0.58);
     const yaw = walking ? (dir * Math.PI) / 2 : facing;
     g.rotation.y += wrap(yaw - g.rotation.y) * (campMode ? 1 : 1 - Math.exp(-dt * 11));
   });
 
-  const clip = ko
+  // Munch once, then back to normal, even if the battle is paused on this moment.
+  const [munching, setMunching] = useState(false);
+  useEffect(() => {
+    if (!snack) return;
+    setMunching(true);
+    const done = setTimeout(() => setMunching(false), (EAT_TIME * 1000) / playbackSpeed());
+    return () => {
+      clearTimeout(done);
+      setMunching(false);
+    };
+  }, [snack, beatIdx]);
+  const eating = munching && !!snack && !battleWon;
+  munch.current = eating;
+
+  const clip = eating
+    ? EAT.clip
+    : ko
     ? "fin_neutral_idle"
     : battleWon
       ? ["fin_superhappy_jumpwave", "fin_dance", "fin_happy_jumpwave"][index]
@@ -362,7 +385,7 @@ function ArenaFighter({
               tokenId={unit.tokenId}
               clip={clip}
               mood={ko ? "neutral" : "happy"}
-              timeScale={ko ? 0.7 : isFront ? 1.25 : 1}
+              timeScale={eating ? (EAT.length / EAT_TIME) * playbackSpeed() : ko ? 0.7 : isFront ? 1.25 : 1}
               rigRef={rig}
             />
             <FiniPose rig={rig} body={body} motion={motion} saved={saved} />
@@ -408,6 +431,16 @@ function ArenaFighter({
         </Html>
       )}
 
+      {eating && (
+        <Html position={[0, 0.74, 0.75]} center distanceFactor={tall ? 7.5 : 6.5} zIndexRange={[14, 11]}>
+          <div className="arena-snack" style={{ animationDuration: `${EAT_TIME / playbackSpeed()}s` }} aria-hidden="true">
+            <span>{snack}</span>
+            <i>💗</i>
+            <i>💗</i>
+            <i>💗</i>
+          </div>
+        </Html>
+      )}
       {helped && !calm && (
         <group position-y={0.38}>
           <DizzyStars />
@@ -494,6 +527,13 @@ export default function DojoArena3D({
         campMode={isCamp}
         shooters={shooters}
         selected={side === "you" && isCamp && selectedSlot === i}
+        snack={
+          !isCamp && settled
+            ? frame.uses
+                ?.filter((x) => x.side === side && x.tokenId === u.tokenId && isEaten(x))
+                .map((x) => SNACKS[x.item as SnackId].icon)[0]
+            : undefined
+        }
         onSelect={side === "you" && isCamp && onSelectUnit ? () => onSelectUnit(i) : undefined}
       />
     ));

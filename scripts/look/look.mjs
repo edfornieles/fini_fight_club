@@ -40,7 +40,22 @@ async function tour(base, size, team, name, dpr, full) {
   } catch (e) { console.log("FAIL", name, e.message.slice(0, 300)); process.exitCode = 1; await shot(p, `${name}-FAIL`).catch(() => {}); }
   await p.context().close();
 }
-if (mode === "compare") {
+async function snack(size, team, item, name) {
+  const p = await open(size, team, 2);
+  try {
+    await p.goto("http://localhost:5199/run"); await p.waitForTimeout(3000); await tap(p.locator(".cup-isle__plate button")); await p.locator(".coach").first().waitFor(); await p.waitForTimeout(2000);
+    await p.evaluate((i) => { const k = "fini.dojo.v2.guest", j = JSON.parse(localStorage.getItem(k)); j.cup.team[0].held = i; j.cup.team[0].hp += 6; localStorage.setItem(k, JSON.stringify(j)); }, item);
+    await p.reload(); await p.locator(".coach").first().waitFor(); await settle(p, 5000); await tap(p.getByRole("button", { name: /^Do battle/ }));
+    await p.locator(".arena-snack").first().waitFor({ timeout: 60000 }); await p.waitForTimeout(150); await shot(p, name); await p.waitForTimeout(500); await shot(p, name + "2");
+  } catch (e) { console.log("FAIL", name, e.message.slice(0, 300)); process.exitCode = 1; await shot(p, `${name}-FAIL`).catch(() => {}); }
+  await p.context().close();
+}
+if (mode === "snacks") {
+  await snack("i13", [1077, 1068, 1052], "berry", "snack-pip-berry");
+  await snack("i13", [ids[24], 1068, 1052], "honey", "snack-button-honey");
+  await snack("small", [1052, 1068, 1077], "chili", "snack-minty-chili");
+  await snack("i13", [1068, 1077, 1052], "chamomile", "snack-comet-chamomile");
+} else if (mode === "compare") {
   const team = [1077, 1068, 1052];
   await tour("http://localhost:5198", "i13", team, "before", 2, "all");
   await tour("http://localhost:5199", "i13", team, "after", 2, "all");

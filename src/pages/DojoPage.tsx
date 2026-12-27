@@ -53,7 +53,7 @@ import {
   type DojoRun,
   type DojoUnit,
 } from "../game/dojo";
-import { ATTACKS, beatSeconds, FIRE_AT, LAND_AT, MEGA_WIND, playbackSpeed, setPlaybackSpeed, shotAt } from "../game/dojo/beats";
+import { ATTACKS, beatSeconds, FIRE_AT, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, setPlaybackSpeed, shotAt } from "../game/dojo/beats";
 import { familyColor, familyEmoji, familyLabel } from "../lib/familyTheme";
 import { useDojoBeat } from "../hooks/useDojoBeat";
 import { BEATS, FAMILIES, familyMultiplier, whyStrong } from "../game/dojo/matchups";
@@ -177,6 +177,9 @@ function DuelHud({
 const itemIcon = (id: ItemUse["item"]) =>
   (id in SNACKS ? SNACKS[id as keyof typeof SNACKS] : MOVES[id as keyof typeof MOVES]).icon;
 
+const itemName = (id: ItemUse["item"]) =>
+  (id in SNACKS ? SNACKS[id as keyof typeof SNACKS] : MOVES[id as keyof typeof MOVES]).name;
+
 /** One of your three between battles: name, strength, and what they carry. */
 function CoachCard({
   unit,
@@ -259,7 +262,7 @@ function CoachDetail({ unit, rival, index }: { unit: DojoUnit; rival: DojoUnit; 
 const replaced = (u: DojoUnit, o: DojoOffer) =>
   o.kind === "move"
     ? u.move !== o.item.id && MOVES[u.move]
-    : !!o.item.held && !!u.held && u.held !== o.item.id && SNACKS[u.held];
+    : !!u.held && u.held !== o.item.id && SNACKS[u.held];
 
 type Give = { offer: number; target: number; gain: number };
 
@@ -371,7 +374,7 @@ function ItemSheet({
             </button>
           </span>
         ) : (
-          <small>⇄ replaces what they have. 📌 keeps an item for next round.</small>
+          <small>They use it by themselves. ⇄ swaps out what they have. 📌 keeps an item for next round.</small>
         )}
         <button type="button" className="dojo-btn light" disabled={run.coins < 1} onClick={refresh}>
           New items 🪙 1
@@ -434,9 +437,9 @@ function ItemGuide({ mine }: { mine: DojoUnit["family"][] }) {
         don’t spend is yours to keep.
       </p>
       <p>
-        <b>Snacks</b> are eaten straight away and last the whole cup. <b>Held items</b> are{" "}
-        <b>one-use tactical gear</b>: if they trigger in battle they’re used up, and if unused they stay
-        equipped for next round! <b>Moves</b> can level up (<b>★1 → ★2 → ★3</b>) when you buy a matching scroll.
+        <b>Snacks:</b> each Fini carries one. You choose it before the battle and they use it by themselves at
+        the right moment. If they didn’t need it, they keep it for the next round. <b>Moves</b> can level up (
+        <b>★1 → ★2 → ★3</b>) when you buy a matching scroll.
       </p>
       <p>
         <b>Escalating shops:</b> Rounds 1–2 stock basics; Rounds 3–4 unlock Chili, Honey & Lucky Charm; From
@@ -456,7 +459,6 @@ function ItemGuide({ mine }: { mine: DojoUnit["family"][] }) {
                 {fans.some((f) => mine.includes(f)) && <span>A favourite of yours</span>}
               </h3>
               <div>
-                {s.held ? "Held item. " : "Snack. "}
                 {s.summary}.
               </div>
               {fans.map((f) => (
@@ -819,12 +821,13 @@ function Tournament() {
     frame[first.targetSide === "you" ? "them" : "you"].find((u) => u.tokenId === first.attackerId);
   /** Items show their effect the moment the hit that set them off lands. */
   const usesNow = (fighting && frame.uses ? frame.uses : []).filter((x) =>
-    x.hit === undefined ? true : beat.settled || x.hit < beat.landed,
+    // Eating waits until every blow has landed.
+    x.hit === undefined && !isEaten(x) ? true : beat.settled || (!isEaten(x) && x.hit !== undefined && x.hit < beat.landed),
   );
   const itemOf = (side: "you" | "them") => {
     const u = beat.shown[side][beat.lead[side]];
     const mine = usesNow.filter((x) => x.side === side && x.tokenId === u.tokenId);
-    return { use: mine[mine.length - 1], spent: !!u.spent || mine.some((x) => x.item === u.held) };
+    return { use: mine.find(isEaten) ?? mine[mine.length - 1], spent: !!u.spent || mine.some((x) => x.item === u.held) };
   };
   /** Weekly puzzles and friendlies are for working out alone, so they get no hints. */
   const gains = useGains(run, !practice && !ladder);
@@ -846,12 +849,15 @@ function Tournament() {
           })
           .join(" · ")
       : "";
+  const treats = beat.settled && !battleDone ? usesNow.filter(isEaten) : [];
   const statusLine =
     run.phase === "battle" && run.battle
       ? battleDone && beat.settled
         ? (week ? score + " points · " : "") + run.battle.summary
         : frameIdx === 0
           ? `${run.rivalLabel} would like to battle!`
+          : treats.length
+            ? treats.map((x) => `${x.name} had some ${itemName(x.item)}! ${x.text.replace("Yum! ", "")}`).join(" · ")
           : beat.landed > 0 && !(beat.settled && frame.notes.length)
             ? frame.hits[beat.landed - 1].note
             : opener && !beat.settled

@@ -19,7 +19,7 @@ describe("link previews", () => {
     for (let seed = 1; seed < 60; seed++) {
       const { team } = newDojoRun(seed);
       team[0].move = MOVE_LIST[seed % MOVE_LIST.length].id;
-      const held = SNACK_LIST.filter((s) => s.held);
+      const held = SNACK_LIST;
       team[1].held = held[seed % held.length].id;
       const code = snapshot(team);
       expect(teamIds(code)).toEqual(team.map((u) => String(u.tokenId)));

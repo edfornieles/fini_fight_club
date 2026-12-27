@@ -105,12 +105,37 @@ describe("Cozy Dojo", () => {
 
   it("gives favourites a bonus, a coin back for swaps, and never sells you the same thing twice", () => {
     const plain = buy({ family: "ETH" }, "berry").after;
-    expect([plain.team[0].hp, plain.coins]).toEqual([10, 7]);
-    expect(buy({ family: "DOGE" }, "berry").after.team[0].hp).toBe(10 + FAVE_HP);
+    expect([plain.team[0].held, plain.team[0].hp, plain.coins]).toEqual(["berry", 8, 7]);
+    expect(buy({ family: "DOGE" }, "berry").after.team[0].hp).toBe(8 + FAVE_HP);
     const swap = buy({ family: "ETH", held: "acorn" }, "chamomile").after;
     expect([swap.team[0].held, swap.coins]).toEqual(["chamomile", 9 - SNACKS.chamomile.cost + TRADE_IN]);
     const again = buy({ held: "acorn" }, "acorn");
     expect(again.after).toBe(again.before);
+  });
+
+  it("lets a Fini eat its snack by itself, once, at the right moment", () => {
+    const eats = (held: DojoUnit["held"]) => {
+      const { frames } = resolveDojoBattle(
+        [unit({ name: "A", held, hp: 20, atk: 1, move: "tag_back" })],
+        [unit({ name: "B", hp: 60, atk: 3, move: "tag_back" })],
+        0,
+      );
+      const at = frames.flatMap((f, i) => (f.uses?.some((x) => x.item === held) ? [i] : []));
+      return { at, before: frames[at[0] - 1].you[0], after: frames[at[0]].you[0] };
+    };
+    const chili = eats("chili");
+    expect([chili.at, chili.after.atk]).toEqual([[1], 1 + SNACKS.chili.eat!.atk!]);
+    const tea = eats("chamomile");
+    expect([tea.at, tea.after.hp]).toEqual([[1], 20]);
+    for (const held of ["berry", "honey"] as const) {
+      const { at, before, after } = eats(held);
+      const { hp = 0, atk = 0 } = SNACKS[held].eat!;
+      expect(at).toHaveLength(1);
+      expect(before.hp).toBeGreaterThan(10);
+      // B's blow takes 3, or 6 when it is a Mega.
+      expect([3, 6]).toContain(before.hp + hp - after.hp);
+      expect([after.atk, after.spent]).toEqual([1 + atk, true]);
+    }
   });
 
   it("stacks an Acorn with Shell Up", () => {

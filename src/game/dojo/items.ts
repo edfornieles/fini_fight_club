@@ -1,10 +1,10 @@
 /**
  * Everything you can buy, who loves it, and what giving it does.
  *
- * The rules in one breath: snacks are eaten once and last the whole cup.
- * Held items are ONE-USE tactical gear — consumed only when they trigger in
- * battle (kept for next round if unused!). Each Fini has one move that can
- * level up from ★1 → ★2 → ★3 when you buy a matching scroll.
+ * The rules in one breath: each Fini carries one snack, chosen before the
+ * battle, and uses it by itself at the right moment. A snack that wasn't needed
+ * is kept for next round. Each Fini has one move that can level up from
+ * ★1 → ★2 → ★3 when you buy a matching scroll.
  */
 import type {
   DojoBattleResult,
@@ -40,17 +40,17 @@ export const MOVES: Record<MoveId, MoveDef> = {
 export const MOVE_LIST = Object.values(MOVES);
 
 export const SNACKS: Record<SnackId, SnackDef> = {
-  berry: { id: "berry", name: "Berry", icon: "🍓", cost: 2, summary: "+2 ♥ this Cup" },
-  chili: { id: "chili", name: "Chili", icon: "🌶️", cost: 3, summary: "+2 ⚔ this Cup" },
-  honey: { id: "honey", name: "Honey", icon: "🍯", cost: 3, summary: "+1 ⚔ and +1 ♥ this Cup" },
-  acorn: { id: "acorn", name: "Acorn", icon: "🌰", cost: 3, summary: "Blocks the first hit", held: true },
+  berry: { id: "berry", name: "Berry", icon: "🍓", cost: 2, summary: "+6 ♥ at half health", eat: { when: "low", hp: 6 } },
+  chili: { id: "chili", name: "Chili", icon: "🌶️", cost: 3, summary: "+4 ⚔ as it steps in", eat: { when: "enter", atk: 4 } },
+  honey: { id: "honey", name: "Honey", icon: "🍯", cost: 3, summary: "+5 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 5, atk: 2 } },
+  acorn: { id: "acorn", name: "Acorn", icon: "🌰", cost: 3, summary: "Blocks the first hit" },
   chamomile: {
     id: "chamomile",
     name: "Chamomile",
     icon: "🫖",
     cost: 2,
     summary: "+3 ♥ after the first hurt",
-    held: true,
+    eat: { when: "hurt", hp: 3 },
   },
   lucky_charm: {
     id: "lucky_charm",
@@ -58,7 +58,6 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     icon: "⭐",
     cost: 4,
     summary: "Survives one knockout",
-    held: true,
   },
   fizzy_pop: {
     id: "fizzy_pop",
@@ -66,14 +65,13 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     icon: "🥤",
     cost: 2,
     summary: "Starts with 2 of 3 Mega stars",
-    held: true,
   },
 };
 export const SNACK_LIST = Object.values(SNACKS);
 
 /** A favourite snack gives this much extra health, this Cup. */
 export const FAVE_HP = 1;
-/** Coins back when a held item or move is swapped for another. */
+/** Coins back when a snack or move is swapped for another. */
 export const TRADE_IN = 1;
 
 export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> = {
@@ -105,15 +103,10 @@ export function giveItem(unit: DojoUnit, offer: DojoOffer): { unit: DojoUnit; re
     next.moveLv = 1;
     return { unit: next, refund: TRADE_IN };
   }
-  if (offer.item.held) {
-    if (unit.held === offer.item.id) return null;
-    next.held = offer.item.id;
-  } else {
-    next.hp += { berry: 2, honey: 1 }[offer.item.id as string] ?? 0;
-    next.atk += { chili: 2, honey: 1 }[offer.item.id as string] ?? 0;
-  }
+  if (unit.held === offer.item.id) return null;
+  next.held = offer.item.id;
   if (loves(unit, offer)) next.hp += FAVE_HP;
-  return { unit: next, refund: offer.item.held && unit.held ? TRADE_IN : 0 };
+  return { unit: next, refund: unit.held ? TRADE_IN : 0 };
 }
 
 export interface RecapRow {

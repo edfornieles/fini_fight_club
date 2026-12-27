@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { part: [compare] }
+      matrix: { part: [compare, snacks] }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -28,7 +28,7 @@ jobs:
             (cd /tmp/base && VITE_USE_TMP_CACHE=1 npx vite --port 5198 &)
           fi
           sleep 8
-          if [ "${{ matrix.part }}" = compare ]; then node scripts/look/look.mjs compare; else node scripts/look/look.mjs trios ${{ matrix.part }}; fi
+          if [ "${{ matrix.part }}" = compare ]; then node scripts/look/look.mjs compare; elif [ "${{ matrix.part }}" = snacks ]; then node scripts/look/look.mjs snacks; else node scripts/look/look.mjs trios ${{ matrix.part }}; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "look-${{ matrix.part }}", path: shots }
