@@ -105,7 +105,7 @@ function PickOne({ pack, turned, focus, all, isNew, onFocus, onTurn, onPick }: {
         <p>{f && `${CUTE_FAMILY[f.family].name}, ${rarityForFini(f).label.toLowerCase()}`}</p>
       </div>
       <div className="home-pick">
-        <p>{all ? `${isNew ? "You keep all five. " : ""}Press your favourite.` : `${turned.length} of ${pack.length}`}</p>
+        <p>{all ? `${isNew ? "You keep all five. " : ""}Press your favourite.` : turned.length ? `${turned.length} of ${pack.length}` : "Turn them over, one at a time."}</p>
         {/* You press the Finiboos themselves. This is the same choice for a keyboard or a screen reader. */}
         {all && <div className="sr-only" role="group" aria-label="Your Finiboos">
           {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} onFocus={() => onFocus(i)} onClick={() => onFocus(i)}>{byId.get(id)?.name}</button>)}
