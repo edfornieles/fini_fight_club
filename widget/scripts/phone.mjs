@@ -70,6 +70,14 @@ function onScreen(match) {
   }
   return null;
 }
+/** The home screen page with the widget on it. The launcher may have put it on the second page, and pressing home twice goes to the first. */
+async function goHome() {
+  sh("input keyevent KEYCODE_HOME");
+  await wait(4000);
+  if (onScreen(/widget:id\/name"/)) return;
+  drag(340, 300, 40, 300, 300);
+  await wait(2500);
+}
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
 
 try {
@@ -231,8 +239,7 @@ try {
   shot("17-settings");
   await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");
 
-  sh("input keyevent KEYCODE_HOME");
-  await wait(4000);
+  await goHome();
   shot("20-widget");
   if (await tapScreen("feed on the widget", /widget:id\/feed"/)) shot("21-widget-fed");
   await wait(4000);
@@ -262,7 +269,7 @@ try {
     await wait(3000);
     check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
     // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
-    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); await goHome(); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
