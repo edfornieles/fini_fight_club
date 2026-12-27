@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { FEEDS_A_DAY } from "../../../src/world/home";
 import { roster } from "../../../src/game/run/roster";
@@ -74,18 +74,15 @@ describe("looking after them", () => {
 });
 
 describe("the collection", () => {
-  it("shows every Fini once, by family and by clan", () => {
-    game.useGame.setState({ finis: [roster[0].tokenId] });
+  it("has a pocket for every Fini, by family and by clan, under names people know", async () => {
+    const { arrange } = await import("../../../src/components/cards/arrange");
     for (const by of ["family", "clan"] as const) {
-      const s = game.shelves(by), all = s.flatMap((x) => x.clans.flatMap((c) => c.finis));
+      const { pockets, groups } = arrange(roster.map((fini, i) => ({ fini, have: !i })), by), all = pockets.flatMap((p) => (p ? [p.fini.tokenId] : []));
       expect(all.length).toBe(30);
       expect(new Set(all).size).toBe(30);
-      expect(s.reduce((n, x) => n + x.have, 0)).toBe(1);
-      expect(s.map((x) => x.title)).toEqual([...s.map((x) => x.title)].sort((a, b) => a.localeCompare(b)));
+      expect(groups.reduce((n, g) => n + g.have, 0)).toBe(1);
+      for (const g of groups) expect(g.name).not.toMatch(/^[A-Z]{3,5}$/);
     }
-  });
-  it("never shows the old internal family codes", () => {
-    for (const x of game.shelves("clan").concat(game.shelves("family"))) expect(x.title).not.toMatch(/^[A-Z]{3,5}$/);
   });
 });
 
@@ -102,18 +99,35 @@ describe("links", () => {
     for (const pose of taken) expect(asked, pose).toContain(pose);
     for (const p of Object.values(POSES)) expect(Object.values(LOOP).map((l) => l.clip)).toContain(p.clip);
     for (const [, pose] of java("FiniWidget").matchAll(/react\(c, m, id, (?:ate \? "(?:\w+)" : )?"(\w+)"/g)) expect(ALWAYS).toContain(pose);
-    for (const [, pose] of java("Visits").matchAll(/(?:\?|:) "(\w+)"/g)) expect(ALWAYS).toContain(pose);
+  });
+});
+
+describe("the widget's world", () => {
+  const world = java("World"), desk = readFileSync(new URL("./Desk.tsx", import.meta.url), "utf8"), lists = (s: string) => [...s.matchAll(/(clear\|cloud[\w|]+|bigup\|[\w|]+)/g)].map((m) => m[1]);
+  it("has a photograph for every place, weather and money day, at every time of day", () => {
+    const [skies, money] = lists(world).map((s) => s.split("|")), names = ["meadow", "pitch", "garden", "den", "party", ...skies.map((s) => `meadow-${s}`), ...money.map((m) => `garden-${m}`)];
+    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`flower-${i}`, `flower-${i}-sad`])];
+    for (const f of files) expect(existsSync(new URL(`../public/worlds/${f}.webp`, import.meta.url)), f).toBe(true);
+  });
+  it("is lit and laid out the same in the simulated phone", () => {
+    expect(lists(desk)).toEqual(lists(world));
+    const numbers = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number), cut = (s: string, from: string, to: string) => s.slice(s.indexOf(from), s.indexOf(to, s.indexOf(from)));
+    expect(numbers(cut(desk, "const BEDS = ", ", SPOTS"))).toEqual(numbers(cut(world, "BEDS = {", ";")));
+    expect(numbers(cut(desk, "SPOTS = ", ";"))).toEqual(numbers(cut(world, "spots = {", ";")));
+    const tints = (s: string) => s.match(/\b0\.\d+/g);
+    expect(tints(cut(desk, "const by = ", ";"))).toEqual(tints(cut(world, "float[] by = ", "for (int i")));
   });
 });
 
 describe("visits", () => {
-  const ALL = [1077, 1068, 1046, 10, 1095], other = readFileSync(new URL("../../android/app/src/test/java/boo/fini/widget/VisitsTest.java", import.meta.url), "utf8");
-  const [, guests, bonds] = other.match(/assertEquals\("([\d ]+)"[\s\S]+?assertEquals\("([\d ]+)"/)!;
-  it("agree with the widget", () => {
-    const seen: number[] = [];
-    for (let day = 1; day <= 3; day++) for (let hour = 0; hour < 24; hour += 3) seen.push(visits.guestOf(1077, ALL, new Date(2026, 11, day, hour, 30)));
-    expect(seen.join(" ")).toBe(guests);
-    expect([[1077, 1068, 0], [1068, 1077, 0], [10, 1095, 0], [1046, 1077, 0], [10, 1095, 1]].map(([a, b, same]) => visits.bondOf(a, b, !!same)).join(" ")).toBe(bonds);
+  const ALL = [1077, 1068, 1046, 10, 1095], half = Array.from({ length: 48 * 60 }, (_, i) => new Date(2026, 0, 1, 0, i * 30));
+  it("happen now and then, never at night, and it is never its own guest", () => {
+    const by = half.map((t) => ({ t, guest: visits.guestOf(10, ALL, t) })), day = by.filter(({ t }) => t.getHours() >= 8 && t.getHours() < 22), share = day.filter(({ guest }) => guest).length / day.length;
+    expect(share).toBeGreaterThan(0.08);
+    expect(share).toBeLessThan(0.2);
+    expect(by.filter(({ t, guest }) => guest && (t.getHours() < 8 || t.getHours() >= 22))).toEqual([]);
+    expect(by.some(({ guest }) => guest === 10)).toBe(false);
+    expect(visits.guestOf(10, [10], new Date(2026, 0, 1, 12))).toBe(0);
   });
   it("have something to say, with names in it", () => {
     for (const bond of [0, 1, 2, 3] as const) for (let n = 0; n < 6; n++) for (const [, line] of visits.chatter(bond, n, { a: "Pip", b: "Dot" }, n > 3 ? "rain" : "")) { expect(line).not.toMatch(/[{}]/); expect(line.length).toBeLessThan(60); }
@@ -122,12 +136,10 @@ describe("visits", () => {
 
 describe("outings", () => {
   const other = readFileSync(new URL("../../android/app/src/test/java/boo/fini/widget/TripsTest.java", import.meta.url), "utf8");
-  const [, states, sitters] = other.match(/assertEquals\("(\d+)"[\s\S]+?assertEquals\("([\d ]+)"/)!, code = { home: 0, packing: 1, away: 2, back: 3 };
+  const [, states] = other.match(/assertEquals\("(\d+)"/)!, code = { home: 0, packing: 1, away: 2, back: 3 };
   it("agree with the widget", () => {
     const met = trips.minuteOf(new Date(2026, 11, 1, 13, 0));
     expect(Array.from({ length: 87 }, (_, i) => code[trips.tripNow(1077, met + i * 50, met, i > 40 ? Math.floor(met / 1440) + 1 : 0).state]).join("")).toBe(states);
-    const ALL = [1077, 1068, 1046, 10, 1095];
-    expect([trips.sitter(1077, ALL, 20788), trips.sitter(1077, ALL, 20789), trips.sitter(10, ALL, 20790)].join(" ")).toBe(sitters);
   });
   it("find all thirty things, never the same one twice, from any link", () => {
     for (const source of SOURCES) {
@@ -156,13 +168,47 @@ describe("the ball", () => {
 
 describe("tastes", () => {
   it("are known for every clan, love and mind different weathers, and fit in a speech bubble", async () => {
-    const { TASTE, fondOf, remark } = await import("./taste");
-    for (const f of roster) expect(TASTE[f.clan], f.clan).toBeTruthy();
-    for (const t of Object.values(TASTE)) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
-    expect(new Set(Object.values(TASTE).flatMap((t) => [t.yes, t.no])).size).toBe(60);
+    const { TASTE, FAMILY_TASTE, fondOf, remark } = await import("./taste"), all = [...Object.values(TASTE), ...Object.values(FAMILY_TASTE)];
+    for (const f of roster) expect(TASTE[f.clan] ?? FAMILY_TASTE[f.family], f.clan).toBeTruthy();
+    for (const t of all) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
+    expect(new Set(all.flatMap((t) => [t.yes, t.no])).size).toBe(all.length * 2);
     const splash = roster.find((f) => f.clan === "Splash Dragons")!.tokenId;
     expect([fondOf(splash, "rain"), fondOf(splash, "hot"), fondOf(splash, "fog"), fondOf(splash, null)]).toEqual([1, -1, 0, 0]);
     expect(remark(splash, "fog")).toBe("");
+  });
+});
+
+describe("places", () => {
+  it("adds a town, goes back to one, and forgets one without losing where it is", async () => {
+    const { drop, goTo, MOST, readingKey, SOMEWHERE, townsOf } = await import("./places");
+    const leeds = { source: "weather", config: { value: "53.8,-1.5", label: "Leeds" } }, tokyo = { source: "weather", config: goTo(leeds, SOMEWHERE[3]) };
+    expect(townsOf(tokyo).map((t) => t.label)).toEqual(["Leeds", "Tokyo"]);
+    expect(goTo(tokyo, townsOf(tokyo)[0])).toMatchObject({ label: "Leeds", towns: [{ label: "Leeds" }, { label: "Tokyo" }] });
+    expect(drop(tokyo, SOMEWHERE[3].value)).toMatchObject({ label: "Leeds", towns: [{ label: "Leeds" }] });
+    expect(drop(tokyo, "53.8,-1.5")).toMatchObject({ label: "Tokyo", towns: [{ label: "Tokyo" }] });
+    expect(drop(leeds, "53.8,-1.5").value).toBe("53.8,-1.5");
+    const many = SOMEWHERE.reduce<import("./native").Link>((l, t) => ({ source: "weather", config: goTo(l, t) }), leeds);
+    expect(townsOf(many).length).toBe(MOST);
+    expect(townsOf(many).at(-1)!.label).toBe(SOMEWHERE.at(-1)!.label);
+    expect(readingKey(7, tokyo)).not.toBe(readingKey(7, leeds));
+    expect(townsOf({ source: "football", config: { value: "1" } })).toEqual([]);
+  });
+  it("keeps the time of the town", async () => {
+    const { ahead, hourAt, SOMEWHERE } = await import("./places"), at = (i: number) => ({ source: "weather", config: SOMEWHERE[i] });
+    const now = new Date("2026-12-27T23:30:00Z"), here = now.getTimezoneOffset();
+    expect(ahead(now, at(3)) - here).toBe(540);
+    expect(ahead(now, at(1), { ahead: -18000 } as never) - here).toBe(-300);
+    expect(ahead(now, { source: "battery", config: {} })).toBe(0);
+    expect(hourAt(now, at(3))).toBe(new Date(now.getTime() + (540 + here) * 60000).getHours());
+  });
+});
+
+describe("a Finiboo that isn't in the app yet", () => {
+  it("is tried again soon, then once a minute, and says why it isn't here", async () => {
+    const { onTheWay, pause } = await import("./coming");
+    expect([0, 1, 2, 3, 4, 50].map(pause)).toEqual([4000, 8000, 16000, 32000, 60000, 60000]);
+    expect(onTheWay(undefined)).toBe("");
+    expect(onTheWay("slow")).not.toBe(onTheWay("lost"));
   });
 });
 

@@ -27,6 +27,10 @@ final class Reading {
     String spell = "";
     /** Recent values, oldest first, for the flowers that grow as a chart. */
     double[] series = {};
+    /** Football only: the game this is about, for the scoreboard. See Game in days.ts. */
+    JSONObject game;
+    /** How many seconds ahead of Greenwich the clocks are there. Only the weather link knows. */
+    Long ahead;
     long at;
     /** Set when the link could not be read. The mood is then calm, never sad. */
     String problem = "";
@@ -45,7 +49,7 @@ final class Reading {
             JSONArray s = new JSONArray();
             for (double v : series) s.put(v);
             return new JSONObject().put("mood", mood).put("pose", pose).put("subject", subject).put("headline", headline).put("detail", detail)
-                .put("say", say).put("sky", sky).put("spell", spell).put("warn", warn).put("series", s).put("at", at).put("problem", problem);
+                .put("say", say).put("sky", sky).put("spell", spell).put("warn", warn).put("series", s).put("at", at).put("problem", problem).putOpt("game", game).putOpt("ahead", ahead);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
@@ -63,7 +67,9 @@ final class Reading {
         r.spell = o.optString("spell");
         r.warn = o.optBoolean("warn");
         r.at = o.optLong("at");
+        if (o.has("ahead")) r.ahead = o.optLong("ahead");
         r.problem = o.optString("problem");
+        r.game = o.optJSONObject("game");
         JSONArray s = o.optJSONArray("series");
         if (s != null) {
             r.series = new double[s.length()];

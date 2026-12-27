@@ -70,6 +70,14 @@ function onScreen(match) {
   }
   return null;
 }
+/** The home screen page with the widget on it. The launcher may have put it on the second page, and pressing home twice goes to the first. */
+async function goHome() {
+  sh("input keyevent KEYCODE_HOME");
+  await wait(4000);
+  if (onScreen(/widget:id\/name"/)) return;
+  drag(340, 300, 40, 300, 300);
+  await wait(2500);
+}
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
 
 try {
@@ -79,14 +87,14 @@ try {
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
-  await press("14 or over");
+  await press("14 or over", "/Press the pack/.test(document.body.innerText)");
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
   shot("01-pack");
-  // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
+  // Pressing the pack rips it. Once it's open, another press would turn the first card over, so give a slow phone time to show it.
   const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
   for (let i = 0; i < 4 && !(await page(card)); i++) {
-    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200 * 2 ** i); // slower each time: a page that draws less than once a second never sees a quick finger pass
+    touch(W / 2, H * 0.42);
     await until(card, 15000);
     note(`rip ${i + 1}: ${await says()}`);
     shot(`02-rip${i + 1}`);
@@ -101,19 +109,25 @@ try {
     await wait(1500);
   }
   check("five Finis", (await state()).finis.length === 5);
+  // One that isn't packed in the app comes from fini.boo and stays on the phone, and one that doesn't exist is an error rather than a web page.
+  const bytes = (id) => page(`fetch('/characters/${id}.glb').then(r=>r.arrayBuffer()).then(b=>b.byteLength,()=>0)`);
+  const far = await bytes(2149);
+  check("fetches a Finiboo that isn't in the app", far > 100000, `${far} bytes`);
+  check("keeps it", await page("fetch('/here.json').then(r=>r.json()).then(l=>l.includes(2149)&&l.length===31)"));
+  check("knows when there is no such Finiboo", (await bytes(99999)) === 0);
   await wait(6000);
   shot("04-choose");
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Pick ");
+  await press("Pick ", "/What should/.test(document.body.innerText)");
   await wait(8000);
   shot("06-link");
-  await press("Weather");
+  await press("Weather", "!!document.querySelector('input')");
   for (let i = 0; i < 4 && !(await page("document.querySelector('.sheet input, input')?.value")); i++) { // a busy phone can take a while to put the cursor there
     await until("!!document.querySelector('input')", 15000);
     const box = await page("(()=>{const r=document.querySelector('input')?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2]})()");
-    if (!box) { await press("Weather"); continue; }
+    if (!box) { await press("Weather", "!!document.querySelector('input')"); continue; }
     await wait(1200);
     touch(...box);
     await wait(1500);
@@ -169,7 +183,7 @@ try {
   await wait(5000);
   check("a treat is eaten", (await page(fed)) === 1);
   const purse = async () => (await state()).stars, before = await purse();
-  await press("stars. Today");
+  await press("stars. Today", "/Open today's gift/.test(document.body.innerText)");
   await wait(1200);
   await press("Open today's gift", `JSON.parse(FiniNative.load()).stars>${before}`);
   await wait(1200);
@@ -194,15 +208,22 @@ try {
   await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
   await wait(7000);
   shot("15-family");
-  await press("Clan");
+  await press("Clan", "[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')");
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
+  await press("Only mine", "!!document.querySelector('button.pocket')"); // the first page may be all ones you haven't met
+  await page("document.querySelector('button.pocket').click()");
+  check("a card comes out of the binder", await until("!!document.querySelector('dialog[open] .fc img.is-out')", 60000)); // and whoever is on it moves
+  await wait(1500);
+  shot("16-card");
+  await page("document.querySelector('dialog[open]').close()");
+  await wait(500);
   await press("Close", "!document.querySelector('[role=dialog]')");
 
   const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
-  for (let i = 0; i < 75 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
+  for (let i = 0; i < 120 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
   check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
   const ids = (await state()).finis;
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
@@ -219,14 +240,13 @@ try {
   shot("16-home-with-finds");
 
   // Android can only list what is on a screen that holds still, so the widget does for the taps.
-  await press("Settings");
+  await press("Settings", "!!document.querySelector('[role=switch]')");
   check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
   await wait(800);
   shot("17-settings");
   await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");
 
-  sh("input keyevent KEYCODE_HOME");
-  await wait(4000);
+  await goHome();
   shot("20-widget");
   if (await tapScreen("feed on the widget", /widget:id\/feed"/)) shot("21-widget-fed");
   await wait(4000);
@@ -245,6 +265,27 @@ try {
   await wait(6000);
   check("the app counts what was eaten on the widget", (await page(fed)) === 2, String(await page(fed)));
   shot("24-opened");
+  // Two towns: the pin on the widget goes to the next one, and the app opens in the same place.
+  const title = () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "", traveller = Object.entries((await state()).called).find(([, n]) => n === then?.split(" ·")[0])?.[0];
+  if (traveller) {
+    const london = { value: "51.5,-0.12", label: "London" }, tokyo = { value: "35.69,139.69", label: "Tokyo" };
+    await change({ links: { ...(await state()).links, [traveller]: { source: "weather", config: { ...london, towns: [london, tokyo] } } } });
+    await page("setTimeout(()=>location.reload(),50)");
+    await wait(3000);
+    await until(ready);
+    await goHome();
+    const before = title();
+    check("the widget says which town", /· London/.test(before), before);
+    await tapScreen("next place on the widget", /widget:id\/place"/);
+    await wait(9000);
+    shot("24-widget-tokyo");
+    const news = onScreen(/widget:id\/headline"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
+    check("the widget goes to the next town", /· Tokyo/.test(title()) && /°C|warning|check/i.test(news), `${title()}: ${news}`);
+    await tapScreen("open from Tokyo", /widget:id\/words"/);
+    await wait(6000);
+    check("the app is in the same town", await until("document.querySelector('.towns [aria-pressed=true]')?.innerText==='Tokyo'", 20000));
+    shot("24-app-tokyo");
+  }
   // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
   const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
   if (hour > 11.5 && hour < 20) {
@@ -256,7 +297,7 @@ try {
     await wait(3000);
     check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
     // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
-    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); await goHome(); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }

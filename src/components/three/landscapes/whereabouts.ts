@@ -44,4 +44,4 @@ export function landFor(town: Spot): LandName {
   return inRange(town) ? "mountains" : inBigCity(town) ? "big-city" : bySea(town) ? "seaside" : "old-town";
 }
 /** The same, but only if that place is ready to be seen. */
-export const homeLand = (town: Spot | null): LandName | null => { const land = town && landFor(town); return land && SHOWN.includes(land) ? land : null; };
+export const homeLand = (town: Spot | null, shown: readonly LandName[] = SHOWN): LandName | null => { const land = town && landFor(town); return land && shown.includes(land) ? land : null; };

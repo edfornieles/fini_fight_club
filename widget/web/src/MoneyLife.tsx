@@ -64,7 +64,7 @@ const CLOUD = (m: Money, phase: Life["phase"]) => { const c = FEELS[m].cloud!; r
 /** 0 before `a`, 1 after `b`, and smooth between. */
 const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
-export function MoneyLife(life: Life & { money: Money; series: number[]; gust: Gust; /** It has seen, or there is something it hasn't seen yet. */ onSeen: (seen: boolean) => void; /** Somebody is stood where today's plant goes, so it grows on the other side. */ company: boolean }) {
+export function MoneyLife(life: Life & { money: Money; series: number[]; gust: Gust; /** It has seen, or there is something it hasn't seen yet. */ onSeen: (seen: boolean) => void; /** Somebody is stood where today's plant goes, so it grows on the other side. */ company: boolean; /** Only the garden: the widget draws the prices itself. */ empty: boolean }) {
   const { actor, phase, holding, tucked, still, living, burst, sees, money, series, gust, company, onSeen } = life, is = LIVING[money], dark = isDark(phase), lit = litBy(money, phase);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null);
   const week = useMemo(() => days(series), [series]), month = useMemo(() => series.slice(-22), [series]);
@@ -219,9 +219,9 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       {money === "rebound" && <Blooms time={time} />}
       {money === "bigup" && dark && !quiet && <Fireworks time={time} from={show} />}
       {is.drift && <Drift key={is.drift} what={is.drift} time={time} gust={gust} lit={lit} calm={quiet || money === "swing" || (money === "bigup" && dark)} />}
-      <Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />
+      {!life.empty && <><Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />
       <Plants days={week} money={money} phase={phase} time={time} gust={gust} today={today} onTouch={touched} />
-      <Can pose={can} onto={today} onDrop={wet} />
+      <Can pose={can} onto={today} onDrop={wet} /></>}
       <mesh position={[REST[0], 0.2, REST[2] + 0.1]} visible={false} onPointerDown={(e) => { e.stopPropagation(); sound.clank(); if (free && !company && today.current.told) play(WATERS); }}><sphereGeometry args={[0.22, 8, 6]} /></mesh>
       <pointLight ref={glow} color={FEELS[money].glow[0]} intensity={0} distance={3.6} decay={1.4} />
       {fair && !dark && <Butterfly flight={fly} colours={money === "rebound" ? ["#ff9ac0", "#ffe0ee", "#a8456b"] : ["#5aa9ff", "#bfe6ff", "#3357b8"]} size={0.14} time={time} seed={0.7} />}

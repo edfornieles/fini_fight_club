@@ -86,7 +86,8 @@ final class Sources {
             for (int i = 0; teams != null && i < teams.length() && out.length() < 6; i++) {
                 JSONObject t = teams.getJSONObject(i);
                 if (!t.optString("strSport").equals("Soccer")) continue;
-                out.put(new JSONObject().put("value", t.getString("idTeam")).put("label", t.getString("strTeam")).put("detail", clean(t.optString("strLeague"))));
+                out.put(new JSONObject().put("value", t.getString("idTeam")).put("label", t.getString("strTeam")).put("detail", clean(t.optString("strLeague")))
+                    .put("colours", colours(t.optString("strColour1").trim() + "," + t.optString("strColour2").trim()).join(",").replace("\"", "")));
             }
         } else if (source.equals("company") || source.equals("investments")) {
             JSONArray quotes = json("https://query1.finance.yahoo.com/v1/finance/search?newsCount=0&quotesCount=12&q=" + enc(q)).optJSONArray("quotes");
@@ -120,6 +121,7 @@ final class Sources {
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
         r.subject = place;
+        if (w.has("utc_offset_seconds")) r.ahead = w.getLong("utc_offset_seconds");
         r.sky = windy(sky(current.getInt("weather_code")), current.optDouble("wind_speed_10m", 0), current.optDouble("wind_gusts_10m", 0));
         int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
         boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
@@ -224,65 +226,172 @@ final class Sources {
 
     private static final String SPORTS = "https://www.thesportsdb.com/api/v1/json/123/";
 
+    /** How long a game is on for, in minutes, half time and all. */
+    private static final int LONG = 120;
+
     private Reading football(JSONObject c) throws IOException, JSONException {
         String id = c.optString("value"), team = c.optString("label");
         if (id.isEmpty()) return Reading.problem(team, "Pick a team");
-        JSONArray last = json(SPORTS + "eventslast.php?id=" + enc(id)).optJSONArray("results");
-        JSONObject next = null;
-        try {
-            JSONArray n = json(SPORTS + "eventsnext.php?id=" + enc(id)).optJSONArray("events");
-            if (n != null && n.length() > 0) next = n.getJSONObject(0);
-        } catch (IOException | JSONException e) { /* the last result is enough */ }
+        List<JSONObject> all = new ArrayList<>();
+        games(all, json(SPORTS + "eventslast.php?id=" + enc(id)).optJSONArray("results"));
+        boolean told = true;
+        try { games(all, json(SPORTS + "eventsnext.php?id=" + enc(id)).optJSONArray("events")); }
+        catch (IOException | JSONException e) { told = false; /* the last result is enough */ }
+        all.sort((a, b) -> starts(a).compareTo(starts(b)));
+
+        // Where we are among them: the last one with a score, one going on now, one that has ended without a score yet, and the next.
+        JSONObject last = null, live = null, waiting = null, next = null;
+        StringBuilder form = new StringBuilder();
+        for (JSONObject g : all) {
+            if (over(g) && scored(g)) {
+                last = g;
+                int by = goals(g, id, true) - goals(g, id, false);
+                form.append(by > 0 ? 'W' : by < 0 ? 'L' : 'D');
+            } else if (on(g)) live = g;
+            else if (over(g)) waiting = g;
+            else if (next == null) next = g;
+        }
+        if (waiting != null && (age(waiting) > 1 || (last != null && starts(last).isAfter(starts(waiting))))) waiting = null;
+        long nights = next == null ? -1 : -age(next), since = last == null ? Long.MAX_VALUE : age(last);
+        boolean today = nights == 0 && since != 0;
+
         Reading r = new Reading();
         r.subject = team;
-        r.pose = "match";
-        if (next != null) r.detail = "Next: " + foe(next, id) + day(", ", next.optString("dateEvent"));
-        JSONObject game = null;
-        for (int i = 0; last != null && i < last.length() && game == null; i++)
-            if (!last.getJSONObject(i).isNull("intHomeScore") && !last.getJSONObject(i).isNull("intAwayScore")) game = last.getJSONObject(i);
-        if (game == null) {
-            r.headline = next == null ? "No games just now" : "Waiting for kick-off";
-            r.say = "Scarf on. Ready when they are.";
-            return r;
-        }
-        boolean home = id.equals(game.optString("idHomeTeam"));
-        int us = game.getInt(home ? "intHomeScore" : "intAwayScore"), them = game.getInt(home ? "intAwayScore" : "intHomeScore");
-        String score = " " + us + "-" + them;
-        if (us > them) {
-            r.mood = us - them >= 3 ? Reading.THRILLED : Reading.HAPPY;
-            r.pose = us - them >= 3 ? "bigwin" : "win";
-            r.headline = "Beat " + foe(game, id) + score;
-            r.say = us - them >= 3 ? us + " goals! I've lost my voice!" : "We WON! I'm doing a lap of the garden!";
-        } else if (us < them) {
-            r.mood = them - us >= 3 ? Reading.POORLY : Reading.SAD;
-            r.pose = "loss";
-            r.headline = "Lost to " + foe(game, id) + score;
-            r.say = them - us >= 3 ? "Let's never speak of it." : "We lost. I need a minute. And a snack.";
-        } else {
-            r.headline = "Drew with " + foe(game, id) + score;
-            r.say = "A draw. I don't know what to do with my face.";
-        }
-        // An old result should not keep a Fini sad for a week.
-        long days = age(game.optString("dateEvent"));
-        if (days >= 4) {
-            r.mood = Reading.CALM;
+        if (next != null) r.detail = "Next: " + foe(next, id) + day(", ", starts(next).toLocalDate());
+        JSONObject board = next;
+        if (live != null) {
+            board = live;
+            r.pose = "playing";
+            r.mood = Reading.HAPPY;
+            r.headline = "Playing " + foe(live, id) + " now";
+            r.detail = "Score at full time";
+            r.say = "I can't look. Tell me. No, don't.";
+        } else if (waiting != null) {
+            board = waiting;
             r.pose = "match";
-            r.say = next == null ? "I'm knitting a scarf while we wait." : "Practising my chants for " + foe(next, id) + ".";
+            r.headline = "Full time";
+            r.detail = "Waiting for the score against " + foe(waiting, id);
+            r.say = "It's finished! Has anyone got the score?";
+        } else if (today) {
+            r.pose = "matchday";
+            r.mood = Reading.THRILLED;
+            r.headline = foe(next, id) + " today";
+            r.detail = timed(next) ? "Kick-off " + starts(next).format(DateTimeFormatter.ofPattern("HH:mm")) : "";
+            r.say = "IT'S TODAY! I've got my scarf on. Both ends.";
+        } else if (last == null || since >= 14) { // nothing worth remembering: it is about the next one, if there is one
+            boolean soon = nights >= 0 && nights <= 21;
+            if (soon || !told) r.pose = "match"; else r.pose = "rest";
+            r.headline = next == null ? (told || last == null ? "No games just now" : result(last, id)) : "Next: " + foe(next, id);
+            r.detail = next == null ? "" : day("", starts(next).toLocalDate()) + (timed(next) ? starts(next).format(DateTimeFormatter.ofPattern(", HH:mm")) : "");
+            r.say = soon ? "I'm knitting a scarf while we wait." : "Just me and the ball. It's a good listener.";
+            if (next == null) board = told ? null : last;
+        } else {
+            board = last;
+            int us = goals(last, id, true), them = goals(last, id, false);
+            r.headline = result(last, id);
+            if (us > them) {
+                r.mood = us - them >= 3 ? Reading.THRILLED : Reading.HAPPY;
+                r.pose = us - them >= 3 ? "bigwin" : "win";
+                r.say = us - them >= 3 ? us + " goals! I've lost my voice!" : "We WON! I'm doing a lap of the garden!";
+            } else if (us < them) {
+                r.mood = them - us >= 3 ? Reading.POORLY : Reading.SAD;
+                r.pose = them - us >= 3 ? "bigloss" : "loss";
+                r.say = them - us >= 3 ? "Let's never speak of it." : "We lost. I need a minute. And a snack.";
+            } else {
+                r.pose = "draw";
+                r.say = "A draw. I don't know what to do with my face.";
+            }
+            if (since >= 4) { // An old result should not keep a Fini sad for a week.
+                r.mood = Reading.CALM;
+                r.pose = "match";
+                r.say = next == null ? "I'm knitting a scarf while we wait." : "Practising my chants for " + foe(next, id) + ".";
+                if (next != null) board = next;
+            }
         }
+        r.game = new JSONObject().put("kind", r.pose).put("us", team).put("foe", board == null ? "" : foe(board, id)).put("home", board == null || id.equals(board.optString("idHomeTeam")))
+            .put("score", board != null && board == last ? new JSONArray().put(goals(last, id, true)).put(goals(last, id, false)) : JSONObject.NULL)
+            .put("kick", millis(board)).put("next", millis(next)).put("sleeps", nights).put("form", form.substring(Math.max(0, form.length() - 5)))
+            .put("colours", colours(c.optString("colours")));
         return r;
+    }
+
+    /** Adds the ones that are really happening, once each. */
+    private static void games(List<JSONObject> all, JSONArray some) {
+        for (int i = 0; some != null && i < some.length(); i++) {
+            JSONObject g = some.optJSONObject(i);
+            if (g == null || starts(g) == LocalDateTime.MIN || g.optString("strPostponed").equalsIgnoreCase("yes") || status(g).matches("PST|CANC|ABD|AWD|WO|SUSP|INT|POSTPONED|MATCH POSTPONED|CANCELLED|MATCH CANCELLED|ABANDONED|MATCH ABANDONED")) continue;
+            boolean known = false;
+            for (JSONObject x : all) if (!g.optString("idEvent").isEmpty() && g.optString("idEvent").equals(x.optString("idEvent"))) known = true;
+            if (!known) all.add(g);
+        }
+    }
+
+    private static String status(JSONObject g) { return g.isNull("strStatus") ? "" : g.optString("strStatus").trim().toUpperCase(Locale.ROOT); }
+
+    /** When it starts on this phone's clock. Midnight when only the day is known, and MIN when not even that. */
+    private static LocalDateTime starts(JSONObject g) {
+        String at = stamp(g);
+        try {
+            if (!at.isEmpty()) return LocalDateTime.parse(at).atZone(ZoneId.of("UTC")).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+            return LocalDate.parse(g.optString("dateEvent")).atStartOfDay();
+        } catch (DateTimeException e) { return LocalDateTime.MIN; }
+    }
+
+    /** "2026-12-30T15:00:00", in UTC, or empty when the time isn't settled. */
+    private static String stamp(JSONObject g) {
+        String at = g.isNull("strTimestamp") ? "" : g.optString("strTimestamp").trim().replace(' ', 'T');
+        if (at.isEmpty() && !g.isNull("strTime")) at = g.optString("dateEvent") + "T" + g.optString("strTime").trim();
+        return at.matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d)?.*") && !at.contains("T00:00") ? at.substring(0, 16) : "";
+    }
+
+    private static boolean timed(JSONObject g) { return !stamp(g).isEmpty(); }
+
+    private static long millis(JSONObject g) { return g == null || !timed(g) ? 0 : starts(g).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); }
+
+    private static boolean scored(JSONObject g) { return isGoals(g, "intHomeScore") && isGoals(g, "intAwayScore"); }
+
+    private static boolean isGoals(JSONObject g, String key) { return !g.isNull(key) && g.optString(key).matches("\\d+"); }
+
+    private static int goals(JSONObject g, String id, boolean ours) { return g.optInt(id.equals(g.optString("idHomeTeam")) == ours ? "intHomeScore" : "intAwayScore"); }
+
+    private static boolean ended(JSONObject g) { return status(g).matches("FT|AET|PEN|AP|MATCH FINISHED|FINISHED|AFTER EXTRA TIME|AFTER PENALTIES"); }
+
+    /** Going on now, as far as the clock can tell. */
+    private boolean on(JSONObject g) { return timed(g) && !ended(g) && !now.isBefore(starts(g)) && now.isBefore(starts(g).plusMinutes(LONG)); }
+
+    private boolean over(JSONObject g) {
+        if (ended(g)) return true;
+        if (timed(g)) return !now.isBefore(starts(g).plusMinutes(LONG));
+        return age(g) > 0 || (age(g) == 0 && scored(g));
+    }
+
+    private static String result(JSONObject g, String id) {
+        int us = goals(g, id, true), them = goals(g, id, false);
+        return (us > them ? "Beat " : us < them ? "Lost to " : "Drew with ") + foe(g, id) + " " + us + "-" + them;
+    }
+
+    /** Two colours to paint a ground in, from "#ef0107,#ffffff". Ours when there are none, and never two that look the same. */
+    static JSONArray colours(String two) {
+        String[] c = two.split(",");
+        String a = c.length > 0 && c[0].matches("#[0-9a-fA-F]{6}") ? c[0].toLowerCase(Locale.ROOT) : "#e5395c", b = c.length > 1 && c[1].matches("#[0-9a-fA-F]{6}") ? c[1].toLowerCase(Locale.ROOT) : "#ffffff";
+        int apart = 0;
+        for (int i = 1; i < 7; i += 2) apart += Math.abs(Integer.parseInt(a.substring(i, i + 2), 16) - Integer.parseInt(b.substring(i, i + 2), 16));
+        if (apart < 120) {
+            int light = 0;
+            for (int i = 1; i < 7; i += 2) light += Integer.parseInt(a.substring(i, i + 2), 16);
+            b = light > 480 ? "#33415c" : "#ffffff";
+        }
+        return new JSONArray().put(a).put(b);
     }
 
     private static String foe(JSONObject game, String id) {
         return clean(game.optString(id.equals(game.optString("idHomeTeam")) ? "strAwayTeam" : "strHomeTeam", "someone"));
     }
 
-    private long age(String date) {
-        try { return ChronoUnit.DAYS.between(LocalDate.parse(date), now.toLocalDate()); } catch (DateTimeException e) { return 0; }
-    }
+    /** Days since it was played. Below 0: days until it is. */
+    private long age(JSONObject game) { return ChronoUnit.DAYS.between(starts(game).toLocalDate(), now.toLocalDate()); }
 
-    private static String day(String before, String date) {
-        try { return before + LocalDate.parse(date).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)); } catch (DateTimeException e) { return ""; }
-    }
+    private static String day(String before, LocalDate date) { return before + date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)); }
 
     // ------------------------------------------------- companies, investments
 

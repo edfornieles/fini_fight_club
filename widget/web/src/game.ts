@@ -5,7 +5,7 @@ import { alone, cleanKept, type Kept } from "../../../src/world/homeSync";
 import { PACK_STARS, WELCOME_STARS } from "../../../src/world/account";
 import { larder } from "./care";
 import { load, save, type Link } from "./native";
-import { FAMILY, rarity } from "./families";
+import { rarity } from "./families";
 import type { BallId } from "./balls";
 import { type FindId, FINDS } from "./trips";
 
@@ -53,7 +53,7 @@ export const useGame = create<Game>((put, get) => ({
     put(change);
     const s = get();
     // The widget can only read what is saved, so it gets everyone's name and family, and what's in the cupboard.
-    save({ larder: larder(s.finis, s.kept), ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])), kin: Object.fromEntries(s.finis.map((id) => [id, byId.get(id)?.family])) });
+    save({ larder: larder(s.finis, s.kept), ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])) });
   },
   reload: () => put(read()),
 }));
@@ -79,19 +79,4 @@ export function drawPack(owned: number[], count: number, random: () => number = 
   }
   // Best one last.
   return out.sort((a, b) => rarity(a).stars - rarity(b).stars).map((f) => f.tokenId);
-}
-
-export type Shelf = { key: string; title: string; colour: string; have: number; clans: { clan: string; finis: Fini[] }[] };
-/** The whole collection, in order: by family (with its clans inside), or clan by clan. */
-export function shelves(by: "family" | "clan"): Shelf[] {
-  const owned = new Set(useGame.getState().finis);
-  const has = (l: Fini[]) => l.filter((f) => owned.has(f.tokenId)).length;
-  const families = [...new Set(roster.map((f) => f.family))].map((family) => {
-    const all = roster.filter((f) => f.family === family);
-    const clans = [...new Set(all.map((f) => f.clan))].sort().map((clan) => ({ clan, finis: all.filter((f) => f.clan === clan) }));
-    return { key: family as string, title: FAMILY[family].name, colour: FAMILY[family].color, have: has(all), clans };
-  }).sort((a, b) => a.title.localeCompare(b.title));
-  if (by === "family") return families;
-  return families.flatMap((s) => s.clans.map((c) => ({ key: `${s.key}/${c.clan}`, title: c.clan, colour: s.colour, have: has(c.finis), clans: [c] })))
-    .sort((a, b) => a.title.localeCompare(b.title));
 }

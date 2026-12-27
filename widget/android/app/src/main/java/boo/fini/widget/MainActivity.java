@@ -16,15 +16,19 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
-/** The app itself: a full-screen 3D page that ships inside the app and never loads anything from a website. */
+/** The app itself: a full-screen 3D page that ships inside the app. The only things it ever loads from a website are Finiboos that are not packed with it (Fetched.java). */
 public class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/"; // a name Android sets aside for files inside an app
     private WebView web;
     private Bridge bridge;
+    private Fetched fetched;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle saved) {
@@ -33,6 +37,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        fetched = new Fetched(new File(getCacheDir(), "finiboos"));
         web = new WebView(this);
         web.setBackgroundColor(0xff8fd0f4);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
@@ -68,12 +73,24 @@ public class MainActivity extends Activity {
         String path = url.getPath();
         if (url.toString().startsWith(HOME) && path != null && !path.contains("..")) {
             try {
-                WebResourceResponse r = new WebResourceResponse(type(path), null, getAssets().open("web" + path));
-                r.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-cache"));
-                return r;
+                return found(path, path.equals("/here.json") ? new ByteArrayInputStream(here().getBytes()) : getAssets().open("web" + path));
             } catch (IOException e) { /* not in the app */ }
+            if (Fetched.address(path) != null) return found(path, fetched.open(path));
         }
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private static WebResourceResponse found(String path, InputStream in) {
+        WebResourceResponse r = new WebResourceResponse(type(path), null, in);
+        r.setResponseHeaders(Collections.singletonMap("Cache-Control", "no-cache"));
+        return r;
+    }
+
+    /** Whose models are on this phone, packed or fetched, as a list for the page. */
+    private String here() throws IOException {
+        List<Integer> ids = fetched.models();
+        for (String name : getAssets().list("web/characters")) ids.add(Integer.parseInt(name.replace(".glb", "")));
+        return ids.toString();
     }
 
     private static String type(String path) {

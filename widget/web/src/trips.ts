@@ -30,11 +30,6 @@ export function tripNow(fini: number, now: number, met: number, opened: number):
   if (today && now < today.leaves && now >= today.leaves - SOON) return at("packing", today);
   return at("home", today && now < today.leaves ? today : outing(fini, day + 1, met));
 }
-/** Who looks after the place while it's out. */
-export function sitter(fini: number, all: number[], day: number) {
-  const others = all.filter((f) => f !== fini);
-  return others.length ? others[mix(fini, day, 6) % others.length] : 0;
-}
 export const clockTime = (minute: number) => `${Math.floor((minute % DAY) / 60)}:${String(minute % 60).padStart(2, "0")}`;
 
 type Find = { name: string; from: string[]; when: Pose[]; story: string };
@@ -47,10 +42,10 @@ export const FINDS: Record<FindId, Find> = {
   deckchair: { name: "A deckchair", from: ["weather"], when: ["hot", "sun"], story: "It folded up with me in it, twice. The third time we came to an agreement." },
   campfire: { name: "A campfire", from: ["weather", "daylight"], when: ["cold", "fog", "evening"], story: "Everyone sat round it telling scary stories. Mine was about running out of biscuits." },
   lantern: { name: "A lamp for the path", from: ["weather", "daylight"], when: ["fog", "evening"], story: "It was so dark I bumped into it. It said ding. I said sorry. It lit up." },
-  goal: { name: "Our own goal", from: ["football"], when: ["match", "loss"], story: "They were getting a new net. I asked very nicely for the old one, and only cried a bit." },
-  flag: { name: "The big flag", from: ["football"], when: ["loss", "match"], story: "Win or lose, somebody has to hold the flag. I held it all the way home." },
+  goal: { name: "Our own goal", from: ["football"], when: ["match", "rest", "loss", "bigloss"], story: "They were getting a new net. I asked very nicely for the old one, and only cried a bit." },
+  flag: { name: "The big flag", from: ["football"], when: ["loss", "bigloss", "draw", "match"], story: "Win or lose, somebody has to hold the flag. I held it all the way home." },
   trophy: { name: "The cup", from: ["football", "chess"], when: ["win", "bigwin", "checkmate"], story: "They left the cup next to me for one second. ONE second. We'll give it back on Tuesday." },
-  football: { name: "The match ball", from: ["football"], when: ["win", "bigwin", "match"], story: "It came over the fence and landed on my head. I've decided that counts as a save." },
+  football: { name: "The match ball", from: ["football"], when: ["win", "bigwin", "match", "matchday"], story: "It came over the fence and landed on my head. I've decided that counts as a save." },
   gnome: { name: "A gnome", from: ["company", "investments"], when: ["level", "shut"], story: "He was standing very still, so I stood very still. He won. I had to bring him home." },
   beehive: { name: "A beehive", from: ["company", "investments"], when: ["up", "rebound"], story: "The bees said business is booming. I think they said booming. It was mostly buzz." },
   fountain: { name: "A fountain", from: ["company", "investments"], when: ["bigup", "up"], story: "You throw in a coin and make a wish. I threw in a button. I wished for a coin." },
