@@ -6,6 +6,7 @@ import type { Tier } from "../game/dojo/ladder";
 import { addBattle, currentLeague, type LeagueState } from "../game/dojo/league";
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
+import { atHome } from "./homeStore";
 import type { DojoCareer, DojoRun } from "../game/dojo/types";
 
 type Journal = DojoCareer & {
@@ -185,6 +186,7 @@ export const useDojoCareer = create<Store>((set, get) => ({
     const scoredRun = next ? { ...run, phase: next.phase, rewardSouvenir: next.rewardSouvenir } : run;
     const progress = award(current, scoredRun);
     useAccount.getState().addStars(starsForBattle(scoredRun));
+    atHome({ do: "fought", bonds: Object.fromEntries(run.team.map((u) => [u.tokenId, 1])) });
     const rows = next ? completedGhosts(next, owner) : [];
     save({
       ...progress,

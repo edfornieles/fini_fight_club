@@ -12,15 +12,16 @@ export type Config = { value?: string; label?: string; holdings?: Holding[] };
 export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string };
 export type Status = {
-  fini: number; panel: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; hearts: number; chat: boolean;
+  fini: number; panel: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
 };
-export type Cared = { earned: number; hearts: number; full: number; all: number };
+/** Something done on the home screen while the app was shut. */
+export type Done = { do: "feed" | "cuddle"; fini: number; treat: string; at: number };
 
 type Native = {
   load(): string;
   save(json: string): void;
   status(): string;
-  care(fini: number, kind: string, amount: number): string;
+  done(): string;
   haptic(kind: string): void;
   frames(fini: number, mood: string): number;
   pin(): void;
@@ -50,21 +51,12 @@ export const onNative = (f: (name: string) => void) => {
 
 /** Only the phone counts. This copy exists so the page can be worked on in a browser. */
 const pretend = (): Native => {
-  const care: Record<string, { hearts: number; full: number }> = {};
   const p = new URLSearchParams(location.search);
   return {
     load: () => localStorage.getItem("fini") ?? "{}",
     save: (j) => localStorage.setItem("fini", j),
-    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, hearts: Object.values(care).reduce((n, c) => n + c.hearts, 0) }),
-    care: (fini, kind, amount) => {
-      const c = (care[fini] ??= { hearts: 0, full: 2 });
-      let earned = 0;
-      if (kind === "feed") earned = c.full >= 5 ? -1 : (c.full++, 2);
-      else if (kind === "play") earned = Math.min(10, amount);
-      else if (kind) earned = 1;
-      c.hearts += Math.max(0, earned);
-      return JSON.stringify({ earned, ...c, all: Object.values(care).reduce((n, x) => n + x.hearts, 0) });
-    },
+    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
+    done: () => "[]",
     haptic: () => {},
     frames: (fini, mood) => (desk.on ? desk.count(fini, mood) : 99),
     pin: () => desk.pinned(),
@@ -91,8 +83,8 @@ export const inApp = !!window.FiniNative;
 export const load = () => JSON.parse(native.load() || "{}");
 export const save = (state: unknown) => native.save(JSON.stringify(state));
 export const status = (): Status => JSON.parse(native.status());
-/** One kind thing done for a Fini. `earned` is -1 when it is too full to eat. An empty kind only looks. */
-export const care = (fini: number, kind: "" | "feed" | "play" | "stroke", amount = 0): Cared => JSON.parse(native.care(fini, kind, amount));
+/** Everything since the last time this was asked. */
+export const doneOutside = (): Done[] => JSON.parse(native.done());
 export const haptic = (kind: "tick" | "click" | "heavy" | "double") => native.haptic(kind);
 export const framesTaken = (fini: number, mood: string) => native.frames(fini, mood);
 export const pinWidget = () => native.pin();

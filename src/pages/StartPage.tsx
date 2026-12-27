@@ -2,7 +2,8 @@ import { createPortal } from "react-dom";
 import { BannerPicker } from "../components/TeamBanner";
 import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
-import { PANTRY_SNACKS, drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
+import { drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
+import { ItemIcon } from "../components/ItemIcon";
 import { SuggestInput } from "../components/SuggestInput";
 import { FiniTile } from "../components/FiniTile";
 import "./trade.css";
@@ -470,7 +471,7 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
       </h1>
       <p className="starter-lead">
         {luckText}
-        {packSnacks.length > 0 && ` Your pack also had ${packSnacks.map((k) => PANTRY_SNACKS[k].icon).join("")} snacks for the pantry!`}{" "}
+        {packSnacks.length > 0 && <> Your pack also had {packSnacks.map((k, i) => <ItemIcon key={i} id={k} />)} for the pantry!</>}{" "}
         Keep the names they came with, or choose your own. Then choose your favourite: your
         true Finiboo. They're the face of your account, and they can never be lost, traded or put up in a duel.
       </p>

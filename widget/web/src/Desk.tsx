@@ -7,7 +7,8 @@ import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
-import { call, care, type Reading } from "./native";
+import { act, homeOf, treatsFor } from "./care";
+import { call, type Reading } from "./native";
 import { desk, LEEDS, SKIES } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
 import { bondOf, guestOf, RIVALS, slot } from "./visits";
@@ -27,9 +28,9 @@ const ICONS = {
   feed: <><path fill="#FF5D7E" d="M12,22C7,20 3,15 3,10.5C3,7.5 5,6 7.5,6.2C9.3,6.3 10.8,7 12,7C13.2,7 14.7,6.3 16.5,6.2C19,6 21,7.5 21,10.5C21,15 17,20 12,22Z" /><path fill="#4FA95B" d="M12,7.6C9.5,7.8 7.4,6.6 6.6,4.6C8.6,4 10.4,4.4 11.4,5.4L11.4,2L12.8,2L12.8,5.4C13.8,4.4 15.6,4 17.4,4.6C16.6,6.6 14.5,7.8 12,7.6Z" /></>,
   play: <><circle cx="12" cy="12" r="9.5" fill="#7C6BF2" /><path fill="#fff" d="M4,8.6C9,11 15,11 20,8.6L20.9,11C15.4,13.6 8.6,13.6 3.1,11Z" /></>,
   chat: <><path fill="#2BA7C9" d="M12,3C6.5,3 2.5,6.4 2.5,10.8C2.5,13.3 3.8,15.4 5.8,16.8L5,21L9.3,18.3C10.2,18.5 11.1,18.6 12,18.6C17.5,18.6 21.5,15.2 21.5,10.8C21.5,6.4 17.5,3 12,3Z" /><g fill="#fff"><circle cx="7.6" cy="11" r="1.4" /><circle cx="12" cy="11" r="1.4" /><circle cx="16.4" cy="11" r="1.4" /></g></>,
-  menu: <g fill="#3A2B4D"><circle cx="7.5" cy="7.5" r="3.5" /><circle cx="16.5" cy="7.5" r="3.5" /><circle cx="7.5" cy="16.5" r="3.5" /><circle cx="16.5" cy="16.5" r="3.5" /></g>,
-  close: <path fill="none" stroke="#3A2B4D" strokeWidth="2.6" d="M5.5,5.5L18.5,18.5M18.5,5.5L5.5,18.5" />,
-  more: <path fill="none" stroke="#3A2B4D" strokeWidth="2.6" d="M7.7,5.5L14.2,12L7.7,18.5" />,
+  menu: <g fill="#16121D"><circle cx="7.5" cy="7.5" r="3.5" /><circle cx="16.5" cy="7.5" r="3.5" /><circle cx="7.5" cy="16.5" r="3.5" /><circle cx="16.5" cy="16.5" r="3.5" /></g>,
+  close: <path fill="none" stroke="#16121D" strokeWidth="2.6" d="M5.5,5.5L18.5,18.5M18.5,5.5L5.5,18.5" />,
+  more: <path fill="none" stroke="#16121D" strokeWidth="2.6" d="M7.7,5.5L14.2,12L7.7,18.5" />,
 };
 const Btn = ({ icon, label, onClick }: { icon: keyof typeof ICONS; label: string; onClick: () => void }) => <button className="wbtn" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg></button>;
 
@@ -147,8 +148,11 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
       {size !== "small" && <span>{line}</span>}
     </button>
   );
-  const pat = () => { care(here, "stroke"); setReact({ pose: "love", line: "Ooh. Left a bit." }); };
-  const feed = () => { const full = care(here, "feed").earned < 0; setReact({ pose: full ? "happy" : "eat", line: full ? "I'm full! Save it for later." : "Nom nom nom!" }); };
+  const pat = () => { act({ do: "cuddle", fini: here }); setReact({ pose: "love", line: "Ooh. Left a bit." }); };
+  const feed = () => { // Care.java
+    const treat = treatsFor(homeOf(g.kept), here).find((t) => t !== "picnic"), ate = !!treat && act({ do: "feed", fini: here, treat }).ok;
+    setReact({ pose: ate ? "eat" : "happy", line: ate ? "Nom nom nom!" : treat ? "I'm full! Save it for later." : "The cupboard's empty! Come and see me." });
+  };
   const per = size === "large" ? 6 : 4, pages = Math.ceil(g.finis.length / per), page = Math.min(menu, pages - 1);
   const fed = <Btn icon="feed" label="Feed" onClick={feed} />, pick = <Btn icon="menu" label="Choose another Finiboo" onClick={() => setMenu(0)} />;
   return (

@@ -2,7 +2,7 @@ name: Fini widget app
 on:
   push:
     branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-pims4f, claude/project-thread-xyql41]
-    paths: ['widget/**', '.github/workflows/fini-widget.yml']
+    paths: ['widget/**', 'src/world/**', 'src/styles/**', '.github/workflows/fini-widget.yml']
 permissions:
   contents: read
 concurrency:
@@ -26,7 +26,9 @@ jobs:
       - uses: actions/cache@v4
         with: { path: widget/.models, key: fini-models-1 }
       - run: npm run widget:prepare
+      # Sign-in stays hidden until the repository has these two variables and Supabase allows finiboo://signed-in.
       - run: npm run widget:build
+        env: { VITE_FINI_SUPABASE_URL: '${{ vars.FINI_SUPABASE_URL }}', VITE_FINI_SUPABASE_KEY: '${{ vars.FINI_SUPABASE_KEY }}' }
       # The same signature every time, so a new build installs over the old one and keeps your Finis.
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: fini-widget-debug-key }

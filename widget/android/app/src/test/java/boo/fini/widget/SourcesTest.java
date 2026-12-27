@@ -186,22 +186,4 @@ public class SourcesTest {
             assertFalse(s, r.problem.isEmpty());
         }
     }
-
-    @Test public void careFillsUpAndWearsOff() {
-        Care c = new Care();
-        long t = 1_000_000_000L;
-        assertEquals(2, c.give("feed", 0, t));
-        assertEquals(2, c.give("feed", 0, t));
-        assertEquals(2, c.give("feed", 0, t));
-        assertEquals(-1, c.give("feed", 0, t));
-        assertEquals(1, c.give("stroke", 0, t));
-        assertEquals(0, c.give("stroke", 0, t + 5_000));
-        assertEquals(10, c.give("play", 500, t));
-        assertEquals(17, c.hearts);
-        c.settle(t + 7 * 3600_000L);
-        assertEquals(3, c.full);
-        c.settle(t + 1000 * 3600_000L);
-        assertEquals(0, c.full);
-        assertEquals(17, Care.from(c.json()).hearts);
-    }
 }

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { useDaily } from "../state/dailyStore";
 import { useFriendship } from "../state/friendshipStore";
 import { asset } from "../lib/assetUrl";
 import { useParams, Link } from "react-router-dom";
@@ -26,11 +25,8 @@ import { FriendMeter } from "../components/FriendMeter";
 import { TalkToBud } from "../components/TalkToBud";
 import { roster as ALL_FINIS } from "../game/run/roster";
 import type { PlayHandlers } from "../components/three/FiniPlayItems";
-const TRAY = [
-  { kind: "strawberry", icon: "🍓", label: "Strawberry" },
-  { kind: "cookie", icon: "🍪", label: "Cookie" },
-  { kind: "ball", icon: "⚽️", label: "Ball" },
-] as const;
+import { ItemIcon } from "../components/ItemIcon";
+import { favouriteFood } from "../world/home";
 import "./finiProfile.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
@@ -64,10 +60,9 @@ export function FiniProfilePage() {
   const [budGift, setBudGift] = useState<string | null>(null);
   useEffect(() => {
     if (!isMyBud) return;
-    useDaily.getState().bump("bud");
     useFriendship.getState().visit(tokenId);
     const got = useEnergy.getState().claimBudGift(tokenId);
-    if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your favourite found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
+    if (got) setBudGift(`Your favourite found ${got === "acorn" ? "an" : "a"} ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
   }, [isMyBud, tokenId]);
   const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
   const setName  = useFiniNames(s => s.setName);
@@ -103,14 +98,20 @@ export function FiniProfilePage() {
   const ballBusyUntil = useRef(0);
   const [ballAway, setBallAway] = useState(false);
   const playStart = useRef<PlayHandlers["startRef"]["current"]>(null);
-  const playHandlers = {
+  // Their favourite food is always on the blanket, next to a berry (or an acorn, if berries are the favourite).
+  const loves = favouriteFood(tokenId);
+  const foods: PlayHandlers["foods"] = [loves === "berry" ? "acorn" : "berry", loves];
+  const tray = [{ spot: "left", food: foods[0] }, { spot: "right", food: foods[1] }, { spot: "ball", food: null }] as const;
+  const playHandlers: PlayHandlers = {
+    foods,
     ballAway,
     startRef: playStart,
-    onThrow: (from: [number, number, number]) => throwToy("ball", from),
-    onFeed: (kind: "strawberry" | "cookie") => {
-      const gained = onMyTeam ? useEnergy.getState().feed(tokenId, kind) : 0;
-      const yum = kind === "cookie" ? "Crunch crunch — cookie!" : "Mmm, a juicy strawberry!";
-      triggerReaction(EAT.clip, gained > 0 ? `${yum} +${gained} ⚡` : yum, Math.round(EAT.length * 1000) - 60, 2);
+    onThrow: (from) => throwToy("ball", from),
+    onFeed: (spot) => {
+      const food = foods[spot === "left" ? 0 : 1], got = mine ? useEnergy.getState().feed(tokenId, food) : null;
+      if (mine && !got) { triggerReaction("fin_neutral_wave", "Too full! Save it for later.", 2600); return; }
+      const yum = food === loves ? `${PANTRY_SNACKS[food].name}! My favourite!` : `Mmm, ${PANTRY_SNACKS[food].name.toLowerCase()}!`;
+      triggerReaction(EAT.clip, `${yum}${got?.energy ? ` +${got.energy} ⚡` : ""}${got?.closer ? ` +${got.closer} 💗` : ""}`, Math.round(EAT.length * 1000) - 60, 2);
     },
   };
   function throwToy(kind: "ball" | "snack", from?: [number, number, number]) {
@@ -125,6 +126,7 @@ export function FiniProfilePage() {
     toySeq.current += 1;
     setToy({ kind, seq: toySeq.current, from });
     if (kind === "ball") {
+      if (mine) useFriendship.getState().play(tokenId);
       triggerReaction(CATCH_THROW.clip, "Got it! Catch it back!", Math.round(CATCH_THROW.length * 1000) - 60, 2);
     } else {
       triggerReaction("fin_superhappy_jumpwave", "Nom nom — yummy snack!", 3800, 2);
@@ -395,7 +397,7 @@ export function FiniProfilePage() {
       {!isResting && (
         <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
           <span className="hab-tray__hint">Grab one and drag it to your Finiboo: feed treats to their mouth, flick the ball to throw</span>
-          {onMyTeam && (
+          {mine && (
             <span className={`hab-energy${myEnergy === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Snacks refill it.">
               {"⚡".repeat(myEnergy)}<i>{"⚡".repeat(MAX_ENERGY - myEnergy)}</i>
               <small>
@@ -407,24 +409,25 @@ export function FiniProfilePage() {
               </small>
             </span>
           )}
-          {TRAY.map((t) => {
-            const left = t.kind === "ball" || !onMyTeam ? null : energyState.pantry[t.kind] ?? 0;
+          {tray.map((t) => {
+            const label = t.food ? PANTRY_SNACKS[t.food].name : "Ball";
+            const left = !t.food || !mine ? null : energyState.pantry[t.food] ?? 0;
             const empty = left === 0;
             return (
               <button
-                key={t.kind}
+                key={t.spot}
                 type="button"
                 className={`hab-tray__item${empty ? " is-empty" : ""}`}
-                aria-label={left === null ? t.label : `${t.label}, ${left} left`}
-                title={empty ? `No ${t.label.toLowerCase()}s left. Win battles or open packs for more!` : t.kind === "ball" ? t.label : `${t.label}: +${PANTRY_SNACKS[t.kind].energy} ⚡`}
+                aria-label={left === null ? label : `${label}, ${left} left`}
+                title={empty ? `No more ${label.toLowerCase()}. Win battles, open packs or visit the Pantry for more!` : t.food ? `${label}: +${PANTRY_SNACKS[t.food].energy} ⚡${t.food === loves ? ", their favourite" : ""}` : label}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   if (empty) return;
-                  playStart.current?.(t.kind, e.clientX, e.clientY);
+                  playStart.current?.(t.spot, e.clientX, e.clientY);
                 }}
               >
-                <span aria-hidden="true">{t.icon}</span>
-                <small>{t.label}</small>
+                <span aria-hidden="true">{t.food ? <ItemIcon id={t.food} /> : "⚽️"}</span>
+                <small>{label}</small>
                 {left !== null && <em className="hab-tray__count">×{left}</em>}
               </button>
             );

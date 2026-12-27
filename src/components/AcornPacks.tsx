@@ -1,7 +1,9 @@
 /** Unopened Acorn Packs: shake, tear, and three cards flip over one by one.
  *  Rewards are saved the moment the pack is torn, so a refresh can't lose or repeat them. */
 import { useState } from "react";
+import { atHome } from "../state/homeStore";
 import { useEnergy } from "../state/energyStore";
+import { ItemIcon } from "./ItemIcon";
 import { drawSnacks } from "../game/energy";
 import { roster } from "../game/run/roster";
 import { SOUVENIRS } from "../game/dojo";
@@ -21,7 +23,7 @@ function describe(c: PackCard) {
     case "coins": return { icon: "🎒", title: "Bigger bag", text: "Pack one more snack for your next cup", tone: "gold" };
     case "bond": return { icon: "💗", title: "Friendship biscuit", text: `${nameOf(c.tokenId)} feels closer to the team`, tone: "pink" };
     case "xp": return { icon: "✨", title: `+${c.amount} XP`, text: `for ${nameOf(c.tokenId)}`, tone: "mint" };
-    case "snack": return { icon: c.snack === "cookie" ? "🍪" : "🍓", title: `${c.amount} ${c.snack}${c.amount > 1 ? "s" : ""}`, text: "Snacks for your pantry: feed them for ⚡", tone: "pink" };
+    case "snack": return { icon: <ItemIcon id={c.snack} />, title: `${c.amount} ${c.snack === "berry" ? (c.amount > 1 ? "berries" : "berry") : c.amount > 1 ? "acorns" : "acorn"}`, text: "Snacks for your pantry: feed them for ⚡", tone: "pink" };
   }
 }
 
@@ -42,7 +44,7 @@ export function AcornPacks({ practice = false }: { practice?: boolean }) {
     const snacks = drawSnacks(seed, 2);
     const drawn: PackCard[] = [
       ...openPack(seed, squad, unowned),
-      ...(["strawberry", "cookie"] as const)
+      ...(["berry", "acorn"] as const)
         .map((k) => ({ kind: "snack" as const, snack: k, amount: snacks.filter((x) => x === k).length }))
         .filter((c) => c.amount > 0),
     ];
@@ -52,12 +54,14 @@ export function AcornPacks({ practice = false }: { practice?: boolean }) {
       const xp = { ...career.xpByToken }, bonds = { ...career.bonds };
       let head = league.headStart ?? 0;
       const souvenirs = [...career.souvenirs];
+      const closer: Record<number, number> = {};
       for (const c of drawn) {
         if (c.kind === "xp") xp[c.tokenId] = (xp[c.tokenId] ?? 0) + c.amount;
-        if (c.kind === "bond") bonds[c.tokenId] = (bonds[c.tokenId] ?? 0) + c.amount;
+        if (c.kind === "bond") { bonds[c.tokenId] = (bonds[c.tokenId] ?? 0) + c.amount; closer[c.tokenId] = (closer[c.tokenId] ?? 0) + c.amount; }
         if (c.kind === "coins") head += c.amount;
         if (c.kind === "souvenir" && !souvenirs.includes(c.id as never)) souvenirs.push(c.id as never);
       }
+      if (Object.keys(closer).length) atHome({ do: "fought", bonds: closer });
       career.save({ xpByToken: xp, bonds, souvenirs, league: { ...league, packs: (league.packs ?? 1) - 1, headStart: head } });
     }
     setCards(drawn);

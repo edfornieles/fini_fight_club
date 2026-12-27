@@ -19,7 +19,8 @@ import { useFriendship } from "../../state/friendshipStore";
 
 const PET_LINES = ["Hehe, that tickles!", "Again again!", "I like you lots!", "Wheee!", "Hug time?"];
 import { useEnergy } from "../../state/energyStore";
-import { energyNow, type SnackKind } from "../../game/energy";
+import { favouriteFood } from "../../world/home";
+import { energyNow, PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 
 type Vec2 = [number, number]; // [x, z]
 
@@ -237,7 +238,7 @@ function RoomScene({
     const clips = ["fin_happy_jump", "fin_dance", "fin_hugesurprise", "fin_happy_butterfly"];
     setEating((e) => ({ ...e, [id]: clips[Math.floor(Math.random() * clips.length)] }));
     babble(PET_LINES[Math.floor(Math.random() * PET_LINES.length)], id);
-    useFriendship.getState().feed(id);
+    useFriendship.getState().cuddle(id);
     window.setTimeout(() => setEating((e) => { const n = { ...e }; delete n[id]; return n; }), 2600);
   }
   const tired = (id: number) => energyNow(energy[id], Date.now()) <= 1;
@@ -251,11 +252,11 @@ function RoomScene({
     const [x, z] = targets[id] ?? spots[i] ?? spots[1];
     setFlying({ kind, id, start: clock.elapsedTime, to: [x, 0.95, z + 0.2] });
     window.setTimeout(() => {
-      const gained = useEnergy.getState().feed(id, kind);
-      if (gained > 0) remember("fed", "🍓", `You gave me a ${kind === "honeycake" ? "honey cake" : kind} at the offering tray. Yum!`, [id]);
+      const gained = kind === "picnic" ? useEnergy.getState().feedTeam(ids) : useEnergy.getState().feed(id, kind);
+      if (gained) remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${PANTRY_SNACKS[kind].name.toLowerCase()} at the offering tray. Yum!`, [id]);
       setFlying(null);
-      setEating((e) => ({ ...e, [id]: gained > 0 ? "fin_custom_eat" : "fin_neutral_wave" }));
-      window.setTimeout(() => setEating((e) => ({ ...e, [id]: gained > 0 ? "fin_superhappy_jumpwave" : "fin_neutral_idle" })), 2600);
+      setEating((e) => ({ ...e, [id]: gained ? "fin_custom_eat" : "fin_neutral_wave" }));
+      window.setTimeout(() => setEating((e) => ({ ...e, [id]: gained ? "fin_superhappy_jumpwave" : "fin_neutral_idle" })), 2600);
       window.setTimeout(() => setEating((e) => { const n = { ...e }; delete n[id]; return n; }), 4800);
     }, 1150);
   }
@@ -286,7 +287,7 @@ function RoomScene({
         <Zabuton key={i} position={pos} color={ZABUTON_COLORS[i % ZABUTON_COLORS.length]} />
       ))}
       <RoomFloor onWalkTo={onWalkTo} />
-      <OfferingShrine pantry={pantry} onOffer={offer} big={narrow} position={[0, 0, tray]} />
+      <OfferingShrine pantry={pantry} onOffer={offer} loved={team.slice(0, 3).map((f) => favouriteFood(f.tokenId))} big={narrow} position={[0, 0, tray]} />
       {hint && (
         <Html position={[0, 0.75, tray]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
           <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Finiboo first, then pick a treat 🍓</span>

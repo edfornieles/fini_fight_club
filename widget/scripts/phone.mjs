@@ -74,7 +74,7 @@ try {
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
-  await press("16 or over");
+  await press("14 or over");
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
   shot("01-pack");
@@ -151,15 +151,23 @@ try {
   await wait(3500);
   shot("11-feed");
   // A snack stands in a different place when somebody is visiting, because the camera steps back.
-  const fed = "JSON.parse(FiniNative.status()).hearts", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
-  for (const [x, y] of [[0.224, 0.66], [0.11, 0.635], [0.325, 0.645]]) {
+  const fed = "Object.values(JSON.parse(FiniNative.load()).kept.home.today.fed).reduce((a,b)=>a+b,0)", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
+  for (const [x, y] of [[0.214, 0.65], [0.357, 0.65], [0.643, 0.65], [0.44, 0.65]]) {
     drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * 0.13, 1500);
     await wait(1500);
     if ((await page(fed)) > 0) break;
   }
   shot("12-eat");
   await wait(5000);
-  check("eating earns hearts", (await page("JSON.parse(FiniNative.status()).hearts")) > 0);
+  check("a treat is eaten", (await page(fed)) === 1);
+  const purse = async () => (await state()).stars, before = await purse();
+  await press("stars. Today");
+  await wait(1200);
+  await press("Open today's gift");
+  await wait(1200);
+  shot("12-today");
+  check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
+  await press("Close");
   await press("Play");
   await wait(3000);
   touch(W * 0.5, H * 0.675);
@@ -225,6 +233,7 @@ try {
   check("the widget changes to the one you picked", !!then && then !== now, `${now} -> ${then}`);
   await tapScreen("open from the widget", /widget:id\/words"/);
   await wait(6000);
+  check("the app counts what was eaten on the widget", (await page(fed)) === 2, String(await page(fed)));
   shot("24-opened");
   // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
   const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";

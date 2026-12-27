@@ -77,6 +77,8 @@ if (isOnline && typeof window !== "undefined") {
   changed();
   useFiniNames.subscribe(() => soon());
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && Date.now() - last > 15_000) soon(50);
+    if (document.visibilityState !== "visible" || Date.now() - last < 15_000) return;
+    soon(50);
+    void sendTrade({ action: "view" }, true); // stars and cards may have changed in an app
   });
 }
