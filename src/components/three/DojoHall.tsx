@@ -144,9 +144,9 @@ function Cushion({ at, colour, tint, energy }: { at: V; colour: string; tint: st
     {LIGHTS.map((i) => <mesh key={i} position={[(i - (MAX_ENERGY - 1) / 2) * 0.2, 0.05, 0.673]}><planeGeometry args={[0.13, 0.026]} /><meshBasicMaterial color={i < energy ? mix(colour, "#fff6d2", 0.72) : mix(colour, "#2b1a38", 0.45)} toneMapped={false} /></mesh>)}</group>;
 }
 /** Where the things on the table stand, left to right. The last place is the Pantry's sign. */
-const TABLE = 0.78;
+const TABLE = 0.72;
 export function places(n: number) {
-  const gap = Math.min(0.54, 3 / (n + 1.6)), sign = 0.74, wide = n * gap + sign;
+  const gap = Math.min(0.52, 2.9 / (n + 1.6)), sign = 0.74, wide = n * gap + sign;
   return { gap, wide: wide + 0.24, sign: wide / 2 - sign / 2, xs: Array.from({ length: n }, (_, i) => -wide / 2 + gap * (i + 0.5)) };
 }
 export const onTable = (n: number, i: number) => (places(n).xs[i] ?? 0) * TABLE;
@@ -168,7 +168,7 @@ function Table({ at, tint, treats, held, onTreat, onPantry }: { at: V; tint: str
 }
 /** One treat. It drops onto the table when it's new there, and floats up when you take it. */
 function Standing({ kind, n, x, gap, late, held, tint, onPress }: OnTable & { x: number; gap: number; late: number; held: boolean; tint: string; onPress: () => void }) {
-  const g = useRef<Group>(null), y = useRef(1.1), wait = useRef(late), size = Math.min(0.46, gap * 0.98);
+  const g = useRef<Group>(null), y = useRef(1.1), wait = useRef(late), size = Math.min(0.42, gap * 0.92);
   const map = useMemo(() => paper(128, 96, (c) => { c.fillStyle = "#fff4d9"; c.beginPath(); c.roundRect(4, 0, 120, 92, [6, 6, 20, 20]); c.fill(); c.fillStyle = "#4a2413"; c.font = '700 62px "Familjen Grotesk"'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), 64, 50, 104); }), [n]);
   useEffect(() => () => map.dispose(), [map]);
   useFrame(({ clock }, delta) => {
@@ -179,8 +179,8 @@ function Standing({ kind, n, x, gap, late, held, tint, onPress }: OnTable & { x:
   return (
     <group position-x={x} onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPress(); }} onPointerOver={point} onPointerOut={unpoint}>
       <mesh position={[0, 0.42, 0.05]}><boxGeometry args={[gap, 0.62, 0.5]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
-      {held && <Glow at={[0, 0.72, -0.2]} size={1.3} power={0.8} />}
-      <group ref={g} position-y={1.4}><Food kind={kind} size={size} /></group>
+      {held && n > 0 && <Glow at={[0, 0.72, -0.2]} size={1.3} power={0.8} />}
+      <group ref={g} position-y={1.4} visible={n > 0}><Food kind={kind} size={size} /></group>
       <mesh position={[0, 0.165, 0.262]} rotation-z={(x * 7) % 0.12}><planeGeometry args={[0.24, 0.18]} /><meshBasicMaterial map={map} color={tint} transparent toneMapped={false} /></mesh>
     </group>
   );

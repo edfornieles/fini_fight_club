@@ -26,7 +26,7 @@ const ASLEEP_NARROW: Place[] = [{ x: -0.74, z: 0.3, turn: -0.1 }, { x: -0.2, z: 
 /** Out over the grass, one behind the other. */
 const AWAY: Place[] = [{ x: -0.7, z: -8, turn: Math.PI }, { x: 0.2, z: -9.6, turn: Math.PI }, { x: 0.8, z: -7.2, turn: Math.PI }];
 /** The table stands in front, where it hides nobody's energy. */
-const TABLE: [number, number, number] = [0, 0, 3.3];
+const TABLE: [number, number, number] = [0, 0, 3.9];
 const IDLE = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 /** You can see how they are doing: bouncing about, standing still, or yawning. */
 const idle = (energy: number, i: number) => (energy >= 4 ? IDLE[i % IDLE.length] : energy > 1 ? "fin_neutral_idle" : "fin_neutral_yawn");
@@ -146,7 +146,7 @@ function frame(view: View, narrow: boolean) {
   if (view === "over-tray") return narrow ? { y: 0.42, high: 8 } : { y: 0.38, high: 6.4 };
   if (view === "close") return narrow ? { y: 0.45, high: 5.7 } : { y: 0.6, high: 4.3 };
   if (view === "leaving") return narrow ? { y: 0.6, high: 6.4 } : { y: 0.6, high: 5 };
-  return narrow ? { y: 0.63, high: 6.3 } : { y: 0.64, high: 5.7 };
+  return narrow ? { y: 0.6, high: 6.35 } : { y: 0.585, high: 5.85 };
 }
 function Framing({ view, narrow, at }: { view: View; narrow: boolean; at: number }) {
   const now = useRef({ ...frame(view, narrow), at });

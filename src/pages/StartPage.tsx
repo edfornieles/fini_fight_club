@@ -90,7 +90,7 @@ function Room({ starters }: { starters: number[] }) {
   const [, look] = useState(0);
   useEffect(() => { const t = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
 
-  const treats = (Object.keys(PANTRY_SNACKS) as SnackKind[]).flatMap((kind) => { const n = energy.pantry[kind] ?? 0; return n > 0 ? [{ kind, n }] : []; });
+  const treats = (Object.keys(PANTRY_SNACKS) as SnackKind[]).flatMap((kind) => { const n = energy.pantry[kind] ?? 0; return n > 0 ? [{ kind, n: flying?.kind === kind ? n - 1 : n }] : []; });
   function press(id: number) {
     if (leaving || flying) return;
     if (held) return feed(id, held);
