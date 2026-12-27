@@ -108,6 +108,10 @@ label.row { display: grid; grid-template-columns: 1fr auto; align-items: center;
 .cells b { font-size: 15px; line-height: 1.2; } .cells button:disabled b { font-size: 13px; color: var(--soft); font-weight: 500; } .cells small { font: 600 12.500px/1.2 var(--fb-font); color: var(--soft); } .cells i { position: absolute; top: 6px; right: 6px; color: var(--ink); } .cells i svg { width: 20px; height: 20px; }
 /* The binder, and a card out of it. */
 .tall .binder { flex: none; } .binder__turn .fb-button { min-height: 48px; }
+.sheet.is-binder { background: var(--fb-pack); color: #fff; } .is-binder .round { background: rgba(255, 255, 255, 0.16); color: #fff; } .is-binder .sheet__top { min-height: 0; padding: 14px 16px 6px; } .is-binder .sheet__body { padding-top: 0; gap: 4px; } .is-binder :is(.go, .next) { margin-top: 12px; }
+.is-binder .sort { background: var(--fb-pack); } .is-binder .sort > div, .is-binder .sort > button { background: rgba(255, 255, 255, 0.16); color: #fff; } .is-binder .sort button { color: #fff; } .is-binder .sort [aria-pressed="true"] { background: #fff; color: var(--ink); }
+/* The pages reach both edges of the phone. */
+.is-binder .binder { margin: 0 -16px; } .is-binder .binder .binder__page { border-radius: 0; background: none; } .is-binder progress, .is-binder progress::-webkit-progress-bar { background: rgba(255, 255, 255, 0.24); } .is-binder progress::-webkit-progress-value { background: var(--fb-star); }
 /* The website lays these out by the width of the window, which in the simulator is not the phone's. */
 .app .card-open__in { padding: calc(var(--top) + 12px) 16px calc(var(--bottom) + 12px); align-content: center; gap: 18px; } .app .card-open__side { width: 100%; gap: 14px; } .app .card-open__nav { justify-content: center; } .app .binder__tabs { padding: 6px 10px 0; } .app .binder__tabs button { min-width: 48px; } .app .binder__turn { gap: 12px; } .app .binder__turn .fb-button { padding: 0 16px; } .card-open__nav button { min-height: 48px; padding: 0 8px; }
 .app .card-open__card { width: min(100%, calc((var(--tall, 100dvh) - var(--top) - var(--bottom) - 300px) * 5 / 7)); }
