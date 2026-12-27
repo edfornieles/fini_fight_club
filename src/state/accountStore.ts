@@ -373,6 +373,8 @@ export function queueCredits(id: string, list: Credit[]) {
   write(recordKey(id), JSON.stringify({ hand: s.hand, starters: s.starters, bench: s.bench, stars }));
   useAccount.setState({ stars });
 }
+/** Drops what was spent here but not yet counted. The server's balance is the real one. */
+export const forgiveSpending = (id: string) => write(creditKey(id), JSON.stringify(pendingCredits(id).filter((c) => c.amount > 0)));
 export function applyCollection(id: string, cards: number[], balance: number, claimed: Credit[]) {
   const current = useAccount.getState();
   if (current.id !== id || !validIds(cards, cards.length) || cards.length < PICKS || cards.length > PICKS + MAX_BENCH) return;

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { useEffect } from "react";
 import { supabase } from "../lib/supabase";
-import { useAccount, applyCollection, pendingCredits } from "./accountStore";
+import { useAccount, applyCollection, pendingCredits, forgiveSpending } from "./accountStore";
 import { privateOffers, savedLink, saveLink, type Offer } from "./tradeLinks";
 
 type Activity = { id: string; sent: number; received: number; at: string };
@@ -41,7 +41,7 @@ export function closeOffer() {
 }
 
 /** `peek` never starts a collection on the server, for a device that may not know all of their cards. */
-export async function sendTrade(command: Command = { action: "view" }, peek = false) {
+export async function sendTrade(command: Command = { action: "view" }, peek = false): Promise<Result | undefined> {
   const { id, email, starters, bench, stars } = useAccount.getState();
   if (!id || !email || !starters || store.getState().busy) return;
   store.setState({ busy: true, owner: id });
@@ -61,6 +61,12 @@ export async function sendTrade(command: Command = { action: "view" }, peek = fa
   if (peek && error?.message === "Check your team") {
     store.setState({ busy: false }); // nothing on the server yet
     return;
+  }
+  // The same stars were spent here and on another device. Let this purchase go rather than refuse them for good.
+  if (error?.message === "Not enough stars" && credits.some((c) => c.amount < 0)) {
+    forgiveSpending(id);
+    store.setState({ busy: false });
+    return sendTrade(command, peek);
   }
   if (error || !data) {
     store.setState({

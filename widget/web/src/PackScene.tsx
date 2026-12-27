@@ -69,7 +69,7 @@ const wrapper = (count: number) => canvas(760, 1080, (g) => {
   g.setLineDash([]);
   g.fillStyle = "#fff";
   g.textAlign = "center";
-  g.font = "600 34px Fredoka";
+  g.font = "600 34px 'Familjen Grotesk'";
   g.fillText("rip here", 380, 122);
   g.shadowColor = "rgba(80,40,130,.35)";
   g.shadowBlur = 0;
@@ -86,12 +86,12 @@ const wrapper = (count: number) => canvas(760, 1080, (g) => {
   g.strokeStyle = "#ffe27a";
   g.stroke();
   // A small face, so the pack already feels like somebody.
-  g.fillStyle = "#3a2b4d";
+  g.fillStyle = "#16121d";
   g.fillRect(296, 566, 36, 36);
   g.fillRect(428, 566, 36, 36);
   g.lineWidth = 14;
   g.lineCap = "round";
-  g.strokeStyle = "#3a2b4d";
+  g.strokeStyle = "#16121d";
   g.beginPath();
   g.moveTo(352, 624);
   g.quadraticCurveTo(380, 652, 408, 624);
@@ -101,7 +101,7 @@ const wrapper = (count: number) => canvas(760, 1080, (g) => {
   g.fillRect(460, 616, 44, 24);
   drawLogo(g, 380, 292, 620);
   g.fillStyle = "#fff";
-  g.font = "600 46px Fredoka";
+  g.font = "600 46px 'Familjen Grotesk'";
   g.fillText(`${count} ${count === 1 ? "friend" : "friends"} inside`, 380, 950);
 });
 
@@ -281,10 +281,10 @@ function cardFace(id: number) {
     g.roundRect(70, 904, 680, 206, 40);
     g.fill();
     g.textAlign = "center";
-    g.fillStyle = "#3a2b4d";
-    g.font = "700 96px Fredoka";
+    g.fillStyle = "#16121d";
+    g.font = "700 96px 'Familjen Grotesk'";
     g.fillText(f.name, 410, 998);
-    g.font = "500 40px Fredoka";
+    g.font = "500 40px 'Familjen Grotesk'";
     g.fillStyle = "#6d5c80";
     g.fillText(`${fam.name} · ${f.clan}`, 410, 1064, 640);
     g.fillStyle = "rgba(255,255,255,.93)";

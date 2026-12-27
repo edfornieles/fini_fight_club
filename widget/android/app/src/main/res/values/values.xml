@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Your favourite Finiboo, reacting to the things you love</string>
-    <color name="ink">#3A2B4D</color>
-    <color name="soft">#6D5C80</color>
+    <color name="ink">#16121D</color>
+    <color name="soft">#625C6D</color>
     <style name="Fini" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/sky</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>

@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["desk-rip", "phone-rip", "desk-start", "phone-start", "desk-collection", "phone-collection", "desk-play", "phone-play"]
+        part: ["desk-rip", "phone-rip", "desk-start", "phone-start", "desk-collection", "phone-collection"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

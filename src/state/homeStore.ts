@@ -97,6 +97,8 @@ export async function syncHome(): Promise<void> {
     } while (useHome.getState().kept.waiting.length);
     last = Date.now();
     await collect(id);
+    // Stars won or spent here should be right in the app too, whichever page this is.
+    if (player() === id && pendingCredits(id).length) await sendTrade({ action: "view" }, true);
   } catch (e) {
     if (player() !== id) return;
     // The table isn't in this database: play on from this device, as before.

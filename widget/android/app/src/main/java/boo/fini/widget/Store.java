@@ -15,7 +15,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Everything kept on the phone. Nothing in here is sent anywhere. */
+/** Everything kept on the phone for the widget. Nothing in here is sent anywhere. */
 final class Store {
     private final Context context;
     private final SharedPreferences prefs;
@@ -100,7 +100,7 @@ final class Store {
         return link == null ? parse("{\"source\":\"daylight\",\"config\":{}}") : link;
     }
 
-    // ---- Readings and care, per Fini.
+    // ---- Readings, and what was done on the home screen.
 
     Reading reading(int fini) {
         String saved = prefs.getString("reading:" + fini, null);
@@ -109,23 +109,42 @@ final class Store {
 
     void saveReading(int fini, Reading r) { prefs.edit().putString("reading:" + fini, r.json().toString()).apply(); }
 
-    Care care(int fini) {
-        Care c = Care.from(parse(prefs.getString("care:" + fini, "{}")));
-        c.settle(System.currentTimeMillis());
-        return c;
+    private JSONArray waiting() {
+        try { return new JSONArray(prefs.getString("done", "[]")); } catch (JSONException e) { return new JSONArray(); }
     }
 
-    synchronized int give(int fini, String kind, int amount) {
-        Care c = care(fini);
-        int earned = c.give(kind, amount, System.currentTimeMillis());
-        prefs.edit().putString("care:" + fini, c.json().toString()).apply();
-        return earned;
+    /** See Care.feed. */
+    String feed(int fini) {
+        synchronized (Store.class) {
+            try {
+                JSONArray done = waiting();
+                JSONObject larder = stateJson().optJSONObject("larder");
+                String treat = Care.feed(larder == null ? new JSONObject() : larder, done, fini, System.currentTimeMillis());
+                prefs.edit().putString("done", done.toString()).apply();
+                return treat;
+            } catch (JSONException e) {
+                return Care.NONE;
+            }
+        }
     }
 
-    int hearts() {
-        int all = 0;
-        for (int fini : finis()) all += care(fini).hearts;
-        return all;
+    void pat(int fini) {
+        synchronized (Store.class) {
+            try {
+                JSONArray done = waiting();
+                Care.pat(done, fini, System.currentTimeMillis());
+                prefs.edit().putString("done", done.toString()).apply();
+            } catch (JSONException e) { /* it still enjoyed it */ }
+        }
+    }
+
+    /** What was done on the home screen, once. The app counts it from here. */
+    String done() {
+        synchronized (Store.class) {
+            String all = prefs.getString("done", "[]");
+            prefs.edit().remove("done").apply();
+            return all;
+        }
     }
 
     // ---- Each widget: which Fini is on it, and whether its menu is open.

@@ -38,7 +38,7 @@ if (!only || only.includes("rip")) {
   const c = await b.newContext({ viewport: { width: 860, height: 820 } }), p = await c.newPage();
   await p.goto(at + "/scripts/pack-art.html"); await p.waitForLoadState("networkidle").catch(() => {}); await p.waitForTimeout(8000);
   await p.screenshot({ path: `${out}/pack-art.png`, omitBackground: true }); await c.close();
-  fs.mkdirSync("public/pack", { recursive: true }); fs.copyFileSync(`${out}/pack-art.png`, "public/pack/finiboos.webp");
+  fs.mkdirSync("public/pack", { recursive: true }); 
   for (const [n, ctx] of [["desk", D], ["phone", P]]) {
     if (!only?.includes(n) && only !== "rip") continue;
     const c = await b.newContext(ctx), p = await c.newPage(); p.on("pageerror", (e) => console.log(n, "ERR", e.message.slice(0, 200)));

@@ -14,7 +14,7 @@ const url = await page.evaluate(async () => {
   c.height = 5 * 240;
   g.fillStyle = "#b9d8b0";
   g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = "#3a2b4d";
+  g.fillStyle = "#16121d";
   g.font = "16px sans-serif";
   let i = 0;
   for (const [id, f] of byId) {
