@@ -199,7 +199,7 @@ try {
   // Give it some history, so there are things about the place and it is home for now.
   const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
   const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
-  const has = ["pond", "duck", "robot", "goal"];
+  const has = ["pond", "gnome", "robot", "goal"];
   await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
   await page("setTimeout(()=>location.reload(),50)");
   await wait(3000);

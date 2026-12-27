@@ -92,5 +92,5 @@ export function news(source: string, config: Config): News {
 export function begin() {
   if (localStorage.getItem("fini")) { if (!JSON.parse(localStorage.getItem("fini")!).favourite) desk.widgets = 0; return; }
   const t = clock(), minute = Math.floor(t.getTime() / 60_000) - t.getTimezoneOffset(), finis = [1077, 1068, 1046, 1095, 1003], links = ["weather", "football", "investments", "countdown", "chess"];
-  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond", "duck"], out: ["duck", "pond"], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { value: i === 0 ? LEEDS : "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
+  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond"], out: [], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { value: i === 0 ? LEEDS : "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
 }
