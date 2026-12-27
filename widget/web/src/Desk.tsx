@@ -3,15 +3,18 @@
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { clock, jump } from "./clock";
 import { nameOf, useGame } from "./game";
+import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
 import { call, care, type Reading } from "./native";
-import { desk } from "./pretend";
+import { desk, SKIES } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
 import { bondOf, guestOf, RIVALS, slot } from "./visits";
 import "./desk.css";
 
+/** The parts of the day, and for bed the time it is always asleep by. */
+const TIMES: [DayPart | "bed", string][] = [["first", "First light"], ["morning", "Morning"], ["day", "Midday"], ["golden", "Golden hour"], ["dusk", "Sunset"], ["evening", "Evening"], ["night", "Night"], ["bed", "Asleep"]];
 type Size = "large" | "wide" | "small";
 const SIZES: [Size, string][] = [["large", "Big"], ["wide", "Wide"], ["small", "Small"]];
 const LINES = [ // Visits.java
@@ -57,6 +60,23 @@ export function Desk({ children }: { children: ReactNode }) {
   const now = clock(), minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped);
   const skip = (minutes: number) => { jump(minutes); again(); window.__finiEvent?.("time"); };
   const next = [trip.leaves, trip.back].find((t) => t > minute) ?? 0;
+  // To see the weather, look at one that is never out on an adventure.
+  const watch = () => {
+    const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
+    if (g.links[who]?.source !== "weather") g.set({ links: { ...g.links, [who]: { source: "weather", config: { value: "", label: "Leeds" } } } });
+    if (!desk.sky) desk.sky = "Clear";
+    go(true, who);
+    again();
+  };
+  const light = lightAt(now, undefined, g.links), abed = now.getHours() >= 23 || now.getHours() < 5;
+  const until = (part: DayPart | "bed") => {
+    const at = (m: number) => new Date(now.getTime() + m * 60_000), is = (m: number) => { const t = at(m), late = t.getHours() >= 23 || t.getHours() < 5; return part === "bed" ? late : !late && lightAt(t, undefined, g.links) === part; };
+    let m = 1;
+    while (is(m) && m < 1440) m += 5; // the next one, not this one again
+    while (!is(m) && m < 2880) m += 5;
+    jump(m + (part === "day" ? 60 : 8));
+    watch();
+  };
   const restart = (state: object) => {
     localStorage.setItem("fini", JSON.stringify(state));
     Object.assign(desk, { widgets: 0, shown: 0, fini: 0, panel: "" });
@@ -83,6 +103,12 @@ export function Desk({ children }: { children: ReactNode }) {
         </div>
       </div>
       <aside className="beside">
+        {g.favourite > 0 && <>
+          <h2>Weather</h2>
+          <div className="keys picks" role="group" aria-label="Weather">{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch(); }}>{s}</button>)}</div>
+          <h2>Time of day</h2>
+          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!desk.sky && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
+        </>}
         <h2>Try the phone</h2>
         <p>Tap the widget to pat your Finiboo. Feed it, pick another from its menu, or tap its news to open the app. The bar at the bottom of the phone goes back to the home screen.</p>
         {g.favourite > 0 && <>
@@ -109,7 +135,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   const trip = fini === g.favourite ? tripNow(fini, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped) : null, away = trip?.state === "away", here = away ? sitter(fini, g.finis, trip.day) : fini;
   const packing = trip?.state === "packing", parcel = trip?.state === "back" && minute < trip.back + 180;
   const told = away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
-  const night = (hour >= 23 || hour < 6) && r?.mood !== "thrilled", pose = react?.pose ?? (away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
+  const night = (hour >= 23 || hour < 6) && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
   let guest = size === "small" || pose === "asleep" ? 0 : guestOf(here, g.finis, now);
   if (away && guest === fini) guest = 0;
   const bond = guest ? bondOf(here, guest) : 0, line = react?.line ?? told ?? (!r ? "Ooh. Let me look." : guest ? LINES[bond][slot(now) % 3].replaceAll("%s", nameOf(guest)) : r.say);
