@@ -1,5 +1,6 @@
 import { steerKart, driftBoost, driftTier } from "./handling";
-import { collect, tickItems, useItem, itemLook, items, type Item, type Shot } from "./items";
+import type { RaceGear } from "../gear";
+import { announce, collect, tickItems, useItem, itemLook, items, slowFor, spared, type Item, type Shot } from "./items";
 import {
   cups,
   island,
@@ -24,8 +25,12 @@ export const finish = length * laps;
 export type { Item } from "./items";
 export type Controls = { gas: boolean; drop?: boolean; steer: number; drift: boolean };
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-export function newRace(seed = 1, cup = 0, track: Track = "wood") {
+export function newRace(seed = 1, cup = 0, track: Track = "wood", gear: RaceGear = {}) {
   return {
+    /** What the player's own Finiboo is wearing. */
+    gear,
+    /** Bumps it will still shrug off. */
+    guard: gear.guard ?? 0,
     seed,
     track,
     cup,
@@ -53,7 +58,7 @@ export function newRace(seed = 1, cup = 0, track: Track = "wood") {
       distance: [0, 4, 4, 8, 8][i],
       speed: 0,
       coins: 0,
-      chain: 0,
+      chain: i ? 0 : gear.stars ?? 0,
       pods: 0,
       slide: 0,
       rack: 0,
@@ -85,11 +90,6 @@ export function newRace(seed = 1, cup = 0, track: Track = "wood") {
   };
 }
 export type Race = ReturnType<typeof newRace>;
-function announce(r: Race, text: string) {
-  r.message = text;
-  r.notice = 0.94;
-  r.event++;
-}
 // Time remaining at the start of the final uninterrupted press.
 export function launch(r: Race, remaining: number) {
   if (remaining > 2) {
@@ -97,10 +97,10 @@ export function launch(r: Race, remaining: number) {
     r.bump = 0.55;
     announce(r, "Too early!");
   } else if (remaining >= 1.48) {
-    r.boost = 1.65;
+    r.boost = 1.65 + (r.gear.start ?? 0);
     announce(r, "Perfect start!");
   } else if (remaining >= 0.82) {
-    r.boost = 0.75;
+    r.boost = 0.75 + (r.gear.start ?? 0);
     announce(r, "Quick start!");
   } else if (remaining > 0) {
     r.stall = 0.15;
@@ -240,7 +240,7 @@ export function step(r: Race, controls: Controls, dt: number) {
   }
   if (!controls.drift || grass || hero.slow) {
     if (r.charge >= 0.42 && !grass && !hero.slow) {
-      r.boost = Math.max(r.boost, driftBoost[driftTier(r.charge)]);
+      r.boost = Math.max(r.boost, driftBoost[driftTier(r.charge)] + (driftTier(r.charge) === 3 ? r.gear.drift ?? 0 : 0));
       announce(r, r.charge === 1 ? "Super drift!" : "Drift boost!");
     }
     r.charge = 0;
@@ -352,6 +352,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         )
           continue;
         trap.life = 0;
+        if (spared(r, i)) break;
         r.pulses.push({
           distance: car.distance,
           lane: car.lane,
@@ -364,7 +365,7 @@ export function step(r: Race, controls: Controls, dt: number) {
           car.speed *= 0.52;
           car.slide = car.lane > 0 ? -12 : 12;
         } else {
-          car.slow = 0.95;
+          car.slow = slowFor(r, i, 0.95);
           car.speed *= 0.55;
         }
         if (!i) {
@@ -384,10 +385,11 @@ export function step(r: Race, controls: Controls, dt: number) {
         !car.shield &&
         !car.phase &&
         !car.air &&
-        Math.abs(car.lane - obstacleLane(gate.at, r.elapsed)) < 1.42
+        Math.abs(car.lane - obstacleLane(gate.at, r.elapsed)) < 1.42 &&
+        !spared(r, i)
       ) {
         car.speed *= 0.64;
-        car.slow = 0.58;
+        car.slow = slowFor(r, i, 0.58);
         car.turbo = 0;
         r.pulses.push({ distance: car.distance, lane: car.lane, life: 0.48, radius: 2.8, color: "#ffb31f" });
         if (!i) {
@@ -474,13 +476,19 @@ export function step(r: Race, controls: Controls, dt: number) {
   }
 }
 
-export type RecordBook = { best: number; place: number; races: number; wins: number };
+/** `best` is their own best, whatever they wore. `board` is the best without gear, the only time that goes on the shared
+ *  leaderboard; null if they have only raced in gear, missing in records from before gear did anything in a race. */
+export type RecordBook = { best: number; place: number; races: number; wins: number; board?: number | null };
+export const boardTime = (b: RecordBook | null | undefined) => (!b ? null : b.board === undefined ? b.best : b.board);
 export function award(old: RecordBook | null, r: Race): RecordBook {
+  const clean = boardTime(old),
+    dressed = Object.keys(r.gear).length > 0;
   return {
     best: Math.min(old?.best ?? Infinity, r.elapsed),
     place: Math.min(old?.place ?? 5, r.place),
     races: (old?.races ?? 0) + 1,
     wins: (old?.wins ?? 0) + Number(r.place === 1),
+    board: dressed ? clean : Math.min(clean ?? Infinity, r.elapsed),
   };
 }
 export function clock(time: number) {
