@@ -1,5 +1,6 @@
 /* Choosing a soul. The scene is the whole screen; the words stand on its lowest clouds. */
 .soul { position: relative; height: calc(100svh - 64px); min-height: 540px; overflow: hidden; color: var(--fb-ink); background: var(--low); font-family: var(--fb-font); }
+@media (max-width: 760px) { .soul { height: calc(100svh - 120px - env(safe-area-inset-bottom)); min-height: 440px; } }
 .soul__scene { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .soul__scene:active { cursor: grabbing; }
 .soul:not([data-step="choose"]) .soul__scene { cursor: default; }

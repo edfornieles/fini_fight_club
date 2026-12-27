@@ -45,7 +45,7 @@ export function SoulScene({ tokenId, souls, front, turn, step, hold, told, still
 }
 
 function World({ tokenId, souls, front, turn, step, hold, told, still, onStep, onPhoto, onDone, now }: Parameters<typeof SoulScene>[0] & { now: MutableRefObject<Now> }) {
-  const { size, gl, scene, camera } = useThree(), thin = size.width / size.height < 0.8;
+  const { size, gl, scene, camera } = useThree(), shape = size.width / size.height, thin = shape < 0.8;
   const actor = useRef<ActorApi | null>(null), burst = useRef<BurstApi>(null), body = useRef<Group>(null), lamp = useRef<PointLight>(null), time = useRef(now.current.t);
   const soul = souls[front], T = timesFor(still), said = useRef(new Set<string>()), last = useRef({ onStep, onPhoto, onDone });
   last.current = { onStep, onPhoto, onDone };
@@ -87,7 +87,7 @@ function World({ tokenId, souls, front, turn, step, hold, told, still, onStep, o
   const reach = thin ? 2.05 : 2.75;
   return (
     <>
-      <Camera at={[0, chosen ? 1.55 : 1.75, 7.6]} look={[0, chosen ? 1.12 : 0.86, 0]} across={chosen ? (seen ? 3.5 : 2.7) : step === "hold" ? 2.7 : thin ? 3.05 : 4.6} lift={chosen ? 0.03 : thin ? 0.15 : 0.13} sway={still ? 0 : 0.05} />
+      <Camera at={[0, chosen ? 1.55 : 1.75, 7.6]} look={[0, chosen ? 1.12 : 0.86, 0]} across={chosen ? (seen ? 3.5 : 2.7) : thin ? (step === "hold" ? 2.7 : 3.05) : Math.max(4.6, (step === "hold" ? 4.7 : 5.5) * shape)} lift={chosen ? 0.03 : thin ? 0.15 : 0.2} sway={still ? 0 : 0.05} />
       <Heavens now={now} sky={soul.sky} />
       <hemisphereLight args={["#ffffff", soul.sky[1], 1.35]} />
       <directionalLight position={[-3, 6, 6]} intensity={1.8} color="#fff6e8" />
@@ -175,7 +175,7 @@ function Orb({ soul, i, of, now, front, step, reach, told, spot, turn, T }: { so
     // Which way round it is from the front: 0 is right in front of you.
     let off = (i - n.turn) % of; if (off > of / 2) off -= of; if (off < -of / 2) off += of;
     const a = (off / of) * Math.PI * 2, near = Math.max(0, 1 - Math.abs(off));
-    v.set(Math.sin(a) * reach, 0.62 - Math.cos(a) * 0.68 + Math.sin(n.t.value * 1.1 + i * 1.7) * 0.05, Math.cos(a) * reach * 0.92);
+    v.set(Math.sin(a) * reach, 0.66 - Math.cos(a) * 0.58 + Math.sin(n.t.value * 1.1 + i * 1.7) * 0.05, Math.cos(a) * reach * 0.92);
     out.current += ((step === "choose" ? 0 : 1) - out.current) * Math.min(1, d * 4);
     big.current += ((0.26 + near * 0.13) - big.current) * Math.min(1, d * 12);
     let s = big.current;

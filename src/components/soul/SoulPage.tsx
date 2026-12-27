@@ -128,7 +128,7 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
       </div>
       <div className="soul__bank" aria-hidden="true" />
 
-      {step !== "moment" && <header className="soul__top">
+      {step !== "moment" && !all && <header className="soul__top">
         <h1>{step === "choose" ? `Give ${name} a soul` : soul.name}</h1>
         {step === "choose" && <p key={soul.id} className="soul__wants">{soul.wants}</p>}
       </header>}
