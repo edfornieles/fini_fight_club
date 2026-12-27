@@ -16,6 +16,7 @@ import { type Money, moneyShade } from "../../../src/components/three/money/mood
 import { stormShade } from "../../../src/components/three/weather/Stormy";
 import { twisterShade } from "../../../src/components/three/weather/Twister";
 import { sunShade } from "../../../src/components/three/weather/Sunny";
+import type { Season } from "./seasons";
 import { type DayPart, isDark, partLight } from "../../../src/lib/dayparts";
 
 export type PlaceName = "meadow" | "pitch" | "garden" | "den" | "party";
@@ -23,7 +24,7 @@ export type PlaceName = "meadow" | "pitch" | "garden" | "den" | "party";
 export const placeFor = (source: string): PlaceName =>
   source === "football" ? "pitch" : source === "company" || source === "investments" ? "garden" : source === "steam" || source === "chess" ? "den" : source === "countdown" ? "party" : "meadow";
 
-export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, gust, land = null }: { /** The painted place its own town looks like. Without a town it lives in the meadow. */ land?: LandName | null; name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** How hard it blows this moment. */ gust?: Gust }) {
+export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, gust, season, land = null }: { /** The painted place its own town looks like. Without a town it lives in the meadow. */ land?: LandName | null; name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** How hard it blows this moment. */ gust?: Gust; season?: Season | null }) {
   const alive = weather || !!money, light = partLight(phase), dim = money === "bigdown" ? 0.72 : money === "down" ? 0.84 : isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" || sky === "tornado" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
   const meadow = useRef<Group>(null), white = alive && (sky === "snow" || sky === "frost");
   const shade = money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "tornado" ? twisterShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined;
@@ -40,7 +41,7 @@ export function Place({ name, phase, sky, series, bare = false, alive: weather =
   }, [land]);
   return (
     <>
-      <group ref={meadow}>{land ? <Landscape name={land} phase={phase} light gust={gust} shade={shade} snow={white} lies={white ? `${sky} ${phase}` : ""} cover={white ? cold : undefined} /> : <PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} shade={shade} />}</group>
+      <group ref={meadow}>{land ? <Landscape name={land} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} snow={white} lies={white ? `${sky} ${phase}` : ""} cover={white ? cold : undefined} /> : <PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} />}</group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />

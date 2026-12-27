@@ -34,6 +34,7 @@ export function useBedtime(o: { actor: MutableRefObject<ActorApi | null>; burst:
     if (!a) return;
     st.wait = Infinity;
     setAt("waking");
+    a.face("asleep", ROUSE.peeps * 1000);
     await a.act(ROUSE.clip);
     if (gone()) return;
     setAt("out");
@@ -96,7 +97,9 @@ export function useBedtime(o: { actor: MutableRefObject<ActorApi | null>; burst:
     up: now === "up", beats,
     /** On the ground, or about to be. */
     low: now === "asleep" || now === "again" || now === "waking" || now === "settling",
-    pose: now === "asleep" || now === "again" ? "asleep" as Pose : now === "waking" ? "waking" as Pose : undefined,
+    pose: now === "asleep" || now === "again" ? "asleep" as Pose : now === "waking" ? "waking" as Pose : now === "settling" ? "nodding" as Pose : undefined,
+    /** Stroked in its sleep, it sleeps on. */
+    hush: () => { if (now === "asleep" || now === "again") st.wait = 2.2; },
     /** Touching it wakes it at once, or keeps it up a while longer. */
     nudge: () => { if (now === "asleep" || now === "again") st.wait = 0; else if (now === "settling") { st.turn++; st.wait = STAYS; setAt("up"); void actor.current?.act(WAVE); } else if (now === "up") st.wait = STAYS; },
   };

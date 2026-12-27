@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, LinearMipmapLinearFilter, NoColorSpace, Object3D, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPart } from "../../../lib/dayparts";
-import type { Gust } from "../PaintedMeadow";
+import type { Gust, Leaves } from "../PaintedMeadow";
 import { noise } from "./brush";
 import { type Scene, turfAt } from "./common";
 import { Life } from "./Life";
@@ -18,7 +18,7 @@ import { type LandName, SCENES } from "./scenes";
 import { keyOf, type Order } from "./sheets";
 
 type Wind = { value: number };
-type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean; onReady?: () => void; /** How hard it blows this moment. */ gust?: Gust; /** Lays the weather's snow or rime on the ground, once there is ground. Give it a new `lies` whenever it changes. */ cover?: (ground: Object3D) => void; lies?: string };
+type Props = { name: LandName; phase: DayPart; light?: boolean; shade?: string; snow?: boolean; /** Turns the leaves of the painted cities. */ season?: Leaves; onReady?: () => void; /** How hard it blows this moment. */ gust?: Gust; /** Lays the weather's snow or rime on the ground, once there is ground. Give it a new `lies` whenever it changes. */ cover?: (ground: Object3D) => void; lies?: string };
 const CALM: Gust = { value: 0 };
 const SUN_FROM: Partial<Record<DayPart, [number, number, number]>> = { first: [8.5, 4.4, 3.6], morning: [7, 7, 4.4], golden: [-8.6, 4.4, 3.6], dusk: [-8.6, 5, 3.6] };
 
@@ -69,7 +69,7 @@ export function Landscape(p: Props) {
 }
 
 /** A place that was painted as a picture. */
-function Pictured({ picture, phase, light = false, snow = false, shade = "#ffffff", onReady, gust = CALM, cover, lies = "" }: Props & { picture: PictureOf }) {
+function Pictured({ picture, phase, light = false, snow = false, season = "summer", shade = "#ffffff", onReady, gust = CALM, cover, lies = "" }: Props & { picture: PictureOf }) {
   const ground = useRef<Group>(null), wind = useRef<Wind>({ value: 0 }).current, l = useMemo(() => new Light(phase), [phase]), [ready, setReady] = useState(false), tall = useTall();
   const done = useCallback(() => { setReady(true); onReady?.(); }, [onReady]);
   useFrame(({ clock }) => { wind.value = clock.elapsedTime; });
@@ -79,7 +79,7 @@ function Pictured({ picture, phase, light = false, snow = false, shade = "#fffff
   return (
     <>
       <color attach="background" args={[fog]} /><fog attach="fog" args={[fog, 17, 52]} />
-      <Picture picture={picture} phase={phase} shade={shade} snow={snow} wind={wind} gust={gust} onReady={done} />
+      <Picture picture={picture} phase={phase} shade={shade} snow={snow} season={season} wind={wind} gust={gust} onReady={done} />
       <group ref={ground} key={lies} />
       {ready && <>
         <Shadows phase={phase} colour="#3f3566" />

@@ -44,13 +44,18 @@ let dpr = 1;
 const px = (n) => Math.round(n * dpr);
 const touch = (x, y) => sh(`input tap ${px(x)} ${px(y)}`);
 const drag = (x1, y1, x2, y2, ms) => sh(`input swipe ${px(x1)} ${px(y1)} ${px(x2)} ${px(y2)} ${ms}`);
-/** Taps the button that says this. */
-async function press(text) {
+/** Taps the button that says this. A very slow phone sometimes loses a tap, so say what should come of it and it tries up to three times. */
+async function press(text, then) {
   const find = `(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).includes(${JSON.stringify(text)}));if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`;
   if (!(await until(`!!${find}`, 20000))) { check(`find "${text}"`, false, "on a page saying: " + (await page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)"))); shot("lost-" + text.replace(/\W/g, "")); return; }
   await wait(700);
-  touch(...(await page(find)));
-  await wait(900);
+  for (let i = 0; i < 3; i++) {
+    const at = await page(find);
+    if (at) touch(...at);
+    await wait(900);
+    if (!then || (await until(then, 10000))) return;
+    note(`"${text}": tap ${i + 1} did nothing`);
+  }
 }
 const state = async () => JSON.parse(await page("FiniNative.load()"));
 
@@ -81,7 +86,7 @@ try {
   // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
   const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
   for (let i = 0; i < 4 && !(await page(card)); i++) {
-    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200 * 2 ** i); // slower each time: a page that draws less than once a second never sees a quick finger pass
     await until(card, 15000);
     note(`rip ${i + 1}: ${await says()}`);
     shot(`02-rip${i + 1}`);
@@ -101,7 +106,7 @@ try {
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Yes,");
+  await press("Pick ");
   await wait(8000);
   shot("06-link");
   await press("Weather");
@@ -166,11 +171,11 @@ try {
   const purse = async () => (await state()).stars, before = await purse();
   await press("stars. Today");
   await wait(1200);
-  await press("Open today's gift");
+  await press("Open today's gift", `JSON.parse(FiniNative.load()).stars>${before}`);
   await wait(1200);
   shot("12-today");
   check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
   await press("Play");
   await wait(3000);
   touch(W * 0.5, H * 0.675);
@@ -178,18 +183,22 @@ try {
   await wait(1200);
   shot("13-ball");
   await wait(5000);
-  await press("Chat");
-  await press("Tell me a joke");
-  await wait(2500);
+  await press("Chat", "!!document.querySelector('.chat')");
+  // Something it said while playing can still be up, so wait for words about the forecast and keep them as they are seen.
+  const reply = "(window.__sky=[document.querySelector('.bubble')?.innerText??''].find(t=>/%|raining|snowing|ease off|the forecast/.test(t))??window.__sky??'')";
+  await press("Will it rain today?", `!!document.querySelector('.dotty')||!!${reply}`);
+  await until(`!!${reply}`, 60000);
+  const forecast = await page(reply);
+  check("answers from the real forecast", /%|raining|snowing|ease off|in the forecast/.test(forecast), forecast);
   shot("14-chat");
-  await press("Your collection");
+  await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
   await wait(7000);
   shot("15-family");
   await press("Clan");
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
 
   const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
@@ -200,7 +209,7 @@ try {
   // Give it some history, so there are things about the place and it is home for now.
   const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
   const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
-  const has = ["pond", "duck", "robot", "goal"];
+  const has = ["pond", "gnome", "robot", "goal"];
   await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
   await page("setTimeout(()=>location.reload(),50)");
   await wait(3000);
@@ -246,7 +255,8 @@ try {
     await page("setTimeout(()=>location.reload(),50)");
     await wait(3000);
     check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
+    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
@@ -260,14 +270,7 @@ try {
     sh(`am start -W -n ${APP}/.MainActivity`);
     await attach();
     check("the app opens after its adventure", await until(ready, 90000));
-    const opened = "/Put it in our home/.test(document.body.innerText)";
-    await press("See what");
-    if (!(await until(opened, 20000))) { // was the tap lost to something on top?
-      const top = onScreen(/isn't responding|keeps stopping/);
-      note(`"See what" did nothing. On top: ${top?.node ?? "only the app"}`);
-      shot("27-nothing-happened");
-      if (top) { await tapScreen("close Android's own warning", /text="Wait"/); await press("See what"); await until(opened, 20000); }
-    }
+    await press("See what", "/Put it in our home/.test(document.body.innerText)");
     await wait(3500);
     shot("27-unwrapped");
     await press("Put it in our home");
@@ -275,6 +278,11 @@ try {
     shot("28-put-out");
     check("something new brought home", (await state()).finds.length === has.length + 1);
   } else note("SKIP the adventure: too late in the day for a first one");
+  // Changing your mind in the browser brings you back with nothing broken. This never signs in: the accounts are real ones.
+  sh(`am start -W -a android.intent.action.VIEW -d "finiboo://signed-in?error=access_denied"`);
+  check("back from the browser without signing in", await until("/Your account/.test(document.body.innerText)", 20000), await says());
+  shot("30-account");
+  check("still signed out", (await state()).account === null && !(await page("localStorage.getItem('session')")));
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
   check("the whole run", false, e.stack);

@@ -34,9 +34,8 @@ beforeEach(async () => {
   vi.stubGlobal("window", globalThis);
   vi.stubGlobal("location", { search: "" });
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+  vi.stubGlobal("FiniNative", { load: () => kept.get("fini") ?? "{}", save: (s: string) => void kept.set("fini", s) });
   vi.stubGlobal("fetch", fake);
-  vi.stubEnv("VITE_FINI_SUPABASE_URL", "https://x.test");
-  vi.stubEnv("VITE_FINI_SUPABASE_KEY", "k");
   server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false };
   [member, game, care] = await Promise.all([import("./member"), import("./game"), import("./care")]);
   game.useGame.getState().set({ finis: [a, b, c], favourite: b, stars: 700, names: { [b]: "Pip" } });

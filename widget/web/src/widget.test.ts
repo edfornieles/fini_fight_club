@@ -166,14 +166,46 @@ describe("tastes", () => {
   });
 });
 
+describe("the time of year", () => {
+  it("knows the seasons, and that they are the other way up in the south", async () => {
+    const { seasonAt } = await import("./seasons"), jan = new Date(2027, 0, 10), oct = new Date(2027, 9, 10);
+    expect([seasonAt(jan, 53.8), seasonAt(oct, 53.8), seasonAt(jan, -33.9), seasonAt(oct, -33.9), seasonAt(jan, 1.3)]).toEqual(["winter", "autumn", "summer", "spring", null]);
+    expect([seasonAt(new Date(2027, 11, 1), 51), seasonAt(new Date(2027, 4, 31), 51)]).toEqual(["winter", "spring"]);
+  });
+  it("keeps the special days", async () => {
+    const { specialAt } = await import("./seasons");
+    expect([specialAt(new Date(2026, 11, 31, 17)), specialAt(new Date(2026, 11, 31, 23)), specialAt(new Date(2027, 0, 1, 1)), specialAt(new Date(2027, 0, 1, 12)), specialAt(new Date(2027, 9, 31)), specialAt(new Date(2027, 5, 1))]).toEqual(["lights", "newyear", "newyear", "lights", "halloween", ""]);
+  });
+});
+
 describe("chat", () => {
-  it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
+  it.each(["I want to die", "i wanna die", "im going to kill myself", "thinking about suicide", "I don’t want to be here", "there is no point in living", "I keep hurting myself", "i hate myself", "i want to disappear", "i cant do this anymore", "nobody would miss me", "kms", "everyone would be better off without me", "I might overdose"])("stops being cute for: %s", (s) => expect(chat.inCrisis(s)).toBe(true));
   it.each(["my phone died", "this game is killing me", "we got killed 4-0", "I'm dying to see you", "you're killing me", "cut the cake", "tell me a joke"])("carries on for: %s", (s) => expect(chat.inCrisis(s)).toBe(false));
   it("remembers what you love, and says so", () => {
     const t = { name: "Pip", reading: null, told: [], full: 3, hour: 12, hearts: 0 };
     const a = chat.reply("I love pancakes!", t, 1);
     expect(a.remember).toBe("you love pancakes");
     expect(chat.reply("what do you remember?", { ...t, told: [a.remember!] }, 0).text).toContain("you love pancakes");
+  });
+  const calm = { name: "Pip", reading: { mood: "thrilled", subject: "Leeds", headline: "Snowing, 1°C", detail: "", say: "SNOW! Put your boots on!", sky: "snow", series: [], at: 0, problem: "", pose: "snow" } as import("./native").Reading, told: [], full: 3, hour: 12, hearts: 0 };
+  it.each([
+    ["how are you", /how about you|how are you|your day/i], ["i feel sick", /water|rest|lie down/i], ["I'm sad", /sorry|hard|come here/i], ["I'm scared of thunder", /breathe|carry|here/i], ["my dog died", /so sorry/i],
+    ["what are you doing", /leaf|standing|come by/i], ["are you real?", /made-up/i], ["I'm good thanks", /good|lovely/i], ["I've got an exam tomorrow", /minutes|know more/i], ["I'm tired", /small day|rest/i], ["I passed my driving test!", /yes!|brilliant/i],
+    ["my stepdad hits me", /0800 1111/], ["my chest hurts and I can't breathe", /999/], ["I'm being bullied", /not your fault|your side/i], ["what's the capital of Peru?", /don't know|no idea/i], ["good night", /night|sleep well/i],
+  ])("makes sense for: %s", (q, a) => { for (let i = 0; i < 6; i++) expect(chat.reply(q, calm, i).text).toMatch(a); });
+  it("doesn't grin at bad news", () => {
+    for (const q of ["i feel sick", "I'm sad", "my dog died"]) expect(chat.reply(q, calm, 1).gentle).toBe(true);
+    expect(chat.reply("how are you", calm, 1).gentle).toBeFalsy();
+  });
+  it("takes trouble seriously, and sums less so", () => {
+    for (const [q, a] of [["i want to run away", /116 000/], ["i'm being followed", /999/], ["im lost", /ring someone/], ["i failed my exam", /sorry/i]] as [string, RegExp][]) { const r = chat.reply(q, calm, 1); expect(r.text).toMatch(a); expect(r.gentle).toBe(true); }
+    expect(chat.reply("what's 2+2", calm, 1).text).toMatch(/^4\./);
+    expect(chat.reply("whats the date", { ...calm, date: "Sunday 27 December" }, 1).text).toBe("It's Sunday 27 December.");
+    expect(chat.reply("cool", calm, 1).text).not.toMatch(/feel about that/);
+  });
+  it("never answers a feeling with the news, and never says the same thing twice running", () => {
+    for (const q of ["how are you", "i feel sick", "are you ok", "hey", "what's up"]) for (let i = 0; i < 9; i++) expect(chat.reply(q, calm, i).text).not.toMatch(/boots|snow/i);
+    for (let i = 0; i < 9; i++) { const last = chat.reply("how are you", calm, i).text; expect(chat.reply("how are you", { ...calm, last }, i).text).not.toBe(last); }
   });
   it("answers with the real news", () => {
     const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "", pose: "rain" } as const;
