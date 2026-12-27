@@ -26,8 +26,8 @@ export function Place({ name, phase, sky, series, bare = false }: { name: PlaceN
   return (
     <>
       <group ref={meadow}><PaintedMeadow phase={phase} light /></group>
-      <hemisphereLight args={["#eef6ff", light.bounce, 1.5 * dim]} />
-      <directionalLight position={[-3, 6.5, 6]} intensity={2.3 * dim} color={light.key} />
+      <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
+      <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
       {name === "pitch" && <Pitch />}
       {name === "garden" && !bare && <Garden series={series} />}

@@ -24,11 +24,11 @@ export function photograph(finis: number[], onDone?: () => void) {
 
 async function pose(id: number) {
   const scene = new Scene(), body = await finiBody(id), mixer = new AnimationMixer(body);
-  const key = new DirectionalLight("#fff6e8", 2.3), rim = new DirectionalLight("#bfe0ff", 1.1);
+  const key = new DirectionalLight("#fff6e8", 1.95), rim = new DirectionalLight("#bfe0ff", 1.1);
   key.position.set(-3, 6.5, 6);
   rim.position.set(4.5, 3.2, -3.5);
   const shade = shadow();
-  scene.add(body, key, rim, new HemisphereLight("#eef6ff", "#f7e1d4", 1.6), shade);
+  scene.add(body, key, rim, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), shade);
 
   // Frame it once, from a calm pose, so it doesn't jump about between moods. Leave headroom for hops.
   mixer.clipAction(await move(LOOP.happy.clip)).play();

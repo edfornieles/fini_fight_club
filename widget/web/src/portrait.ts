@@ -19,9 +19,9 @@ export function portrait(id: number): Promise<string> {
 }
 async function take(id: number) {
   await studio();
-  const scene = new Scene(), body = await finiBody(id), mixer = new AnimationMixer(body), sun = new DirectionalLight("#fff6e8", 2.3);
+  const scene = new Scene(), body = await finiBody(id), mixer = new AnimationMixer(body), sun = new DirectionalLight("#fff6e8", 1.95);
   sun.position.set(-3, 6.5, 6);
-  scene.add(body, sun, new HemisphereLight("#eef6ff", "#f7e1d4", 1.7));
+  scene.add(body, sun, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3));
   mixer.clipAction(await move(LOOP.happy.clip)).play();
   mixer.setTime(LOOP.happy.from);
   for (let i = 0; !wear(body, "happy") && i < 40; i++) await new Promise((r) => setTimeout(r, 30));
