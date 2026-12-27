@@ -38,7 +38,7 @@ const STAR_KEY = "fini.rally.starOpen";
 const starOpenSaved = () => { try { return localStorage.getItem(STAR_KEY) === "1"; } catch { return false; } };
 /** What each course is called here, and the light behind its map. */
 const COURSE: Record<Track, { name: string; rays: [string, string]; first?: string }> = {
-  wood: { name: "Acornwood", rays: ["#3fa45c", "#54b870"] },
+  wood: { name: "Acornwood", rays: ["#d9771f", "#ea9236"] },
   cove: { name: "Coral Cove", rays: ["#1f9fd6", "#40b5e6"], first: "Finish Acornwood" },
   star: { name: "Starlight", rays: ["#5b3fe0", "#7257f2"], first: "Finish Coral Cove" },
 };
@@ -322,7 +322,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     const steer = Number(pressed("ArrowRight", "KeyD")) - Number(pressed("ArrowLeft", "KeyA")) || stick.current;
     const drift = pressed("Space", "ShiftLeft", "ShiftRight", "drift", "second");
     const charge = race.charge,
-      carried = race.cars[0].held;
+      using = drop.current && race.cars[0].held && !race.cars[0].roulette;
     const incoming = race.shots.some((s) => s.target === 0);
     const event = race.event;
     pending.current += Math.min(0.2, dt);
@@ -341,7 +341,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     }
     if (steer && (steered.current += dt) > 0.7) learn("steer");
     if (driftTier(charge) && !race.charge && race.boost > 0) learn("drift");
-    if (carried && race.cars[0].delay === 0 && !race.cars[0].roulette && (race.cars[0].held !== carried)) learn("item");
+    if (using) learn("item");
     if (driftTier(race.charge) > driftTier(charge)) navigator.vibrate?.(12);
     if (!incoming && race.shots.some((s) => s.target === 0)) {
       ping(360, 0.12);
@@ -456,7 +456,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   );
   return (
     <main
-      className={`rally is-${mode}${touch ? " is-touch" : ""}${swapped ? " is-swapped" : ""}`}
+      className={`rally is-${mode} is-${track}${touch ? " is-touch" : ""}${swapped ? " is-swapped" : ""}`}
       onContextMenu={(e) => e.preventDefault()}
     >
       <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, alpha: false }} camera={{ fov: 56, near: 0.06, far: 350 }}>
@@ -474,7 +474,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       {mode === "menu" && (
         <>
           <div className="race-shade" />
-          <Glitter />
+          <Glitter world={track} />
           {team.length > 0 && <PortraitCanvas />}
           <header className="race-top">
             <Link className="race-round" to="/start" aria-label="Back to My Guys">
@@ -533,6 +533,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                       <polygon points={mapPath(t)} />
                     </svg>
                     {locked && icons.lock}
+                    {t === "wood" && <img src="/items/acorn.webp" alt="" />}
                     <b>{locked ? first : title}</b>
                   </button>
                 );
@@ -664,7 +665,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
 
       {mode === "results" && (
         <>
-          <Glitter count={race.place <= 3 ? 34 : 12} falling />
+          <Glitter world={track} count={race.place <= 3 ? 34 : 12} falling />
           <h2 className="race-loud race-place">{ordinal[race.place]}</h2>
           <section className="race-panel">
             <div className="race-prize">

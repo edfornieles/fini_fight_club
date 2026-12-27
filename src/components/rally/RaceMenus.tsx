@@ -21,12 +21,20 @@ export const icons = {
   lock: svg("M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"),
 };
 
-/** Bits of light in the air. They are always in the same places, so nothing jumps when the page updates. */
-export function Glitter({ count = 14, falling = false }: { count?: number; falling?: boolean }) {
+/** What floats in the air of each course. */
+const AIR: Record<Track, { tints: string[]; falls: string[] }> = {
+  wood: { tints: ["#ffd95f", "#fff3c4", "#ffb347"], falls: ["leaf", "leaf", "star", "acorn", "leaf"] },
+  cove: { tints: ["#fff", "#bdf1ff", "#ffd95f"], falls: ["bubble", "star", "bubble"] },
+  star: { tints: ["#ffd95f", "#fff", "#ff9ed2", "#7fd3ff"], falls: ["star"] },
+};
+const LEAVES = ["#e8872e", "#c4552a", "#ffd95f", "#7f9a3c"];
+/** Bits of light in the air, or things falling through it. They are always in the same places, so nothing jumps when the page updates. */
+export function Glitter({ world, count = 14, falling = false }: { world: Track; count?: number; falling?: boolean }) {
+  const { tints, falls } = AIR[world];
   return (
     <div className={"race-glitter" + (falling ? " is-falling" : "")} aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <i key={i} style={{ left: `${(i * 61.8) % 100}%`, top: falling ? undefined : `${8 + ((i * 37.3) % 62)}%`, "--n": i, "--size": `${9 + ((i * 7) % 5) * 4}px`, "--tint": ["#ffd95f", "#fff", "#ff9ed2", "#7fd3ff"][i % 4] } as CSSProperties} />
+        <i key={i} className={falling ? `is-${falls[i % falls.length]}` : undefined} style={{ left: `${(i * 61.8) % 100}%`, top: falling ? undefined : `${8 + ((i * 37.3) % 62)}%`, "--n": i, "--size": `${9 + ((i * 7) % 5) * 4}px`, "--tint": falling && falls[i % falls.length] === "leaf" ? LEAVES[i % 4] : tints[i % tints.length] } as CSSProperties} />
       ))}
     </div>
   );

@@ -1,6 +1,10 @@
 /* The race. The road and whoever is driving fill the screen; everything else is big, bright and easy to hit with a thumb. */
 .rally { --safe-t: max(14px, env(safe-area-inset-top)); --safe-b: max(18px, env(safe-area-inset-bottom)); --safe-l: max(16px, env(safe-area-inset-left)); --safe-r: max(16px, env(safe-area-inset-right));
+  --edge: #2a1a63; --dusk: 35, 20, 96;
   position: fixed; inset: 0; z-index: 120; overflow: hidden; isolation: isolate; background: #9adde9; color: #fff; font: 500 17px/1.3 var(--fb-font); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Every course keeps its own world: an autumn wood at golden hour, a bright bay, a violet night. */
+.rally.is-wood { --edge: #3b1d10; --dusk: 74, 34, 14; }
+.rally.is-cove { --edge: #0e3a5c; --dusk: 10, 56, 98; }
 .rally * { box-sizing: border-box; }
 .rally canvas { display: block; }
 .rally :is(h1, h2, h3, p, ul, ol) { margin: 0; padding: 0; list-style: none; }
@@ -10,7 +14,7 @@
 .rally button:disabled { cursor: default; }
 
 /* Sticker lettering, the same as on the pictures in My Guys. */
-.race-loud { font-weight: 700; line-height: 0.9; letter-spacing: -0.045em; color: #fff; -webkit-text-stroke: 0.17em var(--fb-ink); paint-order: stroke fill; stroke-linejoin: round; }
+.race-loud { font-weight: 700; line-height: 0.9; letter-spacing: -0.045em; color: #fff; -webkit-text-stroke: 0.17em var(--edge); paint-order: stroke fill; stroke-linejoin: round; }
 .race-round { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
 .rally .race-round { background: var(--fb-over); }
 .race-round svg { width: 24px; height: 24px; }
@@ -18,7 +22,7 @@
 .rally .race-round[aria-pressed="true"] { background: var(--fb-star); color: var(--fb-ink); }
 
 /* The one thing to press. */
-.rally .race-go { position: relative; overflow: hidden; display: grid; place-items: center; width: 100%; min-height: 76px; border-radius: 24px; box-shadow: 0 0 0 4px var(--fb-ink), 0 10px 30px rgba(22, 18, 29, 0.35); transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+.rally .race-go { position: relative; overflow: hidden; display: grid; place-items: center; width: 100%; min-height: 76px; border-radius: 24px; box-shadow: 0 0 0 4px var(--edge), 0 10px 30px rgba(22, 18, 29, 0.35); transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.6), transparent 52%), repeating-conic-gradient(from 4deg at 50% 50%, #ffc21f 0 9deg, #ffdc63 9deg 18deg); }
 .race-go .race-loud { position: relative; z-index: 1; font-size: 42px; transform: rotate(-3deg); }
 .race-go::after { content: ""; position: absolute; inset: -40% auto -40% 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent); transform: translateX(-160%) skewX(-18deg); animation: race-shine 3.6s ease-in-out infinite; }
@@ -40,10 +44,13 @@
 .race-glitter i { position: absolute; width: var(--size); height: var(--size); background: var(--tint); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: race-twinkle 2.8s ease-in-out calc(var(--n) * -0.77s) infinite; }
 @keyframes race-twinkle { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(50deg); } }
 .race-glitter.is-falling i { top: -30px; width: calc(var(--size) * 1.35); height: calc(var(--size) * 1.35); clip-path: polygon(50% 0, 65% 32%, 100% 36%, 74% 60%, 82% 96%, 50% 78%, 18% 96%, 26% 60%, 0 36%, 35% 32%); animation: race-fall calc(3.4s + (var(--n) * 0.13s)) linear calc(var(--n) * -0.91s) infinite; }
+.race-glitter.is-falling .is-leaf { width: 26px; height: 26px; clip-path: path("M13 0C15 4 20 3 20 7C25 8 23 13 21 14C24 18 18 20 15 19L14 26H12L11 19C8 20 2 18 5 14C3 13 1 8 6 7C6 3 11 4 13 0Z"); }
+.race-glitter.is-falling .is-acorn { width: 34px; height: 34px; clip-path: none; background: url("/items/acorn.webp") center / contain no-repeat; }
+.race-glitter.is-falling .is-bubble { clip-path: none; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 12%, rgba(255, 255, 255, 0.25) 22% 60%, rgba(255, 255, 255, 0.8)); }
 @keyframes race-fall { from { opacity: 1; transform: translate(0, 0) rotate(0); } 80% { opacity: 1; } to { opacity: 0; transform: translate(30px, 105vh) rotate(540deg); } }
 
 /* Before the race. */
-.race-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(22, 18, 29, 0.4), transparent 22%, transparent 48%, rgba(22, 18, 29, 0.6)); }
+.race-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(var(--dusk), 0.5), transparent 24%, transparent 48%, rgba(var(--dusk), 0.75)); }
 .race-top { position: absolute; z-index: 3; top: var(--safe-t); left: var(--safe-l); right: var(--safe-r); display: flex; align-items: center; gap: 8px; }
 .race-top .stars-chip { margin-right: auto; min-height: 48px; padding: 0 16px; background: var(--fb-over); color: #fff; box-shadow: none; font: 600 17px var(--fb-font); }
 .race-title { position: absolute; z-index: 2; top: calc(var(--safe-t) + 62px); left: 0; right: 0; text-align: center; font-size: clamp(48px, 15vw, 84px); transform: rotate(-4deg); animation: race-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
@@ -53,7 +60,7 @@
 .race-drivers button { position: relative; display: grid; justify-items: center; padding: 0 4px 9px; border-radius: 18px; }
 .rally .race-drivers button { background: rgba(255, 255, 255, 0.26); }
 .rally .race-drivers button[aria-pressed="true"] { background: #fff; color: var(--fb-ink); box-shadow: 0 0 0 4px var(--fb-star); }
-.race-drivers span { position: relative; width: 100%; height: clamp(58px, 10vh, 92px); margin-top: -14px; }
+.race-drivers span { position: relative; width: 100%; height: clamp(84px, 14vh, 120px); margin: -36px 0 -8px; }
 .race-drivers .portrait { position: absolute; inset: 0; }
 .race-drivers b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; line-height: 1.2; }
 .race-energy { display: flex; gap: 3px; margin-top: 5px; }
@@ -67,6 +74,7 @@
 .rally .race-courses button { background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.4), transparent 55%), repeating-conic-gradient(from 4deg at 50% 42%, var(--ray) 0 9deg, var(--ray2) 9deg 18deg); }
 .rally .race-courses button[aria-pressed="true"] { box-shadow: 0 0 0 4px #fff; transform: scale(1.03); }
 .race-courses svg:first-child { position: absolute; top: 8px; width: 78%; height: 66px; }
+.race-courses img { position: absolute; top: 4px; right: 3px; width: 34px; height: 34px; transform: rotate(12deg); }
 .race-courses polygon { fill: none; stroke: var(--fb-ink); stroke-width: 26; stroke-linejoin: round; }
 .race-courses polygon + polygon { stroke: #fff; stroke-width: 11; }
 .race-courses b { position: relative; font-size: 15px; font-weight: 700; text-shadow: 0 1px 5px rgba(22, 18, 29, 0.5); }
@@ -122,9 +130,10 @@
 .race-item b { position: absolute; bottom: -7px; padding: 3px 11px 4px; border-radius: 99px; background: var(--fb-ink); color: #fff; font-size: 15px; line-height: 1.1; }
 .race-item em { position: absolute; top: -4px; right: -4px; min-width: 28px; padding: 4px 7px; border-radius: 99px; background: #fff; color: var(--fb-ink); font-style: normal; font-weight: 700; font-size: 15px; line-height: 1.2; }
 .race-buttons .race-tip { right: 0; }
+.race-buttons .race-drift .race-tip { right: 118px; bottom: calc(100% + 44px); }
 .race-item .race-tip { bottom: auto; right: calc(100% + 12px); }
-.is-swapped .race-buttons .race-tip { right: auto; left: 0; }
-.is-swapped .race-item .race-tip { left: calc(100% + 12px); }
+.is-swapped .race-buttons .race-drift .race-tip { right: auto; left: 118px; }
+.is-swapped .race-item .race-tip { right: auto; left: calc(100% + 12px); }
 .race-buttons kbd { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); padding: 2px 9px 3px; border-radius: 7px; background: #fff; color: var(--fb-ink); font: 600 15px/1.2 var(--fb-font); }
 .race-item.is-held kbd { bottom: auto; top: -8px; left: 0; }
 
@@ -163,10 +172,10 @@
 /* Paused, and afterwards: whoever is driving turns round to face you. */
 .race-panel { position: absolute; z-index: 3; left: var(--safe-l); right: var(--safe-r); bottom: var(--safe-b); display: grid; gap: 14px; max-width: 460px; margin: 0 auto; animation: race-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes race-up { from { transform: translateY(40%); opacity: 0; } }
-.rally:is(.is-paused, .is-results)::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(91, 63, 224, 0.3), transparent 30%, transparent 48%, rgba(35, 20, 96, 0.82)); }
+.rally:is(.is-paused, .is-results)::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(var(--dusk), 0.4), transparent 30%, transparent 48%, rgba(var(--dusk), 0.85)); }
 .race-panel h2 { margin-bottom: 8px; text-align: center; font-size: clamp(60px, 19vw, 92px); transform: rotate(-4deg); }
 .race-place { position: absolute; z-index: 2; top: calc(var(--safe-t) + 14px); left: 0; right: 0; text-align: center; font-size: clamp(88px, 27vw, 190px); color: var(--fb-star); transform: rotate(-5deg); -webkit-text-stroke-width: 0.12em; animation: race-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.race-prize { display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 1px 10px rgba(35, 20, 96, 0.8); }
+.race-prize { display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 1px 10px rgba(var(--dusk), 0.9); }
 .race-prize b { display: inline-flex; align-items: center; gap: 7px; }
 .race-prize svg { width: 36px; height: 36px; color: var(--fb-star); }
 .race-prize img { width: 40px; height: 40px; }
@@ -185,7 +194,7 @@
 .race-sheet { width: min(560px, 100%); max-width: none; max-height: 86dvh; margin: auto; padding: 0; border: 0; border-radius: 26px; background: #fff; color: var(--fb-ink); overscroll-behavior: contain; }
 .race-sheet[open] { animation: race-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .race-sheet, .race-sheet * { touch-action: pan-y; }
-.race-sheet::backdrop { background: rgba(35, 20, 96, 0.6); }
+.race-sheet::backdrop { background: rgba(22, 18, 29, 0.6); }
 .race-sheet > div { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); }
 .race-sheet header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -20px; padding: 14px 14px 10px 20px; background: #fff; }
 .race-sheet h2 { font-size: 30px; line-height: 1; letter-spacing: var(--fb-tight); }
@@ -218,7 +227,7 @@
 
 /* Wide screens: the driver to the right, the choices to the left. */
 @media (min-aspect-ratio: 10/11) {
-  .race-shade, .rally:is(.is-paused, .is-results)::before { background: linear-gradient(90deg, rgba(35, 20, 96, 0.72), rgba(35, 20, 96, 0.3) 34%, transparent 58%); }
+  .race-shade, .rally:is(.is-paused, .is-results)::before { background: linear-gradient(90deg, rgba(var(--dusk), 0.78), rgba(var(--dusk), 0.34) 34%, transparent 58%); }
   .race-title { top: auto; bottom: calc(var(--safe-b) + 400px); left: 6vw; right: auto; font-size: clamp(64px, 8vw, 124px); }
   .race-pick, .race-panel { left: 6vw; right: auto; bottom: max(var(--safe-b), 7vh); width: 420px; margin: 0; }
   .race-panel h2 { text-align: left; }
