@@ -135,3 +135,14 @@
 .cup-energy__rule { font-size: 13px; color: #7a5a3a; }
 .cup-energy__note { padding: 8px 16px; border-radius: 14px; background: #fff0f3; border: 2px solid #f3b7c3; color: #8a2a44; font-weight: 600; }
 .cup-world__head .cup-energy__fini small { text-transform: none; letter-spacing: 0; font-weight: 600; color: #8a6a48; }
+/* Phones: a smaller island, so the button that starts the cup is on the first screen. */
+@media (max-width: 720px) {
+  .cup-world { padding-top: 10px; }
+  .cup-world__toprow { width: 100%; justify-content: space-between; }
+  .cup-world__toprow > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cup-isles > .cup-isle .cup-isle__scene { height: clamp(200px, 36vh, 340px); }
+  .cup-isle__plate button { min-height: 52px; padding: 10px 40px; }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .cup-isles > .cup-isle .cup-isle__scene { height: 175px; }
+}

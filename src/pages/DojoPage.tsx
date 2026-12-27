@@ -111,6 +111,7 @@ function DuelHud({
   const max = u.maxHp ?? Math.max(start[lead].hp, u.hp);
   const edge = familyMultiplier(u.family, foe.family);
   const width = `${(u.hp / max) * 100}%`;
+  const low = u.hp <= max * 0.3;
   return (
     // Alternating between two copies of the wobble restarts it on every hit.
     <section
@@ -137,10 +138,12 @@ function DuelHud({
             </span>
           )}
         </b>
-        <div className="duel__bar" key={u.tokenId}>
+        <div className={`duel__bar${low ? " is-low" : ""}`} key={u.tokenId}>
           <i className="is-lost" style={{ width }} />
           <i style={{ width }} />
-          <span>♥ {u.hp}</span>
+          <span>
+            ♥ {u.hp}/{max}
+          </span>
         </div>
         <div className="duel__team">
           {units.map((x, i) => i !== lead && <Face key={x.tokenId} unit={x} faces={faces} />)}
@@ -261,9 +264,8 @@ function CoachCard({
                 ? " · " + preview + " vs " + rival.name
                 : "")
           : (talent.ready(unit, rival, index) ? "✦ " : "") +
-            talent.name +
-            " · " +
-            SNACKS[FAVES[unit.family].item].icon}
+            talent.name}
+        {!tip && <span className="wide-only"> · {SNACKS[FAVES[unit.family].item].icon}</span>}
       </em>
     </button>
   );
@@ -598,6 +600,8 @@ function Tournament() {
   useLeagueGroup();
   const [paused, pause] = useState(false);
   const [recap, expand] = useState(false);
+  /** Phones keep the snack bag behind a button, so it never covers the rivals. */
+  const [bag, openBag] = useState(false);
   function switchMode(next: Practice | null) {
     setSelectedSlot(null);
     setSelectedOffer(null);
@@ -660,6 +664,7 @@ function Tournament() {
   }
 
   function fight() {
+    openBag(false);
     // A cup battle needs a proper entry (energy paid, gear worn). Friendlies are practice runs.
     if (!practice && !run.entered && run.round === 1) {
       setInvited(false);
@@ -713,6 +718,8 @@ function Tournament() {
   const fighting = run.phase === "battle";
   const beat = useDojoBeat(frame, run.battle?.frames[frameIdx - 1], !fighting || frameIdx === 0);
   const battleDone = !!run.battle && frameIdx >= run.battle.frames.length - 1;
+  const watching = fighting && !battleDone;
+  const nextBeat = () => setFrameIdx((i) => Math.min(run.battle!.frames.length - 1, i + 1));
   const score = run.battle ? challengeScore(run.battle) : 0;
   const week = practice?.week;
   useEffect(() => {
@@ -765,7 +772,7 @@ function Tournament() {
               ? `${opener.name} uses ${first.mega ? "Mega " : ""}${ATTACKS[opener.family].name.replace("!", "")}!`
               : frame.notes.slice(0, 2).join(" · ") || "Ready!"
       : selectedOffer !== null
-        ? `${offer?.item.name} · ${offer?.kind === "move" ? "Move for this Cup" : offer?.item.held ? "Used once · kept if unused" : "Boost for this Cup"} · Pick a friend`
+        ? `${offer?.item.name} · ${offer?.kind === "move" ? "Move for this Cup" : offer?.item.held ? "One use" : "Boost for this Cup"} · Pick a friend`
         : selectedSlot !== null
           ? [
               signature(run.team[selectedSlot]).condition,
@@ -874,11 +881,18 @@ function Tournament() {
       </Suspense>
 
       <header className="dojo-stage-top">
-        <Link to="/start" className="dojo-back">
-          ← {teamName}
+        <Link to="/start" className="dojo-back" aria-label={`Back to ${teamName}`}>
+          ← <span>{teamName}</span>
         </Link>
-        <div hidden={recap} className="dojo-stage-caption" aria-live="polite">
+        {/* Tapping the message moves the battle on; "Next" below does the same for keyboards. */}
+        <div
+          hidden={recap}
+          className={`dojo-stage-caption${watching ? " is-tappable" : ""}`}
+          aria-live="polite"
+          onClick={watching ? nextBeat : undefined}
+        >
           {unsaved ? "Storage unavailable · progress only in memory" : handoff || statusLine}
+          {watching && <i aria-hidden="true">▼</i>}
         </div>
         <div className="dojo-hud">
           <StarsChip tone="game" />
@@ -891,27 +905,18 @@ function Tournament() {
             </span>
           )}
           {!practice && <span className="dojo-pill">{"❤️".repeat(run.hearts) || "💤"}</span>}
-          {run.phase === "camp" && <span className="dojo-pill" title="Cup coins: spend them in this cup's shop. They don't carry over.">🪙 {run.coins} cup coins</span>}
+          {run.phase === "camp" && <span className="dojo-pill" title="Cup coins: spend them in this cup's shop. They don't carry over.">🪙 {run.coins}<span className="wide-only"> cup coins</span></span>}
           {!practice && run.phase === "camp" && (
             <button
               type="button"
               className="dojo-pill dojo-leave"
               title="Leave this cup and pick again. Your Finis keep all the XP they earned."
+              aria-label="Leave cup"
               onClick={() => {
                 if (window.confirm(`Leave the ${tournament.name} Cup? Your Finis keep all their XP, but this run's wins won't count toward the trophy.`)) startNew();
               }}
             >
-              🏳️ Leave cup
-            </button>
-          )}
-          {run.phase === "battle" && !battleDone && (
-            <button
-              type="button"
-              className="dojo-btn light"
-              onClick={() => setFrameIdx(run.battle!.frames.length - 1)}
-              style={{ padding: "6px 14px", fontSize: 13 }}
-            >
-              Skip →
+              🏳️<span className="wide-only"> Leave cup</span>
             </button>
           )}
         </div>
@@ -991,7 +996,7 @@ function Tournament() {
                     {u.held ? ` ${SNACKS[u.held].icon}` : ""}
                   </small>
                   <em>
-                    {mine.name} {m > 1 ? "▲ strong" : m < 1 ? "▼ weak" : "= even"}
+                    <span>{mine.name}</span> {m > 1 ? "▲ strong" : m < 1 ? "▼ weak" : "= even"}
                   </em>
                 </div>
               );
@@ -1040,14 +1045,24 @@ function Tournament() {
           {!practice && battleDone && beat.settled && run.battle && (
             <BattleBud team={run.team} moment={run.battle.outcome === "you" ? "won" : "lost"} />
           )}
+          {!battleDone && (
+            <button
+              type="button"
+              className="dojo-btn light"
+              aria-label="Skip to the end"
+              onClick={() => setFrameIdx(run.battle!.frames.length - 1)}
+            >
+              Skip
+            </button>
+          )}
           {week && battleDone && beat.settled && <ShareScore score={score} team={run.team} />}
           {!(battleDone && beat.settled) ? (
             <button
               type="button"
               className="dojo-btn light"
-              onClick={() => setFrameIdx((i) => Math.min(run.battle!.frames.length - 1, i + 1))}
+              onClick={nextBeat}
             >
-              Next beat →
+              Next<span className="wide-only"> beat</span> →
             </button>
           ) : (
             <button type="button" className="dojo-btn" onClick={advance}>
@@ -1057,7 +1072,11 @@ function Tournament() {
         </div>
       ) : (
         <div className="dojo-camp-dock">
-          {!practice && <SnackBag team={run.team.map((u) => ({ tokenId: u.tokenId, name: u.name }))} />}
+          {!practice && (
+            <div className={`bag-slot${bag ? " is-open" : ""}`} id="snack-bag">
+              <SnackBag team={run.team.map((u) => ({ tokenId: u.tokenId, name: u.name }))} />
+            </div>
+          )}
           <div className="coach-row">
             {run.team.map((u, i) => (
               <CoachCard
@@ -1116,6 +1135,18 @@ function Tournament() {
             )}
           </div>
           <div className="dojo-camp-actions">
+            {!practice && (
+              <button
+                type="button"
+                className="dojo-btn light bag-btn"
+                aria-label={bag ? "Close snack bag" : "Open snack bag"}
+                aria-expanded={bag}
+                aria-controls="snack-bag"
+                onClick={() => openBag(!bag)}
+              >
+                {bag ? "✕" : "🎒"}
+              </button>
+            )}
             {practice ? (
               <button className="dojo-btn light" onClick={() => switchMode(null)}>
                 Back to Cup
@@ -1132,9 +1163,9 @@ function Tournament() {
                 setRun(stepDojo(run, { type: "refresh" }));
               }}
             >
-              New items · 🪙 1
+              <span>New items</span> <span className="wide-only">·</span> <span>🪙 1</span>
             </button>
-            <button type="button" className="dojo-btn" onClick={fight}>
+            <button type="button" className="dojo-btn dojo-fight" onClick={fight}>
               Do battle →
             </button>
           </div>

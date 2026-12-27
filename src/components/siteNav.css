@@ -23,3 +23,9 @@
 html, body { overflow-x: clip; max-width: 100%; }
 @media (max-width: 760px) { .site-nav-links a { font-size: 14px !important; gap: 5px !important; } }
 @media (max-width: 350px) { .site-nav-links a span { display: none; } .site-nav-links a { font-size: 13.5px !important; } }
+/* Phones: the same row of links, tall enough for a thumb. */
+@media (max-width: 760px) {
+  .site-nav { row-gap: 0; padding-bottom: 0 !important; }
+  .site-nav-links { padding: 0 2px; }
+  .site-nav-links a { min-height: 44px; }
+}

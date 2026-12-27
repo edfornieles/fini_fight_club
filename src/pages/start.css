@@ -2073,3 +2073,33 @@ a.starter-card:hover .starter-art {
 .energy-strip__item.is-on { background: rgba(255,255,255,.7); }
 .energy-strip__bar { width: 64px; height: 8px; border-radius: 6px; background: rgba(90,70,54,.18); overflow: hidden; }
 .energy-strip__bar > span { display: block; height: 100%; border-radius: 6px; transition: width .6s ease; }
+
+/* ── My Guys on phones: name at the top, Race and Do battle by your thumb. ── */
+@media (max-width: 720px) {
+  .room-canvas, .room-canvas * { touch-action: pan-y !important; } /* swiping up over the room still scrolls the page */
+  .room-top { display: contents; }
+  .room-title-cluster { position: absolute; top: 14px; left: 12px; right: 12px; z-index: 10; align-items: flex-start; pointer-events: none; }
+  .room-title-cluster > * { pointer-events: auto; }
+  .room-name-row { padding: 0 4px 0 16px; max-width: 100%; box-sizing: border-box; }
+  .room-name-row h1 { font-size: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-icon-btn { flex: none; width: 44px; height: 44px; border: 0; background: none; backdrop-filter: none; font-size: 17px; }
+  .room-stats-pills button.is-badge { min-height: 44px; font-size: 14px; }
+  .room-top-actions { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 11; }
+  .room-pill-btn { height: 52px; flex: 1; font-size: 18px; white-space: nowrap; }
+  .room-pill-btn.is-dark { flex: 2; }
+  .my-guys__rename-form .room-pill-btn { height: 44px; flex: none; font-size: 15px; }
+  .room-bottom { bottom: 74px; }
+  .room-walk-hint { font-size: 13px; text-align: center; background: rgba(255, 255, 255, 0.82); }
+  .room-hint-more { display: none; }
+  .room-walk-hint::first-letter { text-transform: uppercase; }
+  .chronicle__roster { grid-template-columns: minmax(0, 1fr); }
+  .dossier__title { min-width: 0; overflow-wrap: anywhere; }
+
+  .energy-strip { flex-wrap: nowrap; gap: 6px; padding: 12px 12px 4px; }
+  .energy-strip__item { flex: 1; min-width: 0; min-height: 48px; align-content: center; font-size: 14px; }
+  .energy-strip__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .energy-strip__bar { width: 100%; max-width: 90px; }
+  .chronicle__stat span, .dossier__rank, .dossier__grid dt, .dossier__grid small { font-size: 12px; }
+  .chronicle__stat span, .dossier__grid dt { letter-spacing: 0; }
+  .dossier__btn, .dossier__energy { min-height: 44px; box-sizing: border-box; }
+}

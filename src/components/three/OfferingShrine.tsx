@@ -51,31 +51,34 @@ export function Food({ kind }: { kind: SnackKind }) {
 
 const SPOTS: [number, number][] = [[-0.42, 0], [-0.21, 0.04], [0, 0], [0.21, 0.04], [0.42, 0]];
 
-/** Low table + lantern, with one of each treat you have on it. */
-export function OfferingShrine({ pantry, onOffer, position = [0, 0, 1.55] }: { pantry: Partial<Record<SnackKind, number>>; onOffer: (kind: SnackKind) => void; position?: [number, number, number] }) {
+/** Low table + lantern, with one of each treat you have on it. `big` (phones) makes the treats
+ *  large enough to tap and spreads them out, so their counts don't cover each other. */
+export function OfferingShrine({ pantry, onOffer, position = [0, 0, 1.55], big = false }: { big?: boolean;  pantry: Partial<Record<SnackKind, number>>; onOffer: (kind: SnackKind) => void; position?: [number, number, number] }) {
   const lantern = useRef<Group>(null);
   useFrame(({ clock }) => { if (lantern.current) lantern.current.rotation.z = Math.sin(clock.elapsedTime * 0.8) * 0.04; });
-  const kinds = (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((k) => (pantry[k] ?? 0) > 0);
+  const kinds = (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((k) => (pantry[k] ?? 0) > 0).slice(0, 5);
+  const gap = Math.min(0.42, 0.92 / Math.max(1, kinds.length - 1));
   return (
-    <group position={position}>
+    <group position={position} scale={big ? 1.6 : 1}>
       {/* lacquer tray table */}
       <mesh position={[0, 0.16, 0]} castShadow receiveShadow><boxGeometry args={[1.15, 0.05, 0.42]} /><meshStandardMaterial color="#b3322a" roughness={0.35} /></mesh>
       {[[-0.5, -0.16], [0.5, -0.16], [-0.5, 0.16], [0.5, 0.16]].map(([x, z], i) => (
         <mesh key={i} position={[x, 0.07, z]}><boxGeometry args={[0.05, 0.14, 0.05]} /><meshStandardMaterial color="#2a1a14" /></mesh>
       ))}
-      {/* paper lantern on a little post */}
-      <mesh position={[0.68, 0.32, -0.05]}><cylinderGeometry args={[0.012, 0.012, 0.64, 6]} /><meshStandardMaterial color="#2a1a14" /></mesh>
+      {/* paper lantern on a little post; on phones it would stand in front of a Fini's face */}
+      {!big && <><mesh position={[0.68, 0.32, -0.05]}><cylinderGeometry args={[0.012, 0.012, 0.64, 6]} /><meshStandardMaterial color="#2a1a14" /></mesh>
       <group ref={lantern} position={[0.68, 0.66, -0.05]}>
         <mesh><sphereGeometry args={[0.11, 18, 14]} /><meshStandardMaterial color="#fff1c9" emissive="#ffb85c" emissiveIntensity={0.9} /></mesh>
         <pointLight color="#ffc979" intensity={0.6} distance={2.2} />
-      </group>
-      {kinds.slice(0, 5).map((k, i) => (
-        <group key={k} position={[SPOTS[i][0], 0.185, SPOTS[i][1]]}
+      </group></>}
+      {kinds.map((k, i) => (
+        <group key={k} position={big ? [(i - (kinds.length - 1) / 2) * gap, 0.185, 0] : [SPOTS[i][0], 0.185, SPOTS[i][1]]}
           onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onOffer(k); }}
           onPointerOver={() => (document.body.style.cursor = "pointer")}
           onPointerOut={() => (document.body.style.cursor = "")}>
           <Food kind={k} />
-          <Html position={[0, -0.02, 0.14]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
+          {big && <mesh position={[0, 0.08, 0.05]}><boxGeometry args={[gap, 0.42, 0.4]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>}
+          <Html position={[0, -0.02, big ? 0.24 : 0.14]} center distanceFactor={big ? 7 : 9} style={{ pointerEvents: "none" }}>
             <span style={{ font: "700 10px Fredoka, sans-serif", background: "#fff", borderRadius: 99, padding: "0 5px", border: "1px solid #111" }}>×{pantry[k]}</span>
           </Html>
         </group>

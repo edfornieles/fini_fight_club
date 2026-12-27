@@ -28,12 +28,19 @@ const HOME_SPOTS: Vec2[] = [
   [0, -0.32],
   [2.05, 0.28],
 ];
+/** Phones: stand closer together, with the middle one a step back, so nobody is cut off at the edges. */
+const NARROW_SPOTS: Vec2[] = [
+  [-1.35, 0.5],
+  [0, -0.6],
+  [1.35, 0.5],
+];
+const isNarrow = (size: { width: number; height: number }) => size.width / Math.max(1, size.height) < 1;
 const ZABUTON_COLORS = ["#f0b0be", "#b5d1b4", "#c5bce8"];
 const IDLE_CLIPS = ["fin_neutral_wave", "fin_happy_idle2", "fin_happy_jumpwave"];
 
 /** Clamp click target softly inside the woven tatami training deck. */
-function clampToRoom(x: number, z: number): Vec2 {
-  return [Math.max(-3.15, Math.min(3.15, x)), Math.max(-1.6, Math.min(1.65, z))];
+function clampToRoom(x: number, z: number, edge: number): Vec2 {
+  return [Math.max(-edge, Math.min(edge, x)), Math.max(-1.6, Math.min(1.65, z))];
 }
 
 /** Pull camera back automatically on tall/narrow phone screens so all 3 fit. */
@@ -41,8 +48,9 @@ function ResponsiveCamera() {
   const { camera, size } = useThree();
   const aspect = size.width / Math.max(1, size.height);
   useMemo(() => {
-    const z = aspect < 0.85 ? Math.max(8.2, 5.4 / aspect) : 6.15;
-    const y = aspect < 0.85 ? 2.4 : 1.95;
+    // Narrow: far enough back to see the outer two, plus room for a big head either side.
+    const z = isNarrow(size) ? Math.max(7, 0.5 + 2.15 / (Math.tan((19 * Math.PI) / 180) * aspect)) : 6.15;
+    const y = isNarrow(size) ? 2.4 : 1.95;
     camera.position.set(0, y, z);
     camera.updateProjectionMatrix();
   }, [camera, aspect]);
@@ -66,6 +74,7 @@ function WalkingFini({
   onSelect: () => void;
   index: number;
 }) {
+  const narrow = useThree((s) => isNarrow(s.size));
   const groupRef = useRef<Group>(null);
   const posRef = useRef<Vec2>([...home]);
   const [walking, setWalking] = useState(false);
@@ -133,7 +142,7 @@ function WalkingFini({
         />
       </Suspense>
       {selected && (
-        <Html position={[0, 1.88, 0]} center distanceFactor={13} zIndexRange={[5, 0]}>
+        <Html position={[0, 1.88, 0]} center distanceFactor={narrow ? 9 : 13} zIndexRange={[5, 0]}>
           <div
             style={{
               padding: "2px 10px",
@@ -144,6 +153,9 @@ function WalkingFini({
               fontWeight: 700,
               fontFamily: "'Fredoka', 'Nunito', sans-serif",
               whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              maxWidth: narrow ? 84 : undefined,
               boxShadow: "0 3px 10px rgba(72,46,24,0.16)",
               border: "1px solid rgba(255,255,255,0.85)",
               pointerEvents: "none",
@@ -160,9 +172,10 @@ function WalkingFini({
 /** Invisible clickable plane over the tatami training deck. */
 /** ⚡ over each Fini: how rested they are. Tired ones get a little 💤. */
 function RoomFloor({ onWalkTo }: { onWalkTo: (p: Vec2) => void }) {
+  const edge = useThree((s) => (isNarrow(s.size) ? 1.6 : 3.15));
   function handleClick(e: ThreeEvent<MouseEvent>) {
     e.stopPropagation();
-    onWalkTo(clampToRoom(e.point.x, e.point.z));
+    onWalkTo(clampToRoom(e.point.x, e.point.z, edge));
   }
 
   return (
@@ -211,6 +224,8 @@ function RoomScene({
 }) {
   const isNight = phase === "night";
   const clock = useThree((st) => st.clock);
+  const narrow = useThree((st) => isNarrow(st.size));
+  const spots = narrow ? NARROW_SPOTS : HOME_SPOTS;
   const pantry = useEnergy((st) => st.pantry);
   const energy = useEnergy((st) => st.energy);
   const [flying, setFlying] = useState<{ kind: SnackKind; id: number; start: number; to: [number, number, number] } | null>(null);
@@ -232,7 +247,7 @@ function RoomScene({
     const id = selectedId && ids.includes(selectedId) ? selectedId : null;
     if (id == null) { setHint(true); window.setTimeout(() => setHint(false), 2200); return; }
     const i = ids.indexOf(id);
-    const [x, z] = targets[id] ?? HOME_SPOTS[i] ?? HOME_SPOTS[1];
+    const [x, z] = targets[id] ?? spots[i] ?? spots[1];
     setFlying({ kind, id, start: clock.elapsedTime, to: [x, 0.95, z + 0.2] });
     window.setTimeout(() => {
       const gained = useEnergy.getState().feed(id, kind);
@@ -266,11 +281,11 @@ function RoomScene({
           <BannerCloth name={teamName} />
         </button>
       </Html>
-      {HOME_SPOTS.map((pos, i) => (
+      {spots.map((pos, i) => (
         <Zabuton key={i} position={pos} color={ZABUTON_COLORS[i % ZABUTON_COLORS.length]} />
       ))}
       <RoomFloor onWalkTo={onWalkTo} />
-      <OfferingShrine pantry={pantry} onOffer={offer} />
+      <OfferingShrine pantry={pantry} onOffer={offer} big={narrow} />
       {hint && (
         <Html position={[0, 0.75, 1.55]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
           <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Fini first, then pick a treat 🍓</span>
@@ -280,7 +295,7 @@ function RoomScene({
       <TargetMarker pos={lastTarget} />
 
       {team.slice(0, 3).map((f, i) => {
-        const home = HOME_SPOTS[i] ?? HOME_SPOTS[1];
+        const home = spots[i] ?? spots[1];
         const target = targets[f.tokenId] ?? home;
         return (
           <WalkingFini
