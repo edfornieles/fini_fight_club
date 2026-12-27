@@ -8,6 +8,15 @@ await p.addInitScript(() => { localStorage.setItem("cute_tos_accepted_v1", "1");
 await p.clock.install(); await p.goto("http://localhost:5199/collection"); await p.waitForSelector(".pocket img"); await p.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
 await p.evaluate(() => { const y = document.querySelector(".cards-filter").getBoundingClientRect().top + scrollY - 76; scrollTo(0, y); });
 await p.addStyleTag({ content: ":focus-visible{outline:none!important}" });
+if (what === "stills") {
+  for (const who of ["Truffle", "Nimbus", "Reed"]) {
+    if (!(await p.locator(`.pocket[aria-label^=${who}]`).count())) { await p.locator(".binder__turn button").last().dispatchEvent("click"); await p.waitForTimeout(3000); }
+    await p.locator(`.pocket[aria-label^=${who}]`).first().dispatchEvent("click"); await p.waitForTimeout(9000);
+    await p.locator(".card-open__card").screenshot({ path: `shots/${who}-card.png`, timeout: 60000 });
+    await p.getByText("Close", { exact: true }).click(); await p.waitForTimeout(2500);
+  }
+  await b.close(); process.exit(0);
+}
 let n = 0, day = 60000; await p.clock.pauseAt(Date.now() + day);
 const frame = async () => {
   await p.clock.runFor(40);
@@ -23,5 +32,4 @@ const box = await p.locator(".card-open__card").boundingBox();
 const lean = (k) => (u) => p.mouse.move(box.x + box.width * (0.5 + Math.sin(u * Math.PI * 2 * k) * 0.42), box.y + box.height * (0.5 + Math.sin(u * Math.PI * 4 * k) * 0.3));
 await run(4.4, lean(1)); await p.locator(".card-open__card").dispatchEvent("click"); await run(1.6); await p.locator(".card-open__card").dispatchEvent("click"); await run(1.4);
 await p.screenshot({ path: `shots/${what}-card.png`, timeout: 60000 });
-if (!phone) { await p.clock.resume(); for (const who of ["Truffle", "Nimbus", "Reed"]) { await p.keyboard.press("Escape"); await p.waitForTimeout(500); await p.locator(`.pocket[aria-label^=${who}]`).first().dispatchEvent("click"); await p.waitForTimeout(7000); await p.locator(".card-open__card").screenshot({ path: `shots/${who}-card.png`, timeout: 60000 }); } }
 console.log(what, n); await b.close();
