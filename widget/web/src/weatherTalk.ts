@@ -348,7 +348,7 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
       if (snowy(x.code())) return `It looks more like snow than rain ${L}. ${chance}% chance.`;
       if (chance >= RAINY) return `${wantsDry ? "Probably not. Rain is" : brolly ? "Yes, take one. Rain is" : "Yes, rain is"} ${likely || "likely"}${likely && w.guess ? "" : ` ${L}`}. ${chance}% chance.`;
       if (chance >= 20) return `${brolly ? "A small one, to be safe." : "Maybe."} There's ${an(chance)}% chance ${L}${x.one ? "" : `, highest around ${x.hour(peak)}`}.`;
-      return `${wantsDry ? "Yes, it looks dry" : brolly ? "No, leave it at home. It looks dry" : "No, it looks dry"} ${L}. Only ${an(chance)}% chance of rain.`;
+      return `${wantsDry ? "Yes, it looks dry" : brolly ? "No, leave it at home. It looks dry" : "No, it looks dry"} ${L}. ${chance ? `Only ${an(chance)}% chance of rain.` : "No rain in the forecast at all."}`;
     }
     case "snow": {
       const snow = x.sum("snowfall");
@@ -457,7 +457,7 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
     }
     case "outside": {
       const why = [...(chance >= RAINY ? [`${an(chance)}% chance of rain`] : []), ...(x.max("wind_gusts_10m") >= 50 ? [`gusts of ${wind(x.max("wind_gusts_10m"))}`] : []), ...(toasty <= 1 ? [`it only feels like ${T(toasty)}`] : []), ...(toasty >= 30 ? [`it feels like ${T(toasty)}`] : [])];
-      if (/\bwater(ing)? (the|my)\b/.test(s)) return chance >= RAINY ? `No need. Rain is likely ${L}, ${chance}% chance.` : `Yes, if it looks thirsty. Only ${an(chance)}% chance of rain ${L}.`;
+      if (/\bwater(ing)? (the|my)\b/.test(s)) return chance >= RAINY ? `No need. Rain is likely ${L}, ${chance}% chance.` : `Yes, if it looks thirsty. ${chance ? `Only ${an(chance)}% chance of` : "No"} rain ${L}.`;
       const beach = /\b(beach|swim|swimming|picnic|bbq|barbecue|barbie)\b/.test(s);
       if (/\b(drive|driving|travel|fly|sail|sailing)\b/.test(s)) return `${L1}: ${skyWord(x.code())}, gusts up to ${wind(x.max("wind_gusts_10m"))}, ${span(x.min("temperature_2m"), x.max("temperature_2m"))}. Check for official warnings before you set off.`;
       if (why.length) return `Not the best weather for it ${L}: ${list(why)}.`;

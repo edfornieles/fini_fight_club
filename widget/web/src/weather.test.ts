@@ -99,6 +99,10 @@ describe("dangerous weather", () => {
     }
     expect((await ask("what's the weather tomorrow"))!.link).toBeUndefined();
   });
+  it("doesn't call nothing \"only a 0% chance\"", async () => {
+    sky = made("2026-12-26", [DRY, { ...DRY, chance: 0 }, DRY], 13);
+    expect((await ask("will it rain today?"))!.text).toBe("No, it looks dry today. No rain in the forecast at all.");
+  });
   it.each<[string, Kind]>([["heat", { code: 0, lo: 28, hi: 43, chance: 0 }], ["cold", { code: 0, lo: -30, hi: -20, chance: 0 }], ["ice", { code: 66, lo: -1, hi: 1, chance: 90, mm: 4 }], ["gusts", { ...DRY, gust: 110 }]])("notices dangerous %s", async (_, kind) => {
     sky = made("2026-12-26", [DRY, DRY, kind], 13);
     expect((await ask("what's the weather tomorrow?"))!.link).toBeTruthy();
