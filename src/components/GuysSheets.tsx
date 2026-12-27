@@ -1,9 +1,8 @@
-/** What comes up from the bottom of My Guys: the games, the treats, and who lives here. */
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+/** What comes up from the bottom of My Guys: the treats, and who lives here. */
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { MAX_ENERGY, PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
-import { GAMES, type Game } from "../lib/games";
 import { useAccount } from "../state/accountStore";
 import { useDojoCareer } from "../state/dojoStore";
 import { useEnergy } from "../state/energyStore";
@@ -34,22 +33,6 @@ function Whom({ team, who, onWho }: { team: Fini[]; who: Fini; onWho: (id: numbe
   return <div className="guys-whom" role="group" aria-label="Which one">{team.map((f) => <button key={f.tokenId} type="button" aria-pressed={f === who} onClick={() => onWho(f.tokenId)}>{displayFiniName(f)}</button>)}</div>;
 }
 
-export function GamesSheet({ onGo, onClose }: { onGo: (g: Game) => void; onClose: () => void }) {
-  const go = (g: Game) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onGo(g); };
-  return (
-    <Sheet title="What are we playing?" shut="Close" onClose={onClose}>
-      <ul className="guys-games">
-        {GAMES.map((g) => (
-          <li key={g.to}><Link to={g.to} onClick={go(g)}>
-            <span style={{ background: g.colour }}><img src={g.picture} alt="" /></span>
-            <b>{g.name}</b><small>{g.line}</small>
-          </Link></li>
-        ))}
-      </ul>
-    </Sheet>
-  );
-}
-
 export function FeedSheet({ team, who, note, busy, onWho, onFeed, onClose }: { team: Fini[]; who: Fini; note: string | null; busy: boolean; onWho: (id: number) => void; onFeed: (kind: SnackKind) => void; onClose: () => void }) {
   const { pantry, energyOf } = useEnergy();
   const kinds = (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((k) => (pantry[k] ?? 0) > 0);
@@ -57,7 +40,7 @@ export function FeedSheet({ team, who, note, busy, onWho, onFeed, onClose }: { t
   return (
     <Sheet title={`Feed ${name}`} onClose={onClose}>
       <Whom team={team} who={who} onWho={onWho} />
-      <p role="status">{note ?? (left >= MAX_ENERGY ? `${name} has full energy, but never says no.` : `Energy ${left} of ${MAX_ENERGY}.`)}</p>
+      <p role="status">{note ?? (left >= MAX_ENERGY ? `${name} has full energy, but never says no.` : left ? `Enough energy for ${left} ${left > 1 ? "games" : "game"}.` : `${name} is too tired to play.`)}</p>
       {kinds.length ? (
         <ul className="guys-treats">
           {kinds.map((k) => (
@@ -74,8 +57,8 @@ export function FeedSheet({ team, who, note, busy, onWho, onFeed, onClose }: { t
 }
 
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
-export function MoveSheet({ team, who, onWho, onMoved, onRename, onClose }: { team: Fini[]; who: Fini; onWho: (id: number) => void; onMoved: (id: number) => void; onRename: () => void; onClose: () => void }) {
-  const bench = useAccount((s) => s.bench), swapHere = useAccount((s) => s.swapWithBench), career = useDojoCareer(), mat = useTradeMat();
+export function MoveSheet({ team, who, onWho, onMoved, onClose }: { team: Fini[]; who: Fini; onWho: (id: number) => void; onMoved: (id: number) => void; onClose: () => void }) {
+  const bench = useAccount((s) => s.bench), swapHere = useAccount((s) => s.swapWithBench), career = useDojoCareer(), mat = useTradeMat(), energyOf = useEnergy((s) => s.energyOf);
   const [failed, setFailed] = useState(false);
   const waiting = mat.online && (mat.busy || !mat.ready), level = (id: number) => levelFromXp(career.xpByToken[id] ?? 0);
   // The order stays put while cards are swapped in and out.
@@ -89,11 +72,11 @@ export function MoveSheet({ team, who, onWho, onMoved, onRename, onClose }: { te
   }
   return (
     <Sheet title={`Who moves in for ${displayFiniName(who)}?`} onClose={onClose}>
-      <div className="guys-sheet__row"><Whom team={team} who={who} onWho={onWho} /><button type="button" className="guys-link" onClick={onRename}>Rename the room</button></div>
+      <Whom team={team} who={who} onWho={onWho} />
       {(failed || (mat.online && !mat.ready && mat.error)) && <p role="alert">{failed ? "That didn't go through. Try again in a moment." : "We can't reach your collection right now, so nobody can move in yet."}</p>}
       {others.length ? (
         <ul className="guys-others" aria-busy={waiting}>
-          {others.map((f) => <li key={f.tokenId}><button type="button" aria-disabled={waiting} aria-label={`${displayFiniName(f)} moves in, level ${level(f.tokenId)}`} onClick={() => void moveIn(f.tokenId)}><FiniCard fini={f} level={level(f.tokenId)} /></button></li>)}
+          {others.map((f) => <li key={f.tokenId}><button type="button" aria-disabled={waiting} aria-label={`${displayFiniName(f)} moves in, level ${level(f.tokenId)}`} onClick={() => void moveIn(f.tokenId)}><FiniCard fini={f} level={level(f.tokenId)} />{!energyOf(f.tokenId) && <small>Tired too</small>}</button></li>)}
         </ul>
       ) : <p>Everyone you have already lives here. <Link to="/collection">Packs bring more</Link>.</p>}
     </Sheet>

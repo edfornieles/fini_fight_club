@@ -25,6 +25,8 @@ const ASLEEP_NARROW: Place[] = [{ x: -0.74, z: 0.3, turn: -0.1 }, { x: -0.2, z: 
 /** Out over the grass, one behind the other. */
 const AWAY: Place[] = [{ x: -0.7, z: -8, turn: Math.PI }, { x: 0.2, z: -9.6, turn: Math.PI }, { x: 0.8, z: -7.2, turn: Math.PI }];
 const IDLE = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
+/** You can see how they are doing: bouncing about, standing still, or yawning. */
+const idle = (energy: number, i: number) => (energy >= 4 ? IDLE[i % IDLE.length] : energy > 1 ? "fin_neutral_idle" : "fin_neutral_yawn");
 const SHUT = { eyes: EXPRESSIONS.eyes.indexOf("closed"), mouth: EXPRESSIONS.mouth.indexOf("o"), brows: 0 };
 
 export type View = "all" | "close" | "over-panel" | "leaving";
@@ -34,6 +36,7 @@ type Props = {
   team: Fini[];
   picked: number | null;
   asleep: (id: number) => boolean;
+  energyOf: (id: number) => number;
   /** What someone is busy doing instead of standing about. */
   doing: Record<number, string>;
   view: View;
@@ -62,22 +65,22 @@ export default function TeamRoom3D(props: Props) {
   );
 }
 
-function Scene({ team, picked, asleep, doing, view, phase, narrow, name, treats, flying, onPick, onName, onTreats }: Props) {
+function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, treats, flying, onPick, onName, onTreats }: Props) {
   const seats = team.map((f, i) => (narrow && asleep(f.tokenId) ? ASLEEP_NARROW : AWAKE[narrow ? "narrow" : "wide"])[i]);
-  const table: [number, number, number] = narrow ? [0, 0, 0.95] : [1.12, 0, 1];
+  const table: [number, number, number] = narrow ? [0, 0, 3.1] : [0.78, 0, 2.6]; // in front, clear of the lights on the cushions
   const near = seats[team.findIndex((f) => f.tokenId === picked)], fed = seats[team.findIndex((f) => f.tokenId === flying?.to)];
   return (
     <>
       <Framing view={view} narrow={narrow} at={view === "close" && near ? near.x : 0} />
       <DojoHall phase={phase} half={narrow ? 2.35 : 3.3} name={view === "all" || view === "leaving" ? name : null} onName={onName} table={table} treats={treats} onTreats={onTreats}
-        cushions={AWAKE[narrow ? "narrow" : "wide"].slice(0, team.length).map((p, i) => ({ at: [p.x, p.z], colour: clanColor(team[i].clan) }))}>
+        cushions={AWAKE[narrow ? "narrow" : "wide"].slice(0, team.length).map((p, i) => ({ at: [p.x, p.z], colour: clanColor(team[i].clan), energy: energyOf(team[i].tokenId) }))}>
         {!narrow && view === "all" && <Html position={[5.2, 2.4, -3.3]} transform distanceFactor={4.6} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}><BannerCloth name={name} /></Html>}
       </DojoHall>
       {team.map((f, i) => (
         <ArenaErrorBoundary key={f.tokenId} fallback={null}>
           <Suspense fallback={null}>
             <Guy fini={f} seat={seats[i]} to={view === "leaving" ? AWAY[i] : seats[i]} asleep={view !== "leaving" && asleep(f.tokenId)} mirror={narrow && i === 0}
-              clip={doing[f.tokenId] ?? (picked === f.tokenId ? "fin_happy_idle2" : IDLE[i % IDLE.length])} speed={0.92 + i * 0.07}
+              clip={doing[f.tokenId] ?? (picked === f.tokenId && energyOf(f.tokenId) > 1 ? "fin_happy_idle2" : idle(energyOf(f.tokenId), i))} speed={0.92 + i * 0.07}
               ring={view === "over-panel" && picked === f.tokenId} onPress={() => onPick(f.tokenId)} />
           </Suspense>
         </ArenaErrorBoundary>
@@ -125,7 +128,7 @@ function frame(view: View, narrow: boolean) {
   if (view === "over-panel") return narrow ? { y: 0.34, high: 8.6 } : { y: 0.33, high: 6.6 };
   if (view === "close") return narrow ? { y: 0.53, high: 5.3 } : { y: 0.6, high: 4.3 };
   if (view === "leaving") return narrow ? { y: 0.6, high: 6.4 } : { y: 0.6, high: 5 };
-  return narrow ? { y: 0.605, high: 7.7 } : { y: 0.65, high: 5.7 };
+  return narrow ? { y: 0.67, high: 6.3 } : { y: 0.69, high: 5.5 };
 }
 function Framing({ view, narrow, at }: { view: View; narrow: boolean; at: number }) {
   const now = useRef({ ...frame(view, narrow), at });

@@ -2,7 +2,7 @@ import { driftTier, driftColors } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, puffedOut, BONUS, RACE_ENERGY, type Payline, type Trace } from "../game/rally/career";
 import { charms, trails, readCloset, saveCloset, hasItem, itemId, type Charm, type TrailStyle } from "../game/rally/closet";
 import { useEnergy } from "../state/energyStore";
-import { PANTRY_SNACKS, type SnackKind } from "../game/energy";
+import { formatWait, msToNext, PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
 import { altitude } from "../components/rally/Kart";
@@ -68,7 +68,7 @@ export function RallyPage() {
 
 function Rally({ team, favorite, owner }: { team: typeof roster; favorite: number | null; owner: string }) {
   const [driver, choose] = useState(
-    () => team.find((f) => f.tokenId === favorite) ?? team[0] ?? roster.find((f) => f.tokenId === 1214)!,
+    () => { const awake = team.filter((f) => useEnergy.getState().energyOf(f.tokenId)); return awake.find((f) => f.tokenId === favorite) ?? awake[0] ?? team[0] ?? roster.find((f) => f.tokenId === 1214)!; },
   );
   const ids = [
     driver.tokenId,
@@ -103,7 +103,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const [paylines, setPaylines] = useState<Payline[]>([]);
   const [prizeSnack, setPrizeSnack] = useState<SnackKind | null>(null);
   const [puffed, setPuffed] = useState(false);
-  // Owned drivers pay ⚡ to race for Stars; tired or borrowed Finis practise for records only.
+  // Your own drivers pay ⚡ to race for Stars. A borrowed one, before you have a team, practises for records only.
   const paid = useRef(false);
   // Kept for the rewards logic; the results screen now shows only places.
   void [paylines, prizeSnack, puffed, PANTRY_SNACKS];
@@ -112,6 +112,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const charm: Charm = hasItem(closet, books, "charm", closet.charm) ? closet.charm : "none";
   const trailStyle: TrailStyle = hasItem(closet, books, "trail", closet.trail) ? closet.trail : "classic";
   const ownsDriver = useAccount((s) => s.id === owner && !!s.starters?.includes(driver.tokenId));
+  const energy = useEnergy(), tired = ownsDriver && !energy.energyOf(driver.tokenId);
+  const asleep = `${name} is too tired to race. Up in ${formatWait(msToNext(energy.energy[driver.tokenId], Date.now()))}, or sooner with a treat.`;
   function wear(kind: "charm" | "trail", id: string) {
     const goal = kind === "charm" ? charms[id as Charm] : trails[id as TrailStyle];
     let next = closet;
@@ -183,8 +185,9 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   }
   function start() {
     if (sound) unlock();
-    // Same ⚡ pool as cups: entering costs energy, a tired Fini races as practice.
+    // Same ⚡ pool as cups: every race costs energy, and nobody races without any.
     paid.current = ownsDriver && !useEnergy.getState().enterCup([driver.tokenId]).length;
+    if (ownsDriver && !paid.current) return;
     replay.current = ghost ? (prior?.trace ?? []) : [];
     trace.current = [[0, 0, 0, 0]];
     Object.assign(
@@ -489,7 +492,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 );
               })}
             </div>
-            <button className="race-btn race-start" onClick={start}>
+            {tired && <p className="race-tired" role="status">{asleep} <Link to="/start">Feed {name}</Link></p>}
+            <button className="race-btn race-start" disabled={tired} onClick={start}>
               Start race <span>➜</span>
             </button>
           </section>
@@ -762,7 +766,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 >
                   Continue ➜
                 </button>
-                <button className="race-btn" onClick={start}>
+                {tired && <p>{asleep}</p>}
+                <button className="race-btn" disabled={tired} onClick={start}>
                   Race again
                 </button>
               </>
@@ -803,8 +808,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         </p>
         <h3>Cup</h3>
         <p>
-          Racing your own Finiboo costs {RACE_ENERGY} ⚡, the same energy as cups. Tired Finiboos can still practise for
-          records. Harder cups pay more.
+          Racing your own Finiboo costs {RACE_ENERGY} ⚡, the same energy as cups. No energy, no racing: they rest, or have a treat. Harder cups pay more.
         </p>
         {cups.map((c, i) => (
           <button key={c.name} aria-pressed={cup === i} disabled={runs < c.unlock} onClick={() => setCup(i)}>

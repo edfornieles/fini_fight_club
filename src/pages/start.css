@@ -5,15 +5,19 @@
 .guys a:not(.fb-button) { color: inherit; text-underline-offset: 4px; }
 .guys :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 
-.guys-room { position: relative; height: 100svh; min-height: 560px; max-height: 1080px; overflow: hidden; background: #8a5a3f; color: #fff; }
-.guys-room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(22, 18, 29, 0.36), transparent 20%, transparent 58%, rgba(22, 18, 29, 0.62)); }
-.guys-room.is-over-panel::after, .guys-room.is-leaving::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.36), transparent 20%); }
+.guys-room { position: relative; height: calc(100svh - 230px); min-height: 520px; max-height: 1000px; overflow: hidden; background: #8a5a3f; color: #fff; }
+.guys-room.is-over-panel { height: 100svh; }
+.guys-room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(22, 18, 29, 0.36), transparent 20%); }
+.guys-room.is-close::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.36), transparent 20%, transparent 58%, rgba(22, 18, 29, 0.62)); }
 .guys-foot { position: absolute; z-index: 2; left: 40px; right: 104px; bottom: 40px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
 .guys-foot :is(a, button) { pointer-events: auto; }
-.guys-foot h1 { font-size: clamp(40px, 4.6vw, 72px); line-height: 0.95; }
-.guys-foot.is-one h1 { font-size: clamp(56px, 7.4vw, 116px); letter-spacing: -0.045em; }
+.guys-foot h2 { line-height: 0.95; font-size: clamp(56px, 7.4vw, 116px); letter-spacing: -0.045em; }
 .guys-foot p { margin-top: 16px; font-size: 19px; font-weight: 500; }
-.guys-foot :is(h1, p, .guys-link) { text-shadow: 0 1px 14px rgba(22, 18, 29, 0.45); }
+.guys-foot :is(h2, p) { text-shadow: 0 1px 14px rgba(22, 18, 29, 0.45); }
+.guys-star { width: 48px; height: 48px; margin-left: 6px; padding: 9px; border: 0; background: none; color: #fff; vertical-align: middle; cursor: pointer; }
+.guys-star svg { display: block; width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; filter: drop-shadow(0 1px 5px rgba(22, 18, 29, 0.55)); }
+.guys-star[aria-pressed="true"] { color: var(--fb-star); }
+.guys-star[aria-pressed="true"] svg { fill: currentColor; }
 .guys-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 17px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .guys-go { flex: none; display: flex; gap: 8px; }
 .guys-go .fb-button { min-height: 58px; padding: 0 32px; font-size: 19px; }
@@ -32,16 +36,10 @@
 .guys-sheet h2 { font-size: 30px; outline: 0; }
 .guys-sheet > p { margin-top: 8px; }
 .guys-sheet ul { list-style: none; margin: 18px 0 0; padding: 0; }
-.guys-sheet__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; }
 .guys-whom { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px; }
 .guys-whom button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-quiet); font: 600 17px var(--fb-font); cursor: pointer; }
 .guys-whom button[aria-pressed="true"] { color: var(--fb-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.guys-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
-.guys-games a { display: grid; gap: 2px; text-decoration: none; }
-.guys-games span { display: block; margin-bottom: 10px; aspect-ratio: 16 / 9; border-radius: var(--fb-radius); overflow: hidden; }
-.guys-games img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.guys-games b { font-size: 22px; line-height: 1.1; letter-spacing: -0.02em; }
-.guys-games small { color: var(--fb-quiet); font-size: 16px; }
+.guys-others small { display: block; margin-top: 6px; color: var(--fb-quiet); font-size: 15px; }
 .guys-treats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .guys-treats button { position: relative; width: 100%; height: 100%; display: grid; justify-items: start; gap: 2px; padding: 12px 14px; border: 0; border-radius: var(--fb-radius); background: var(--fb-wash); color: inherit; font: 500 15px var(--fb-font); text-align: left; cursor: pointer; }
 .guys-treats button:disabled { cursor: default; }
@@ -55,6 +53,23 @@
 .guys-others[aria-busy="true"] { opacity: 0.6; }
 .guys-name { display: flex; gap: 8px; max-width: 520px; margin: 18px 0 8px; }
 .guys-name input { flex: 1; min-width: 0; border: 0; border-radius: var(--fb-radius-small); padding: 0 16px; background: var(--fb-wash); color: inherit; font: 600 20px var(--fb-font); }
+
+/* A picture to press for every game. The characters stick out of the top of it. */
+.guys-play { max-width: 1200px; margin: 0 auto; padding: 28px 40px 0; }
+.guys-tired { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.guys-tired p { flex: 1 1 20em; }
+.guys-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; }
+.guys-game { position: relative; display: block; height: 340px; margin-top: 44px; border-radius: 28px; color: #fff; text-decoration: none; transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.5), transparent 46%), repeating-conic-gradient(from 4deg at 50% 46%, var(--ray) 0 9deg, var(--ray2) 9deg 18deg); }
+.guys-game img { position: absolute; left: 4%; right: 4%; bottom: 13%; width: 92%; height: 102%; object-fit: contain; object-position: 50% 100%; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.guys-game b { position: absolute; left: 20px; bottom: 34px; font-size: 92px; line-height: 0.8; letter-spacing: -0.05em; transform: rotate(-4deg); transform-origin: 0 100%; -webkit-text-stroke: 14px var(--fb-ink); paint-order: stroke fill; stroke-linejoin: round; }
+.guys-game small { position: absolute; right: 18px; bottom: 16px; padding: 5px 12px; border-radius: 99px; background: var(--fb-ink); font-size: 16px; font-weight: 600; }
+.guys a.guys-game { color: #fff; }
+.guys-game.is-shut { background: #cfcad8; }
+.guys-game.is-shut img { filter: grayscale(1); opacity: 0.45; }
+@media (hover: hover) { a.guys-game:hover { transform: translateY(-4px); } a.guys-game:hover img { transform: scale(1.05); } }
+a.guys-game:active { transform: scale(0.97); }
+.guys-news { display: flex; justify-content: center; margin-top: 18px; }
 
 .guys-record { padding: 72px 40px 96px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 88px; }
 .guys-record small { color: var(--fb-quiet); }
@@ -112,25 +127,29 @@
 .guys-shelf .is-got { color: var(--fb-ink); }
 
 @media (max-width: 820px) {
-  .guys-room { height: calc(100svh - 56px); min-height: 500px; }
+  .guys-room { height: calc(100svh - 246px); min-height: 440px; }
+  .guys-room.is-over-panel { height: calc(100svh - 56px); }
   .guys-room canvas { touch-action: pan-y !important; } /* swiping up over the room still scrolls the page */
   .guys-foot { left: 16px; right: 16px; bottom: 16px; display: block; text-align: center; }
-  .guys-foot h1 { font-size: 36px; }
-  .guys-foot.is-one h1 { font-size: clamp(40px, 15vw, 60px); }
+  .guys-foot h2 { font-size: clamp(40px, 15vw, 60px); }
   .guys-foot p { margin: 8px 0 0; font-size: 17px; }
   .guys-go { margin-top: 16px; padding: 0 48px; }
   .guys-go .fb-button { flex: 1; padding: 0 12px; }
   .guys-dock { left: 6px; right: 6px; bottom: 21px; display: flex; justify-content: space-between; }
   .guys-sheet { max-height: 68%; padding: 18px 16px 20px; }
   .guys-sheet h2 { font-size: 23px; }
-  .guys-games { grid-template-columns: 1fr 1fr; gap: 16px 12px; }
-  .guys-games span { aspect-ratio: 5 / 4; }
   .guys-treats { grid-template-columns: 1fr 1fr; }
   .guys-treats button { grid-template-columns: auto 1fr; column-gap: 10px; align-content: center; }
   .guys-treats img { grid-row: span 2; width: 40px; height: 40px; margin: 0; }
   .guys-sheet .guys-others { gap: 10px; margin: 6px -16px 0; padding: 4px 16px 8px; }
   .guys-others li { flex-basis: 138px; }
-  .guys-record { padding: 32px 16px 64px; gap: 64px; }
+  .guys-play { padding: 14px 16px 0; }
+  .guys-games { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .guys-game { height: 196px; margin-top: 22px; border-radius: 20px; }
+  .guys-game b { left: 10px; bottom: 34px; font-size: 50px; -webkit-text-stroke-width: 9px; }
+  .guys-game small { left: 8px; right: 8px; bottom: 8px; padding: 4px 6px; font-size: 13px; text-align: center; }
+  .guys-game img { left: -4%; right: auto; width: 108%; height: 98%; bottom: 14%; }
+  .guys-record { padding: 40px 16px 64px; gap: 64px; }
   .guys-three { gap: 8px; }
   .guys-book { --rule: 34px; --margin: 68px; width: calc(100% - 10px); font-size: 25.5px; }
   .guys-book__page { padding-right: 8px; padding-left: calc(var(--margin) + 10px); }
