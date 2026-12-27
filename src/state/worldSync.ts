@@ -35,6 +35,9 @@ export async function syncWorld(): Promise<void> {
     const { starters, bench } = useAccount.getState();
     const owned = [...(starters ?? []), ...bench];
 
+    // Chosen here long ago, but it never reached the account.
+    const mine = useBestBud.getState().bestBud;
+    if (!about.bestBud && mine && owned.includes(mine)) await saveBestBud(id, mine);
     if (!unsavedBestBud(id) && owned.includes(about.bestBud) && useBestBud.getState().bestBud !== about.bestBud) restoreBestBud(id, about.bestBud);
 
     const remote = cleanNames(about.names), here = useFiniNames.getState().namesByToken;
