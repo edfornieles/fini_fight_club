@@ -50,7 +50,7 @@ export default function SwapStage(props: Props) {
   };
   return (
     <div ref={box} className="swap-room__scene" aria-hidden="true">
-      <Canvas frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 26, position: [0, 0, 12] }} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <Canvas frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} gl={{ stencil: true }} camera={{ fov: 26, position: [0, 0, 12] }} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <hemisphereLight args={["#ffffff", "#ffd2a0", 1.5]} />
         <directionalLight position={[-3, 6, 6]} intensity={2.1} />
         <Placed {...props} onDim={dim} />

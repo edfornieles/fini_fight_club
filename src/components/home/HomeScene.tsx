@@ -5,6 +5,7 @@ import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCa
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
+import { HELLO_MS, IDLES } from "./idles";
 import { useOnScreen } from "../../hooks/useOnScreen";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
 
@@ -22,15 +23,13 @@ export type Standing = {
  *  two-unit Finiboo fills. `across`: world width that must always fit. `at`: which spot in the meadow is in the middle. */
 export type Aim = { x: number; y: number; tall: number; across?: number; at?: number };
 
-/** Quiet things to do between hellos. */
-const IDLES = ["fin_happy_idle2", "fin_neutral_idle2", "fin_happy_idle2", "fin_neutral_yawn"];
-const HELLO_MS = 3600, IDLE_MS = 9000;
+const IDLE_MS = 9000;
 
 export default function HomeScene({ cast, phase, aim, plain = false, children }: { cast: Standing[]; phase: DayPhase; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
   const light = PHASE_LIGHT[plain ? "day" : phase], dim = !plain && phase === "night" ? 0.7 : 1;
   const [box, onScreen] = useOnScreen();
   return (
-    <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
+    <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows gl={{ stencil: true }} frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
       {plain ? <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 30]} /><shadowMaterial color="#1a0f4a" opacity={0.32} /></mesh>
         : <Suspense fallback={null}><Meadow phase={phase} /></Suspense>}

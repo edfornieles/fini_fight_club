@@ -204,11 +204,11 @@ export function TradePage() {
     if (made) setShown({ id: made.id, fresh: true, whirling: !still() });
   }
 
-  async function pick(id: number, card: HTMLElement) {
+  async function pick(id: number, card?: HTMLElement) {
     if (flying.current) return;
     const to = document.querySelectorAll<HTMLElement>(".swap-spot > *")[side]?.getBoundingClientRect();
     if (!to || to.bottom < to.height / 2 + 64) toTop();
-    else if (!still()) {
+    else if (card && !still()) {
       flying.current = true;
       await flyTo(card, to);
       flying.current = false;

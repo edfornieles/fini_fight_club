@@ -9,6 +9,7 @@ import { AddEquation, BufferAttribute, BufferGeometry, type CanvasTexture, Color
 import { roster } from "../../game/run/roster";
 import { ELEMENTS, elementsOf, type Element } from "../../world/cards";
 import { canvas, Foil, useStudio } from "../home/foil";
+import { CardWindow } from "../home/CardWindow";
 import { useCardBack, useCardFront, useCardShape } from "../home/PackCards";
 import { brightest, SHAPES } from "./signs";
 
@@ -213,7 +214,9 @@ const NOBODY = ["#ff9fd3", "#7fd0fb"];
 /** `once`: a single trade that ends in the burst, where the page takes over. `act`: they wait for the person instead, and nobody may be chosen yet. `still`: nothing moves. */
 export function SwapFx({ ids, once = false, act, still = false, onTime, onDim, onLand }: { ids: [number | null, number | null]; once?: boolean; act?: Act; still?: boolean; /** Seconds from the first stir, on every frame. */ onTime?: (s: number) => void; /** How dark it should be behind them, 0 to 1. */ onDim?: (dark: number) => void; /** Someone new has turned face up. */ onLand?: () => void }) {
   const [a, b] = ids, anyone = roster[0].tokenId;
-  const env = useStudio(), shape = useCardShape(), logo = useCardBack(), mine = useCardFront(a ?? anyone, true), theirs = useCardFront(b ?? anyone, true);
+  // On the swaps page whoever is on a card is there in 3D. The endless one is only a picture of a swap, so it has pictures.
+  const real = !!act || once;
+  const env = useStudio(), shape = useCardShape(), logo = useCardBack(), mine = useCardFront(a ?? anyone, !real), theirs = useCardFront(b ?? anyone, !real);
   const tall = useThree((s) => s.size.height * s.viewport.dpr);
   const all = useRef<Group>(null), cards = useRef<(Group | null)[]>([]), whites = useRef<(MeshBasicMaterial | null)[]>([]), time = useRef(act ? 0 : once ? -0.45 : -REST), turn = useRef(0);
   // How many half turns each card still has to make to show its face, and how long ago it did.
@@ -322,6 +325,7 @@ export function SwapFx({ ids, once = false, act, still = false, onTime, onDim, o
       {[mine, theirs].map((front, i) => (
         <group key={i} ref={(g) => { cards.current[i] = g; }} scale={0.8}>
           <mesh geometry={shape}><Foil map={front} env={env} cut /></mesh>
+          {real && ids[i] !== null && <CardWindow key={ids[i]} id={ids[i]} at={i} out />}
           <mesh geometry={shape} rotation-y={Math.PI} position-z={-0.012}><Foil map={logo} env={env} cut /></mesh>
           {[0, 1].map((k) => <mesh key={k} geometry={shape} rotation-y={k * Math.PI} position-z={k ? -0.02 : 0.008}><meshBasicMaterial ref={(m) => { whites.current[i * 2 + k] = m; }} transparent opacity={0} toneMapped={false} depthWrite={false} /></mesh>)}
           <mesh material={paints.halos[i]} position-z={-0.006}><planeGeometry args={[3.32, 4.6]} /></mesh>

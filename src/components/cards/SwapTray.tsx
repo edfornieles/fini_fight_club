@@ -4,11 +4,12 @@ import type { Fini } from "../../game/run/roster";
 import { CUTE_FAMILY } from "../../lib/familyTheme";
 import { displayFiniName } from "../../state/finiNamesStore";
 import { ELEMENTS, elementsOf, type Element } from "../../world/cards";
+import { CardPicker, fitsWords } from "./CardPicker";
 import { FiniCard } from "./FiniCard";
 import { SHAPES } from "./signs";
 
 const EVERY = Object.keys(ELEMENTS) as Element[];
-/** Enough to look through. The search and the elements find the rest. */
+/** Enough to look through. The search, the elements and the binder find the rest. */
 const MOST = 60;
 
 export type Choice = { fini: Fini; /** Why this one can't be chosen now. */ not?: string };
@@ -19,12 +20,13 @@ export function SwapTray({ side, onSide, choices, chosen, empty, onPick }: {
   choices: Choice[]; chosen: number | null;
   /** What to say when there is nobody at all. */
   empty: string;
-  onPick: (id: number, card: HTMLElement) => void;
+  /** `card`: where it was pressed, if it was lying here. */
+  onPick: (id: number, card?: HTMLElement) => void;
 }) {
-  const [only, setOnly] = useState<Element | null>(null), [find, setFind] = useState("");
+  const [only, setOnly] = useState<Element | null>(null), [find, setFind] = useState(""), [binder, setBinder] = useState(false);
   const here = useMemo(() => new Set(choices.flatMap((c) => elementsOf(c.fini))), [choices]);
-  const element = only && here.has(only) ? only : null, words = find.trim().toLowerCase();
-  const shown = choices.filter(({ fini: f }) => (!element || elementsOf(f).includes(element)) && (!words || [displayFiniName(f), String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan].some((x) => x.toLowerCase().includes(words))));
+  const element = only && here.has(only) ? only : null, words = find.trim();
+  const shown = choices.filter(({ fini: f }) => (!element || elementsOf(f).includes(element)) && (!words || fitsWords(f, words, displayFiniName(f))));
   return (
     <section className="swap-tray" aria-label={side ? "Choose who you'd get" : "Choose who you give"}>
       <div className="swap-belt" role="group" aria-label="Elements">
@@ -51,6 +53,8 @@ export function SwapTray({ side, onSide, choices, chosen, empty, onPick }: {
           </button>
         ))}
       </div>
+      {shown.length > MOST && <button type="button" className="swap-quiet swap-tray__more" onClick={() => setBinder(true)}>See all {choices.length} in the binder</button>}
+      {binder && <CardPicker title={side ? "Who would you love?" : "Who will you give?"} from={choices.filter((c) => !c.not).map((c) => c.fini)} onPick={(id) => onPick(id)} onClose={() => setBinder(false)} />}
     </section>
   );
 }

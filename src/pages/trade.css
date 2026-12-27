@@ -64,6 +64,7 @@
 .swap-tray__cards button:disabled { cursor: default; }
 .swap-tray__cards button:disabled .fc { opacity: 0.45; }
 .swap-tray__cards button > b { position: absolute; inset: auto 0 38%; padding: 4px; background: var(--fb-star); color: var(--fb-ink); font-size: 15px; text-align: center; transform: rotate(-6deg); }
+.swap-page .swap-tray__more { display: block; margin: 26px auto 0; }
 
 /* ── Offers that are out, and swaps that are done ── */
 .swap-after { position: relative; padding: 44px 40px 72px; display: grid; gap: 52px; background: #1b1438; }
