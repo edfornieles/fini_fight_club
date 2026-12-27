@@ -1,7 +1,7 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour. */
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { type PerspectiveCamera } from "three";
+import { type Group, type InstancedMesh, Object3D, type PerspectiveCamera } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
@@ -15,10 +15,11 @@ const HELLO_MS = 3600, IDLE_MS = 9000;
 
 export default function HomeScene({ cast, phase, aim }: { cast: Standing[]; phase: DayPhase; /** Where the cast sits in the picture, as shares of its width and height. */ aim: { x: number; y: number; tall: number; across?: number } }) {
   const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.7 : 1;
+  const [box, onScreen] = useOnScreen();
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0 }}>
+    <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0 }}>
       <Framing {...aim} />
-      <PaintedMeadow phase={phase} light />
+      <Meadow phase={phase} />
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
@@ -27,8 +28,34 @@ export default function HomeScene({ cast, phase, aim }: { cast: Standing[]; phas
           <Suspense fallback={null}><Someone {...c} /></Suspense>
         </ArenaErrorBoundary>
       ))}
-    </Canvas>
+    </Canvas></div>
   );
+}
+
+/** The nearest flowers are only big blobs from here, so they stay out of the picture. */
+function Meadow({ phase }: { phase: DayPhase }) {
+  const all = useRef<Group>(null);
+  useLayoutEffect(() => {
+    const o = new Object3D();
+    all.current!.traverse((m) => {
+      const f = m as InstancedMesh;
+      if (!f.isInstancedMesh || f.geometry.type !== "CircleGeometry") return;
+      for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, o.matrix); if (o.matrix.elements[14] > 1.2) f.setMatrixAt(i, o.matrix.makeScale(0, 0, 0)); }
+      f.instanceMatrix.needsUpdate = true;
+    });
+  }, [phase]);
+  return <group ref={all}><PaintedMeadow phase={phase} light /></group>;
+}
+
+/** Nothing is drawn while the picture is scrolled away. */
+function useOnScreen() {
+  const box = useRef<HTMLDivElement>(null), [on, setOn] = useState(true);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => setOn(e.isIntersecting));
+    seen.observe(box.current!);
+    return () => seen.disconnect();
+  }, []);
+  return [box, on] as const;
 }
 
 function Someone({ tokenId, x, z = 0, turn = 0, clip }: Standing) {

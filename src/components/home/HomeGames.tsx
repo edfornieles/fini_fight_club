@@ -1,11 +1,11 @@
 /** Fight Club and Rally, side by side. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { asset } from "../../lib/assetUrl";
 
+const ClubArt = lazy(() => import("./ClubArt"));
 const RallyArt = lazy(() => import("../rally/RallyArt"));
 
-export function HomeGames({ driver }: { driver: number }) {
+export function HomeGames({ driver, team }: { driver: number; /** Who fights: your first three. */ team: number[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -17,7 +17,9 @@ export function HomeGames({ driver }: { driver: number }) {
   return (
     <section className="home-games">
       <Link to="/run" className="home-game home-game--club">
-        <img src={asset("/hero/fight_club.webp")} alt="" />
+        <div className="home-game__stage" aria-hidden="true">
+          {near && <Suspense fallback={null}><ClubArt team={team} /></Suspense>}
+        </div>
         <div>
           <h2>Fight Club</h2>
           <p>Your three against theirs. The order they stand in decides more than you'd think.</p>

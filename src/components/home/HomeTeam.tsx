@@ -17,7 +17,7 @@ export function HomeTeam({ ids }: { ids: number[] }) {
     <section className="home-team">
       <header>
         <h2>Everyone else</h2>
-        <Link to="/collection">See all your Finiboos</Link>
+        <Link to="/collection">See all</Link>
       </header>
       <ul>
         {team.map((f) => (

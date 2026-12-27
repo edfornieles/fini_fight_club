@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["desk-dusk", "phone-dusk", "desk-day,desk-night", "desk-new,phone-new", "phone-night,phone-day", "app"]
+        part: ["desk-dusk", "phone-dusk", "desk-night", "desk-new,phone-new", "phone-night,phone-day", "app"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

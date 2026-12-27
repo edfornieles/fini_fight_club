@@ -24,7 +24,7 @@ export function LandingPage() {
     <div className="home">
       {myBud ? <FavouriteHero tokenId={myBud} /> : <PackHero />}
       {myBud && <HomeTeam ids={[...starters!, ...bench].filter((id) => id !== myBud)} />}
-      <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
+      <HomeGames team={starters ?? [1077, 1068, 1095]} driver={myBud ?? starters?.[0] ?? 1214} />
       <StoreSection />
       {!myBud && <ExploreSection />}
       <FooterSection />

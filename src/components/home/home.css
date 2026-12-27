@@ -31,9 +31,10 @@
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(22, 18, 29, 0.38), transparent 24%, transparent 56%, rgba(22, 18, 29, 0.5));
 }
+.home-hero--pack::after { background: linear-gradient(180deg, rgba(22, 18, 29, 0.72), rgba(22, 18, 29, 0.6) 34%, transparent 62%, rgba(22, 18, 29, 0.35)); }
 .home-hero__who, .home-hero__pitch, .home-chat { position: absolute; z-index: 2; }
 .home-hero__who { left: 40px; bottom: 40px; }
-.home-hero__who h1 { font-size: clamp(72px, 10.5vw, 168px); letter-spacing: -0.045em; line-height: 0.82; }
+.home-hero__who h1 { font-size: clamp(44px, min(11.5vw, 66vw / var(--letters, 6)), 168px); letter-spacing: -0.045em; line-height: 0.82; }
 .home-hero__who h1 a { color: inherit; text-decoration: none; }
 .home-hero__who p { margin-top: 20px; font-size: 19px; font-weight: 500; }
 
@@ -74,7 +75,6 @@
 .home-game p { margin: 14px 0 24px; max-width: 24em; font-size: 19px; line-height: 1.4; font-weight: 500; }
 .home-game h2 { font-size: clamp(44px, 5.4vw, 84px); letter-spacing: -0.04em; }
 .home-game--club { background: var(--fb-club); }
-.home-game--club img { position: absolute; right: -4%; top: 4%; height: 78%; max-width: none; }
 .home-game--rally { background: var(--fb-coral); color: var(--fb-ink); }
 .home-game__stage { position: absolute; inset: 0 0 34%; }
 
@@ -99,10 +99,11 @@
 
   .home-hero { height: calc(100svh - 56px); min-height: 520px; }
   .home-hero__who { left: 20px; right: 20px; bottom: auto; top: 80px; }
-  .home-hero__who h1 { font-size: clamp(56px, 17vw, 84px); }
+  .home-hero__who h1 { font-size: clamp(36px, min(17vw, 150vw / var(--letters, 6)), 84px); }
   .home-hero__who p { margin-top: 12px; font-size: 17px; }
   .home-chat { left: 16px; right: 16px; bottom: 16px; width: auto; gap: 10px; }
-  .home-chat ol { max-height: 25svh; -webkit-mask: linear-gradient(transparent, #000 22px); mask: linear-gradient(transparent, #000 22px); padding-top: 22px; }
+  .home-chat ol { max-height: 34svh; }
+  .home-chat li:not(:nth-last-child(-n + 3)) { display: none; }
   .home-hero__pitch { left: 20px; right: 20px; top: 84px; align-items: flex-start; text-align: left; }
   .home-hero__pitch p { margin: 16px 0 20px; font-size: 18px; }
 
@@ -111,7 +112,6 @@
   .home-team ul { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62vw; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-right: 20px; }
   .home-games { grid-template-columns: 1fr; }
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
-  .home-game--club img { height: auto; width: 116%; right: -8%; top: 6%; }
   .home .fini-shop { padding: 56px 20px 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-chat li.is-thinking i { animation: none; } }

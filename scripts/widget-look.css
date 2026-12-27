@@ -16,3 +16,4 @@ body,h1,h2,b,button,input,.bubble,.fact b,.fact small,.fact em,.tip,.score small
 .quick button{border-radius:var(--fb-radius-small);font-weight:600}
 .app::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(22,18,29,.38),transparent 26%,transparent 60%,rgba(22,18,29,.45))}
 .app>*:not(div:first-child){z-index:1}
+.go,.go:active{background:var(--fb-paper);color:var(--fb-ink);box-shadow:none;border-radius:var(--fb-radius-small);font-weight:600;font-size:17px;min-height:52px}

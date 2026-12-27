@@ -32,10 +32,10 @@ export function FavouriteHero({ tokenId }: { tokenId: number }) {
     return () => window.clearTimeout(t);
   }, [tokenId]);
   return (
-    <section className="home-hero" data-phase={phase} style={{ "--fb-theirs": clanColor(fini?.clan) } as CSSProperties} aria-label={name}>
+    <section className="home-hero" data-phase={phase} style={{ "--fb-theirs": clanColor(fini?.clan), "--letters": name.length } as CSSProperties} aria-label={name}>
       <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
         <Suspense fallback={null}>
-          <HomeScene phase={phase} cast={[{ tokenId, x: 0, turn: narrow ? 0 : 0.16 }]} aim={narrow ? { x: 0.5, y: 0.45, tall: 0.42, across: 2.1 } : { x: 0.34, y: 0.56, tall: 0.62 }} />
+          <HomeScene phase={phase} cast={[{ tokenId, x: 0, turn: narrow ? 0 : 0.16 }]} aim={narrow ? { x: 0.5, y: 0.42, tall: 0.4, across: 2.1 } : { x: 0.43, y: 0.56, tall: 0.62 }} />
         </Suspense>
       </ArenaErrorBoundary>
       <div className="home-hero__who">
