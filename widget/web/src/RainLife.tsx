@@ -77,7 +77,7 @@ export function RainLife(life: Life) {
     l.over.y = Math.max(l.over.y, (a.crown() + 0.34 - l.grip.y) * (1 - p)); // a head coming up lifts the leaf before it bumps it
     l.radius = Math.max(0.98, Math.min(1.12, a.half() + 0.22)) * (1 - 0.16 * p);
 
-    if (tucked) { l.grip.set(-1.05, 0.3, -0.45); l.over.set(1.05, tall + 0.32 - 0.3, 0.35); l.radius = 1.32; }
+    if (tucked) { l.grip.set(-1.05, 0.3, -0.45); l.over.set(1.05, a.crown() + 0.12, 0.35); l.radius = 1.32; }
 
     if (st.drip >= 0) { // the one it catches
       const long = LEAF.plip - LEAF.drip;

@@ -163,7 +163,7 @@ const bed = (a: string, b: string, c: string) => group([0, 0, 0], quilt(a, b, c)
   m(soft(1.3, 0.85, 0.3, 0.14), "#fdf6ff", [0, 0.92, -0.42], [-0.12, 0, 0]));
 function zzz() {
   const z = cut((s) => { s.moveTo(-0.06, 0.07); s.lineTo(0.06, 0.07); s.lineTo(0.06, 0.04); s.lineTo(-0.015, -0.04); s.lineTo(0.06, -0.04); s.lineTo(0.06, -0.07); s.lineTo(-0.06, -0.07); s.lineTo(-0.06, -0.04); s.lineTo(0.015, 0.04); s.lineTo(-0.06, 0.04); }, 0.02, 0.01);
-  return group([0.44, 1.08, 0.4], ...[0, 1, 2].map(() => m(z, skin("#ffffff", 0.5, 0.5))));
+  return group([0.6, 0.95, 0.4], ...[0, 1, 2].map(() => m(z, skin("#ffffff", 0.5, 0.5))));
 }
 const snoring = (g: Object3D, u: number) => g.children.forEach((c, i) => {
   const v = (u + i / 3) % 1;
@@ -302,7 +302,6 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
 const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
   brave: { on: "ground", make: () => bed("#7f9bea", "#a7b8f5", "#6f86d6") },
-  bed: { on: "ground", make: () => bed("#b79bff", "#ffb3d1", "#8fd0ff") },
   zzz: { on: "ground", make: zzz, tick: snoring },
   scarf: { on: "chest", make: () => scarf() },
   woolly: { on: "chest", make: () => scarf("#45b6a5", "#fff1d6") },
@@ -366,9 +365,9 @@ export const POSES = {
   cake: { clip: "fin_happy_idle2", face: "wow", props: ["cake", "hat"] },
   morning: { clip: "fin_neutral_yawn", face: "smile", props: ["mug"] },
   evening: { clip: "fin_neutral_idle", face: "smug", props: ["lantern"] },
-  asleep: { clip: "fin_neutral_idle", face: "asleep", props: ["bed", "zzz"] },
-  /** Just woken, not out of bed yet. */
-  waking: { clip: "fin_neutral_idle", face: "calm", props: ["bed"] },
+  asleep: { clip: "fin_custom_slumber", face: "asleep", props: ["zzz"] },
+  /** Just woken, not on its feet yet. */
+  waking: { clip: "fin_custom_slumber", face: "calm", props: [] },
   parcel: { clip: "fin_happy_idle2", face: "thrilled", props: ["parcel"] },
   sulk: { clip: "fin_neutral_idle", face: "cross", props: [] },
   love: { clip: "fin_dance", face: "love", props: ["hearts"] },

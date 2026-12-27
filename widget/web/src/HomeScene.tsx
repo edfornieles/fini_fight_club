@@ -42,7 +42,7 @@ type Props = {
   ball: BallId; onBall: (n: BallNews) => void;
   /** What stands about the place, and the thing being unwrapped. */
   out: FindId[]; gift: FindId | null;
-  /** In bed, and which kind of waking up it will be. `visit` changes each time you come to look. */
+  /** Asleep, and which kind of waking up it will be. `visit` changes each time you come to look. */
   sleep: Sleep; visit: string; onSees: () => void; onUp: () => void;
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
@@ -68,7 +68,7 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
     ray.setFromCamera(ndc.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
     return ray.ray.intersectPlane(finger, hit);
   };
-  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
+  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
   const wake = () => { actor.current?.boing(0.35); bed.nudge(); };
 
   // ---- stroking
@@ -196,10 +196,10 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
   const bedside = useRef<OnMove>(bed.beats);
   bedside.current = bed.beats;
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
-  const its = { actor, phase, spell, holding: living, tucked: !!bed.pose, still: chat, living: beats, burst };
+  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst };
   return (
     <>
-      <Camera at={chat ? [0, 1.15, 5.2] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
+      <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : out.length || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
