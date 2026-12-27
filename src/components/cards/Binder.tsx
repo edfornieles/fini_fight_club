@@ -89,7 +89,7 @@ function Page({ slots, from, starts, onOpen, blank }: { slots: (Slot | undefined
     <div className="binder__page">
       {!blank && Array.from({ length: POCKETS }, (_, i) => {
         const s = slots[i], name = s && displayFiniName(s.fini), group = starts.get(from + i);
-        const sign = group && <em style={{ "--group": group.color } as CSSProperties}>{group.name}</em>;
+        const sign = group?.element && /* A small card already says its clan. */ <em style={{ "--group": group.color } as CSSProperties}>{group.name}</em>;
         return !s ? <div key={i} className="pocket" /> : s.have ? (
           <button key={i} type="button" className="pocket" aria-label={`${name}, ${CUTE_FAMILY[s.fini.family].name}`} onClick={() => onOpen(s.fini.tokenId)}>
             <FiniCard fini={s.fini} level={s.level} />

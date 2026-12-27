@@ -15,7 +15,7 @@
 .fc .element { width: 6.4cqw; height: 6.4cqw; flex: none; display: block; }
 .fc header { display: flex; align-items: center; gap: 1.2cqw; min-height: 8.4cqw; margin-bottom: 1.4cqw; }
 .fc h3 { flex: 1; min-width: 0; font-size: 8.6cqw; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fc__health { display: flex; align-items: baseline; gap: 1cqw; margin-right: 0.6cqw; font-size: 3.2cqw; font-weight: 600; }
+.fc__health { flex: none; display: flex; align-items: baseline; gap: 1cqw; margin-right: 0.6cqw; font-size: 3.2cqw; font-weight: 600; }
 .fc__health b { font-size: 7.6cqw; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
 .fc__art { position: relative; flex: 1 1 0; min-height: 0; border-radius: 2cqw; background: var(--theirs) var(--scene) center / cover; box-shadow: 0 0 0 0.6cqw #fff, 0 0.8cqw 2cqw rgba(30, 18, 70, 0.22); }
