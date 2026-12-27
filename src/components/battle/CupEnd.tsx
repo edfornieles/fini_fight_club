@@ -2,7 +2,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Link } from "react-router-dom";
-import type { DojoRun } from "../../game/dojo";
+import { yours, type DojoRun } from "../../game/dojo";
 import { bossFor } from "../../game/dojo/bosses";
 import { cupPrize } from "../../game/dojo/cupPrize";
 import { cupFor } from "../../game/dojo/ladder";
@@ -52,7 +52,7 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   return (
     <main className={`fight cup-end is-${run.phase}`} data-phase={light}>
       <Suspense fallback={null}>
-        <HomeScene phase={light} world={cup.id} cast={inARow(run.team.map((u) => u.tokenId), won ? DANCE : WEARY, true)} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
+        <HomeScene phase={light} world={cup.id} cast={inARow(yours(run).map((u) => u.tokenId), won ? DANCE : WEARY, true)} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
           <Suspense fallback={null}><Podium tier={cup.id} phase={light} /></Suspense>
           {won && <Suspense fallback={null}><Prize theme={cup.theme} narrow={narrow} /></Suspense>}
         </HomeScene>
