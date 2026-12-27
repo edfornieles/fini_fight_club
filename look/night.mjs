@@ -18,6 +18,7 @@ const step = async () => { await p.clock.runFor(33); await p.evaluate(() => { fo
 const end = Date.now() + 11 * 60000;
 for (let i = 0; i < frames && Date.now() < end; i++) {
   if (presses[i]) { const ok = await p.evaluate((w) => { const e = [...document.querySelectorAll("button,a")].find((x) => x.offsetParent && !x.disabled && !x.closest("header,nav") && (x.getAttribute("aria-label") || x.innerText).trim().startsWith(w)); e?.click(); return !!e; }, presses[i]); console.log(presses[i], ok); for (let k = 0; k < 12; k++) { await p.clock.runFor(5); await p.waitForTimeout(400); } }
+  if (name === "race" && i === 118) await p.keyboard.down("ArrowUp");
   if (scroll && i > frames / 3) await p.evaluate((y) => scrollTo(0, y), Math.min(scroll, scroll * (1 - Math.cos(Math.PI * Math.min(1, (i - frames / 3) / (frames * .55)))) / 2));
   await step(); await p.screenshot({ path: `${dir}/${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 88, timeout: 120000 });
 }
