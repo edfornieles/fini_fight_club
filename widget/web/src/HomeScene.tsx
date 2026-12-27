@@ -33,12 +33,14 @@ import { sound, type Weather } from "./sound";
 import { fondOf } from "./taste";
 import { useTouch, Warmth } from "./touch";
 import type { FindId } from "./trips";
+import type { Year } from "./seasons";
 import { Visitor } from "./Visitor";
+import { YearLife } from "./YearLife";
 
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
   fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
-  phase: DayPart;
+  phase: DayPart; year: Year;
   /** How long the weather has lasted. */
   spell: Spell;
   actor: React.MutableRefObject<ActorApi | null>;
@@ -75,7 +77,7 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
 };
 /** What it does between one thing and the next, where its paws are free. */
 const ANYTIME = [HUM.clip, PLOP.clip], NONE: string[] = [];
-const PASTIMES: Partial<Record<Weather, string[]>> = { sun: [HUM.clip, PLOP.clip, SNEEZE.clip], stars: [PLOP.clip, HUM.clip], snow: [SNEEZE.clip, HUM.clip], frost: [SNEEZE.clip] };
+const PASTIMES: Partial<Record<Weather, string[]>> = { sun: [SNEEZE.clip, HUM.clip, PLOP.clip], stars: [PLOP.clip, HUM.clip], snow: [SNEEZE.clip, HUM.clip], frost: [SNEEZE.clip] };
 /** When it has gone on longer than it usually does there. */
 const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
 /** Everything is brought in before a storm. */
@@ -84,7 +86,7 @@ const INDOORS: FindId[] = [];
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky: above, series, panel, lift, phase: light, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+export function HomeScene({ fini, mood, source, sky: above, series, panel, lift, phase: light, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   const { camera, gl } = useThree(), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted }), [light, above, lasted]);
   // The evening comes on slowly. Weather turns while you watch.
   const { phase, sky, spell } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
@@ -191,8 +193,8 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
 
   const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
-  const bedside = useRef<OnMove>(bed.beats);
-  bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); };
+  const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
+  bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
   if (!kind || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
@@ -212,6 +214,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
       {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
       {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
+      <YearLife year={year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={kind ? kind === "sun" || kind === "stars" || kind === "wind" : source !== "weather"} />
       <group onPointerDown={touch.down}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>

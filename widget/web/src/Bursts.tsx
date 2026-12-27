@@ -1,7 +1,7 @@
 /** Hearts, stars, crumbs and confetti. One pool of little shapes per kind, nothing made while playing. */
-import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CircleGeometry, Color, DoubleSide, type InstancedMesh, Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector3 } from "three";
+import { CanvasTexture, CircleGeometry, Color, DoubleSide, type InstancedMesh, Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector3 } from "three";
 
 export type Kind = "heart" | "star" | "crumb" | "confetti" | "note" | "puff";
 export type BurstApi = (kind: Kind, at: Vector3, count: number, power?: number) => void;
@@ -32,13 +32,22 @@ function shape(kind: Kind) {
   }
   return new ShapeGeometry(s, 8);
 }
+/** A puff of breath has no edge. */
+function breath() {
+  const cv = document.createElement("canvas"), g = (cv.width = cv.height = 64, cv.getContext("2d")!), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  [[0, 0.8], [0.4, 0.5], [1, 0]].forEach(([at, a]) => r.addColorStop(at, `rgba(255,255,255,${a})`));
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(cv);
+}
 const o = new Object3D(), c = new Color();
 
 export const Bursts = forwardRef<BurstApi>(function Bursts(_, api) {
   const meshes = useRef<Partial<Record<Kind, InstancedMesh | null>>>({});
   const shapes = useMemo(() => Object.fromEntries(KINDS.map((k) => [k, shape(k)])) as unknown as Record<Kind, ShapeGeometry>, []);
   const bits = useMemo(() => Object.fromEntries(KINDS.map((k) => [k, Array.from({ length: N }, () => ({ p: new Vector3(), v: new Vector3(), age: 9, life: 1, size: 0, spin: 0 }))])) as Record<Kind, { p: Vector3; v: Vector3; age: number; life: number; size: number; spin: number }[]>, []);
-  const turn = useRef(0);
+  const turn = useRef(0), soft = useMemo(breath, []);
+  useEffect(() => () => soft.dispose(), [soft]);
   useImperativeHandle(api, () => (kind, at, count, power = 1) => {
     const mesh = meshes.current[kind];
     if (!mesh) return;
@@ -48,7 +57,7 @@ export const Bursts = forwardRef<BurstApi>(function Bursts(_, api) {
       b.v.set(Math.cos(a) * r * 1.5, kind === "heart" || kind === "note" ? 0.9 + Math.random() * 0.9 : kind === "puff" ? (Math.random() - 0.5) * 0.6 : 1.2 + Math.random() * 2.2, 0.3 + Math.random() * 0.5).multiplyScalar(power);
       b.age = 0;
       b.life = kind === "heart" ? 1.3 : kind === "note" ? 1.9 : kind === "puff" ? 0.75 : kind === "confetti" ? 2.6 : 0.85;
-      b.size = (kind === "crumb" ? 0.05 : kind === "confetti" ? 0.09 : kind === "note" ? 0.24 : 0.15) * (0.6 + Math.random() * 0.7);
+      b.size = (kind === "crumb" ? 0.05 : kind === "confetti" ? 0.09 : kind === "note" ? 0.24 : kind === "puff" ? 0.36 : 0.15) * (0.6 + Math.random() * 0.7);
       b.spin = (Math.random() - 0.5) * 9;
       mesh.setColorAt(n, c.set(COLOURS[kind][Math.floor(Math.random() * COLOURS[kind].length)]));
     }
@@ -84,7 +93,7 @@ export const Bursts = forwardRef<BurstApi>(function Bursts(_, api) {
     <>
       {KINDS.map((k) => (
         <instancedMesh key={k} ref={(m) => void (meshes.current[k] = m)} args={[shapes[k], undefined, N]} frustumCulled={false} raycast={() => null} renderOrder={5}>
-          <meshBasicMaterial side={DoubleSide} toneMapped={false} fog={false} />
+          <meshBasicMaterial side={DoubleSide} toneMapped={false} fog={false} {...(k === "puff" ? { map: soft, transparent: true, depthWrite: false } : {})} />
         </instancedMesh>
       ))}
     </>

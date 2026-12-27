@@ -122,6 +122,8 @@ export const sound = {
   melt: () => { tone(1900, 0, 0.35, 0.035); tone(2540, 0.07, 0.4, 0.025); },
   /** A big gust. */
   gust: () => { hiss(0, 1.5, 0.2, 240, 1500, 0.9); hiss(0.25, 1.2, 0.08, 1600, 500, 0.7); },
+  /** A firework, a long way off. */
+  firework: (big: number) => { tone(82, 0, 0.5, 0.09 * big, "sine", 0.5); hiss(0, 0.5, 0.05 * big, 700, 160, 0.7); for (let i = 0; i < 9; i++) hiss(0.35 + Math.random() * 0.9, 0.03, 0.02, 3800, 2400, 1.4); },
   /** Going down like ice cream. */
   blop: () => { tone(210, 0, 0.4, 0.24, "sine", 0.42); tone(120, 0.16, 0.3, 0.16, "sine", 0.7); },
   /** The cold going straight to its head. */

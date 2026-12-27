@@ -12,6 +12,7 @@ import { move } from "./models";
 import { sound, type Weather } from "./sound";
 import { lifeFor } from "./HomeScene";
 import type { Sleep } from "./bedtime";
+import type { Season, Special } from "./seasons";
 import type { Spell } from "./life";
 import type { Mood } from "./native";
 import type { Pose } from "./props";
@@ -85,7 +86,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source="weather" sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={[]} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} source="weather" sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={[]} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );
