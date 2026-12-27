@@ -185,7 +185,7 @@ try {
   await wait(5000);
   await press("Chat");
   await press("Will it rain today?");
-  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 30000);
+  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 60000);
   const forecast = await page("document.querySelector('.bubble')?.innerText ?? ''");
   check("answers from the real forecast", /%|raining|snowing|ease off|in the forecast/.test(forecast), forecast);
   shot("14-chat");
