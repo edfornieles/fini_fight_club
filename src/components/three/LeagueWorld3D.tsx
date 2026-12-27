@@ -341,7 +341,7 @@ function Reef({ n }: { n: number }) {
   const side = n === 1 ? -1 : 1;
   return (
     <>
-      <mesh geometry={stone}><meshBasicMaterial vertexColors toneMapped={false} side={DoubleSide} /></mesh>
+      <mesh geometry={stone} position-y={-0.07}><meshBasicMaterial vertexColors toneMapped={false} side={DoubleSide} /></mesh>
       <mesh position-y={-0.02}><cylinderGeometry args={[1.08, 1.12, 0.13, 48]} /><meshBasicMaterial color={METAL[n][1]} toneMapped={false} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.047}><circleGeometry args={[1.08, 48]} /><meshBasicMaterial color={METAL[n][0]} toneMapped={false} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.05}><circleGeometry args={[0.97, 48]} /><meshBasicMaterial color="#ffeec2" toneMapped={false} /></mesh>
