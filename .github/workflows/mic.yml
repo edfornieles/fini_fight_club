@@ -15,6 +15,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: |
+          sudo apt-get update -q > /dev/null
           sudo apt-get install -y -q pulseaudio pulseaudio-utils xvfb espeak-ng ffmpeg > /dev/null
           pip install -q piper-tts && python3 -m piper.download_voices en_GB-alan-medium || true
           echo "What did you do today" | python3 -m piper -m en_GB-alan-medium -f raw.wav || espeak-ng -v en-gb -s 140 -w raw.wav "What did you do today"
