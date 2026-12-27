@@ -66,7 +66,7 @@ export function Binder({ slots, narrow, onOpen, tabs }: { slots: Slot[]; narrow:
                 <div>{page(on ? at : from)}</div>
               </div>
             )}
-            <i className="binder__rings" />
+            <div className="binder__rings" aria-hidden="true"><i /><i /></div>
           </>
         )}
       </div>

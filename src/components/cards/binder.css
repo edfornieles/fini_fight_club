@@ -1,5 +1,6 @@
 /* A binder with clear pockets. The cover is the pack's violet, the pages are dark so the cards light up. */
-.binder { --cover: #2c1f63; position: relative; }
+/* Never taller than the window, so a whole spread can be seen at once. */
+.binder { --cover: #2c1f63; position: relative; width: 100%; max-width: max(860px, calc((100svh - 150px) * 1.4)); margin: 0 auto; }
 .binder__book { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #3a2a86, var(--cover)); box-shadow: 0 30px 60px -20px rgba(30, 18, 80, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.12); perspective: 2600px; touch-action: pan-y; }
 .binder--one .binder__book { grid-template-columns: 1fr; padding: 8px; border-radius: 16px; overflow: hidden; }
 .binder__page { box-sizing: border-box; height: 100%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, minmax(0, 1fr)); gap: 12px; padding: 20px; background: #1b1438; border-radius: 10px; align-content: start; }
@@ -19,7 +20,9 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .pocket--empty img { position: absolute; inset: 12% 12% 22%; width: 76%; height: 66%; object-fit: contain; filter: brightness(0) invert(1); opacity: 0.11; }
 .pocket--empty span { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; color: rgba(255, 255, 255, 0.55); font-size: clamp(12px, 9cqw, 17px); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.binder__rings { position: absolute; left: 50%; top: 9%; bottom: 9%; width: 30px; margin-left: -15px; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 52%, #d9dbe6 54% 66%, #8b8ea3 68% 72%, transparent 74%) center / 30px 58px repeat-y; background-repeat: space; }
+/* Rings across the spine, each through a hole in both pages. */
+.binder__rings { position: absolute; z-index: 3; left: 50%; top: 8%; bottom: 8%; width: 46px; margin-left: -23px; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+.binder__rings::before, .binder__rings::after, .binder__rings > * { content: ""; height: 13px; border-radius: 7px; background: linear-gradient(180deg, #8d90a6, #fbfcff 34%, #b9bccd 62%, #6f7288); box-shadow: 0 5px 8px rgba(0, 0, 0, 0.45); }
 .binder__leaf { position: absolute; top: 16px; bottom: 16px; left: 50%; width: calc(50% - 16px); transform-origin: 0 50%; transform-style: preserve-3d; z-index: 2; pointer-events: none; }
 .binder__leaf > div { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .binder__leaf > :last-child { transform: rotateY(180deg); }
@@ -30,7 +33,7 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .comes-left { animation: page-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); --from: -100%; }
 @keyframes page-in { from { transform: translateX(var(--from)); } }
 
-.binder__tabs { display: flex; gap: 5px; padding: 0 28px; overflow-x: auto; scrollbar-width: none; }
+.binder__tabs { display: flex; gap: 5px; padding: 6px 28px 0; overflow-x: auto; scrollbar-width: none; }
 .binder__tabs button { flex: 0 0 auto; width: 56px; height: 46px; padding: 0 0 4px; display: grid; place-items: center; border: 0; border-radius: 12px 12px 0 0; background: var(--element); cursor: pointer; transform: translateY(10px); transition: transform 0.15s; }
 .binder__tabs button:is(:hover, .is-open) { transform: translateY(2px); }
 .binder__tabs .element { width: 30px; height: 30px; }
@@ -41,7 +44,7 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .binder__turn label { display: grid; gap: 4px; justify-items: center; width: min(360px, 40vw); font-size: 16px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
 .binder__turn input { width: 100%; accent-color: var(--fb-pack); height: 28px; }
 
-.card-open { max-width: none; max-height: none; width: 100vw; height: 100dvh; margin: 0; padding: 0; border: 0; background: rgba(20, 13, 48, 0.9); color: #fff; font-family: var(--fb-font); overflow: auto; }
+.card-open { max-width: none; max-height: none; width: 100vw; height: 100dvh; margin: 0; padding: 0; border: 0; background: rgba(20, 13, 48, 0.97); color: #fff; font-family: var(--fb-font); overflow: auto; }
 .card-open::backdrop { background: transparent; }
 .card-open__in { min-height: 100%; box-sizing: border-box; padding: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px 64px; pointer-events: none; }
 .card-open__in > * { pointer-events: auto; }
@@ -57,7 +60,7 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .card-open__nav { display: flex; gap: 22px; }
 .card-open__nav button { min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font: 500 18px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 @media (max-width: 820px) {
-  .binder__tabs { padding: 0 10px; }
+  .binder__tabs { padding: 6px 10px 0; }
   .binder__tabs button { width: 48px; }
   .binder__turn { gap: 12px; }
   .binder__turn .fb-button { padding: 0 16px; }

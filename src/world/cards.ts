@@ -20,7 +20,7 @@ export type Stats = Record<Stat, number>;
 
 /** Families have the first ten. Water and Shadow only come from a clan. */
 export const ELEMENTS: Record<Element, { name: string; color: string; beats: readonly Element[] }> = {
-  stone: { name: "Stone", color: "#8b8794", beats: ["spark", "fire"] },
+  stone: { name: "Stone", color: "#8f86a3", beats: ["spark", "fire"] },
   spark: { name: "Spark", color: "#f0b400", beats: ["metal", "sky", "water"] },
   metal: { name: "Metal", color: "#5f8fa3", beats: ["earth", "stone"] },
   earth: { name: "Earth", color: "#b27b45", beats: ["leaf", "spore"] },
