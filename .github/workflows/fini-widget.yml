@@ -26,9 +26,9 @@ jobs:
       - uses: actions/cache@v4
         with: { path: widget/.models, key: fini-models-1 }
       - run: npm run widget:prepare
-      # Sign-in stays hidden until the repository has these two variables and Supabase allows finiboo://signed-in.
       - run: npm run widget:build
-        env: { VITE_FINI_SUPABASE_URL: '${{ vars.FINI_SUPABASE_URL }}', VITE_FINI_SUPABASE_KEY: '${{ vars.FINI_SUPABASE_KEY }}' }
+      # Signing in, without signing in: the key is accepted, Google is on, and the way back to the app is allowed.
+      - run: node widget/scripts/accounts.mjs
       # The same signature every time, so a new build installs over the old one and keeps your Finis.
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: fini-widget-debug-key }

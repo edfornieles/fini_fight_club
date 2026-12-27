@@ -268,6 +268,11 @@ try {
     shot("28-put-out");
     check("something new brought home", (await state()).finds.length === has.length + 1);
   } else note("SKIP the adventure: too late in the day for a first one");
+  // Changing your mind in the browser brings you back with nothing broken. This never signs in: the accounts are real ones.
+  sh(`am start -W -a android.intent.action.VIEW -d "finiboo://signed-in?error=access_denied"`);
+  check("back from the browser without signing in", await until("/Your account/.test(document.body.innerText)", 20000), await says());
+  shot("30-account");
+  check("still signed out", (await state()).account === null && !(await page("localStorage.getItem('session')")));
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
   check("the whole run", false, e.stack);
