@@ -9,13 +9,12 @@ import { haptic } from "./native";
 import { sound } from "./sound";
 
 export const Star = () => <svg className="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.800 5.900 6.500.9-4.700 4.500 1.100 6.400L12 17.200l-5.700 3.100 1.100-6.400L2.700 9.400l6.500-.9Z" fill="currentColor" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" /></svg>;
-const Basket = () => <svg viewBox="0 0 48 48"><path d="M12 22a12 12 0 0 1 24 0" fill="none" stroke="#a86f35" strokeWidth="3.500" /><path d="M7 21h34l-4 19a3 3 0 0 1-3 2H14a3 3 0 0 1-3-2Z" fill="#c98d4e" /><path d="M7 21h34l-1.500 6-6-3.500-6 3.500-5-3.500-6 3.500-7-3.500Z" fill="#ff725a" /></svg>;
 /** One picture for each kind, with how many when it's more than one. */
 export function TreatPictures({ treats }: { treats: Treat[] }) {
   return (
     <span className="treats">{[...new Set(treats)].map((t) => {
       const n = treats.filter((x) => x === t).length;
-      return <span key={t} title={PANTRY_SNACKS[t].name}>{t === "picnic" ? <Basket /> : <img src={`/items/${t}.webp`} alt={PANTRY_SNACKS[t].name} />}{n > 1 && <b>{n}</b>}</span>;
+      return <span key={t} title={PANTRY_SNACKS[t].name}><img src={`/items/${t}.webp`} alt={PANTRY_SNACKS[t].name} />{n > 1 && <b>{n}</b>}</span>;
     })}</span>
   );
 }
