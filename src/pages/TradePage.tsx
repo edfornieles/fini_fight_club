@@ -5,12 +5,12 @@
  */
 import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { CardPicker } from "../components/cards/CardPicker";
 import { FiniCard } from "../components/cards/FiniCard";
 import { brightest } from "../components/cards/signs";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { ELEMENTS, elementsOf } from "../world/cards";
 import { roster, type Fini } from "../game/run/roster";
-import { CUTE_FAMILY } from "../lib/familyTheme";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { displayFiniName } from "../state/finiNamesStore";
@@ -45,6 +45,12 @@ function Swapped({ gave, got, onClose }: { gave: number; got: number; onClose: (
   );
 }
 
+/** One side of a new offer: a card, or the empty pocket to press for one. */
+function Choose({ who, empty, note, onChoose }: { who: number | null; empty: string; note: string; onChoose: () => void }) {
+  return who ? <><FiniCard key={who} fini={byId.get(who)!} tilt /><button type="button" className="swap-quiet" onClick={onChoose}>Change</button></>
+    : <button type="button" className="swap__empty" onClick={onChoose}><b>{empty}</b><span>{note}</span></button>;
+}
+
 function Deal({ offer, labels, children }: { offer: Offer; labels: [string, string]; children: ReactNode }) {
   return (
     <div className="swap">
@@ -68,6 +74,7 @@ export function TradePage() {
   const [params] = useSearchParams();
   const [pickedGive, setPickedGive] = useState<number | null>(Number(params.get("give")) || null);
   const [requested, setWant] = useState<number | null>(null);
+  const [choosing, setChoosing] = useState<"give" | "want" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // A friend's link: remember the offer, then tidy the address so a refresh or a copied URL doesn't carry it.
   const { hash, pathname } = useLocation();
@@ -84,6 +91,7 @@ export function TradePage() {
 
   const owned = [...(starters ?? []), ...bench];
   const offerable = owned.filter((id) => id !== bestBud).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
+  const missing = roster.filter((f) => !owned.includes(f.tokenId));
   const give = pickedGive && pickedGive !== bestBud && owned.includes(pickedGive) ? pickedGive : null;
   const want = requested && !owned.includes(requested) ? requested : null;
   const mine = mat.offers.filter((o) => o.mine);
@@ -172,6 +180,8 @@ export function TradePage() {
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
   return (
     <main className="cards-page">
+      {choosing === "give" && <CardPicker title="Who will you give?" from={offerable} onPick={setPickedGive} onClose={() => setChoosing(null)} />}
+      {choosing === "want" && <CardPicker title="Who would you love?" from={missing} onPick={setWant} onClose={() => setChoosing(null)} />}
       <div className="cards-page__in is-swaps">
         <header className="swap-head">
           <h1>Swap with a friend</h1>
@@ -215,23 +225,13 @@ export function TradePage() {
               <header><h2>{invite ? "Or make your own offer" : "Make an offer"}</h2></header>
               <div className="swap">
                 <div className="swap__side">
-                  <label>You give
-                    <select value={give ?? ""} onChange={(e) => setPickedGive(Number(e.target.value) || null)}>
-                      <option value="">Choose one of yours</option>
-                      {offerable.map((f) => <option key={f.tokenId} value={f.tokenId}>{displayFiniName(f)} #{f.tokenId}</option>)}
-                    </select>
-                  </label>
-                  {give ? <FiniCard key={give} fini={byId.get(give)!} tilt /> : <div className="swap__empty">Anyone but your favourite</div>}
+                  <b>You give</b>
+                  <Choose who={give} empty="Choose one of yours" note="Anyone but your favourite" onChoose={() => setChoosing("give")} />
                 </div>
                 <span>for</span>
                 <div className="swap__side">
-                  <label>You get
-                    <select value={want ?? ""} onChange={(e) => setWant(Number(e.target.value) || null)}>
-                      <option value="">Choose who you'd love</option>
-                      {roster.filter((f) => !owned.includes(f.tokenId)).map((f) => <option key={f.tokenId} value={f.tokenId}>{f.name}, {CUTE_FAMILY[f.family].name} #{f.tokenId}</option>)}
-                    </select>
-                  </label>
-                  {want ? <FiniCard key={want} fini={byId.get(want)!} tilt /> : <div className="swap__empty">Someone your friend has</div>}
+                  <b>You get</b>
+                  <Choose who={want} empty="Choose who you'd love" note="Someone your friend has" onChoose={() => setChoosing("want")} />
                 </div>
                 <div className="swap__go">
                   <p className="swap-small">

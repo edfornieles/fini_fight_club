@@ -64,9 +64,9 @@
 .swap > span { align-self: center; font-size: 22px; font-weight: 700; }
 .swap__side { min-width: 0; display: grid; gap: 14px; align-content: start; }
 .swap__side > b { font-size: 19px; }
-.swap__side label { display: grid; gap: 10px; font-size: 19px; font-weight: 700; }
-.swap__side select { width: 100%; }
-.swap__empty { aspect-ratio: var(--fb-card); display: grid; place-items: center; padding: 20px; box-sizing: border-box; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-quiet); font-size: 17px; text-align: center; }
+.swap__empty { width: 100%; border: 3px dashed color-mix(in srgb, var(--fb-ink) 22%, transparent); aspect-ratio: var(--fb-card); display: grid; align-content: center; justify-items: center; gap: 6px; cursor: pointer; padding: 20px; box-sizing: border-box; border-radius: var(--fb-radius); background: var(--fb-wash); color: var(--fb-quiet); font: 500 17px var(--fb-font); text-align: center; }
+.swap__empty b { color: var(--fb-ink); font-size: 21px; line-height: 1.15; }
+.swap__empty:hover { background: var(--fb-star); }
 .swap__go { align-self: center; display: flex; flex-wrap: wrap; gap: 8px; max-width: 400px; margin-left: 40px; }
 .swap__go > .swap-small { flex-basis: 100%; }
 .swap__go.is-alone { margin-left: 0; }

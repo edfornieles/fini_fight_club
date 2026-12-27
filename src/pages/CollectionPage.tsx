@@ -10,6 +10,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { arrange, type Slot, type Sort } from "../components/cards/arrange";
 import { Binder } from "../components/cards/Binder";
+import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
 import { MoreCards } from "../components/cards/MoreCards";
 import { PackOpening, PackStage } from "../components/PackOpening";
@@ -17,9 +18,7 @@ import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
 import { FAVES, SNACKS } from "../game/dojo";
 import { useNarrow } from "../hooks/useNarrow";
-import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini } from "../lib/packRarity";
-import { elementsOf } from "../world/cards";
 import {
   BONUS_PACK_SIZE,
   MAX_BENCH,
@@ -48,7 +47,7 @@ export function CollectionPage() {
   } = useAccount();
 
   const [openId, setOpenId] = useState<number | null>(null);
-  const [mine, setMine] = useState(false);
+  const [only, setOnly] = useState<boolean | null>(null);
   const [sort, setSort] = useState<Sort>("family");
   const [find, setFind] = useState("");
   const narrow = useNarrow(), career = useDojoCareer();
@@ -70,11 +69,13 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
+  // A binder that is mostly gaps opens on the cards that are in it.
+  const mine = only ?? have.size < roster.length / 4;
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
     const has = (f: Fini) => have.has(f.tokenId);
     const cards = roster
-      .filter((f) => (!mine || has(f)) && (!words || [has(f) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
+      .filter((f) => (!mine || has(f)) && (!words || fitsWords(f, words, has(f) ? displayFiniName(f) : "")))
       .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
     return arrange(cards, sort);
   }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
@@ -177,8 +178,8 @@ export function CollectionPage() {
       <section aria-label="Cards">
         <div className="cards-filter">
           <div role="group" aria-label="Which cards">
-            <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>All</button>
-            <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mine</button>
+            <button type="button" aria-pressed={!mine} onClick={() => setOnly(false)}>All</button>
+            <button type="button" aria-pressed={mine} onClick={() => setOnly(true)}>Mine</button>
           </div>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order">
             <option value="family">By family</option>

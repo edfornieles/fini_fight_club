@@ -75,3 +75,15 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
   .card-open__nav { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .card-open__card, .binder__leaf, .binder__single { animation: none; } }
+
+/* Choosing a card: the same binder, over the page. */
+.card-pick { max-width: none; max-height: none; width: 100vw; height: 100dvh; margin: 0; padding: 0; border: 0; box-sizing: border-box; background: #5b3fe0; background: var(--fb-pack); color: #fff; font-family: var(--fb-font); overflow: auto; }
+.card-pick > header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 22px 28px 14px; }
+.card-pick h2 { flex: 1 1 auto; margin: 0; font-size: clamp(30px, 3.4vw, 52px); letter-spacing: -0.04em; line-height: 1; }
+.card-pick input[type="search"] { flex: 0 1 340px; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: #fff; color: var(--fb-ink); font: 500 17px var(--fb-font); }
+.card-pick > p { margin: 0; padding: 48px 28px; font-size: 19px; }
+.card-pick :focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+@media (max-width: 820px) {
+  .card-pick > header { padding: 14px 16px 6px; gap: 10px; }
+  .card-pick input[type="search"] { order: 1; flex: 1 0 100%; }
+}
