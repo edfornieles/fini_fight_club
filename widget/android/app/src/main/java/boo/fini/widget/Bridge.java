@@ -19,7 +19,7 @@ final class Bridge {
     private final Store store;
     private final ExecutorService net = Executors.newFixedThreadPool(3), files = Executors.newSingleThreadExecutor();
     private volatile int openFini, top, bottom, keyboard;
-    private volatile String openPanel = "";
+    private volatile String openPanel = "", back = "";
 
     Bridge(MainActivity activity, WebView web) {
         this.activity = activity;
@@ -29,6 +29,7 @@ final class Bridge {
 
     void opened(Intent i) {
         openFini = i == null ? 0 : i.getIntExtra("fini", 0);
+        if (i != null && i.getData() != null && "finiboo".equals(i.getData().getScheme())) back = i.getDataString();
         openPanel = i == null || i.getStringExtra("panel") == null ? "" : i.getStringExtra("panel");
     }
 
@@ -58,24 +59,17 @@ final class Bridge {
         try {
             JSONObject o = new JSONObject().put("fini", openFini).put("panel", openPanel).put("top", top).put("bottom", bottom).put("keyboard", keyboard)
                 .put("widgets", FiniWidget.ids(activity).length).put("canPin", AppWidgetManager.getInstance(activity).isRequestPinAppWidgetSupported())
-                .put("hearts", store.hearts()).put("chat", Chat.ready());
+                .put("chat", Chat.ready()).put("back", back);
             openFini = 0;
-            openPanel = "";
+            openPanel = back = "";
             return o.toString();
         } catch (JSONException e) {
             return "{}";
         }
     }
 
-    @JavascriptInterface public String care(int fini, String kind, int amount) {
-        try {
-            int earned = kind.isEmpty() ? 0 : store.give(fini, kind, amount);
-            Care c = store.care(fini);
-            return new JSONObject().put("earned", earned).put("hearts", c.hearts).put("full", c.full).put("all", store.hearts()).toString();
-        } catch (JSONException e) {
-            return "{}";
-        }
-    }
+    /** Pats and snacks from the home screen, for the app to count. */
+    @JavascriptInterface public String done() { return store.done(); }
 
     @JavascriptInterface public void haptic(String kind) {
         Vibrator v = activity.getSystemService(Vibrator.class);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  FAVE_HP, MEGA_AT, MEGA_POWER, MOVE_LIST, newDojoRun, recapItems, resolveDojoBattle, SNACK_LIST, SNACKS, START_COINS, stepDojo,
-  TOTAL_ROUNDS, TRADE_IN, type DojoOffer, type DojoUnit,
+  FAVE_HP, MEGA_AT, MEGA_POWER, newDojoRun, recapItems, resolveDojoBattle, packFor, SNACK_LIST, SNACKS, stepDojo,
+  BAG_SIZE, MOST_OF_ONE, TOTAL_ROUNDS, type DojoUnit, type SnackId,
 } from "./index";
 
 const unit = (overrides: Partial<DojoUnit>): DojoUnit => ({
@@ -95,22 +95,76 @@ describe("Cozy Dojo", () => {
     expect([mega.target, mega.damage]).toEqual(["Fresh", 0]);
   });
 
-  const buy = (over: Partial<DojoUnit>, id: string, coins = 9) => {
+  const give = (over: Partial<DojoUnit>, bag: SnackId[], snack = bag[0]) => {
     const run = newDojoRun(1);
-    const item = [...SNACK_LIST, ...MOVE_LIST].find((x) => x.id === id)!;
-    const offer = { kind: id in SNACKS ? "snack" : "move", item, frozen: false } as DojoOffer;
-    const before = { ...run, coins, team: [unit(over), ...run.team.slice(1)], shop: [offer] };
-    return { before, after: stepDojo(before, { type: "buy", offerIndex: 0, targetIndex: 0 }) };
+    const before = { ...run, bag, team: [unit(over), ...run.team.slice(1)] };
+    return { before, after: stepDojo(before, { type: "give", snack, targetIndex: 0 }) };
   };
 
-  it("gives favourites a bonus, a coin back for swaps, and never sells you the same thing twice", () => {
-    const plain = buy({ family: "ETH" }, "berry").after;
-    expect([plain.team[0].hp, plain.coins]).toEqual([10, 7]);
-    expect(buy({ family: "DOGE" }, "berry").after.team[0].hp).toBe(10 + FAVE_HP);
-    const swap = buy({ family: "ETH", held: "acorn" }, "chamomile").after;
-    expect([swap.team[0].held, swap.coins]).toEqual(["chamomile", 9 - SNACKS.chamomile.cost + TRADE_IN]);
-    const again = buy({ held: "acorn" }, "acorn");
-    expect(again.after).toBe(again.before);
+  it("hands out only what is in the bag, and puts a swapped snack back", () => {
+    const first = give({ family: "ETH" }, ["berry", "berry", "chili"]).after;
+    expect([first.team[0].held, first.bag]).toEqual(["berry", ["berry", "chili"]]);
+    const swap = give({ family: "ETH", held: "acorn" }, ["chamomile"]).after;
+    expect([swap.team[0].held, swap.bag]).toEqual(["chamomile", ["acorn"]]);
+    for (const no of [give({ held: "acorn" }, ["acorn"]), give({}, ["berry"], "honey")]) expect(no.after).toBe(no.before);
+  });
+
+  it("gives a favourite's extra health once, however often it is swapped in and out", () => {
+    let run = give({ family: "DOGE" }, ["berry", "chili"]).after;
+    expect(run.team[0].hp).toBe(8 + FAVE_HP);
+    for (let i = 0; i < 3; i++) {
+      run = stepDojo(run, { type: "give", snack: "chili", targetIndex: 0 });
+      expect(run.team[0].hp).toBe(8);
+      run = stepDojo(run, { type: "give", snack: "berry", targetIndex: 0 });
+      expect(run.team[0].hp).toBe(8 + FAVE_HP);
+    }
+    // Once eaten, the health stays and the next favourite counts again.
+    const eaten = { ...run, team: [{ ...run.team[0], held: null, treated: false }, ...run.team.slice(1)], bag: ["berry" as const] };
+    expect(stepDojo(eaten, { type: "give", snack: "berry", targetIndex: 0 }).team[0].hp).toBe(8 + 2 * FAVE_HP);
+  });
+
+  it("packs a full bag for any team, with no more than two of a kind", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = { ...newDojoRun(seed), packing: BAG_SIZE };
+      for (const size of [BAG_SIZE, 11, 14]) {
+        const bag = packFor(run.team, size, ["fizzy_pop"]);
+        expect([bag.length, bag[0]]).toEqual([size, "fizzy_pop"]);
+        for (const s of SNACK_LIST) expect(bag.filter((x) => x === s.id).length).toBeLessThanOrEqual(MOST_OF_ONE);
+      }
+      const packed = stepDojo(run, { type: "pack", bag: packFor(run.team) });
+      expect([packed.bag.length, packed.packing]).toEqual([BAG_SIZE, undefined]);
+      expect(stepDojo(packed, { type: "pack", bag: [] })).toBe(packed);
+    }
+  });
+
+  it("keeps the same bag from round to round", () => {
+    const run = { ...newDojoRun(4), bag: packFor(newDojoRun(4).team) };
+    expect(stepDojo(stepDojo(run, { type: "fight" }), { type: "continue" }).bag).toEqual(run.bag);
+  });
+
+  it("lets a Fini eat its snack by itself, once, at the right moment", () => {
+    const eats = (held: DojoUnit["held"]) => {
+      const { frames } = resolveDojoBattle(
+        [unit({ name: "A", held, hp: 20, atk: 1, move: "tag_back" })],
+        [unit({ name: "B", hp: 60, atk: 3, move: "tag_back" })],
+        0,
+      );
+      const at = frames.flatMap((f, i) => (f.uses?.some((x) => x.item === held) ? [i] : []));
+      return { at, before: frames[at[0] - 1].you[0], after: frames[at[0]].you[0] };
+    };
+    const chili = eats("chili");
+    expect([chili.at, chili.after.atk]).toEqual([[1], 1 + SNACKS.chili.eat!.atk!]);
+    const tea = eats("chamomile");
+    expect([tea.at, tea.after.hp]).toEqual([[1], 20]);
+    for (const held of ["berry", "honey"] as const) {
+      const { at, before, after } = eats(held);
+      const { hp = 0, atk = 0 } = SNACKS[held].eat!;
+      expect(at).toHaveLength(1);
+      expect(before.hp).toBeGreaterThan(10);
+      // B's blow takes 3, or 6 when it is a Mega.
+      expect([3, 6]).toContain(before.hp + hp - after.hp);
+      expect([after.atk, after.spent]).toEqual([1 + atk, true]);
+    }
   });
 
   it("stacks an Acorn with Shell Up", () => {
@@ -118,16 +172,6 @@ describe("Cozy Dojo", () => {
     const b = unit({ name: "B", family: "BTC", hp: 30, move: "tag_back" });
     const blocks = resolveDojoBattle([a], [b], 1).frames.flatMap((f) => f.uses ?? []);
     expect(blocks.map((x) => x.item)).toEqual(["shell_up", "acorn"]);
-  });
-
-  it("keeps unspent coins, and never offers the same snack twice at once", () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      const r = newDojoRun(seed);
-      const next = stepDojo(stepDojo({ ...r, coins: 5 }, { type: "fight" }), { type: "continue" });
-      expect(next.coins).toBe(5 + START_COINS + next.streak);
-      const ids = next.shop.map((o) => o!.item.id);
-      expect(new Set(ids).size).toBe(ids.length);
-    }
   });
 
   it("reports what every held item and move did", () => {
@@ -140,16 +184,6 @@ describe("Cozy Dojo", () => {
         expect(rows.every((x) => x.text)).toBe(true);
       }
     }
-  });
-
-  it("levels up matching moves from ★1 to ★3 instead of rejecting them", () => {
-    const lv2 = buy({ move: "first_bounce", moveLv: 1 }, "first_bounce");
-    expect(lv2.after.team[0].moveLv).toBe(2);
-    expect(lv2.after.coins).toBe(9 - 3);
-    const lv3 = buy({ move: "first_bounce", moveLv: 2 }, "first_bounce");
-    expect(lv3.after.team[0].moveLv).toBe(3);
-    const capped = buy({ move: "first_bounce", moveLv: 3 }, "first_bounce");
-    expect(capped.after).toBe(capped.before);
   });
 
   it("consumes triggered held items after battle and keeps unused ones", () => {

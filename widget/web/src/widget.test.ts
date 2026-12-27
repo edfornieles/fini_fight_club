@@ -1,18 +1,20 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { FEEDS_A_DAY } from "../../../src/world/home";
 import { roster } from "../../../src/game/run/roster";
 
 const java = (f: string) => readFileSync(new URL(`../../android/app/src/main/java/boo/fini/widget/${f}.java`, import.meta.url), "utf8");
 
 let trips: typeof import("./trips"), balls: typeof import("./balls"), rally: typeof import("./rally"), SOURCES: typeof import("./sources").SOURCES;
 let visits: typeof import("./visits"), POSES: typeof import("./props").POSES, LOOP: typeof import("./clips").LOOP, ALWAYS: string[], posesOf: typeof import("./sources").posesOf;
+let care: typeof import("./care");
 let game: typeof import("./game"), chat: typeof import("./chat"), families: typeof import("./families"), places: { source: string }[];
 beforeAll(async () => {
   const kept = new Map<string, string>();
   vi.stubGlobal("window", globalThis);
   vi.stubGlobal("location", { search: "" });
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
-  [game, chat, families] = await Promise.all([import("./game"), import("./chat"), import("./families")]);
+  [game, chat, families, care] = await Promise.all([import("./game"), import("./chat"), import("./families"), import("./care")]);
   const sources = await import("./sources");
   places = sources.SOURCES.map((s) => ({ source: s.id }));
   posesOf = sources.posesOf;
@@ -39,8 +41,35 @@ describe("packs", () => {
     expect(new Set(own).size).toBe(30);
     expect(game.drawPack(own, 3)).toEqual([]);
   });
-  it("cost the same in the app and on the widget", () => {
-    expect(java("Care")).toContain(`HEARTS_PER_PACK = ${game.HEARTS_PER_PACK}`);
+});
+
+describe("looking after them", () => {
+  const start = () => game.useGame.setState({ ...game.FRESH, finis: [1077, 1068], favourite: 1077 });
+  it("uses up treats, counts pats and snacks from the home screen, and fills up like the widget says", () => {
+    start();
+    const at = Date.now(), h = () => care.homeOf(game.useGame.getState().kept);
+    care.catchUp([{ do: "feed", fini: 1077, treat: "berry", at }, { do: "cuddle", fini: 1077, treat: "", at }, { do: "feed", fini: 1077, treat: "honey", at }]);
+    expect(h().treats).toEqual({ berry: 2, acorn: 1 }); // there was no honey
+    expect(care.closeness(h(), 1077)).toBe(2 + Number(care.favouriteFood(1077) === "berry"));
+    care.feed(1077, "berry");
+    care.feed(1077, "berry");
+    expect(care.hungry(h(), 1077)).toBe(false);
+    expect(care.feed(1077, "acorn").ok).toBe(false);
+    expect(java("Care")).toContain(`FEEDS_A_DAY = ${FEEDS_A_DAY}`);
+  });
+  it("puts stars straight in the purse when nobody is signed in, once", () => {
+    start();
+    const before = game.useGame.getState().stars, { stars } = care.act({ do: "gift" });
+    expect(stars).toBeGreaterThan(0);
+    expect(care.act({ do: "gift" }).ok).toBe(false);
+    expect(game.useGame.getState().stars).toBe(before + stars);
+    expect(care.starsOf(game.useGame.getState())).toBe(before + stars);
+  });
+  it("leaves the widget a note it can read", () => {
+    start();
+    const saved = JSON.parse((game.useGame.getState().set({}), localStorage.getItem("fini")!));
+    expect(saved.larder).toMatchObject({ treats: { berry: 3, acorn: 1 }, loves: { 1077: care.favouriteFood(1077) } });
+    for (const k of Object.keys(saved.larder)) expect(java("Care")).toContain(`"${k}"`);
   });
 });
 
@@ -72,7 +101,7 @@ describe("links", () => {
     for (const pose of asked) { expect(Object.keys(POSES), pose).toContain(pose); expect([...taken], pose).toContain(pose); }
     for (const pose of taken) expect(asked, pose).toContain(pose);
     for (const p of Object.values(POSES)) expect(Object.values(LOOP).map((l) => l.clip)).toContain(p.clip);
-    for (const [, pose] of java("FiniWidget").matchAll(/react\(c, m, id, (?:full \? "\w+" : )?"(\w+)"/g)) expect(ALWAYS).toContain(pose);
+    for (const [, pose] of java("FiniWidget").matchAll(/react\(c, m, id, (?:ate \? "(?:\w+)" : )?"(\w+)"/g)) expect(ALWAYS).toContain(pose);
     for (const [, pose] of java("Visits").matchAll(/(?:\?|:) "(\w+)"/g)) expect(ALWAYS).toContain(pose);
   });
 });

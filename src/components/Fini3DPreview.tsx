@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArenaErrorBoundary } from "./three/ArenaErrorBoundary";
 import { MOOD_META, type FiniLiveMood } from "../lib/finiMood";
-import { CUTE_MODE } from "../config/cuteMode";
 import type { FiniPropKind } from "./three/FiniProps";
 import type { WeatherKind } from "../lib/weather";
 import type { FiniToyAction } from "./three/FiniToys";
@@ -57,8 +56,6 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  // Cute mode is 3D only: the old GIF/MP4 shows if the model fails, not while it loads.
-  const loading = CUTE_MODE ? null : (fallback ?? null);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -75,14 +72,14 @@ export function Fini3DPreview({ tokenId, clip, fallback, interactive = true, moo
     <div ref={hostRef} style={{ position: "absolute", inset: 0, ...(interactive || play ? {} : { pointerEvents: "none" as const }) }}>
       {visible ? (
         <ArenaErrorBoundary fallback={fallback} resetKey={tokenId}>
-          <Suspense fallback={loading}>
+          <Suspense fallback={null}>
             <div style={{ position: "absolute", inset: 0 }}>
               <FiniStage tokenId={tokenId} clip={clip} interactive={interactive} timeScale={timeScale ?? (mood ? MOOD_META[mood].timeScale : 1)} mood={mood} compact={!interactive} workout={workout} prop={prop} rain={rain} rainSurface={rainSurface} fireworks={fireworks} sunny={sunny} aura={aura} toy={toy} play={play} capture={capture} weather={weather} />
             </div>
           </Suspense>
         </ArenaErrorBoundary>
       ) : (
-        loading
+        null
       )}
     </div>
   );

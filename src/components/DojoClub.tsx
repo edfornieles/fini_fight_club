@@ -35,7 +35,7 @@ export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => v
   return (
     <>
       <button className="dojo-btn club-open" onClick={() => dialog.current?.showModal()}>
-        Friends & weekly
+        Friends<span className="wide-only"> & weekly</span>
       </button>
       <dialog className="matchups club" ref={dialog}>
         <div className="matchups__in">
@@ -49,7 +49,7 @@ export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => v
           <section>
             <h3>Weekly puzzle · {week}</h3>
             <p>
-              Everyone gets the same trio, 4 coins and the same rival. Win for 100 points plus health left, or
+              Everyone gets the same trio, the same 3 snacks and the same rival. Win for 100 points plus health left, or
               draw for 50. Resets Monday at midnight UTC.
             </p>
             <button className="dojo-btn" onClick={() => play({ run: weekly(week), week })}>

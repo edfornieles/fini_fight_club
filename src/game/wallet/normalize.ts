@@ -87,9 +87,6 @@ type RawMetadata = {
   background?: string;
   external_url?: string;
   attributes?: RawAttribute[];
-  latestPrice?: number;
-  latestDelta?: number;
-  priceHistory?: { date: number; price: number }[];
 };
 
 function attr(attrs: RawAttribute[] | undefined, type: string): string | undefined {
@@ -109,7 +106,6 @@ export function metadataToTraits(meta: RawMetadata, tokenId: number): FiniTraits
     clan: attr(attrs, "Clan") ?? "Unknown",
     special: attr(attrs, "Special"),
     mythical: attr(attrs, "Mythical"),
-    latestDelta: typeof meta.latestDelta === "number" ? meta.latestDelta : 0,
   };
 }
 
@@ -130,13 +126,8 @@ export function metadataToOwnedFini(
   };
   return {
     tokenId,
-    name: meta.name ?? `finiliar #${tokenId}`,
+    name: meta.name ?? `Fini #${tokenId}`,
     traits: metadataToTraits(meta, tokenId),
     artwork,
-    latestPrice: typeof meta.latestPrice === "number" ? meta.latestPrice : 0,
-    latestDelta: typeof meta.latestDelta === "number" ? meta.latestDelta : 0,
-    priceHistory: Array.isArray(meta.priceHistory)
-      ? meta.priceHistory.filter(p => typeof p?.price === "number")
-      : undefined,
   };
 }

@@ -1,11 +1,12 @@
 import { cupPrize } from "../game/dojo/cupPrize";
-import { SOUVENIRS } from "../game/dojo";
+import { packFor, SOUVENIRS } from "../game/dojo";
 import { battleStats } from "../game/dojo/stats";
 import { completedGhosts, type GhostRow } from "../game/dojo/ghosts";
 import type { Tier } from "../game/dojo/ladder";
 import { addBattle, currentLeague, type LeagueState } from "../game/dojo/league";
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
+import { atHome } from "./homeStore";
 import type { DojoCareer, DojoRun } from "../game/dojo/types";
 
 type Journal = DojoCareer & {
@@ -66,12 +67,15 @@ export function readJournal(id: string): Journal {
         : null;
     const journal = { ...blank(), ...data };
     if (!data?.tierWins && journal.cupsWon) journal.tierWins = { meadow: journal.cupsWon };
+    // Cups begun when snacks were bought between rounds carry on with a full bag.
+    const withBag = (run: DojoRun): DojoRun => (Array.isArray(run.bag) || run.team?.length !== 3 ? run : { ...run, bag: packFor(run.team) });
+    if (journal.cup) journal.cup = withBag(journal.cup);
+    journal.resting = Object.fromEntries(Object.entries(journal.resting as Record<string, DojoRun>).map(([k, r]) => [k, withBag(r)]));
     const cup = journal.cup;
     if (
       cup &&
       (cup.team?.length !== 3 ||
         cup.rival?.length !== 3 ||
-        !Array.isArray(cup.shop) ||
         (cup.phase === "battle" && !cup.battle?.frames?.length))
     )
       journal.cup = null;
@@ -182,6 +186,7 @@ export const useDojoCareer = create<Store>((set, get) => ({
     const scoredRun = next ? { ...run, phase: next.phase, rewardSouvenir: next.rewardSouvenir } : run;
     const progress = award(current, scoredRun);
     useAccount.getState().addStars(starsForBattle(scoredRun));
+    atHome({ do: "fought", bonds: Object.fromEntries(run.team.map((u) => [u.tokenId, 1])) });
     const rows = next ? completedGhosts(next, owner) : [];
     save({
       ...progress,

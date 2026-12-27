@@ -9,8 +9,6 @@ export type MoveId = "shell_up" | "cheer" | "tea_time" | "first_bounce" | "tag_b
 export interface MoveDef {
   id: MoveId;
   name: string;
-  icon: string;
-  cost: number;
   summary: string;
 }
 
@@ -19,11 +17,12 @@ export type SnackId = "berry" | "chili" | "honey" | "acorn" | "chamomile" | "luc
 export interface SnackDef {
   id: SnackId;
   name: string;
-  icon: string;
-  cost: number;
   summary: string;
-  /** Held items replace the held slot; stat snacks apply immediately. */
-  held?: boolean;
+  /**
+   * A Fini eats this by itself: as it steps in, after it is first hurt, or once it is down to
+   * half health. The extra health and attack last for that battle.
+   */
+  eat?: { when: "enter" | "hurt" | "low"; hp?: number; atk?: number };
 }
 
 export type SouvenirId = "tv" | "cushion" | "mushroom" | "flower" | "cup" | "rug";
@@ -47,6 +46,8 @@ export interface DojoUnit {
   /** Star tier for this move (1..3); duplicates level it up instead of dead-drawing. */
   moveLv?: 1 | 2 | 3;
   held: SnackId | null;
+  /** What it holds is its favourite, and it gained FAVE_HP for it. Taking the snack back takes that back too. */
+  treated?: boolean;
   /** Turns lasted since stepping in or since the last Mega. At MEGA_AT the next attack is a Mega. */
   sparks: number;
   /** The held item was triggered this battle and will be consumed after it ends. */
@@ -66,9 +67,6 @@ export interface ItemUse {
   /** Which of the beat's hits set it off. */
   hit?: number;
 }
-
-export type DojoOffer =
-  { kind: "snack"; item: SnackDef; frozen: boolean } | { kind: "move"; item: MoveDef; frozen: boolean };
 
 export interface DojoHit {
   attackerId?: number;
@@ -119,15 +117,14 @@ export interface DojoRun {
   round: number; // Attempts, including draws and losses
   hearts: number; // 3, 2 or 1 depending on Cup
   wins: number; // 3 wins = Cup!
-  coins: number;
-  /** Where this round's extra coins came from. */
-  income?: { saved: number; comeback: number };
-  streak: number;
+  /** Snacks packed before the cup and not handed out yet. */
+  bag: SnackId[];
+  /** Still packing: how many snacks fit in the bag. Gone once the cup begins. */
+  packing?: number;
   phase: "camp" | "battle" | "won" | "lost";
   team: DojoUnit[]; // always your exact 3 Finis
   rival: DojoUnit[]; // async ghost snapshot (same round strength)
   rivalLabel: string;
-  shop: (DojoOffer | null)[];
   battle?: DojoBattleResult;
   rewardSouvenir?: SouvenirDef;
 }

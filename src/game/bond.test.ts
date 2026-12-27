@@ -20,7 +20,7 @@ test("a rename wins on the device where it happened, then travels", () => {
   expect(mergeNames({ 1077: "Biscuit" }, { 1077: "Crumb" }, base, ["1077"])).toEqual({ 1077: "Crumb" });
   expect(mergeNames({}, base, base, ["1077"])).toEqual({});
 });
-test("someone else's Fini names on a shared device stay out of this account", () => {
+test("someone else's Finiboo names on a shared device stay out of this account", () => {
   expect(mergeNames({ 999: "Not mine" }, {}, null, ["1077"])).toEqual({});
 });
 test("damaged data is dropped, not trusted", () => {

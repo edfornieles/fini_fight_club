@@ -448,7 +448,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <i /> {courses[track].name.toUpperCase()}
             </div>
             <h1>
-              Fini
+              Finiboo
               <br />
               <span>Rally</span>
             </h1>
@@ -466,7 +466,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                     <span>
                       <Portrait f={f} />
                     </span>
-                    {favorite === f.tokenId && <i aria-label="Best Bud">♥</i>}
+                    {favorite === f.tokenId && <i aria-label="Your favourite">♥</i>}
                     <b>{displayFiniName(f)}</b>
                   </button>
                 ))}
@@ -803,7 +803,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         </p>
         <h3>Cup</h3>
         <p>
-          Racing your own Fini costs {RACE_ENERGY} ⚡, the same energy as cups. Tired Finis can still practise for
+          Racing your own Finiboo costs {RACE_ENERGY} ⚡, the same energy as cups. Tired Finiboos can still practise for
           records. Harder cups pay more.
         </p>
         {cups.map((c, i) => (
@@ -842,7 +842,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           </button>
         ))}
         <h3>Collectibles</h3>
-        <p>Charms and trails are shared by all your Finis. Earn some by racing, buy the rest with Stars.</p>
+        <p>Charms and trails are shared by all your Finiboos. Earn some by racing, buy the rest with Stars.</p>
         <div className="rally-closet" role="group" aria-label="Antenna charm">
           {(Object.keys(charms) as Charm[]).map((id) => {
             const c = charms[id],

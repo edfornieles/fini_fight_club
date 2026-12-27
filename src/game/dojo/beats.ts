@@ -2,7 +2,8 @@
  * How a resolved battle is played back. The engine trades blows at the same
  * moment; on screen the shots go one at a time so each one can be read.
  */
-import type { DojoFrame, DojoHit, DojoUnit } from "./types";
+import { SNACKS } from "./items";
+import type { DojoFrame, DojoHit, DojoUnit, ItemUse } from "./types";
 
 export type AttackKind =
   "shield" | "zap" | "ring" | "ball" | "breath" | "star" | "spore" | "heart" | "bubble" | "leaf";
@@ -61,11 +62,15 @@ export const settleAt = (frame: DojoFrame) =>
       ? 1.7
       : 1.1;
 
+/** A carried snack is eaten once the blows have landed, and the battle waits for it. */
+export const EAT_TIME = 2;
+export const isEaten = (use: ItemUse) => use.item in SNACKS && !!SNACKS[use.item as keyof typeof SNACKS].eat;
+
 /** Full length of a beat, with time for the next Fini to step up. */
 export function beatSeconds(frame: DojoFrame, index: number, prev?: DojoFrame): number {
   if (index === 0) return INTRO;
   const swap = prev && standing(frame) < standing(prev);
-  return settleAt(frame) + (swap ? 1.5 : 0.35);
+  return settleAt(frame) + (frame.uses?.some(isEaten) ? EAT_TIME : 0) + (swap ? 1.5 : 0.35);
 }
 
 /** Health and charge to show after the first `landed` shots of a beat. */

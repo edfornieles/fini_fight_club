@@ -56,7 +56,7 @@ export function MeetPage() {
   const fini = byId.get(tokenId);
   const linked = useLinkedMood(tokenId ?? 0);
   const named = useFiniNames((s) => s.namesByToken[String(tokenId)]);
-  const name = named || fini?.name || "Your Fini";
+  const name = named || fini?.name || "Your Finiboo";
   const link = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
 
   const waiting = step === "react" && linked.headline === null;
@@ -113,7 +113,7 @@ export function MeetPage() {
       <div className="meet__stage" ref={stage}>
         <Fini3DPreview key={tokenId} tokenId={tokenId} mood={mood} interactive={false} aura={!!reaction} capture
           clip={step === "hello" ? "fin_wave" : undefined}
-          fallback={<img className="meet__flat" src="/fini-logo.png" alt="" />} />
+          fallback={<img className="meet__flat" src="/finiboo-logo.svg" alt="" />} />
       </div>
       <section className="meet__panel">
         {step === "hello" && (
@@ -188,14 +188,14 @@ function Pack({ cards, seen, onSeen, onChoose }: { cards: Fini[]; seen: number[]
   if (state !== "open")
     return (
       <main className="meet meet--pack">
-        <h1>There are five Finis in here</h1>
+        <h1>There are five Finiboos in here</h1>
         <button type="button" className={`booster-pack${state === "ripping" ? " is-ripping" : ""}`} onClick={rip} aria-label="Rip open your pack">
           <div className="booster-pack__top">TEAR HERE ✂</div>
           <div className="booster-pack__body">
             <span className="booster-pack__tag">SERIES 1</span>
             <div className="booster-pack__emblem" aria-hidden="true">✨</div>
-            <div className="booster-pack__logo">fini</div>
-            <div className="booster-pack__stars">5 Finis · yours to keep</div>
+            <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
+            <div className="booster-pack__stars">5 Finiboos · yours to keep</div>
           </div>
         </button>
         <section className="meet__panel">
@@ -224,7 +224,7 @@ function Pack({ cards, seen, onSeen, onChoose }: { cards: Fini[]; seen: number[]
                     <small>{CUTE_FAMILY[f.family].name}</small>
                     <i style={{ background: rare.bg, color: rare.fg }}>{rare.emoji} {rare.label}</i>
                   </>
-                ) : <span className="meet-card__back" aria-hidden="true">fini</span>}
+                ) : <span className="meet-card__back" aria-hidden="true"><img src="/finiboo-logo.svg" alt="" /></span>}
               </button>
             </li>
           );

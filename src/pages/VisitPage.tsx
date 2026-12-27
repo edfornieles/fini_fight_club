@@ -85,7 +85,7 @@ function Arrival({ visit }: { visit: Visit }) {
             ) : (
               <button type="button" className="meet__go" onClick={() => setReplying(true)}>Send {finiName} home with an answer</button>
             )}
-            {!home && <Link className="meet__quiet" to="/meet">Meet a Fini of your own</Link>}
+            {!home && <Link className="meet__quiet" to="/meet">Meet a Finiboo of your own</Link>}
           </>
         )}
       </section>
@@ -142,7 +142,7 @@ function Write({ title, placeholder, make, say, gone }: {
       <h1>{title}</h1>
       <textarea value={note} maxLength={NOTE_MAX} rows={3} required placeholder={placeholder} aria-label="Your note" onChange={(e) => setNote(e.target.value)} />
       <input value={from} maxLength={NAME_MAX} required autoComplete="given-name" placeholder="Your first name" aria-label="Your first name" onChange={(e) => setFrom(e.target.value)} />
-      {blocked && <p role="alert">Finis can't carry web links. Take it out and try again.</p>}
+      {blocked && <p role="alert">Finiboos can't carry web links. Take it out and try again.</p>}
       <button className="meet__go" disabled={!note.trim() || !from.trim() || blocked}>Give them the note</button>
       <p className="visit__fine">Carrying on means you're OK with <Link to="/terms">the rules</Link>.</p>
     </form>

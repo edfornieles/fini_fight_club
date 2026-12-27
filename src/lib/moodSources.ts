@@ -7,8 +7,7 @@
  *   sad    — gloomy / losing / cold
  *   sick   — rough / stormy  (rare; strongest downbeat)
  *
- * The mood feeds the exact same animation pipeline the crypto build used, so a
- * linked Fini bounces when its thing is happy and mopes when it isn't. All
+ * The mood feeds the animation pipeline, so a linked Fini bounces when its thing is happy and mopes when it isn't. All
  * feeds are free, no-API-key, child-friendly, and fail soft to "neutral" so a
  * flaky network never breaks the Fini. Adding a new feed = add one entry here.
  */
@@ -191,7 +190,7 @@ const sportsSource: MoodSource = {
   id: "sports",
   label: "Sports team",
   emoji: "⚽",
-  blurb: "Your Fini is a superfan — it celebrates when your team wins and sulks when they lose.",
+  blurb: "Your Finiboo is a superfan — it celebrates when your team wins and sulks when they lose.",
   fields: [{
     key: "team",
     label: "Team",
@@ -317,7 +316,7 @@ const gameSource: MoodSource = {
   id: "game",
   label: "Your battles",
   emoji: "🏆",
-  blurb: "Your Fini rides your own Fight Club form — it's chuffed on a winning run, glum on a losing one.",
+  blurb: "Your Finiboo rides your own Fight Club form — it's chuffed on a winning run, glum on a losing one.",
   fields: [],
   async resolve(_config, ctx) {
     const rec = ctx.gameRecord;

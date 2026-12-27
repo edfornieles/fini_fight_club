@@ -19,7 +19,8 @@ import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, LEAF, PEER, WILT } from "./clips";
 import type { Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
-import { type Snack, SnackModel, SNACKS } from "./Snacks";
+import type { Treat } from "./care";
+import { SnackModel } from "./Snacks";
 import { Finds, Unwrapped } from "./Finds";
 import type { Pose } from "./props";
 import { useSlowly } from "./slowly";
@@ -35,8 +36,10 @@ type Props = {
   spell: Spell;
   actor: React.MutableRefObject<ActorApi | null>;
   onStroke: () => void;
+  /** The treats in the cupboard, best first. */
+  treats: Treat[];
   /** Returns false when it's too full. */
-  onFeed: (what: Snack, visitor: boolean) => boolean;
+  onFeed: (what: Treat, visitor: boolean) => boolean;
   /** What it is doing about its news. Put down while you feed it or play. */
   pose?: Pose;
   /** Who has dropped in, if anyone. */
@@ -61,10 +64,11 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
 };
 /** When it has gone on longer than it usually does there. */
 const WORN: Partial<Record<Weather, string>> = { rain: FEDUP.clip, sun: WILT.clip };
-const HOMES: Record<Snack, [number, number, number]> = { strawberry: [-0.55, 0.24, 1.75], cookie: [0, 0.24, 1.95], cupcake: [0.55, 0.24, 1.75] };
+/** Side by side in front of it, up to five kinds. */
+const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, spell, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
@@ -109,9 +113,11 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
   };
 
   // ---- feeding
-  const foods = useRef<Partial<Record<Snack, Group | null>>>({});
-  const meal = useRef({ held: null as Snack | null, pos: new Vector3(), eating: null as Snack | null, who: null as ActorApi | null, near: null as ActorApi | null, t: 0, bites: 0, from: new Vector3() }).current;
-  const pick = (kind: Snack) => (e: ThreeEvent<PointerEvent>) => {
+  const offer = treats.slice(0, 5), had = useRef(new Set<Treat>()).current;
+  for (const k of offer) had.add(k); // the last one is still being eaten after the cupboard is empty
+  const foods = useRef<Partial<Record<Treat, Group | null>>>({});
+  const meal = useRef({ held: null as Treat | null, pos: new Vector3(), eating: null as Treat | null, who: null as ActorApi | null, near: null as ActorApi | null, t: 0, bites: 0, from: new Vector3() }).current;
+  const pick = (kind: Treat) => (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (meal.held || meal.eating) return;
     meal.held = kind;
@@ -147,10 +153,10 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
 
   useFrame(({ clock }, dt) => {
     const d = Math.min(dt, 0.05), t = clock.elapsedTime, a = actor.current;
-    SNACKS.forEach((k, i) => {
+    [...had].forEach((k) => {
       const g = foods.current[k];
       if (!g) return;
-      const home = HOMES[k];
+      const i = offer.indexOf(k), home = homeOf(Math.max(0, i), offer.length);
       let size = 1;
       if (meal.held === k) {
         g.position.lerp(meal.pos, Math.min(1, d * 20));
@@ -189,7 +195,7 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
         g.position.lerp(v.set(home[0], home[1] + Math.sin(t * 1.8 + i) * 0.02, home[2]), Math.min(1, d * 7));
         g.rotation.set(0, Math.sin(t * 0.7 + i) * 0.5, 0);
       }
-      const want = panel === "feed" || meal.eating === k ? size : 0;
+      const want = (panel === "feed" && i >= 0) || meal.eating === k ? size : 0;
       g.scale.setScalar(Math.max(0.0001, g.scale.x + (want - g.scale.x) * Math.min(1, d * 12)));
       g.visible = g.scale.x > 0.01;
     });
@@ -217,8 +223,8 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
       </group>
-      {SNACKS.map((k) => (
-        <group key={k} ref={(g) => void (foods.current[k] = g)} position={[HOMES[k][0], -0.6, HOMES[k][2]]} scale={0.0001} onPointerDown={pick(k)}>
+      {[...had].map((k) => (
+        <group key={k} ref={(g) => void (foods.current[k] = g)} position={[0, -0.6, 1.95]} scale={0.0001} onPointerDown={pick(k)}>
           <SnackModel kind={k} />
           <mesh visible={false}><sphereGeometry args={[0.27, 8, 6]} /></mesh>
         </group>

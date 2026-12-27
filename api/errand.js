@@ -30,7 +30,7 @@ async function standing(req, env) {
   return a.ok && (await a.json())[0]?.adult === true ? "ok" : "adults only";
 }
 
-const system = (name) => `You are ${name}, a tiny, cute creature called a Fini, helping your person with a real errand. They are an adult.
+const system = (name) => `You are ${name}, a tiny, cute creature called a Finiboo, helping your person with a real errand. They are an adult.
 Now: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" })} in London.
 You can do two things: get an Uber ready, and find cinema times. Use the tools; never make up a place, price or time.
 You prepare, they decide: never say something is booked, ordered or paid for. The choices appear as buttons under your words, so don't list them or write links.
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: MODEL, max_tokens: 400, thinking: { type: "disabled" }, system: system(clip(body.fini?.name, 24).replace(/[^\p{L}\p{N} '-]/gu, "") || "Fini"), tools: TOOLS, messages }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 400, thinking: { type: "disabled" }, system: system(clip(body.fini?.name, 24).replace(/[^\p{L}\p{N} '-]/gu, "") || "Finiboo"), tools: TOOLS, messages }),
         signal: AbortSignal.timeout(20000),
       });
       if (!r.ok) return res.status(502).json({ error: "asleep" });

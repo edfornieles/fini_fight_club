@@ -19,7 +19,7 @@ describe("link previews", () => {
     for (let seed = 1; seed < 60; seed++) {
       const { team } = newDojoRun(seed);
       team[0].move = MOVE_LIST[seed % MOVE_LIST.length].id;
-      const held = SNACK_LIST.filter((s) => s.held);
+      const held = SNACK_LIST;
       team[1].held = held[seed % held.length].id;
       const code = snapshot(team);
       expect(teamIds(code)).toEqual(team.map((u) => String(u.tokenId)));
@@ -32,9 +32,9 @@ describe("link previews", () => {
     expect(teamIds(snapshot([a, a, b]))).toBeNull();
     expect(teamIds(snapshot([a, b, c]) + '"><script>')).toBeNull();
     expect(q("code=v1.bad").to).toBe("/");
-    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Fini puzzle");
+    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Finiboo puzzle");
     expect(q("puzzle=1&score=117&trio=1-10-112").title).toContain("117");
-    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Fini puzzle");
+    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Finiboo puzzle");
   });
   it("sends puzzle links to the puzzle", () => {
     expect(sharePath("/puzzle")).toBe("/run#weekly");

@@ -22,7 +22,7 @@ export function GET(request) {
 <meta name="robots" content="noindex">
 <meta name="description" content="${text}">
 <meta name="theme-color" content="#f4a6c4">
-<meta property="og:site_name" content="Fini">
+<meta property="og:site_name" content="Finiboo">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${text}">
@@ -35,7 +35,7 @@ ${share.keepHash
   ? `<script>location.replace(${JSON.stringify(share.to)}+location.hash)</script>`
   : `<meta http-equiv="refresh" content="0;url=${to}">`}
 </head>
-<body><a href="${to}">Play on Fini</a></body>
+<body><a href="${to}">Play on Finiboo</a></body>
 </html>`,
     { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } },
   );
