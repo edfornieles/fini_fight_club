@@ -1,14 +1,14 @@
 name: Temporary look
 on:
   push:
-    branches: [claude/project-thread-pims4f]
+    branches: [claude/project-thread-57wy72]
     paths: ['.github/tmp/**']
 permissions:
-  contents: write
+  contents: read
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,11 +17,10 @@ jobs:
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
       - uses: actions/cache@v4
         with: { path: widget/.models, key: fini-models-1 }
-      - run: npm run widget:prepare && cp public/anim/*.glb widget/.public/anim/
+      - run: npm run widget:prepare
       - run: |
-          npm run widget:dev & sleep 6
-          mkdir -p widget/shots
+          npm run widget:dev >/tmp/dev.log 2>&1 & sleep 5
+          mkdir -p /tmp/out
           export CHROMIUM=/usr/bin/google-chrome
-          bash .github/tmp/look.sh > widget/shots/log.txt 2>&1 || true
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f widget/shots && git commit -m "Temporary look" && git pull --rebase && git push
+          bash .github/tmp/look.sh || true
+          for f in /tmp/out/*.jpg; do echo "PICTURE $(basename $f)"; base64 -w 4000 $f; echo END; done

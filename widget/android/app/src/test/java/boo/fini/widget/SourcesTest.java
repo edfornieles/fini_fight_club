@@ -36,6 +36,8 @@ public class SourcesTest {
         assertEquals("Tomorrow: rain, 8°C", r.detail);
         assertEquals(Reading.HAPPY, r.mood);
         assertEquals("clear", r.sky);
+        web.put("api.open-meteo.com", weather(61, 9));
+        assertEquals("rain is cosy, not sad", Reading.HAPPY, sources().read("weather", pick("1,2", "Leeds")).mood);
         web.put("api.open-meteo.com", weather(75, -3));
         assertEquals(Reading.THRILLED, sources().read("weather", pick("1,2", "Oslo")).mood);
         web.put("api.open-meteo.com", weather(0, -4));

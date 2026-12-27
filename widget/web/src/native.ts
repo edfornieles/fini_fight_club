@@ -67,7 +67,7 @@ const pretend = (): Native => {
     call: (id, method, json) => {
       const a = JSON.parse(json);
       const readings: Record<string, Partial<Reading>> = {
-        weather: { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "Tomorrow: clear, 11°C", say: "It's raining. I'm under a leaf.", sky: "rain" },
+        weather: { mood: "happy", subject: "Leeds", headline: "Raining, 9°C", detail: "Tomorrow: clear, 11°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
         football: { mood: "happy", subject: "Example FC", headline: "Beat Sample Town 2-1", detail: "Next: Test United, Wed 30 Dec", say: "We WON! I'm doing a lap of the garden!" },
         company: { mood: "happy", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
         investments: { mood: "thrilled", subject: "Your investments", headline: "Up 2.6% today", detail: "Biggest move: Example, up 4.0%", say: "Look at it GO! I made a little hat.", series: [90, 92, 91, 97, 99, 98, 104] },
