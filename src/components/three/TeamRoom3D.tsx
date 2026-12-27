@@ -71,7 +71,7 @@ function Scene({ team, picked, asleep, doing, view, phase, narrow, name, treats,
       <Framing view={view} narrow={narrow} at={view === "close" && near ? near.x : 0} />
       <DojoHall phase={phase} half={narrow ? 2.35 : 3.3} name={view === "all" || view === "leaving" ? name : null} onName={onName} table={table} treats={treats} onTreats={onTreats}
         cushions={AWAKE[narrow ? "narrow" : "wide"].slice(0, team.length).map((p, i) => ({ at: [p.x, p.z], colour: clanColor(team[i].clan) }))}>
-        {!narrow && <Html position={[4.6, 2.4, -3.3]} transform distanceFactor={4.6} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}><BannerCloth name={name} /></Html>}
+        {!narrow && view === "all" && <Html position={[5.2, 2.4, -3.3]} transform distanceFactor={4.6} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}><BannerCloth name={name} /></Html>}
       </DojoHall>
       {team.map((f, i) => (
         <ArenaErrorBoundary key={f.tokenId} fallback={null}>

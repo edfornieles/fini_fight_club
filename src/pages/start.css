@@ -57,26 +57,56 @@
 .guys-name input { flex: 1; min-width: 0; border: 0; border-radius: var(--fb-radius-small); padding: 0 16px; background: var(--fb-wash); color: inherit; font: 600 20px var(--fb-font); }
 
 .guys-record { padding: 72px 40px 96px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 88px; }
-.guys-quiet, .guys-record small, .guys-record dt { color: var(--fb-quiet); }
-.guys-three { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.guys-three li { display: grid; align-content: start; gap: 8px; }
-.guys-three__art { position: relative; display: block; aspect-ratio: 1; margin-bottom: 12px; border-radius: var(--fb-radius); overflow: hidden; background: var(--fb-theirs); box-shadow: inset 0 0 0 1px rgba(22, 18, 29, 0.08); }
-.guys-three h2 { font-size: clamp(32px, 3.6vw, 52px); }
-.guys-three h2 a { text-decoration: none; }
-.guys-three dl { margin: 14px 0 0; display: grid; font-size: 17px; }
-.guys-three dl div { display: grid; grid-template-columns: 8em 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid #e3e0e9; }
-.guys-three dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.guys-three dd small { display: block; font-size: 15px; }
+.guys-record small { color: var(--fb-quiet); }
+.guys-three { list-style: none; margin: 0 auto; padding: 0; max-width: 1120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.guys-three button { display: block; width: 100%; padding: 0; border: 0; border-radius: 5% / 3.6%; background: none; color: inherit; text-align: left; cursor: pointer; transition: transform 0.2s; }
+@media (hover: hover) { .guys-three button:hover { transform: translateY(-6px); } }
+/* Beside an open card, on the dark. */
+.guys-doing { margin: 0; display: grid; font-size: 17px; }
+.guys-doing div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.guys-doing dt { opacity: 0.72; }
+.guys-doing dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.guys-doing dd small { display: block; font-size: 15px; color: inherit; }
 .guys-energy { display: inline-flex; gap: 4px; vertical-align: middle; }
-.guys-energy i { width: 20px; height: 10px; border-radius: 3px; background: #dcd8e3; }
-.guys-energy i.is-on { background: var(--fb-ink); }
+.guys-energy i { width: 20px; height: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.24); }
+.guys-energy i.is-on { background: var(--fb-star); }
 
-.guys-battles { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px; align-items: start; }
-.guys-battles h2, .guys-shelf h2 { font-size: clamp(32px, 3.6vw, 52px); }
-.guys-battles p { margin: 14px 0 24px; max-width: 24em; }
-.guys-battles ol { list-style: none; margin: 0; padding: 0; }
-.guys-battles li { display: grid; grid-template-columns: 4em 1fr 1fr; gap: 12px; align-items: baseline; padding: 14px 0; border-top: 1px solid #e3e0e9; font-size: 17px; }
-.guys-battles small { margin-left: 8px; font-size: 15px; }
+/* The team's old exercise book. Every line of writing sits on a ruled line, so --rule is the height of all of them. */
+@font-face { font-family: "Caveat"; src: url("../styles/fonts/caveat-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+.guys-book { --rule: 42px; --margin: 112px; --ink: #27346b; position: relative; width: min(760px, 100%); margin: 0 auto; box-sizing: border-box; color: var(--ink); font-family: "Caveat", "Segoe Print", cursive; font-size: 32px; line-height: var(--rule); transform: rotate(-0.7deg); filter: drop-shadow(0 18px 24px rgba(70, 45, 15, 0.22)); }
+/* The worn pages underneath, and the cloth of the cover. */
+.guys-book::before, .guys-book::after { content: ""; position: absolute; z-index: -1; border-radius: 4px 14px 10px 5px; }
+.guys-book::before { inset: -7px -9px -11px -7px; background: #6d3f34; }
+.guys-book::after { inset: 3px -4px -6px 0; background: repeating-linear-gradient(0deg, #d8c496 0 1px, #efe0b9 1px 3px); }
+.guys-book__page { position: relative; padding: var(--rule) 32px calc(var(--rule) * 1.5) calc(var(--margin) + 16px); border-radius: 3px 16px 6px 4px; overflow: hidden;
+  background:
+    radial-gradient(circle at 88% 91%, transparent 47px, rgba(122, 78, 28, 0.2) 49px 52px, transparent 55px) no-repeat,
+    radial-gradient(ellipse at 100% 0, rgba(150, 100, 40, 0.3), transparent 30%),
+    radial-gradient(ellipse at 0 100%, rgba(140, 92, 36, 0.32), transparent 36%),
+    radial-gradient(ellipse at 62% 38%, rgba(176, 130, 62, 0.13), transparent 26%),
+    linear-gradient(90deg, rgba(92, 56, 20, 0.34), transparent 26px),
+    linear-gradient(90deg, transparent var(--margin), rgba(196, 72, 60, 0.55) var(--margin) calc(var(--margin) + 1.5px), transparent calc(var(--margin) + 1.5px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1.5px), rgba(74, 112, 160, 0.34) calc(var(--rule) - 1.5px) var(--rule)),
+    #f3e6c2;
+  box-shadow: inset 0 0 46px rgba(130, 84, 30, 0.26); }
+.guys .guys-book h2 { font: 700 56px/calc(var(--rule) * 2) "Caveat", cursive; letter-spacing: -0.01em; }
+.guys-book h2 button { max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.guys-book h2 svg { display: inline; width: 22px; height: 22px; margin-left: 2px; opacity: 0.6; }
+.guys-book form { display: flex; align-items: center; gap: 10px; height: calc(var(--rule) * 2); }
+.guys-book input { flex: 1; min-width: 0; height: 60px; padding: 0; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: 700 48px "Caveat", cursive; outline: 0; }
+.guys .guys-book p { font-size: inherit; line-height: inherit; }
+.guys-book > * > * { position: relative; top: 5px; } /* letters stand on the line, not between two */
+.guys-book ol { list-style: none; margin: var(--rule) 0 0; padding: 0; display: grid; gap: var(--rule); }
+.guys-book li { position: relative; display: grid; }
+.guys-book li b { position: absolute; right: calc(100% + 30px); font-weight: 700; }
+.guys-book li span { font-weight: 600; overflow-wrap: anywhere; }
+.guys-record .guys-book small { color: #5d5142; font-size: 28px; }
+.guys-book .is-you { color: #a8321f; }
+/* Ringed in red pencil. */
+.guys-book .is-you::after { content: ""; position: absolute; inset: 1px -13px 3px -12px; border: 2.5px solid #c2452f; border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%; transform: rotate(-5deg); opacity: 0.8; }
+.guys-book li:nth-child(3n + 1) { transform: rotate(-0.4deg); }
+.guys-book li:nth-child(3n + 2) { transform: translateX(3px) rotate(0.35deg); }
+.guys-shelf h2 { font-size: clamp(32px, 3.6vw, 52px); }
 .guys-shelf p { margin-top: 12px; }
 .guys-shelf ul { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: clamp(22px, 2.4vw, 34px); font-weight: 600; letter-spacing: -0.02em; color: #aaa4b5; }
 .guys-shelf .is-got { color: var(--fb-ink); }
@@ -100,10 +130,12 @@
   .guys-treats img { grid-row: span 2; width: 40px; height: 40px; margin: 0; }
   .guys-sheet .guys-others { gap: 10px; margin: 6px -16px 0; padding: 4px 16px 8px; }
   .guys-others li { flex-basis: 138px; }
-  .guys-record { padding: 40px 20px 64px; gap: 64px; }
-  .guys-three { grid-template-columns: 1fr; gap: 48px; }
-  .guys-three__art { aspect-ratio: 5 / 4; }
-  .guys-battles { grid-template-columns: 1fr; }
-  .guys-battles li { grid-template-columns: 3.2em 1fr; }
-  .guys-battles li > span:last-child { grid-column: 2; color: var(--fb-quiet); }
+  .guys-record { padding: 32px 16px 64px; gap: 64px; }
+  .guys-three { gap: 8px; }
+  .guys-book { --rule: 34px; --margin: 68px; width: calc(100% - 10px); font-size: 25.5px; }
+  .guys-book__page { padding-right: 8px; padding-left: calc(var(--margin) + 10px); }
+  .guys .guys-book h2 { font-size: 44px; }
+  .guys-book input { height: 50px; font-size: 38px; }
+  .guys-book li b { right: calc(100% + 20px); }
+  .guys-record .guys-book small { font-size: 24px; }
 }
