@@ -1,0 +1,5 @@
+lights | 2 out of 9 today. The Sun is quiet today, so the lights are faint.
+company | Millions of people, one wobbly line.
+sea | The real waves at a beach you like, right now.
+station | Right now it's flying near Italy, in the dark. It's back here in about 90 minutes.
+ring:desk:lights,company,sea,station 79 s
