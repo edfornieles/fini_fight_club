@@ -110,7 +110,7 @@ final class Bridge {
             } catch (Exception e) {
                 out = "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
             }
-            String js = "window.__finiReply(" + id + "," + out + ")";
+            String js = "window.__finiReply&&window.__finiReply(" + id + "," + out + ")";
             web.post(() -> web.evaluateJavascript(js, null));
         });
     }
