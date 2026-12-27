@@ -94,15 +94,15 @@
 /* During the race. */
 .race-road { position: absolute; inset: 0; z-index: 1; touch-action: none; }
 .race-wheel { position: absolute; left: calc(var(--safe-l) + 78px); top: calc(100% - var(--safe-b) - 62px); width: 152px; height: 64px; margin: -32px 0 0 -76px; border-radius: 32px; background: rgba(22, 18, 29, 0.34); opacity: 0.7; pointer-events: none; }
-.is-swapped .race-wheel:not(.is-held) { left: calc(100% - var(--safe-r) - 78px); }
+.is-swapped .race-wheel:not([data-held]) { left: calc(100% - var(--safe-r) - 78px); }
 .race-wheel::before, .race-wheel::after { content: ""; position: absolute; top: 24px; width: 12px; height: 12px; border: solid #fff; border-width: 0 0 4px 4px; border-radius: 2px; }
 .race-wheel::before { left: 15px; transform: rotate(45deg); }
 .race-wheel::after { right: 15px; transform: rotate(225deg); }
 .race-wheel i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #fff; transform: translateX(var(--turn, 0)); }
-.race-wheel.is-held { opacity: 1; background: rgba(22, 18, 29, 0.55); }
-.race-wheel.is-held i { background: var(--fb-star); }
+.race-wheel[data-held] { opacity: 1; background: rgba(22, 18, 29, 0.55); }
+.race-wheel[data-held] i { background: var(--fb-star); }
 .race-wheel.is-teaching { opacity: 1; }
-.race-wheel.is-teaching:not(.is-held) i { animation: race-slide 1.7s ease-in-out infinite; }
+.race-wheel.is-teaching:not([data-held]) i { animation: race-slide 1.7s ease-in-out infinite; }
 @keyframes race-slide { 0%, 100% { transform: translateX(-42px); } 50% { transform: translateX(42px); } }
 .race-tip { position: absolute; bottom: calc(100% + 14px); padding: 9px 14px; border-radius: 14px; background: #fff; color: var(--fb-ink); font-size: 17px; font-weight: 600; line-height: 1.15; letter-spacing: 0; white-space: nowrap; pointer-events: none; animation: race-pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .race-wheel .race-tip { left: 0; }

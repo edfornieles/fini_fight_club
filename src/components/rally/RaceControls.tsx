@@ -54,7 +54,7 @@ export function ThumbSteering({ stick, keys, teach }: { stick: MutableRefObject<
       return;
     }
     thumb.current = { id: e.pointerId, x: e.clientX };
-    wheel.current!.classList.add("is-held");
+    wheel.current!.dataset.held = "";
     show(e.clientX, e.clientY, 0);
   }
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -74,7 +74,7 @@ export function ThumbSteering({ stick, keys, teach }: { stick: MutableRefObject<
     if (thumb.current?.id !== e.pointerId) return;
     thumb.current = null;
     stick.current = 0;
-    wheel.current!.classList.remove("is-held");
+    delete wheel.current!.dataset.held;
     wheel.current!.removeAttribute("style");
   }
   return (
