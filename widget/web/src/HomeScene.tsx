@@ -192,9 +192,10 @@ export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase:
   });
 
   const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = lifeFor(source, sky, phase), life = kind && LIVES[kind], living = !!life && bed.up && !busy && life.news.includes(pose), wears = busy || living ? undefined : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : undefined, beats = useRef<OnMove>(() => {});
+  const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const bedside = useRef<OnMove>(bed.beats);
   bedside.current = bed.beats;
-  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={mood} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, mood, actor, living, stands, wears]);
+  const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears]);
   const its = { actor, phase, spell, holding: living, tucked: !!bed.pose, still: chat, living: beats, burst };
   return (
     <>
