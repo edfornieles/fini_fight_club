@@ -50,6 +50,16 @@ type Sound = keyof typeof sound;
 const heard: { at: number; name: Sound; args: unknown[] }[] = [];
 let clock = 0;
 
+/** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh. */
+let down = false;
+function hand(what: string | null, s: number, on: HTMLCanvasElement, a: ActorApi | null) {
+  if (!what || !a || s < 2 || (what === "tap" && s > 2.2) || (s > 7 && !down)) return;
+  const over = s > 7 || (what === "tap" && down), r = on.getBoundingClientRect(), side = what === "head" || what === "tummy" ? Math.sin((s - 2) * 7) * 0.12 : what === "paw" ? 0.17 : 0;
+  const x = r.left + r.width * (0.5 + side), y = r.top + r.height * (what === "head" ? 0.42 : what === "paw" ? 0.6 : 0.6);
+  const send = (type: string) => on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
+  if (over) { send("pointerup"); down = false; } else { send(down ? "pointermove" : "pointerdown"); down = true; }
+}
+
 export function Film() {
   const p = new URLSearchParams(location.search), actor = useRef<ActorApi | null>(null), other = useRef<ActorApi | null>(null), only = p.get("move"), fini = Number(p.get("fini") ?? 1077), mood = (p.get("mood") ?? "happy") as Mood;
   useEffect(() => { if (only) void move(only).then((c) => { window.__long = c.duration; }); }, [only]);
@@ -62,7 +72,7 @@ export function Film() {
         const draw = gl.render.bind(gl);
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
-        window.__to = (s, d) => { drawing = d; clock = s; advance(s); };
+        window.__to = (s, d) => { hand(p.get("hand"), s, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
         window.__listen = (s) => listen(s, lifeFor("weather", p.get("sky") ?? "rain", (p.get("phase") ?? "day") as DayPart));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>

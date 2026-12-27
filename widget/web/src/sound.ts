@@ -96,6 +96,8 @@ export const sound = {
   miss: () => { tone(300, 0, 0.4, 0.16, "sine", 0.45); },
   heart: (n = 0) => { pluck(note(5 + (n % 6)), 0, 0.09); },
   purr: () => { hiss(0, 0.18, 0.16, 110, 90, 4); },
+  /** Two soft beats of a heart. */
+  pulse: () => { tone(74, 0, 0.16, 0.2, "sine", 0.7); tone(62, 0.19, 0.2, 0.13, "sine", 0.7); },
   /** Jumping in a puddle. `hard` is 0 to 1. */
   splash: (hard = 1) => { hiss(0, 0.1 + hard * 0.12, 0.3 + hard * 0.25, 900, 2600, 0.7); hiss(0.05, 0.3 + hard * 0.35, 0.16 + hard * 0.12, 3200, 1100, 0.6); tone(170, 0, 0.16, 0.2 * hard + 0.05, "sine", 0.45); for (let i = 0; i < 3 + hard * 5; i++) plip(0.16 + Math.random() * 0.5, 0.05); },
   /** One drop caught in a paw. */

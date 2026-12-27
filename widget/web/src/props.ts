@@ -361,7 +361,9 @@ export const POSES = {
   evening: { clip: "fin_neutral_idle", face: "smug", props: ["lantern"] },
   asleep: { clip: "fin_custom_slumber", face: "asleep", props: ["zzz"] },
   /** Just woken, not on its feet yet. */
-  waking: { clip: "fin_custom_slumber", face: "calm", props: [] },
+  waking: { clip: "fin_neutral_idle", face: "calm", props: [] },
+  /** On its way down to sleep. */
+  nodding: { clip: "fin_custom_slumber", face: "sleepy", props: [] },
   parcel: { clip: "fin_happy_idle2", face: "thrilled", props: ["parcel"] },
   sulk: { clip: "fin_neutral_idle", face: "cross", props: [] },
   love: { clip: "fin_dance", face: "love", props: ["hearts"] },

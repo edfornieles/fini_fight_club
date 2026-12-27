@@ -31,6 +31,7 @@ import { useSenses } from "./senses";
 import { useSlowly } from "./slowly";
 import { sound, type Weather } from "./sound";
 import { fondOf } from "./taste";
+import { useTouch, Warmth } from "./touch";
 import type { FindId } from "./trips";
 import { Visitor } from "./Visitor";
 
@@ -92,41 +93,9 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
   };
   const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
   const fond = fondOf(fini, lifeFor(source, sky, phase));
-  const sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest, sees, at });
-  const wake = () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); };
-
-  // ---- stroking
-  const rub = useRef({ on: false, far: 0, x: 0, y: 0, count: 0 }).current;
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      if (!rub.on) return;
-      rub.far += Math.hypot(e.clientX - rub.x, e.clientY - rub.y);
-      rub.x = e.clientX;
-      rub.y = e.clientY;
-      if (rub.far < 90) return;
-      rub.far = 0;
-      const a = actor.current, p = at(e.clientX, e.clientY);
-      if (!a || !p) return;
-      a.face("love", 1300);
-      a.boing(rub.count % 2 ? 0.1 : -0.12);
-      burst.current?.("heart", p, 2, 0.8);
-      sound.heart(rub.count);
-      sound.purr();
-      haptic("tick");
-      if (rub.count++ % 5 === 0) onStroke();
-    };
-    const up = () => { rub.on = false; };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-    addEventListener("pointercancel", up);
-    return () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
-  });
-  const touch = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    Object.assign(rub, { on: true, far: 40, x: e.clientX, y: e.clientY });
-    wake();
-    sound.tap();
-  };
+  const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at });
+  const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: onStroke, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
+  handHeld.current = touch.held;
 
   // ---- feeding
   const offer = treats.slice(0, 5), had = useRef(new Set<Treat>()).current;
@@ -225,7 +194,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
   if (!kind || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
   if (kind !== "wind" && kind !== "storm" && kind !== "tornado") gust.value = 0;
-  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat, living: beats, burst, sees, fond };
+  const its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
   return (
     <>
       <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.35, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />
@@ -240,7 +209,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
       {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
       {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
-      <group onPointerDown={touch}>
+      <group onPointerDown={touch.down}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
       </group>
@@ -254,6 +223,7 @@ export function HomeScene({ fini, mood, source, sky: above, series, panel, lift,
       {guest > 0 && !chat && !gift && <Visitor key={guest} fini={guest} mood={guestMood} actor={guestActor} onPoke={onPoke} />}
       <Finds out={kind === "storm" || kind === "tornado" ? INDOORS : out} />
       {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
+      <Warmth of={touch.st} />
       <Bursts ref={burst} />
     </>
   );
