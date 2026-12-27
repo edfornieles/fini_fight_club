@@ -48,7 +48,7 @@ export function TradePage() {
   const { bestBud, load: loadBud } = useBestBud();
   useEffect(() => loadBud(accountId ?? null), [accountId, loadBud]);
   // Coming from halfway down My Collection, start at the top.
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, []);
   const [params] = useSearchParams();
   const [pickedGive, setPickedGive] = useState<number | null>(Number(params.get("give")) || null);
   const [requested, setWant] = useState<number | null>(null);
