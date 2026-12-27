@@ -148,6 +148,7 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
 
 const weatherSource: MoodSource = {
   id: "weather",
+  credit: { words: "Weather by Open-Meteo", href: "https://open-meteo.com" },
   label: "Weather",
   emoji: "🌤️",
   blurb: "Mirrors the sky & temperature right where you are — or pick any city.",
@@ -225,6 +226,7 @@ const POPULAR_TEAMS: [string, string][] = [
 
 const sportsSource: MoodSource = {
   id: "sports",
+  credit: { words: "Results from TheSportsDB", href: "https://www.thesportsdb.com" },
   label: "Sports team",
   emoji: "⚽",
   blurb: "Your Finiboo is a superfan — it celebrates when your team wins and sulks when they lose.",
