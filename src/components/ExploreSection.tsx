@@ -276,7 +276,7 @@ export function ExploreSection() {
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div>
               <p style={{ fontSize: 12, fontWeight: 700, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
-                Search by Fini number (0-{MAX_TOKEN})
+                Search by Finiboo number (0-{MAX_TOKEN})
               </p>
               <div style={{ display: "flex", gap: 8 }}>
                 <input
@@ -363,7 +363,7 @@ function CodexStats({ fini, record, onNav }: {
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <button onClick={() => onNav(-1)} style={nbStyle}>&lsaquo;</button>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 800, fontSize: 20, color: "#111", lineHeight: 1 }}>Fini #{fini.tokenId}</div>
+          <div style={{ fontWeight: 800, fontSize: 20, color: "#111", lineHeight: 1 }}>Finiboo #{fini.tokenId}</div>
           <div style={{ fontSize: 13, color: "#999", fontWeight: 600, marginTop: 2 }}>
             {archetype} &middot; {fini.traits.clan}
           </div>
@@ -434,7 +434,7 @@ function CodexArtwork({ fini }: { fini: OwnedFini }) {
         background: "rgba(255,255,255,0.75)", backdropFilter: "blur(8px)",
         display: "flex", alignItems: "center", justifyContent: "space-between",
       }}>
-        <span style={{ fontSize: 14, fontWeight: 700, color: "#111" }}>Fini #{fini.tokenId}</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: "#111" }}>Finiboo #{fini.tokenId}</span>
         <span style={{ fontSize: 12, fontWeight: 700, padding: "3px 12px", borderRadius: 100, background: color.hex, color: "#fff" }}>
           {familyEmoji(fini.traits.family)} {familyLabel(fini.traits.family)}
         </span>

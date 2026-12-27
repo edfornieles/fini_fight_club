@@ -2,7 +2,7 @@
  * My Collection (`/collection`).
  *
  * - Your team (3): stand on the tatami mat in My Guys and fight in the Dojo.
- * - Card binder: spare Finis; put them on the team, offer them to a friend
+ * - Card binder: spare Finiboos; put them on the team, offer them to a friend
  *   (which opens `/trade`), or retire extras for Dojo Stars toward a pack.
  */
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -128,7 +128,7 @@ export function CollectionPage() {
       <main className="loft-page">
         <div className="loft-inner loft-start">
           <h1>My Collection</h1>
-          <p className="loft-lead">Open your starter pack first so your three Finis have a home.</p>
+          <p className="loft-lead">Open your starter pack first so your three Finiboos have a home.</p>
           <Link to="/start" className="loft-btn is-vermilion">
             Go to starter pack →
           </Link>
@@ -146,7 +146,7 @@ export function CollectionPage() {
         </Suspense>
         <PackOpening
           open={openPack}
-          label={`${BONUS_PACK_SIZE} new Finis`}
+          label={`${BONUS_PACK_SIZE} new Finiboos`}
           renderCard={(id) => <FiniTile fini={byId.get(id)!} owned dance />}
           onClose={(added) => {
             setOpening(false);
@@ -169,14 +169,14 @@ export function CollectionPage() {
           className={`booster-pack pack-shop__pack${canBuyPack ? "" : " is-locked"}`}
           disabled={!canBuyPack}
           onClick={handlePack}
-          aria-label={canBuyPack ? "Rip open a 3-Fini pack" : `Pack locked: needs ${PACK_COST_STARS} stars`}
+          aria-label={canBuyPack ? "Rip open a 3-Finiboo pack" : `Pack locked: needs ${PACK_COST_STARS} stars`}
         >
           <div className="booster-pack__top">TEAR HERE ✂</div>
           <div className="booster-pack__body">
             <span className="booster-pack__tag">SERIES 1</span>
             <div className="booster-pack__emblem" aria-hidden="true">{canBuyPack ? "✨" : "🔒"}</div>
             <div className="booster-pack__logo">fini</div>
-            <div className="booster-pack__stars">{BONUS_PACK_SIZE} random Finis</div>
+            <div className="booster-pack__stars">{BONUS_PACK_SIZE} random Finiboos</div>
           </div>
         </button>
         <div className="pack-shop__text">
@@ -184,10 +184,10 @@ export function CollectionPage() {
           <h2>{canBuyPack ? "A pack is ready to rip!" : benchFull ? "Your binder is full" : packBlocked ? "Packs are napping" : "Save up for a pack"}</h2>
           <p>
             {packBlocked
-              ? "We can't reach the card keeper right now, so packs are paused to keep your new Finis safe. Try again in a moment."
+              ? "We can't reach the card keeper right now, so packs are paused to keep your new Finiboos safe. Try again in a moment."
               : benchFull
               ? "Make room in your binder (trade or retire a card) to open another pack."
-              : `Three random Finis inside, of any rarity. Earn ⭐ by battling, winning cups and getting great grades.`}
+              : `Three random Finiboos inside, of any rarity. Earn ⭐ by battling, winning cups and getting great grades.`}
           </p>
           <div className="loft-pack-bar" aria-label="Progress toward next pack">
             <div className="loft-pack-bar__meta">
@@ -216,7 +216,7 @@ export function CollectionPage() {
             </Link>
             <h1>My Collection</h1>
             <p className="loft-lead">
-              Every Fini you own lives here. Pick your team of three, keep up to {MAX_BENCH} more in your binder,
+              Every Finiboo you own lives here. Pick your team of three, keep up to {MAX_BENCH} more in your binder,
               open packs with the stars you earn in battles, and swap cards with friends.
             </p>
           </div>
@@ -324,7 +324,7 @@ export function CollectionPage() {
               <div>
                 <strong>Your binder is empty</strong>
                 <p>
-                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to open a pack of {BONUS_PACK_SIZE} new Finis.
+                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to open a pack of {BONUS_PACK_SIZE} new Finiboos.
                   New cards land here, and you can put them on your team anytime.
                 </p>
               </div>
