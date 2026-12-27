@@ -1,6 +1,6 @@
 /* Choosing a soul. The scene is the whole screen; the words stand on its lowest clouds. */
 .soul { position: relative; height: calc(100svh - 64px); min-height: 540px; overflow: hidden; color: var(--fb-ink); background: var(--low); font-family: var(--fb-font); }
-@media (max-width: 820px) { .soul { height: calc(100svh - 120px - env(safe-area-inset-bottom)); min-height: 440px; } }
+@media (max-width: 820px) { .soul { height: calc(100svh - 112px - env(safe-area-inset-bottom)); min-height: 440px; } }
 .soul__scene { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .soul__scene:active { cursor: grabbing; }
 .soul:not([data-step="choose"]) .soul__scene { cursor: default; }
@@ -35,7 +35,7 @@
 .soul__find { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .soul__find input { width: 100%; min-height: 54px; box-sizing: border-box; padding: 0 18px; border: 0; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 500 18px var(--fb-font); }
 .soul__find ul { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; max-height: 212px; overflow-y: auto; }
-.soul__find li button { min-height: 46px; padding: 6px 14px; border: 0; border-radius: var(--fb-radius-small); background: color-mix(in srgb, var(--glow) 60%, #fff); color: inherit; font: 600 17px/1.2 var(--fb-font); cursor: pointer; }
+.soul__find li button { min-height: 46px; padding: 6px 14px; border: 0; border-radius: var(--fb-radius-small); background: color-mix(in srgb, var(--mid) 30%, #fff); color: inherit; font: 600 17px/1.2 var(--fb-font); cursor: pointer; }
 .soul__find li button:hover { background: var(--fb-star); }
 .soul__find ul[data-found] { display: block; }
 .soul__find ul[data-found] button { width: 100%; margin-bottom: 4px; text-align: left; }
@@ -47,7 +47,7 @@
 .soul__hold span { position: relative; color: #fff; mix-blend-mode: difference; }
 .soul__hold:hover { background: var(--fb-ink); }
 
-.soul__words { position: absolute; inset: auto 0 15%; padding: 0 28px; text-align: center; color: #fff; font-size: clamp(27px, 4vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; text-shadow: 0 1px 22px color-mix(in srgb, var(--deep) 85%, transparent), 0 0 3px color-mix(in srgb, var(--deep) 60%, transparent); }
+.soul__words { position: absolute; inset: auto 0 max(64px, 9%); padding: 0 28px; text-align: center; color: #fff; font-size: clamp(27px, 4vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; text-shadow: 0 1px 22px color-mix(in srgb, var(--deep) 85%, transparent), 0 0 3px color-mix(in srgb, var(--deep) 60%, transparent); }
 .soul__skip { position: absolute; right: 20px; bottom: 16px; color: #fff; text-shadow: 0 0 6px var(--deep); }
 .soul__veil { position: absolute; inset: 0; z-index: 3; background: color-mix(in srgb, var(--glow) 35%, #fff); opacity: 0; pointer-events: none; transition: opacity 0.6s; }
 .soul[data-leaving] .soul__veil { opacity: 1; }
@@ -65,5 +65,5 @@
   .soul__panel { padding: 0 16px 14px; gap: 10px; }
   .soul__pick p { font-size: 17px; }
 }
-@media (max-height: 640px) { .soul__wants { display: none; } }
+@media (max-height: 640px) { .soul__wants, .soul:not([data-step="choose"]) .soul__top { display: none; } .soul h1 { font-size: 26px; } .soul__panel { gap: 6px; padding-bottom: 10px; } .soul__pick { min-height: 84px; } }
 @media (prefers-reduced-motion: reduce) { .soul__wants, .soul__all { animation: none; } .them__light { animation-duration: 0.4s; } }

@@ -68,6 +68,27 @@ const J = {
     for (let i = 0; i < 60 && !(await s.p.evaluate(() => document.querySelector(".them__place")?.style.getPropertyValue("--head"))); i++) await s.p.waitForTimeout(400);
     await s.p.waitForTimeout(2500); await auto(s, false); await step(s, 800); await snap(s, `walk-${tag}-3home`); console.log(id, "home |", await s.p.evaluate(() => document.querySelector(".home-says")?.textContent)); await s.c.close();
   },
+  // The whole thing as you would see it: its page, the ring, the choice, the moment, and home again.
+  async film(name, screen, who, from, id, short) {
+    const s = await open({ screen, who: +who, film: name, link: short ? linkOf(from) : null, where: short ? undefined : `fini/${who}` }), { p } = s, m = p.mouse, turn = IDS.indexOf(id) - IDS.indexOf(from), W = VIEW[screen].viewport.width, H = VIEW[screen].viewport.height;
+    const dot = (x, y, on) => p.evaluate(([x, y, on]) => { let d = document.getElementById("dot"); if (!d) { d = document.createElement("div"); d.id = "dot"; d.style.cssText = "position:fixed;z-index:9999;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff9;border:2px solid #fffd;box-shadow:0 2px 10px #0005;pointer-events:none"; document.body.append(d); } d.style.left = x + "px"; d.style.top = y + "px"; d.style.opacity = on ? 1 : 0; }, [x, y, on]);
+    const mid = async (l) => { const q = await l.boundingBox(); return [q.x + q.width / 2, q.y + q.height / 2]; };
+    const tap = async (l) => { const [x, y] = await mid(l); await dot(x, y, true); await roll(s, 320); await m.click(x, y); await roll(s, 80); await dot(x, y, false); };
+    const button = (n) => p.getByRole("button", { name: n, exact: true }).first();
+    if (!short) {
+      await p.waitForSelector(".them__place", { timeout: 60000 }); for (let i = 0; i < 80 && !(await p.evaluate(() => document.querySelector(".them__place")?.style.getPropertyValue("--head"))); i++) await p.waitForTimeout(400);
+      await p.waitForTimeout(3000); await auto(s, false); await roll(s, 1400); await tap(p.locator("a[href*='meet?link']").first());
+    }
+    await auto(s, true); await steady(s, 10000); await auto(s, false); await roll(s, short ? 500 : 1200);
+    for (let i = 0; i < Math.abs(turn); i++) { const y = H * 0.56, a = W / 2 + Math.sign(turn) * Math.min(W * 0.3, 160), b2 = W / 2 - Math.sign(turn) * Math.min(W * 0.3, 160); await m.move(a, y); await m.down(); await roll(s, 320, async (t) => { const x = a + (b2 - a) * Math.min(1, (t + 40) / 320); await m.move(x, y); await dot(x, y, true); }); await m.up(); await dot(b2, y, false); await roll(s, 760); }
+    await roll(s, 700); await tap(button("This one")); await roll(s, 500);
+    if (FIRST[id]) { await roll(s, 900); await tap(button(FIRST[id])); }
+    await auto(s, true); await p.waitForSelector(".soul__hold:enabled", { timeout: 25000 }); await auto(s, false); await roll(s, 1500);
+    const [x, y] = await mid(p.locator(".soul__hold")); await dot(x, y, true); await m.move(x, y); await m.down(); await roll(s, 1600); await m.up(); await dot(x, y, false);
+    await roll(s, 11000); // the moment, and the light it ends in
+    await auto(s, true); await p.waitForSelector(".them__place", { timeout: 60000 }); for (let i = 0; i < 80 && !(await p.evaluate(() => document.querySelector(".them__place")?.style.getPropertyValue("--head"))); i++) await p.waitForTimeout(300);
+    await auto(s, false); await roll(s, short ? 4000 : 9000); await s.c.close();
+  },
   async all(screen) { const s = await open({ screen, link: linkOf("moon") }); await steady(s, 7000); await s.p.locator(".soul__quiet button").first().dispatchEvent("click"); await s.p.waitForTimeout(700); await snap(s, `all-${screen}`); await s.c.close(); },
   // Does each of them answer a browser, today?
   async data() {

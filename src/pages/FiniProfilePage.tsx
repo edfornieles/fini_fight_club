@@ -84,7 +84,8 @@ function Them({ tokenId }: { tokenId: number }) {
   // Straight from being given something to care about: wide awake, whatever the hour, and full of it.
   const [fresh] = useState(() => arrivalOf(tokenId));
   useEffect(() => { if (!fresh) return; const t = window.setTimeout(() => speakCute(fresh.words, tokenId, "happy"), 900); return () => { window.clearTimeout(t); settled(); }; }, [fresh, tokenId]);
-  const life = lifeOf(linked, { hour: fresh ? 12 : hour, tired: mine && energyOf(tokenId) === 0, woken });
+  const lives = lifeOf(linked, { hour: fresh ? 12 : hour, tired: mine && energyOf(tokenId) === 0, woken });
+  const life = fresh && lives.mood === "calm" ? { ...lives, mood: "happy" as const } : lives;
   const wake = useCallback(() => {
     if (hour < 5 || hour >= 11) return;
     try { localStorage.setItem(wokeKey(tokenId), new Date().toDateString()); } catch { /* blocked */ }

@@ -120,7 +120,7 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
 
   const credit = moodSourceById(soul.id)?.credit, scene: Step = step === "ask" ? "hold" : step;
   return (
-    <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0] } as CSSProperties} onKeyDown={keys}>
+    <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--mid": soul.sky[1], "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0] } as CSSProperties} onKeyDown={keys}>
       <div className="soul__scene" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <SoulScene tokenId={tokenId} souls={SOULS} front={front} turn={turn} step={scene} hold={hold} told={told ?? NOTHING} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />

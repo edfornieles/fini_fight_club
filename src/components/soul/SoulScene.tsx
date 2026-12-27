@@ -65,7 +65,7 @@ function World({ tokenId, souls, front, turn, step, hold, told, still, onStep, o
     n.flash = still || b < T.burst ? 0 : Math.max(0, 1 - (b - T.burst) / 1.1) ** 2 * 0.8;
     n.up = still ? 0 : ease((b - T.rise) / (T.burst - T.rise)) * 0.72 * (1 - ease((b - T.land + 0.75) / 0.75));
     if (body.current) { body.current.position.y = n.up + (n.up > 0.3 ? Math.sin(n.t.value * 2.1) * 0.03 : 0); body.current.rotation.y = still ? 0 : ease((b - T.rise) / 1.7) * Math.PI * 2 * (b < T.burst + 1 ? 1 : 0); }
-    if (lamp.current) { lamp.current.intensity = n.shine * 16; lamp.current.position.set(0, CHEST.y + n.up, 1.3); }
+    if (lamp.current) { lamp.current.intensity = n.shine * (b > T.burst ? 4 : 6.5); lamp.current.position.set(0, CHEST.y + n.up, 1.3); }
     if (!a) return;
     if (step !== "moment") { a.look(v.copy(spot.current)); a.reach(step === "hold" && n.hold > 0.02 ? spot.current : null); return; }
     if (b < T.gone) a.look(spot.current); else a.look(null);
@@ -87,7 +87,7 @@ function World({ tokenId, souls, front, turn, step, hold, told, still, onStep, o
   const reach = thin ? 2.05 : 2.75;
   return (
     <>
-      <Camera at={[0, chosen ? 1.55 : 1.75, 7.6]} look={[0, chosen ? 1.12 : 0.86, 0]} across={chosen ? (seen ? 3.5 : 2.7) : thin ? (step === "hold" ? 2.7 : 3.05) : Math.max(4.6, (step === "hold" ? 4.7 : 5.5) * shape)} lift={chosen ? 0.03 : thin ? 0.15 : 0.235} sway={still ? 0 : 0.05} />
+      <Camera at={[0, chosen ? 1.55 : 1.75, 7.6]} look={[0, chosen ? 1.12 : 0.86, 0]} across={chosen ? (seen ? 3.5 : 2.7) : thin ? (step === "hold" ? 2.7 : 3.05) : Math.max(4.6, (step === "hold" ? 5 : 5.9) * shape)} lift={chosen ? (thin ? 0.05 : 0.09) : thin ? (size.height < 500 ? 0.22 : 0.15) : 0.2} sway={still ? 0 : 0.05} />
       <Heavens now={now} sky={soul.sky} />
       <hemisphereLight args={["#ffffff", soul.sky[1], 1.35]} />
       <directionalLight position={[-3, 6, 6]} intensity={1.8} color="#fff6e8" />
@@ -158,7 +158,7 @@ function Island({ sky }: { sky: Sky }) {
   return (
     <group position-y={-0.02}>
       <mesh position-y={-0.1} scale={[1.45, 0.13, 1.18]}><sphereGeometry args={[1, 48, 20]} /><Soft c={grass} glow={0.16} /></mesh>
-      <mesh position-y={-0.62} scale={[1.3, 1, 1.05]} rotation-x={Math.PI}><coneGeometry args={[1, 1.05, 9, 3]} /><meshStandardMaterial color={rock} flatShading roughness={1} emissive={rock} emissiveIntensity={0.12} /></mesh>
+      {([[0, -0.42, 0, 0.98, 0.5], [-0.42, -0.6, 0.1, 0.5, 0.9], [0.4, -0.66, 0.05, 0.52, 0.95], [0.02, -0.92, 0, 0.42, 1], [0.1, -1.27, 0, 0.17, 1.2]] as const).map(([x, y, z, r, tall], i) => <mesh key={i} position={[x, y, z]} rotation-y={i * 1.3} scale={[r * 1.15, r * tall, r]}><dodecahedronGeometry args={[1]} /><meshStandardMaterial color={rock} flatShading roughness={1} emissive={rock} emissiveIntensity={0.14} /></mesh>)}
       {([[-1.15, -0.55, 0.13], [1.2, -0.7, 0.1], [0.72, -1.25, 0.09]] as const).map(([x, y, r], i) => <mesh key={i} position={[x, y, 0.3]} rotation={[i, i * 2, 0]}><dodecahedronGeometry args={[r]} /><meshStandardMaterial color={rock} flatShading roughness={1} /></mesh>)}
       <instancedMesh ref={blades} args={[undefined, undefined, 70]}><coneGeometry args={[0.018, 0.13, 4]} /><Soft c={grass} glow={0.3} /></instancedMesh>
       {([[-1.02, 0.34, "#ffffff"], [-0.86, 0.6, "#ffd95f"], [1.03, 0.3, "#ff9ec4"], [0.84, 0.62, "#ffffff"], [1.16, 0.02, "#ffd95f"], [-1.18, 0.02, "#ff9ec4"]] as const).map(([x, z, c], i) => (
@@ -206,7 +206,7 @@ function Heart({ now, colour, T, still }: { now: MutableRefObject<Now>; colour: 
   const line = useMemo(() => [...T.beats, T.burst, T.burst + 0.14], [T]);
   useFrame(() => {
     const n = now.current, b = n.beat;
-    m.uniforms.uK.value = b < T.in ? 0 : Math.min(0.85, n.shine * (b > T.burst ? 0.55 : 0.95));
+    m.uniforms.uK.value = b < T.in ? 0 : Math.min(0.7, n.shine * (b > T.burst ? 0.8 * (1 - ease((b - T.burst) / 1.6)) + 0.12 : 0.68));
     glow.current!.scale.setScalar(1.1 + n.shine * 1.5);
     rings.current!.children.forEach((r, i) => { const u = (b - line[i]) / (i < T.beats.length ? 1.1 : 1.5), on = u > 0 && u < 1 && !(still && i >= T.beats.length); r.visible = on; if (!on) return; r.scale.setScalar(0.25 + (1 - (1 - u) ** 3) * (i < T.beats.length ? 1.7 : 5.5)); ((r as Mesh).material as { opacity: number }).opacity = (1 - u) ** 1.5 * 0.9; });
   });
@@ -232,27 +232,31 @@ function Threads({ now, sky, T }: { now: MutableRefObject<Now>; sky: Sky; T: typ
       let size: number;
       if (b < T.burst) {
         // Three arms, winding up and closing in.
-        const born = start + s * (T.burst - start - 1.1), u = (b - born) / 1.5, k = ease(u), a = (i % 3) * 2.094 + u * 7 + q * 0.5, r = (1.75 + q * 0.3) * (1 - k) ** 0.8 + 0.08;
-        o.position.set(Math.cos(a) * r, -0.25 + k * (1.05 + now.current.up) + Math.sin(u * 3.1) * 0.5 * (1 - k), Math.sin(a) * r * 0.9 + 0.35 * k);
+        const born = start + s * (T.burst - start - 1.1), u = (b - born) / 1.5;
+        const at = (u: number, to: Vector3) => { const k = ease(u), a = (i % 3) * 2.094 + u * 7 + q * 0.5, r = (1.75 + q * 0.3) * (1 - k) ** 0.8 + 0.08; return to.set(Math.cos(a) * r, -0.25 + k * (1.05 + now.current.up) + Math.sin(u * 3.1) * 0.5 * (1 - k), Math.sin(a) * r * 0.9 + 0.35 * k); };
+        at(u, o.position); at(u + 0.03, w);
         size = u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI) ** 0.6;
       } else {
-        const u = (b - T.burst) / (2.4 + q * 2), a = i * 2.39996, up = 1 - (2 * ((i * 31) % N)) / N, r = Math.sqrt(1 - up * up), k = 1 - (1 - Math.min(1, u)) ** 3, far = 1.6 + q * 3.2;
-        o.position.set(Math.cos(a) * r * k * far, 1.45 + up * k * far * 0.9 - u * u * 0.9, Math.sin(a) * r * k * far * 0.7);
+        const u = (b - T.burst) / (2.4 + q * 2), a = i * 2.39996, up = 1 - (2 * ((i * 31) % N)) / N, r = Math.sqrt(1 - up * up), far = 1.6 + q * 3.2;
+        const at = (u: number, to: Vector3) => { const k = 1 - (1 - Math.min(1, u)) ** 3; return to.set(Math.cos(a) * r * k * far, 1.45 + up * k * far * 0.9 - u * u * 0.9, Math.sin(a) * r * k * far * 0.7); };
+        at(u, o.position); at(u + 0.03, w);
         size = u >= 1 ? 0 : (1 - u) * (0.75 + 0.5 * Math.sin(b * 9 + i));
       }
-      o.rotation.set(0, 0, i + b * 2);
-      o.scale.setScalar(Math.max(0, size) * (0.024 + q * 0.03));
+      // Drawn out along the way it is going, like a spark on a slow photograph.
+      const long = Math.min(5, 1 + o.position.distanceTo(w) * 22), k = Math.max(0, size) * (0.014 + q * 0.016);
+      o.lookAt(w);
+      o.scale.set(k, k, k * long);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
     }
     m.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[undefined, undefined, N]} frustumCulled={false} raycast={() => null} renderOrder={5}><octahedronGeometry args={[1]} /><meshBasicMaterial toneMapped={false} blending={AdditiveBlending} transparent depthWrite={false} /></instancedMesh>;
+  return <instancedMesh ref={mesh} args={[undefined, undefined, N]} frustumCulled={false} raycast={() => null} renderOrder={5}><sphereGeometry args={[1, 6, 5]} /><meshBasicMaterial toneMapped={false} /></instancedMesh>;
 }
 
 /** What moved in, as big as the sky. */
 function Giant({ soul, now, told, time, T, thin }: { soul: Soul; now: MutableRefObject<Now>; told: Told; time: MutableRefObject<{ value: number }>; T: typeof FULL; thin: boolean }) {
-  const g = useRef<Group>(null), size = thin ? 1.95 : 2.35, wide = soul.id === "lights" ? 1.7 : 1;
-  useFrame(() => { const u = (now.current.beat - T.burst) / 1.5, k = back(u); g.current!.visible = u > 0; g.current!.scale.set(size * k * wide, size * k, size * k); g.current!.position.y = 0.4 + 1.95 * Math.min(1, k); });
+  const g = useRef<Group>(null), size = thin ? 1.95 : 2, wide = soul.id === "lights" ? 1.7 : 1;
+  useFrame(() => { const u = (now.current.beat - T.burst) / 1.5, k = back(u); g.current!.visible = u > 0; g.current!.scale.set(size * k * wide, size * k, size * k); g.current!.position.y = 0.4 + (thin ? 2.15 : 2) * Math.min(1, k); });
   return <group ref={g} position={[0, 2, -3.4]} visible={false}><Thing id={soul.id} time={time} told={told} /></group>;
 }

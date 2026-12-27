@@ -168,7 +168,7 @@ function Station({ time }: { time: Clock }) {
 const Gold = () => <meshStandardMaterial color="#ffc72e" emissive="#ff9d1c" emissiveIntensity={0.42} roughness={0.28} metalness={0.25} />;
 function Coin({ time }: { time: Clock }) {
   const c = useRef<Group>(null), s = useMemo(() => star(0.34, 0.5), []);
-  useFrame(() => { const t = time.current.value; c.current!.rotation.y = t * 1.5; c.current!.position.y = Math.sin(t * 2.2) * 0.07; });
+  useFrame(() => { const t = time.current.value; c.current!.rotation.y = Math.sin(t * 1.3) * 0.75; c.current!.position.y = Math.sin(t * 2.2) * 0.07; });
   return (
     <group ref={c}>
       <mesh rotation-x={Math.PI / 2}><cylinderGeometry args={[0.7, 0.7, 0.14, 56]} /><Gold /></mesh>
