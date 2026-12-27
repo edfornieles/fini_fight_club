@@ -26,6 +26,8 @@ import { ambience, sound, type Weather } from "./sound";
 
 type Play = { clip: string; secs?: number };
 const WATERS: Play = WATER, LOOKS: Play = INSPECT, HOLDS: Play = TEND, SHIELDS: Play = BRACE, CHEERS: Play = { clip: CHEER }, WAVES: Play = { clip: WAVE }, JUMPS: Play = { clip: GIGGLE, secs: 5.6 };
+/** These need today's plant within reach. */
+const AT_PLANT = new Set([WATER.clip, INSPECT.clip, TEND.clip, BRACE.clip]);
 type Living = {
   /** How it stands. */ stance: string;
   /** What it does the moment it sees, and then every so often. */ first: Play[]; then: Play[];
@@ -71,8 +73,9 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
   const st = useRef({ age: 0, wait: 5, on: false, queue: [] as Play[], turn: 0, now: "", at: 0, push: 0, held: 0, was: "", eyes: { at: new Vector3(), now: false }, other: 0, pick: new Vector3(), rest: new Vector3(...REST) }).current;
   useEffect(() => ambience(is.air[dark ? 1 : 0]), [is, dark]);
 
-  /** Free to do something about it? */
-  const free = holding && !still && !quiet && !company;
+  /** Free to do something about it? With somebody stood in the way it can't get at the plant, so it does its other things. */
+  const able = (plays: Play[]) => (company ? plays.filter((p) => !AT_PLANT.has(p.clip)) : [...plays]);
+  const free = holding && !still && !quiet;
   const play = useCallback((p: Play) => {
     const a = actor.current;
     if (!a || st.on) return;
@@ -88,7 +91,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
     t.told = true;
     onSeen(true);
     show.value = time.value + 0.7;
-    st.queue = [...is.first];
+    st.queue = able(is.first);
     st.wait = money === "bigdown" ? 0.9 : bad ? 1.5 : 0.75;
     a.face(is.sees[0], 1100);
     setTimeout(() => { if (t.told) actor.current?.face(is.sees[1], 2200); }, 1150);
@@ -111,7 +114,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
     if (!a) return;
     st.eyes.at.set(x, 1, 0.3);
     st.other = 1.6;
-    if (isToday && free && !st.on && today.current.told) play(money === "down" || money === "bigdown" ? HOLDS : LOOKS);
+    if (isToday && free && !company && !st.on && today.current.told) play(money === "down" || money === "bigdown" ? HOLDS : LOOKS);
     else if (!st.on) a.face(money === "down" || money === "bigdown" ? "open" : "smile", 1300);
   }, [actor, free, money, play, st]);
   const wet = useCallback(() => { const t = today.current; t.wet = Math.min(1, t.wet + 0.03); }, []);
@@ -199,7 +202,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
     if (!t.told && !tucked) a.face("calm", 200);
     if (!t.told) { if (st.age > (quiet || !holding ? 0.3 : 1.6)) lands(a); return; }
     if (free && !st.on && !a.acting() && (st.wait -= d) < 0) {
-      const next = st.queue.shift() ?? is.then[st.turn++ % is.then.length];
+      const then = able(is.then), next = st.queue.shift() ?? then[st.turn++ % then.length] ?? WAVES;
       st.wait = st.queue.length ? 0 : 8 + ((st.turn * 37) % 6);
       play(next);
     }
@@ -219,7 +222,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       <Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />
       <Plants days={week} money={money} phase={phase} time={time} gust={gust} today={today} onTouch={touched} />
       <Can pose={can} onto={today} onDrop={wet} />
-      <mesh position={[REST[0], 0.2, REST[2] + 0.1]} visible={false} onPointerDown={(e) => { e.stopPropagation(); sound.clank(); if (free && today.current.told) play(WATERS); }}><sphereGeometry args={[0.22, 8, 6]} /></mesh>
+      <mesh position={[REST[0], 0.2, REST[2] + 0.1]} visible={false} onPointerDown={(e) => { e.stopPropagation(); sound.clank(); if (free && !company && today.current.told) play(WATERS); }}><sphereGeometry args={[0.22, 8, 6]} /></mesh>
       <pointLight ref={glow} color={FEELS[money].glow[0]} intensity={0} distance={3.6} decay={1.4} />
       {fair && !dark && <Butterfly flight={fly} colours={money === "rebound" ? ["#ff9ac0", "#ffe0ee", "#a8456b"] : ["#5aa9ff", "#bfe6ff", "#3357b8"]} size={0.14} time={time} seed={0.7} />}
       <Puffs ref={puff} colour={dark ? "#8a7a86" : "#c9a583"} opacity={0.6} />
