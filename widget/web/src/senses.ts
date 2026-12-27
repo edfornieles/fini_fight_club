@@ -18,6 +18,8 @@ type Senses = {
   actor: MutableRefObject<ActorApi | null>; guestActor: MutableRefObject<ActorApi | null>; burst: MutableRefObject<BurstApi | null>;
   /** What is happening overhead, and who it is happening to: a different Finiboo hasn't noticed a change, it's just somewhere else. */
   weather: string; who: string;
+  /** What it thinks of that weather: 1 loves it, -1 minds. */
+  fond: -1 | 0 | 1;
   guest: number;
   /** Awake, and not busy eating or playing. */
   free: boolean;
@@ -30,7 +32,7 @@ type Senses = {
 };
 
 export function useSenses(o: Senses) {
-  const { actor, guestActor, burst, weather, who, guest, free, idle, sees } = o, { gl, camera } = useThree(), quiet = useRef(calm()).current;
+  const { actor, guestActor, burst, weather, who, fond, guest, free, idle, sees } = o, { gl, camera } = useThree(), quiet = useRef(calm()).current;
   const st = useRef({ on: "" as "" | "you" | "guest" | "thing" | "finger" | "sky" | "door", left: 1.5, alone: 0, wave: 0, taps: 0, tapped: 0, finger: new Vector3(), was: { weather, who, guest } }).current;
   const now = useRef(o);
   now.current = o;
@@ -41,9 +43,16 @@ export function useSenses(o: Senses) {
     const a = actor.current, was = st.was;
     st.was = { weather, who, guest };
     if (!a || was.who !== who || !free) return;
+    let after: ReturnType<typeof setTimeout> | undefined;
     if (was.weather !== weather) {
       attend("sky", 2.6);
       a.face("wow", 1500);
+      if (fond) after = setTimeout(() => {
+        const a = actor.current;
+        if (!a) return;
+        a.face(fond > 0 ? "thrilled" : "munch", 1700);
+        if (fond > 0) { a.boing(0.3); sound.cheer(); burst.current?.("heart", a.top(v), 7, 0.9); } else { a.boing(-0.12); sound.sigh(); }
+      }, 1500);
       a.boing(0.16);
       sound.notice();
       haptic("tick");
@@ -53,7 +62,8 @@ export function useSenses(o: Senses) {
       a.boing(0.12);
       st.wave = 1.9;
     } else if (!guest && was.guest) { attend("door", 1.6); a.face("calm", 1300); }
-  }, [weather, who, guest, free, actor, st, attend]);
+    return () => clearTimeout(after);
+  }, [weather, who, fond, guest, free, actor, burst, st, attend]);
 
   // Your finger, or the mouse, anywhere it can see.
   useEffect(() => {

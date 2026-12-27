@@ -4,7 +4,7 @@ import { desk, news } from "./pretend";
 
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
-  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; series: number[]; at: number; problem: string;
+  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; /** Something dangerous: the headline is a warning. */ warn?: boolean; series: number[]; at: number; problem: string;
 };
 export type Holding = { value: string; label: string; shares: number };
 export type Config = { value?: string; label?: string; holdings?: Holding[] };

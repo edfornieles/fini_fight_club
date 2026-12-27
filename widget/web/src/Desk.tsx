@@ -137,9 +137,9 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
 
   const trip = fini === g.favourite ? tripNow(fini, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped) : null, away = trip?.state === "away", here = away ? sitter(fini, g.finis, trip.day) : fini;
   const packing = trip?.state === "packing", parcel = trip?.state === "back" && minute < trip.back + 180;
-  const told = away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
-  const night = (hour >= 23 || hour < 6) && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
-  let guest = size === "small" || pose === "asleep" ? 0 : guestOf(here, g.finis, now);
+  const told = r?.warn ? null : away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
+  const night = (hour >= 23 || hour < 6) && !r?.warn && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (r?.warn ? r.pose : away ? "happy" : packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
+  let guest = size === "small" || pose === "asleep" || r?.warn ? 0 : guestOf(here, g.finis, now);
   if (away && guest === fini) guest = 0;
   const bond = guest ? bondOf(here, guest) : 0, line = react?.line ?? told ?? (!r ? "Ooh. Let me look." : guest ? LINES[bond][slot(now) % 3].replaceAll("%s", nameOf(guest)) : r.say);
   const words = (
@@ -231,6 +231,15 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
         for (const [x, y, q] of [[0.18, 0.93, 0.15], [0.8, 0.95, 0.2]]) { c.beginPath(); c.ellipse(w * x, h * y, w * q, w * q * 0.2, 0, 0, 7); c.fill(); }
         c.strokeStyle = "#e6f4ffb3"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
         for (let i = 0; i < 70; i++) { const x = rnd() * w * 1.1, y = rnd() * h, l = (5 + rnd() * 6) * unit; c.beginPath(); c.moveTo(x, y); c.lineTo(x - l * 0.25, y + l); c.stroke(); }
+      } else if (sky === "tornado") {
+        wash("#46526273");
+        for (let i = 0; i <= 80; i++) {
+          const u = i / 80, half = w * (0.022 + 0.09 * u * u + 0.2 * u ** 6), x = w * (0.17 + 0.025 * Math.sin(u * 5) + 0.07 * u * u), y = h * (0.6 - 0.6 * u);
+          c.fillStyle = "#4a5666"; c.beginPath(); c.ellipse(x, y, half, h * 0.012, 0, 0, 7); c.fill();
+          c.fillStyle = "#aeb7ad38"; c.beginPath(); c.ellipse(x - half * 0.475, y, half * 0.375, h * 0.008, 0, 0, 7); c.fill();
+        }
+        c.fillStyle = "#b9c0ac99";
+        for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(w * (0.08 + 0.03 * i), h * 0.6, (2.5 + rnd() * 2.5) * unit, 0, 7); c.fill(); }
       } else if (sky === "snow") {
         wash("#ffffff30"); c.fillStyle = "#fffffff2";
         for (let i = 0; i < 80; i++) { c.beginPath(); c.arc(rnd() * w, rnd() * h, (0.7 + rnd() * 1.5) * unit, 0, 7); c.fill(); }

@@ -49,7 +49,7 @@ function Scud({ time, high, low }: { time: Time; high: string; low: string }) {
 }
 
 /** Wind you can see: a line drawn quickly across the air, with a curl in the middle of it. */
-function Curls({ time, phase, count }: { time: Time; phase: DayPart; count: number }) {
+export function Curls({ time, phase, count }: { time: Time; phase: DayPart; count: number }) {
   const g = useDrawn(() => {
     const strip = new PlaneGeometry(1, 1, 90, 1), g = new InstancedBufferGeometry(), rng = createRng(12), a = new Float32Array(count * 4);
     g.setIndex(strip.index);
@@ -83,7 +83,7 @@ function Curls({ time, phase, count }: { time: Time; phase: DayPart; count: numb
 }
 
 /** Leaves going past, end over end. `gust` sends more of them. */
-function Tumbling({ time, phase, count, gust }: { time: Time; phase: DayPart; count: number; gust: Gust }) {
+export function Tumbling({ time, phase, count, gust }: { time: Time; phase: DayPart; count: number; gust: Gust }) {
   const g = useDrawn(() => cards(count, 44), [count]);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uTime: time, uGust: gust, uC: { value: rgb(tint(phase).shade) } },
