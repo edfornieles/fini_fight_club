@@ -261,3 +261,6 @@ const city: Scene = {
 };
 
 export const SCENES: Record<LandName, Scene> = { seaside, mountains: alps, "old-town": town, "big-city": city, ...CITIES };
+
+/** The places ed has agreed to. Only these are ever shown; without any, everyone stays in the meadow. */
+export const SHOWN: readonly LandName[] = [];

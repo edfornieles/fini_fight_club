@@ -31,11 +31,11 @@ describe("landscapes", () => {
   });
 
   it("takes every battle of a cup somewhere else, and the same cup back to the same places", () => {
-    const starts = new Set<string>();
+    const starts = new Set<string | null>();
     for (let tour = 1; tour < 60; tour++) {
-      const way = LANDS.map((_, i) => stop(tour, i + 1));
+      const way = LANDS.map((_, i) => stop(tour, i + 1, LANDS));
       expect(new Set(way).size).toBe(LANDS.length);
-      expect(way).toEqual(LANDS.map((_, i) => stop(tour, i + 1)));
+      expect(way).toEqual(LANDS.map((_, i) => stop(tour, i + 1, LANDS)));
       starts.add(way[0]);
     }
     expect(starts.size).toBe(6); // every cup opens in a city people know

@@ -2,7 +2,7 @@
  *  This is for the owner's own screen only: never show it to another player, because it says something about where they live. */
 import type { Spot } from "../../../lib/dayparts";
 import { BIG, SEASIDE } from "./atlas";
-import type { LandName } from "./scenes";
+import { type LandName, SHOWN } from "./scenes";
 
 /** Cities with a painting of their own, and how many kilometres around them count as there. */
 const NAMED: [LandName, lat: number, lng: number, km: number][] = [
@@ -43,3 +43,5 @@ export function landFor(town: Spot): LandName {
   for (const [name, lat, lng, r] of NAMED) if (km(town.lat, town.lng, lat, lng) < r) return name;
   return inRange(town) ? "mountains" : inBigCity(town) ? "big-city" : bySea(town) ? "seaside" : "old-town";
 }
+/** The same, but only if that place is ready to be seen. */
+export const homeLand = (town: Spot | null): LandName | null => { const land = town && landFor(town); return land && SHOWN.includes(land) ? land : null; };

@@ -22,7 +22,7 @@ import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link,
 import { LOGO } from "./logo";
 import { PackScene } from "./PackScene";
 import { isDark } from "../../../src/lib/dayparts";
-import { landFor } from "../../../src/components/three/landscapes/whereabouts";
+import { homeLand } from "../../../src/components/three/landscapes/whereabouts";
 import { lightAt, townOf } from "./light";
 import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
@@ -63,7 +63,7 @@ export function App() {
   const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
   const showing = away && wanted === g.favourite ? sitter(g.favourite, g.finis, trip.day) : wanted, home = showing === g.favourite ? trip.state : "home";
 
-  const link = g.links[showing] ?? NO_LINK, town = townOf(link), land = town && landFor(town), reading = readings[showing] ?? null, name = nameOf(showing, g.names);
+  const link = g.links[showing] ?? NO_LINK, land = homeLand(townOf(link)), reading = readings[showing] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase);
   const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
