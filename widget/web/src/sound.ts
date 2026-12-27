@@ -74,6 +74,7 @@ const pluck = (f: number, at = 0, vol = 0.18) => {
   tone(f, at, 0.9, vol);
   tone(f * 2.76, at, 0.16, vol * 0.35);
 };
+const plip = (at: number, vol: number) => tone(620 + Math.random() * 700, at, 0.09, vol, "sine", 1.9);
 const SCALE = [0, 2, 4, 7, 9];
 const note = (step: number, root = 392) => root * 2 ** ((SCALE[((step % 5) + 5) % 5] + 12 * Math.floor(step / 5)) / 12);
 
@@ -95,10 +96,46 @@ export const sound = {
   miss: () => { tone(300, 0, 0.4, 0.16, "sine", 0.45); },
   heart: (n = 0) => { pluck(note(5 + (n % 6)), 0, 0.09); },
   purr: () => { hiss(0, 0.18, 0.16, 110, 90, 4); },
+  /** Jumping in a puddle. `hard` is 0 to 1. */
+  splash: (hard = 1) => { hiss(0, 0.1 + hard * 0.12, 0.3 + hard * 0.25, 900, 2600, 0.7); hiss(0.05, 0.3 + hard * 0.35, 0.16 + hard * 0.12, 3200, 1100, 0.6); tone(170, 0, 0.16, 0.2 * hard + 0.05, "sine", 0.45); for (let i = 0; i < 3 + hard * 5; i++) plip(0.16 + Math.random() * 0.5, 0.05); },
+  /** One drop caught in a paw. */
+  plip: () => plip(0, 0.16),
   cheer: () => { [0, 2, 4, 5, 4, 5, 7].forEach((s, i) => pluck(note(s), i * 0.09, 0.15)); },
 };
 
 export const speak = (text: string, fini: number, mood: "happy" | "calm" | "sad") => (quiet ? 0 : babble(text, fini, mood));
+
+/** Rain on grass, and drops tapping on a leaf. Returns a way to stop it. */
+export function rainfall() {
+  let bed: { s: AudioBufferSourceNode; g: GainNode } | null = null;
+  const go = () => {
+    const a = document.hidden ? null : audio();
+    if (a && !bed) {
+      const s = a.createBufferSource(), high = a.createBiquadFilter(), low = a.createBiquadFilter(), g = a.createGain();
+      s.buffer = noise;
+      s.loop = true;
+      high.type = "highpass";
+      high.frequency.value = 700;
+      low.type = "lowpass";
+      low.frequency.value = 5200;
+      g.gain.setValueAtTime(0.0001, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.028, a.currentTime + 2.5);
+      s.connect(high).connect(low).connect(g).connect(out);
+      s.start();
+      bed = { s, g };
+    }
+    if (a && a.state === "running") for (let i = 0; i < 2; i++) tone(240 + Math.random() * 190, Math.random() * 0.3, 0.05, 0.012 + Math.random() * 0.02, "triangle", 0.7);
+    timer = setTimeout(go, 180 + Math.random() * 260);
+  };
+  let timer = setTimeout(go, 400);
+  return () => {
+    clearTimeout(timer);
+    if (!bed || !ctx) return;
+    bed.g.gain.cancelScheduledValues(ctx.currentTime);
+    bed.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+    bed.s.stop(ctx.currentTime + 1.5);
+  };
+}
 
 /** A few slow notes now and then, sleepier after dark. Never loops, never nags. */
 export function music(night: boolean) {

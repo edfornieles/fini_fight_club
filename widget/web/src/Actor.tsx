@@ -18,19 +18,28 @@ export type ActorApi = {
   /** The middle of its face, in the world. */
   mouth: (out: Vector3) => Vector3;
   top: (out: Vector3) => Vector3;
+  /** A paw, in the world. False until the Fini has loaded. */
+  paw: (side: "L" | "R", out: Vector3) => boolean;
+  /** How big it is drawn: moves are made for a Fini of size 1. */
+  size: () => number;
 };
+/** The move being played, from the last frame to this one, in seconds: so splashes land exactly when feet do. */
+export type OnMove = (clip: string, from: number, to: number) => void;
 
 const _q = new Quaternion(), _p = new Quaternion(), _e = new Euler(), _v = new Vector3(), _w = new Vector3();
 
-export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean }>(
-  function Actor({ fini, mood = "happy", onReady, lively = true, ...group }, api) {
+export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove }>(
+  function Actor({ fini, mood = "happy", onReady, lively = true, stance, onMove, ...group }, api) {
     const holder = useRef<Group>(null), body = useRef<Group>(null);
     const [root, setRoot] = useState<Object3D | null>(null);
     const mixer = useMemo(() => (root ? new AnimationMixer(root) : null), [root]);
     const st = useRef({
       stretch: 0, speed: 0, face: null as FaceName | null, faceUntil: 0, worn: "", blinkAt: 1.5 + Math.random() * 3, look: null as Vector3 | null,
       yaw: 0, pitch: 0, height: 1.6, scale: 1, busy: 0, neck: null as Object3D | null, t: 0,
+      paws: {} as Partial<Record<"L" | "R", Object3D>>, now: null as null | { clip: string; action: ReturnType<AnimationMixer["clipAction"]>; at: number },
+      ends: 0, done: null as null | (() => void),
     }).current;
+    const idleName = useRef("");
     const idle = useRef<ReturnType<AnimationMixer["clipAction"]> | null>(null);
 
     useEffect(() => {
@@ -44,25 +53,30 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     useEffect(() => {
       if (!mixer || !root) return;
       let live = true;
-      void move(MOOD_CLIP[mood]).then((clip) => {
+      const stands = stance ?? MOOD_CLIP[mood];
+      void move(stands).then((clip) => {
         if (!live) return;
         const next = mixer.clipAction(clip), first = !idle.current;
         next.reset().setLoop(LoopRepeat, Infinity).setEffectiveWeight(1).play();
         if (idle.current && idle.current !== next) idle.current.crossFadeTo(next, 0.45, false);
         idle.current = next;
+        idleName.current = stands;
+        if (st.done) next.fadeOut(0); // mid-move: it comes in when the move ends
+        else st.now = { clip: stands, action: next, at: 0 };
         if (!first) return;
         mixer.update(0.01);
         const box = measure(root);
         st.scale = fit(box);
         st.height = (box.max.y - Math.max(0, box.min.y)) * st.scale;
         st.neck = root.getObjectByName("Fin_Bone_Neck") ?? null;
+        st.paws = { L: root.getObjectByName("Fin_Bone_Hand_L"), R: root.getObjectByName("Fin_Bone_Hand_R") };
         root.visible = true;
         onReady?.();
       }, () => {});
       return () => { live = false; };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mixer, root, mood]);
-    useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; }, [mixer]);
+    }, [mixer, root, mood, stance]);
+    useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; st.now = null; st.done?.(); st.done = null; }, [mixer, st]);
 
     useImperativeHandle(api, () => ({
       async act(name, speed = 1) {
@@ -73,9 +87,11 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         a.reset().setLoop(LoopOnce, 1).setEffectiveTimeScale(speed).setEffectiveWeight(1).fadeIn(0.18).play();
         a.clampWhenFinished = true;
         idle.current?.fadeOut(0.18);
-        await new Promise((r) => setTimeout(r, Math.max(100, (clip.duration / speed - 0.3) * 1000)));
-        if (mine === st.busy) idle.current?.reset().fadeIn(0.35).play();
-        a.fadeOut(0.35);
+        st.done?.();
+        st.now = { clip: name, action: a, at: 0 };
+        st.ends = st.t + Math.max(0.1, clip.duration / speed - 0.3); // the scene's own clock, so a stutter never cuts a move short
+        await new Promise<void>((r) => { st.done = r; });
+        if (st.now?.action !== a) a.fadeOut(0.35); // unless the same move was asked for again
       },
       boing(push) { st.speed += push * 9; },
       face(f, ms = 0) { st.face = f; st.faceUntil = ms ? st.t + ms / 1000 : Infinity; },
@@ -87,6 +103,12 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         out.z += 0.5 * s;
         return out;
       },
+      paw(side, out) {
+        const b = st.paws[side];
+        if (b) b.getWorldPosition(out);
+        return !!b;
+      },
+      size: () => st.scale,
       top(out) {
         holder.current!.getWorldPosition(out);
         out.y += st.height * holder.current!.getWorldScale(_w).y;
@@ -98,7 +120,20 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       if (!root || !mixer || !body.current) return;
       const d = Math.min(dt, 0.05);
       st.t += d;
+      if (st.done && st.t >= st.ends) {
+        st.done();
+        st.done = null;
+        if (idle.current) {
+          idle.current.reset().fadeIn(0.35).play();
+          st.now = { clip: idleName.current, action: idle.current, at: 0 };
+        }
+      }
       mixer.update(d);
+      if (st.now) {
+        const { clip, action, at } = st.now;
+        st.now.at = action.time;
+        onMove?.(clip, at, action.time);
+      }
 
       // A soft spring: volume stays the same, so tall means thin.
       st.speed += (-st.stretch * 210 - st.speed * 11) * d;
