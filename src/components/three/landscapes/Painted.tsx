@@ -18,21 +18,28 @@ function canvasFor({ x0, x1, y0, y1 }: Area, dots: number, paint: Paint) {
   t.anisotropy = 4;
   return t;
 }
-function skin(map: CanvasTexture) {
+function skin(map: CanvasTexture, lamp: { value: number }) {
   const m = new MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false, premultipliedAlpha: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
   m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", `
+    s.uniforms.uLamp = lamp;
+    s.fragmentShader = "uniform float uLamp;\n" + s.fragmentShader.replace("#include <map_fragment>", `
       vec4 paint = texture2D(map, vMapUv);
       if (paint.a < .004) discard;
-      diffuseColor *= vec4(pow(paint.rgb / paint.a, vec3(2.2)), paint.a);`);
+      vec3 seen = paint.rgb / paint.a;
+      // A grey day dims everything but the lamps, which are only the cosier for it.
+      float lit = uLamp * smoothstep(.2, .34, seen.r - seen.b) * smoothstep(.84, .97, seen.r);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), lit);
+      diffuseColor *= vec4(pow(seen, vec3(2.2)), paint.a);`);
   };
   m.customProgramCacheKey = () => "painted flat";
   return m;
 }
 
 /** `fine` is the part people look at most, painted again at full sharpness. */
-export function Painted({ z, area, fine, dots = 28, sharp = 84, paint, shade }: { z: number; area: Area; fine?: Area; dots?: number; sharp?: number; paint: Paint; shade: string }) {
-  const made = useMemo(() => [{ a: area, m: skin(canvasFor(area, dots, paint)), lift: 0 }, ...(fine ? [{ a: fine, m: skin(canvasFor(fine, sharp, paint)), lift: 0.01 }] : [])],
+export function Painted({ z, area, fine, dots = 28, sharp = 84, paint, shade, lamp }: { z: number; area: Area; fine?: Area; dots?: number; sharp?: number; paint: Paint; shade: string; lamp: number }) {
+  const on = useMemo(() => ({ value: 0 }), []);
+  on.value = lamp;
+  const made = useMemo(() => [{ a: area, m: skin(canvasFor(area, dots, paint), on), lift: 0 }, ...(fine ? [{ a: fine, m: skin(canvasFor(fine, sharp, paint), on), lift: 0.01 }] : [])],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [paint, dots, sharp]);
   useEffect(() => () => made.forEach(({ m }) => { m.map!.dispose(); m.dispose(); }), [made]);

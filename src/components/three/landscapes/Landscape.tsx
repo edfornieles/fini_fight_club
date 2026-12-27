@@ -24,7 +24,7 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
     <>
       <color attach="background" args={[fog]} />
       <fog attach="fog" args={[fog, 17, 52]} />
-      {scene.flats.map((f, i) => <Painted key={`${name} ${i}`} z={f.z} area={f.area} fine={f.fine} dots={(f.dots ?? 28) * k} sharp={(f.sharp ?? 84) * k} paint={paints[i]} shade={shade} />)}
+      {scene.flats.map((f, i) => <Painted key={`${name} ${i}`} z={f.z} area={f.area} fine={f.fine} dots={(f.dots ?? 28) * k} sharp={(f.sharp ?? 84) * k} paint={paints[i]} shade={shade} lamp={l.mix.lamp > 0.5 ? l.mix.lamp : 0} />)}
       <Floor scene={scene} l={l} shade={shade} />
       {/* Crisp cast shadows, tinted cool like a painter would. */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow raycast={() => null}>
