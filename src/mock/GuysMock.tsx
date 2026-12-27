@@ -6,6 +6,8 @@ import { FiniCard } from "../components/cards/FiniCard";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { FiniModel } from "../components/three/FiniModel";
 import { PaintedMeadow } from "../components/three/PaintedMeadow";
+import EXPR from "../../public/face/expressions.json";
+import { applyExpression } from "../lib/finiFaceMood";
 import { roster } from "../game/run/roster";
 import { useNarrow } from "../hooks/useNarrow";
 import { clanColor } from "../lib/clanColor";
@@ -22,7 +24,7 @@ const CLIPS = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 
 export default function GuysMock() {
   const narrow = useNarrow(), phase = currentPhase(), who = TEAM[pick], [head, setHead] = useState<[number, number] | null>(null);
-  const spots: [number, number, number][] = narrow ? [[-1.13, 0.35, 0.16], [0, -0.75, 0], [1.13, 0.35, -0.16]] : [[-2.25, 0.35, 0.2], [0, -0.35, 0], [2.25, 0.35, -0.2]];
+  const spots: [number, number, number][] = narrow ? [[asleep.includes(0) ? -1.05 : -1.13, 0.35, 0.16], [0, -0.75, 0], [asleep.includes(2) ? 0.72 : 1.08, asleep.includes(2) ? 0.2 : 0.35, -0.16]] : [[-2.25, 0.35, 0.2], [0, -0.35, 0], [2.25, 0.35, -0.2]];
   const aim = SWAP ? (narrow ? { x: 0.5, y: 0.4, high: 7.7, at: 0 } : { x: 0.5, y: 0.46, high: 6.1, at: 0 }) : pick >= 0 ? (narrow ? { x: 0.5, y: 0.53, high: 5.3, at: spots[pick][0] } : { x: 0.5, y: 0.6, high: 4.3, at: spots[pick][0] }) : narrow ? { x: 0.5, y: 0.605, high: 7.7, at: 0 } : { x: 0.5, y: 0.65, high: 5.7, at: 0 };
   const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.7 : 1, talker = pick >= 0 ? pick : +(q.get("talk") ?? 1);
   return (
@@ -31,7 +33,7 @@ export default function GuysMock() {
         <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0 }}>
           <Framing {...aim} />
           <Meadow><PaintedMeadow phase={phase} light /></Meadow>
-          <HomeTree phase={phase} colours={TEAM.map((f) => clanColor(f.clan))} best={clanColor(TEAM[1].clan)} name="My Guys" up={TEAM.map((_, i) => !asleep.includes(i))} post={q.has("post")} basket={narrow ? [0, 0, 0.75] : [1.12, 0, 0.75]} />
+          <HomeTree phase={phase} colours={TEAM.map((f) => clanColor(f.clan))} best={clanColor(TEAM[1].clan)} name="My Guys" up={TEAM.map((_, i) => !asleep.includes(i))} post={q.has("post")} basket={narrow ? [asleep.length ? -0.1 : 0, 0, asleep.length ? 1.15 : 0.75] : [1.12, 0, 0.75]} />
           <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
           <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
           <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
@@ -55,7 +57,7 @@ export default function GuysMock() {
         </div>}
       </section>
       <section className="gm-below">
-        <div className="gm-title"><h2>Who lives here</h2><a href="#x">Swap</a></div>
+        <div className="gm-title"><h2>Who lives here</h2><a href="#x">Change</a></div>
         <ul className="gm-cards">{[1, 0, 2].map((i) => <li key={i}><FiniCard fini={TEAM[i]} level={[3, 4, 2][i]} /></li>)}</ul>
         <div className="gm-record"><h2>12 won, 7 lost</h2><p>One cup so far, and a souvenir to show for it.</p>
           <ol>{[["Won", "The Puddle Club", "Floss stood out"], ["Won", "Night Shift", "Ember stood out"], ["Lost", "Big Kevin's Lot", "Zip stood out"]].map(([a, b, c]) => <li key={b}><b>{a}</b><span>{b}</span><span>{c}</span></li>)}</ol></div>
@@ -72,13 +74,14 @@ function Swap() {
 const Icon = ({ label, d }: { label: string; d: string }) => <button aria-label={label}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></button>;
 
 function Who({ id, at, clip, colour, ring, onHead }: { id: number; at: [number, number, number]; clip: string; ring: boolean; colour: string; onHead?: (at: [number, number]) => void }) {
-  const g = useRef<Group>(null), n = useRef(0), v = new Vector3();
+  const g = useRef<Group>(null), rig = useRef<Object3D | null>(null), n = useRef(0), v = new Vector3();
   useFrame(({ camera }) => {
     if (n.current++ === 0) PIC.__ready = (PIC.__ready ?? 0) + 1;
     if (n.current % 10 === 1) g.current!.traverse((m) => { m.castShadow = true; });
+    if (clip === "fin_custom_slumber" && rig.current && n.current % 12 === 0) applyExpression(rig.current, { eyes: EXPR.eyes.indexOf("closed"), mouth: EXPR.mouth.indexOf("o"), brows: 0 });
     if (onHead && (n.current === 3 || n.current === 20)) { v.set(at[0], 2.12, at[1]).project(camera); onHead([(v.x + 1) / 2, (1 - v.y) / 2]); }
   });
-  return <group ref={g} position={[at[0], 0, at[1]]} rotation-y={at[2]}>{ring && <mesh position-y={0.02} rotation-x={-Math.PI / 2}><ringGeometry args={[0.74, 0.86, 56]} /><meshBasicMaterial color="#ffd95f" toneMapped={false} /></mesh>}{DUMMY ? <><mesh position-y={1.3}><sphereGeometry args={[0.62, 24, 18]} /><meshStandardMaterial color={colour} /></mesh><mesh position-y={0.4}><capsuleGeometry args={[0.32, 0.3, 8, 16]} /><meshStandardMaterial color={colour} /></mesh></> : <FiniModel tokenId={id} mood="happy" clip={clip} compact />}</group>;
+  return <group ref={g} position={[at[0], 0, at[1]]} rotation-y={at[2]}>{ring && <mesh position-y={0.02} rotation-x={-Math.PI / 2}><ringGeometry args={[0.74, 0.86, 56]} /><meshBasicMaterial color="#ffd95f" toneMapped={false} /></mesh>}{DUMMY ? <><mesh position-y={1.3}><sphereGeometry args={[0.62, 24, 18]} /><meshStandardMaterial color={colour} /></mesh><mesh position-y={0.4}><capsuleGeometry args={[0.32, 0.3, 8, 16]} /><meshStandardMaterial color={colour} /></mesh></> : <FiniModel tokenId={id} mood="happy" clip={clip} rigRef={rig} compact />}</group>;
 }
 /** The nearest flowers are only big blobs from here. */
 function Meadow({ children }: { children: React.ReactNode }) {
