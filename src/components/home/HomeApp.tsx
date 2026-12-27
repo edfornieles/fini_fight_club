@@ -1,6 +1,8 @@
 /** The app, which isn't out yet: six Finiboos at once, each living something different that a person can link. */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
+import { LETTERS_OPEN } from "../LetterBox";
 
 export function HomeApp() {
   const film = useRef<HTMLVideoElement>(null);
@@ -42,7 +44,11 @@ function SignUp() {
     const { error } = await supabase.rpc("app_news_join", { address: email });
     setState(error ? "failed" : "done");
   }
-  if (state === "done") return <p className="home-app__form" role="status">You're on the list.</p>;
+  if (state === "done") return <p className="home-app__form" role="status">
+      <span>You're on the list.</span>
+      {/* That list gets one email. Letters are a separate yes. */}
+      {LETTERS_OPEN && <Link className="fb-button" to="/letters" state={{ email }}>Get letters from Finiboos too</Link>}
+    </p>;
   return (
     <form className="home-app__form" onSubmit={(e) => void send(e)}>
       <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Your email, for one message when the app is out" />

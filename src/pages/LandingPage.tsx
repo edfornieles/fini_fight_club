@@ -1,6 +1,7 @@
 import { ExploreSection } from "../components/ExploreSection";
 import { FooterSection } from "../components/FooterSection";
 import { StoreSection } from "../components/StoreSection";
+import { LetterBox, LETTERS_OPEN } from "../components/LetterBox";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEffect } from "react";
@@ -24,6 +25,7 @@ export function LandingPage() {
       <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
       <StoreSection />
       {!myBud && <ExploreSection />}
+      {LETTERS_OPEN && <LetterBox />}
       <FooterSection />
     </div>
   );

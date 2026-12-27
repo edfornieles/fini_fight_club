@@ -1,5 +1,6 @@
 /** /privacy: what Fini keeps, in plain words. Keep it true to the code: update it
  *  whenever accountStore, moodSources or an outside service changes. */
+import { LETTERS_OPEN } from "../components/LetterBox";
 import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
 export function PrivacyPage() {
@@ -39,6 +40,13 @@ export function PrivacyPage() {
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
 
+      {LETTERS_OPEN && (
+        <PolicySection title="If you ask for letters from Finiboos">
+          <p>We send you a letter about once a month, which may include news about Finiboo. We only start once you've pressed the button in the email we send to check it's you. If you never press it, you're not on the list.</p>
+          <p>We keep your email address, when you joined, and whether you've stopped. Every letter has a link to stop at once, or you can email <HelpEmail />. After you stop, we keep the address only so that we don't write to it again, unless you ask us to delete it. We don't track whether you open a letter or what you press in it. You can say yes to this yourself from 14, or from 16 in the EU.</p>
+        </PolicySection>
+      )}
+
       <PolicySection title="Your location">
         <p>Finiboo only uses your location if you connect a Finiboo to the weather near you and your browser asks you to allow it. Your location then goes to Open-Meteo, a weather service, to get the forecast. We don't save it. You can type a city instead, or turn location off in your browser at any time.</p>
       </PolicySection>
@@ -47,6 +55,7 @@ export function PrivacyPage() {
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
           <li><b>Supabase</b> stores accounts, and the emails of people waiting for the app, in Ireland.</li>
+          {LETTERS_OPEN && <li><b>Resend</b>, in the United States, keeps the list for the letters and sends them.</li>}
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
