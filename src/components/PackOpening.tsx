@@ -46,7 +46,7 @@ export function PackOpening({ open, onClose }: { open: () => Promise<number[]> |
     setError("");
     const got = await open();
     if (got.length) { fetchInside(got); return setIds(got); }
-    setError("This pack couldn't open just now. Your Stars are safe.");
+    setError("We couldn't open this pack just now. Wait a moment, then try again.");
     setTorn(false);
     setTries((n) => n + 1); // a whole pack again
     setStage("sealed");

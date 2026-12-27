@@ -24,7 +24,7 @@ import {
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
 import { displayFiniName } from "../state/finiNamesStore";
-import { sendTrade, useTradeMat } from "../state/tradeMat";
+import { openStarPack, sendTrade, useTradeMat } from "../state/tradeMat";
 import "../styles/finiboo.css";
 import "./collection.css";
 
@@ -41,7 +41,6 @@ export function CollectionPage() {
     swapWithBench,
 
     releaseToStars,
-    buyBonusPack,
   } = useAccount();
 
   const [pickedBench, setPickedBench] = useState<number | null>(null);
@@ -72,7 +71,7 @@ export function CollectionPage() {
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
   const picking = pickedBench !== null;
-  const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked && !(packServer && mat.busy);
+  const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked;
 
   function flash(msg: string) {
     setToast(msg);
@@ -118,8 +117,7 @@ export function CollectionPage() {
   useEffect(() => { if (packDemo) setOpening(true); }, [packDemo]);
   async function openPack(): Promise<number[]> {
     if (packDemo) return (starters ?? []).slice(0, BONUS_PACK_SIZE);
-    const added = packServer ? (await sendTrade({ action: "pack" }))?.cards.slice(-BONUS_PACK_SIZE) : buyBonusPack();
-    return added ?? [];
+    return openStarPack();
   }
 
   if (!starters)
