@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [phone-trip, phone-feed phone-move, desk-feed desk-move, phone-many phone-close, desk-day phone-name] } }
+    strategy: { fail-fast: false, matrix: { what: [desk-full phone-full, desk-row desk-shelf, phone-shelf desk-bare, desk-feed phone-feed, desk-move phone-move, phone-trip, phone-energy phone-many] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
