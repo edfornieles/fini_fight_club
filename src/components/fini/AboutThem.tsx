@@ -37,7 +37,7 @@ export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
       {open && fini && <CardOpen slot={{ fini, level } as Parameters<typeof CardOpen>[0]["slot"]} onClose={() => setOpen(false)} />}
       <div className="them__facts">
         <section>
-          <h2>{name}</h2>
+          <h2>About {name}</h2>
           <p className="them__lore">{loreOf(tokenId, fini?.family, name)}</p>
           {!mine && <p className="them__quiet">{name} keeps a diary. It's locked, and {name} is sitting on it.</p>}
         </section>
@@ -115,7 +115,7 @@ function Today({ name }: { name: string }) {
     <section>
       <h2>Today</h2>
       <div className="them__gift">
-        {gift.ready ? <><p>{name} has something for you.<small>Day {gift.day} of 7 in a row</small></p><button type="button" className="fb-button" onClick={() => setGot(claim()?.day ?? 0)}>Open it</button></>
+        {gift.ready ? <><p>{name} is hiding something behind its back.<small>Day {gift.day} of 7 in a row</small></p><button type="button" className="fb-button" onClick={() => setGot(claim()?.day ?? 0)}>Open it</button></>
           : <p>{got ? `You got ${inside(got)}.` : "You've had today's gift."}<small>Tomorrow: {inside((gift.day % 7) + 1)}</small></p>}
       </div>
       <ul className="them__jobs">
