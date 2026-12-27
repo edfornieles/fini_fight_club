@@ -1,66 +1,64 @@
 package boo.fini.widget;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Iterator;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * How well one Fini is looked after. The widget and the app both go through here, so they always agree.
- * Nothing bad ever happens to a neglected Fini: it gets peckish, never ill.
+ * Pats and snacks on the home screen while the app is shut. The app has the real rules (src/world/home.ts) and leaves
+ * a note of what's in the cupboard. What happens here waits in a list, and the app counts it when it next opens.
  */
 final class Care {
-    static final int FULL = 5, HEARTS_PER_PACK = 40;
-    private static final long HUNGER = 3 * 3600_000L, STROKE = 60_000L;
+    static final int FEEDS_A_DAY = 3;
+    /** The cupboard is empty. */
+    static final String NONE = "";
 
-    int hearts;
-    int full = 2;
-    long fullAt, strokedAt;
+    private Care() {}
 
-    static Care from(JSONObject o) {
-        Care c = new Care();
-        if (o == null) return c;
-        c.hearts = o.optInt("hearts");
-        c.full = o.optInt("full", 2);
-        c.fullAt = o.optLong("fullAt");
-        c.strokedAt = o.optLong("strokedAt");
-        return c;
-    }
-
-    JSONObject json() {
-        try {
-            return new JSONObject().put("hearts", hearts).put("full", full).put("fullAt", fullAt).put("strokedAt", strokedAt);
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
+    /** Adds a snack to the list. Returns which treat it was, NONE when there are none left, or null when it's too full. */
+    static String feed(JSONObject larder, JSONArray done, int fini, long now) throws JSONException {
+        String day = day(now);
+        JSONObject left = new JSONObject(), had = larder.optJSONObject("treats");
+        for (Iterator<String> i = had == null ? java.util.Collections.<String>emptyIterator() : had.keys(); i.hasNext();) {
+            String t = i.next();
+            left.put(t, had.optInt(t));
         }
-    }
-
-    /** A Fini gets one snack hungrier every three hours. */
-    void settle(long now) {
-        if (fullAt == 0 || fullAt > now) fullAt = now;
-        long steps = (now - fullAt) / HUNGER;
-        if (steps <= 0) return;
-        full = (int) Math.max(0, full - steps);
-        fullAt += steps * HUNGER;
-    }
-
-    /** Does one kind thing. Returns the hearts it earned, or -1 when the Fini is too full to eat. */
-    int give(String kind, int amount, long now) {
-        settle(now);
-        int earned;
-        switch (kind) {
-            case "feed":
-                if (full >= FULL) return -1;
-                full++;
-                earned = 2;
-                break;
-            case "play":
-                earned = Math.max(0, Math.min(10, amount));
-                break;
-            default: // stroking is always welcome, but earns at most a heart a minute
-                if (now - strokedAt < STROKE && now >= strokedAt) return 0;
-                strokedAt = now;
-                earned = 1;
+        JSONObject today = larder.optString("day").equals(day) ? larder.optJSONObject("fed") : null;
+        int fed = today == null ? 0 : today.optInt(String.valueOf(fini));
+        for (int i = 0; i < done.length(); i++) {
+            JSONObject d = done.getJSONObject(i);
+            if (!d.optString("do").equals("feed")) continue;
+            String t = d.optString("treat");
+            left.put(t, left.optInt(t) - 1);
+            if (d.optInt("fini") == fini && day(d.optLong("at")).equals(day)) fed++;
         }
-        hearts += earned;
-        return earned;
+        JSONObject loves = larder.optJSONObject("loves");
+        String best = loves == null ? "" : loves.optString(String.valueOf(fini)), treat = left.optInt(best) > 0 ? best : NONE;
+        int most = 0;
+        for (Iterator<String> i = left.keys(); treat.equals(NONE) && i.hasNext();) most = Math.max(most, left.optInt(i.next()));
+        for (Iterator<String> i = left.keys(); treat.equals(NONE) && most > 0 && i.hasNext();) {
+            String t = i.next();
+            if (left.optInt(t) == most) treat = t;
+        }
+        if (treat.equals(NONE)) return NONE;
+        if (fed >= FEEDS_A_DAY) return null;
+        done.put(new JSONObject().put("do", "feed").put("fini", fini).put("treat", treat).put("at", now));
+        return treat;
     }
+
+    /** Always welcome, and only the first few in a day are worth telling the app about. */
+    static void pat(JSONArray done, int fini, long now) throws JSONException {
+        int n = 0;
+        for (int i = 0; i < done.length(); i++) {
+            JSONObject d = done.getJSONObject(i);
+            if (d.optString("do").equals("cuddle") && d.optInt("fini") == fini && day(d.optLong("at")).equals(day(now))) n++;
+        }
+        if (n < FEEDS_A_DAY) done.put(new JSONObject().put("do", "cuddle").put("fini", fini).put("at", now));
+    }
+
+    /** The day turns at midnight UTC, the same as on fini.boo. */
+    static String day(long at) { return Instant.ofEpochMilli(at).atZone(ZoneOffset.UTC).toLocalDate().toString(); }
 }

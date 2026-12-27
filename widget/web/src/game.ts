@@ -1,22 +1,30 @@
 /** Who you have, what they're called, what they're linked to. Saved on the phone on every change. */
 import { create } from "zustand";
 import { roster, type Fini } from "../../../src/game/run/roster";
+import { alone, cleanKept, type Kept } from "../../../src/world/homeSync";
+import { PACK_STARS, WELCOME_STARS } from "../../../src/world/account";
+import { larder } from "./care";
 import { load, save, type Link } from "./native";
 import { FAMILY, rarity } from "./families";
 import type { BallId } from "./balls";
 import type { FindId } from "./trips";
 
 export const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
-export const PACK = 5, NEXT_PACK = 3, HEARTS_PER_PACK = 40; // the last one matches Care.java
+export const PACK = 5, NEXT_PACK = 3;
+export { PACK_STARS };
 
-export type Saved = {
+/** What an account has too. */
+export type Mine = { finis: number[]; favourite: number; names: Record<string, string>; stars: number };
+
+export type Saved = Mine & {
   adult: boolean;
-  finis: number[];
-  favourite: number;
-  names: Record<string, string>;
   links: Record<string, Link>;
-  /** Packs opened after the first. */
-  opened: number;
+  /** Treats, closeness, the daily gift and jobs. See care.ts. */
+  kept: Kept;
+  /** The fini.boo account this phone belongs to, what it had before that, and what the account hasn't heard yet. See member.ts. */
+  account: { id: string; email: string } | null;
+  aside: Mine | null;
+  unsent: { favourite?: number; names?: Record<string, string> };
   quiet: boolean;
   /** Hold the widget still. */
   still: boolean;
@@ -34,19 +42,20 @@ export type Saved = {
   /** The last day it was woken in the morning. */
   woke: number;
 };
-const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, links: {}, opened: 0, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
+export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
+
+const read = (): Saved => { const s = load(); return { ...FRESH, ...s, kept: cleanKept(s.kept) ?? alone() }; };
 
 type Game = Saved & { set: (change: Partial<Saved>) => void; reload: () => void };
 export const useGame = create<Game>((put, get) => ({
-  ...FRESH,
-  ...load(),
+  ...read(),
   set: (change) => {
     put(change);
     const s = get();
-    // The widget can only read what is saved, so it gets everyone's name and family.
-    save({ ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])), kin: Object.fromEntries(s.finis.map((id) => [id, byId.get(id)?.family])) });
+    // The widget can only read what is saved, so it gets everyone's name and family, and what's in the cupboard.
+    save({ larder: larder(s.finis, s.kept), ...Object.fromEntries((Object.keys(FRESH) as (keyof Saved)[]).map((k) => [k, s[k]])), called: Object.fromEntries(s.finis.map((id) => [id, nameOf(id, s.names)])), kin: Object.fromEntries(s.finis.map((id) => [id, byId.get(id)?.family])) });
   },
-  reload: () => put({ ...FRESH, ...load() }),
+  reload: () => put(read()),
 }));
 
 export const nameOf = (id: number, names = useGame.getState().names) => names[id] ?? byId.get(id)?.name ?? "Finiboo";
