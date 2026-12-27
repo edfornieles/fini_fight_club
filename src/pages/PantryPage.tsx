@@ -140,12 +140,12 @@ export function PantryPage() {
           <div className="pantry-shelf">
             {GEAR_LIST.map((g) => (
               <article key={g.id} className="treat is-gear">
-                <div className="treat__icon" aria-hidden="true">{g.icon}</div>
+                <div className="treat__icon" aria-hidden="true"><ItemIcon id={g.id} /></div>
                 <h3>{g.name}</h3>
                 <b className="treat__effect">{g.effect}</b>
                 <div className="treat__row">
                   <span>In bag ×{e.gear[g.id] ?? 0}</span>
-                  <button type="button" disabled={stars < g.price} onClick={() => e.buyGear(g.id) && say(`${g.icon} ${g.name} is in your bag!`)}>
+                  <button type="button" disabled={stars < g.price} onClick={() => e.buyGear(g.id) && say(`${g.name} is in your bag!`)}>
                     Buy · ⭐ {g.price}
                   </button>
                 </div>
@@ -158,7 +158,7 @@ export function PantryPage() {
               return (
                 <div key={f.tokenId} className={`gear-slot${on ? " is-on" : ""}`}>
                   <b>{displayFiniName(f)}</b>
-                  <span className="gear-slot__worn">{on ? `${GEAR[on].icon} ${GEAR[on].name}` : "Nothing on yet"}</span>
+                  <span className="gear-slot__worn">{on ? <><ItemIcon id={on} /> {GEAR[on].name}</> : "Nothing on yet"}</span>
                   <select
                     aria-label={`Gear for ${displayFiniName(f)}`}
                     value={on ?? ""}
@@ -166,7 +166,7 @@ export function PantryPage() {
                   >
                     <option value="">No gear</option>
                     {GEAR_LIST.filter((g) => (e.gear[g.id] ?? 0) > 0 || on === g.id).map((g) => (
-                      <option key={g.id} value={g.id}>{g.icon} {g.name}: {g.effect}</option>
+                      <option key={g.id} value={g.id}>{g.name}: {g.effect}</option>
                     ))}
                   </select>
                 </div>

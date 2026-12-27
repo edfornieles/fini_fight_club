@@ -6,14 +6,14 @@
 import type { DojoUnit } from "./dojo/types";
 
 export type GearId = "acornhelm" | "teacosy" | "chiliscarf" | "berrypack" | "starboots";
-export type GearDef = { id: GearId; icon: string; name: string; price: number; effect: string; atk?: number; hp?: number; held?: DojoUnit["held"] };
+export type GearDef = { id: GearId; name: string; price: number; effect: string; atk?: number; hp?: number; held?: DojoUnit["held"] };
 
 export const GEAR: Record<GearId, GearDef> = {
-  acornhelm: { id: "acornhelm", icon: "⛑️", name: "Acorn Helmet", price: 40, effect: "Blocks the first hit", held: "acorn" },
-  teacosy: { id: "teacosy", icon: "🫖", name: "Tea Cosy Cape", price: 35, effect: "+3 ♥ after the first hurt", held: "chamomile" },
-  chiliscarf: { id: "chiliscarf", icon: "🧣", name: "Chili Scarf", price: 35, effect: "+1 ⚔ attack", atk: 1 },
-  berrypack: { id: "berrypack", icon: "🎒", name: "Berry Backpack", price: 30, effect: "+2 ♥ health", hp: 2 },
-  starboots: { id: "starboots", icon: "👢", name: "Star Boots", price: 60, effect: "+1 ⚔ and +1 ♥", atk: 1, hp: 1 },
+  acornhelm: { id: "acornhelm", name: "Acorn Helmet", price: 40, effect: "Blocks the first hit", held: "acorn" },
+  teacosy: { id: "teacosy", name: "Tea Cosy Cape", price: 35, effect: "+3 ♥ after the first hurt", held: "chamomile" },
+  chiliscarf: { id: "chiliscarf", name: "Chili Scarf", price: 35, effect: "+1 ⚔ attack", atk: 1 },
+  berrypack: { id: "berrypack", name: "Berry Backpack", price: 30, effect: "+2 ♥ health", hp: 2 },
+  starboots: { id: "starboots", name: "Star Boots", price: 60, effect: "+1 ⚔ and +1 ♥", atk: 1, hp: 1 },
 };
 export const GEAR_LIST = Object.values(GEAR);
 /** The most stat points (⚔ + ♥) one piece of gear adds; matchmaking allows for it. */

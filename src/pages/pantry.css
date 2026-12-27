@@ -15,7 +15,7 @@
 .treat { background: #fff; border-radius: 26px; padding: 18px; border: 3px solid #ffd9e8; display: grid; gap: 6px; align-content: start; box-shadow: 0 8px 0 #ffe3ee; transition: transform .2s; }
 .treat:hover { transform: translateY(-4px) rotate(-1deg); }
 .treat.is-gear { border-color: #c9d8ff; box-shadow: 0 8px 0 #dfe8ff; }
-.treat__icon { font-size: 56px; text-align: center; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); animation: treatBob 3s ease-in-out infinite; }
+.treat__icon { font-size: 88px; line-height: 1.4; text-align: center; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); animation: treatBob 3s ease-in-out infinite; }
 .treat:nth-child(2n) .treat__icon { animation-delay: -1.5s; }
 .treat h3 { margin: 4px 0 0; font-size: 19px; }
 .treat p { margin: 0; color: #8a6a48; font-size: 14px; }

@@ -4,7 +4,7 @@
  * A whole model is one mesh and one outline, however many parts it has, which keeps phones quick.
  */
 import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, Euler, Group, LatheGeometry, Matrix4, Mesh, Quaternion, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export type V3 = [number, number, number];
 /** One colour, or a colour for each point (in the part's own space, before it is moved into place). */
@@ -121,6 +121,15 @@ export function ramp(c: Color, u: number, ...stops: string[]) {
   return c.set(stops[i]).lerp(other.set(stops[i + 1]), at - i);
 }
 
+/** Moves every point of a shape, then joins its seams so the light runs over them smoothly. */
+export function shaped(geo: BufferGeometry, move?: (p: Vector3) => void) {
+  const g = new BufferGeometry(), pos = geo.attributes.position.clone(), p = new Vector3();
+  if (move) for (let i = 0; i < pos.count; i++) { move(p.fromBufferAttribute(pos, i)); pos.setXYZ(i, p.x, p.y, p.z); }
+  g.setAttribute("position", pos); g.setIndex(geo.index);
+  const joined = mergeVertices(g, 1e-4);
+  joined.computeVertexNormals();
+  return joined;
+}
 export const ball = new SphereGeometry(1, 24, 16);
 export const bead = new SphereGeometry(1, 7, 5);
 /** A smooth outline turned on a wheel, given from the bottom up. */
@@ -133,8 +142,7 @@ export function rope(path: V3[], thick: (u: number) => number, along = 40, round
     const u = i / along, c = curve.getPointAt(u), r = i === 0 || i === along ? 0.0005 : thick(u);
     for (let j = 0; j <= round; j++) { const k = i * (round + 1) + j; v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
   }
-  g.computeVertexNormals();
-  return g;
+  return shaped(g);
 }
 /** A flat outline, plumped up. `outline` goes once around as its number goes 0 to 1; `bend` then curls the sheet. */
 export function pillow(outline: (u: number) => [number, number], thick: number, bend?: (p: Vector3) => void, around = 56, rings = 12) {
@@ -190,8 +198,8 @@ export function runny(radius: (y: number) => number, top: number, reach: (a: num
       if (i < around && j < down) { const k = i * (down + 1) + j; ix.push(k, k + 1, k + down + 2, k, k + down + 2, k + down + 1); }
     }
   }
-  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(ix); g.computeVertexNormals();
-  return g;
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(ix);
+  return shaped(g);
 }
 /** Reads how wide a turned shape is at a height, between the points it was drawn from. */
 export function widthAt(pts: [number, number][]) {

@@ -14,7 +14,7 @@ import {
   MathUtils,
   Vector3,
   type Group,
-  type MeshPhysicalMaterial,
+  type Material,
   Mesh,
   type Object3D,
   type PerspectiveCamera,
@@ -176,7 +176,7 @@ function Treat({ snack, still }: { snack: SnackId; still: boolean }) {
       model.traverse((o) => {
         if (!(o instanceof Mesh)) return;
         o.geometry.dispose();
-        (o.material as MeshPhysicalMaterial).dispose();
+        (o.material as Material).dispose();
       }),
     [model],
   );
