@@ -37,6 +37,7 @@ export function PantryPage() {
   return (
     <main className="pantry pantry-wall">
       <header className="pantry__top">
+        {starters && <Link to="/start" className="pantry__back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7" /></svg>My Guys</Link>}
         <h1>Pantry</h1>
         <p>{starters ? "Press anything to take it off the shelf." : <><Link to="/start">Pick your three</Link> and they can eat from here.</>}</p>
       </header>
