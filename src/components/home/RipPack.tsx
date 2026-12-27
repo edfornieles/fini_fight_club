@@ -146,7 +146,7 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
       <mesh ref={shade} rotation-x={-Math.PI / 2} position={[0, 0.03, 0.4]}><planeGeometry args={[2.6, 1.3]} /><Fade colour="22,18,60" /></mesh>
       <group ref={rays} position={[0, 2.6, -0.1]}>
         {Array.from({ length: 16 }, (_, i) => (
-          <mesh key={i} rotation-z={(i * Math.PI) / 8} scale-y={i % 2 ? 1 : 0.72}><Ray /><meshBasicMaterial vertexColors color={["#fff6c9", "#ffd1ec", "#c9f0ff"][i % 3]} transparent opacity={0} blending={AdditiveBlending} depthWrite={false} toneMapped={false} side={DoubleSide} /></mesh>
+          <mesh key={i} rotation-z={(i * Math.PI) / 8} scale-y={i % 2 ? 1 : 0.72}><Ray /><meshBasicMaterial vertexColors color={["#fff6c9", "#ffd1ec", "#c9f0ff"][i % 3]} transparent opacity={0} depthWrite={false} toneMapped={false} side={DoubleSide} /></mesh>
         ))}
       </group>
       <mesh ref={ring} position={[0, 2.5, 0.2]} visible={false}><ringGeometry args={[0.92, 1, 64]} /><meshBasicMaterial color="#fff3cf" transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
@@ -236,7 +236,7 @@ function Ray() {
   const g = useMemo(() => {
     const b = new BufferGeometry();
     b.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 0, -0.34, 3.6, 0, 0.34, 3.6, 0]), 3));
-    b.setAttribute("color", new BufferAttribute(new Float32Array([1, 1, 1, 0, 0, 0, 0, 0, 0]), 3)); // light added on top, so black is nothing
+    b.setAttribute("color", new BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0]), 4)); // fades out along its length
     return b;
   }, []);
   return <primitive object={g} attach="geometry" />;
