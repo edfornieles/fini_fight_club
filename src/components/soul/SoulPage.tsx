@@ -15,7 +15,7 @@ import { inkOf } from "../../world/soul";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { arrive, keepPicture, settled } from "./arrival";
 import { SoulScene, timesFor, type Step } from "./SoulScene";
-import { SOULS, type Choice } from "./souls";
+import { SOULS, under, type Choice } from "./souls";
 import "./soul.css";
 
 const HOLD = 1500; // ms
@@ -27,9 +27,10 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   // Starts at what it has now.
   const [front, setFront] = useState(() => Math.max(0, SOULS.findIndex((s) => s.id === moodLinkFor(tokenId)?.sourceId)));
-  const turn = useRef(front), hold = useRef(0), soul = SOULS[front];
+  const turn = useRef(front), hold = useRef(0);
   const [step, setStep] = useState<"choose" | "ask" | "hold" | "moment">("choose"), [all, setAll] = useState(false);
   const [link, setLink] = useState<MoodLink | null>(null), [reading, setReading] = useState<MoodReading | null>(null), [failed, setFailed] = useState(false);
+  const souls = useMemo(() => SOULS.map((s) => under(s, reading?.weather)), [reading?.weather]), soul = souls[front];
   const [seen, setSeen] = useState(""), [leaving, setLeaving] = useState(false), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (step !== "choose") heading.current?.focus({ preventScroll: true }); }, [step]);
 
@@ -120,10 +121,10 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
 
   const credit = moodSourceById(soul.id)?.credit, scene: Step = step === "ask" ? "hold" : step;
   return (
-    <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--mid": soul.sky[1], "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0] } as CSSProperties} onKeyDown={keys}>
+    <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--mid": soul.sky[1], "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0], "--line": `color-mix(in srgb, ${soul.sky[0]} 45%, #0b1030)` } as CSSProperties} onKeyDown={keys}>
       <div className="soul__scene" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
-          <SoulScene tokenId={tokenId} souls={SOULS} front={front} turn={turn} step={scene} hold={hold} told={told ?? NOTHING} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />
+          <SoulScene tokenId={tokenId} souls={souls} front={front} turn={turn} step={scene} hold={hold} told={told ?? NOTHING} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />
         </ArenaErrorBoundary>
       </div>
       <div className="soul__bank" aria-hidden="true" />

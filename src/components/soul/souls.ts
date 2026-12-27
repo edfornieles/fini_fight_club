@@ -2,6 +2,7 @@
  *  lib/moodSources.ts and lib/moreSources.ts, the little worlds in Things.tsx. To take one away, set `off`. */
 import { moodSourceById } from "../../lib/moodSources";
 import { tooHeavy } from "../../lib/tooHeavy";
+import type { WeatherKind } from "../../lib/weather";
 
 export type Choice = { label: string; detail?: string; config: Record<string, string> };
 /** Top of the sky, middle, low down, its light, and the sparks it is made of. */
@@ -53,3 +54,9 @@ const ALL: Soul[] = [
   { id: "game", name: "Our battles", it: "our battles", line: "Every cup you've fought together.", wants: "All of them? Even that one?", sky: ["#3a1560", "#e0563f", "#ffd98c", "#ffd95f", "#ff8f6b"] },
 ];
 export const SOULS = ALL.filter((s) => !s.off);
+
+/** The weather's sky is the town's own: night over there is night here. A plain bright day keeps the usual one. */
+const NIGHT: Sky = ["#0b1440", "#2f4596", "#b4c1f2", "#fff3cf", "#fff8e2"], GREY: Sky = ["#3d5680", "#7f9dc4", "#dfe8f5", "#e3efff", "#ffffff"];
+const DARK: Sky = ["#1d2547", "#4b5a8c", "#c2cbe8", "#fff0a8", "#ffffff"], WHITE: Sky = ["#4a6fa8", "#a3c4e8", "#f2f7ff", "#ffffff", "#ffffff"];
+const OVER: Partial<Record<WeatherKind, Sky>> = { "clear-night": NIGHT, grey: GREY, fog: GREY, drizzle: GREY, rain: GREY, ice: GREY, downpour: DARK, storm: DARK, hail: DARK, snow: WHITE, "heavy-snow": WHITE };
+export const under = (soul: Soul, weather?: WeatherKind): Soul => { const sky = soul.id === "weather" && weather && OVER[weather]; return sky ? { ...soul, sky } : soul; };
