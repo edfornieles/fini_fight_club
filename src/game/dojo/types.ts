@@ -22,8 +22,11 @@ export interface SnackDef {
   icon: string;
   cost: number;
   summary: string;
-  /** Held items replace the held slot; stat snacks apply immediately. */
-  held?: boolean;
+  /**
+   * A Fini eats this by itself: as it steps in, after it is first hurt, or once it is down to
+   * half health. The extra health and attack last for that battle.
+   */
+  eat?: { when: "enter" | "hurt" | "low"; hp?: number; atk?: number };
 }
 
 export type SouvenirId = "tv" | "cushion" | "mushroom" | "flower" | "cup" | "rug";

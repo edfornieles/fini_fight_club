@@ -6,7 +6,7 @@ import { Friendship } from "./DojoRewards";
  * Battles are one against one, like a Pokémon duel: the next Fini pops in
  * when a teammate is knocked out, and nobody acts from off screen.
  */
-import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html } from "@react-three/drei";
 import {
@@ -26,10 +26,11 @@ import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
 import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
-import { MOVES, SNACKS, type DojoFrame, type DojoUnit } from "../../game/dojo";
-import { ATTACKS, beatClock, LAND_AT, MEGA_WIND, shotAt, WALK_IN } from "../../game/dojo/beats";
+import { MOVES, SNACKS, type DojoFrame, type DojoUnit, type SnackId } from "../../game/dojo";
+import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import { currentPhase } from "../../lib/daylight";
+import { EAT } from "../../lib/finiAssets";
 
 type Side = "you" | "them";
 type Spot = [x: number, z: number];
@@ -45,7 +46,7 @@ function useStaging(camp: boolean) {
       tall,
       turn: 0,
       fov: 50,
-      dist: Math.max(7.7, (camp ? 2.15 : 2.28) / (0.466 * aspect)),
+      dist: Math.max(7.7, (camp ? 2.3 : 2.28) / (0.466 * aspect)),
       camY: camp ? 2.25 : 3.1,
       lookY: camp ? 0.24 : 1.04,
     };
@@ -61,8 +62,9 @@ function useStaging(camp: boolean) {
 
 function spotFor(side: Side, index: number, camp: boolean, tall: boolean): Spot {
   const d = side === "you" ? -1 : 1;
-  if (!camp) return tall ? [d * 1.02, -d * 0.48] : [d * 1.6, 0.2];
-  if (tall) return [(index - 1) * 1.32, index === 1 ? -0.3 : 0.15];
+  // Upright phones: close enough in that the biggest mushroom hat still fits.
+  if (!camp) return tall ? [d * 0.95, -d * 0.48] : [d * 1.6, 0.2];
+  if (tall) return [(index - 1) * 1.24, index === 1 ? -0.3 : 0.15];
   return [d * [1.58, 3.28, 4.65][index], [0.42, -0.89, 0.32][index]];
 }
 function wingsFor(side: Side, spot: Spot, tall: boolean): Spot {
@@ -111,6 +113,11 @@ function BattleCamera({
     const focusX = side * 0.16;
     const focusZ = -side * 1.5 * Math.sin(turn);
     const goalDist = dist;
+    // Camp opens already framed. Easing out from the middle of the scene cut off the outer two at first.
+    if (!ready.current && mode === "camp") {
+      base.current.set(focusX * 0.55, camY, goalDist);
+      look.current.set(focusX * 0.8, lookY, tall ? 0.4 : focusZ * 0.4);
+    }
     const k = ready.current ? 1.9 : 60;
     ready.current = true;
     base.current.x = MathUtils.damp(base.current.x, focusX * 0.55, k, dt);
@@ -171,8 +178,8 @@ function ArenaFighter({
   campMode,
   shooters,
   selected,
-  targetable,
   onSelect,
+  snack,
 }: {
   unit: DojoUnit;
   side: Side;
@@ -190,8 +197,9 @@ function ArenaFighter({
   campMode: boolean;
   shooters: Shooters;
   selected?: boolean;
-  targetable?: boolean;
   onSelect?: () => void;
+  /** What it is eating right now, if anything. */
+  snack?: string;
 }) {
   const ref = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -203,6 +211,7 @@ function ArenaFighter({
   const shadowed = useRef<Object3D | null>(null);
   const motion = useRef(newMotion(unit.tokenId % 11));
   const saved = useMemo(() => new Map(), []);
+  const munch = useRef(false);
   const { tall } = useStaging(campMode);
   const short = useThree((s) => s.size.height < 520);
   const solo = !campMode;
@@ -287,14 +296,32 @@ function ArenaFighter({
       ? 0
       : campMode
         ? dir * 0.27
-        : isFront && (acting || (intro && t > WALK_IN))
+        : munch.current // Turns to you while it eats, so you can see its face.
+          ? dir * 0.3
+          : isFront && (acting || (intro && t > WALK_IN))
           ? dir * (tall ? 1.12 : 1.35)
           : dir * (isFront ? 1.02 : 0.58);
     const yaw = walking ? (dir * Math.PI) / 2 : facing;
     g.rotation.y += wrap(yaw - g.rotation.y) * (campMode ? 1 : 1 - Math.exp(-dt * 11));
   });
 
-  const clip = ko
+  // Munch once, then back to normal, even if the battle is paused on this moment.
+  const [munching, setMunching] = useState(false);
+  useEffect(() => {
+    if (!snack) return;
+    setMunching(true);
+    const done = setTimeout(() => setMunching(false), (EAT_TIME * 1000) / playbackSpeed());
+    return () => {
+      clearTimeout(done);
+      setMunching(false);
+    };
+  }, [snack, beatIdx]);
+  const eating = munching && !!snack && !battleWon;
+  munch.current = eating;
+
+  const clip = eating
+    ? EAT.clip
+    : ko
     ? "fin_neutral_idle"
     : battleWon
       ? ["fin_superhappy_jumpwave", "fin_dance", "fin_happy_jumpwave"][index]
@@ -323,11 +350,11 @@ function ArenaFighter({
       }
     >
       <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
-        <ringGeometry args={[0.52, selected || targetable ? 0.68 : 0.58, 40]} />
+        <ringGeometry args={[0.52, selected ? 0.68 : 0.58, 40]} />
         <meshBasicMaterial
-          color={selected ? "#ffd84a" : targetable ? "#fff6c9" : team}
+          color={selected ? "#ffd84a" : team}
           transparent
-          opacity={ko ? 0.25 : selected || targetable || isFront ? 0.95 : 0.55}
+          opacity={ko ? 0.25 : selected || isFront ? 0.95 : 0.55}
           depthWrite={false}
           toneMapped={false}
         />
@@ -358,7 +385,7 @@ function ArenaFighter({
               tokenId={unit.tokenId}
               clip={clip}
               mood={ko ? "neutral" : "happy"}
-              timeScale={ko ? 0.7 : isFront ? 1.25 : 1}
+              timeScale={eating ? (EAT.length / EAT_TIME) * playbackSpeed() : ko ? 0.7 : isFront ? 1.25 : 1}
               rigRef={rig}
             />
             <FiniPose rig={rig} body={body} motion={motion} saved={saved} />
@@ -375,7 +402,7 @@ function ArenaFighter({
           zIndexRange={[10, 0]}
         >
           <div
-            className={`arena-tag${isFront || selected ? " is-front" : ""}${targetable ? " is-targetable" : ""}`}
+            className={`arena-tag${isFront || selected ? " is-front" : ""}`}
             style={{ pointerEvents: onSelect ? "auto" : "none", cursor: onSelect ? "pointer" : "default" }}
             onClick={onSelect}
           >
@@ -404,6 +431,16 @@ function ArenaFighter({
         </Html>
       )}
 
+      {eating && (
+        <Html position={[0, 0.74, 0.75]} center distanceFactor={tall ? 7.5 : 6.5} zIndexRange={[14, 11]}>
+          <div className="arena-snack" style={{ animationDuration: `${EAT_TIME / playbackSpeed()}s` }} aria-hidden="true">
+            <span>{snack}</span>
+            <i>💗</i>
+            <i>💗</i>
+            <i>💗</i>
+          </div>
+        </Html>
+      )}
       {helped && !calm && (
         <group position-y={0.38}>
           <DizzyStars />
@@ -440,7 +477,6 @@ export default function DojoArena3D({
   outcome,
   mode = "battle",
   selectedSlot = null,
-  targetable = false,
   onSelectUnit,
   onFace,
 }: {
@@ -453,7 +489,6 @@ export default function DojoArena3D({
   outcome: "you" | "them" | "draw";
   mode?: "camp" | "battle";
   selectedSlot?: number | null;
-  targetable?: boolean;
   onSelectUnit?: (index: number) => void;
   /** Called with a picture of each Fini's face once its model is ready. */
   onFace: (tokenId: number, url: string) => void;
@@ -492,7 +527,13 @@ export default function DojoArena3D({
         campMode={isCamp}
         shooters={shooters}
         selected={side === "you" && isCamp && selectedSlot === i}
-        targetable={side === "you" && isCamp && targetable}
+        snack={
+          !isCamp && settled
+            ? frame.uses
+                ?.filter((x) => x.side === side && x.tokenId === u.tokenId && isEaten(x))
+                .map((x) => SNACKS[x.item as SnackId].icon)[0]
+            : undefined
+        }
         onSelect={side === "you" && isCamp && onSelectUnit ? () => onSelectUnit(i) : undefined}
       />
     ));

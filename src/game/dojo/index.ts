@@ -2,13 +2,13 @@
  * Cozy Dojo engine — zero React deps, deterministic Mulberry32 RNG.
  *
  * Core promise: your 3 official Finis are NEVER sold or churned. Between
- * matches you coach *them* with snacks, held items, move scrolls, and order,
+ * matches you coach *them* with a snack to carry, move scrolls, and order,
  * then auto-battle async rival ghost trios until three wins or the last heart.
  */
 import { cupFor, type Tier } from "./ladder";
 import { signature } from "./signatures";
 import { bossFor } from "./bosses";
-import { giveItem, MOVE_LIST, SNACK_LIST } from "./items";
+import { giveItem, MOVE_LIST, SNACK_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
 import { roster, type Fini } from "../run/roster";
@@ -194,7 +194,8 @@ type RuntimeUnit = DojoUnit & {
   shields: ("shell_up" | "acorn" | "bubble")[];
   specialReady: boolean;
   burstNow?: boolean;
-  chamomileReady: boolean;
+  /** Still has something to eat. */
+  hungry: boolean;
   charmReady: boolean;
   damageDealt: number;
 };
@@ -206,7 +207,7 @@ function hydrate(team: DojoUnit[]): RuntimeUnit[] {
     shields: [...(u.held === "acorn" ? ["acorn" as const] : []), ...(u.special === "bubble" ? ["bubble" as const] : [])],
     specialReady: !!u.special && u.special !== "bubble",
     spent: false,
-    chamomileReady: u.held === "chamomile",
+    hungry: !!u.held && !!SNACKS[u.held].eat,
     charmReady: u.held === "lucky_charm",
     damageDealt: 0,
     sparks: u.held === "fizzy_pop" ? MEGA_AT - 1 : 0,
@@ -277,6 +278,21 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     uses = [];
   };
 
+  /** Eats the carried snack if this is its moment. */
+  const eat = (u: RuntimeUnit, when: "enter" | "hurt" | "low") => {
+    const snack = u.held && u.hungry && u.hp > 0 ? SNACKS[u.held] : null;
+    if (snack?.eat?.when !== when) return false;
+    u.hungry = false;
+    const hp = Math.min(snack.eat.hp ?? 0, u.maxHp - u.hp);
+    const atk = snack.eat.atk ?? 0;
+    u.hp += hp;
+    u.atk += atk;
+    const gain = [hp && `+${hp} ♥`, atk && `+${atk} ⚔`].filter(Boolean).join(" ");
+    notes.push(`${snack.icon} ${u.name} had ${snack.name} (${gain})`);
+    used(u, snack.id, `Yum! ${gain}`);
+    return true;
+  };
+
   const applyDamage = (
     attacker: RuntimeUnit,
     target: RuntimeUnit,
@@ -330,15 +346,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
           `${mega ? "Mega hit! " : ""}${attacker.name} hit ${target.name} for ${dmg}${mult > 1 ? ". Super strong!" : mult < 1 ? ". Not very strong…" : ""}`,
     });
     if (charmed) used(target, "lucky_charm", "Saved from a knockout");
-    if (target.hp > 0 && target.chamomileReady) {
-      target.chamomileReady = false;
-      const heal = Math.min(3, target.maxHp - target.hp);
-      if (heal > 0) {
-        target.hp += heal;
-        notes.push(`🫖 ${target.name} sipped Chamomile (+${heal} ♥)`);
-        used(target, "chamomile", `Gave back ${heal} ♥`);
-      }
-    }
+    if (dealt > 0) eat(target, "hurt");
+    if (target.hp <= target.maxHp / 2) eat(target, "low");
     return dealt;
   };
 
@@ -439,7 +448,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
         .sort((x, y) => Number(x.move === "first_bounce") - Number(y.move === "first_bounce"))
         .filter((u) => {
           entered.add(u);
-          return stepIn(u, u === a ? b : a);
+          const ate = eat(u, "enter");
+          return stepIn(u, u === a ? b : a) || ate;
         })
         .map((u) => ({ tokenId: u.tokenId, side: sideOf(u), name: u.name }));
       if (entrants.length) {
@@ -564,7 +574,7 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
     }
     const round = state.round + 1;
     const endFrame = state.battle.frames[state.battle.frames.length - 1];
-    // Held items are real one-use gear: consumed ONLY if they actually triggered!
+    // A snack is gone only if it was actually used.
     const team = state.team.map((u, i) => {
       const fin = endFrame?.you[i];
       return fin?.spent ? { ...u, held: null, spent: false } : { ...u, spent: false };

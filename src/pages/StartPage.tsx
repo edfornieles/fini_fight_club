@@ -803,7 +803,7 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
       <div className="room-bottom">
         <div className="room-walk-hint" aria-live="polite">
           {selectedName
-            ? `${selectedName}: tap again for a cuddle · pick a treat from the tray · tap the floor to walk`
+            ? <><span className="room-hint-more">{selectedName}: </span>tap again for a cuddle · pick a treat<span className="room-hint-more"> from the tray · tap the floor to walk</span></>
             : "Tap a Fini to be with them"}
         </div>
       </div>

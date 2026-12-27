@@ -18,7 +18,7 @@ export function readSnapshot(value: string): DojoUnit[] | null {
     const [id, atk, hp, move, level, held] = fields;
     const f = roster.find((x) => String(x.tokenId) === id);
     const action = MOVE_LIST.find((x) => x.id === move);
-    const gear = SNACK_LIST.find((x) => x.id === held && x.held);
+    const gear = SNACK_LIST.find((x) => x.id === held);
     if (
       fields.length !== 6 ||
       !f ||

@@ -36,7 +36,7 @@ export function opponent(units: GhostRow["units"], attempt: number) {
     if (u.atk < base.atk || u.hp < base.hp) return null;
     bonus += u.atk - base.atk + u.hp - base.hp + 2 * ((u.moveLv ?? 1) - 1);
   }
-  // Even a favourite Berry gives at most 3 points per 2 coins.
+  // Favourite snacks and levelled moves give at most 3 points per 2 coins.
   // Pantry gear can add up to GEAR_MAX_BONUS per Fini on top of what coins buy.
   return bonus <= 12 * attempt - 3 + GEAR_MAX_BONUS * team.length ? team : null;
 }

@@ -35,7 +35,7 @@ export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => v
   return (
     <>
       <button className="dojo-btn club-open" onClick={() => dialog.current?.showModal()}>
-        Friends & weekly
+        Friends<span className="wide-only"> & weekly</span>
       </button>
       <dialog className="matchups club" ref={dialog}>
         <div className="matchups__in">
