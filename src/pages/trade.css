@@ -747,4 +747,4 @@
 .mat-invite { margin-bottom: 26px; }
 .mat-invite > .mat-mine { grid-column: 1 / -1; margin: 0; }
 .mat-deal__action { flex-wrap: wrap; gap: 10px; }
-#trade-mat { scroll-margin-top: 90px; }
+#trade-mat, #open-offers { scroll-margin-top: 90px; }

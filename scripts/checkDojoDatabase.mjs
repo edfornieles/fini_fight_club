@@ -4,13 +4,14 @@ import assert from "node:assert/strict";
 // Run in memory with @electric-sql/pglite, without a linked Supabase project.
 const db = new PGlite();
 const ids = [1, 2, 3].map((i) => "00000000-0000-4000-8000-00000000000" + i);
+const bigId = "00000000-0000-4000-8000-000000000004";
 const q = async (sql, args = []) => (await db.query(sql, args)).rows;
 try {
   await db.exec(
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades"])
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60"])
     await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
@@ -96,9 +97,24 @@ try {
   await assert.rejects(mat(1, "pack"));
   for (let j = 0; j < 2; j++)
     assert.equal((await mat(1, "view", null, null, null, [{ id: ids[2], amount: 25 }])).stars, 25);
+  // A big collection brought from the device still connects and can swap (0038 widened the old limit of 9).
+  const big = [1068, 1046, 1045, 121, 1083, 1024, 1179, 1095, 10, 1214, 1004];
+  await db.exec("reset role");
+  await q("insert into auth.users values($1)", [bigId]);
+  await db.exec("set role authenticated;set test.uid='" + bigId + "'");
+  const asBig = async (action, giving = null, wanted = null) =>
+    (await q("select dojo_mat($1,$2,$3,0,$4,$5) as mat", [bigId, action, big, giving, wanted]))[0].mat;
+  assert.equal((await asBig("view")).cards.length, big.length);
+  const bigOffer = (await asBig("list", 1214, 1029)).offers[0].id;
+  assert.ok((await mat(0, "accept", 1029, 1214, bigOffer)).cards.includes(1214));
+  await db.exec("set test.uid='" + bigId + "'");
+  const after = (await asBig("view")).cards;
+  assert.equal(after.length, big.length);
+  assert.ok(after.includes(1029) && !after.includes(1214));
+  await user(1);
   await assert.rejects(q("select * from dojo_club"));
   await user(0);
-  assert.equal((await q("select * from dojo_activity")).length, 1);
+  assert.equal((await q("select * from dojo_activity")).length, 2);
   await user(2);
   assert.equal((await q("select * from dojo_activity")).length, 0);
   console.log("Postgres checks passed");

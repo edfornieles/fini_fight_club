@@ -364,11 +364,16 @@ export function TradePage() {
       setPickedBench(null);
       setWant(null);
       flash(listing ? "Swap complete!" : "Offer ready! Copy its link and send it to a friend.");
+      // The new offer's link is what they need next, so bring it into view.
+      const showLink = () => {
+        if (!listing) setTimeout(() => document.getElementById("open-offers")?.scrollIntoView({ block: "start" }), 50);
+      };
+      // The animation fades itself out, so with reduced motion it would only be a blank page.
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return showLink();
       setShake({ give: giving, want: wanted, swap: !!listing });
       setTimeout(() => {
         setShake(null);
-        // The page was replaced by the animation, so bring a new offer's link back into view.
-        if (!listing) setTimeout(() => document.getElementById("trade-mat")?.scrollIntoView({ block: "start" }), 50);
+        showLink();
       }, 2600);
     }
   }
@@ -802,7 +807,7 @@ export function TradePage() {
               {give && (
                 <p className="mat-picked">Offering <b>{displayFiniName(byId.get(give)!)}</b>. Now choose who you'd like in return.</p>
               )}
-              <h3 className="mat-mine">Your open offers</h3>
+              <h3 className="mat-mine" id="open-offers">Your open offers</h3>
               {mat.ready && !mine.length && <p>No open offers. Make one above and send the link to a friend.</p>}
               <div className="mat-deals">
                 {mine.map((o) => (
