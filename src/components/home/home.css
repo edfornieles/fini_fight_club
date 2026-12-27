@@ -55,6 +55,11 @@
 .home-chat form button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: #fff; cursor: pointer; }
 .home-chat form button[type="button"] { background: none; color: var(--fb-ink); }
 .home-chat form button[aria-pressed="true"] { background: var(--fb-star); }
+/* The microphone is on: the box glows while it hears you, and only the button stays yellow while they answer. */
+.home-chat form[data-mic="hearing"] { box-shadow: 0 0 0 3px var(--fb-star); }
+.home-chat form[data-mic="hearing"] button[aria-pressed="true"] { animation: mic-on 1.6s ease-in-out infinite; }
+@keyframes mic-on { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--fb-star) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .home-chat form[data-mic="hearing"] button[aria-pressed="true"] { animation: none; } }
 
 .home-hero__pitch { left: 40px; bottom: 64px; width: min(44vw, 660px); display: flex; flex-direction: column; align-items: flex-start; }
 .home-hero__pitch h1 { font-size: clamp(48px, 6.6vw, 112px); letter-spacing: -0.045em; line-height: 0.9; }
