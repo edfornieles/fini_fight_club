@@ -55,13 +55,14 @@ const seaside: Scene = {
         if (l.mix.lamp) { glow(g, lx, 4.78, 2.6, "#ffe9a8", 0.8 * l.mix.lamp); g.save(); g.globalCompositeOperation = "lighter"; for (const s of [-1, 1]) { const f = g.createLinearGradient(lx, 0, lx + s * 9, 0); f.addColorStop(0, `rgba(255,233,170,${0.34 * l.mix.lamp})`); f.addColorStop(1, "rgba(255,233,170,0)"); poly(g, [[lx, 4.78], [lx + s * 9, 5.5], [lx + s * 9, 4.4]], f); } g.restore(); }
         // The headland: rock below, turf above.
         const foot = (x: number) => 0.55 - 0.9 * smooth(3, 12, x) + (noise(x * 2.2, 6) - 0.5) * 0.3;
-        g.fillStyle = l.of("#b8977f", 0.55, 0.1); g.beginPath(); g.moveTo(0.95, foot(1)); for (let x = 0.95; x <= 37; x += 0.06) g.lineTo(x, Math.max(foot(x), cape(x) + (noise(x * 5, 1) - 0.5) * 0.12)); for (let x = 37; x >= 0.95; x -= 0.06) g.lineTo(x, foot(x)); g.fill();
+        g.fillStyle = l.of("#c4a694", 0.5, 0.1); g.beginPath(); g.moveTo(0.95, foot(1)); for (let x = 0.95; x <= 37; x += 0.06) g.lineTo(x, Math.max(foot(x), cape(x) + (noise(x * 5, 1) - 0.5) * 0.12)); for (let x = 37; x >= 0.95; x -= 0.06) g.lineTo(x, foot(x)); g.fill();
         const rng = createRng(41);
-        for (let i = 0; i < 1700; i++) { const x = 1.3 + rng.next() ** 1.6 * 35, t = rng.next(), y = foot(x) + 0.08 + t * (cape(x) - foot(x) - 0.4); poly(g, [[x, y], [x + 0.05, y + 0.26], [x + 0.17, y + 0.2], [x + 0.14, y - 0.08]], l.of(rng.pick(["#d9b99a", "#b08d7c", "#e7cda8", "#a5897f"]), rng.range(0.25, 1), 0.1)); }
-        g.save(); g.beginPath(); g.moveTo(1.2, 9); for (let x = 1.2; x <= 37; x += 0.1) g.lineTo(x, cape(x) - (0.35 + 1.35 * smooth(2, 9, x)) * (0.6 + noise(x * 1.7, 4) * 0.8)); g.lineTo(37, 14); g.lineTo(1.2, 14); g.clip();
+        for (let i = 0; i < 1700; i++) { const x = 1.3 + rng.next() ** 1.6 * 35, t = rng.next(), y = foot(x) + 0.08 + t * (cape(x) - foot(x) - 0.4); poly(g, [[x, y], [x + 0.05, y + 0.26], [x + 0.17, y + 0.2], [x + 0.14, y - 0.08]], l.of(rng.pick(["#e3c9ae", "#c4a595", "#f0dcbc", "#b59d98"]), clamp(0.2 + t * 0.55 + noise(x * 1.1, y * 0.5) * 0.7 - 0.15 + rng.range(-0.14, 0.14)), 0.1)); }
+        g.save(); g.beginPath(); g.moveTo(1.2, 9); for (let x = 1.2; x <= 37; x += 0.1) g.lineTo(x, cape(x) - (0.35 + 2.1 * smooth(2, 9, x)) * (0.45 + noise(x * 1.3, 4) * 0.9 + noise(x * 5, 9) * 0.25)); g.lineTo(37, 14); g.lineTo(1.2, 14); g.clip();
         hill(g, 1.2, 37, cape, -2, fade(g, 7, 1.5, l.of("#b5d768", 1, 0.08), l.of("#6fae58", 0.6, 0.08)));
         for (let i = 0; i < 1500; i++) { const x = rng.range(1.2, 37); dot(g, x, cape(x) - rng.next() ** 1.4 * 3, rng.range(0.08, 0.28), l.of(rng.pick(["#8cc45c", "#c9e27c", "#66a656", "#a5d062"]), rng.range(0.45, 1), 0.08, 0.6), rng.range(0.03, 0.07), 0.25); }
         g.restore();
+        for (let i = 0; i < 60; i++) { const x = 9 + rng.next() * 28, y = foot(x) + (0.25 + rng.next() * 0.6) * (cape(x) - foot(x)); leaves(g, l, x, y, rng.range(0.2, 0.5), { colours: GREEN, seed: 1500 + i, far: 0.1, many: 0.3, leaf: 0.18, flat: 0.7 }); }
         // Foam where they meet, and the reflection of the rock.
         for (let i = 0; i < 520; i++) { const x = rng.range(1.7, 37); dot(g, x, foot(x) - rng.next() ** 2 * 0.3, rng.range(0.06, 0.24), css(rgb(l.mix.cloud[2]), 0.6), rng.range(0.012, 0.04)); }
         // Whitewashed houses, stepping down to the harbour.
@@ -149,6 +150,7 @@ const alps: Scene = {
       paint: (g, l) => {
         const rng = createRng(3), stand: [number, number, number][] = [[-6.8, 0, 7.2], [-9.4, 0.1, 6], [-4.75, 0, 5.1], [-12.4, 0, 7.6], [-15.5, 0.1, 6.6], [-18, 0, 7.8], [7.6, 0, 6.8], [10, 0.1, 7.9], [12.6, 0, 6], [15.2, 0, 7.6], [17.9, 0, 6.6], [-3.55, -0.05, 3.1], [6.1, 0.05, 4.6]];
         stand.sort((a, b) => b[2] - a[2]).forEach(([x, y, h], i) => fir(g, l, x, y - 0.3, h, { colours: FIR, seed: 40 + i }));
+        g.save(); g.globalCompositeOperation = "source-atop"; box(g, -19, -1.4, 38, 5, fade(g, 3.4, -0.4, css(rgb(l.mix.haze), 0), css(rgb(l.mix.haze), 0.42))); g.restore();
         // Somebody's cabin, with the stove lit.
         home(g, l, { x: 2.15, y: -0.2, w: 2.7, h: 1.75, roof: 1.35, seed: 8, wall: "#c98d5e", tile: "#8f5548", floors: 1, bays: 3, door: true, flowers: true, shutters: "#4f8a78", chimney: true, beams: "#8a5a40" });
         for (let k = 0; k < 7; k++) for (let j = 0; j < 4 - (k % 2); j++) { dot(g, 5.02 + j * 0.17 + (k % 2) * 0.08, -0.08 + k * 0.14, 0.082, l.of("#8a5a40", 0.5)); dot(g, 5.02 + j * 0.17 + (k % 2) * 0.08, -0.08 + k * 0.14, 0.062, l.of("#edc790", 0.85)); }
@@ -159,7 +161,7 @@ const alps: Scene = {
   ],
   floor: { back: -10.6, paint: (g, l, x0, x1, z0, z1) => turf(g, l, x0, x1, z0, z1, ["#5f9f55", "#93c65a", "#c5dc78"], "#d3e08e") },
   grass: { colours: ["#5f9f55", "#93c65a", "#c5dc78"], flowers: ["#ffffff", "#8f9cff", "#ffe37a", "#c7a4f0"], tall: 1 },
-  smoke: [[2.8, 3.3, -10.3]], glints: { z: -24.9, y0: -3, y1: 0.9, x0: -11, x1: 11 }, birds: { y: 7.4, z: -26 },
+  smoke: [[2.98, 2.7, -10.3]], glints: { z: -24.9, y0: -3, y1: 0.9, x0: -11, x1: 11 }, birds: { y: 7.4, z: -26 },
 };
 
 /* ------------------------------------------------------------------ old town */
@@ -225,7 +227,7 @@ const town: Scene = {
     },
   ],
   floor: { back: -22, paint: cobbles },
-  smoke: [[-3.2, 6.5, -12.5], [3.6, 6.6, -19.4]], birds: { y: 7.6, z: -24 },
+  smoke: [[-4.7, 5.45, -12.5], [3.35, 6, -12.5]], birds: { y: 7.6, z: -24 },
 };
 
 /* ------------------------------------------------------------------ big city */
@@ -279,7 +281,7 @@ const city: Scene = {
     },
   ],
   floor: { back: -6.3, paint: deck },
-  birds: { y: 6.6, z: -24 }, smoke: [[4.9, 4.3, -16.9]],
+  birds: { y: 6.6, z: -24 },
 };
 
 /* ------------------------------------------------------------------ what is underfoot */
@@ -293,6 +295,12 @@ function turf(g: G, l: Light, x0: number, x1: number, z0: number, z1: number, co
   for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) box(g, x, z, step * 1.3, step * 1.3, l.of(turfAt(x, z, colours), 0.86 + noise(x * 0.7, z * 0.9 + 30) * 0.2));
   const rng = createRng(14);
   for (let i = 0; i < 2600; i++) { const x = rng.range(-8, 8), z = rng.range(-5, 5), d = Math.hypot(x / 6.1, z / 3.7); if (d < 1.05) dot(g, x, z, rng.range(0.05, 0.22), l.of(rng.chance(0.5) ? dust : colours[1], rng.range(0.8, 1.05), 0, 0.3), rng.range(0.015, 0.05), rng.range(-0.3, 0.3)); }
+  dapple(g, l, [[-5.4, 3.4, 3], [5.8, 3.8, 3], [-7.4, -2.4, 3], [7.6, -2, 3]], "#3f7a58");
+}
+/** The shadow of leaves somewhere overhead. */
+function dapple(g: G, l: Light, spots: [number, number, number][], colour: string) {
+  const rng = createRng(52);
+  for (const [x, z, r] of spots) for (let i = 0; i < 150; i++) { const a = rng.range(0, 6.283), d = Math.sqrt(rng.next()) * r; dot(g, x + Math.cos(a) * d * 1.3, z + Math.sin(a) * d * 0.6, rng.range(0.12, 0.42), l.of(colour, 0.1, 0, 0.16 * (1.2 - d / r)), rng.range(0.06, 0.2), rng.range(-0.5, 0.5)); }
 }
 function cobbles(g: G, l: Light, x0: number, x1: number, z0: number, z1: number) {
   box(g, x0, z0, x1 - x0, z1 - z0, l.of("#b39a8c", 0.55));
@@ -303,10 +311,13 @@ function cobbles(g: G, l: Light, x0: number, x1: number, z0: number, z1: number)
     dot(g, x, z, a, l.of(c, k - 0.2), b); dot(g, x + 0.012 * l.from, z - 0.012, a * 0.86, l.of(c, k), b * 0.82); dot(g, x + 0.04 * l.from, z - 0.035, a * 0.42, l.of(c, k + 0.18, 0, 0.6), b * 0.3);
     if (rng.next() > 0.986) dot(g, x + size * 0.5, z, 0.05, l.of("#8fb85c", 0.8), 0.035);
   }
+  // Shade at the foot of the houses, and leaf shadow stirring in from the trees.
+  g.fillStyle = (() => { const f = g.createLinearGradient(0, -13, 0, -9.6); f.addColorStop(0, l.of("#8f7a90", 0.12, 0, 0.55)); f.addColorStop(1, l.of("#8f7a90", 0.12, 0, 0)); return f; })(); g.fillRect(x0, -13, x1 - x0, 3.4);
+  dapple(g, l, [[-5.6, -4.6, 3.2], [8.4, -4.4, 3.4], [-11.4, -4.2, 3.2], [6.4, 4.4, 3], [-7, 4.8, 3.2]], "#6f5f88");
   if (l.mix.lamp) for (const [x, z] of [[-2.3, -11.5], [2.3, -11.5], [-3.6, -11], [3.6, -11]]) glow(g, x, z, 5.4, "#ffb45c", 0.32 * l.mix.lamp);
 }
 function deck(g: G, l: Light, x0: number, x1: number, z0: number, z1: number) {
-  box(g, x0, z0, x1 - x0, z1 - z0, l.of("#8a6050", 0.25));
+  box(g, x0, z0, x1 - x0, z1 - z0, l.of("#a87860", 0.45));
   const rng = createRng(37), wide = 0.42;
   for (let z = -9; z < 9; z += wide) for (let x = -20 - rng.next() * 3; x < 20; ) {
     const long = rng.range(2.4, 4.4), c = rng.pick(["#dcae84", "#d3a27a", "#e6bd92", "#cf9c78"]), k = rng.range(0.7, 0.95);
@@ -315,6 +326,7 @@ function deck(g: G, l: Light, x0: number, x1: number, z0: number, z1: number) {
     for (const e of [0.06, long - 0.1]) for (const q of [0.1, wide - 0.1]) dot(g, x + e, z + q, 0.014, l.of("#7a5344", 0.4));
     x += long;
   }
+  dapple(g, l, [[-5.2, -3.6, 2.8], [5.4, -3.4, 3], [6.6, 3.6, 3], [-6.4, 3.8, 3]], "#7a4f58");
   // A round rug, where whoever lives here likes to stand.
   const tone = ["#c98a78", "#eed9b8", "#d9a088", "#eed9b8", "#a9b59a", "#f3e4c8"];
   tone.forEach((c, i) => dot(g, 0, 0.1, 1.5 - i * 0.21 - (i === 5 ? 0.08 : 0), l.of(c, 0.88), 1.36 - i * 0.19 - (i === 5 ? 0.07 : 0)));

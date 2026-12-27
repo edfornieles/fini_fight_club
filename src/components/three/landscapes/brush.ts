@@ -45,10 +45,12 @@ export function glow(g: G, x: number, y: number, r: number, colour: string, a: n
 
 /* ------------------------------------------------------------------ sky */
 export function sky(g: G, l: Light, x0: number, x1: number, top: number, horizon: number) {
-  const [a, b, c] = l.mix.sky, f = g.createLinearGradient(0, top, 0, horizon);
-  f.addColorStop(0, a); f.addColorStop(0.55, b); f.addColorStop(1, c);
+  const [a, b, c] = l.mix.sky, f = g.createLinearGradient(0, horizon + 19, 0, horizon);
+  f.addColorStop(0, a); f.addColorStop(0.52, b); f.addColorStop(1, c);
   g.fillStyle = f;
   g.fillRect(x0, horizon - 30, x1 - x0, top - horizon + 40);
+  // The air is brightest on the side the sun is.
+  if (!l.starry) { const x = l.from * 4.6; for (const [r, k] of [[22, 0.3], [9, 0.24]]) { const h = g.createRadialGradient(x, horizon + 3.5, 0, x, horizon + 3.5, r), w = rgb(l.mix.cloud[2]); h.addColorStop(0, css(w, k)); h.addColorStop(0.5, css(w, k * 0.4)); h.addColorStop(1, css(w, 0)); g.fillStyle = h; g.fillRect(x - r, horizon + 3.5 - r, r * 2, r * 2); } }
   if (!l.starry) return;
   const rng = createRng(77);
   for (let i = 0; i < 900 * l.starry; i++) {
@@ -62,10 +64,10 @@ export function sky(g: G, l: Light, x0: number, x1: number, top: number, horizon
 /** One heap of cumulus: lit on the sun's side, blue in the belly, melting away underneath. */
 export function cloud(g: G, l: Light, x: number, y: number, w: number, seed: number, high = 0.42, clear = 1) {
   const rng = createRng(seed), [belly, body, crown] = l.mix.cloud.map(rgb), tall = w * high, lean = rng.range(-0.12, 0.12);
-  const heap = (t: number) => Math.max(0.1, Math.exp(-(((t - lean) / 0.17) ** 2)), 0.62 * Math.exp(-(((t + 0.26) / 0.13) ** 2)), 0.5 * Math.exp(-(((t - 0.29) / 0.12) ** 2))) * Math.sqrt(Math.max(0, 1 - (t * 2) ** 2));
+  const heap = (t: number) => Math.max(0.1, Math.exp(-(((t - lean) / 0.21) ** 2)), 0.66 * Math.exp(-(((t + 0.26) / 0.13) ** 2)), 0.5 * Math.exp(-(((t - 0.29) / 0.12) ** 2))) * Math.sqrt(Math.max(0, 1 - (t * 2) ** 2));
   const lobes: { x: number; y: number; r: number; up: number }[] = [];
-  for (let i = 0; i < 74; i++) {
-    const t = rng.range(-0.47, 0.47), h = heap(t), up = rng.next() ** 0.6 * h;
+  for (let i = 0; i < 96; i++) {
+    const t = rng.range(-0.47, 0.47), h = heap(t), up = rng.next() ** 0.75 * h;
     lobes.push({ x: x + t * w, y: y + up * tall, r: w * rng.range(0.05, 0.1) * (1.15 - up * 0.42) * (0.5 + Math.min(1, h * 1.5) * 0.5), up });
   }
   lobes.sort((a, b) => b.up - a.up);
@@ -190,20 +192,20 @@ export function leaves(g: G, l: Light, x: number, y: number, r: number, o: { col
   }
 }
 
-/** A fir, built from ragged skirts of needles. */
+/** A fir: boughs that sweep down and out, tip over tip, darkest near the trunk. */
 export function fir(g: G, l: Light, x: number, y: number, h: number, o: { colours: [string, string, string]; far?: number; seed: number }) {
-  const rng = createRng(o.seed), far = o.far ?? 0, tiers = 9;
-  box(g, x - h * 0.018, y, h * 0.036, h * 0.2, l.of("#7a5640", 0.35, far));
+  const rng = createRng(o.seed), far = o.far ?? 0, tiers = h > 2 ? 15 : 8, half = (t: number) => h * (0.2 * (1 - t) ** 0.9 + 0.008), tone = o.colours.map(rgb);
+  box(g, x - h * 0.016, y, h * 0.032, h * 0.2, l.of("#7a5640", 0.35, far));
+  const sprig = (px: number, py: number, len: number, a: number, c: string) => { g.fillStyle = c; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a - 0.5) * len * 0.6, py + Math.sin(a - 0.5) * len * 0.6, px + Math.cos(a) * len, py + Math.sin(a) * len); g.quadraticCurveTo(px + Math.cos(a + 0.75) * len * 0.55, py + Math.sin(a + 0.75) * len * 0.55, px, py); g.fill(); };
   for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1), cy = y + h * (0.13 + t * 0.78), w = h * (0.225 * (1 - t) ** 0.85 + 0.012), drop = h * 0.115;
-    for (let k = 0; k < 24; k++) {
-      const s = rng.range(-1, 1), droop = Math.abs(s) ** 1.6 * drop * 0.55, lit = clamp(0.36 + s * l.from * 0.34 + rng.range(-0.2, 0.26) + t * 0.1), tip = k > 15;
-      const px = x + s * w, py = cy - droop + (tip ? drop * 0.12 : 0), len = drop * rng.range(0.5, 0.95);
-      const white = l.snow && tip && lit > 0.25;
-      poly(g, [[px - len * 0.24, py + len * 0.35], [px + len * 0.24, py + len * 0.35], [px + s * len * 0.42 + len * 0.05, py - len * 0.62]], l.of(white ? "#f6faff" : o.colours[lit > 0.6 ? 2 : lit > 0.34 ? 1 : 0], lit * 1.05, far));
+    const t = i / (tiers - 1), cy = y + h * (0.12 + t * 0.82), w = half(t) * rng.range(0.88, 1.12), deep = (h / tiers) * 1.25, n = Math.round((h > 2 ? 62 : 16) * (1 - t * 0.7));
+    for (let k = 0; k < n; k++) {
+      const row = k / n, s = rng.range(-1, 1) * (0.72 + row * 0.28), lit = clamp(0.2 + row * 0.34 + s * l.from * 0.3 + rng.range(-0.16, 0.18)), px = x + s * w * 0.86, py = cy - Math.abs(s) ** 1.5 * deep * 0.75 + (row - 0.5) * deep * 0.5;
+      const c = lit < 0.5 ? mix(tone[0], tone[1], lit * 2) : mix(tone[1], tone[2], lit * 2 - 1), white = l.snow && row > 0.55 && rng.next() < 0.7;
+      sprig(px, py, deep * rng.range(0.6, 1), -Math.PI / 2 + s * 0.95 + rng.range(-0.2, 0.2), l.of(white ? "#f6faff" : c, 0.12 + lit, far));
     }
   }
-  poly(g, [[x - h * 0.02, y + h * 0.9], [x + h * 0.02, y + h * 0.9], [x, y + h * 1.0]], l.of(l.snow ? "#f6faff" : o.colours[2], 0.7, far));
+  sprig(x, y + h * 0.9, h * 0.1, Math.PI / 2, l.of(l.snow ? "#f6faff" : o.colours[2], 0.7, far));
 }
 
 /** Faint strokes of a dry brush over everything painted so far, so no patch of colour is ever quite flat. */

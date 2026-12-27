@@ -70,7 +70,7 @@ function Birds({ at, l, shade, time, count }: { at: NonNullable<Scene["birds"]>;
         vec3 p = vec3(x + where.x + sin(uTime * .4 + seed.x * 6.) * .2, ${at.y.toFixed(1)} + where.y + sin(uTime * .3 + seed.y * 6.) * .25 + sin(x * .2) * .5, ${at.z.toFixed(1)});
         float glide = smoothstep(-.2, .5, sin(uTime * .5 + seed.z * 6.));
         vFlap = sin(uTime * 7. + seed.w * 6.) * glide; vUv = uv;
-        vec4 v = viewMatrix * vec4(p, 1.); v.xy += (uv - .5) * vec2(.62, .4); gl_Position = projectionMatrix * v;
+        vec4 v = viewMatrix * vec4(p, 1.); v.xy += (uv - .5) * vec2(.8, .5); gl_Position = projectionMatrix * v;
       }`,
     fragmentShader: `varying vec2 vUv; varying float vFlap; uniform vec3 uC;
       void main(){
