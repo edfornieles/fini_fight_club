@@ -22,6 +22,6 @@ jobs:
           npm run widget:dev & sleep 6
           mkdir -p widget/shots
           export CHROMIUM=/usr/bin/google-chrome
-          bash .github/tmp/look-weather.sh > widget/shots/log.txt 2>&1 || true
+          bash .github/tmp/look-weather.sh > widget/shots/log-day.txt 2>&1 || true
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f widget/shots && git commit -m "Temporary look" && git pull --rebase && git push
