@@ -74,16 +74,14 @@ export function CollectionPage() {
 
   const activeTeam = (starters ?? []).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
-  const [extra, setExtra] = useState<Fini[]>([]);
-  useEffect(() => { if (import.meta.env.DEV && location.search.includes("collector")) void fetch("/scripts/more.json").then((r) => r.json()).then(setExtra); }, []);
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
-    const has = (f: Fini) => have.has(f.tokenId) || extra.length > 0;
-    const cards = [...roster, ...extra]
+    const has = (f: Fini) => have.has(f.tokenId);
+    const cards = roster
       .filter((f) => (!mine || has(f)) && (!words || [has(f) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
       .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
     return arrange(cards, sort);
-  }, [have, extra, career.xpByToken, mine, sort, find, bestBud, starters]);
+  }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
@@ -184,7 +182,7 @@ export function CollectionPage() {
         <header className="cards-top">
           <div>
             <h1>Your binder</h1>
-            <p>{extra.length ? `${roster.length + extra.length} Finiboos, from ${new Set([...roster, ...extra].map((f) => f.clan)).size} clans.` : <>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</>}</p>
+            <p>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</p>
           </div>
           <div>
             {canBuyPack && <button type="button" className="fb-button" onClick={() => setOpening(true)}>Open a pack</button>}
