@@ -9,7 +9,7 @@ import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
-import { desk, LEEDS, MARKETS, SKIES } from "./pretend";
+import { desk, GAMES, LEEDS, MARKETS, SKIES } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
 import { bondOf, guestOf, RIVALS, slot } from "./visits";
 import "./desk.css";
@@ -62,10 +62,12 @@ export function Desk({ children }: { children: ReactNode }) {
   const skip = (minutes: number) => { jump(minutes); again(); window.__finiEvent?.("time"); };
   const next = [trip.leaves, trip.back].find((t) => t > minute) ?? 0;
   // To see the weather, look at one that is never out on an adventure.
-  const watch = (what: "weather" | "investments" = desk.market ? "investments" : "weather", live = false) => {
+  const watch = (what: "weather" | "investments" | "football" = desk.market ? "investments" : desk.match ? "football" : "weather", live = false) => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
-    if (what === "weather") { desk.market = ""; if (!live) desk.sky ||= "Clear"; } else desk.sky = "";
+    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    if (what !== "investments") desk.market = "";
+    if (what !== "football") desk.match = "";
+    if (what !== "weather") desk.sky = ""; else if (!live) desk.sky ||= "Clear";
     go(true, who);
     again();
   };
@@ -106,11 +108,13 @@ export function Desk({ children }: { children: ReactNode }) {
       <aside className="beside">
         {g.favourite > 0 && <>
           <h2>Weather</h2>
-          <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky && !desk.market} onClick={() => { desk.sky = ""; watch("weather", true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky && !desk.market && !desk.match} onClick={() => { desk.sky = ""; watch("weather", true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
+          <h2>Football</h2>
+          <div className="keys picks" role="group" aria-label="Football">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
-          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market || desk.match) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
         </>}
         <h2>Try the phone</h2>
         <p>Tap the widget to pat your Finiboo. Feed it, pick another from its menu, or tap its news to open the app. The bar at the bottom of the phone goes back to the home screen.</p>
