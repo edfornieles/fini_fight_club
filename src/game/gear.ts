@@ -11,7 +11,7 @@ export type GearId = "acornhelm" | "teacosy" | "chiliscarf" | "berrypack" | "sta
 export type RaceGear = {
   /** Seconds added to the boost from a well timed start. */
   start?: number;
-  /** How many bumps do nothing. */
+  /** How many bumps barely slow them. */
   guard?: number;
   /** Time spent slowed by a bump is multiplied by this. */
   recover?: number;
@@ -24,10 +24,10 @@ export type RaceGear = {
 export type GearDef = { id: GearId; name: string; price: number; battle: { words: string; atk?: number; hp?: number; held?: DojoUnit["held"] }; race: { words: string } & RaceGear };
 
 export const GEAR: Record<GearId, GearDef> = {
-  starboots: { id: "starboots", name: "Star Boots", price: 60, race: { words: "Faster start", start: 0.35 }, battle: { words: "+1 attack, +1 health", atk: 1, hp: 1 } },
+  starboots: { id: "starboots", name: "Star Boots", price: 60, race: { words: "Faster start", start: 0.6 }, battle: { words: "+1 attack, +1 health", atk: 1, hp: 1 } },
   acornhelm: { id: "acornhelm", name: "Acorn Helmet", price: 40, race: { words: "Shrugs off the first bump", guard: 1 }, battle: { words: "Blocks the first hit", held: "acorn" } },
-  teacosy: { id: "teacosy", name: "Tea Cosy Cape", price: 35, race: { words: "Recovers faster from bumps", recover: 0.6 }, battle: { words: "+3 health when first hurt", held: "chamomile" } },
-  chiliscarf: { id: "chiliscarf", name: "Chili Scarf", price: 35, race: { words: "Longer top drift boost", drift: 0.3 }, battle: { words: "+1 attack", atk: 1 } },
+  teacosy: { id: "teacosy", name: "Tea Cosy Cape", price: 35, race: { words: "Recovers faster from bumps", recover: 0.75 }, battle: { words: "+3 health when first hurt", held: "chamomile" } },
+  chiliscarf: { id: "chiliscarf", name: "Chili Scarf", price: 35, race: { words: "Longer top drift boost", drift: 0.2 }, battle: { words: "+1 attack", atk: 1 } },
   berrypack: { id: "berrypack", name: "Berry Backpack", price: 30, race: { words: "First star turbo comes sooner", stars: 1 }, battle: { words: "+2 health", hp: 2 } },
 };
 export const GEAR_LIST = Object.values(GEAR);
