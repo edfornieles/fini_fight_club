@@ -1,0 +1,29 @@
+name: Temporary count and pictures
+on:
+  push:
+    branches: [claude/project-thread-e7o609]
+    paths: ['look/*', .github/workflows/tmp-gen-one.yml]
+concurrency: { group: gen-one, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { part: [probe, 0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: matrix.part == 'probe'
+        run: node look/probe.mjs
+      - if: matrix.part != 'probe'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx vite --port 5199 &
+          sleep 6
+          timeout 2100 node look/shoot.mjs bake ${{ matrix.part }} || true
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look/out; git commit -qm "Temporary count and pictures"; for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 9 + 1)); done
