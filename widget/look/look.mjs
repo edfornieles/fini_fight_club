@@ -1,9 +1,9 @@
 import { chromium } from "playwright";
 const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const jobs = [
-  ["before", 150, ["Weather/Rain/Midday/Big", "Weather/Clear/Night/Big", "Weather/Snow/Midday/Wide"]],
-  ["after", 240, ["Weather/Rain/Midday/Big", "Weather/Clear/Midday/Big", "Weather/Snow/Midday/Big", "Weather/Storm//Big", "Weather/Fog//Big", "Weather/Clear/Night/Big", "Weather/Clear/Sunset/Big", "Weather/Snow/Midday/Wide", "Weather/Clear/Midday/Wide", "Weather/Rain/Midday/Small", "Weather/Clear/Midday/Small"]],
-  ["money", 200, ["Investments/Way up//Big", "Investments/Way down//Big"]],
+  ["before", 130, ["Weather/Rain/Midday/Big", "Weather/Clear/Night/Big", "Weather/Snow/Midday/Wide"]],
+  ["after", 200, ["Weather/Rain/Midday/Big", "Weather/Clear/Midday/Big", "Weather/Snow/Midday/Big", "Weather/Storm//Big", "Weather/Fog//Big", "Weather/Clear/Night/Big", "Weather/Clear/Sunset/Big", "Weather/Snow/Midday/Wide", "Weather/Clear/Midday/Wide", "Weather/Rain/Midday/Small", "Weather/Clear/Midday/Small"]],
+  ["money", 160, ["Investments/Way up//Big", "Investments/Way down//Big"]],
 ];
 await Promise.all(jobs.map(async ([name, first, list]) => {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });

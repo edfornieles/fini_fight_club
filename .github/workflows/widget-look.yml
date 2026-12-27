@@ -25,4 +25,4 @@ jobs:
       - run: node widget/look/look.mjs
       - run: |
           git config user.name Claude && git config user.email noreply@anthropic.com
-          git add -f widget/look/*.jpg widget/look/*.webp && git commit -qm "Temporary: pictures of the widget" && git pull -q --rebase && git push -q
+          git add -f widget/look/*.jpg && git commit -qm "Temporary: pictures of the widget" && git pull -q --rebase && git push -q
