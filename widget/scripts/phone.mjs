@@ -83,14 +83,17 @@ try {
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
   shot("01-pack");
-  for (let i = 0; i < 4 && !(await page("/turn it over/.test(document.body.innerText)")); i++) {
+  // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
+  const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
+  for (let i = 0; i < 4 && !(await page(card)); i++) {
     drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
-    note(`rip ${i + 1}`);
-    await wait(5000);
+    await until(card, 15000);
+    note(`rip ${i + 1}: ${await says()}`);
+    shot(`02-rip${i + 1}`);
   }
   for (let i = 0; i < 5; i++) {
-    check(`card ${i + 1}`, await until("/turn it over/.test(document.body.innerText)", 30000));
-    touch(W / 2, H * 0.45);
+    check(`card ${i + 1}`, await until(card, 30000), await says());
+    if (!(await page("!!document.querySelector('.reveal')"))) touch(W / 2, H * 0.45);
     await until("!!document.querySelector('.reveal button')", 20000);
     await wait(3500);
     shot(`03-card${i + 1}`);
@@ -103,7 +106,7 @@ try {
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Yes,");
+  await press("Pick ");
   await wait(8000);
   shot("06-link");
   await press("Weather");
@@ -209,7 +212,7 @@ try {
   await page("setTimeout(()=>location.reload(),50)");
   await wait(3000);
   check("the app opens again", await until(ready, 60000));
-  check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 90000));
+  check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 240000)); // a slow phone finishes its pictures of the others first
   await wait(4000);
   shot("16-home-with-finds");
 
@@ -250,7 +253,8 @@ try {
     await page("setTimeout(()=>location.reload(),50)");
     await wait(3000);
     check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
+    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
@@ -264,7 +268,7 @@ try {
     sh(`am start -W -n ${APP}/.MainActivity`);
     await attach();
     check("the app opens after its adventure", await until(ready, 90000));
-    await press("See what");
+    await press("See what", "/Put it in our home/.test(document.body.innerText)");
     await wait(3500);
     shot("27-unwrapped");
     await press("Put it in our home");
@@ -272,6 +276,11 @@ try {
     shot("28-put-out");
     check("something new brought home", (await state()).finds.length === has.length + 1);
   } else note("SKIP the adventure: too late in the day for a first one");
+  // Changing your mind in the browser brings you back with nothing broken. This never signs in: the accounts are real ones.
+  sh(`am start -W -a android.intent.action.VIEW -d "finiboo://signed-in?error=access_denied"`);
+  check("back from the browser without signing in", await until("/Your account/.test(document.body.innerText)", 20000), await says());
+  shot("30-account");
+  check("still signed out", (await state()).account === null && !(await page("localStorage.getItem('session')")));
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
   check("the whole run", false, e.stack);

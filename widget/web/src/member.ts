@@ -7,11 +7,13 @@ import { alone, joinHome, type Kept, leaveHome, noTable, saveHome, settle } from
 import { type Attempt, attempt, emailLink, finish, googleUrl, keeper, type Session } from "../../../src/world/session";
 import { homeOf, onAct } from "./care";
 import { FRESH, type Mine, useGame } from "./game";
+import { inApp } from "./native";
+import server from "./server.json";
 
-const at = { url: import.meta.env.VITE_FINI_SUPABASE_URL ?? "", key: import.meta.env.VITE_FINI_SUPABASE_KEY ?? "" };
+const at = { url: server.url, key: server.key };
 const BACK = "finiboo://signed-in";
-/** Builds without an address and a key have no accounts, and say nothing about them. */
-export const canSignIn = !!(at.url && at.key);
+/** Only in the app: a web page can't be come back to. */
+export const canSignIn = inApp;
 
 const get = <T,>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
 const put = (k: string, v: unknown) => (v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k));
