@@ -86,7 +86,7 @@ try {
   // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
   const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
   for (let i = 0; i < 4 && !(await page(card)); i++) {
-    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200 * 2 ** i); // slower each time: a page that draws less than once a second never sees a quick finger pass
     await until(card, 15000);
     note(`rip ${i + 1}: ${await says()}`);
     shot(`02-rip${i + 1}`);
@@ -184,9 +184,11 @@ try {
   shot("13-ball");
   await wait(5000);
   await press("Chat");
-  await press("Will it rain today?");
-  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 30000);
-  const forecast = await page("document.querySelector('.bubble')?.innerText ?? ''");
+  // Something it said while playing can still be up, so wait for words about the forecast and keep them as they are seen.
+  const reply = "(window.__sky=[document.querySelector('.bubble')?.innerText??''].find(t=>/%|raining|snowing|ease off|the forecast/.test(t))??window.__sky??'')";
+  await press("Will it rain today?", `!!document.querySelector('.dotty')||!!${reply}`);
+  await until(`!!${reply}`, 60000);
+  const forecast = await page(reply);
   check("answers from the real forecast", /%|raining|snowing|ease off|in the forecast/.test(forecast), forecast);
   shot("14-chat");
   await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
