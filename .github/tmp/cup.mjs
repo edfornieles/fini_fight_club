@@ -13,7 +13,7 @@ p.on("pageerror", (e) => console.log("page:", e.message)); p.on("console", (m) =
 let n = 0; const shot = async (s) => { await p.evaluate(() => [...document.querySelectorAll("button")].filter((x) => /\(dev\)/.test(x.textContent)).forEach((x) => (x.style.display = "none"))); await p.screenshot({ path: `shots/${name}-${String(++n).padStart(2, 0)}-${s}.jpg`, type: "jpeg", quality: 82, timeout: 90000 }); };
 try {
   await p.goto("http://localhost:5198/run"); await p.waitForTimeout(4000); await tap(p.locator(".cup-isle__plate button")); await tap(p.getByRole("button", { name: "Pack for me" })); await tap(p.getByRole("button", { name: /Set off/ }));
-  for (let r = 1; r < 5; r++) {
+  for (let r = 1; r < 2; r++) {
     await p.getByRole("button", { name: /^Do battle/ }).first().waitFor({ timeout: 90000 }); await p.waitForTimeout(r > 1 ? 1500 : 15000); await shot(`r${r}-camp-early`); await p.waitForTimeout(9000); await shot(`r${r}-camp`);
     console.log(r, await p.evaluate(() => performance.getEntriesByName("place").map((e) => Math.round(e.startTime))));
     await tap(p.getByRole("button", { name: /^Do battle/ })); await p.waitForTimeout(7000); await shot(`r${r}-fight`); await p.waitForTimeout(4000);

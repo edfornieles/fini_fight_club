@@ -12,6 +12,8 @@ import { Life } from "./Life";
 import { css, Light } from "./light";
 import { type Look, Painted } from "./Painted";
 import { order, type Painting } from "./painter";
+import { Picture, useTall } from "./Picture";
+import { type PictureOf, PICTURES } from "./pictures";
 import { type LandName, SCENES } from "./scenes";
 import { keyOf, type Order } from "./sheets";
 
@@ -23,7 +25,9 @@ const SUN_FROM: Partial<Record<DayPart, [number, number, number]>> = { first: [8
 /** How sharply a place is painted: a little less on a phone. */
 const sharpness = (light: boolean) => (light ? 0.8 : 1);
 /** Have a place painted before anybody goes there. */
-export const prepare = (name: LandName, phase: DayPart, light = false, snow = false) => void order({ name, phase, snow, k: sharpness(light) });
+export const prepare = (name: LandName, phase: DayPart, light = false, snow = false) => { if (PICTURES[name]) fetchAhead(PICTURES[name]!); else void order({ name, phase, snow, k: sharpness(light) }); };
+/** A picture only has to be fetched; the browser keeps it. */
+const fetchAhead = (p: PictureOf) => { for (const url of [p.ground.url, p.ground.lit, ...p.layers.flatMap((l) => (l.lit ? [l.url, l.lit] : [l.url]))]) new Image().src = url; };
 
 /** A painted place, ready to show. Until the next one is done, this is still the last. */
 type Place = { order: Order; scene: Scene; l: Light; flats: Look[][]; movers: Look[][]; floor: Look[] };
@@ -59,7 +63,47 @@ function usePlace(want: Order) {
   return place;
 }
 
-export function Landscape({ name, phase, light = false, shade = "#ffffff", snow = false, onReady, gust = CALM, cover, lies = "" }: Props) {
+export function Landscape(p: Props) {
+  const picture = PICTURES[p.name];
+  return picture ? <Pictured {...p} picture={picture} /> : <Drawn {...p} />;
+}
+
+/** A place that was painted as a picture. */
+function Pictured({ picture, phase, light = false, shade = "#ffffff", onReady, gust = CALM, cover, lies = "" }: Props & { picture: PictureOf }) {
+  const ground = useRef<Group>(null), wind = useRef<Wind>({ value: 0 }).current, l = useMemo(() => new Light(phase), [phase]), [ready, setReady] = useState(false), tall = useTall();
+  const done = useCallback(() => { setReady(true); onReady?.(); }, [onReady]);
+  useFrame(({ clock }) => { wind.value = clock.elapsedTime; });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (ready && ground.current) cover?.(ground.current); }, [ready, lies]);
+  const fog = useMemo(() => new Color(l.mix.haze).multiply(new Color(shade)), [l, shade]), scene = useMemo<Scene>(() => ({ flats: [], floor: { back: 0, paint: () => undefined }, smoke: picture.smoke, birds: picture.birds }), [picture]);
+  return (
+    <>
+      <color attach="background" args={[fog]} /><fog attach="fog" args={[fog, 17, 52]} />
+      <Picture picture={picture} phase={phase} shade={shade} wind={wind} gust={gust} onReady={done} />
+      <group ref={ground} key={lies} />
+      {ready && <>
+        <Shadows phase={phase} colour="#3f3566" />
+        {l.mix.lamp > 0 && picture.lamps?.map((at, i) => <pointLight key={i} position={at} color="#ffb45e" intensity={9 * l.mix.lamp} distance={7} decay={1.6} />)}
+        <group position-x={-2.6 * tall}><Life scene={scene} l={l} shade={shade} time={wind} calm={light} /></group>
+      </>}
+    </>
+  );
+}
+
+/** Crisp cast shadows, tinted cool like a painter would. */
+function Shadows({ phase, colour }: { phase: DayPart; colour: string }) {
+  return (
+    <>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow raycast={() => null}>
+        <planeGeometry args={[18, 13]} />
+        <shadowMaterial color={colour} opacity={0.4} depthWrite={false} />
+      </mesh>
+      <directionalLight castShadow intensity={0.001} position={SUN_FROM[phase] ?? [-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
+    </>
+  );
+}
+
+function Drawn({ name, phase, light = false, shade = "#ffffff", snow = false, onReady, gust = CALM, cover, lies = "" }: Props) {
   const ground = useRef<Group>(null);
   const wind = useRef<Wind>({ value: 0 }).current, place = usePlace({ name, phase, snow, k: sharpness(light) }), at = place?.order.phase ?? phase;
   const l = useMemo(() => place?.l ?? new Light(phase, snow), [place, phase, snow]);
@@ -80,12 +124,7 @@ export function Landscape({ name, phase, light = false, shade = "#ffffff", snow 
         <Floor looks={place.floor} shade={shade} />
         {scene.grass && <Grass grass={scene.grass} back={scene.floor.back} l={l} shade={shade} wind={wind} gust={gust} count={light ? 9000 : 15000} />}
       </group>
-      {/* Crisp cast shadows, tinted cool like a painter would. */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow raycast={() => null}>
-        <planeGeometry args={[18, 13]} />
-        <shadowMaterial color={scene.grass ? "#235a5c" : "#3f3566"} opacity={0.4} depthWrite={false} />
-      </mesh>
-      <directionalLight castShadow intensity={0.001} position={SUN_FROM[at] ?? [-5, 9, 4.6]} shadow-mapSize={[1024, 1024]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-far={24} shadow-radius={3} />
+      <Shadows phase={at} colour={scene.grass ? "#235a5c" : "#3f3566"} />
       {/* After dark, lamplight catches the edge of whoever is standing here. */}
       {l.mix.lamp > 0 && scene.lamps?.map((at, i) => <pointLight key={i} position={at} color="#ffb45e" intensity={9 * l.mix.lamp} distance={7} decay={1.6} />)}
       <Life scene={scene} l={l} shade={shade} time={wind} calm={light} />
