@@ -109,12 +109,12 @@ final class Sources {
         String place = c.optString("label");
         if (at.length != 2) return Reading.problem(place, "Pick a town or city");
         JSONObject w = json("https://api.open-meteo.com/v1/forecast?latitude=" + enc(at[0]) + "&longitude=" + enc(at[1])
-            + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
+            + "&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
         JSONObject current = w.getJSONObject("current"), daily = w.getJSONObject("daily");
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
         r.subject = place;
-        r.sky = sky(current.getInt("weather_code"));
+        r.sky = windy(sky(current.getInt("weather_code")), current.optDouble("wind_speed_10m", 0), current.optDouble("wind_gusts_10m", 0));
         int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
         boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
         String word;
@@ -122,19 +122,50 @@ final class Sources {
             case "storm": word = "Stormy"; r.pose = "storm"; r.mood = Reading.POORLY; r.say = "There's a storm. Hold my paw."; break;
             case "snow": word = "Snowing"; r.pose = "snow"; r.mood = Reading.THRILLED; r.say = "SNOW! Put your boots on!"; break;
             case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
-            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
+            case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "Hello? Is that you, or a bush?"; break;
+            case "wind": word = "Windy"; r.pose = "wind"; r.mood = Reading.HAPPY; r.say = "Hold on to your hat! And your sandwiches!"; break;
             case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
             default: word = "Clear"; r.pose = dark ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
         }
         if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
         else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
         else if (!dark || !r.sky.equals("clear")) remember(r, Spell.of(daily, today, r.sky)); // nobody is tired of the sun at midnight
+        r.sky = felt(r.sky, temp, dark);
         r.headline = word + ", " + temp + "°C";
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
         r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
         if (highs.length() > today + 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(today + 1))) + ", " + Math.round(highs.getDouble(today + 1)) + "°C";
+        warn(r, Double.parseDouble(at[0]), Double.parseDouble(at[1]), w.optString("timezone"), current.optDouble("wind_gusts_10m", 0));
         return r;
     }
+
+    /** Serious weather takes over from the rest of the news. Official warnings where there are any, and very strong wind everywhere. */
+    private void warn(Reading r, double lat, double lon, String zone, double gusts) {
+        Instant now = this.now.atZone(ZoneId.systemDefault()).toInstant();
+        Warning w = null;
+        if (Warning.covers(lat, lon)) try {
+            w = Warning.worst(json(Warning.url(lat, lon)), now);
+        } catch (IOException | JSONException e) { /* the ordinary weather is still worth having */ }
+        if (w == null && gusts < DANGEROUS) return;
+        r.warn = true;
+        r.spell = "";
+        r.mood = Reading.POORLY;
+        r.pose = "storm";
+        if (w != null) {
+            if (w.tornado()) r.sky = "tornado";
+            r.headline = w.what;
+            r.detail = w.until(now, zone) + ". Follow the National Weather Service.";
+            r.say = "This one's real. Please listen to the weather service, not to me.";
+        } else {
+            r.sky = r.sky.equals("storm") ? "storm" : r.sky.equals("rain") || r.sky.equals("snow") ? r.sky : "wind";
+            if (!r.sky.equals("storm")) r.pose = r.sky.equals("wind") ? "wind" : r.sky;
+            r.headline = "Very strong wind";
+            r.detail = "Gusts of " + Math.round(gusts) + " km/h. Check your local weather warnings.";
+            r.say = "That's a LOT of wind. Please check the warnings.";
+        }
+    }
+    /** Gusts in km/h that bring down branches and slates. */
+    private static final double DANGEROUS = 90;
 
     /** How it feels about today depends on the days before. Fed up is funny, never miserable. */
     private static void remember(Reading r, Spell s) {
@@ -160,6 +191,16 @@ final class Sources {
         if (code == 45 || code == 48) return "fog";
         if (code == 2 || code == 3) return "cloud";
         return "clear";
+    }
+
+    /** Rain, snow and fog come first; otherwise a fresh wind (umbrellas are hard work, 38 km/h) or strong gusts are what you'd notice. */
+    static String windy(String sky, double wind, double gusts) {
+        return (sky.equals("clear") || sky.equals("cloud")) && (wind >= 38 || gusts >= 60) ? "wind" : sky;
+    }
+
+    /** Under a clear sky, great heat and hard frost are weathers of their own. On a hot night there are only stars. */
+    static String felt(String sky, int temp, boolean dark) {
+        return !sky.equals("clear") ? sky : temp <= 0 ? "frost" : temp >= 30 && !dark ? "hot" : sky;
     }
 
     private static String skyWord(String sky) {
@@ -243,11 +284,13 @@ final class Sources {
         double price, before;
         String currency = "";
         double[] closes = {};
+        /** The day this price is from, when that isn't today where it is traded: a weekend, or before the doors open. */
+        LocalDate old;
         double change() { return before == 0 ? 0 : (price / before - 1) * 100; }
     }
 
     private Quote quote(String symbol) throws IOException, JSONException {
-        JSONObject q = json("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(symbol) + "?interval=1d&range=10d")
+        JSONObject q = json("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(symbol) + "?interval=1d&range=1mo")
             .getJSONObject("chart").getJSONArray("result").getJSONObject(0);
         JSONObject meta = q.getJSONObject("meta");
         Quote out = new Quote();
@@ -256,6 +299,11 @@ final class Sources {
         out.closes = numbers(q.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close"));
         // The last close in the list is today's (or the latest day's), so the one before it is what "today" is measured from.
         out.before = out.closes.length > 1 ? out.closes[out.closes.length - 2] : meta.optDouble("chartPreviousClose", out.price);
+        if (meta.has("regularMarketTime")) {
+            long there = meta.optLong("gmtoffset");
+            LocalDate from = day(meta.getLong("regularMarketTime") + there), today = day(now.atZone(ZoneId.systemDefault()).toEpochSecond() + there);
+            if (from.isBefore(today)) out.old = from;
+        }
         if (out.currency.equals("GBp")) { // London prices are in pence
             out.currency = "GBP";
             out.price /= 100;
@@ -264,6 +312,11 @@ final class Sources {
         return out;
     }
 
+    private static LocalDate day(long seconds) { return LocalDate.ofEpochDay(Math.floorDiv(seconds, 86400L)); }
+
+    /** "today", or the day the price is really from. */
+    private static String when(LocalDate old) { return old == null ? " today" : old.format(DateTimeFormatter.ofPattern(" 'on' EEEE", Locale.UK)); }
+
     private Reading company(JSONObject c) throws IOException, JSONException {
         String symbol = c.optString("value"), name = shortName(c.optString("label"));
         if (symbol.isEmpty()) return Reading.problem(name, "Pick a company");
@@ -271,9 +324,9 @@ final class Sources {
         Reading r = new Reading();
         r.subject = name;
         r.series = q.closes;
-        r.headline = move(q.change()) + " today";
+        r.headline = move(q.change()) + when(q.old);
         r.detail = money(q.price, q.currency) + " a share";
-        feel(r, q.change(), 1);
+        feel(r, q.change(), 1, q.old != null);
         return r;
     }
 
@@ -283,6 +336,10 @@ final class Sources {
         String home = null, best = "";
         double now = 0, before = 0, bestMove = 0;
         double[] series = {};
+        List<Quote> quotes = new ArrayList<>();
+        List<Double> worth = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        LocalDate old = LocalDate.MIN;
         int missing = 0;
         for (int i = 0; i < list.length(); i++) {
             JSONObject h = list.getJSONObject(i);
@@ -296,30 +353,64 @@ final class Sources {
                 missing++;
                 continue;
             }
-            now += q.price * shares * rate;
-            before += q.before * shares * rate;
-            if (Math.abs(q.change()) >= Math.abs(bestMove)) { bestMove = q.change(); best = shortName(h.optString("label")); }
+            quotes.add(q);
+            worth.add(shares * rate);
+            names.add(shortName(h.optString("label")));
+            old = q.old == null ? null : old == null || old.isAfter(q.old) ? old : q.old;
             double scale = q.closes.length == 0 ? 0 : q.price * shares * rate / q.closes[q.closes.length - 1];
             series = add(series, q.closes, scale);
         }
         if (home == null) throw new IOException("no prices");
+        for (int i = 0; i < quotes.size(); i++) {
+            Quote q = quotes.get(i);
+            boolean asleep = q.old != null && !q.old.equals(old); // its market hasn't opened yet: yesterday's move is not part of today's
+            double move = asleep ? 0 : q.change();
+            now += q.price * worth.get(i);
+            before += (asleep ? q.price : q.before) * worth.get(i);
+            if (Math.abs(move) >= Math.abs(bestMove)) { bestMove = move; best = names.get(i); }
+        }
         double change = before == 0 ? 0 : (now / before - 1) * 100;
         Reading r = new Reading();
         r.subject = "Your investments";
         r.series = series;
-        r.headline = move(change) + " today";
+        r.headline = move(change) + when(old);
         r.detail = missing > 0 ? "Couldn't check " + missing + " of " + list.length() : "Biggest move: " + best + ", " + move(bestMove).toLowerCase(Locale.UK);
-        feel(r, change, 0.7);
+        feel(r, change, 0.7, old != null);
         return r;
     }
 
-    private static void feel(Reading r, double change, double scale) {
+    /** Which of the garden's eight kinds of day it is. `scale` makes a whole portfolio count for more: it moves less than one company does. */
+    private static void feel(Reading r, double change, double scale, boolean shut) {
         double c = change / scale;
-        if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! I made a little hat."; }
+        if (shut) { r.pose = "shut"; r.mood = Reading.CALM; r.say = "The market's shut. The flowers are having a lie-in."; }
+        else if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! It's taller than me!"; }
+        else if (c <= -3) { r.pose = "bigdown"; r.mood = Reading.POORLY; r.say = "It's all blowing about. I'm holding on to our flower."; }
+        else if (c >= 0.3 && falls(r.series) >= 3) { r.pose = "rebound"; r.mood = Reading.HAPPY; r.say = "It's UP again! After " + falls(r.series) + " days of down!"; }
+        else if (wobbly(r.series, scale)) { r.pose = "swing"; r.mood = Reading.CALM; r.say = "Up, down, up, down. I feel a bit seasick."; }
         else if (c >= 0.3) { r.pose = "up"; r.mood = Reading.HAPPY; r.say = "It's growing! I've been watering it."; }
         else if (c > -0.3) { r.pose = "level"; r.mood = Reading.CALM; r.say = "Nothing's happening. I quite like that."; }
-        else if (c > -3) { r.pose = "down"; r.mood = Reading.SAD; r.say = "It went down a bit. It's still ours."; }
-        else { r.pose = "down"; r.mood = Reading.POORLY; r.say = "Ouch. Let's look at a tree instead."; }
+        else { r.pose = "down"; r.mood = Reading.SAD; r.say = "It went down a bit. I'm holding its head up."; }
+    }
+
+    /** How many days running it fell before the latest one. */
+    private static int falls(double[] v) {
+        int n = 0;
+        for (int i = v.length - 2; i > 0 && v[i] < v[i - 1]; i--) n++;
+        return n;
+    }
+
+    /** Five big days in different directions that go nowhere much. */
+    private static boolean wobbly(double[] v, double scale) {
+        int days = 5, turns = 0;
+        if (v.length <= days) return false;
+        double far = 0, last = 0;
+        for (int i = v.length - days; i < v.length; i++) {
+            double step = v[i] / v[i - 1] - 1;
+            far += Math.abs(step);
+            if (step * last < 0) turns++;
+            last = step;
+        }
+        return turns >= 3 && far * 100 / days >= 2 * scale && Math.abs(v[v.length - 1] / v[v.length - 1 - days] - 1) < far / 3;
     }
 
     static String move(double pct) {

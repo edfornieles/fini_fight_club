@@ -98,6 +98,7 @@ export async function sitting(fini: number) {
       wear(body, face);
       // Room for whatever it is holding.
       all.copy(box);
+      if (loop === LOOP.asleep) all.union(measure(body)); // lying down is wider
       if (things) { things.tick(0.25, 0); all.expandByObject(things.things); }
       const top = all.max.y - Math.min(0, box.min.y), wide = all.max.x - all.min.x, view = Math.max(own, top * 1.05, wide * 1.04);
       const x = Math.max(all.max.x - view * 0.49, Math.min(all.min.x + view * 0.49, mid.x)); // only as far off-centre as it must be

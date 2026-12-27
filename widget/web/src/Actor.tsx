@@ -9,7 +9,9 @@ import { dress, type Dressed, type Pose, POSES } from "./props";
 
 export type ActorApi = {
   /** Plays a move once, then goes back to its mood. Resolves when it ends. */
-  act: (clip: string, speed?: number) => Promise<void>;
+  act: (clip: string, speed?: number, /** Only the first so many seconds of it. */ secs?: number) => Promise<void>;
+  /** In the middle of a move. */
+  acting: () => boolean;
   /** A push: above 0 stretches, below 0 squashes. */
   boing: (push: number) => void;
   /** Wears a face for a while, or until told otherwise (0). null goes back to its mood. */
@@ -42,7 +44,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     const mixer = useMemo(() => (root ? new AnimationMixer(root) : null), [root]);
     const st = useRef({
       stretch: 0, speed: 0, face: null as FaceName | null, faceUntil: 0, worn: "", blinkAt: 1.5 + Math.random() * 3, look: null as Vector3 | null,
-      yaw: 0, pitch: 0, height: 1.6, half: 0.8, above: 0.9, scale: 1, busy: 0, neck: null as Object3D | null, t: 0,
+      yaw: 0, pitch: 0, height: 1.6, half: 0.8, above: 0.9, scale: 1, busy: 0, neck: null as Object3D | null, neckWas: new Quaternion(), turned: false, t: 0,
       paws: {} as Partial<Record<"L" | "R", Object3D>>, now: null as null | { clip: string; action: ReturnType<AnimationMixer["clipAction"]>; at: number },
       ends: 0, done: null as null | (() => void),
     }).current;
@@ -94,7 +96,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; st.now = null; st.done?.(); st.done = null; }, [mixer, st]);
 
     useImperativeHandle(api, () => ({
-      async act(name, speed = 1) {
+      acting: () => !!st.done,
+      async act(name, speed = 1, secs = Infinity) {
         if (!mixer) return;
         const mine = ++st.busy, clip = await move(name).catch(() => null);
         if (!clip || mine !== st.busy) return;
@@ -104,7 +107,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         idle.current?.fadeOut(0.18);
         st.done?.();
         st.now = { clip: name, action: a, at: 0 };
-        st.ends = st.t + Math.max(0.1, clip.duration / speed - 0.3); // the scene's own clock, so a stutter never cuts a move short
+        st.ends = st.t + Math.max(0.1, Math.min(secs, clip.duration) / speed - 0.3); // the scene's own clock, so a stutter never cuts a move short
         await new Promise<void>((r) => { st.done = r; });
         if (st.now?.action !== a) a.fadeOut(0.35); // unless the same move was asked for again
       },
@@ -145,6 +148,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
           st.now = { clip: idleName.current, action: idle.current, at: 0 };
         }
       }
+      if (st.neck && st.turned) st.neck.quaternion.copy(st.neckWas); // not every move sets the neck, and turning it twice would wring it
       mixer.update(d);
       if (st.now) {
         const { clip, action, at } = st.now;
@@ -168,7 +172,10 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       }
       st.yaw += (yaw - st.yaw) * Math.min(1, d * 7);
       st.pitch += (pitch - st.pitch) * Math.min(1, d * 7);
+      if (st.neck) st.neckWas.copy(st.neck.quaternion);
+      st.turned = false;
       if (st.neck?.parent && (Math.abs(st.yaw) > 0.002 || Math.abs(st.pitch) > 0.002)) {
+        st.turned = true;
         st.neck.parent.getWorldQuaternion(_p);
         _q.setFromEuler(_e.set(st.pitch, st.yaw, 0, "YXZ"));
         st.neck.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));

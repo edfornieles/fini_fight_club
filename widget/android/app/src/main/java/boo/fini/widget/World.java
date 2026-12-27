@@ -41,7 +41,7 @@ final class World {
             int cw = Math.round(w / scale), ch = Math.round(h / scale), x = (b.getWidth() - cw) / 2, y = b.getHeight() - ch;
             g.drawBitmap(b, new Rect(x, y, x + cw, y + ch), new Rect(0, 0, w, h), new Paint(Paint.FILTER_BITMAP_FLAG));
         } catch (IOException | RuntimeException e) { /* the plain sky is fine */ }
-        if (r != null && place(source).equals("garden")) flowers(g, r.series, w, h);
+        if (r != null && place(source).equals("garden")) garden(g, r, phase.equals("day"), w, h);
         finds(g, finds, w, h);
         if (r != null) weather(g, r.sky, w, h);
         if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
@@ -59,8 +59,49 @@ final class World {
         }
     }
 
-    /** The last few prices, grown as flowers. */
-    private static void flowers(Canvas g, double[] v, int w, int h) {
+    /** The kind of day the money is having: its light, a string of lanterns for the month, and the week as flowers. Desk.tsx draws the same. */
+    private static void garden(Canvas g, Reading r, boolean day, int w, int h) {
+        switch (r.pose) {
+            case "bigup": g.drawColor(0x2effd45c); break;
+            case "down": g.drawColor(0x33506088); break;
+            case "bigdown": g.drawColor(0x66354368); break;
+            case "swing": weather(g, "wind", w, h); break;
+            case "shut": g.drawColor(0x26705aa0); break;
+            default: break;
+        }
+        lanterns(g, r.series, !day || r.pose.equals("shut"), w, h);
+        flowers(g, r.series, r.pose, w, h);
+    }
+
+    private static void lanterns(Canvas g, double[] v, boolean lit, int w, int h) {
+        int n = Math.min(22, v.length);
+        if (n < 8) return;
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (int i = v.length - n; i < v.length; i++) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float unit = Math.min(w, h) / 100f, wasX = 0, wasY = 0;
+        int[] paper = {0xffff99a8, 0xffffe09e, 0xffb8a8ff};
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < n; i++) { // the string first, then what hangs on it
+            double t = hi == lo ? 0.5 : (v[v.length - n + i] - lo) / (hi - lo);
+            float x = w * (-0.01f + 1.02f * i / (n - 1)), y = h * (0.17f - 0.11f * (float) t);
+            if (pass == 0) {
+                p.setColor(0x995a4a48);
+                p.setStrokeWidth(0.5f * unit);
+                if (i > 0) g.drawLine(wasX, wasY, x, y, p);
+            } else {
+                float s = (i == n - 1 ? 2.6f : 1.7f) * unit;
+                if (lit || i == n - 1) { p.setColor(0x40ffd27a); g.drawCircle(x, y + s, s * 2.2f, p); }
+                p.setColor(lit ? 0xffffecb0 : paper[i % 3]);
+                g.drawCircle(x, y + s, s, p);
+            }
+            wasX = x;
+            wasY = y;
+        }
+    }
+
+    /** The last few prices, grown as flowers. They hang their heads on a bad day. */
+    private static void flowers(Canvas g, double[] v, String pose, int w, int h) {
+        float hang = pose.equals("bigdown") ? 1 : pose.equals("down") ? 0.6f : 0;
         int n = Math.min(7, v.length);
         if (n < 2) return;
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
@@ -74,7 +115,16 @@ final class World {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2.2f * unit);
             p.setColor(0xff4c9a55);
-            g.drawLine(x, ground, x, top, p);
+            float bend = hang * 7 * unit;
+            if (bend > 0) { // over the top and down the other side
+                Path stem = new Path();
+                stem.moveTo(x, ground);
+                stem.lineTo(x, top + bend);
+                stem.quadTo(x, top - bend * 0.4f, x + bend, top + bend * 0.5f);
+                g.drawPath(stem, p);
+                x += bend;
+                top += bend * 0.9f;
+            } else g.drawLine(x, ground, x, top, p);
             p.setStyle(Paint.Style.FILL);
             p.setColor(petals[i % petals.length]);
             for (int k = 0; k < 6; k++) g.drawCircle(x + (float) Math.cos(k * Math.PI / 3) * 4.2f * unit, top + (float) Math.sin(k * Math.PI / 3) * 4.2f * unit, 3.4f * unit, p);
@@ -116,10 +166,52 @@ final class World {
                 float x = rnd.nextFloat() * w * 1.1f, y = rnd.nextFloat() * h, l = (5 + rnd.nextFloat() * 6) * unit;
                 g.drawLine(x, y, x - l * 0.25f, y + l, p);
             }
+        } else if (sky.equals("tornado")) { // a long way off, over the hills
+            g.drawColor(0x73465262);
+            for (int i = 0; i <= 80; i++) {
+                float u = i / 80f, half = w * (0.022f + 0.09f * u * u + 0.2f * (float) Math.pow(u, 6)), x = w * (0.17f + 0.025f * (float) Math.sin(u * 5) + 0.07f * u * u), y = h * (0.6f - 0.6f * u);
+                p.setColor(0xff4a5666);
+                g.drawOval(x - half, y - h * 0.012f, x + half, y + h * 0.012f, p);
+                p.setColor(0x38aeb7ad); // lit down one side
+                g.drawOval(x - half * 0.85f, y - h * 0.008f, x - half * 0.1f, y + h * 0.008f, p);
+            }
+            p.setColor(0x99b9c0ac);
+            for (int i = 0; i < 7; i++) g.drawCircle(w * (0.08f + 0.03f * i), h * 0.6f, (2.5f + rnd.nextFloat() * 2.5f) * unit, p);
         } else if (sky.equals("snow")) {
             g.drawColor(0x30ffffff);
             p.setColor(0xf2ffffff);
             for (int i = 0; i < 80; i++) g.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.7f + rnd.nextFloat() * 1.5f) * unit, p);
+        } else if (sky.equals("wind")) {
+            p.setColor(0xccffffff);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(1.1f * unit);
+            for (float[] a : new float[][] {{0.06f, 0.3f, 0.34f}, {0.52f, 0.2f, 0.3f}, {0.6f, 0.62f, 0.32f}, {0.02f, 0.74f, 0.24f}}) { // a line with a curl at its end
+                float x = w * a[0], y = h * a[1], l = w * a[2], c = 5 * unit;
+                g.drawLine(x, y, x + l, y, p);
+                g.drawArc(x + l - c, y - 2 * c, x + l + c, y, 90, -250, false, p);
+            }
+        } else if (sky.equals("hot")) {
+            g.drawColor(0x2effc046);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.3f * unit);
+            for (int i = 0; i < 5; i++) { // the air wobbles
+                p.setColor(0x66fff6d6);
+                Path wave = new Path();
+                float y = h * (0.5f + i * 0.05f);
+                wave.moveTo(0, y);
+                for (int x = 0; x < 8; x++) wave.quadTo(w * (x + 0.5f) / 8, y + (x % 2 == 0 ? 2.2f : -2.2f) * unit, w * (x + 1f) / 8, y);
+                g.drawPath(wave, p);
+            }
+        } else if (sky.equals("frost")) {
+            g.drawColor(0x59e6f2ff);
+            p.setColor(0xf2ffffff);
+            p.setStrokeWidth(0.5f * unit);
+            for (int i = 0; i < 26; i++) { // ice dust, winking
+                float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h, l = (0.8f + rnd.nextFloat() * 2f) * unit;
+                g.drawLine(x - l, y, x + l, y, p);
+                g.drawLine(x, y - l, x, y + l, p);
+            }
         } else if (sky.equals("cloud")) g.drawColor(0x26708096);
         else if (sky.equals("fog")) g.drawColor(0x80e8eef2);
     }

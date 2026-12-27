@@ -28,7 +28,7 @@ export const rainShade = (phase: DayPart) => tint(phase).shade;
 /** What keeps the rain off: a disc in the world (x, y, z, radius). */
 export type Shelter = Vector4;
 /* ----------------------------------------------------------------- the rain */
-function Drops({ time, shelter, phase, count }: { time: Time; shelter: Shelter; phase: DayPart; count: number }) {
+function Drops({ time, shelter, phase, count, slant = 0.085 }: { time: Time; shelter: Shelter; phase: DayPart; count: number; /** How far the wind pushes it over. */ slant?: number }) {
   const g = useDrawn(() => cards(count, 21), [count]);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
@@ -43,7 +43,7 @@ function Drops({ time, shelter, phase, count }: { time: Time; shelter: Shelter; 
         float x = h1(seed.x * 91.7 + trip * 3.1) - .5, z = h1(seed.z * 47.3 + trip * 7.7);
         vec3 p = mix(vec3(x * 7.6, y, 2.6 - z * 5.6), vec3(x * 19., y, -3.2 - z * 7.), veil);
         p = mix(p, vec3(x * 2.4, y, 3.7 + z * .8), close);
-        float lean = .085 + .03 * sin(uTime * .37);
+        float lean = ${slant.toFixed(3)} + ${(slant * 0.35).toFixed(3)} * sin(uTime * .37);
         p.x += (y - 1.) * lean;
         vA = mix(mix(.95, .62, veil), .3, close) * (.65 + .35 * seed.x) * smoothstep(H, H - 1.2, y);
         float len = mix(mix(.34, .52, veil), .62, close) * (.75 + .5 * seed.z), wide = mix(mix(.0125, .02, veil), .026, close);
@@ -54,7 +54,7 @@ function Drops({ time, shelter, phase, count }: { time: Time; shelter: Shelter; 
       }`,
     fragmentShader: `varying vec2 vUv; varying float vA; uniform vec3 uC; uniform float uNight;
       void main(){ float edge = 1. - abs(vUv.x - .5) * 2.; gl_FragColor = vec4(uC, vA * uNight * smoothstep(0., .9, edge) * smoothstep(0., .1, vUv.y) * (1. - vUv.y * .85)); }`,
-  }), [phase, time, shelter]);
+  }), [phase, time, shelter, slant]);
   return <mesh geometry={g} material={m} frustumCulled={false} raycast={() => null} renderOrder={4} />;
 }
 
@@ -385,21 +385,21 @@ export function Leaf({ pose, shelter, time, phase }: { pose: MutableRefObject<Le
 const _a = new Vector3(), _b = new Vector3();
 
 /** Everything that rains. `puddle` is the one to jump in; the others are only there to look wet. */
-export const Rain = forwardRef<SplashApi, { phase: DayPart; shelter: Shelter; time: Time; puddle: { at: [number, number]; size: [number, number] }; onPuddle?: () => void; calm?: boolean }>(
-  function Rain({ phase, shelter, time, puddle, onPuddle, calm = false }, api) {
+export const Rain = forwardRef<SplashApi, { phase: DayPart; shelter: Shelter; time: Time; puddle: { at: [number, number]; size: [number, number] }; onPuddle?: () => void; calm?: boolean; /** A storm: darker cloud, more rain, and all of it sideways. */ wild?: { high: string; low: string; mist: string } }>(
+  function Rain({ phase, shelter, time, puddle, onPuddle, calm = false, wild }, api) {
     const hits = useMemo<Hits>(() => Array.from({ length: 4 }, () => new Vector4(0, 0, -9, 0)), []);
     useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
     const pool = { time, hits, shelter, phase };
     return (
       <>
-        <Overcast time={time} high={tint(phase).high} low={tint(phase).low} />
-        <Mist time={time} colour={tint(phase).mist} />
+        <Overcast time={time} high={wild?.high ?? tint(phase).high} low={wild?.low ?? tint(phase).low} />
+        <Mist time={time} colour={wild?.mist ?? tint(phase).mist} />
         <Puddle at={[-2.0, -1.9]} size={[1.7, 0.95]} seed={2.2} {...pool} />
         <Puddle at={[2.1, -1.1]} size={[1.5, 0.8]} seed={4.9} {...pool} />
         <Puddle at={[-1.15, 1.75]} size={[0.8, 0.42]} seed={7.4} {...pool} />
         <Puddle at={puddle.at} size={puddle.size} seed={1.1} onPress={onPuddle} {...pool} />
         <Splashes time={time} shelter={shelter} phase={phase} count={calm ? 40 : 110} />
-        <Drops time={time} shelter={shelter} phase={phase} count={calm ? 260 : 760} />
+        <Drops time={time} shelter={shelter} phase={phase} count={calm ? 260 : wild ? 1050 : 760} slant={wild ? 0.34 : undefined} />
         <Splash ref={api} time={time} phase={phase} hits={hits} />
       </>
     );

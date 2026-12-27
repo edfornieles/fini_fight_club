@@ -6,8 +6,8 @@ const album = new Map<string, string[]>();
 /** The pretend phone around the app (Desk.tsx): its widget, and the pictures taken for it. */
 export const desk = {
   on: false, widgets: 1, shown: 0, menu: -1, fini: 0, panel: "",
-  /** Who the app is showing, and the weather picked beside the phone. */
-  looking: 0, sky: "",
+  /** Who the app is showing, and the weather or the kind of money day picked beside the phone. */
+  looking: 0, sky: "", market: "",
   changed: () => {}, pinned: () => {},
   keep(fini: number, pose: string, i: number, data: string) {
     const all = album.get(`${fini}/${pose}`) ?? [];
@@ -40,10 +40,10 @@ const DAILY: Record<string, News[]> = {
   ],
   company: [
     { mood: "happy", pose: "up", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
-    { mood: "sad", pose: "down", subject: "Example", headline: "Down 1.9% today", detail: "£3.73 a share", say: "It went down a bit. It's still ours.", series: [3.9, 3.8, 3.85, 3.8, 3.78, 3.75, 3.73] },
+    { mood: "sad", pose: "down", subject: "Example", headline: "Down 1.9% today", detail: "£3.73 a share", say: "It went down a bit. I'm holding its head up.", series: [3.9, 3.8, 3.85, 3.8, 3.78, 3.75, 3.73] },
   ],
   investments: [
-    { mood: "thrilled", pose: "bigup", subject: "Your investments", headline: "Up 3.6% today", detail: "Biggest move: Example, up 5.0%", say: "Look at it GO! I made a little hat.", series: [90, 92, 91, 97, 99, 98, 104] },
+    { mood: "thrilled", pose: "bigup", subject: "Your investments", headline: "Up 3.6% today", detail: "Biggest move: Example, up 5.0%", say: "Look at it GO! It's taller than me!", series: [90, 92, 91, 97, 99, 98, 104] },
     { mood: "calm", pose: "level", subject: "Your investments", headline: "Level today", detail: "Biggest move: Example, up 0.2%", say: "Nothing's happening. I quite like that.", series: [104, 103.8, 104, 104.1, 103.9, 104, 104.1] },
   ],
   steam: [{ mood: "happy", pose: "game", subject: "Player", headline: "11 hours in two weeks", detail: "Sample Quest: 31 of 49 achievements", say: "One more go. Then bed. Then one more go." }],
@@ -66,10 +66,28 @@ export const SKIES: Record<string, News> = {
   Rain: { mood: "happy", pose: "rain", headline: "Raining, 9°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" },
   Clear: { mood: "happy", pose: "sun", headline: "Clear, 19°C", say: "What a sky! Everybody out!", sky: "clear" },
   Snow: { mood: "thrilled", pose: "snow", headline: "Snowing, 1°C", say: "SNOW! Put your boots on!", sky: "snow" },
+  Wind: { mood: "happy", pose: "wind", headline: "Windy, 13°C", say: "Hold on to your hat! And your sandwiches!", sky: "wind" },
+  Fog: { mood: "calm", pose: "fog", headline: "Foggy, 6°C", say: "Hello? Is that you, or a bush?", sky: "fog" },
+  Storm: { mood: "poorly", pose: "storm", headline: "Stormy, 7°C", say: "There's a storm. Hold my paw.", sky: "storm" },
+  Hot: { mood: "calm", pose: "hot", headline: "Clear, 33°C", say: "Too hot. I am mostly soup.", sky: "hot" },
+  Frost: { mood: "calm", pose: "cold", headline: "Clear, -4°C", say: "It's freezing. Can I live in your sleeve?", sky: "frost" },
+  "Tornado warning": { mood: "poorly", pose: "storm", headline: "Tornado warning", detail: "Until 18:45. Follow the National Weather Service.", say: "This one's real. Please listen to the weather service, not to me.", sky: "tornado", warn: true },
   "Day 6 of rain": { mood: "calm", pose: "rain", headline: "Raining, 8°C", say: "Rain, day 6. Even my ears are wrinkly.", sky: "rain", spell: "long" },
   "Sun at last": { mood: "thrilled", pose: "sun", headline: "Clear, 14°C", say: "SUN! After 6 days of rain! EVERYBODY OUT!", sky: "clear", spell: "rainbow" },
   "Day 9 of sun": { mood: "calm", pose: "sun", headline: "Clear, 27°C", say: "Sun, day 9. I am mostly toast.", sky: "clear", spell: "long" },
   "Rain at last": { mood: "thrilled", pose: "rain", headline: "Raining, 16°C", say: "RAIN! At last! The flowers are cheering!", sky: "rain", spell: "over" },
+};
+/** Kinds of day for money, beside the phone. The last is today; the words are the ones in Sources.java. */
+const MONTH = [88, 90, 89, 92, 91, 94, 93, 95, 94, 96, 95, 97, 96, 98, 97], owned = (mood: Reading["mood"], pose: string, headline: string, say: string, week: number[]): News => ({ mood, pose, headline, say, subject: "Your investments", detail: "Biggest move: Example", series: [...MONTH, ...week] });
+export const MARKETS: Record<string, News> = {
+  "Way up": owned("thrilled", "bigup", "Up 3.6% today", "Look at it GO! It's taller than me!", [96, 98, 97, 99, 98, 100, 103.6]),
+  Up: owned("happy", "up", "Up 1.0% today", "It's growing! I've been watering it.", [96, 98, 97, 99, 98, 100, 101]),
+  Level: owned("calm", "level", "Flat today", "Nothing's happening. I quite like that.", [97.2, 97, 97.3, 97.1, 97.2, 97.3, 97.3]),
+  Down: owned("sad", "down", "Down 1.3% today", "It went down a bit. I'm holding its head up.", [98, 97, 99, 98, 99, 98, 96.7]),
+  "Way down": owned("poorly", "bigdown", "Down 5.1% today", "It's all blowing about. I'm holding on to our flower.", [98, 97, 99, 98, 99, 98, 93]),
+  "Up at last": owned("happy", "rebound", "Up 1.5% today", "It's UP again! After 5 days of down!", [99, 97, 95.5, 94, 93, 92, 93.4]),
+  "All over the place": owned("calm", "swing", "Down 1.9% today", "Up, down, up, down. I feel a bit seasick.", [98, 102, 97, 103, 96, 102, 100]),
+  "Market shut": owned("calm", "shut", "Up 1.0% on Friday", "The market's shut. The flowers are having a lie-in.", [96, 98, 97, 99, 98, 100, 101]),
 };
 function daylight(h: number): News {
   if (h >= 6 && h < 11) return { mood: "happy", pose: "morning", headline: "Good morning", say: "You're up! I'm up! Let's do something!" };
@@ -83,6 +101,7 @@ export function news(source: string, config: Config): News {
   const t = clock(), slot = Math.floor(t.getTime() / 1_800_000), all = DAILY[source];
   began ||= slot;
   if (source === "weather" && SKIES[desk.sky]) return { subject: "Leeds", detail: "", ...SKIES[desk.sky] };
+  if (source === "investments" && MARKETS[desk.market]) return MARKETS[desk.market];
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
 }

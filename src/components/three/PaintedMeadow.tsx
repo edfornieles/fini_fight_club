@@ -193,8 +193,11 @@ export function paintLeaves() {
 }
 
 type WindRef = { value: number };
+/** How hard it blows: 0 is a breeze. The weather changes it as it goes. */
+export type Gust = { value: number };
+const BREEZE: Gust = { value: 0 };
 
-function Grass({ tint, wind, count }: { tint: string; wind: WindRef; count: number }) {
+function Grass({ tint, wind, gust, count }: { tint: string; wind: WindRef; gust: Gust; count: number }) {
   const ref = useRef<InstancedMesh>(null);
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
@@ -211,13 +214,17 @@ function Grass({ tint, wind, count }: { tint: string; wind: WindRef; count: numb
   useEffect(() => () => geometry.dispose(), [geometry]);
   const blow = useCallback((shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uWind = wind;
-    shader.vertexShader = "uniform float uWind;\n" + shader.vertexShader.replace(
+    shader.uniforms.uGust = gust;
+    shader.vertexShader = "uniform float uWind, uGust;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
  float gust = sin(uWind * 1.3 - instanceMatrix[3].x * .55 + instanceMatrix[3].z * .3);
- transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;`,
+ transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;
+ // Real wind: it lies down, and waves run across it.
+ transformed.x += uGust * (.5 + .34 * sin(uWind * 5.2 - instanceMatrix[3].x * .9 + instanceMatrix[3].z * .4) + .07 * sin(uWind * 13. + instanceMatrix[3].x * 5.)) * position.y * position.y;
+ transformed.y -= uGust * .16 * position.y * position.y;`,
     );
-  }, [wind]);
+  }, [wind, gust]);
 
   useLayoutEffect(() => {
     const mesh = ref.current!, rng = createRng(4040), o = new Object3D(), color = new Color();
@@ -307,7 +314,18 @@ function leafCards(rng: RNG) {
   return cards.sort((a, b) => a.p.z - b.p.z);
 }
 
-function Trees({ tint }: { tint: string }) {
+function Trees({ tint, wind, gust }: { tint: string; wind: WindRef; gust: Gust }) {
+  const toss = useCallback((shader: WebGLProgramParametersWithUniforms) => {
+    Object.assign(shader.uniforms, { uWind: wind, uGust: gust });
+    // The higher the leaf, the further it goes.
+    shader.vertexShader = "uniform float uWind, uGust;\n" + shader.vertexShader.replace("#include <project_vertex>", `
+      vec4 mvPosition = instanceMatrix * vec4(transformed, 1.);
+      float high = max(0., mvPosition.y - 1.) * uGust;
+      mvPosition.x += high * (.05 + .035 * sin(uWind * 3.3 - mvPosition.x * .5) + .016 * sin(uWind * 9. + mvPosition.x * 7. + mvPosition.y * 5.));
+      mvPosition.y += high * .014 * sin(uWind * 7.4 + mvPosition.x * 6.);
+      mvPosition = modelViewMatrix * mvPosition;
+      gl_Position = projectionMatrix * mvPosition;`);
+  }, [wind, gust]);
   const ref = useRef<InstancedMesh>(null);
   const cards = useMemo(() => leafCards(createRng(31)), []);
   const leaves = useMemo(paintLeaves, []);
@@ -341,14 +359,14 @@ function Trees({ tint }: { tint: string }) {
       ))}
       <instancedMesh ref={ref} args={[undefined, undefined, cards.length]} frustumCulled={false} raycast={() => null}>
         <planeGeometry />
-        <meshBasicMaterial map={leaves} color={tint} alphaTest={0.5} toneMapped={false} />
+        <meshBasicMaterial map={leaves} color={tint} alphaTest={0.5} toneMapped={false} onBeforeCompile={toss} />
       </instancedMesh>
     </>
   );
 }
 
 /** `shade` dims the whole painting at once, for a day without sun. */
-export function PaintedMeadow({ phase, light = false, shade = "#ffffff" }: { phase: DayPart; light?: boolean; shade?: string }) {
+export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = BREEZE }: { phase: DayPart; light?: boolean; shade?: string; gust?: Gust }) {
   const backdrop = useMemo(() => paintBackdrop(phase), [phase]);
   const ground = useMemo(paintGround, []);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
@@ -385,8 +403,8 @@ export function PaintedMeadow({ phase, light = false, shade = "#ffffff" }: { pha
         shadow-camera-far={24}
         shadow-radius={3}
       />
-      <Trees tint={tint} />
-      <Grass tint={tint} wind={wind.current} count={light ? 9000 : 17000} />
+      <Trees tint={tint} wind={wind.current} gust={gust} />
+      <Grass tint={tint} wind={wind.current} gust={gust} count={light ? 9000 : 17000} />
       <Flowers tint={tint} />
     </>
   );
