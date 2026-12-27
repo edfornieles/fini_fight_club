@@ -259,8 +259,8 @@ function cardFace(id: number) {
     g.fillStyle = edge;
     g.fillRect(0, 0, 820, 1180);
     const sky = g.createRadialGradient(410, 520, 40, 410, 560, 720);
-    sky.addColorStop(0, css(0.88));
-    sky.addColorStop(0.55, css(0.5));
+    sky.addColorStop(0, css(0.62));
+    sky.addColorStop(0.55, css(0.4));
     sky.addColorStop(1, css(0.12));
     g.fillStyle = sky;
     g.beginPath();
@@ -422,8 +422,8 @@ export function PackScene({ ids, step, up, onOpen, onTap, say }: {
     <>
       <Camera at={[0, 0.1, 6.4]} look={[0, 0, 0]} across={2.75} sway={0.03} />
       <mesh ref={backdrop} position-z={-9} raycast={() => null}><planeGeometry args={[26, 34]} /><meshBasicMaterial map={sky} toneMapped={false} fog={false} /></mesh>
-      <hemisphereLight args={["#ffffff", "#ffd9ec", 1.7]} />
-      <directionalLight position={[2.5, 5, 6]} intensity={2.4} color="#fff6e8" />
+      <hemisphereLight args={["#f4f0ff", "#e8c4e4", 1.25]} />
+      <directionalLight position={[2.5, 5, 6]} intensity={2} color="#fff6e8" />
       <directionalLight position={[-4, 2, -3]} intensity={1.6} color="#bfe0ff" />
       {step < 0 ? <><Studio /><Pack count={ids.length} onOpen={onOpen} say={say} /></> : (
         <group onClick={onTap}>

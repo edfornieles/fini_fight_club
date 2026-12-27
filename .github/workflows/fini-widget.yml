@@ -9,6 +9,23 @@ concurrency:
   group: widget-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  lineup: # TEMPORARY
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1 }
+      - run: npm run widget:prepare && node widget/scripts/tmp-inspect.mjs 1020 1077
+      - run: |
+          npm run widget:dev & sleep 5
+          mkdir -p widget/shots && CHROMIUM=/usr/bin/google-chrome node widget/scripts/lineup.mjs widget/shots/lineup.jpg
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add widget/shots && git commit -m "Widget: every Fini" && git pull --rebase && git push
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25

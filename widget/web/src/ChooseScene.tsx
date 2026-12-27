@@ -39,7 +39,7 @@ export function ChooseScene({ ids, picked, onPick }: { ids: number[]; picked: nu
       <Place name="meadow" phase={phaseFor(new Date().getHours())} sky="" series={[]} />
       {ids.map((id, i) => (
         <group key={id} ref={(g) => void (spots.current[id] = g)} position={[SPOTS[i][0], 0, SPOTS[i][1]]} rotation-y={-SPOTS[i][0] * 0.22} scale={0.47}
-          onClick={(e) => { e.stopPropagation(); onPick(id); }}>
+          onPointerDown={(e) => { e.stopPropagation(); onPick(id); }}>
           <Actor ref={(a) => void (actors.current[id] = a)} fini={id} mood="happy" />
           <mesh position-y={0.9} visible={false}><boxGeometry args={[1.8, 2.1, 1]} /></mesh>
         </group>

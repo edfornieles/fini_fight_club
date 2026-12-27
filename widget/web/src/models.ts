@@ -33,6 +33,7 @@ export async function finiBody(id: number): Promise<Object3D> {
     const m = o as Mesh;
     if (!m.isMesh) return;
     m.castShadow = true;
+    m.raycast = () => {}; // every scene has a plain box to touch: checking a finger against each hair stalls a phone
     m.frustumCulled = false; // its box is measured standing still, so a jump could blink it out
   });
   return copy;
