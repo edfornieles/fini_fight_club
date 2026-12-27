@@ -96,6 +96,7 @@ public class SourcesTest {
         assertEquals("£3.80 a share", r.detail);
         assertEquals("Down 5.0% today", r.headline);
         assertEquals(Reading.POORLY, r.mood);
+        assertEquals("bigdown", r.pose);
     }
 
     @Test public void investmentsAreAddedUpInOneCurrency() throws Exception {
@@ -110,6 +111,53 @@ public class SourcesTest {
         assertEquals(210, r.series[1], 0.01);
         web.remove("chart/AAPL");
         assertEquals("Couldn't check 1 of 2", sources().read("investments", c).detail);
+    }
+
+    @Test public void aGardenHasEightKindsOfDay() throws Exception {
+        String[][] days = {
+            {"bigup", "100,101,105"}, {"up", "100,101,102"}, {"level", "100,101,101.1"}, {"down", "100,101,100"}, {"bigdown", "100,101,96"},
+            {"rebound", "110,108,106,104,105"}, {"swing", "100,104,99,103,98,102,100"},
+        };
+        for (String[] d : days) {
+            String price = d[1].substring(d[1].lastIndexOf(',') + 1);
+            web.put("chart/AAPL", chart("USD", Double.parseDouble(price), d[1]));
+            assertEquals(d[1], d[0], sources().read("company", pick("AAPL", "Apple Inc.")).pose);
+        }
+        assertEquals("It's UP again! After 3 days of down!", again("110,108,106,104,105", 105).say);
+    }
+    private Reading again(String closes, double price) throws Exception {
+        web.put("chart/AAPL", chart("USD", price, closes));
+        return sources().read("company", pick("AAPL", "Apple Inc."));
+    }
+
+    private static String dated(String chart, String day, int hoursAhead) {
+        long at = java.time.LocalDateTime.parse(day).toEpochSecond(java.time.ZoneOffset.ofHours(hoursAhead));
+        return chart.replace("\"chartPreviousClose\"", "\"regularMarketTime\":" + at + ",\"gmtoffset\":" + hoursAhead * 3600 + ",\"chartPreviousClose\"");
+    }
+
+    @Test public void aShutMarketSaysWhichDayThePriceIsFrom() throws Exception {
+        web.put("chart/AAPL", dated(chart("USD", 206, "200,206"), "2026-12-24T13:00:00", -5)); // it is Sunday
+        Reading r = sources().read("company", pick("AAPL", "Apple Inc."));
+        assertEquals("Up 3.0% on Thursday", r.headline);
+        assertEquals("shut", r.pose);
+        assertEquals(Reading.CALM, r.mood);
+        now = LocalDateTime.of(2026, 12, 24, 21, 30); // the same evening it is still today's news
+        r = sources().read("company", pick("AAPL", "Apple Inc."));
+        assertEquals("Up 3.0% today", r.headline);
+        assertEquals("bigup", r.pose);
+    }
+
+    @Test public void aMarketThatHasNotOpenedIsLeftOutOfToday() throws Exception {
+        now = LocalDateTime.of(2026, 12, 23, 10, 0);
+        web.put("chart/TSCO.L", dated(chart("GBP", 101, "100,101"), "2026-12-23T10:00:00", 0));
+        web.put("chart/VOD.L", dated(chart("GBP", 200, "100,200"), "2026-12-22T16:00:00", 0));
+        JSONObject c = new JSONObject("{\"holdings\":[{\"value\":\"TSCO.L\",\"label\":\"Tesco PLC\",\"shares\":2},{\"value\":\"VOD.L\",\"label\":\"Vodafone\",\"shares\":1}]}");
+        Reading r = sources().read("investments", c);
+        assertEquals("Up 0.5% today", r.headline);
+        assertEquals("Biggest move: Tesco, up 1.0%", r.detail);
+        now = LocalDateTime.of(2026, 12, 27, 10, 0); // both shut: the last day either of them traded
+        assertEquals("Up 0.5% on Wednesday", sources().read("investments", c).headline);
+        assertEquals("shut", sources().read("investments", c).pose);
     }
 
     @Test public void onlySharesAndFundsCanBePicked() throws Exception {

@@ -9,7 +9,7 @@ import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
-import { desk, SKIES } from "./pretend";
+import { desk, MARKETS, SKIES } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
 import { bondOf, guestOf, RIVALS, slot } from "./visits";
 import "./desk.css";
@@ -62,10 +62,10 @@ export function Desk({ children }: { children: ReactNode }) {
   const skip = (minutes: number) => { jump(minutes); again(); window.__finiEvent?.("time"); };
   const next = [trip.leaves, trip.back].find((t) => t > minute) ?? 0;
   // To see the weather, look at one that is never out on an adventure.
-  const watch = () => {
+  const watch = (what: "weather" | "investments" = desk.market ? "investments" : "weather") => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== "weather") g.set({ links: { ...g.links, [who]: { source: "weather", config: { value: "", label: "Leeds" } } } });
-    if (!desk.sky) desk.sky = "Clear";
+    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: "", label: "Leeds" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    if (what === "weather") { desk.market = ""; desk.sky ||= "Clear"; } else desk.sky = "";
     go(true, who);
     again();
   };
@@ -106,9 +106,11 @@ export function Desk({ children }: { children: ReactNode }) {
       <aside className="beside">
         {g.favourite > 0 && <>
           <h2>Weather</h2>
-          <div className="keys picks" role="group" aria-label="Weather">{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch(); }}>{s}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Weather">{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
+          <h2>Investments</h2>
+          <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
-          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!desk.sky && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
         </>}
         <h2>Try the phone</h2>
         <p>Tap the widget to pat your Finiboo. Feed it, pick another from its menu, or tap its news to open the app. The bar at the bottom of the phone goes back to the home screen.</p>
@@ -199,15 +201,30 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
       if (!live) return;
       if (b) { const k = Math.max(w / b.width, h / b.height); c.drawImage(b, (w - b.width * k) / 2, h - b.height * k, b.width * k, b.height * k); }
       const v = r?.series.slice(-7) ?? [], lo = Math.min(...v), hi = Math.max(...v);
+      const kind = r?.pose ?? "", wash = (col: string) => { c.fillStyle = col; c.fillRect(0, 0, w, h); };
+      const curls = () => {
+        c.strokeStyle = "#ffffffcc"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
+        for (const [x, y, l] of [[0.06, 0.3, 0.34], [0.52, 0.2, 0.3], [0.6, 0.62, 0.32], [0.02, 0.74, 0.24]]) { const q = 5 * unit, ex = w * (x + l); c.beginPath(); c.moveTo(w * x, h * y); c.lineTo(ex, h * y); c.arc(ex, h * y - q, q, Math.PI / 2, Math.PI / 2 - 4.36, true); c.stroke(); }
+      };
+      if (place === "garden" && v.length > 1) {
+        const tint = ({ bigup: "#ffd45c2e", down: "#50608833", bigdown: "#35436866", shut: "#705aa026" } as Record<string, string>)[kind];
+        if (tint) wash(tint);
+        if (kind === "swing") curls();
+        const m = r!.series.slice(-22), least = Math.min(...m), most = Math.max(...m), lit = phase !== "day" || kind === "shut", spot = (x: number, i: number) => [w * (-0.01 + (1.02 * i) / (m.length - 1)), h * (0.17 - 0.11 * (most === least ? 0.5 : (x - least) / (most - least)))];
+        if (m.length > 7) {
+          c.strokeStyle = "#5a4a4899"; c.lineWidth = 0.5 * unit; c.beginPath(); m.forEach((x, i) => { const [px, py] = spot(x, i); if (i) c.lineTo(px, py); else c.moveTo(px, py); }); c.stroke();
+          m.forEach((x, i) => { const [px, py] = spot(x, i), last = i === m.length - 1, q = (last ? 2.6 : 1.7) * unit, ball = (rad: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(px, py + q, rad, 0, 7); c.fill(); }; if (lit || last) ball(q * 2.2, "#ffd27a40"); ball(q, lit ? "#ffecb0" : ["#ff99a8", "#ffe09e", "#b8a8ff"][i % 3]); });
+        }
+      }
       if (place === "garden" && v.length > 1) v.forEach((x, i) => {
-        const t = hi === lo ? 0.5 : (x - lo) / (hi - lo), px = w * (0.06 + (0.88 * i) / (v.length - 1)), top = h * 0.88 - h * (0.12 + 0.34 * t), dot = (dx: number, dy: number, q: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(px + dx, top + dy, q * unit, 0, 7); c.fill(); };
-        c.strokeStyle = "#4c9a55"; c.lineWidth = 2.2 * unit; c.beginPath(); c.moveTo(px, h * 0.88); c.lineTo(px, top); c.stroke();
+        const t = hi === lo ? 0.5 : (x - lo) / (hi - lo), hang = (kind === "bigdown" ? 7 : kind === "down" ? 4.2 : 0) * unit, foot = w * (0.06 + (0.88 * i) / (v.length - 1)), high = h * 0.88 - h * (0.12 + 0.34 * t), px = foot + hang, top = high + hang * 0.9, dot = (dx: number, dy: number, q: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(px + dx, top + dy, q * unit, 0, 7); c.fill(); };
+        c.strokeStyle = "#4c9a55"; c.lineWidth = 2.2 * unit; c.beginPath(); c.moveTo(foot, h * 0.88); c.lineTo(foot, high + hang); if (hang) c.quadraticCurveTo(foot, high - hang * 0.4, foot + hang, high + hang * 0.5); c.stroke();
         for (let k = 0; k < 6; k++) dot(Math.cos((k * Math.PI) / 3) * 4.2 * unit, Math.sin((k * Math.PI) / 3) * 4.2 * unit, 3.4, ["#ff7eb6", "#ffc94d", "#a98bff"][i % 3]);
         dot(0, 0, 3.2, "#fff3c4");
       });
       const wide = w > h * 1.4, big = wide ? h * 0.5 : Math.min(w, h) * 0.34, ground = h * (wide ? 0.86 : 0.78), right = wide ? w * 0.5 : w, spots = [[0.13, 0], [0.87, 0], [0.3, 0.09], [0.7, 0.09]];
       for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], z = big * (1 - spots[i][1] * 2); if (q) c.drawImage(q, right * spots[i][0] - z / 2, ground - h * spots[i][1] - z, z, z); }
-      const sky = r?.sky ?? "", wash = (col: string) => { c.fillStyle = col; c.fillRect(0, 0, w, h); };
+      const sky = r?.sky ?? "";
       if (sky === "rain" || sky === "storm") {
         wash(sky === "storm" ? "#35436866" : "#476a9240");
         c.fillStyle = "#d3ecfb8c";
@@ -217,10 +234,8 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
       } else if (sky === "snow") {
         wash("#ffffff30"); c.fillStyle = "#fffffff2";
         for (let i = 0; i < 80; i++) { c.beginPath(); c.arc(rnd() * w, rnd() * h, (0.7 + rnd() * 1.5) * unit, 0, 7); c.fill(); }
-      } else if (sky === "wind") {
-        c.strokeStyle = "#ffffffcc"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
-        for (const [x, y, l] of [[0.06, 0.3, 0.34], [0.52, 0.2, 0.3], [0.6, 0.62, 0.32], [0.02, 0.74, 0.24]]) { const q = 5 * unit, ex = w * (x + l); c.beginPath(); c.moveTo(w * x, h * y); c.lineTo(ex, h * y); c.arc(ex, h * y - q, q, Math.PI / 2, Math.PI / 2 - 4.36, true); c.stroke(); }
-      } else if (sky === "hot") {
+      } else if (sky === "wind") curls();
+      else if (sky === "hot") {
         wash("#ffc0462e"); c.strokeStyle = "#fff6d666"; c.lineWidth = 1.3 * unit;
         for (let i = 0; i < 5; i++) { const y = h * (0.5 + i * 0.05); c.beginPath(); c.moveTo(0, y); for (let x = 0; x < 8; x++) c.quadraticCurveTo((w * (x + 0.5)) / 8, y + (x % 2 ? -2.2 : 2.2) * unit, (w * (x + 1)) / 8, y); c.stroke(); }
       } else if (sky === "frost") {

@@ -62,7 +62,7 @@ const VERTEX = `attribute float part, spin; uniform float uTall, uDroop, uSide, 
     else if (part < 1.5) {
       float u = position.x, w = position.y, big = .34 * uSize * (1.15 - s * .7) * smoothstep(0., .25, uTall);
       vec3 out_ = cos(spin) * F + sin(spin) * R, across = cross(T, out_);
-      float hang = .35 + uDroop * .75;
+      float hang = .35 + min(max(uDroop, 0.), 1.4) * .34;
       p += out_ * u * big + T * big * (u * .75 - u * u * hang) + across * w * big * .3 * sin(3.1416 * pow(u, .75)) + T * abs(w) * big * .07;
       N = normalize(T - out_ * (.75 - 2. * u * hang) * .6 - across * w * .5); up = u;
     } else {
@@ -134,9 +134,9 @@ export function Plants({ days, money, phase, time, gust, today, onTouch }: { day
   );
 }
 
-const HIGH = (tall: number) => 0.5 + tall * 1.05;
+const HIGH = (tall: number) => 0.7 + tall * 0.9;
 function Plant({ bed, day, was, money, phase, time, gust, today, wait, onTouch }: { bed: number; day: Day; was?: Day; money: Money; phase: DayPart; time: Time; gust: Gust; today?: MutableRefObject<Today>; wait: number; onTouch: (today: boolean, x: number) => void }) {
-  const k = KINDS[bed], all = useRef<Group>(null), earth = useRef<Mesh>(null), touch = useRef<Mesh>(null), lit = useMemo(() => rgb(litBy(money, phase)), [money, phase]);
+  const k = KINDS[bed], all = useRef<Group>(null), earth = useRef<Mesh>(null), touch = useRef<Mesh>(null), lit = useMemo(() => { const l = rgb(litBy(money, phase)); return today && money !== "down" && money !== "bigdown" ? l.lerp(l.clone().set(1, 0.97, 0.9), 0.5) : l; }, [money, phase, today]); // today's has a light of its own
   const g = useDrawn(() => plant(k, bed), [k, bed]), soil = useEarth();
   const m = useDrawn(() => new ShaderMaterial({
     side: DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT,
@@ -161,8 +161,8 @@ function Plant({ bed, day, was, money, phase, time, gust, today, wait, onTouch }
       else if (money === "bigup") { tall = 1.95; droop = -0.05; open = 1.1; }          // over everyone's head
       else if (money === "rebound") { droop = 0; open = 1.08; }
       else if (money === "up") { droop = 0.05; open = 1; }
-      else if (money === "down") { droop = 1.55; open = 0.55; lost = 0.16; }
-      else if (money === "bigdown") { tall = Math.max(0.72, tall); droop = 2.25; open = 0.42; lost = 0.42; }
+      else if (money === "down") { tall = Math.max(0.98, tall); droop = 1.75; open = 0.55; lost = 0.16; }
+      else if (money === "bigdown") { tall = Math.max(0.95, tall); droop = 2.5; open = 0.42; lost = 0.42; }
       const held = today.current.lift;
       droop *= 1 - held * 0.82; open += held * 0.25;
     }

@@ -12,8 +12,8 @@ const N = 46, o = new Object3D(), from = new Vector3(), SPOUT = new Vector3(0.33
 
 export const Can = forwardRef<PourApi, { pose: MutableRefObject<CanPose>; onto: MutableRefObject<{ root: Vector3 }>; onDrop: () => void }>(function Can({ pose, onto, onDrop }, api) {
   const all = useRef<Group>(null), drops = useRef<InstancedMesh>(null), rng = useMemo(() => createRng(5), []);
-  const tin = useDrawn(() => new MeshStandardMaterial({ color: "#46b7c9", emissive: "#46b7c9", emissiveIntensity: 0.16, roughness: 0.35 }), []);
-  const trim = useDrawn(() => new MeshStandardMaterial({ color: "#ffe08a", emissive: "#ffe08a", emissiveIntensity: 0.2, roughness: 0.4 }), []);
+  const tin = useDrawn(() => new MeshStandardMaterial({ color: "#46b7c9", emissive: "#46b7c9", emissiveIntensity: 0.05, roughness: 0.35 }), []);
+  const trim = useDrawn(() => new MeshStandardMaterial({ color: "#ffe08a", emissive: "#ffe08a", emissiveIntensity: 0.06, roughness: 0.4 }), []);
   const wet = useDrawn(() => new MeshBasicMaterial({ color: "#d9f3ff", transparent: true, opacity: 0.9, toneMapped: false, fog: false }), []);
   const body = useDrawn(() => new LatheGeometry([[0, -0.13], [0.125, -0.13], [0.14, -0.11], [0.125, 0.07], [0.09, 0.09], [0.085, 0.075], [0, 0.06]].map(([x, y]) => new Vector2(x, y)), 32), []);
   const band = useDrawn(() => new TorusGeometry(0.134, 0.011, 10, 40), []), handle = useDrawn(() => new TorusGeometry(0.098, 0.017, 10, 28, Math.PI), []);

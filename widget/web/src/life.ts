@@ -9,7 +9,7 @@ import { haptic } from "./native";
 import { sound } from "./sound";
 
 /** Something worth looking at. */
-export type Sees = { at: Vector3 } | null;
+export type Sees = { at: Vector3; /** Too important to look anywhere else. */ now?: boolean } | null;
 export type Life = {
   actor: MutableRefObject<ActorApi | null>; phase: DayPart;
   /** Living in the weather. Otherwise its paws are busy, and the weather carries on without it. */

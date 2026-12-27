@@ -35,13 +35,13 @@ export function Lanterns({ month, money, phase, time, gust, lit }: { month: numb
         vUv = uv; vOn = at.w; vHue = mix(fract(float(gl_InstanceID) * .37), 2., last); vec4 v = viewMatrix * vec4(at.xyz - vec3(0., ${halo ? "mix(.1, .17, last)" : "0."}, 0.), 1.); v.xy += q; gl_Position = projectionMatrix * v;
       }`,
     fragmentShader: halo
-      ? "varying vec2 vUv; varying float vOn, vHue; void main(){ float d = length(vUv - .5) * 2.; gl_FragColor = vec4(1., .72, .36, pow(max(0., 1. - d), 2.2) * .5 * vOn); }"
+      ? "varying vec2 vUv; varying float vOn, vHue; void main(){ float d = length(vUv - .5) * 2.; gl_FragColor = vec4(1., .72, .36, pow(max(0., 1. - d), 2.2) * .34 * vOn); }"
       : `varying vec2 vUv; varying float vOn, vHue; uniform vec3 uLit;
         void main(){
           vec2 p = (vUv - vec2(.5, .43)) * 2.; float body = smoothstep(1., .93, length(p * vec2(1.06, 1.14))), cap = step(abs(p.x), .3) * step(.76, p.y) * step(p.y, 1.0), hook = step(abs(p.x), .035) * step(1.0, p.y);
           vec3 c = vHue > 1.5 ? vec3(1., .82, .35) : vHue < .33 ? vec3(1., .6, .66) : vHue < .66 ? vec3(1., .88, .62) : vec3(.72, .66, 1.);
           c *= .9 + .1 * cos(asin(clamp(p.x / max(.05, sqrt(max(0., 1. - p.y * p.y))), -1., 1.)) * 9.);           // folded paper
-          c = mix(c * uLit, mix(c, vec3(1., .93, .68), smoothstep(1., .0, length(p + vec2(0., .15)))) * 1.08, vOn);
+          c = mix(c * uLit, mix(c * 1.05, vec3(1., .95, .74), .85 * smoothstep(.85, .0, length(p + vec2(0., .2)))), vOn);
           c = mix(c, vec3(.36, .27, .36) * uLit, max(cap, hook));
           float a = max(body, max(cap, hook)); if (a < .02) discard; gl_FragColor = vec4(c, a);
         }`,
