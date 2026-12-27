@@ -64,6 +64,12 @@ final class Sources {
         return r;
     }
 
+    /** The hourly forecast, for the chat. The page asks for exactly what it needs (forecast.ts), and can ask nowhere else. */
+    String look(String url) throws IOException {
+        if (!url.startsWith("https://api.open-meteo.com/v1/forecast?") && !url.startsWith("https://geocoding-api.open-meteo.com/v1/search?")) throw new IOException("not a forecast");
+        return http.get(url);
+    }
+
     /** Suggestions while typing. Each has "value" (saved), "label" (shown) and "detail". */
     JSONArray search(String source, String q) throws IOException, JSONException {
         JSONArray out = new JSONArray();

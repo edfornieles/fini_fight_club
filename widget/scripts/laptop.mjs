@@ -20,7 +20,8 @@ for (const f of all.filter((f) => !/^assets|\.html$|encoder/.test(f))) {
   where["/" + f] = [seen < 0 ? data.push(b) - 1 : seen, kinds[f.split(".").pop()] ?? "application/octet-stream"];
 }
 const asset = (end) => readFileSync(web + all.find((f) => f.startsWith("assets/") && f.endsWith(end)), "utf8");
-const css = asset(".css").replace(/url\((\/fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${data[where[f][0]]})`);
+const css = asset(".css").replace(/url\((\/fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${data[where[f][0]]})`)
+  .replace(/url\(\/?(assets\/[^)]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(web + f).toString("base64")})`);
 
 // The app asks for its files by path. Here they are already in the page, so hand them over.
 const files = `(() => {

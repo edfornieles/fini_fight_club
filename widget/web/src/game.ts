@@ -7,7 +7,7 @@ import { larder } from "./care";
 import { load, save, type Link } from "./native";
 import { FAMILY, rarity } from "./families";
 import type { BallId } from "./balls";
-import type { FindId } from "./trips";
+import { type FindId, FINDS } from "./trips";
 
 export const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 export const PACK = 5, NEXT_PACK = 3;
@@ -44,7 +44,7 @@ export type Saved = Mine & {
 };
 export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
 
-const read = (): Saved => { const s = load(); return { ...FRESH, ...s, kept: cleanKept(s.kept) ?? alone() }; };
+const read = (): Saved => { const s = load(); const known = (l?: FindId[]) => (l ?? []).filter((f) => f in FINDS); /* the duck was taken out */ return { ...FRESH, ...s, finds: known(s.finds), out: known(s.out), kept: cleanKept(s.kept) ?? alone() }; };
 
 type Game = Saved & { set: (change: Partial<Saved>) => void; reload: () => void };
 export const useGame = create<Game>((put, get) => ({

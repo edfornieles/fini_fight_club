@@ -9,7 +9,7 @@ import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading } from "./native";
-import { desk, SKIES } from "./pretend";
+import { desk, LEEDS, SKIES } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
 import { bondOf, guestOf, RIVALS, slot } from "./visits";
 import "./desk.css";
@@ -62,10 +62,10 @@ export function Desk({ children }: { children: ReactNode }) {
   const skip = (minutes: number) => { jump(minutes); again(); window.__finiEvent?.("time"); };
   const next = [trip.leaves, trip.back].find((t) => t > minute) ?? 0;
   // To see the weather, look at one that is never out on an adventure.
-  const watch = () => {
+  const watch = (live = false) => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== "weather") g.set({ links: { ...g.links, [who]: { source: "weather", config: { value: "", label: "Leeds" } } } });
-    if (!desk.sky) desk.sky = "Clear";
+    if (g.links[who]?.source !== "weather") g.set({ links: { ...g.links, [who]: { source: "weather", config: { value: LEEDS, label: "Leeds" } } } });
+    if (!desk.sky && !live) desk.sky = "Clear";
     go(true, who);
     again();
   };
@@ -106,7 +106,7 @@ export function Desk({ children }: { children: ReactNode }) {
       <aside className="beside">
         {g.favourite > 0 && <>
           <h2>Weather</h2>
-          <div className="keys picks" role="group" aria-label="Weather">{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch(); }}>{s}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky} onClick={() => { desk.sky = ""; watch(true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch(); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
           <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!desk.sky && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
         </>}
@@ -121,7 +121,7 @@ export function Desk({ children }: { children: ReactNode }) {
           <div className="keys" role="group" aria-label="Widget size">{SIZES.map(([id, label]) => <button key={id} aria-pressed={size === id} onClick={() => { desk.menu = -1; setSize(id); }}>{label}</button>)}</div>
         </>}
         <div className="keys"><button onClick={() => restart({})}>Start again from the pack</button></div>
-        <p className="small">The weather, scores and prices on this page are made up. On a real phone they are live.</p>
+        <p className="small">The weather is real unless you pick one above, and so are the forecasts in the chat. Weather by Open-Meteo.com. The scores and prices on this page are made up. On a real phone they are live.</p>
       </aside>
     </>
   );
