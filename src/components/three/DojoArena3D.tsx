@@ -6,7 +6,7 @@ import { Friendship } from "./DojoRewards";
  * Battles are one against one, like a Pokémon duel: the next Fini pops in
  * when a teammate is knocked out, and nobody acts from off screen.
  */
-import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html } from "@react-three/drei";
 import {
@@ -25,14 +25,20 @@ import { FiniFaces } from "./FiniFaces";
 import { MegaCharge } from "./MegaCharge";
 import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
+import type { Tier } from "../../game/dojo/ladder";
+import { CupWorld } from "./CupWorld";
 import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { itemModel } from "./itemModels";
 import { ItemIcon } from "../ItemIcon";
-import { type DojoFrame, type DojoUnit, type SnackId } from "../../game/dojo";
+import { type DojoFrame, type DojoUnit, isShaky, type SnackId } from "../../game/dojo";
 import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
-import { currentPhase } from "../../lib/daylight";
+import type { DayPart } from "../../lib/dayparts";
+import { familyColor } from "../../lib/familyTheme";
+import { familyMultiplier } from "../../game/dojo/matchups";
+import { Impact, Rays } from "./Magic";
+import { Fireworks, StringLights } from "./weather/Seasons";
 import { EAT } from "../../lib/finiAssets";
 
 type Side = "you" | "them";
@@ -49,9 +55,10 @@ function useStaging(camp: boolean) {
       tall,
       turn: 0,
       fov: 50,
-      dist: Math.max(7.7, (camp ? 2.3 : 2.28) / (0.466 * aspect)),
-      camY: camp ? 2.25 : 3.1,
-      lookY: camp ? 0.24 : 1.04,
+      dist: camp ? Math.max(7.7, 2.28 / (0.466 * aspect)) : Math.max(6.9, 1.9 / (0.466 * aspect)),
+      camY: camp ? 5.1 : 2.9,
+      // A short phone has the cards higher up, so everyone moves up too.
+      lookY: camp ? (aspect > 0.52 ? 0.45 : 1.35) : 1.45,
     };
   return {
     tall,
@@ -59,15 +66,16 @@ function useStaging(camp: boolean) {
     fov: 39,
     dist: camp ? Math.max(10.1, 5.85 / (0.354 * aspect)) : Math.max(7.8, 3.25 / (0.354 * aspect)),
     camY: camp ? 2.8 : 2.1,
-    lookY: camp ? 0.55 : 1.16,
+    lookY: camp ? 0.75 : 1.3,
   };
 }
 
 function spotFor(side: Side, index: number, camp: boolean, tall: boolean): Spot {
   const d = side === "you" ? -1 : 1;
   // Upright phones: close enough in that the biggest mushroom hat still fits.
-  if (!camp) return tall ? [d * 0.95, -d * 0.48] : [d * 1.6, 0.2];
-  if (tall) return [(index - 1) * 1.24, index === 1 ? -0.3 : 0.15];
+  if (!camp) return tall ? [d * 0.8, -d * 0.8] : [d * 1.6, 0.2];
+  // Before a battle on a phone the rivals wait further back, over your team's heads.
+  if (tall) return side === "you" ? [(index - 1) * 1.36, index === 1 ? 0.5 : 0.2] : [(index - 1) * 2, index === 1 ? -4.9 : -4.6];
   return [d * [1.58, 3.28, 4.65][index], [0.42, -0.89, 0.32][index]];
 }
 function wingsFor(side: Side, spot: Spot, tall: boolean): Spot {
@@ -87,7 +95,7 @@ function BattleCamera({
   power: number;
   winner: Side | null;
 }) {
-  const { turn, dist, camY, lookY, fov, tall } = useStaging(mode === "camp");
+  const { dist, camY, lookY, fov, tall } = useStaging(mode === "camp");
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const look = useRef(new Vector3(0, 1.1, 0));
   /** Resting position; shake is added on top so it can never build up. */
@@ -113,22 +121,21 @@ function BattleCamera({
     since.current += dt;
     const hit = calm || !impactKey ? 0 : power * Math.exp(-since.current * 5.5);
     const side = winner === "you" ? -1 : winner === "them" ? 1 : 0;
-    const focusX = side * 0.16;
-    const focusZ = -side * 1.5 * Math.sin(turn);
-    const goalDist = dist;
+    const focusX = side * (tall ? 0.8 : 1.6);
+    const goalDist = side ? dist * 0.78 : dist;
     // Camp opens already framed. Easing out from the middle of the scene cut off the outer two at first.
     if (!ready.current && mode === "camp") {
-      base.current.set(focusX * 0.55, camY, goalDist);
-      look.current.set(focusX * 0.8, lookY, tall ? 0.4 : focusZ * 0.4);
+      base.current.set(focusX, camY, goalDist);
+      look.current.set(focusX, lookY, tall ? 0.4 : 0);
     }
     const k = ready.current ? 1.9 : 60;
     ready.current = true;
-    base.current.x = MathUtils.damp(base.current.x, focusX * 0.55, k, dt);
+    base.current.x = MathUtils.damp(base.current.x, focusX, k, dt);
     base.current.y = MathUtils.damp(base.current.y, camY, k, dt);
     base.current.z = MathUtils.damp(base.current.z, goalDist, k, dt);
-    look.current.x = MathUtils.damp(look.current.x, focusX * 0.8, k, dt);
+    look.current.x = MathUtils.damp(look.current.x, focusX, k, dt);
     look.current.y = MathUtils.damp(look.current.y, lookY, k, dt);
-    look.current.z = MathUtils.damp(look.current.z, tall ? 0.4 : focusZ * 0.4, k, dt);
+    look.current.z = MathUtils.damp(look.current.z, tall ? 0.4 : 0, k, dt);
     camera.position.copy(base.current);
     camera.lookAt(look.current);
     camera.translateZ(-hit * 0.45);
@@ -206,7 +213,6 @@ function ArenaFighter({
   entering,
   acts,
   takes,
-  maxHp,
   beat,
   beatIdx,
   battleWon,
@@ -215,6 +221,7 @@ function ArenaFighter({
   selected,
   onSelect,
   snack,
+  strong = 1,
 }: {
   unit: DojoUnit;
   side: Side;
@@ -225,7 +232,6 @@ function ArenaFighter({
   /** Which of this beat's shots this Fini throws, and which it is hit by. */
   acts: { n: number; at: number; mega?: boolean }[];
   takes: { n: number; at: number; damage: number; multiplier: number; mega?: boolean }[];
-  maxHp: number;
   beat: DojoBeat;
   beatIdx: number;
   battleWon: boolean;
@@ -235,6 +241,8 @@ function ArenaFighter({
   onSelect?: () => void;
   /** What it is eating right now, if anything. */
   snack?: SnackId;
+  /** Before a battle: how hard the one of yours facing this rival hits it. Over 1 is strong. */
+  strong?: number;
 }) {
   const ref = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -248,9 +256,8 @@ function ArenaFighter({
   const saved = useMemo(() => new Map(), []);
   const munch = useRef(false);
   const { tall } = useStaging(campMode);
-  const short = useThree((s) => s.size.height < 520);
   const solo = !campMode;
-  const offstage = campMode ? tall && side === "them" : !isFront;
+  const offstage = !campMode && !isFront;
   const calm = useMemo(calmMotion, []);
   const talent = beat.shown.talents?.find((x) => x.side === side && x.source === unit.tokenId);
   const helped = beat.shown.talents?.some((x) => x.side === side && x.target === unit.tokenId);
@@ -307,7 +314,7 @@ function ArenaFighter({
     // Keep reserves mounted for portraits and instant swaps, but never show
     // the outgoing and incoming fighter together on the same side.
     g.visible = !offstage;
-    const goal = campMode ? (selected ? 1 : 0.84) : 1.14;
+    const goal = campMode ? (selected ? 1.02 : 0.86) : 1.14;
     g.position.y =
       !calm && (talent || helped) ? Math.max(0, Math.sin(Math.min(1, t / 0.58) * Math.PI)) * 0.25 : 0;
     g.scale.setScalar(MathUtils.damp(g.scale.x, goal, 8, dt));
@@ -330,7 +337,7 @@ function ArenaFighter({
     const facing = battleWon
       ? 0
       : campMode
-        ? dir * 0.27
+        ? dir * (tall ? (side === "you" ? 0.12 : -0.12) : 0.27)
         : munch.current // Turns to you while it eats, so you can see its face.
           ? dir * 0.3
           : isFront && (acting || (intro && t > WALK_IN))
@@ -341,6 +348,7 @@ function ArenaFighter({
   });
 
   // Munch once, then back to normal, even if the battle is paused on this moment.
+  const fan = strong > 1 ? " is-good" : strong < 1 ? " is-bad" : "";
   const [munching, setMunching] = useState(false);
   useEffect(() => {
     if (!snack) return;
@@ -365,7 +373,6 @@ function ArenaFighter({
         : !isFront
           ? ["fin_neutral_wave", "fin_happy_idle2", "fin_neutral_idle2"][unit.tokenId % 3]
           : "fin_happy_idle2";
-  const hpPct = Math.max(0, Math.min(100, (unit.hp / Math.max(1, maxHp)) * 100));
   const team = side === "you" ? "#f0609e" : "#5f7fe8";
   const bubble = !beat.settled && (acts.some((s) => s.n === beat.landed) || (entering && !acts.length));
   const hit = takes.find((h) => h.n === beat.landed - 1);
@@ -398,8 +405,8 @@ function ArenaFighter({
         <meshBasicMaterial color="#23585a" transparent opacity={0.3} depthWrite={false} toneMapped={false} />
       </mesh>
 
-      {isFront && !battleWon && unit.sparks > 0 && unit.hp > 0 && (
-        <MegaCharge sparks={unit.sparks} calm={calm} start={beat.start} fireAt={acts.find((a) => a.mega)?.at} />
+      {isFront && !battleWon && unit.hp > 0 && !campMode && (
+        <MegaCharge charge={unit.sparks} shaky={unit.sparks > 0 && isShaky(unit)} calm={calm} start={beat.start} fireAt={acts.find((a) => a.mega)?.at} />
       )}
       {side === "you" && !ko && <Friendship id={unit.tokenId} />}
       <group ref={glints} visible={false}>
@@ -428,39 +435,22 @@ function ArenaFighter({
         </group>
       </group>
 
-      {!ko && !offstage && (!solo || bubble) && (
-        <Html
-          position={[0, solo ? 1.85 : 2.12, 0]}
-          center
-          distanceFactor={short ? 6.4 : tall ? (campMode ? 8 : 7.5) : campMode ? 9.5 : 6.5}
-          zIndexRange={[10, 0]}
-        >
-          <div
-            className={`arena-tag${isFront || selected ? " is-front" : ""}`}
-            style={{ pointerEvents: onSelect ? "auto" : "none", cursor: onSelect ? "pointer" : "default" }}
-            onClick={onSelect}
-          >
-            {bubble && (
-              <div className="arena-bubble" key={beatIdx}>
-                {entering ? <ItemIcon id={unit.move} /> : ATTACKS[unit.family].icon}
-              </div>
-            )}
-            {!solo && (
-              <>
-                <div className="arena-tag__name">
-                  {tall ? `${index + 1}. ` : ""}
-                  {unit.name}
-                  {unit.held && <ItemIcon id={unit.held} />}
-                </div>
-                <div className="arena-tag__bar">
-                  <i style={{ width: `${hpPct}%`, background: team }} />
-                </div>
-                <div className="arena-tag__stats">
-                  <span>⚔ {unit.atk}</span>
-                  <span>♥ {unit.hp}</span>
-                </div>
-              </>
-            )}
+      {/* A rival's name before the battle. Your own three have their cards at the bottom. */}
+      {campMode && side === "them" && (
+        <Html position={[0, tall ? 2.05 : 2.12, 0]} center zIndexRange={[10, 0]}>
+          <div className={`arena-tag${fan}`}>
+            <b>{unit.name}</b>
+            <span>
+              ⚔ {unit.atk} ♥ {unit.hp}
+              {unit.held && <ItemIcon id={unit.held} />}
+            </span>
+          </div>
+        </Html>
+      )}
+      {bubble && !ko && !offstage && entering && (
+        <Html position={[0, 1.95, 0]} center zIndexRange={[10, 0]}>
+          <div className="arena-bubble" key={beatIdx}>
+            <ItemIcon id={unit.move} />
           </div>
         </Html>
       )}
@@ -497,6 +487,30 @@ function ArenaFighter({
   );
 }
 
+/** Rays turning behind whoever won. */
+function WinnersLight({ side }: { side: Side }) {
+  const { tall } = useStaging(false);
+  const [x, z] = spotFor(side, 0, false, tall);
+  return <Rays at={[x, 1.2, z - 1]} size={7} colour={side === "you" ? "#ffcf5c" : "#8fa6ff"} />;
+}
+
+/** Lights strung over the final, and fireworks for whoever takes the trophy. */
+function Festival({ fire }: { fire: boolean }) {
+  const time = useMemo(() => ({ value: 0 }), []);
+  const calm = useMemo(calmMotion, []);
+  useFrame((_, dt) => {
+    time.value += Math.min(dt, 0.05);
+  });
+  return (
+    <>
+      <group position={[0, 0.5, -1.4]} scale={1.35}>
+        <StringLights time={time} bright={1} />
+      </group>
+      {fire && !calm && <Fireworks time={time} />}
+    </>
+  );
+}
+
 function Formation({ camp, children }: { camp: boolean; children: React.ReactNode }) {
   return <group rotation-y={useStaging(camp).turn}>{children}</group>;
 }
@@ -504,8 +518,9 @@ function Formation({ camp, children }: { camp: boolean; children: React.ReactNod
 export default function DojoArena3D({
   frame,
   beat,
-  initialYou,
-  initialThem,
+  phase,
+  world,
+  final = false,
   frameIdx,
   battleDone,
   outcome,
@@ -516,8 +531,11 @@ export default function DojoArena3D({
 }: {
   frame: DojoFrame;
   beat: DojoBeat;
-  initialYou: DojoUnit[];
-  initialThem: DojoUnit[];
+  phase: DayPart;
+  /** Each cup is fought in its own world. A practice stays in the meadow. */
+  world?: Tier;
+  /** The battle for the trophy: strings of lights, and fireworks if you win it. */
+  final?: boolean;
   frameIdx: number;
   battleDone: boolean;
   outcome: "you" | "them" | "draw";
@@ -529,7 +547,6 @@ export default function DojoArena3D({
 }) {
   const isCamp = mode === "camp";
   const { shown, landed, settled, start } = beat;
-  const phase = useMemo(currentPhase, []);
   const small = useMemo(() => window.innerWidth < 700, []);
   const shooters = useMemo<Shooters>(() => new Map(), []);
   // A Fini at zero health stays up until the beat ends, so it can answer back.
@@ -537,7 +554,7 @@ export default function DojoArena3D({
   const hits = isCamp ? [] : frame.hits;
   const done = battleDone && settled;
 
-  const fighters = (side: Side, units: DojoUnit[], initial: DojoUnit[]) =>
+  const fighters = (side: Side, units: DojoUnit[]) =>
     units.map((u, i) => (
       <ArenaFighter
         key={`${side}-${u.tokenId}`}
@@ -554,10 +571,10 @@ export default function DojoArena3D({
             ? [{ n, at: shotAt(hits, n), damage: h.damage, multiplier: h.multiplier, mega: h.mega }]
             : [],
         )}
-        maxHp={Math.max(initial[i]?.hp ?? u.hp, u.hp)}
         beat={beat}
         beatIdx={frameIdx}
         battleWon={done && outcome === side}
+        strong={isCamp && side === "them" ? familyMultiplier(frame.you[selectedSlot ?? i].family, u.family) : 1}
         campMode={isCamp}
         shooters={shooters}
         selected={side === "you" && isCamp && selectedSlot === i}
@@ -580,8 +597,10 @@ export default function DojoArena3D({
         dpr={[1, 1.5]}
         style={{ width: "100%", height: "100%" }}
       >
-        <PaintedMeadow phase={phase} light={small} />
-        <FiniLighting sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
+        {world ? <CupWorld tier={world} phase={phase} light={small} /> : <PaintedMeadow phase={phase} light={small} />}
+        <FiniLighting phase={phase} sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
+        {final && <Festival fire={done && outcome !== "them"} />}
+        {done && outcome !== "draw" && <WinnersLight side={outcome} />}
         <BattleCamera
           mode={mode}
           impactKey={landed ? `${frameIdx}-${landed}` : ""}
@@ -589,8 +608,8 @@ export default function DojoArena3D({
           winner={done && outcome !== "draw" ? outcome : null}
         />
         <Formation camp={isCamp}>
-          {fighters("you", shown.you, initialYou)}
-          {fighters("them", shown.them, initialThem)}
+          {fighters("you", shown.you)}
+          {fighters("them", shown.them)}
         </Formation>
         <FiniFaces shooters={shooters} onFace={onFace} />
         {hits.map((h, i) => {
@@ -598,8 +617,9 @@ export default function DojoArena3D({
           const by = frame[side].find((u) => u.tokenId === h.attackerId);
           return (
             by && (
+              <Fragment key={`${frameIdx}-${i}`}>
+              <Impact on={`${h.targetSide}-${h.targetId}`} shooters={shooters} at={shotAt(hits, i)} start={start} colour={familyColor(by.family)} power={h.damage === 0 ? 0 : h.mega ? 2 : h.multiplier > 1 ? 1.4 : 1} />
               <Shot
-                key={`${frameIdx}-${i}`}
                 from={shooters.get(`${side}-${h.attackerId}`)}
                 to={shooters.get(`${h.targetSide}-${h.targetId}`)}
                 kind={ATTACKS[by.family].kind}
@@ -608,6 +628,7 @@ export default function DojoArena3D({
                 start={start}
                 blocked={h.damage === 0}
               />
+              </Fragment>
             )
           );
         })}

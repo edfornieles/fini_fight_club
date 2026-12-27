@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FAVE_HP, MEGA_AT, MEGA_POWER, newDojoRun, recapItems, resolveDojoBattle, packFor, SNACK_LIST, SNACKS, stepDojo,
+  FAVE_HP, MEGA_FILL, MEGA_FULL, MEGA_POWER, MEGA_SLIP, newDojoRun, recapItems, resolveDojoBattle, packFor, SNACK_LIST, SNACKS, stepDojo,
   BAG_SIZE, MOST_OF_ONE, TOTAL_ROUNDS, type DojoUnit, type SnackId,
 } from "./index";
 
@@ -71,7 +71,9 @@ describe("Cozy Dojo", () => {
     expect(hit("ETH", "DOGE")).toEqual([3, 3]);
   });
 
-  it("turns the attack after MEGA_AT ordinary ones into a Mega, then starts again", () => {
+  /** Attacks it takes to fill the bar when nothing knocks it back. */
+  const MEGA_AT = MEGA_FULL / MEGA_FILL;
+  it("turns the attack after a full Mega bar into a Mega, then starts again", () => {
     const fight = (mine: Partial<DojoUnit>, theirs: Partial<DojoUnit> = {}) => {
       const both = { atk: 2, hp: 60, move: "tag_back" as const };
       return resolveDojoBattle([unit({ name: "A", ...both, ...mine })], [unit({ name: "B", ...both, ...theirs })], 0)
@@ -81,10 +83,23 @@ describe("Cozy Dojo", () => {
     const plain = fight({});
     expect(megas(plain).slice(0, 2)).toEqual([MEGA_AT, MEGA_AT * 2 + 1]);
     expect(plain[MEGA_AT].damage).toBe(2 * MEGA_POWER);
-    // Fizzy Pop starts with all but one star filled.
+    // Fizzy Pop starts it nearly full, and faster filling needs one attack.
     expect(megas(fight({ held: "fizzy_pop" }))[0]).toBe(1);
+    expect(megas(fight({ fill: MEGA_FULL })).slice(0, 2)).toEqual([1, 3]);
     // Lucky Charm survives one.
-    expect(fight({ atk: 5 }, { hp: 16, held: "lucky_charm" })[MEGA_AT].damage).toBe(0);
+    expect(fight({ atk: 5 }, { hp: 16, held: "lucky_charm" })[MEGA_AT].damage).toBe(5);
+  });
+
+  it("knocks the Mega bar back after a bad blow, for both sides alike, unless it is kept steady", () => {
+    const both = { atk: 5, hp: 12, move: "tag_back" as const };
+    const bars = (held: SnackId | null) => {
+      const { frames } = resolveDojoBattle([unit({ name: "A", ...both, held })], [unit({ name: "B", ...both, held })], 0);
+      const swing = frames.find((f) => f.hits.length)!;
+      expect(swing.hits.map((h) => !!h.slipped)).toEqual(held ? [false, false] : [true, true].map((_, i) => i === 1));
+      return [swing.you[0].sparks, swing.them[0].sparks];
+    };
+    expect(bars(null)).toEqual([MEGA_FILL - MEGA_SLIP, MEGA_FILL - MEGA_SLIP]);
+    expect(bars("chamomile")).toEqual([MEGA_FILL, MEGA_FILL]);
   });
 
   it("lets a fresh shield block a Mega", () => {
@@ -203,7 +218,7 @@ describe("Cozy Dojo", () => {
     expect(fought.battle!.grade?.letter).toMatch(/^[SABC]$/);
   });
 
-  it("awards a Cup and Room Souvenir at 3 wins and finishes cleanly on 3 losses", () => {
+  it("awards a Cup and Room Souvenir for beating the boss and finishes cleanly on 3 losses", () => {
     let r = newDojoRun(9);
     for (let i = 0; i < TOTAL_ROUNDS; i++) {
       const f = stepDojo(r, { type: "fight" });

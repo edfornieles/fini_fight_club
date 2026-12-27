@@ -90,7 +90,7 @@ export function bondTitle(n: number) {
 /** Pure earn-by-playing Dojo Stars rewarded after every battle. */
 export function starsForBattle(run: DojoRun): number {
   const outcome = run.battle?.outcome;
-  let total = outcome === "you" ? 20 : outcome === "draw" ? 10 : 5;
+  let total = outcome === "you" ? 25 : outcome === "draw" ? 10 : 5;
   const grade = run.battle?.grade?.letter;
   if (grade === "S") total += 15;
   else if (grade === "A") total += 8;

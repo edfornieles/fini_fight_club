@@ -1,88 +1,100 @@
-import { cups, unlocked, type Tier } from "../game/dojo/ladder";
-import { StarsChip } from "./StarsChip";
-import { useEnergy } from "../state/energyStore";
-const finiByToken = (id: number) => roster.find((f) => f.tokenId === id);
-import { displayFiniName } from "../state/finiNamesStore";
-import { roster } from "../game/run/roster";
-import { useDojoCareer } from "../state/dojoStore";
-import { useAccount } from "../state/accountStore";
+/** Choosing a cup: your three look up at its island, with the trophy on top. One cup at a time. */
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { lazy, Suspense, type CSSProperties } from "react";
-import "./cupLadder.css";
+import { bossFor } from "../game/dojo/bosses";
+import { cups, unlocked, type Tier } from "../game/dojo/ladder";
+import { roster } from "../game/run/roster";
+import { useNarrow } from "../hooks/useNarrow";
+import { useAccount } from "../state/accountStore";
+import { useDojoCareer } from "../state/dojoStore";
+import { useEnergy } from "../state/energyStore";
+import { displayFiniName } from "../state/finiNamesStore";
+import { CUP_LIGHT, inARow, underSky } from "./battle/stage";
+import { StarsChip } from "./StarsChip";
 
+const HomeScene = lazy(() => import("./home/HomeScene"));
+const Podium = lazy(() => import("./battle/Podium"));
 const CupIsland = lazy(() => import("./three/CupIsland").then((m) => ({ default: m.CupIsland })));
+const EXCITED = [["fin_happy_idle2", "fin_neutral_wave"], ["fin_happy_jumpwave", "fin_happy_idle2"], ["fin_happy_idle2", "fin_happy_jump"]];
 
-export function CupLadder({ enter }: { enter: (tier: Tier) => void }) {
-  const wins = useDojoCareer((s) => s.tierWins);
-  const starters = useAccount((s) => s.starters);
+export function CupLadder({ enter, children }: { enter: (tier: Tier) => void; children?: ReactNode }) {
+  const won = useDojoCareer((s) => s.tierWins);
+  const team = useAccount((s) => s.starters) ?? [];
+  const teamXp = useDojoCareer((s) => team.reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
   const energy = useEnergy();
-  const team = starters ?? [];
-  const nameOf = (id: number) => { const f = finiByToken(id); return f ? displayFiniName(f) : `#${id}`; };
+  const narrow = useNarrow();
+  // Opens on the hardest one you can enter.
+  const [at, setAt] = useState(() => cups.reduce((best, _, i) => (unlocked(teamXp, i) ? i : best), 0));
+  const cup = cups[at];
+  const open = unlocked(teamXp, at);
+  const nameOf = (id: number) => {
+    const f = roster.find((x) => x.tokenId === id);
+    return f ? displayFiniName(f) : `#${id}`;
+  };
   // Everyone going needs some energy. They rest and eat in My Guys.
   const tired = team.filter((id) => !energy.energyOf(id));
-  const go = (tier: Tier) => { if (!energy.enterCup(team).length) enter(tier); };
-  const teamXp = useDojoCareer((s) => (starters ?? []).reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
-  return (
-    <main className="cup-world">
-      <div className="cup-world__clouds" aria-hidden="true">
-        <span /><span /><span /><span />
-      </div>
-      <header className="cup-world__head">
-        <div className="cup-world__toprow"><Link to="/start">← My Guys</Link><StarsChip tone="game" /></div>
-        <small>Tournament</small>
-        <h1>Choose your Cup</h1>
-        <p>Win three battles to lift the trophy. Each loss costs a heart.</p>
-        <p className="cup-world__xp">
-          ✨ Your team has <b>{teamXp} XP</b>. New islands rise as your three grow.
-        </p>
-        {tired.length > 0 && (
-          <p className="cup-energy__note" role="alert">
-            {tired.map(nameOf).join(" and ")} {tired.length > 1 ? "are" : "is"} too tired to play. A treat or a rest will help.{" "}
-            <Link to="/start">Back to My Guys →</Link>
-          </p>
-        )}
-      </header>
+  const go = () => {
+    if (!energy.enterCup(team).length) enter(cup.id);
+  };
 
-      <div className="cup-isles">
-        {cups.map((cup, i) => {
-          const open = unlocked(teamXp, i);
-          const won = wins[cup.id] ?? 0;
-          const pct = Math.min(100, (teamXp / Math.max(1, cup.needXp)) * 100);
-          return (
-            <article
-              key={cup.id}
-              className={`cup-isle${open ? "" : " is-locked"}`}
-              style={{ "--sky1": cup.sky[0], "--sky2": cup.sky[1], "--i": i, "--glow": cup.theme.glow } as CSSProperties}
-            >
-              <div className="cup-isle__scene">
-                <Suspense fallback={<span className="cup-isle__fallback">{cup.icon}</span>}>
-                  <CupIsland theme={cup.theme} locked={!open} />
-                </Suspense>
-              </div>
-              <div className="cup-isle__plate">
-                <span className="cup-isle__place">{cup.place}</span>
-                <h2>
-                  {cup.icon} {cup.name} Cup{!open && " 🔒"}
-                </h2>
-                <p className="cup-isle__hearts">{"♥".repeat(cup.hearts)}<i>{"♥".repeat(3 - cup.hearts)}</i></p>
-                <p className="cup-isle__prize">
-                  Win: <b>{cup.prize}</b>
-                  {won > 0 && <span> · 🏆 ×{won}</span>}
-                </p>
-                {open ? (
-                  <button disabled={tired.length > 0} onClick={() => go(cup.id)}>{won ? "Play again →" : "Set sail →"}</button>
-                ) : (
-                  <div className="cup-isle__progress">
-                    <div><span style={{ width: `${pct}%` }} /></div>
-                    <small>{teamXp} / {cup.needXp} XP to unlock</small>
-                  </div>
-                )}
-              </div>
-            </article>
-          );
-        })}
+  return (
+    <main className="fight cup-pick" data-phase={CUP_LIGHT[cup.id]}>
+      <Suspense fallback={null}>
+        <HomeScene phase={CUP_LIGHT[cup.id]} world={cup.id} cast={inARow(team, EXCITED, true)} aim={underSky(narrow)}>
+          <Suspense fallback={null}>
+            <Podium tier={cup.id} phase={CUP_LIGHT[cup.id]} />
+            <group position={narrow ? [0, 3.95, -0.9] : [-4.4, 2.9, -0.9]} scale={narrow ? 0.95 : 0.8}>
+              <CupIsland key={cup.id} theme={cup.theme} />
+            </group>
+          </Suspense>
+        </HomeScene>
+      </Suspense>
+      <header className="fight-top">
+        <Link to="/start" className="fight-chip" aria-label="Back to My Guys">
+          <Back />
+        </Link>
+        <StarsChip tone="game" />
+      </header>
+      <div className="fight-title" key={cup.id}>
+        <h1>{cup.name} Cup</h1>
+        <p>{won[cup.id] ? `Won ${won[cup.id] === 1 ? "once" : `${won[cup.id]} times`}. ` : ""}Three battles. The last is {bossFor(cup.id).unit.name}.</p>
       </div>
-      <p className="cup-world__foot">Play saved player teams or practice rivals when no match is available.</p>
+      <div className="fight-foot">
+        <div className="fight-choice" role="group" aria-label="Cups">
+          {cups.map((c, i) => (
+            <button key={c.id} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>
+              {!unlocked(teamXp, i) && <Lock />}
+              {c.name}
+            </button>
+          ))}
+        </div>
+        {!open ? (
+          <div className="fight-locked">
+            <i style={{ width: `${(teamXp / cup.needXp) * 100}%` }} />
+            <span>Opens at {cup.needXp} XP. You have {teamXp}.</span>
+          </div>
+        ) : tired.length > 0 ? (
+          <Link to="/start" className="fb-button fb-button--light">
+            {tired.length === 1 ? `${nameOf(tired[0])} is asleep` : `${tired.length} of them are asleep`}. Wake them with a treat
+          </Link>
+        ) : (
+          <button type="button" className="fb-button fb-button--light" onClick={go}>
+            Enter the {cup.name} Cup
+          </button>
+        )}
+        {children}
+      </div>
     </main>
   );
 }
+
+export const Back = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M14.5 5 8 12l6.5 7" />
+  </svg>
+);
+const Lock = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13z" />
+  </svg>
+);
