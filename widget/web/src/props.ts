@@ -11,7 +11,7 @@ type V3 = [number, number, number];
 /** Which part of the body it moves with. "ground" stays put. */
 type On = "ground" | "chest" | "head" | "right" | "left";
 type Prop = {
-  on: On; make: () => Object3D;
+  on: On; /** `team` is two colours, for things that come in them. */ make: (team?: [string, string]) => Object3D;
   /** Where the paws go, in the prop's own space. */
   left?: V3; right?: V3;
   /** `u` runs from 0 to 1 and starts again: it is how far through its little loop we are. */
@@ -292,7 +292,7 @@ const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
   lit: { on: "ground", make: () => group([0.72, 0.36, 0.35], lantern()) },
   zzz: { on: "ground", make: zzz, tick: snoring },
-  scarf: { on: "chest", make: () => scarf() },
+  scarf: { on: "chest", make: (team?: [string, string]) => scarf(...(team ?? TEAM)) },
   woolly: { on: "chest", make: () => scarf("#45b6a5", "#fff1d6") },
   snowman: { on: "ground", make: snowman, tick: (o, u) => { o.rotation.z = wobble(u) * 0.025; } },
   mug: { on: "chest", make: () => mug(), left: [0.15, 0.0, 0.0], right: [-0.15, 0.0, 0.0], tick: steaming },
@@ -344,7 +344,15 @@ export const POSES = {
   win: { clip: "fin_happy_idle2", face: "laugh", props: ["trophy"] },
   bigwin: { clip: "fin_dance", face: "wow", props: ["trophy", "scarf"] },
   loss: { clip: "fin_mope", face: "sad", props: ["scarf"] },
+  draw: { clip: "fin_neutral_idle", face: "calm", props: ["scarf"] },
+  bigloss: { clip: "fin_neutral_littlecold", face: "poorly", props: ["scarf"] },
+  /** An ordinary day between games, the day of one, while it is on, and no games for weeks. */
   match: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "football"] },
+  matchday: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "football"] },
+  playing: { clip: "fin_neutral_idle", face: "open", props: ["scarf"] },
+  rest: { clip: "fin_neutral_yawn", face: "sleepy", props: ["football"] },
+  /** At the ground, with its paws free and its mood its own. */
+  fan: { clip: "fin_happy_idle2", face: "smile", props: ["scarf"] },
   up: { clip: "fin_happy_idle2", face: "happy", props: ["bloom", "can"] },
   bigup: { clip: "fin_dance", face: "thrilled", props: ["giant", "can", "hat"] },
   level: { clip: "fin_neutral_idle", face: "smile", props: ["sprout"] },
@@ -386,7 +394,7 @@ const _inv = new Matrix4(), _q = new Quaternion(), _p = new Quaternion(), a = ne
 
 export type Dressed = { things: Group; tick: (u: number, t: number) => void; off: () => void };
 /** Gives a Fini its things. Call `tick` after its move has been played for the frame. */
-export function dress(root: Object3D, pose: Pose): Dressed {
+export function dress(root: Object3D, pose: Pose, team?: [string, string]): Dressed {
   const things = new Group(), bones = new Map<string, { bone: Object3D; rest: Matrix4 }>();
   things.name = "things";
   root.traverse((o) => {
@@ -394,7 +402,7 @@ export function dress(root: Object3D, pose: Pose): Dressed {
     if (s) s.bones.forEach((bone, i) => bones.set(bone.name, { bone, rest: s.boneInverses[i] }));
   });
   const held = (POSES[pose].props as (keyof typeof P)[]).map((k) => {
-    const p: Prop = P[k], hold = new Group(), made = p.make(), at = p.on === "ground" ? undefined : bones.get(BONE[p.on]);
+    const p: Prop = P[k], hold = new Group(), made = p.make(team), at = p.on === "ground" ? undefined : bones.get(BONE[p.on]);
     hold.matrixAutoUpdate = false;
     hold.add(made);
     things.add(hold);

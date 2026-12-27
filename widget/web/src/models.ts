@@ -56,7 +56,7 @@ export function fit(box: Box3, tall = 1.95, across = 2) {
   return Math.min(1.12, tall / s.y, across / s.x);
 }
 
-export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh" | "asleep" | "cross" | "smug" | "fierce" | "smile" | "grin";
+export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh" | "asleep" | "cross" | "smug" | "fierce" | "smile" | "grin" | "wince";
 const FACE: Record<FaceName, Look> = {
   thrilled: { eyes: "happy", mouth: "grin", brows: "raised" },
   happy: { eyes: "own", mouth: "smile", brows: "none" },
@@ -74,6 +74,8 @@ const FACE: Record<FaceName, Look> = {
   open: { eyes: "wide", mouth: "open", brows: "raised" },
   munch: { eyes: "happy", mouth: "munch", brows: "none" },
   blink: { eyes: "closed", mouth: "grin", brows: "none" },
+  /** Can't look. */
+  wince: { eyes: "closed", mouth: "wavy", brows: "worried" },
   laugh: { eyes: "happy", mouth: "open", brows: "raised" },
   wow: { eyes: "stars", mouth: "open", brows: "raised" },
 };
