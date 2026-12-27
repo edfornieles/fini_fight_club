@@ -13,7 +13,7 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Random;
 
-/** Paints the place a Fini lives in, for the widget: where its link puts it, the hour, and the real weather. */
+/** Paints the place a Fini lives in, for the widget: where its link puts it, the light there, and the real weather. */
 final class World {
     static String place(String source) {
         switch (source) {
@@ -25,16 +25,14 @@ final class World {
         }
     }
 
-    static String phase(int hour) { return hour >= 7 && hour < 17 ? "day" : hour >= 5 && hour < 20 ? "dusk" : "night"; }
-
     /** Always returns a picture, even if the painting is missing. */
-    static Bitmap paint(Context c, String source, Reading r, List<Bitmap> finds, int hour, int w, int h, float corner) {
+    static Bitmap paint(Context c, String source, Reading r, List<Bitmap> finds, String part, int w, int h, float corner) {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas g = new Canvas(out);
         Path round = new Path();
         round.addRoundRect(new RectF(0, 0, w, h), corner, corner, Path.Direction.CW);
         g.clipPath(round);
-        String phase = phase(hour);
+        String phase = Sun.painting(part);
         g.drawColor(phase.equals("night") ? 0xff33509a : phase.equals("dusk") ? 0xffeda8b4 : 0xff8fd0f4);
         try (InputStream in = c.getAssets().open("web/worlds/" + place(source) + "-" + phase + ".webp")) {
             Bitmap b = BitmapFactory.decodeStream(in);

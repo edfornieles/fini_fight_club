@@ -3,16 +3,26 @@ import { type MutableRefObject, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, CanvasTexture, DoubleSide, type Group, type Mesh, MeshBasicMaterial, ShaderMaterial, SRGBColorSpace, Vector3 } from "three";
 import type { DayPhase } from "../../../lib/daylight";
-import { cards, FLAT, NOISE, rgb, type Time, useDrawn } from "./kit";
+import { blend, type DayPart } from "../../../lib/dayparts";
+import { cards, FLAT, Mist, NOISE, rgb, type Time, useDrawn } from "./kit";
 
 const TINT: Record<DayPhase, { sun: string; halo: string; beam: string; mote: string; at: [number, number]; strength: number }> = {
   day: { sun: "#fffdf0", halo: "#ffe58a", beam: "#fff4c2", mote: "#fffbe0", at: [-3.4, 11.4], strength: 1 },
   dusk: { sun: "#fff1cf", halo: "#ffb16b", beam: "#ffc58a", mote: "#ffe6b8", at: [-3.6, 9.2], strength: 1.15 },
-  night: { sun: "#fff1cf", halo: "#8fa8ff", beam: "#8fa8ff", mote: "#dfe6ff", at: [-4.2, 9.6], strength: 0 },
+  night: { sun: "#ffd9c9", halo: "#ff9f9a", beam: "#ffb9a8", mote: "#ffe3dc", at: [-3.9, 4.2], strength: 0.9 },
 };
+const tint = (part: DayPart) => ({ ...blend(TINT, part), ...LOW[part] });
+/** Near the horizon it does as it likes: just up through the mist, blazing low, or gone, with only its glow left. */
+const LOW: Partial<Record<DayPart, Partial<(typeof TINT)["day"]>>> = {
+  first: { sun: "#fff3e4", halo: "#ffc4b0", at: [-3.4, 5.6], strength: 0.85 },
+  golden: { sun: "#fff6d2", halo: "#ffbd5e", beam: "#ffcf86", at: [-3.7, 7.6], strength: 1.5 },
+  dusk: { halo: "#ff9c86", beam: "#ffb0a4", at: [-1.3, 4.5], strength: 1.1 },
+};
+/** The light on everything, once the sun is down or only just up. */
+export const sunShade = (part: DayPart) => ({ first: "#dde4f8", dusk: "#bdbcf2" } as Partial<Record<DayPart, string>>)[part];
 
-function Sun({ time, phase }: { time: Time; phase: DayPhase }) {
-  const t = TINT[phase];
+function Sun({ time, phase }: { time: Time; phase: DayPart }) {
+  const t = tint(phase);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uTime: time, uSun: { value: rgb(t.sun) }, uHalo: { value: rgb(t.halo) }, uK: { value: t.strength } }, vertexShader: FLAT,
     fragmentShader: `varying vec2 vUv; uniform float uTime, uK; uniform vec3 uSun, uHalo; ${NOISE}
@@ -31,8 +41,8 @@ function Sun({ time, phase }: { time: Time; phase: DayPhase }) {
 }
 
 /** Sunbeams: broad soft slants that brighten and fade as leaves move somewhere out of sight. */
-function Beams({ time, phase }: { time: Time; phase: DayPhase }) {
-  const t = TINT[phase];
+function Beams({ time, phase }: { time: Time; phase: DayPart }) {
+  const t = tint(phase);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uTime: time, uC: { value: rgb(t.beam) }, uK: { value: t.strength } }, vertexShader: FLAT,
     fragmentShader: `varying vec2 vUv; uniform float uTime, uK; uniform vec3 uC; ${NOISE}
@@ -54,10 +64,10 @@ function Beams({ time, phase }: { time: Time; phase: DayPhase }) {
 }
 
 /** Dust and seeds, drifting. They light up as they cross a beam. */
-function Motes({ time, phase, count }: { time: Time; phase: DayPhase; count: number }) {
+function Motes({ time, phase, count }: { time: Time; phase: DayPart; count: number }) {
   const g = useDrawn(() => cards(count, 61), [count]);
   const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(TINT[phase].mote) } },
+    transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(tint(phase).mote) } },
     vertexShader: `attribute vec4 seed; uniform float uTime; varying vec2 vUv; varying float vA;
       void main(){
         float t = uTime * (.05 + seed.w * .05), close = step(.93, seed.z);
@@ -152,14 +162,20 @@ function Others({ time }: { time: Time }) {
   );
 }
 
-export function Sunny({ phase, time, calm = false }: { phase: DayPhase; time: Time; calm?: boolean }) {
+/** The sun comes up on one side and goes down on the other. */
+const RISING: Partial<Record<DayPart, true>> = { first: true, morning: true };
+
+export function Sunny({ phase, time, calm = false }: { phase: DayPart; time: Time; calm?: boolean }) {
   useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
   const count = useMemo(() => (calm ? 30 : 110), [calm]);
   return (
     <>
-      <Sun time={time} phase={phase} />
-      <Beams time={time} phase={phase} />
+      <group scale-x={RISING[phase] ? -1 : 1}>
+        <Sun time={time} phase={phase} />
+        <Beams time={time} phase={phase} />
+      </group>
       <Motes time={time} phase={phase} count={count} />
+      {phase === "first" && <Mist time={time} colour="#ffe9ec" thick={0.85} />}
       {!calm && <Others time={time} />}
     </>
   );

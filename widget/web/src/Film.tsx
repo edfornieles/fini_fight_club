@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { advance, Canvas } from "@react-three/fiber";
 import { Vector3 } from "three";
-import type { DayPhase } from "../../../src/lib/daylight";
+import type { DayPart } from "../../../src/lib/dayparts";
 import { Actor, type ActorApi } from "./Actor";
 import { Camera } from "./camera";
 import { HomeScene, type Panel } from "./HomeScene";
@@ -61,7 +61,7 @@ export function Film() {
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
         window.__to = (s, d) => { drawing = d; clock = s; advance(s); };
-        window.__listen = (s) => listen(s, lifeFor("weather", p.get("sky") ?? "rain", (p.get("phase") ?? "day") as DayPhase));
+        window.__listen = (s) => listen(s, lifeFor("weather", p.get("sky") ?? "rain", (p.get("phase") ?? "day") as DayPart));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>
       {only ? (
@@ -73,7 +73,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source="weather" sky={p.get("sky") ?? "rain"} series={[]} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPhase} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} source="weather" sky={p.get("sky") ?? "rain"} series={[]} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );

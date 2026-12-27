@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
-import type { DayPhase } from "../../../src/lib/daylight";
+import { type DayPart, isDark } from "../../../src/lib/dayparts";
 import { Actor, type ActorApi, type OnMove } from "./Actor";
 import { RainLife } from "./RainLife";
 import { SnowLife } from "./SnowLife";
@@ -14,10 +14,11 @@ import type { BallId } from "./balls";
 import { Camera } from "./camera";
 import { BASK, EAT, FLAKE, GAZE, LEAF } from "./clips";
 import { haptic, type Mood } from "./native";
-import { phaseFor, Place, placeFor } from "./Place";
+import { Place, placeFor } from "./Place";
 import { type Snack, SnackModel, SNACKS } from "./Snacks";
 import { Finds, Unwrapped } from "./Finds";
 import type { Pose } from "./props";
+import { useSlowly } from "./slowly";
 import { sound, type Weather } from "./sound";
 import type { FindId } from "./trips";
 import { Visitor } from "./Visitor";
@@ -25,8 +26,7 @@ import { Visitor } from "./Visitor";
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
   fini: number; mood: Mood; source: string; sky: string; series: number[]; panel: Panel; lift: number;
-  /** The time of day, when it isn't now: for taking pictures. */
-  phase?: DayPhase;
+  phase: DayPart;
   actor: React.MutableRefObject<ActorApi | null>;
   onStroke: () => void;
   /** Returns false when it's too full. */
@@ -40,8 +40,8 @@ type Props = {
   out: FindId[]; gift: FindId | null;
 };
 /** The weathers a Fini lives in, rather than only stands in front of. Clear nights are for stars. */
-export const lifeFor = (source: string, sky: string, phase: DayPhase): Weather | null =>
-  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" ? "snow" : sky !== "clear" ? null : phase === "night" ? "stars" : "sun";
+export const lifeFor = (source: string, sky: string, phase: DayPart): Weather | null =>
+  sky === "rain" ? "rain" : source !== "weather" ? null : sky === "snow" ? "snow" : sky !== "clear" ? null : isDark(phase) ? "stars" : "sun";
 /** How it stands there, when its paws are free, and the news that has it standing so. */
 const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [number, number, number]; look: [number, number, number]; across: number }> = {
   rain: { clip: LEAF.clip, news: [undefined, "rain"], at: [0, 2.25, 6.6], look: [0, 1.05, 0], across: 2.7 },
@@ -52,8 +52,8 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
 const HOMES: Record<Snack, [number, number, number]> = { strawberry: [-0.55, 0.24, 1.75], cookie: [0, 0.24, 1.95], cupcake: [0.55, 0.24, 1.75] };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase = phaseFor(new Date().getHours()), actor, onStroke, onFeed, pose, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift }: Props) {
-  const { camera, gl } = useThree();
+export function HomeScene({ fini, mood, source, sky, series, panel, lift, phase: light, actor, onStroke, onFeed, pose, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift }: Props) {
+  const { camera, gl } = useThree(), phase = useSlowly(light, `${fini} ${sky}`);
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
     const r = gl.domElement.getBoundingClientRect();

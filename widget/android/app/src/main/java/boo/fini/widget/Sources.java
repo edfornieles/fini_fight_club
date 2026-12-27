@@ -122,7 +122,7 @@ final class Sources {
             case "rain": word = "Raining"; r.pose = "rain"; r.mood = Reading.HAPPY; r.say = "It's raining! I found a leaf AND a puddle!"; break;
             case "fog": word = "Foggy"; r.pose = "fog"; r.mood = Reading.CALM; r.say = "I can't see my own feet."; break;
             case "cloud": word = "Cloudy"; r.pose = "toast"; r.mood = Reading.CALM; r.say = "I found a cloud shaped like toast."; break;
-            default: word = "Clear"; r.pose = dark() ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
+            default: word = "Clear"; r.pose = Sun.dark(Sun.part(now, Sun.town(c.optString("value")))) ? "evening" : "sun"; r.mood = Reading.HAPPY; r.say = "What a sky! Everybody out!";
         }
         if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
         else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
@@ -133,7 +133,6 @@ final class Sources {
         return r;
     }
 
-    private boolean dark() { return now.getHour() >= 20 || now.getHour() < 6; }
 
     /** WMO weather codes, https://open-meteo.com/en/docs */
     static String sky(int code) {

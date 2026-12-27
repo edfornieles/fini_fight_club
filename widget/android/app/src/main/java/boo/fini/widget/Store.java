@@ -82,6 +82,18 @@ final class Store {
         return names == null ? "Fini" : names.optString(String.valueOf(fini), "Fini");
     }
 
+    /** Its own town if it watches the weather, or the town another of your Finis watches, or null. */
+    double[] town(int fini) {
+        JSONObject links = stateJson().optJSONObject("links");
+        double[] at = town(link(fini));
+        for (java.util.Iterator<String> i = links == null ? java.util.Collections.<String>emptyIterator() : links.keys(); at == null && i.hasNext();) at = town(links.optJSONObject(i.next()));
+        return at;
+    }
+    private static double[] town(JSONObject link) {
+        JSONObject config = link == null || !link.optString("source").equals("weather") ? null : link.optJSONObject("config");
+        return config == null ? null : Sun.town(config.optString("value"));
+    }
+
     /** {"source": "...", "config": {...}}. A Fini with no link lives by the clock. */
     JSONObject link(int fini) {
         JSONObject links = stateJson().optJSONObject("links"), link = links == null ? null : links.optJSONObject(String.valueOf(fini));

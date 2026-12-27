@@ -8,12 +8,19 @@ import { cards, FLAT, NOISE, rgb, type Time, useDrawn } from "./kit";
 export type StarApi = () => void;
 const LONG = 1.45; // seconds it takes
 
-function Heavens({ time, shot }: { time: Time; shot: Vector4 }) {
+/** An evening still remembers the sun along its edge, and has fewer stars. */
+const SKY = {
+  evening: { top: "#141b52", mid: "#4a4191", low: "#e59aa8", hill: "#3b3d78", many: 0.55 },
+  night: { top: "#0d1440", mid: "#27357f", low: "#7d7fc6", hill: "#31457f", many: 1 },
+};
+type When = keyof typeof SKY;
+function Heavens({ time, shot, when }: { time: Time; shot: Vector4; when: When }) {
+  const t = SKY[when];
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: time, uTop: { value: rgb("#0d1440") }, uMid: { value: rgb("#27357f") }, uLow: { value: rgb("#7d7fc6") }, uHill: { value: rgb("#31457f") }, uShot: { value: shot } },
+    uniforms: { uTime: time, uTop: { value: rgb(t.top) }, uMid: { value: rgb(t.mid) }, uLow: { value: rgb(t.low) }, uHill: { value: rgb(t.hill) }, uShot: { value: shot }, uMany: { value: t.many } },
     vertexShader: "varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec2 vP; uniform float uTime; uniform vec3 uTop, uMid, uLow, uHill; uniform vec4 uShot; ${NOISE}
+    fragmentShader: `varying vec2 vP; uniform float uTime; uniform vec3 uTop, uMid, uLow, uHill; uniform vec4 uShot; uniform float uMany; ${NOISE}
       vec3 stars(vec2 p, float cell, float much, float big){
         vec2 g = p / cell, id = floor(g); vec3 sum = vec3(0.);
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
@@ -33,9 +40,9 @@ function Heavens({ time, shot }: { time: Time; shot: Vector4 }) {
         // The river of stars, leaning across the sky.
         vec2 q = mat2(.80, .60, -.60, .80) * (vP - vec2(-1., 2.));
         float bank = exp(-pow(q.y / 3.3, 2.)), cloud = fbm(q * vec2(.32, .55) + 3.), rift = smoothstep(.42, .68, fbm(q * vec2(.42, 1.1) + 11.));
-        float river = bank * (.35 + cloud * 1.1) * (1. - rift * .65 * exp(-pow(q.y / 1.5, 2.)));
+        float river = bank * (.35 + cloud * 1.1) * uMany * (1. - rift * .65 * exp(-pow(q.y / 1.5, 2.)));
         c += vec3(.42, .42, .78) * river * .42 + vec3(.72, .45, .68) * river * river * .3;
-        float clear = smoothstep(.16, .42, up);
+        float clear = smoothstep(.16, .42, up) * uMany;
         c += stars(vP, .62, .55, .032) * .75 * clear * (.7 + river) + stars(vP + 40., .3, .5 * bank, .017) * .8 * clear + stars(vP + 90., 2.3, .42, .085) * clear;
 
         // A shooting star: bright head, long fading tail, and a few sparks that linger.
@@ -56,11 +63,11 @@ function Heavens({ time, shot }: { time: Time; shot: Vector4 }) {
         c = mix(c, mix(uHill, uLow, .32), smoothstep(.12, -.12, vP.y - ridge));
         gl_FragColor = vec4(c, smoothstep(-12.2, -9.8, vP.y));
       }`,
-  }), [time, shot]);
+  }), [time, shot, when]);
   return <mesh position={[0, 12.6, -31]} material={m} raycast={() => null}><planeGeometry args={[136, 26]} /></mesh>;
 }
 
-function Moon({ time }: { time: Time }) {
+function Moon({ time, when }: { time: Time; when: When }) {
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uTime: time }, vertexShader: FLAT,
     fragmentShader: `varying vec2 vUv; uniform float uTime; ${NOISE}
@@ -75,7 +82,7 @@ function Moon({ time }: { time: Time }) {
         gl_FragColor = vec4(mix(vec3(.80, .86, 1.), c, disc), max(disc, clamp(glow, 0., 1.)));
       }`,
   }), [time]);
-  return <mesh position={[3.7, 11.2, -30.4]} material={m} raycast={() => null}><planeGeometry args={[13, 13]} /></mesh>;
+  return <mesh position={when === "evening" ? [4.1, 8.6, -30.4] : [3.7, 11.2, -30.4]} material={m} raycast={() => null}><planeGeometry args={[13, 13]} /></mesh>;
 }
 
 /** Fireflies: warm, slow, each with its own rhythm of glowing and going out. */
@@ -111,14 +118,14 @@ function Moonlit({ time }: { time: Time }) {
   return <mesh position={[0.2, 0.014, 0.6]} rotation-x={-Math.PI / 2} material={m} raycast={() => null} renderOrder={1}><planeGeometry args={[7.4, 6]} /></mesh>;
 }
 
-export const Starry = forwardRef<StarApi, { time: Time; onSky?: () => void }>(function Starry({ time, onSky }, api) {
+export const Starry = forwardRef<StarApi, { time: Time; when: When; onSky?: () => void }>(function Starry({ time, when, onSky }, api) {
   const shot = useMemo(() => new Vector4(-99, 1, 3, 0), []);
   useImperativeHandle(api, () => () => { shot.set(time.value, 0.6 + Math.random() * 1.6, 2 + Math.random() * 1.6, 0); }, [shot, time]);
   useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
   return (
     <>
-      <Heavens time={time} shot={shot} />
-      <Moon time={time} />
+      <Heavens time={time} shot={shot} when={when} />
+      <Moon time={time} when={when} />
       <Moonlit time={time} />
       <Fireflies time={time} />
       {onSky && <mesh position={[0, 12, -24]} visible={false} onPointerDown={(e) => { e.stopPropagation(); onSky(); }}><planeGeometry args={[60, 22]} /></mesh>}

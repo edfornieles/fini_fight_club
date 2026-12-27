@@ -14,7 +14,8 @@ import { byId, drawPack, HEARTS_PER_PACK, nameOf, NEXT_PACK, PACK, shelves, useG
 import { HomeScene, type Panel } from "./HomeScene";
 import { call, care, type Cared, type Config, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { PackScene } from "./PackScene";
-import { phaseFor } from "./Place";
+import { isDark } from "../../../src/lib/dayparts";
+import { lightAt } from "./light";
 import { isPose, type Pose } from "./props";
 import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
@@ -53,7 +54,7 @@ export function App() {
   const showing = away && wanted === g.favourite ? sitter(g.favourite, g.finis, trip.day) : wanted, home = showing === g.favourite ? trip.state : "home";
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
-  const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = phaseFor(hour), night = phase === "night";
+  const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase);
   const news = (hour >= 23 || hour < 6) && mood !== "thrilled" ? "asleep" : reading?.pose ?? "", doing = home === "back" ? "parcel" : home === "packing" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
   const caller = screen === "home" && doing !== "asleep" ? guestOf(showing, g.finis, now) : 0, guest = away && caller === g.favourite ? 0 : caller, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const packsReady = Math.min(Math.floor((cared?.all ?? phone.hearts) / HEARTS_PER_PACK) - g.opened, Math.ceil((30 - g.finis.length) / NEXT_PACK));

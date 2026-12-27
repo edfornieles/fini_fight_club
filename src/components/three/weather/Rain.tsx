@@ -13,43 +13,26 @@ import {
 } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPhase } from "../../../lib/daylight";
-import { cards, FLAT, NOISE, Overcast, rgb, type Time, useDrawn } from "./kit";
+import { blend, type DayPart, isDark } from "../../../lib/dayparts";
+import { cards, Mist, NOISE, Overcast, rgb, type Time, useDrawn } from "./kit";
 
 const TINT: Record<DayPhase, { shade: string; high: string; low: string; drop: string; mist: string; pool: string; sky: string }> = {
   day: { shade: "#95b1c4", high: "#8398ae", low: "#dbe6ea", drop: "#f3fbff", mist: "#e4eff0", pool: "#4d7a8c", sky: "#e2eff4" },
   dusk: { shade: "#a3a4cf", high: "#7a789e", low: "#f0c9b6", drop: "#fff1ea", mist: "#ecd3cf", pool: "#6d6f92", sky: "#f7d6c4" },
   night: { shade: "#8fa0c4", high: "#1c2a55", low: "#4a639c", drop: "#c6d8ff", mist: "#7f96cc", pool: "#22386a", sky: "#7f9be0" },
 };
+const tint = (part: DayPart) => blend(TINT, part);
 /** How much a rainy day dims the painting behind it. */
-export const rainShade = (phase: DayPhase) => TINT[phase].shade;
+export const rainShade = (phase: DayPart) => tint(phase).shade;
 
 /** What keeps the rain off: a disc in the world (x, y, z, radius). */
 export type Shelter = Vector4;
-function Mist({ time, phase }: { time: Time; phase: DayPhase }) {
-  const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(TINT[phase].mist) } },
-    vertexShader: FLAT,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uC; ${NOISE}
-      void main(){
-        float n = fbm(vec2(vUv.x * 9. + uTime * .05, vUv.y * 2.4 - uTime * .02));
-        float a = smoothstep(0., .28, vUv.y) * (1. - smoothstep(.3, 1., vUv.y)) * (.25 + n * .95);
-        gl_FragColor = vec4(uC, a * .62);
-      }`,
-  }), [phase, time]);
-  return (
-    <>
-      <mesh position={[0, 1.7, -10.6]} material={m} raycast={() => null}><planeGeometry args={[46, 4.6]} /></mesh>
-      <mesh position={[5, 0.95, -4.3]} material={m} raycast={() => null}><planeGeometry args={[40, 2.3]} /></mesh>
-    </>
-  );
-}
-
 /* ----------------------------------------------------------------- the rain */
-function Drops({ time, shelter, phase, count }: { time: Time; shelter: Shelter; phase: DayPhase; count: number }) {
+function Drops({ time, shelter, phase, count }: { time: Time; shelter: Shelter; phase: DayPart; count: number }) {
   const g = useDrawn(() => cards(count, 21), [count]);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
-    uniforms: { uTime: time, uShelter: { value: shelter }, uC: { value: rgb(TINT[phase].drop) }, uNight: { value: phase === "night" ? 0.7 : 1 } },
+    uniforms: { uTime: time, uShelter: { value: shelter }, uC: { value: rgb(tint(phase).drop) }, uNight: { value: isDark(phase) ? 0.7 : 1 } },
     vertexShader: `attribute vec4 seed; uniform float uTime; uniform vec4 uShelter; varying vec2 vUv; varying float vA;
       float h1(float n){ return fract(sin(n) * 43758.5453); }
       void main(){
@@ -76,12 +59,12 @@ function Drops({ time, shelter, phase, count }: { time: Time; shelter: Shelter; 
 }
 
 /** Where drops land: a spreading ring on the ground, and a tiny crown of droplets thrown up. Some land on the leaf. */
-function Splashes({ time, shelter, phase, count }: { time: Time; shelter: Shelter; phase: DayPhase; count: number }) {
+function Splashes({ time, shelter, phase, count }: { time: Time; shelter: Shelter; phase: DayPart; count: number }) {
   const g = useDrawn(() => cards(count, 77), [count]);
   const both = useDrawn(() => {
     const make = (flat: boolean) => new ShaderMaterial({
       transparent: true, depthWrite: false, side: DoubleSide,
-      uniforms: { uTime: time, uShelter: { value: shelter }, uC: { value: rgb(TINT[phase].drop) } },
+      uniforms: { uTime: time, uShelter: { value: shelter }, uC: { value: rgb(tint(phase).drop) } },
       vertexShader: `attribute vec4 seed; uniform float uTime; uniform vec4 uShelter; varying vec2 vUv; varying float vU, vS;
         float h1(float n){ return fract(sin(n) * 43758.5453); }
         void main(){
@@ -129,8 +112,8 @@ function Splashes({ time, shelter, phase, count }: { time: Time; shelter: Shelte
 /** Newest big splashes: x, z, when, how hard. Shared by every puddle. */
 export type Hits = Vector4[];
 
-function Puddle({ at, size, seed, time, hits, shelter, phase, onPress }: { at: [number, number]; size: [number, number]; seed: number; time: Time; hits: Hits; shelter: Shelter; phase: DayPhase; onPress?: () => void }) {
-  const t = TINT[phase];
+function Puddle({ at, size, seed, time, hits, shelter, phase, onPress }: { at: [number, number]; size: [number, number]; seed: number; time: Time; hits: Hits; shelter: Shelter; phase: DayPart; onPress?: () => void }) {
+  const t = tint(phase);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uTime: time, uSeed: { value: seed }, uHits: { value: hits }, uShelter: { value: shelter }, uDeep: { value: rgb(t.pool) }, uSky: { value: rgb(t.sky) }, uSize: { value: size } },
@@ -181,12 +164,12 @@ function Puddle({ at, size, seed, time, hits, shelter, phase, onPress }: { at: [
 /* --------------------------------------------------------------- the big splash */
 export type SplashApi = (at: Vector3, power: number) => void;
 const N = 120, o = new Object3D(), _d = new Vector3();
-const Splash = forwardRef<SplashApi, { time: Time; phase: DayPhase; hits: Hits }>(function Splash({ time, phase, hits }, api) {
+const Splash = forwardRef<SplashApi, { time: Time; phase: DayPart; hits: Hits }>(function Splash({ time, phase, hits }, api) {
   const drops = useRef<InstancedMesh>(null), sheet = useRef<Mesh>(null);
   const bits = useMemo(() => Array.from({ length: N }, () => ({ p: new Vector3(), v: new Vector3(), age: 9, life: 1, size: 0 })), []);
   const rng = useMemo(() => createRng(404), []), turn = useRef(0), born = useRef(-9), power = useRef(1), nextHit = useRef(0);
   const crown = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uU: { value: 2 }, uC: { value: rgb(TINT[phase].drop) }, uP: { value: 1 }, uSeed: { value: 0 } },
+    transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uU: { value: 2 }, uC: { value: rgb(tint(phase).drop) }, uP: { value: 1 }, uSeed: { value: 0 } },
     vertexShader: `uniform float uU, uP, uSeed; varying float vH, vEdge;
       void main(){
         float a = atan(position.z, position.x), h = uv.y;
@@ -244,7 +227,7 @@ const Splash = forwardRef<SplashApi, { time: Time; phase: DayPhase; hits: Hits }
       <mesh ref={sheet} material={crown} frustumCulled={false} visible={false} raycast={() => null} renderOrder={5}><cylinderGeometry args={[1, 1, 1, 72, 5, true]} /></mesh>
       <instancedMesh ref={drops} args={[undefined, undefined, N]} frustumCulled={false} raycast={() => null} renderOrder={5}>
         <sphereGeometry args={[1, 8, 6]} />
-        <meshBasicMaterial color={TINT[phase].drop} transparent opacity={0.9} toneMapped={false} fog={false} />
+        <meshBasicMaterial color={tint(phase).drop} transparent opacity={0.9} toneMapped={false} fog={false} />
       </instancedMesh>
     </>
   );
@@ -328,10 +311,10 @@ export type LeafPose = {
   shown: boolean;
 };
 /** A leaf big enough to stand under. It has weight: it trails behind the paw, flops on a landing and drips from its rim. */
-export function Leaf({ pose, shelter, time, phase }: { pose: MutableRefObject<LeafPose>; shelter: Shelter; time: Time; phase: DayPhase }) {
+export function Leaf({ pose, shelter, time, phase }: { pose: MutableRefObject<LeafPose>; shelter: Shelter; time: Time; phase: DayPart }) {
   const top = useRef<Group>(null), stem = useRef<Mesh>(null), drips = useRef<InstancedMesh>(null);
   const shape = useDrawn(leafShape, []), paint = useDrawn(paintLeaf, []);
-  const skin = useDrawn(() => new MeshLambertMaterial({ map: paint, emissiveMap: paint, emissive: new Color(phase === "night" ? "#2c4a5c" : "#6f8f62"), side: DoubleSide }), [paint, phase]);
+  const skin = useDrawn(() => new MeshLambertMaterial({ map: paint, emissiveMap: paint, emissive: new Color(isDark(phase) ? "#2c4a5c" : "#6f8f62"), side: DoubleSide }), [paint, phase]);
   const st = useRef({ grow: 0, at: new Vector3(), was: new Vector3(), sway: new Vector3(), swing: new Vector3(), flop: 1, flopping: 0, ready: false, stemAt: new Vector3(9, 9, 9), radius: 1 }).current;
   const rim = useMemo(() => Array.from({ length: 11 }, (_, i) => ({ a: 0.5 + (i / 11) * 5.4, beat: 1.1 + ((i * 7) % 5) * 0.31, off: (i * 0.37) % 1, y: 0 })), []);
   useFrame((_, dt) => {
@@ -394,7 +377,7 @@ export function Leaf({ pose, shelter, time, phase }: { pose: MutableRefObject<Le
       <mesh ref={stem} castShadow raycast={() => null}><meshLambertMaterial color="#8dbf58" emissive="#3c5a2c" /></mesh>
       <instancedMesh ref={drips} args={[undefined, undefined, 11]} frustumCulled={false} raycast={() => null} renderOrder={5}>
         <sphereGeometry args={[1, 10, 8]} />
-        <meshBasicMaterial color={TINT[phase].drop} transparent opacity={0.92} toneMapped={false} fog={false} />
+        <meshBasicMaterial color={tint(phase).drop} transparent opacity={0.92} toneMapped={false} fog={false} />
       </instancedMesh>
     </>
   );
@@ -402,15 +385,15 @@ export function Leaf({ pose, shelter, time, phase }: { pose: MutableRefObject<Le
 const _a = new Vector3(), _b = new Vector3();
 
 /** Everything that rains. `puddle` is the one to jump in; the others are only there to look wet. */
-export const Rain = forwardRef<SplashApi, { phase: DayPhase; shelter: Shelter; time: Time; puddle: { at: [number, number]; size: [number, number] }; onPuddle?: () => void; calm?: boolean }>(
+export const Rain = forwardRef<SplashApi, { phase: DayPart; shelter: Shelter; time: Time; puddle: { at: [number, number]; size: [number, number] }; onPuddle?: () => void; calm?: boolean }>(
   function Rain({ phase, shelter, time, puddle, onPuddle, calm = false }, api) {
     const hits = useMemo<Hits>(() => Array.from({ length: 4 }, () => new Vector4(0, 0, -9, 0)), []);
     useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
     const pool = { time, hits, shelter, phase };
     return (
       <>
-        <Overcast time={time} high={TINT[phase].high} low={TINT[phase].low} />
-        <Mist time={time} phase={phase} />
+        <Overcast time={time} high={tint(phase).high} low={tint(phase).low} />
+        <Mist time={time} colour={tint(phase).mist} />
         <Puddle at={[-2.0, -1.9]} size={[1.7, 0.95]} seed={2.2} {...pool} />
         <Puddle at={[2.1, -1.1]} size={[1.5, 0.8]} seed={4.9} {...pool} />
         <Puddle at={[-1.15, 1.75]} size={[0.8, 0.42]} seed={7.4} {...pool} />

@@ -6,7 +6,9 @@ import { Actor, type ActorApi } from "./Actor";
 import { Bursts, type BurstApi } from "./Bursts";
 import { Camera } from "./camera";
 import { CHEER } from "./clips";
-import { phaseFor, Place } from "./Place";
+import { clock } from "./clock";
+import { lightAt } from "./light";
+import { Place } from "./Place";
 import { haptic } from "./native";
 import { sound } from "./sound";
 
@@ -36,7 +38,7 @@ export function ChooseScene({ ids, picked, onPick }: { ids: number[]; picked: nu
   return (
     <>
       <Camera at={at ? [at[0] * 0.5, 1.35, 5.9] : [0, 1.75, 6.8]} look={at ? [at[0] * 0.62, 0.62, 0] : [0, 0.62, 0]} across={at ? 2.4 : 3.1} />
-      <Place name="meadow" phase={phaseFor(new Date().getHours())} sky="" series={[]} />
+      <Place name="meadow" phase={lightAt(clock(), undefined, {})} sky="" series={[]} />
       {ids.map((id, i) => (
         <group key={id} ref={(g) => void (spots.current[id] = g)} position={[SPOTS[i][0], 0, SPOTS[i][1]]} rotation-y={-SPOTS[i][0] * 0.22} scale={0.47}
           onPointerDown={(e) => { e.stopPropagation(); onPick(id); }}>

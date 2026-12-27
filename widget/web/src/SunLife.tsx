@@ -52,7 +52,7 @@ export function SunLife(life: Life) {
   return (
     <>
       <Sunny phase={phase} time={time} calm={quiet} />
-      <Butterfly flight={fly} colours={phase === "dusk" ? ["#ff8f6b", "#ffd0a0", "#a8456b"] : ["#5aa9ff", "#bfe6ff", "#3357b8"]} size={0.17} time={time} seed={0.4} onPress={go} />
+      <Butterfly flight={fly} colours={phase === "dusk" || phase === "golden" || phase === "first" ? ["#ff8f6b", "#ffd0a0", "#a8456b"] : ["#5aa9ff", "#bfe6ff", "#3357b8"]} size={0.17} time={time} seed={0.4} onPress={go} />
     </>
   );
 }

@@ -6,16 +6,16 @@ import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, type In
 import { PaintedMeadow } from "../../../src/components/three/PaintedMeadow";
 import { rainShade } from "../../../src/components/three/weather/Rain";
 import { frost, snowShade } from "../../../src/components/three/weather/Snowy";
-import { type DayPhase, PHASE_LIGHT } from "../../../src/lib/daylight";
+import { sunShade } from "../../../src/components/three/weather/Sunny";
+import { type DayPart, isDark, partLight } from "../../../src/lib/dayparts";
 
 export type PlaceName = "meadow" | "pitch" | "garden" | "den" | "party";
 // The same choices as World.java, so the app and the widget always match.
 export const placeFor = (source: string): PlaceName =>
   source === "football" ? "pitch" : source === "company" || source === "investments" ? "garden" : source === "steam" || source === "chess" ? "den" : source === "countdown" ? "party" : "meadow";
-export const phaseFor = (hour: number): DayPhase => (hour >= 7 && hour < 17 ? "day" : hour >= 5 && hour < 20 ? "dusk" : "night");
 
-export function Place({ name, phase, sky, series, bare = false, alive = false }: { name: PlaceName; phase: DayPhase; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean }) {
-  const light = PHASE_LIGHT[phase], dim = phase === "night" ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" ? 0.7 : sky === "rain" ? 0.86 : 1;
+export function Place({ name, phase, sky, series, bare = false, alive = false }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean }) {
+  const light = partLight(phase), dim = isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" ? 0.7 : sky === "rain" ? 0.86 : 1;
   const meadow = useRef<Group>(null), white = alive && sky === "snow";
   useLayoutEffect(() => { if (white) frost(meadow.current!, phase); }, [white, phase]);
   useLayoutEffect(() => { // the site looks from further away: up close, the nearest flowers are only big white blobs
@@ -28,7 +28,7 @@ export function Place({ name, phase, sky, series, bare = false, alive = false }:
   }, []);
   return (
     <>
-      <group ref={meadow}><PaintedMeadow key={white ? `snow ${phase}` : "grass"} phase={phase} light shade={sky === "rain" ? rainShade(phase) : white ? snowShade(phase) : undefined} /></group>
+      <group ref={meadow}><PaintedMeadow key={white ? `snow ${phase}` : "grass"} phase={phase} light shade={sky === "rain" ? rainShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
@@ -37,7 +37,7 @@ export function Place({ name, phase, sky, series, bare = false, alive = false }:
       {name === "den" && <Den />}
       {name === "party" && <Party />}
       {!bare && sky !== "rain" && !alive && <Sky sky={sky} />}
-      {phase === "night" && sky !== "rain" && sky !== "storm" && !alive && <Fireflies />}
+      {isDark(phase) && sky !== "rain" && sky !== "storm" && !alive && <Fireflies />}
     </>
   );
 }

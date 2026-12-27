@@ -115,7 +115,7 @@ public class FiniWidget extends AppWidgetProvider {
         int hour = now.getHour(), fini = store.shown(id);
 
         if (fini == 0) { // no pack opened yet
-            v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, new ArrayList<>(), hour, w, h, corner));
+            v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, new ArrayList<>(), Sun.part(now, null), w, h, corner));
             v.setTextViewText(R.id.name, "Fini");
             v.setTextViewText(R.id.headline, "Tap to open your pack");
             v.setTextViewText(R.id.say, "Is it time?");
@@ -128,7 +128,7 @@ public class FiniWidget extends AppWidgetProvider {
 
         String source = store.link(fini).optString("source", "daylight"), name = store.name(fini);
         Reading r = store.reading(fini);
-        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, store.finds(large ? 4 : 2), hour, w, h, corner));
+        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, store.finds(large ? 4 : 2), Sun.part(now, store.town(fini)), w, h, corner));
         // Out on its daily adventure, about to go, or just back with something.
         Trips trip = fini == store.favourite() ? store.trip(now) : null;
         int minute = Trips.minute(now), here = store.present(id, now);

@@ -1,11 +1,11 @@
 /** What every weather scene is told, and what they share. */
 import { type MutableRefObject, useCallback, useRef } from "react";
-import type { DayPhase } from "../../../src/lib/daylight";
+import type { DayPart } from "../../../src/lib/dayparts";
 import type { ActorApi, OnMove } from "./Actor";
 import type { BurstApi } from "./Bursts";
 
 export type Life = {
-  actor: MutableRefObject<ActorApi | null>; phase: DayPhase;
+  actor: MutableRefObject<ActorApi | null>; phase: DayPart;
   /** Living in the weather. Otherwise its paws are busy, and the weather carries on without it. */
   holding: boolean;
   /** Stay put: someone is talking to it. */

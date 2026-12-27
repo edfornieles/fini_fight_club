@@ -66,6 +66,26 @@ export function Overcast({ time, high, low }: { time: Time; high: string; low: s
   return <mesh position={[0, 12.6, -31]} material={m} raycast={() => null}><planeGeometry args={[136, 26]} /></mesh>;
 }
 
+/** Low mist between the trees. */
+export function Mist({ time, colour, thick = 0.62 }: { time: Time; colour: string; thick?: number }) {
+  const m = useDrawn(() => new ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(colour) } },
+    vertexShader: FLAT,
+    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uC; ${NOISE}
+      void main(){
+        float n = fbm(vec2(vUv.x * 9. + uTime * .05, vUv.y * 2.4 - uTime * .02));
+        float a = smoothstep(0., .28, vUv.y) * (1. - smoothstep(.3, 1., vUv.y)) * (.25 + n * .95);
+        gl_FragColor = vec4(uC, a * ${thick.toFixed(2)});
+      }`,
+  }), [colour, time, thick]);
+  return (
+    <>
+      <mesh position={[0, 1.7, -10.6]} material={m} raycast={() => null}><planeGeometry args={[46, 4.6]} /></mesh>
+      <mesh position={[5, 0.95, -4.3]} material={m} raycast={() => null}><planeGeometry args={[40, 2.3]} /></mesh>
+    </>
+  );
+}
+
 /** Soft little clouds: thrown snow, breath on a cold day. `power` is how fast they leave, `up` how much of that is upwards. */
 export type PuffApi = (at: Vector3, how: { count: number; size: number; power: number; up: number; life: number; fall: number; spread: number; forward?: number }) => void;
 const MANY = 220;

@@ -10,7 +10,7 @@ import { ambience, sound } from "./sound";
 
 const l = new Vector3(), r = new Vector3();
 export function StarLife(life: Life) {
-  const { actor, living, burst } = life, time = useMemo(() => ({ value: 0 }), []), star = useRef<StarApi>(null);
+  const { actor, phase, living, burst } = life, time = useMemo(() => ({ value: 0 }), []), star = useRef<StarApi>(null);
   const { go, tick } = useTreat(life, WISH.clip, 4.6, 15);
   useEffect(() => ambience("stars"), []);
   living.current = (clip, from, to) => {
@@ -23,5 +23,5 @@ export function StarLife(life: Life) {
     if (on(WISH.eee)) { a.face("thrilled", 1300); sound.giggle(); a.boing(0.08); }
   };
   useFrame((_, dt) => tick(Math.min(dt, 0.05)));
-  return <Starry ref={star} time={time} onSky={go} />;
+  return <Starry ref={star} time={time} when={phase === "evening" ? "evening" : "night"} onSky={go} />;
 }

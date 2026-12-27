@@ -3,6 +3,7 @@ import { forwardRef, type MutableRefObject, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, type Material, type Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, ShaderMaterial, SRGBColorSpace } from "three";
 import type { DayPhase } from "../../../lib/daylight";
+import { blend, type DayPart, isDark } from "../../../lib/dayparts";
 import { cards, NOISE, Overcast, type PuffApi, Puffs, rgb, type Time, useDrawn } from "./kit";
 
 const TINT: Record<DayPhase, { high: string; low: string; flake: string; snow: string; shadow: string; glow: string; shade: string }> = {
@@ -10,11 +11,12 @@ const TINT: Record<DayPhase, { high: string; low: string; flake: string; snow: s
   dusk: { high: "#a08fbd", low: "#ffd9cb", flake: "#fff6f2", snow: "#ffeef0", shadow: "#c4b0d8", glow: "#a58a98", shade: "#e8dcea" },
   night: { high: "#26356b", low: "#6a80b8", flake: "#e6eeff", snow: "#a9bdea", shadow: "#5f78b8", glow: "#4a5c90", shade: "#b4c2e2" },
 };
-export const snowShade = (phase: DayPhase) => TINT[phase].shade;
+const tint = (part: DayPart) => blend(TINT, part);
+export const snowShade = (phase: DayPart) => tint(phase).shade;
 
 /** Whitens the painted meadow itself: ground, blades, leaves and far hills each hold a different depth of snow. Give it a fresh meadow. */
-export function frost(meadow: Object3D, phase: DayPhase) {
-  const snow = new Color(TINT[phase].snow);
+export function frost(meadow: Object3D, phase: DayPart) {
+  const snow = new Color(tint(phase).snow);
   meadow.traverse((o) => {
     const mesh = o as Mesh, many = (o as InstancedMesh).isInstancedMesh, m = mesh.material as Material | undefined;
     if (!m || !(m as MeshBasicMaterial).isMeshBasicMaterial || m.transparent) return;
@@ -27,7 +29,7 @@ export function frost(meadow: Object3D, phase: DayPhase) {
       s.uniforms.uSnow = { value: snow };
       s.fragmentShader = "uniform vec3 uSnow;\n" + s.fragmentShader.replace("#include <opaque_fragment>", `
         float bright = dot(outgoingLight, vec3(.3, .6, .1));
-        outgoingLight = mix(outgoingLight, uSnow * (.62 + min(1., bright * 1.5) * .4), ${much.toFixed(2)}${leaves ? ` + .45 * smoothstep(${phase === "night" ? ".05, .17" : ".22, .5"}, bright)` : ""});
+        outgoingLight = mix(outgoingLight, uSnow * (.62 + min(1., bright * 1.5) * .4), ${much.toFixed(2)}${leaves ? ` + .45 * smoothstep(${isDark(phase) ? ".05, .17" : ".22, .5"}, bright)` : ""});
         #include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => `snow ${phase} ${kind} ${much}`;
@@ -35,10 +37,10 @@ export function frost(meadow: Object3D, phase: DayPhase) {
   });
 }
 
-function Flakes({ time, phase, count }: { time: Time; phase: DayPhase; count: number }) {
+function Flakes({ time, phase, count }: { time: Time; phase: DayPart; count: number }) {
   const g = useDrawn(() => cards(count, 33), [count]);
   const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(TINT[phase].flake) } },
+    transparent: true, depthWrite: false, uniforms: { uTime: time, uC: { value: rgb(tint(phase).flake) } },
     vertexShader: `attribute vec4 seed; uniform float uTime; varying vec2 vUv; varying float vA, vSoft;
       void main(){
         // Half fall far away as a hush of small flakes, a few drift right past your nose, the rest are around the Fini.
@@ -59,8 +61,8 @@ function Flakes({ time, phase, count }: { time: Time; phase: DayPhase; count: nu
 }
 
 /** The clearing: soft hollows, blue in the dips, with sparkles that wink as you move. */
-function Blanket({ time, phase, onPress }: { time: Time; phase: DayPhase; onPress?: () => void }) {
-  const t = TINT[phase];
+function Blanket({ time, phase, onPress }: { time: Time; phase: DayPart; onPress?: () => void }) {
+  const t = tint(phase);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uTime: time, uSnow: { value: rgb(t.snow) }, uDip: { value: rgb(t.shadow) } },
     vertexShader: "varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
@@ -114,9 +116,9 @@ export const Flake = forwardRef<Mesh>(function Flake(_, ref) {
 
 /** How much of the snow Fini is there, 0 to 3: body, middle, head. `squash` is the last pat. */
 export type SnowFini = { made: number; squash: number };
-export function SnowFriend({ at, state, phase, onPress }: { at: [number, number, number]; state: MutableRefObject<SnowFini>; phase: DayPhase; onPress?: () => void }) {
-  const parts = useRef<(Group | null)[]>([]), all = useRef<Group>(null), t = TINT[phase];
-  const snow = useDrawn(() => new MeshLambertMaterial({ color: phase === "night" ? "#f2f6ff" : t.snow, emissive: t.glow }), [phase]);
+export function SnowFriend({ at, state, phase, onPress }: { at: [number, number, number]; state: MutableRefObject<SnowFini>; phase: DayPart; onPress?: () => void }) {
+  const parts = useRef<(Group | null)[]>([]), all = useRef<Group>(null), t = tint(phase);
+  const snow = useDrawn(() => new MeshLambertMaterial({ color: isDark(phase) ? "#f2f6ff" : t.snow, emissive: t.glow }), [phase]);
   const grown = useRef([0, 0, 0]).current;
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05), s = state.current;
@@ -149,8 +151,8 @@ export function SnowFriend({ at, state, phase, onPress }: { at: [number, number,
   );
 }
 
-export const Snowy = forwardRef<PuffApi, { phase: DayPhase; time: Time; calm?: boolean; onSnow?: () => void }>(function Snowy({ phase, time, calm = false, onSnow }, api) {
-  const t = TINT[phase], count = useMemo(() => (calm ? 160 : 620), [calm]);
+export const Snowy = forwardRef<PuffApi, { phase: DayPart; time: Time; calm?: boolean; onSnow?: () => void }>(function Snowy({ phase, time, calm = false, onSnow }, api) {
+  const t = tint(phase), count = useMemo(() => (calm ? 160 : 620), [calm]);
   useFrame(({ clock }) => { time.value = clock.elapsedTime; }, -1);
   return (
     <>

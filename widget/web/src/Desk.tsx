@@ -3,7 +3,9 @@
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { clock, jump } from "./clock";
 import { nameOf, useGame } from "./game";
-import { phaseFor, placeFor } from "./Place";
+import type { DayPhase } from "../../../src/lib/daylight";
+import { lightAt, PAINTING } from "./light";
+import { placeFor } from "./Place";
 import { call, care, type Reading } from "./native";
 import { desk } from "./pretend";
 import { clockTime, minuteOf, sitter, tripNow } from "./trips";
@@ -68,7 +70,7 @@ export function Desk({ children }: { children: ReactNode }) {
         <div className="glass">
           <div className="inside" key={round} {...{ inert: away ? "" : undefined }}>{children}</div>
           {away && (
-            <div className={`homescreen at-${phaseFor(now.getHours())}`}>
+            <div className={`homescreen at-${PAINTING[lightAt(now, undefined, g.links)]}`}>
               <div className="status" aria-hidden="true"><span>{clockTime(minute)}</span><svg viewBox="0 0 44 16"><path fill="currentColor" d="M1 6a11 11 0 0 1 16 0L9 15ZM27 3h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H27a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM41 6h2v4h-2Z" /></svg></div>
               {desk.widgets > 0 ? <Widget key={size} size={size} now={now} open={(fini, panel) => go(true, fini, panel)} /> : <button className="nowidget" onClick={() => { desk.widgets = 1; again(); }}>Add the Fini widget</button>}
               <div className="apps">
@@ -125,7 +127,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   const fed = <Btn icon="feed" label="Feed" onClick={feed} />, pick = <Btn icon="menu" label="Choose another Fini" onClick={() => setMenu(0)} />;
   return (
     <section className={`widget ${size}`} aria-label="Fini widget">
-      <World source={link.source} reading={r} hour={hour} finds={g.out.slice(0, size === "large" ? 4 : 2)} seen={desk.count(0, g.out[0] ?? "")} />
+      <World source={link.source} reading={r} phase={PAINTING[lightAt(now, link, g.links)]} finds={g.out.slice(0, size === "large" ? 4 : 2)} seen={desk.count(0, g.out[0] ?? "")} />
       {size === "large" && words}
       <button className="pat" aria-label={`Pat ${nameOf(here)}`} onClick={pat}>
         <span className={guest ? "two" : ""}>
@@ -154,8 +156,8 @@ function Frames({ fini, pose, late, fast = false, still = false }: { fini: numbe
 }
 
 /** World.java, for a canvas. */
-function World({ source, reading: r, hour, finds, seen }: { source: string; reading: Reading | null; hour: number; finds: string[]; seen: number }) {
-  const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), phase = phaseFor(hour), put = finds.join();
+function World({ source, reading: r, phase, finds, seen }: { source: string; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
+  const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = finds.join();
   useLayoutEffect(() => {
     let live = true;
     const el = at.current!, w = (el.width = el.offsetWidth * 2), h = (el.height = el.offsetHeight * 2), c = el.getContext("2d")!, unit = Math.min(w, h) / 100;
