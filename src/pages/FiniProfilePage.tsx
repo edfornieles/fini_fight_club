@@ -9,6 +9,7 @@ import { ChatBox, Says, useHello } from "../components/home/HomeChat";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { roster } from "../game/run/roster";
+import { seasonAt, specialAt } from "../../widget/web/src/seasons";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useNarrow } from "../hooks/useNarrow";
 import { clanColor } from "../lib/clanColor";
@@ -57,8 +58,9 @@ function Them({ tokenId }: { tokenId: number }) {
   const linked = useLinkedMood(tokenId);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
+  const spot = linked.spot ?? guessSpot(now), year = { season: seasonAt(now, spot.lat), special: specialAt(now) };
   // `?sky=` shows another time of day, as on the home page.
-  const phase = new URLSearchParams(location.search).has("sky") ? currentPhase() : partAt(now, linked.spot ?? guessSpot(now));
+  const phase = new URLSearchParams(location.search).has("sky") ? currentPhase() : partAt(now, spot);
 
   const { pantry, energyOf, feed, feedTeam } = useEnergy();
   const loves = favouriteFood(tokenId);
@@ -120,7 +122,7 @@ function Them({ tokenId }: { tokenId: number }) {
       <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
-            <LivingScene tokenId={tokenId} life={life} phase={phase} doing={doing} treats={treats} quiet={quiet} lift={narrow ? 0.07 : 0} frame={frame}
+            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} lift={narrow ? 0.07 : 0} frame={frame}
               onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
               onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
           </Suspense>

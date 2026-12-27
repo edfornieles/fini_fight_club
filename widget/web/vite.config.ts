@@ -9,6 +9,7 @@ export default defineConfig({
   root: here("."),
   publicDir: here("../.public"),
   plugins: [react()],
+  resolve: { alias: [{ find: /^\.\/CardAlive$/, replacement: here("./src/CardAlive.tsx") }] },
   css: { postcss: { plugins: [] } },
   define: { __DESK__: JSON.stringify(process.env.DESK === "1") },
   build: { outDir: here("../dist/web"), emptyOutDir: true, target: "chrome90", chunkSizeWarningLimit: 2000 },

@@ -34,3 +34,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .homescreen, .widget { animation: none; } }
 .keys.picks button { min-height: 38px; padding: 5px 14px; font-size: 15px; }
+/* A card out of the binder stays inside the phone. */
+.phone .card-open { --tall: 830px; position: absolute; z-index: 9; inset: calc(-26px - var(--top)) 0 0; width: 100%; height: auto; }

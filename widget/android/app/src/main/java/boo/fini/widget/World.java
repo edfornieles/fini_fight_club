@@ -15,6 +15,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -114,6 +115,7 @@ final class World {
             lanterns(g, r.series, !phase.equals("day") || r.pose.equals("shut"), from);
             flowers(c, g, r.series, lit(light));
         }
+        if (!place(source).equals("garden") && Sun.lightsUp(LocalDate.now())) lights(g, !phase.equals("day"), from);
         if (!scene.endsWith("-storm") && !scene.endsWith("-tornado")) finds(g, finds, lit(light)); // brought in, out of the weather
         g.restore();
         if (r != null && r.pose.matches("win|bigwin|cake")) confetti(g, w, h);
@@ -185,6 +187,33 @@ final class World {
             }
             wasX = x;
             wasY = y;
+        }
+    }
+
+    /** The coloured lights, strung across whatever part can be seen. */
+    private static void lights(Canvas g, boolean dark, Rect in) {
+        int[] bulbs = {0xffffd36b, 0xffff8f8f, 0xff8fe0ff, 0xffa8f0a0, 0xffffb0e0};
+        boolean wide = in.width() > in.height() * 1.4f;
+        int spans = wide ? 4 : 3;
+        float top = in.top + in.height() * (wide ? 0.03f : 0.25f), across = in.width() * 1.04f / spans, sag = in.height() * 0.075f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= spans * 20; i++) { // the wire first, then what hangs on it
+            float u = i % 20 / 20f, x = in.left - in.width() * 0.02f + across * i / 20, y = top + sag * 4 * u * (1 - u);
+            if (pass == 0) {
+                float v = (i + 1) % 20 / 20f;
+                p.setColor(0xff3f4a45);
+                p.setStrokeWidth(3);
+                if (i < spans * 20) g.drawLine(x, y, x + across / 20, top + sag * 4 * v * (1 - v), p);
+            } else if (i % 4 == 2) {
+                int colour = bulbs[i / 4 % 5];
+                if (dark) {
+                    p.setShader(new RadialGradient(x, y + 11, 40, colour & 0xffffff | 0x90000000, colour & 0xffffff, Shader.TileMode.CLAMP));
+                    g.drawCircle(x, y + 11, 40, p);
+                    p.setShader(null);
+                }
+                p.setColor(colour);
+                g.drawOval(x - 9, y, x + 9, y + 22, p);
+            }
         }
     }
 

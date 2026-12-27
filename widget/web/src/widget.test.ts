@@ -74,18 +74,15 @@ describe("looking after them", () => {
 });
 
 describe("the collection", () => {
-  it("shows every Fini once, by family and by clan", () => {
-    game.useGame.setState({ finis: [roster[0].tokenId] });
+  it("has a pocket for every Fini, by family and by clan, under names people know", async () => {
+    const { arrange } = await import("../../../src/components/cards/arrange");
     for (const by of ["family", "clan"] as const) {
-      const s = game.shelves(by), all = s.flatMap((x) => x.clans.flatMap((c) => c.finis));
+      const { pockets, groups } = arrange(roster.map((fini, i) => ({ fini, have: !i })), by), all = pockets.flatMap((p) => (p ? [p.fini.tokenId] : []));
       expect(all.length).toBe(30);
       expect(new Set(all).size).toBe(30);
-      expect(s.reduce((n, x) => n + x.have, 0)).toBe(1);
-      expect(s.map((x) => x.title)).toEqual([...s.map((x) => x.title)].sort((a, b) => a.localeCompare(b)));
+      expect(groups.reduce((n, g) => n + g.have, 0)).toBe(1);
+      for (const g of groups) expect(g.name).not.toMatch(/^[A-Z]{3,5}$/);
     }
-  });
-  it("never shows the old internal family codes", () => {
-    for (const x of game.shelves("clan").concat(game.shelves("family"))) expect(x.title).not.toMatch(/^[A-Z]{3,5}$/);
   });
 });
 
@@ -178,6 +175,18 @@ describe("tastes", () => {
     const splash = roster.find((f) => f.clan === "Splash Dragons")!.tokenId;
     expect([fondOf(splash, "rain"), fondOf(splash, "hot"), fondOf(splash, "fog"), fondOf(splash, null)]).toEqual([1, -1, 0, 0]);
     expect(remark(splash, "fog")).toBe("");
+  });
+});
+
+describe("the time of year", () => {
+  it("knows the seasons, and that they are the other way up in the south", async () => {
+    const { seasonAt } = await import("./seasons"), jan = new Date(2027, 0, 10), oct = new Date(2027, 9, 10);
+    expect([seasonAt(jan, 53.8), seasonAt(oct, 53.8), seasonAt(jan, -33.9), seasonAt(oct, -33.9), seasonAt(jan, 1.3)]).toEqual(["winter", "autumn", "summer", "spring", null]);
+    expect([seasonAt(new Date(2027, 11, 1), 51), seasonAt(new Date(2027, 4, 31), 51)]).toEqual(["winter", "spring"]);
+  });
+  it("keeps the special days", async () => {
+    const { specialAt } = await import("./seasons");
+    expect([specialAt(new Date(2026, 11, 31, 17)), specialAt(new Date(2026, 11, 31, 23)), specialAt(new Date(2027, 0, 1, 1)), specialAt(new Date(2027, 0, 1, 12)), specialAt(new Date(2027, 9, 31)), specialAt(new Date(2027, 5, 1))]).toEqual(["lights", "newyear", "newyear", "lights", "halloween", ""]);
   });
 });
 
