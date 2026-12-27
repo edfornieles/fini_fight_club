@@ -15,7 +15,6 @@ export const FINI_IDLE_CLIP = "fin_happy_idle";
 // and bundled locally. Same Fin_Bone_* skeleton as the characters → retarget
 // onto any token. `happy` uses the character GLB's own baked fin_happy_idle.
 import { asset } from "./assetUrl";
-import { CUTE_MODE } from "../config/cuteMode";
 // Verified clips retargeted onto the character rig (the direct-export sad/
 // supersad idles exploded — only neutral survived; sad/very-sad use the
 // expressive retargeted clips that render clean).
@@ -33,7 +32,7 @@ export const FINI_MOOD_IDLE_URL: Record<"happy" | "neutral" | "sad" | "sick", { 
 type MoodClip = { clip: string; upright: boolean };
 const m = (name: string, upright = true): MoodClip => ({ clip: name, upright });
 export const MOOD_CLIP_SETS: Record<"happy" | "neutral" | "sad" | "sick", MoodClip[]> = {
-  // Scene clips (watchingtv → crypto-TV, butterfly → forest, walk → texting)
+  // Scene clips (watchingtv → TV, butterfly → forest, walk → texting)
   // auto-attach their props via FiniClipScene; VFX clips (shiver/cloud/throwstorm)
   // auto-attach cold/storm in FiniStage. Reclining/dramatic clips — and walk cycles,
   // which turn side-on and stroll out of a small frame — are upright:false so
@@ -57,13 +56,22 @@ export const WORKOUT_MOOD_CLIP: Record<"happy" | "neutral" | "sad" | "sick", str
   sad:     "fin_sad_workout",
   sick:    "fin_supersad_workout",
 };
+// Cute mode keeps every Fini child-friendly: no vomiting, dying, or near-dead
+// collapse, and no angry outburst standing in for "sad". "Sick" softens to
+// gentle under-the-weather gloom. These pools are all upright and framed, so a
+// down Fini still reads as a sweet, sorry-for-itself pet — never distressing.
+const CUTE_MOOD_OVERRIDE: Partial<Record<"happy" | "neutral" | "sad" | "sick", MoodClip[]>> = {
+  sad:  [m("fin_mope"), m("fin_cough"), m("fin_distresssway"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle")],
+  sick: [m("fin_mope"), m("fin_cough"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle"), m("fin_distresssway")],
+};
+
 // Every clip GLB url (deduped) — FiniModel loads the whole set once (cached
 // globally by drei) so any token can play any mood clip.
 export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
-  // The cute game never shows sad or sick Finis, so it skips those clips (most of the
-  // download): a missing clip falls back to the happy idle in FiniModel.
-  ...(CUTE_MODE ? [...MOOD_CLIP_SETS.happy, ...MOOD_CLIP_SETS.neutral] : Object.values(MOOD_CLIP_SETS).flat()).map(c => asset(`/anim/${c.clip}.glb`)),
-  ...(CUTE_MODE ? [WORKOUT_MOOD_CLIP.happy, WORKOUT_MOOD_CLIP.neutral] : Object.values(WORKOUT_MOOD_CLIP)).map(c => asset(`/anim/${c}.glb`)),
+  // A clip missing from this list falls back to the happy idle in FiniModel, so every pool
+  // a mood can draw from has to be here. Files load one at a time, when a Finiboo plays them.
+  ...[...MOOD_CLIP_SETS.happy, ...MOOD_CLIP_SETS.neutral, ...Object.values(CUTE_MOOD_OVERRIDE).flat()].map(c => asset(`/anim/${c.clip}.glb`)),
+  ...[WORKOUT_MOOD_CLIP.happy, WORKOUT_MOOD_CLIP.neutral].map(c => asset(`/anim/${c}.glb`)),
   // Interaction clips authored in Blender (scripts/anim/make_clips.py).
   asset("/anim/fin_custom_catch_throw.glb"),
   asset("/anim/fin_custom_eat.glb"),
@@ -74,15 +82,6 @@ export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
 export const EAT = { clip: "fin_custom_eat", bites: [22 / 30, 34 / 30, 46 / 30], length: 90 / 30 };
 export const CATCH_THROW = { clip: "fin_custom_catch_throw", catchAt: 22 / 30, releaseAt: 54 / 30, length: 78 / 30 };
 
-// Cute mode keeps every Fini child-friendly: no vomiting, dying, or near-dead
-// collapse, and no angry outburst standing in for "sad". "Sick" softens to
-// gentle under-the-weather gloom. These pools are all upright and framed, so a
-// down Fini still reads as a sweet, sorry-for-itself pet — never distressing.
-const CUTE_MOOD_OVERRIDE: Partial<Record<"happy" | "neutral" | "sad" | "sick", MoodClip[]>> = {
-  sad:  [m("fin_mope"), m("fin_cough"), m("fin_distresssway"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle")],
-  sick: [m("fin_mope"), m("fin_cough"), m("fin_shiver"), m("fin_cloud"), m("fin_neutral_littlecold"), m("fin_supersad_idle"), m("fin_distresssway")],
-};
-
 // Deterministic per-token pick from a mood tier. `compact` thumbnails restrict
 // to upright clips (very-sad falls back to the upright sad set).
 function moodHash(s: string): number {
@@ -91,7 +90,7 @@ function moodHash(s: string): number {
   return h >>> 0;
 }
 export function moodClipPool(mood: "happy" | "neutral" | "sad" | "sick", compact = false): string[] {
-  let pool = (CUTE_MODE && CUTE_MOOD_OVERRIDE[mood]) ? CUTE_MOOD_OVERRIDE[mood]! : MOOD_CLIP_SETS[mood];
+  let pool = CUTE_MOOD_OVERRIDE[mood] ?? MOOD_CLIP_SETS[mood];
   if (compact) {
     pool = pool.filter(c => c.upright);
     if (!pool.length) pool = MOOD_CLIP_SETS.sad.filter(c => c.upright);

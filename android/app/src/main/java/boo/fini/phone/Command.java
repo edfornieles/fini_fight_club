@@ -23,7 +23,7 @@ final class Command {
     /** nowMinutes: minutes past midnight, to choose between 8 in the morning and 8 at night. */
     static Command parse(String said, int nowMinutes) {
         String s = said.trim().replace('\u2019', '\'').replaceAll("\\s+", " ").replaceAll("[.?!]+$", "");
-        s = m("^(?:(?:hey|hi|ok|okay) )?(?:fini|finny|feeney|finnie)[, ]+", s).replaceFirst("");
+        s = m("^(?:(?:hey|hi|ok|okay) )?(?:finiboos?|fini boo|finny boo|fini|finny|feeney|finnie)[, ]+", s).replaceFirst("");
         s = m("^(?:(?:please|can you|could you|would you|will you|i want you to) )+", s).replaceFirst("");
         s = m(",? please$", s).replaceFirst("").trim();
 

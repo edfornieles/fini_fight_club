@@ -3,20 +3,36 @@
  * backdrop (sky, cumulus, hazy hills) behind a small 3D diorama of leafy trees
  * and wind-blown grass. Everything is painted in code, so nothing downloads.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, SRGBColorSpace, Vector3,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, SRGBColorSpace, Vector3, type WebGLProgramParametersWithUniforms,
 } from "three";
 import { createRng, type RNG } from "../../game/rng";
-import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
+import { type DayPart, partLight } from "../../lib/dayparts";
 
-const PAINT: Record<DayPhase, {
+const PAINT: Record<DayPart, {
   sky: string[]; cloud: [string, string, string]; far: string; mid: string; wood: string; meadow: string; tint: string;
 }> = {
   day: {
     sky: ["#2f86dc", "#6fbcf0", "#d9f2ee"], cloud: ["#a9c6e8", "#e3eefa", "#ffffff"],
     far: "#93bfe0", mid: "#7db6b4", wood: "#5f9f63", meadow: "#a5cf63", tint: "#ffffff",
+  },
+  first: {
+    sky: ["#5d6fb8", "#d7a5c6", "#ffd9cf"], cloud: ["#8f8fc4", "#e6adc4", "#ffe0d6"],
+    far: "#a8a3cf", mid: "#9d9ab8", wood: "#74907f", meadow: "#a9b988", tint: "#ecd2dd",
+  },
+  morning: {
+    sky: ["#4a9be0", "#97d0ee", "#fff0d8"], cloud: ["#b3c8ea", "#f0ecf2", "#fffdf4"],
+    far: "#a6c8e2", mid: "#93bdb0", wood: "#6da665", meadow: "#b9d468", tint: "#fff8e6",
+  },
+  golden: {
+    sky: ["#5f9fd2", "#ffd29a", "#ffeab4"], cloud: ["#c99cb0", "#ffcb97", "#fff0c4"],
+    far: "#c4a8b4", mid: "#b7a583", wood: "#8a9450", meadow: "#d8c258", tint: "#ffe3a6",
+  },
+  evening: {
+    sky: ["#1f2c6b", "#584f9e", "#c78fb0"], cloud: ["#443f83", "#75609f", "#b58ab8"],
+    far: "#5d5a9c", mid: "#4c5788", wood: "#3a5571", meadow: "#5a7678", tint: "#9a98d2",
   },
   dusk: {
     sky: ["#6a78c9", "#eda8b4", "#ffe2b0"], cloud: ["#a88fc4", "#f3b9b6", "#ffe9cf"],
@@ -28,6 +44,8 @@ const PAINT: Record<DayPhase, {
   },
 };
 
+/** Low sun, long shadows; and they fall the other way in the morning. */
+const SUN_FROM: Partial<Record<DayPart, [number, number, number]>> = { first: [8.5, 4.4, 3.6], morning: [7, 7, 4.4], golden: [-8.6, 4.4, 3.6], dusk: [-8.6, 5, 3.6] };
 const CLEARING = { x: 6.1, z: 3.7 };
 
 function noise(x: number, z: number) {
@@ -50,7 +68,7 @@ function groundColor(x: number, z: number, out: Color) {
   return out.lerp(SUN, Math.min(1, Math.max(0, (1.08 - d) * 3.2)) * 0.8);
 }
 
-export function paintBackdrop(phase: DayPhase) {
+export function paintBackdrop(phase: DayPart) {
   const p = PAINT[phase], rng = createRng(77);
   const c = document.createElement("canvas");
   const W = (c.width = 4096), H = (c.height = 1024);
@@ -61,8 +79,8 @@ export function paintBackdrop(phase: DayPhase) {
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
 
-  if (phase === "night") {
-    for (let i = 0; i < 420; i++) {
+  if (phase === "night" || phase === "evening") {
+    for (let i = 0; i < (phase === "night" ? 420 : 170); i++) {
       g.globalAlpha = rng.range(0.3, 0.95);
       g.fillStyle = "#fff8dc";
       g.beginPath();
@@ -191,6 +209,15 @@ function Grass({ tint, wind, count }: { tint: string; wind: WindRef; count: numb
     return g;
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const blow = useCallback((shader: WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uWind = wind;
+    shader.vertexShader = "uniform float uWind;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+ float gust = sin(uWind * 1.3 - instanceMatrix[3].x * .55 + instanceMatrix[3].z * .3);
+ transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;`,
+    );
+  }, [wind]);
 
   useLayoutEffect(() => {
     const mesh = ref.current!, rng = createRng(4040), o = new Object3D(), color = new Color();
@@ -217,15 +244,7 @@ function Grass({ tint, wind, count }: { tint: string; wind: WindRef; count: numb
         color={tint}
         side={DoubleSide}
         toneMapped={false}
-        onBeforeCompile={(shader) => {
-          shader.uniforms.uWind = wind;
-          shader.vertexShader = "uniform float uWind;\n" + shader.vertexShader.replace(
-            "#include <begin_vertex>",
-            `#include <begin_vertex>
- float gust = sin(uWind * 1.3 - instanceMatrix[3].x * .55 + instanceMatrix[3].z * .3);
- transformed.x += (gust * .16 + sin(uWind * 3.1 + instanceMatrix[3].x * 4.) * .035) * position.y * position.y;`,
-          );
-        }}
+        onBeforeCompile={blow}
       />
     </instancedMesh>
   );
@@ -328,21 +347,22 @@ function Trees({ tint }: { tint: string }) {
   );
 }
 
-export function PaintedMeadow({ phase, light = false }: { phase: DayPhase; light?: boolean }) {
+/** `shade` dims the whole painting at once, for a day without sun. */
+export function PaintedMeadow({ phase, light = false, shade = "#ffffff" }: { phase: DayPart; light?: boolean; shade?: string }) {
   const backdrop = useMemo(() => paintBackdrop(phase), [phase]);
   const ground = useMemo(paintGround, []);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
   useEffect(() => () => ground.dispose(), [ground]);
   const wind = useRef<WindRef>({ value: 0 });
   useFrame(({ clock }) => { wind.current.value = clock.elapsedTime; });
-  const { tint } = PAINT[phase];
+  const tint = useMemo(() => "#" + new Color(PAINT[phase].tint).multiply(new Color(shade)).getHexString(), [phase, shade]);
   return (
     <>
-      <color attach="background" args={[PAINT[phase].sky[0]]} />
-      <fog attach="fog" args={[PHASE_LIGHT[phase].fog, 17, 52]} />
+      <color attach="background" args={[new Color(PAINT[phase].sky[0]).multiply(new Color(shade))]} />
+      <fog attach="fog" args={[new Color(partLight(phase).fog).multiply(new Color(shade)), 17, 52]} />
       <mesh position={[0, 9.95, -32]}>
         <planeGeometry args={[136, 34]} />
-        <meshBasicMaterial map={backdrop} fog={false} toneMapped={false} />
+        <meshBasicMaterial map={backdrop} color={shade} fog={false} toneMapped={false} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.02}>
         <planeGeometry args={[80, 48]} />
@@ -356,7 +376,7 @@ export function PaintedMeadow({ phase, light = false }: { phase: DayPhase; light
       <directionalLight
         castShadow
         intensity={0.001}
-        position={[-5, 9, 4.6]}
+        position={SUN_FROM[phase] ?? [-5, 9, 4.6]}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-8}
         shadow-camera-right={8}

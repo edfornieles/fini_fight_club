@@ -1,6 +1,6 @@
 /**
  * Fetch + cache Finiliar metadata from the public, keyless metadata API.
- * Browser-safe. One small request per token; a wallet owns few, so this is fine.
+ * Browser-safe. One small request per Fini.
  */
 
 import type { OwnedFini } from "./types";
@@ -26,26 +26,4 @@ export async function fetchOwnedFini(tokenId: number): Promise<OwnedFini> {
   } finally {
     clearTimeout(t);
   }
-}
-
-/** Fetch many tokens with a small concurrency cap (be polite to the API). */
-export async function fetchManyOwnedFinis(
-  tokenIds: number[],
-  concurrency = 5,
-): Promise<OwnedFini[]> {
-  const out: OwnedFini[] = [];
-  let i = 0;
-  async function worker() {
-    while (i < tokenIds.length) {
-      const idx = i++;
-      try {
-        out.push(await fetchOwnedFini(tokenIds[idx]));
-      } catch {
-        // Skip tokens whose metadata fails; roster degrades gracefully.
-      }
-    }
-  }
-  const workers = Array.from({ length: Math.min(concurrency, tokenIds.length) }, worker);
-  await Promise.all(workers);
-  return out.sort((a, b) => a.tokenId - b.tokenId);
 }

@@ -22,7 +22,7 @@ export async function onRequest({ request, env }) {
   try {
     const body = await request.json();
     const prompt = JSON.stringify({
-      name: String(body?.name || "Fini").slice(0, 24),
+      name: String(body?.name || "Finiboo").slice(0, 24),
       mood: String(body?.mood || "happy").slice(0, 16),
       source: body?.sourceId ? String(body.sourceId).slice(0, 24) : null,
       subject: body?.subject ? String(body.subject).slice(0, 48) : null,

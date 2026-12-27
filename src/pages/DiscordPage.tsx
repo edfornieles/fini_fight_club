@@ -38,15 +38,15 @@ export function DiscordPage() {
         <section className="league-rules ench-panel" style={{ maxWidth: 560, margin: "40px auto", display: "grid", gap: 14, justifyItems: "start" }}>
           <h1 style={{ fontSize: 28, fontWeight: 700 }}>Link your Discord</h1>
           {RESULT[result] && <p role="status"><b>{RESULT[result]}</b></p>}
-          <p>For adults who are already in the Fini Discord server. It’s optional, and it changes nothing in the game.</p>
+          <p>For adults who are already in the Finiboo Discord server. It’s optional, and it changes nothing in the game.</p>
           {!fini || !family ? (
             <>
-              <p>Choose your true Fini first. Your role comes from its family.</p>
-              <Link className="league-btn" to="/start">Choose your true Fini →</Link>
+              <p>Choose your true Finiboo first. Your role comes from its family.</p>
+              <Link className="league-btn" to="/start">Choose your true Finiboo →</Link>
             </>
           ) : (
             <>
-              <p>{displayFiniName(fini)} is your true Fini, so you’ll get the <b>{family.emoji} {family.name}</b> role.</p>
+              <p>{displayFiniName(fini)} is your true Finiboo, so you’ll get the <b>{family.emoji} {family.name}</b> role.</p>
               <p>Discord will ask you to share your username and your roles in our server. We check once for the original holder role, then forget it all.</p>
               <p><label><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /> I’m 18 or over</label></p>
               <button type="button" className="league-btn" disabled={!adult} style={adult ? undefined : { opacity: 0.5 }}

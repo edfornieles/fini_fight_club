@@ -45,7 +45,7 @@ export interface LeagueState {
 }
 
 /** Extra coins at the start of every cup run while you hold a league cup. */
-export const TROPHY_COINS = 1;
+export const TROPHY_SNACKS = 1;
 export const cupName = (rung: number) => RUNGS[rung].name.replace(" League", " Cup");
 /** The league cup you hold this week, if any. */
 export const heldCup = (s: LeagueState | undefined, t = Date.now()) =>
@@ -192,7 +192,7 @@ export type PackCard =
   | { kind: "xp"; tokenId: number; amount: number }
   | { kind: "bond"; tokenId: number; amount: number }
   | { kind: "coins"; amount: number }
-  | { kind: "snack"; snack: "strawberry" | "cookie"; amount: number };
+  | { kind: "snack"; snack: "berry" | "acorn"; amount: number };
 
 /** Three cards. About one pack in six has a souvenir you don't own yet. */
 export function openPack(seed: number, squad: number[], unowned: { id: string; label: string; emoji: string }[]): PackCard[] {

@@ -5,21 +5,27 @@
  * Snacks are only ever earned by playing: battle wins, cups, packs, and a
  * daily gift your best bud finds. Nothing here can be bought with money.
  */
+import type { SnackId } from "./dojo/types";
+
 export const MAX_ENERGY = 5;
 export const REGEN_MS = 60 * 60 * 1000;
 export const ENTRY_COST = 1;
 export const LOSS_COST = 1;
 
-export type SnackKind = "strawberry" | "cookie" | "honeycake" | "jelly" | "picnic";
+/** The same food as in battles, plus the picnic. */
+export type SnackKind = SnackId | "picnic";
 /** Treats refill energy. `team` treats feed all three at once; price is in ⭐ earned by playing. */
-export const PANTRY_SNACKS: Record<SnackKind, { icon: string; name: string; energy: number; price: number; blurb: string; team?: boolean }> = {
-  strawberry: { icon: "🍓", name: "Strawberry", energy: 2, price: 10, blurb: "A juicy little pick-me-up." },
-  cookie: { icon: "🍪", name: "Cookie", energy: 3, price: 15, blurb: "Crunchy, crumbly, gone in a flash." },
-  honeycake: { icon: "🍰", name: "Honey Cake", energy: 4, price: 25, blurb: "Golden, sticky and very filling." },
-  jelly: { icon: "🍮", name: "Rainbow Jelly", energy: 5, price: 40, blurb: "Wobbles you all the way back to full." },
-  picnic: { icon: "🧺", name: "Picnic Basket", energy: 2, price: 45, blurb: "+2 ⚡ for your whole team at once.", team: true },
+export const PANTRY_SNACKS: Record<SnackKind, { name: string; energy: number; price: number; blurb: string; team?: boolean }> = {
+  berry: { name: "Berry", energy: 2, price: 10, blurb: "A juicy little pick-me-up." },
+  acorn: { name: "Acorn", energy: 3, price: 15, blurb: "Crunchy, and gone in a flash." },
+  chili: { name: "Chili", energy: 3, price: 15, blurb: "Warms them up from the inside." },
+  chamomile: { name: "Chamomile", energy: 3, price: 15, blurb: "Calm, sweet and a bit sleepy." },
+  lucky_charm: { name: "Lucky Charm", energy: 3, price: 15, blurb: "Tastes of clover and good news." },
+  honey: { name: "Honey", energy: 4, price: 25, blurb: "Golden, sticky and very filling." },
+  fizzy_pop: { name: "Fizzy Pop", energy: 5, price: 40, blurb: "Fizzes them all the way back to full." },
+  picnic: { name: "Picnic Basket", energy: 2, price: 45, blurb: "+2 ⚡ for your whole team at once.", team: true },
 };
-export const START_PANTRY: Partial<Record<SnackKind, number>> = { strawberry: 3, cookie: 1 };
+export const START_PANTRY: Partial<Record<SnackKind, number>> = { berry: 3, acorn: 1 };
 
 /** Stored energy: the value at `at`; regen is worked out when it's read. */
 export type EnergyMark = { e: number; at: number };
@@ -50,7 +56,7 @@ export function drawSnacks(seed: number, n: number): SnackKind[] {
   const out: SnackKind[] = [];
   for (let i = 0; i < n; i++) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    out.push(s % 3 === 0 ? "cookie" : "strawberry");
+    out.push(s % 3 === 0 ? "acorn" : "berry");
   }
   return out;
 }

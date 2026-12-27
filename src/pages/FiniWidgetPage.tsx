@@ -50,7 +50,7 @@ export function FiniWidgetPage() {
   const [copied, setCopied] = useState(false);
 
   const valid = Number.isInteger(tokenId) && tokenId > 0;
-  const name = nickname || `Fini #${tokenId}`;
+  const name = nickname || `Finiboo #${tokenId}`;
   const shownMood: FiniLiveMood = cheer ? "happy" : linked.mood;
 
   const voiceInput = {
@@ -59,6 +59,7 @@ export function FiniWidgetPage() {
     mood: shownMood,
     sourceId: linked.sourceId,
     subject: linked.subject,
+    weather: linked.weather,
     headline: linked.headline,
     care: cheer?.action ?? null,
     variant: tapCount,
@@ -77,7 +78,7 @@ export function FiniWidgetPage() {
       ctrl.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenId, shownMood, linked.sourceId, linked.subject, cheer?.key, tapCount]);
+  }, [tokenId, shownMood, linked.sourceId, linked.subject, linked.weather, cheer?.key, tapCount]);
 
   useEffect(() => {
     if (!cheer) return;
@@ -114,7 +115,7 @@ export function FiniWidgetPage() {
           <div className="fini-widget__gate-pack" aria-hidden="true">✨</div>
           <div className="fini-widget__name">Open your starter pack first!</div>
           <div className="fini-widget__headline" style={{ maxWidth: 300 }}>
-            Sign in, rip open a pack of ten random Finis, and pick your official three. Then unlock their living widgets!
+            Sign in, rip open a pack of ten random Finiboos, and pick your official three. Then unlock their living widgets!
           </div>
           <Link to="/start?pack=1" className="fini-widget__gate-cta">
             Rip open a test pack →
@@ -128,12 +129,12 @@ export function FiniWidgetPage() {
           <div className="fini-widget__gate-pack" aria-hidden="true">🧸</div>
           <div className="fini-widget__name">Pick one of your official three</div>
           <div className="fini-widget__headline" style={{ maxWidth: 300 }}>
-            Fini #{tokenId} isn't in your squad. Open one of your own Finis below:
+            Finiboo #{tokenId} isn't in your squad. Open one of your own Finiboos below:
           </div>
           <div className="fini-widget__gate-list">
             {starters.map((id) => {
               const f = rosterById.get(id);
-              const label = allNames[String(id)] || f?.name || `Fini #${id}`;
+              const label = allNames[String(id)] || f?.name || `Finiboo #${id}`;
               return (
                 <Link key={id} to={`/widget/${id}`} className="fini-widget__gate-cta">
                   {label} ↗
@@ -162,7 +163,7 @@ export function FiniWidgetPage() {
             aria-label={`Pet ${name}`}
           >
             <Suspense fallback={<div style={{ color: "#c0a8b4", fontSize: 13, textAlign: "center" }}>Loading…</div>}>
-              <Fini3DPreview tokenId={tokenId} mood={shownMood} interactive={false} aura />
+              <Fini3DPreview tokenId={tokenId} mood={shownMood} interactive={false} aura weather={linked.weather} />
             </Suspense>
             {cheer && <CareBurst key={cheer.key} action={cheer.action} />}
           </button>
@@ -217,7 +218,7 @@ export function FiniWidgetPage() {
           )}
         </>
       ) : (
-        <div style={{ color: "#8a6a7a", fontWeight: 700 }}>No such Fini.</div>
+        <div style={{ color: "#8a6a7a", fontWeight: 700 }}>No such Finiboo.</div>
       )}
     </main>
   );

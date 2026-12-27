@@ -11,6 +11,7 @@ import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import type { CSSProperties } from "react";
 import type { Fini } from "../game/run/roster";
 import { ROLE_META } from "../game/familyRoles";
+import { ItemIcon } from "./ItemIcon";
 import { FAVES, SNACKS, SOUVENIRS } from "../game/dojo";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { displayFiniName } from "../state/finiNamesStore";
@@ -161,8 +162,8 @@ export function TeamChronicle({
                     </small>
                   </div>
                   {isBud ? (
-                    <span className="dossier__bud" title="Your true Fini. Can't be lost, traded or put up in a duel.">
-                      💛 Best bud
+                    <span className="dossier__bud" title="Your true Finiboo. Can't be lost, traded or put up in a duel.">
+                      💛 Favourite
                     </span>
                   ) : (
                     <span className="dossier__rank">{rank.label}</span>
@@ -186,7 +187,7 @@ export function TeamChronicle({
                   <div>
                     <span>✨ {xp} XP</span>
                     <span>♥ {bondTitle(bond)}</span>
-                    {snack && <span title={fave.why}>Loves {snack.icon}</span>}
+                    {snack && <span title={fave.why}>Loves <ItemIcon id={snack.id} /></span>}
                     <span>{linkBadge(linksByToken[String(f.tokenId)])}</span>
                   </div>
                   <div className="dossier__bar" role="progressbar" aria-label={`${rank.label}, ${rank.pct}% to next rank`} aria-valuenow={rank.pct} aria-valuemin={0} aria-valuemax={100}>

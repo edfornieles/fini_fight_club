@@ -4,7 +4,7 @@ import { daycycleReading, moodSourceById } from "./moodSources";
 
 describe("finiVoiceLine", () => {
   it("substitutes subject cleanly for weather and sports", () => {
-    const weather = finiVoiceLine({ tokenId: 1077, mood: "happy", sourceId: "weather", subject: "Tokyo" });
+    const weather = finiVoiceLine({ tokenId: 1077, mood: "happy", sourceId: "weather", weather: "clear", subject: "Tokyo" });
     expect(weather).toContain("Tokyo");
     expect(weather).not.toContain("{subject}");
 
@@ -14,7 +14,7 @@ describe("finiVoiceLine", () => {
   });
 
   it("prioritizes care reactions over passive mood lines", () => {
-    const line = finiVoiceLine({ tokenId: 1024, mood: "sad", sourceId: "weather", subject: "London", care: "feed", variant: 1 });
+    const line = finiVoiceLine({ tokenId: 1024, mood: "neutral", sourceId: "weather", weather: "rain", subject: "London", care: "feed", variant: 1 });
     expect(line).not.toContain("London");
     expect(line.length).toBeGreaterThan(5);
   });

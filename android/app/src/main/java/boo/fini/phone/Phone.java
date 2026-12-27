@@ -139,10 +139,10 @@ final class Phone {
     // ── Bits and pieces ──
     boolean alarm(int minutes) {
         return go(new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, minutes / 60).putExtra(AlarmClock.EXTRA_MINUTES, minutes % 60)
-            .putExtra(AlarmClock.EXTRA_MESSAGE, "Fini").putExtra(AlarmClock.EXTRA_SKIP_UI, true));
+            .putExtra(AlarmClock.EXTRA_MESSAGE, "Finiboo").putExtra(AlarmClock.EXTRA_SKIP_UI, true));
     }
     boolean timer(int seconds) {
-        return go(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, seconds).putExtra(AlarmClock.EXTRA_MESSAGE, "Fini").putExtra(AlarmClock.EXTRA_SKIP_UI, true));
+        return go(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, seconds).putExtra(AlarmClock.EXTRA_MESSAGE, "Finiboo").putExtra(AlarmClock.EXTRA_SKIP_UI, true));
     }
     boolean torch(boolean on) {
         CameraManager m = a.getSystemService(CameraManager.class);

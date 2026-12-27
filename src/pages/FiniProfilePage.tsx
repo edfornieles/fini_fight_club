@@ -1,25 +1,22 @@
 import { useState, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { useDaily } from "../state/dailyStore";
 import { useFriendship } from "../state/friendshipStore";
 import { asset } from "../lib/assetUrl";
 import { useParams, Link } from "react-router-dom";
 import { useFiniRecords, computeFiniPower, tierFor, xpToNextLevel, fmtRestTime } from "../state/finiRecords";
 import { fetchOwnedFini } from "../game/wallet/metadata";
 import type { OwnedFini } from "../game/wallet/types";
-import { useUIStore } from "../state/uiStore";
-import { useWalletRoster } from "../hooks/useWalletRoster";
 import { useFiniNames } from "../state/finiNamesStore";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
 import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext } from "../game/energy";
-import { CUTE_MODE } from "../config/cuteMode";
 import { familyLabel, familyEmoji, familyColor } from "../lib/familyTheme";
 import { MoodSourcePicker } from "../components/MoodSourcePicker";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { Fini3DPreview } from "../components/Fini3DPreview";
 import { clipHasScene } from "../components/three/FiniProps";
 import type { FiniToyAction } from "../components/three/FiniToys";
+import { WEATHER_CLIPS, aboutWeather, pageSky } from "../lib/weather";
 import { CATCH_THROW, EAT, clipActivityLabel, moodClipPool } from "../lib/finiAssets";
 import { FiniDiary } from "../components/FiniDiary";
 import { DailyPanel } from "../components/DailyPanel";
@@ -28,29 +25,11 @@ import { FriendMeter } from "../components/FriendMeter";
 import { TalkToBud } from "../components/TalkToBud";
 import { roster as ALL_FINIS } from "../game/run/roster";
 import type { PlayHandlers } from "../components/three/FiniPlayItems";
-const TRAY = [
-  { kind: "strawberry", icon: "🍓", label: "Strawberry" },
-  { kind: "cookie", icon: "🍪", label: "Cookie" },
-  { kind: "ball", icon: "⚽️", label: "Ball" },
-] as const;
+import { ItemIcon } from "../components/ItemIcon";
+import { favouriteFood } from "../world/home";
 import "./finiProfile.css";
 
 const S = { fontFamily: "'Nunito', system-ui, sans-serif" };
-
-const FAMILY_INFO: Record<string, { name: string; color: string; emoji: string }> = {
-  BTC:  { name: "Bitcoin",   color: "#f7931a", emoji: "👑" },
-  ETH:  { name: "Ethereum",  color: "#627eea", emoji: "🔮" },
-  SOL:  { name: "Solana",    color: "#9945ff", emoji: "⚡" },
-  DOGE: { name: "Dogecoin",  color: "#c3a634", emoji: "🐕" },
-  LINK: { name: "Chainlink", color: "#2a5ada", emoji: "🔗" },
-  UNI:  { name: "Uniswap",   color: "#ff007a", emoji: "🦄" },
-  AVAX: { name: "Avalanche", color: "#e84142", emoji: "🏔" },
-  BNB:  { name: "BNB",       color: "#f3ba2f", emoji: "⭕" },
-  MATIC:{ name: "Polygon",   color: "#8247e5", emoji: "🔷" },
-  XTZ:  { name: "Tezos",     color: "#a6e000", emoji: "🧊" },
-};
-
-const CONTRACT_ADDR = "0x5a0121a0a21232ec0d024dab9017314509026480"; // real Finiliar contract
 
 function slugify(s: string) { return s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
 
@@ -67,43 +46,23 @@ export function FiniProfilePage() {
   // Data-linked mood (the companion layer). Unlinked Finis idle happily.
   const linkedMood = useLinkedMood(tokenId);
 
-  // Nickname — only the owner can set one; it replaces the number in Fight Club.
-  // Ownership is checked against the SAME canonical source Fight Club uses
-  // (/data/ownership.json → tokenOwners), so any Fini in your Fight Club roster
-  // is nameable here. Falls back to the on-chain roster provider.
-  const { walletAddress } = useUIStore();
-  const { roster } = useWalletRoster(walletAddress);
-  const [ownsSnapshot, setOwnsSnapshot] = useState(false);
-  useEffect(() => {
-    if (!walletAddress) { setOwnsSnapshot(false); return; }
-    let on = true;
-    fetch("/data/ownership.json")
-      .then(r => r.json())
-      .then((own: { tokenOwners?: Record<string, string> }) => {
-        if (!on) return;
-        const owner = own.tokenOwners?.[String(tokenId)];
-        setOwnsSnapshot(!!owner && owner.toLowerCase() === walletAddress.toLowerCase());
-      })
-      .catch(() => { if (on) setOwnsSnapshot(false); });
-    return () => { on = false; };
-  }, [walletAddress, tokenId]);
-  const owns = ownsSnapshot || !!roster?.some(f => Number(f.tokenId) === tokenId);
   const starters = useAccount((s) => s.starters);
-  const canEdit = owns || (CUTE_MODE && (!starters || starters.includes(tokenId)));
+  const canEdit = useAccount((s) => !s.starters || s.starters.includes(tokenId) || s.bench.includes(tokenId));
   const accountId = useAccount((s) => s.id);
   const { bestBud, load: loadBud, choose: chooseBud } = useBestBud();
   useEffect(() => loadBud(accountId), [accountId, loadBud]);
   const onMyTeam = !!accountId && !!starters?.includes(tokenId);
-  const isMyBud = onMyTeam && bestBud === tokenId;
+  const bench = useAccount((s) => s.bench);
+  const mine = !!accountId && (onMyTeam || bench.includes(tokenId));
+  const isMyBud = mine && bestBud === tokenId;
   const energyState = useEnergy();
   const myEnergy = energyState.energyOf(tokenId);
   const [budGift, setBudGift] = useState<string | null>(null);
   useEffect(() => {
     if (!isMyBud) return;
-    useDaily.getState().bump("bud");
     useFriendship.getState().visit(tokenId);
     const got = useEnergy.getState().claimBudGift(tokenId);
-    if (got) setBudGift(`${PANTRY_SNACKS[got].icon} Your best bud found a ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
+    if (got) setBudGift(`Your favourite found ${got === "acorn" ? "an" : "a"} ${PANTRY_SNACKS[got].name.toLowerCase()} for the pantry today!`);
   }, [isMyBud, tokenId]);
   const nickname = useFiniNames(s => s.namesByToken[String(tokenId)] ?? "");
   const setName  = useFiniNames(s => s.setName);
@@ -139,14 +98,20 @@ export function FiniProfilePage() {
   const ballBusyUntil = useRef(0);
   const [ballAway, setBallAway] = useState(false);
   const playStart = useRef<PlayHandlers["startRef"]["current"]>(null);
-  const playHandlers = {
+  // Their favourite food is always on the blanket, next to a berry (or an acorn, if berries are the favourite).
+  const loves = favouriteFood(tokenId);
+  const foods: PlayHandlers["foods"] = [loves === "berry" ? "acorn" : "berry", loves];
+  const tray = [{ spot: "left", food: foods[0] }, { spot: "right", food: foods[1] }, { spot: "ball", food: null }] as const;
+  const playHandlers: PlayHandlers = {
+    foods,
     ballAway,
     startRef: playStart,
-    onThrow: (from: [number, number, number]) => throwToy("ball", from),
-    onFeed: (kind: "strawberry" | "cookie") => {
-      const gained = onMyTeam ? useEnergy.getState().feed(tokenId, kind) : 0;
-      const yum = kind === "cookie" ? "Crunch crunch — cookie!" : "Mmm, a juicy strawberry!";
-      triggerReaction(EAT.clip, gained > 0 ? `${yum} +${gained} ⚡` : yum, Math.round(EAT.length * 1000) - 60, 2);
+    onThrow: (from) => throwToy("ball", from),
+    onFeed: (spot) => {
+      const food = foods[spot === "left" ? 0 : 1], got = mine ? useEnergy.getState().feed(tokenId, food) : null;
+      if (mine && !got) { triggerReaction("fin_neutral_wave", "Too full! Save it for later.", 2600); return; }
+      const yum = food === loves ? `${PANTRY_SNACKS[food].name}! My favourite!` : `Mmm, ${PANTRY_SNACKS[food].name.toLowerCase()}!`;
+      triggerReaction(EAT.clip, `${yum}${got?.energy ? ` +${got.energy} ⚡` : ""}${got?.closer ? ` +${got.closer} 💗` : ""}`, Math.round(EAT.length * 1000) - 60, 2);
     },
   };
   function throwToy(kind: "ball" | "snack", from?: [number, number, number]) {
@@ -161,6 +126,7 @@ export function FiniProfilePage() {
     toySeq.current += 1;
     setToy({ kind, seq: toySeq.current, from });
     if (kind === "ball") {
+      if (mine) useFriendship.getState().play(tokenId);
       triggerReaction(CATCH_THROW.clip, "Got it! Catch it back!", Math.round(CATCH_THROW.length * 1000) - 60, 2);
     } else {
       triggerReaction("fin_superhappy_jumpwave", "Nom nom — yummy snack!", 3800, 2);
@@ -250,22 +216,15 @@ export function FiniProfilePage() {
         : localHour >= 17 && localHour < 20
           ? "dusk"
           : "night";
-  const weatherText = (linkedMood.headline ?? "").toLowerCase();
-  const weatherKind: "clear" | "cloudy" | "rain" | "snow" | "storm" =
-    /thunder|storm/.test(weatherText)
-      ? "storm"
-      : /snow|sleet|blizzard/.test(weatherText)
-        ? "snow"
-        : /rain|drizzle|shower/.test(weatherText)
-          ? "rain"
-          : /cloud|overcast|fog|mist|haze/.test(weatherText)
-            ? "cloudy"
-            : "clear";
+  const weather = linkedMood.weather;
+  const weatherKind = pageSky(weather);
   const clipMood = (shownMood === "angry" ? "sad" : shownMood) as "happy" | "neutral" | "sad" | "sick";
-  const clipPool = moodClipPool(clipMood, false);
+  // Living in its weather comes first; once it has been cheered up, it plays its happy moves.
+  const weatherClips = weather && shownMood === baseMood ? WEATHER_CLIPS[weather] : undefined;
+  const clipPool = weatherClips ?? moodClipPool(clipMood, false);
   useEffect(() => {
     setClipIdx(tokenId % clipPool.length);
-  }, [clipMood, tokenId, clipPool.length]);
+  }, [clipMood, weather, tokenId, clipPool.length]);
   useEffect(() => {
     if (clipPool.length <= 1 || interaction || isDragging) return;
     // Irregular dwell (9–14s) avoids feeling metronomic.
@@ -276,7 +235,7 @@ export function FiniProfilePage() {
   const activeClip = interaction?.clip ?? clipPool[clipIdx % clipPool.length];
   const liftScale = Math.max(0.45, 1 + dragOffset.y / 180);
 
-  // Real metadata from the public Finiliar API (family/clan), not a mock map.
+  // Family and clan from the public Fini details API.
   const [live, setLive] = useState<OwnedFini | null>(null);
   useEffect(() => {
     let on = true;
@@ -293,8 +252,8 @@ export function FiniProfilePage() {
     return (
       <div style={{ ...S, minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, background: "#f8f9fa" }}>
         <div style={{ fontSize: 48 }}>🔍</div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: "#111" }}>Fini not found</div>
-        <div style={{ fontSize: 14, color: "#888" }}>That token ID isn't valid.</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: "#111" }}>Finiboo not found</div>
+        <div style={{ fontSize: 14, color: "#888" }}>That Finiboo number isn't valid.</div>
         <Link to="/" style={{ marginTop: 8, fontSize: 14, color: "#f472b6", fontWeight: 700, textDecoration: "none" }}>← Back home</Link>
       </div>
     );
@@ -303,16 +262,12 @@ export function FiniProfilePage() {
   // Real family/clan from the metadata API; neutral placeholders until it loads.
   const famCode = live?.traits.family ?? "";
   const clanName = live?.traits.clan ?? "";
-  const family = CUTE_MODE
-    ? { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" }
-    : (FAMILY_INFO[famCode] ?? { name: famCode || "Finiliar", color: "#888", emoji: "🪙" });
+  const family = { name: familyLabel(famCode), color: familyColor(famCode, "#888"), emoji: familyEmoji(famCode) || "✨" };
   const power = computeFiniPower(record);
   const tier = tierFor(power);
   const xpInfo = xpToNextLevel(record.xp);
   const totalBattles = record.wins + record.losses + record.draws;
   const winRate = totalBattles > 0 ? Math.round((record.wins / totalBattles) * 100) : 0;
-  const openseaUrl = `https://opensea.io/assets/ethereum/${CONTRACT_ADDR}/${tokenId}`;
-  const etherscanUrl = `https://etherscan.io/token/${CONTRACT_ADDR}?a=${tokenId}`;
 
   return (
     <div style={{ ...S, background: "#f8f9fa", minHeight: "100vh" }}>
@@ -329,8 +284,8 @@ export function FiniProfilePage() {
 
         <div className="hab-inner">
           <div className="hab-topbar">
-            <Link to={CUTE_MODE ? "/start" : "/fight-club"} className="hab-back">
-              {CUTE_MODE ? "← My Guys" : "← Back to your Fight Club team"}
+            <Link to="/start" className="hab-back">
+              ← My Guys
             </Link>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {linkedMood.tempC != null && (
@@ -385,6 +340,7 @@ export function FiniProfilePage() {
                     mood={shownMood}
                     interactive={false}
                     aura={linkedMood.linked || !!interaction}
+                    weather={weather}
                     toy={toy}
                     play={playHandlers}
                     fallback={<img src={asset(`/clan-art/${slugify(clanName)}.gif`)} alt={clanName} style={{ position: "absolute", inset: 0, margin: "auto", height: 190, width: "auto", objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />}
@@ -433,15 +389,15 @@ export function FiniProfilePage() {
         )}
       {onMyTeam && (
         <div className="hab-talk">
-          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Fini"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weatherKind === "clear" ? (timePeriod === "night" ? "clear night with stars" : "clear and sunny") : weatherKind, tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
+          <TalkToBud tokenId={tokenId} name={nickname || ALL_FINIS.find((r) => r.tokenId === tokenId)?.name || "your Finiboo"} stage=".hab-creature" env={{ place: isResting ? "resting in your habitat after a big battle" : "in your own habitat, a little world with sky, sun or moon, and floating hearts", weather: weather ? aboutWeather(weather).word.toLowerCase() : timePeriod === "night" ? "clear night with stars" : "clear and sunny", tempC: linkedMood.tempC ?? null, news: linkedMood.linked ? linkedMood.headline ?? "" : "" }} />
         </div>
       )}
 
       </section>
       {!isResting && (
         <div className="hab-tray" role="toolbar" aria-label="Treats and toys">
-          <span className="hab-tray__hint">Grab one and drag it to {CUTE_MODE ? "your Fini" : "them"}: feed treats to their mouth, flick the ball to throw</span>
-          {onMyTeam && (
+          <span className="hab-tray__hint">Grab one and drag it to your Finiboo: feed treats to their mouth, flick the ball to throw</span>
+          {mine && (
             <span className={`hab-energy${myEnergy === 0 ? " is-tired" : ""}`} title="Energy: each cup costs 1 ⚡. Snacks refill it.">
               {"⚡".repeat(myEnergy)}<i>{"⚡".repeat(MAX_ENERGY - myEnergy)}</i>
               <small>
@@ -453,24 +409,25 @@ export function FiniProfilePage() {
               </small>
             </span>
           )}
-          {TRAY.map((t) => {
-            const left = t.kind === "ball" || !onMyTeam ? null : energyState.pantry[t.kind] ?? 0;
+          {tray.map((t) => {
+            const label = t.food ? PANTRY_SNACKS[t.food].name : "Ball";
+            const left = !t.food || !mine ? null : energyState.pantry[t.food] ?? 0;
             const empty = left === 0;
             return (
               <button
-                key={t.kind}
+                key={t.spot}
                 type="button"
                 className={`hab-tray__item${empty ? " is-empty" : ""}`}
-                aria-label={left === null ? t.label : `${t.label}, ${left} left`}
-                title={empty ? `No ${t.label.toLowerCase()}s left. Win battles or open packs for more!` : t.kind === "ball" ? t.label : `${t.label}: +${PANTRY_SNACKS[t.kind].energy} ⚡`}
+                aria-label={left === null ? label : `${label}, ${left} left`}
+                title={empty ? `No more ${label.toLowerCase()}. Win battles, open packs or visit the Pantry for more!` : t.food ? `${label}: +${PANTRY_SNACKS[t.food].energy} ⚡${t.food === loves ? ", their favourite" : ""}` : label}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   if (empty) return;
-                  playStart.current?.(t.kind, e.clientX, e.clientY);
+                  playStart.current?.(t.spot, e.clientX, e.clientY);
                 }}
               >
-                <span aria-hidden="true">{t.icon}</span>
-                <small>{t.label}</small>
+                <span aria-hidden="true">{t.food ? <ItemIcon id={t.food} /> : "⚽️"}</span>
+                <small>{label}</small>
                 {left !== null && <em className="hab-tray__count">×{left}</em>}
               </button>
             );
@@ -495,7 +452,7 @@ export function FiniProfilePage() {
                       if (e.key === "Enter") { setName(tokenId, draftName); setEditingName(false); }
                       if (e.key === "Escape") setEditingName(false);
                     }}
-                    placeholder={`Fini #${tokenId}`}
+                    placeholder={`Finiboo #${tokenId}`}
                     style={{ padding: "8px 12px", borderRadius: 12, border: "1.5px solid #f0c8dc", fontSize: 18, fontWeight: 800, fontFamily: "inherit", outline: "none", width: 220 }}
                   />
                   <button onClick={() => { setName(tokenId, draftName); setEditingName(false); }}
@@ -506,10 +463,10 @@ export function FiniProfilePage() {
               ) : (
                 <>
                   <h1 style={{ fontSize: "clamp(28px, 3.6vw, 36px)", fontWeight: 900, color: "#111", margin: 0, lineHeight: 1.05 }}>
-                    {nickname || `Fini #${tokenId}`}
+                    {nickname || `Finiboo #${tokenId}`}
                   </h1>
                   <span style={{ fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 100, background: family.color + "1e", color: family.color }}>
-                    {family.emoji} {CUTE_MODE ? (famCode ? familyLabel(famCode) : "…") : (famCode || "…")}
+                    {family.emoji} {famCode ? familyLabel(famCode) : "…"}
                   </span>
                   {canEdit && (
                     <button
@@ -519,16 +476,16 @@ export function FiniProfilePage() {
                     >✏️ Rename</button>
                   )}
                   {isMyBud ? (
-                    <span title="Your true Fini. Can't be lost, traded or put up in a duel."
+                    <span title="Your true Finiboo. Can't be lost, traded or put up in a duel."
                       style={{ fontSize: 12, fontWeight: 800, padding: "5px 11px", borderRadius: 999, background: "#ffe58a", border: "1.5px solid #f5c542", color: "#5a4300" }}>
-                      💛 Best bud
+                      💛 Favourite
                     </span>
-                  ) : onMyTeam && (
+                  ) : mine && (
                     <button
                       type="button"
                       onClick={() => accountId && chooseBud(accountId, tokenId)}
                       style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999, border: "1.5px solid #f5c542", background: "#fff", color: "#6e5a00", fontWeight: 700, fontSize: 12, cursor: "pointer" }}
-                    >💛 Make best bud</button>
+                    >💛 Make favourite</button>
                   )}
                 </>
               )}
@@ -559,22 +516,20 @@ export function FiniProfilePage() {
             }}>
               Open widget ↗
             </Link>
-            {(owns || CUTE_MODE) && (
-              <button
-                type="button"
-                onClick={() => setShowDataEditor((v) => !v)}
-                style={{
-                  fontSize: 12.5, fontWeight: 700, color: "#6b7280",
-                  padding: "8px 14px", borderRadius: 999,
-                  background: "#fff", border: "1.5px solid #e5e7eb", cursor: "pointer",
-                }}
-              >
-                {showDataEditor ? "Done editing" : "Change data"}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowDataEditor((v) => !v)}
+              style={{
+                fontSize: 12.5, fontWeight: 700, color: "#6b7280",
+                padding: "8px 14px", borderRadius: 999,
+                background: "#fff", border: "1.5px solid #e5e7eb", cursor: "pointer",
+              }}
+            >
+              {showDataEditor ? "Done editing" : "Change data"}
+            </button>
           </div>
         </div>
-        {showDataEditor && (owns || CUTE_MODE) && (
+        {showDataEditor && (
           <div className="fini-data-drawer">
             <MoodSourcePicker tokenId={tokenId} />
           </div>
@@ -588,13 +543,13 @@ export function FiniProfilePage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {isMyBud && (
             <div className="bud-own">
-              <FriendMeter tokenId={tokenId} name={nickname || `Fini #${tokenId}`} />
+              <FriendMeter tokenId={tokenId} name={nickname || `Finiboo #${tokenId}`} />
               <DailyPanel budId={tokenId} />
               <BudDiary budId={tokenId} />
             </div>
           )}
-          <FiniDiary name={nickname || `Fini #${tokenId}`} linked={linkedMood} />
-          <Card title="Battle Record" subtitle="Lifetime stats for this Fini">
+          <FiniDiary name={nickname || `Finiboo #${tokenId}`} linked={linkedMood} />
+          <Card title="Battle Record" subtitle="Lifetime stats for this Finiboo">
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
               <Stat label="Wins"   value={record.wins}    color="#16a34a" />
               <Stat label="Losses" value={record.losses}  color="#dc2626" />
@@ -629,31 +584,17 @@ export function FiniProfilePage() {
               </div>
             </div>
             <div style={{ fontSize: 11, color: "#888", lineHeight: 1.6, marginTop: 10 }}>
-              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Fini hits harder and tanks more — and higher levels shorten rest cooldowns.{CUTE_MODE ? " Your Fini keeps everything it learns, forever." : <> <strong>XP follows the NFT</strong> through every sale.</>}
+              XP is earned through battle: <strong>+30</strong> for a win, <strong>+12</strong> for a draw, <strong>+6</strong> for a loss. <strong>Combat stats grow +6% per level</strong> — a levelled Finiboo hits harder and tanks more — and higher levels shorten rest cooldowns. Your Finiboo keeps everything it learns, forever.
             </div>
           </Card>
-          {/* On-chain marketplace links — crypto build only. */}
-          {!CUTE_MODE && (
-            <Card title="External Links" subtitle="Full transfer history & traits live on-chain">
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <ExtLink href={openseaUrl}  icon="🌊" label="View on OpenSea"        sub="Marketplace listing & traits" />
-                <ExtLink href={etherscanUrl} icon="⛓" label="View on Etherscan"      sub="Transaction history" />
-                <ExtLink href={`https://looksrare.org/collections/${CONTRACT_ADDR}/${tokenId}`} icon="👁" label="View on LooksRare" sub="Alternative marketplace" />
-              </div>
-              <div style={{ fontSize: 10, color: "#bbb", marginTop: 12, fontFamily: "monospace", wordBreak: "break-all", padding: "8px 10px", background: "#f9fafb", borderRadius: 8 }}>
-                Contract: {CONTRACT_ADDR}<br />Token ID: {tokenId}
-              </div>
-            </Card>
-          )}
-
-          <Card title="Rest Cooldown" subtitle="When this Fini can battle next">
+          <Card title="Rest Cooldown" subtitle="When this Finiboo can battle next">
             {isResting ? (
               <div style={{ background: "linear-gradient(135deg, #dbeafe, #bfdbfe)", borderRadius: 12, padding: "16px 18px", textAlign: "center" }}>
                 <div style={{ fontSize: 24, marginBottom: 6 }}>💤</div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: "#1e40af" }}>Resting</div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: "#111", marginTop: 4, fontFamily: "monospace" }}>{fmtRestTime(restMs)}</div>
                 <div style={{ fontSize: 11, color: "#1e40af", marginTop: 8, fontWeight: 600 }}>
-                  Only losing Finis rest. Winners stay fresh and can battle again immediately.
+                  Only losing Finiboos rest. Winners stay fresh and can battle again immediately.
                 </div>
               </div>
             ) : (
@@ -690,23 +631,3 @@ function Stat({ label, value, color }: { label: string; value: number; color: st
   );
 }
 
-function ExtLink({ href, icon, label, sub }: { href: string; icon: string; label: string; sub: string }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" style={{
-      display: "flex", alignItems: "center", gap: 12,
-      padding: "12px 14px", borderRadius: 12,
-      background: "#f9fafb", border: "1.5px solid transparent",
-      textDecoration: "none", transition: "all 0.12s",
-    }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#fdf0f7"; (e.currentTarget as HTMLElement).style.borderColor = "#f472b6"; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "#f9fafb"; (e.currentTarget as HTMLElement).style.borderColor = "transparent"; }}
-    >
-      <span style={{ fontSize: 22 }}>{icon}</span>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#111" }}>{label}</div>
-        <div style={{ fontSize: 11, color: "#888" }}>{sub}</div>
-      </div>
-      <span style={{ color: "#bbb" }}>↗</span>
-    </a>
-  );
-}

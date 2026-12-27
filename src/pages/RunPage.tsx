@@ -283,7 +283,7 @@ function Shop({ r, set }: { r: Run; set: (r: Run) => void }) {
               {pick?.shop
                 ? fini
                   ? "Pick a spot or a matching clan to merge."
-                  : "Pick a Fini to feed."
+                  : "Pick a Finiboo to feed."
                 : fini?.owned
                   ? "★ Yours · " + ((r.xp[fini.tokenId] ?? 0) % 100) + "/100 XP · Tap a spot to swap."
                   : "Tap another spot to swap or merge."}
@@ -384,7 +384,7 @@ function Shop({ r, set }: { r: Run; set: (r: Run) => void }) {
       <details>
         <summary>How to play</summary>
         <p>
-          Earn 10 trophies before you run out of hearts. Front Finis hit together. A loss costs one heart,
+          Earn 10 trophies before you run out of hearts. Front Finiboos hit together. A loss costs one heart,
           then two from turn 5. Draws are free. Each loss in a row adds one gold next turn, up to three.
         </p>
         <p>
@@ -398,7 +398,7 @@ function Shop({ r, set }: { r: Run; set: (r: Run) => void }) {
           Only merge levels and shop upgrades affect your run.
         </p>
         <p>
-          ⚔ Attack · ♥ Health. Tap a card to read its ability. The bench skips the fight. Merge a wild Fini
+          ⚔ Attack · ♥ Health. Tap a card to read its ability. The bench skips the fight. Merge a wild Finiboo
           into a matching clan for +1/+1. At 2 and 5 merges you get a free friend from the next tier, up to
           tier 6. Sell wild friends for one gold per level.
         </p>
@@ -787,7 +787,7 @@ export function RunPage() {
         {r.phase !== "battle" && (
           <>
             <Link to="/">‹ Home</Link>
-            <h1>Fini Fight Club</h1>
+            <h1>Finiboo Fight Club</h1>
           </>
         )}
         <MeadowSound />

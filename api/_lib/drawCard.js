@@ -11,7 +11,7 @@ const el = (type, style, children, props = {}) => ({ type, key: null, props: { s
 export async function drawCard({ ids, title, text }, headers) {
   const [font, logo, ...faces] = await Promise.all([
     file("api", "_lib", "Fredoka-SemiBold.ttf"),
-    file("public", "fini-logo.png"),
+    file("public", "finiboo-logo.png"),
     ...ids.map((id) => file("public", "og", `${id}.jpg`)),
   ]);
   const panel = (id, i) =>
@@ -29,9 +29,9 @@ export async function drawCard({ ids, title, text }, headers) {
       el("div", { display: "flex", flex: 1, alignItems: "center", justifyContent: "space-between", padding: "0 44px" }, [
         el("div", { display: "flex", flexDirection: "column" }, [
           el("div", { display: "flex", fontSize: 52, color: "#111" }, title),
-          el("div", { display: "flex", fontSize: 32, color: "#5b4a53", marginTop: 4 }, text),
+          el("div", { display: "flex", fontSize: 28, color: "#5b4a53", marginTop: 4 }, text),
         ]),
-        el("img", {}, undefined, { src: uri(logo, "image/png"), width: 190, height: 90 }),
+        el("img", {}, undefined, { src: uri(logo, "image/png"), width: 274, height: 68 }),
       ]),
     ]),
     { width: 1200, height: 630, fonts: [{ name: "Fredoka", data: font, weight: 600, style: "normal" }], headers },

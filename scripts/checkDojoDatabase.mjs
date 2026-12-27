@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 // Run in memory with @electric-sql/pglite, without a linked Supabase project.
 const db = new PGlite();
 const ids = [1, 2, 3].map((i) => "00000000-0000-4000-8000-00000000000" + i);
+const bigId = "00000000-0000-4000-8000-000000000004";
 const q = async (sql, args = []) => (await db.query(sql, args)).rows;
 try {
   await db.exec(
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  await db.exec(fs.readFileSync("supabase/migrations/0029_dojo_cups_and_mat.sql", "utf8"));
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home"])
+    await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
   const ghost = async (i) =>
@@ -56,11 +58,34 @@ try {
   }
   for (let i = 0; i < 3; i++) await mat(i);
   let offer = (await mat(0, "list", 1077, 1068)).offers[0].id;
+  // Friends only: without the link nobody else sees the offer, even the player holding the wanted card.
+  for (const stranger of [1, 2]) {
+    assert.deepEqual((await mat(stranger)).offers, []);
+    assert.deepEqual((await mat(stranger, "view", null, null, ids[0])).offers, []);
+    await assert.rejects(q("select * from dojo_offers"), /permission denied/);
+    // Knowing the exact pair is not enough to accept, or to learn that an offer exists.
+    await assert.rejects(mat(stranger, "accept", 1068, 1077), /Offer changed/);
+    await assert.rejects(mat(stranger, "accept", 1068, 1077, ids[0]), /Offer changed/);
+  }
+  await user(null);
+  await assert.rejects(q("select * from dojo_offers"), /permission denied/);
+  await assert.rejects(q("select dojo_mat($1,'view',null,0,null,null,$2)", [ids[1], offer]), /permission denied/);
+  // The link shows that one offer and nothing else, and names no one.
+  const other = (await mat(0, "list", 1029, 1046)).offers.find((o) => o.id !== offer).id;
+  assert.deepEqual((await mat(1, "view", null, null, offer)).offers, [
+    { id: offer, give: 1077, want: 1068, mine: false },
+  ]);
+  assert.deepEqual((await mat(1)).offers, []);
+  // Holding a link does not let anyone else cancel the offer.
+  await mat(1, "cancel", null, null, other);
+  assert.equal((await mat(0)).offers.length, 2);
+  assert.equal((await mat(0, "cancel", null, null, other)).offers.length, 1);
   await assert.rejects(mat(0, "accept", 1068, 1077, offer));
   await assert.rejects(mat(1, "accept", 1046, 1077, offer));
   let b = await mat(1, "accept", 1068, 1077, offer);
   assert.equal(b.cards[0], 1077);
   assert.equal(b.offers.length, 0);
+  assert.deepEqual((await mat(2, "view", null, null, offer)).offers, []);
   await assert.rejects(mat(2, "accept", 1068, 1077, offer));
   assert.equal((await mat(0)).cards[0], 1068);
   assert.equal((await mat(0)).activity.length, 1);
@@ -72,11 +97,45 @@ try {
   await assert.rejects(mat(1, "pack"));
   for (let j = 0; j < 2; j++)
     assert.equal((await mat(1, "view", null, null, null, [{ id: ids[2], amount: 25 }])).stars, 25);
+  // The biggest single rewards the game pays (a Moonlit cup win, 355) must sync, or the player is stuck offline.
+  await assert.rejects(mat(1, "view", null, null, null, [{ id: ids[0], amount: 401 }]), /Invalid credit/);
+  assert.equal((await mat(1, "view", null, null, null, [{ id: ids[0], amount: 355 }])).stars, 380);
+  // A big collection brought from the device still connects and can swap (0038 widened the old limit of 9).
+  const big = [1068, 1046, 1045, 121, 1083, 1024, 1179, 1095, 10, 1214, 1004];
+  await db.exec("reset role");
+  await q("insert into auth.users values($1)", [bigId]);
+  await db.exec("set role authenticated;set test.uid='" + bigId + "'");
+  const asBig = async (action, giving = null, wanted = null) =>
+    (await q("select dojo_mat($1,$2,$3,0,$4,$5) as mat", [bigId, action, big, giving, wanted]))[0].mat;
+  assert.equal((await asBig("view")).cards.length, big.length);
+  const bigOffer = (await asBig("list", 1214, 1029)).offers[0].id;
+  assert.ok((await mat(0, "accept", 1029, 1214, bigOffer)).cards.includes(1214));
+  await db.exec("set test.uid='" + bigId + "'");
+  const after = (await asBig("view")).cards;
+  assert.equal(after.length, big.length);
+  assert.ok(after.includes(1029) && !after.includes(1214));
+  await user(1);
   await assert.rejects(q("select * from dojo_club"));
   await user(0);
-  assert.equal((await q("select * from dojo_activity")).length, 1);
+  assert.equal((await q("select * from dojo_activity")).length, 2);
   await user(2);
   assert.equal((await q("select * from dojo_activity")).length, 0);
+  // Everyone's home is their own: nobody else can read it, change it or put one in their name.
+  await user(0);
+  await q("insert into fini_home(player,home) values($1,'{\"treats\":{\"berry\":3}}')", [ids[0]]);
+  await assert.rejects(q("insert into fini_home(player,home) values($1,'{}')", [ids[0]]), /duplicate key/);
+  await assert.rejects(q("insert into fini_home(player,home) values($1,'{}')", [ids[1]]), /row-level security/);
+  const save = (from) => q("update fini_home set home='{}',version=$1 where player=$2 and version=$3 returning version", [from + 1, ids[0], from]);
+  assert.equal((await save(1)).length, 1);
+  assert.equal((await save(1)).length, 0); // too late: another device saved first
+  await assert.rejects(q("update fini_home set player=$1", [ids[1]]), /row-level security/);
+  await assert.rejects(q("update fini_home set home='[]'"), /check constraint/);
+  await assert.rejects(q("update fini_home set home=$1", [JSON.stringify({ x: "y".repeat(40000) })]), /check constraint/);
+  await user(1);
+  assert.equal((await q("select * from fini_home")).length, 0);
+  assert.equal((await q("update fini_home set home='{}' returning version")).length, 0);
+  await user(null);
+  await assert.rejects(q("select * from fini_home"), /permission denied/);
   console.log("Postgres checks passed");
 } catch (e) {
   console.log(e.message, e.where);

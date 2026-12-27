@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The star from the Finiboo logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.36" android:scaleY="0.36" android:translateX="-183.3" android:translateY="27.4">
+        <path android:pathData="M732.1 40.7C729 34.8 723 31.2 716.3 31.4L687.9 32.1C686 32.2 684.1 31.3 682.9 29.7L666.2 7C662.2 1.7 655.7 -0.9 649.2 0.3C642.7 1.4 637.5 6 635.6 12.3L627.6 39.1C627.1 41 625.6 42.4 623.8 43L596.8 51.7C590.5 53.7 586 59 585.1 65.6C584.1 72.1 587 78.4 592.5 82.1L615.9 98C617.5 99.1 618.4 100.9 618.5 102.8L618.5 130.8C618.6 137.3 622.2 143.2 628.1 146.1C630.6 147.3 633.2 147.9 635.9 147.9C639.6 147.9 643.2 146.7 646.3 144.4L668.8 127.3C670.4 126.2 672.4 125.8 674.3 126.4L701.3 135.1C707.7 137.1 714.5 135.4 719.1 130.6C723.6 125.9 725.1 119.1 722.9 113L713.3 86.6C712.7 84.8 713 82.8 714.1 81.3L730.7 58.6C734.6 53.3 735.1 46.5 732 40.7H732.1Z" android:fillColor="#FFD95F" android:strokeColor="#FFFFFF" android:strokeWidth="14" android:strokeLineJoin="round" />
+    </group>
+</vector>

@@ -213,7 +213,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     if (id !== GUEST || !starters) return;
     const ai = starters.indexOf(activeId);
     const bi = bench.indexOf(benchId);
-    if (ai < 0 || bi < 0 || isBestBud(id, activeId)) return; // your best bud never leaves the team
+    if (ai < 0 || bi < 0) return;
     const nextStarters = [...starters];
     const nextBench = [...bench];
     nextStarters[ai] = benchId;
@@ -308,7 +308,7 @@ async function saveToUser(starters: number[], bestBud?: number) {
 /** Playing first and signing in later must not cost anyone their Fini: move the rest of what
  *  this device kept for the guest to the new account. Returns the guest's best bud. */
 function bringGuestThings(id: string): number | null {
-  for (const thing of ["friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
+  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
     const from = `fini.account.${GUEST}.${thing}`, to = `fini.account.${id}.${thing}`;
     const saved = read(from);
     if (saved !== null && read(to) === null) write(to, saved);
@@ -335,14 +335,14 @@ function signedIn(user: User) {
       Object.assign(account, guest);
       guestBud = bringGuestThings(user.id);
     }
-    const bud = guestBud && account.starters?.includes(guestBud) ? guestBud : undefined;
+    const bud = guestBud && [...(account.starters ?? []), ...(account.bench ?? [])].includes(guestBud) ? guestBud : undefined;
     if (bud) restoreBestBud(user.id, bud);
     if (account.starters) setTimeout(() => void saveToUser(account.starters!, bud), 0);
     write(recordKey(GUEST), null);
   }
   write(recordKey(user.id), JSON.stringify(account));
   const bud = user.user_metadata?.bestBud;
-  if (account.starters?.includes(bud)) restoreBestBud(user.id, bud);
+  if (account.starters?.includes(bud) || account.bench?.includes(bud)) restoreBestBud(user.id, bud); // otherwise worldSync does, once the cards arrive
   useAccount.setState({ id: user.id, email: user.email, ...account });
 }
 
@@ -364,6 +364,17 @@ export function pendingCredits(id: string): Credit[] {
     return [];
   }
 }
+/** Stars that were earned with an id of their own (homeStore.ts), so the server can tell if they came twice. */
+export function queueCredits(id: string, list: Credit[]) {
+  const s = useAccount.getState();
+  if (s.id !== id || id === GUEST || !list.length) return;
+  write(creditKey(id), JSON.stringify([...pendingCredits(id), ...list]));
+  const stars = s.stars + list.reduce((n, c) => n + c.amount, 0);
+  write(recordKey(id), JSON.stringify({ hand: s.hand, starters: s.starters, bench: s.bench, stars }));
+  useAccount.setState({ stars });
+}
+/** Drops what was spent here but not yet counted. The server's balance is the real one. */
+export const forgiveSpending = (id: string) => write(creditKey(id), JSON.stringify(pendingCredits(id).filter((c) => c.amount > 0)));
 export function applyCollection(id: string, cards: number[], balance: number, claimed: Credit[]) {
   const current = useAccount.getState();
   if (current.id !== id || !validIds(cards, cards.length) || cards.length < PICKS || cards.length > PICKS + MAX_BENCH) return;

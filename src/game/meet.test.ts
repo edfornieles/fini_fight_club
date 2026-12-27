@@ -20,14 +20,17 @@ test("a narrow loss still feels like a loss, although the calm mood calls it neu
   expect(firstReaction("sports", "neutral", "Leeds: no recent games", "Leeds").line).toMatch(/No recent games/);
 });
 test("the shared picture never says where someone lives", () => {
-  for (const mood of ["happy", "neutral", "sad", "sick"] as const)
-    expect(firstReaction("weather", mood, "", "Leeds").card).not.toMatch(/Leeds/);
+  for (const weather of ["clear", "rain", "snow", "storm", "wind", "frost", "fog", "grey"] as const)
+    expect(firstReaction("weather", "neutral", "", "Leeds", weather).card).not.toMatch(/Leeds/);
+});
+test("rain is met with a leaf and a puddle, never as clouds or gloom", () => {
+  expect(firstReaction("weather", "neutral", "", "Leeds", "rain").line).toMatch(/puddle/);
 });
 test("a missing team or town is caught", () => {
   expect(linkFailed('Couldn\'t find "asdf"')).toBe(true);
   expect(linkFailed("☀️ Sunny · 22°C in Leeds")).toBe(false);
 });
-test("the first pack is five different Finis with every role, whatever the deal", () => {
+test("the first pack is five different Finiboos with every role, whatever the deal", () => {
   const role = (id: number) => roster.find((f) => f.tokenId === id)!.role;
   for (let i = 0; i < 30; i++) {
     const deck = [...roster.slice(i), ...roster.slice(0, i)];

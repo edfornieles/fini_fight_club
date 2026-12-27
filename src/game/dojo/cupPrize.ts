@@ -7,9 +7,9 @@ import type { Tier } from "./ladder";
 export type CupPrize = { stars: number; snacks: SnackKind[]; gear: GearId[] };
 
 const TABLE: Record<Tier, { stars: number; snacks: SnackKind[]; gear: number }> = {
-  meadow: { stars: 120, snacks: ["honeycake", "cookie", "cookie", "strawberry"], gear: 1 },
-  sunset: { stars: 200, snacks: ["jelly", "honeycake", "cookie", "picnic"], gear: 1 },
-  moonlit: { stars: 320, snacks: ["jelly", "jelly", "honeycake", "picnic", "cookie"], gear: 2 },
+  meadow: { stars: 120, snacks: ["honey", "acorn", "acorn", "berry"], gear: 1 },
+  sunset: { stars: 200, snacks: ["fizzy_pop", "honey", "acorn", "picnic"], gear: 1 },
+  moonlit: { stars: 320, snacks: ["fizzy_pop", "fizzy_pop", "honey", "picnic", "acorn"], gear: 2 },
 };
 
 export function cupPrize(tier: Tier | undefined, seed: number): CupPrize {

@@ -1,5 +1,5 @@
 /**
- * Per-Fini custom nicknames. Keyed by tokenId (works for real NFTs and off-chain
+ * Per-Fini custom nicknames. Keyed by tokenId (works for real Finis and
  * game-Finis alike), persisted locally. A nickname overrides the Fini's default
  * generated name wherever `displayFiniName` is used.
  */
@@ -37,5 +37,5 @@ export function finiNickname(tokenId: string | number): string | null {
 export function displayFiniName(fini: { id?: string | number; tokenId?: string | number; name?: string }): string {
   const key = fini.tokenId ?? fini.id;
   const nick = key != null ? finiNickname(key) : null;
-  return nick ?? fini.name ?? "Fini";
+  return nick ?? fini.name ?? "Finiboo";
 }

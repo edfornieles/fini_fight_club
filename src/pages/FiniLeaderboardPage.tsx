@@ -14,7 +14,7 @@ import { useTeamStore } from "../state/teamStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import {
   BATTLE_CAP, CUP_BONUS, DRAW_PTS, GROUP, RUNGS, WIN_PTS,
-  TROPHY_COINS, cupName, currentLeague, heldCup, mightiest, seatName, standings, weekEnds,
+  TROPHY_SNACKS, cupName, currentLeague, heldCup, mightiest, seatName, standings, weekEnds,
 } from "../game/dojo/league";
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { useRallyBoard } from "../lib/rallyBoard";
@@ -56,7 +56,7 @@ function RallyPodium({ times: mine, canOpen,track }: { track:Track; times: Rally
       <header>
         <div>
           <span className="rally-podium__eyebrow">🏁 {courses[track].name} · {shared ? "everyone’s fastest three laps" : "fastest three laps"}</span>
-          <h2>Fini Rally champions</h2>
+          <h2>Finiboo Rally champions</h2>
         </div>
         <Link className="league-btn" to={"/race?track="+track}>Race now →</Link>
         <Link to={track==="wood"?"/leaderboard?track=cove#rally":"/leaderboard#rally"}>View {track==="wood"?"Coral Cove":"Acornwood"} times →</Link>
@@ -98,7 +98,7 @@ function RallyPodium({ times: mine, canOpen,track }: { track:Track; times: Rally
               ))}
             </ol>
           )}
-          <p className="rally-podium__note">{shared ? "Best times from every signed-in player. Sign in and race to put your Finis on the board." : "Fastest times from races played on this device. Sign in to race on the shared board."}</p>
+          <p className="rally-podium__note">{shared ? "Best times from every signed-in player. Sign in and race to put your Finiboos on the board." : "Fastest times from races played on this device. Sign in to race on the shared board."}</p>
         </>
       )}
     </section>
@@ -133,7 +133,7 @@ export function FiniLeaderboardPage() {
     .map((f) => ({ f, xp: xpByToken[String(f.tokenId)] ?? 0, stars: starsByToken[String(f.tokenId)] ?? 0 }))
     .filter(({ f, xp }) => xp > 0 || squad.includes(f.tokenId))
     .sort((a, b) => b.stars - a.stars || b.xp - a.xp);
-  const byIdName = (id: number) => { const f = roster.find((x) => x.tokenId === id); return f ? displayFiniName(f) : "A Fini"; };
+  const byIdName = (id: number) => { const f = roster.find((x) => x.tokenId === id); return f ? displayFiniName(f) : "A Finiboo"; };
   const spots = rung.podium === "mighty"
     ? mightiest(rows).map((m) => ({ label: byIdName(m.id), sub: `💥 ${m.damage} damage · ${m.team}`, you: m.you, ids: [m.id] }))
     : rows.slice(0, 3).map((r) => ({ label: r.name, sub: `${r.points} points`, you: r.you, ids: r.finis ?? [] }));
@@ -154,7 +154,7 @@ export function FiniLeaderboardPage() {
           </Suspense>
         </div>
         <div className="league-hero__card ench-frame">
-          <span className="league-hero__eyebrow">{rung.podium === "mighty" ? "Mightiest Finis this week" : "Top teams this week"} · {daysLeft ? `${daysLeft} day${daysLeft > 1 ? "s" : ""} left` : "Ends tonight"}</span>
+          <span className="league-hero__eyebrow">{rung.podium === "mighty" ? "Mightiest Finiboos this week" : "Top teams this week"} · {daysLeft ? `${daysLeft} day${daysLeft > 1 ? "s" : ""} left` : "Ends tonight"}</span>
           <h1><span className="league-cup3d" aria-hidden="true"><Suspense fallback={rung.icon}><CupBadge color={rung.color} /></Suspense></span>{rung.name}</h1>
           {league.battles ? (
             <p>
@@ -165,7 +165,7 @@ export function FiniLeaderboardPage() {
             <p>Play a cup battle to join this week’s season. Every win earns points for {teamName}.</p>
           )}
           {heldCup(league) != null && (
-            <p className="league-hero__cup">🏆 {teamName} holds the <b>{cupName(heldCup(league)!)}</b> this week: +{TROPHY_COINS} coin at the start of every cup run.</p>
+            <p className="league-hero__cup">🏆 {teamName} holds the <b>{cupName(heldCup(league)!)}</b> this week: +{TROPHY_SNACKS} snack in your bag for every cup run.</p>
           )}
           <div className="league-hero__meter">
             <div><dt>Points</dt><dd>{league.points}</dd></div>
@@ -222,9 +222,9 @@ export function FiniLeaderboardPage() {
               <div><dt>📅 How long</dt><dd>A season lasts one week, Monday to Sunday. A new one starts every Monday.</dd></div>
               <div><dt>🏆 Points</dt><dd>Win {WIN_PTS}, draw {DRAW_PTS}. Winning the whole cup adds {CUP_BONUS}. Sunset Cup battles count double, Moonlit triple.</dd></div>
               <div><dt>🧠 Skill beats time</dt><dd>Only your first {BATTLE_CAP} battles each week count. Winning harder cups with a clever team earns more than playing all day.</dd></div>
-              <div><dt>🪵 The podium</dt><dd>The top three teams in your group stand on the tree stumps, all three Finis together.</dd></div>
-              <div><dt>🌰 The league cup</dt><dd>The team that finishes 1st in its group holds that league’s cup for the whole next week. While you hold it, every cup run starts with {TROPHY_COINS} extra coin.</dd></div>
-              <div><dt>🏆 What’s at stake</dt><dd>1st place holds the {cupName(0)} for the next week and wins 3 Acorn Packs. 2nd wins 2 packs, 3rd to 5th win 1. Play 10 battles in a week for a bonus pack. You never lose a Fini.</dd></div>
+              <div><dt>🪵 The podium</dt><dd>The top three teams in your group stand on the tree stumps, all three Finiboos together.</dd></div>
+              <div><dt>🌰 The league cup</dt><dd>The team that finishes 1st in its group holds that league’s cup for the whole next week. While you hold it, you can pack {TROPHY_SNACKS} extra snack for every cup run.</dd></div>
+              <div><dt>🏆 What’s at stake</dt><dd>1st place holds the {cupName(0)} for the next week and wins 3 Acorn Packs. 2nd wins 2 packs, 3rd to 5th win 1. Play 10 battles in a week for a bonus pack. You never lose a Finiboo.</dd></div>
             </dl>
             {(league.ribbons?.length ?? 0) > 0 && (
               <div className="league-ribbons">
@@ -240,9 +240,9 @@ export function FiniLeaderboardPage() {
 
         <section className="league-stars ench-panel">
           <h2>Your star players</h2>
-          <p>The Fini who does the most in a battle wins a star.</p>
+          <p>The Finiboo who does the most in a battle wins a star.</p>
           {ranked.length === 0 ? (
-            <Link className="league-btn" to="/start">Choose your Finis →</Link>
+            <Link className="league-btn" to="/start">Choose your Finiboos →</Link>
           ) : (
             <ol className="fini-board__list">
               {ranked.map(({ f, xp, stars }, i) => (

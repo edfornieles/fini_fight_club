@@ -17,7 +17,6 @@ const BASE_TRAITS: FiniTraits = {
   family: "ETH",
   frequency: "Hourly",
   clan: "Blades",
-  latestDelta: 0,
 };
 
 // ─── determinism ───────────────────────────────────────────────────────────
@@ -241,7 +240,7 @@ describe("family fairness", () => {
     // low-volAff tanks. This spread ensures different families shine in different
     // conditions — the market-based fairness layer.
     const affinities = ALL_COIN_FAMILIES.map(f =>
-      traitsToStats({ tokenId: 1, family: f, frequency: "Hourly", clan: "Stickies", latestDelta: 0 })
+      traitsToStats({ tokenId: 1, family: f, frequency: "Hourly", clan: "Stickies" })
         .volatilityAffinity,
     );
     const range = Math.max(...affinities) - Math.min(...affinities);
@@ -250,8 +249,8 @@ describe("family fairness", () => {
   });
 
   it("stat archetypes are distinct: tank (BTC) vs glass cannon (SOL)", () => {
-    const btc = traitsToStats({ tokenId: 1, family: "BTC", frequency: "Hourly", clan: "Stickies", latestDelta: 0 });
-    const sol = traitsToStats({ tokenId: 2, family: "SOL", frequency: "Hourly", clan: "Stickies", latestDelta: 0 });
+    const btc = traitsToStats({ tokenId: 1, family: "BTC", frequency: "Hourly", clan: "Stickies" });
+    const sol = traitsToStats({ tokenId: 2, family: "SOL", frequency: "Hourly", clan: "Stickies" });
     // BTC must have meaningfully more HP and defense.
     expect(btc.maxHealth).toBeGreaterThan(sol.maxHealth);
     expect(btc.defense).toBeGreaterThan(sol.defense);

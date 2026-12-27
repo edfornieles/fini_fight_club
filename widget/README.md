@@ -1,0 +1,56 @@
+# The Finiboo widget app
+
+![The app and the widget on an emulated Pixel 4](pictures.jpg)
+
+An Android app: rip a pack, pick a favourite, and it lives on your home screen, reacting to something you care about. The website doesn't use anything in this folder.
+
+- `web/`: the app's screens, in 3D. They reuse the meadow, faces and voices in `../src`, and take their look from `../src/styles/finiboo.css`.
+- `android/`: the app around them, the home screen widget, and the code that looks things up (`Sources.java`).
+- `scripts/`: gathering the Finis, painting the widget's backgrounds, and the phone test.
+
+## Working on it
+
+```
+npm run widget:prepare     # fetches the 30 Finis once (about 50 MB)
+npm run widget:dev         # http://localhost:5199, with made-up readings
+npm run widget:test
+npm run widget:build       # then: gradle -p widget/android assembleDebug
+npm run widget:laptop      # a whole phone in one web page: home screen, widget and app
+```
+
+`?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Visits` and `Trips` are worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers.
+
+In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
+
+`scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them.
+
+GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then uses it on an emulated Pixel 4 with real taps (`scripts/phone.mjs`).
+
+## Where the readings come from
+
+| Link | From | Before selling the app |
+| --- | --- | --- |
+| Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
+| Football | TheSportsDB, shared test key | Needs their paid key |
+| A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
+| Steam | Public profile pages | The profile has to be public. Check Steam's terms |
+| Chess | Chess.com's public API | Check their terms |
+| Countdown, Battery, Day and night | The phone | Nothing |
+
+Prices only ever cover shares and funds.
+
+## Stars, treats and accounts
+
+The rules are the website's: `../src/world/home.ts` says what a treat, a cuddle, the daily gift and the daily jobs do, and a pack costs 250 stars. `web/src/care.ts` keeps this phone's copy. The widget can't run those rules while the app is shut, so the app leaves it a note of what's in the cupboard, `Care.java` feeds from that, and the app counts it all when it next opens.
+
+Signing in is optional (`web/src/member.ts`). Signed out, everything stays on the phone. Signed in, the cards, stars, favourite, names and treats are the ones on the fini.boo account. Links and what people tell a Finiboo stay on the phone either way. Sign-in is hidden unless the app is built with `VITE_FINI_SUPABASE_URL` and `VITE_FINI_SUPABASE_KEY` (the public key), and Supabase has to allow `finiboo://signed-in` as a redirect address.
+
+## Chat
+
+Replies are written by hand and picked on the phone (`web/src/chat.ts`), so they cost nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
+
+`Chat.java` can ask an AI instead. It needs a server that checks the anonymous pass, limits each phone, and repeats the helpline check. That server isn't built yet, and it must not be the website's open `/api/bud-chat`. Build with `FINI_CHAT_URL`, `FINI_SUPABASE_URL` and `FINI_SUPABASE_ANON_KEY` to use it.
+
+## Fonts
+
+Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.org).

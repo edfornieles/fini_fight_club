@@ -2,9 +2,10 @@ import { createPortal } from "react-dom";
 import { BannerPicker } from "../components/TeamBanner";
 import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
-import { PANTRY_SNACKS, drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
+import { drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
+import { ItemIcon } from "../components/ItemIcon";
 import { SuggestInput } from "../components/SuggestInput";
-import { FiniTile } from "./TradePage";
+import { FiniTile } from "../components/FiniTile";
 import "./trade.css";
 import { useBestBud } from "../state/bestBud";
 /** Onboarding: sign in, rip open a 10-Fini booster pack, pick your official three, name them. */
@@ -63,7 +64,7 @@ function Tile({
 }
 
 export function StartPage() {
-  const {unread}=useTradeMat();
+  const {unread,linked}=useTradeMat();
   const { id, email, starters, playOnThisDevice } = useAccount();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -99,6 +100,7 @@ export function StartPage() {
       )}
       <div>
         {isRoom && unread && <Link className="trade-alert" to="/trade">✦ Trade complete · See who joined →</Link>}
+        {isRoom && !unread && linked && linked.status !== "gone" && <Link className="trade-alert" to="/trade">✦ A friend sent you a swap · Take a look →</Link>}
         {step && id && <Steps now={step} />}
         {!id ? null : !starters ? (
           <Pick onKept={() => setNaming(true)} />
@@ -127,7 +129,7 @@ export function StartPage() {
 function Steps({ now }: { now: number }) {
   return (
     <ol className="starter-steps" aria-label="Getting started">
-      {["Sign in", "Open your pack", "Name & best bud", "Link their world"].map((label, i) => (
+      {["Sign in", "Open your pack", "Name & favourite", "Link their world"].map((label, i) => (
         <li key={label} aria-current={now === i + 1 ? "step" : undefined}>
           <span>{i + 1}</span>
           {label}
@@ -236,7 +238,7 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
         </button>
         <h2>Log in or sign up</h2>
         <p className="auth-modal__sub">
-          {id ? "Keep your Finis safe and see them on any device." : "Save your official three across devices, or skip for now and try on this device."}
+          {id ? "Keep your Finiboos safe and see them on any device." : "Save your official three across devices, or skip for now and try on this device."}
         </p>
         <SignIn action="Email me a link" sentNote="Open it on this device to carry on." />
         <button
@@ -306,7 +308,7 @@ function Pick({ onKept }: { onKept: () => void }) {
           Your booster pack is ready!
         </h1>
         <p className="starter-lead">
-          Ten random Finis are sealed inside. Rip it open and pick the three you love most — you'll discover their rarity only after you choose.
+          Ten random Finiboos are sealed inside. Rip it open and pick the three you love most — you'll discover their rarity only after you choose.
         </p>
         <button
           type="button"
@@ -318,7 +320,7 @@ function Pick({ onKept }: { onKept: () => void }) {
           <div className="booster-pack__body">
             <span className="booster-pack__tag">SERIES 1</span>
             <div className="booster-pack__emblem" aria-hidden="true">✨</div>
-            <div className="booster-pack__logo">fini</div>
+            <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
             <div className="booster-pack__stars">10 random cards · keep 3</div>
           </div>
         </button>
@@ -347,7 +349,7 @@ function Pick({ onKept }: { onKept: () => void }) {
           <p className="starter-lead" style={{ margin: "8px 0 0" }}>
             {allRevealed
               ? "Pick the three you love most — their rarity stays a surprise until you lock them in."
-              : "Flip them one by one or reveal all to meet all ten Finis inside."}
+              : "Flip them one by one or reveal all to meet all ten Finiboos inside."}
           </p>
         </div>
         {!allRevealed && (
@@ -379,7 +381,7 @@ function Pick({ onKept }: { onKept: () => void }) {
               <div className="pack-card-inner">
                 <div className="pack-face pack-face--back" aria-hidden="true">
                   <span>★</span>
-                  fini
+                  <img src="/finiboo-logo.svg" alt="" />
                 </div>
                 <div className="pack-face pack-face--front">
                   {isRevealed && (
@@ -465,13 +467,13 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
   return (
     <form className="starter-naming" onSubmit={submit}>
       <h1 ref={heading} tabIndex={-1}>
-        Name your companions, and pick your best bud
+        Name your companions, and pick your favourite
       </h1>
       <p className="starter-lead">
         {luckText}
-        {packSnacks.length > 0 && ` Your pack also had ${packSnacks.map((k) => PANTRY_SNACKS[k].icon).join("")} snacks for the pantry!`}{" "}
-        Keep the names they came with, or choose your own. Then choose your best bud: your
-        true Fini. They're the face of your account, and they can never be lost, traded or put up in a duel.
+        {packSnacks.length > 0 && <> Your pack also had {packSnacks.map((k, i) => <ItemIcon key={i} id={k} />)} for the pantry!</>}{" "}
+        Keep the names they came with, or choose your own. Then choose your favourite: your
+        true Finiboo. They're the face of your account, and they can never be lost, traded or put up in a duel.
       </p>
       <div className="starter-names starter-names--cards">
         {chosen.map((f) => {
@@ -483,7 +485,7 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
                 role="radio"
                 aria-checked={isBud}
                 tabIndex={0}
-                aria-label={`Make ${displayFiniName(f)} your best bud`}
+                aria-label={`Make ${displayFiniName(f)} your favourite`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -506,9 +508,9 @@ function Name({ starters, onDone }: { starters: number[]; onDone: () => void }) 
           );
         })}
       </div>
-      <p className="starter-fine">{bud ? "💛 Best bud chosen. Tap another card to change." : "Tap a card to make them your best bud."}</p>
+      <p className="starter-fine">{bud ? "💛 Favourite chosen. Tap another card to change." : "Tap a card to make them your favourite."}</p>
       <button className="starter-button" disabled={!bud}>
-        {bud ? "Next: link their world →" : "Pick your best bud to continue"}
+        {bud ? "Next: link their world →" : "Pick your favourite to continue"}
       </button>
     </form>
   );
@@ -597,7 +599,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
         </span>
       </h1>
       <p className="starter-lead">
-        Give each Fini something real to feel — local weather, your favourite team, Mars skies, or your bedtime clock. You can change these anytime.
+        Give each Finiboo something real to feel — local weather, your favourite team or your bedtime clock. You can change these anytime.
       </p>
 
       <div className="connect-grid">
@@ -676,7 +678,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
                 </div>
               ) : (
                 <p className="connect-blurb">
-                  {activeSource ? activeSource.blurb : "Leaves this Fini gently idling until you connect something later."}
+                  {activeSource ? activeSource.blurb : "Leaves this Finiboo gently idling until you connect something later."}
                 </p>
               )}
             </div>
@@ -686,7 +688,7 @@ function Connect({ starters, onDone }: { starters: number[]; onDone: () => void 
 
       <div className="connect-footer">
         <button type="submit" className="starter-button">
-          Enter Fini World →
+          Enter Finiboo World →
         </button>
         <button
           type="button"
@@ -714,7 +716,6 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
   const [selectedId, setSelectedId] = useState<number | null>(bestBud ?? starters[0] ?? null);
 
   const team = finis(starters);
-  const budFini = team.find((f) => f.tokenId === bestBud);
   const summary = readTeamSummary(starters);
   const [bannerOpen, setBannerOpen] = useState(false);
   const selectedFini = team.find((f) => f.tokenId === selectedId);
@@ -768,10 +769,10 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
               </button>
             </div>
           )}
-          {!budFini && selectedFini && accountId && (
+          {selectedFini && selectedFini.tokenId !== bestBud && accountId && (
             <div className="room-stats-pills">
               <button type="button" className="is-badge" onClick={() => chooseBud(accountId, selectedFini.tokenId)}>
-                💛 Make {selectedName} my best bud
+                💛 Make {selectedName} my favourite
               </button>
             </div>
           )}
@@ -804,7 +805,7 @@ function Team({ starters, onEditLinks }: { starters: number[]; onEditLinks: () =
         <div className="room-walk-hint" aria-live="polite">
           {selectedName
             ? <><span className="room-hint-more">{selectedName}: </span>tap again for a cuddle · pick a treat<span className="room-hint-more"> from the tray · tap the floor to walk</span></>
-            : "Tap a Fini to be with them"}
+            : "Tap a Finiboo to be with them"}
         </div>
       </div>
     </div>

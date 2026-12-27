@@ -1,0 +1,45 @@
+/** The moves this app ships with. scripts/prepare.mjs reads the names from this file. */
+import type { Mood } from "./native";
+
+export const MOOD_CLIP: Record<Mood, string> = {
+  thrilled: "fin_dance",
+  happy: "fin_happy_idle2",
+  calm: "fin_neutral_idle",
+  sleepy: "fin_neutral_yawn",
+  sad: "fin_mope",
+  poorly: "fin_neutral_littlecold",
+};
+export const WAVE = "fin_wave", JUMP = "fin_happy_jump", EAT = "fin_custom_eat", CHEER = "fin_superhappy_jumpwave", SURPRISE = "fin_hugesurprise";
+
+/** In the rain: a leaf to stand under, and a puddle. Times are in seconds, and match scripts/anim/make_clips.py. */
+export const LEAF = { clip: "fin_custom_leaf", up: 62 / 30, down: 92 / 30, drip: 100 / 30, plip: 112 / 30, settled: 140 / 30 };
+export const PUDDLE = { clip: "fin_custom_puddle", spots: 10 / 30, go: 34 / 30, land: 51 / 30, stomps: [70 / 30, 80 / 30, 90 / 30], proud: 96 / 30, home: 121 / 30, reach: 0.6 };
+
+/** Clear skies and snow. Same rule: seconds, matching make_clips.py. */
+export const BASK = { clip: "fin_custom_bask", full: 70 / 30, sigh: 84 / 30 };
+export const FLUTTER = { clip: "fin_custom_butterfly", sees: 14 / 30, lands: 48 / 30, giggles: 56 / 30, leaves: 98 / 30, hops: [116 / 30, 134 / 30], wave: 143 / 30 };
+export const GAZE = { clip: "fin_custom_stargaze" };
+export const WISH = { clip: "fin_custom_wish", spots: 10 / 30, across: 46 / 30, folds: 64 / 30, wished: 112 / 30, eee: 118 / 30 };
+export const FLAKE = { clip: "fin_custom_snowflake", out: 50 / 30, lands: 84 / 30, looks: 97 / 30, melts: 118 / 30 };
+export const SNOWPLAY = { clip: "fin_custom_snowplay", pats: [22 / 30, 34 / 30, 46 / 30], admires: 60 / 30, scoop: 82 / 30, throws: 92 / 30, under: 104 / 30, shakes: [138 / 30, 146 / 30], done: 156 / 30 };
+
+/** Weather that has gone on too long, and the day it changes. */
+export const FEDUP = { clip: "fin_custom_fedup", looks: 40 / 30, breath: 64 / 30, sigh: 79 / 30, huffs: 104 / 30, taps: [112 / 30, 122 / 30, 132 / 30], gives: 150 / 30 };
+export const WILT = { clip: "fin_custom_wilt", brow: 46 / 30, wiped: 70 / 30, fans: [98 / 30, 108 / 30, 118 / 30, 128 / 30, 138 / 30], sags: 150 / 30 };
+export const ATLAST = { clip: "fin_custom_atlast", sees: 9 / 30, shakes: 22 / 30, shaken: 42 / 30, leaps: [55 / 30, 125 / 30], lands: [70 / 30, 142 / 30], spins: 78 / 30, sky: 152 / 30 };
+
+/** Being woken, and getting ready for the day. */
+export const ROUSE = { clip: "fin_custom_rouse", peeps: 6 / 30, no: 16 / 30, rubs: 34 / 30, yawns: 76 / 30, blinks: 108 / 30, sees: 120 / 30, waves: 128 / 30 };
+export const STRETCH = { clip: "fin_custom_stretch", folds: 4 / 30, up: 38 / 30, phew: 90 / 30, shakes: 98 / 30 };
+export const WASH = { clip: "fin_custom_wash", scrubs: [12 / 30, 22 / 30, 32 / 30, 42 / 30], ear: 60 / 30, clean: 97 / 30 };
+
+/** Where in the move the widget's little loop is taken from: start and length, in seconds. */
+export const LOOP: Record<Mood | "rain", { clip: string; from: number; length: number }> = {
+  thrilled: { clip: "fin_dance", from: 1, length: 1.1 },
+  happy: { clip: "fin_happy_idle2", from: 0.4, length: 1.2 },
+  calm: { clip: "fin_neutral_idle", from: 0.5, length: 1.4 },
+  sleepy: { clip: "fin_neutral_yawn", from: 0.5, length: 1.6 },
+  sad: { clip: "fin_mope", from: 1, length: 1.6 },
+  poorly: { clip: "fin_neutral_littlecold", from: 1, length: 1 },
+  rain: { clip: "fin_custom_leaf", from: 4.7, length: 1.2 },
+};

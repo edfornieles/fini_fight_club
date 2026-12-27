@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
-import { CanvasTexture, type Group, type Mesh, type Sprite } from "three";
+import { CanvasTexture, type Mesh, type Sprite } from "three";
 
 /**
  * Gentle, contained mood aura for showcase views (profile hero, home-screen
@@ -10,8 +10,10 @@ import { CanvasTexture, type Group, type Mesh, type Sprite } from "three";
  *
  *   happy   — warm peach halo, rising hearts, golden sparkles
  *   neutral — a faint soft halo, nothing more
- *   sad     — a little rain cloud bobbing over its head, soft blue drizzle
- *   sick    — the same cloud, greyer, heavier and slower — "under the weather"
+ *   sad     — a dim blue halo
+ *   sick    — the same, greyer
+ *
+ * No rain here: rain means it is raining, not that a Fini is sad.
  *
  * Framing assumes the FiniStage camera (feet at y=0, head ≈ y 1.8).
  */
@@ -96,80 +98,6 @@ function RisingHearts() {
   );
 }
 
-/** Little puffy cloud over the head with drizzle falling beneath it. */
-function RainCloud({ tint, dropColor, heavy }: { tint: string; dropColor: string; heavy: boolean }) {
-  const cloud = useRef<Group>(null);
-  const dropCount = heavy ? 26 : 18;
-  const drops = useMemo(
-    () => Array.from({ length: dropCount }, (_, i) => ({
-      x: -0.24 + (((i * 0.618) % 1) * 0.48),
-      phase: ((i * 53) % 29) / 29,
-      len: 0.07 + ((i * 7) % 5) * 0.018,       // varied streak lengths
-      speedMul: 0.85 + ((i * 11) % 7) * 0.05,  // slight speed variation
-    })),
-    [dropCount],
-  );
-  // Vertical gradient: transparent tail at the top → bright tip at the bottom,
-  // so each drop reads as a soft falling streak, not a solid pill.
-  const streakTex = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = 4; c.height = 64;
-    const g = c.getContext("2d")!;
-    const grd = g.createLinearGradient(0, 0, 0, 64);
-    grd.addColorStop(0, "rgba(255,255,255,0)");
-    grd.addColorStop(0.7, "rgba(255,255,255,0.7)");
-    grd.addColorStop(1, "rgba(255,255,255,1)");
-    g.fillStyle = grd; g.fillRect(0, 0, 4, 64);
-    return new CanvasTexture(c);
-  }, []);
-  const dropRefs = useRef<(Mesh | null)[]>([]);
-  const fallSpeed = heavy ? 0.55 : 0.75;
-  const TOP = 1.9, BOTTOM = 1.35; // drizzle stops near the head so it never hides the face
-  const CLOUD_Y = 2.03;           // low enough that the top puff stays inside the frame
-
-  // Drops follow the drifting cloud so the rain always falls from it.
-  const cloudX = () => cloud.current?.position.x ?? 0.05;
-
-  useFrame((s) => {
-    const t = s.clock.elapsedTime;
-    if (cloud.current) {
-      cloud.current.position.y = CLOUD_Y + Math.sin(t * 1.1) * 0.03;
-      cloud.current.position.x = 0.05 + Math.sin(t * 0.5) * 0.04;
-    }
-    drops.forEach((d, i) => {
-      const m = dropRefs.current[i];
-      if (!m) return;
-      const k = (t * fallSpeed * d.speedMul + d.phase) % 1;
-      const y = TOP - k * (TOP - BOTTOM);
-      m.position.set(cloudX() + d.x - (TOP - y) * 0.12, y, 0.05); // slant with the wind
-      const fadeIn = Math.min(1, k / 0.12), fadeOut = k > 0.8 ? (1 - k) / 0.2 : 1;
-      (m.material as any).opacity = 0.8 * fadeIn * fadeOut;
-    });
-  });
-
-  const puffs: [number, number, number, number][] = [
-    [-0.17, 0, 0, 0.145], [0, 0.05, 0, 0.18], [0.17, 0, 0, 0.14], [0.07, -0.04, 0.07, 0.13], [-0.09, -0.04, 0.07, 0.12],
-  ];
-  return (
-    <>
-      <group ref={cloud} position={[0.05, CLOUD_Y, 0.05]}>
-        {puffs.map(([x, y, z, r], i) => (
-          <mesh key={i} position={[x, y, z]}>
-            <sphereGeometry args={[r, 20, 16]} />
-            <meshStandardMaterial color={tint} roughness={0.9} transparent opacity={0.95} />
-          </mesh>
-        ))}
-      </group>
-      {drops.map((d, i) => (
-        <mesh key={i} ref={(el) => { dropRefs.current[i] = el; }} rotation={[0, 0, 0.12]}>
-          <planeGeometry args={[0.009, d.len]} />
-          <meshBasicMaterial map={streakTex} color={dropColor} transparent opacity={0.8} depthWrite={false} toneMapped={false} />
-        </mesh>
-      ))}
-    </>
-  );
-}
-
 export function FiniMoodAura({ mood }: { mood?: AuraMood | null }) {
   if (!mood) return null;
   if (mood === "happy") {
@@ -184,11 +112,5 @@ export function FiniMoodAura({ mood }: { mood?: AuraMood | null }) {
   if (mood === "neutral") {
     return <Halo color="rgba(240,190,215,0.4)" opacity={0.8} />;
   }
-  const heavy = mood === "sick";
-  return (
-    <group>
-      <Halo color={heavy ? "rgba(140,160,170,0.45)" : "rgba(130,170,240,0.45)"} opacity={0.85} />
-      <RainCloud tint={heavy ? "#b9c2c6" : "#eef3fb"} dropColor={heavy ? "#7f9fb3" : "#7fb2ff"} heavy={heavy} />
-    </group>
-  );
+  return <Halo color={mood === "sick" ? "rgba(140,160,170,0.45)" : "rgba(130,170,240,0.45)"} opacity={0.85} />;
 }

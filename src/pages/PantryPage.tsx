@@ -8,6 +8,8 @@ import { MAX_ENERGY, PANTRY_SNACKS, formatWait, msToNext, type SnackKind } from 
 import { GEAR, GEAR_LIST, type GearId } from "../game/gear";
 import { useAccount } from "../state/accountStore";
 import { useEnergy } from "../state/energyStore";
+import { favouriteFood } from "../world/home";
+import { ItemIcon } from "../components/ItemIcon";
 import { displayFiniName } from "../state/finiNamesStore";
 import "./pantry.css";
 
@@ -65,7 +67,7 @@ export function PantryPage() {
               const have = e.pantry[k] ?? 0;
               return (
                 <article key={k} className="treat">
-                  <div className="treat__icon" aria-hidden="true">{t.icon}</div>
+                  <div className="treat__icon" aria-hidden="true"><ItemIcon id={k} /></div>
                   <h3>{t.name}</h3>
                   <p>{t.blurb}</p>
                   <b className="treat__effect">{t.team ? `+${t.energy} ⚡ whole team` : t.energy >= MAX_ENERGY ? "Full ⚡ refill" : `+${t.energy} ⚡`}</b>
@@ -74,7 +76,7 @@ export function PantryPage() {
                     <button
                       type="button"
                       disabled={stars < t.price}
-                      onClick={() => e.buySnack(k) && say(`${t.icon} ${t.name} added to your pantry!`)}
+                      onClick={() => e.buySnack(k) && say(`${t.name} added to your pantry!`)}
                     >
                       Buy · ⭐ {t.price}
                     </button>
@@ -87,7 +89,7 @@ export function PantryPage() {
 
         <section className="pantry-section">
           <h2>🥄 Feeding time</h2>
-          <p className="pantry-lead">Pick a Fini, then tap a treat to feed them. Or feed them in their room by dragging a snack to their mouth.</p>
+          <p className="pantry-lead">Pick a Finiboo, then tap a treat to feed them. The first three treats a day bring you closer, even when they're full, and their favourite counts double.</p>
           <div className="feed-who" role="radiogroup" aria-label="Who to feed">
             {everyone.map((f) => (
               <button
@@ -100,6 +102,7 @@ export function PantryPage() {
               >
                 <b>{displayFiniName(f)}</b>
                 <small>{energyLine(f.tokenId)}</small>
+                <small>Loves <ItemIcon id={favouriteFood(f.tokenId)} /> {PANTRY_SNACKS[favouriteFood(f.tokenId)].name.toLowerCase()}</small>
               </button>
             ))}
           </div>
@@ -116,14 +119,14 @@ export function PantryPage() {
                   disabled={!have || (!t.team && !target)}
                   onClick={() => {
                     if (t.team) {
-                      say(e.feedTeam(starters, k) ? `${t.icon} Picnic time! Your whole team got +${t.energy} ⚡` : "Everyone's already full. Save the picnic for later!");
+                      say(e.feedTeam(starters) ? `Picnic time! Your whole team got +${t.energy} ⚡` : "Everyone's already full. Save the picnic for later!");
                     } else if (target) {
                       const got = e.feed(target.tokenId, k);
-                      say(got > 0 ? `${t.icon} ${displayFiniName(target)} munched it: +${got} ⚡` : `${displayFiniName(target)} is already full. Your treat is saved for later.`);
+                      say(got ? `${displayFiniName(target)} munched it${k === favouriteFood(target.tokenId) ? ", their favourite" : ""}! ${[got.energy && `+${got.energy} ⚡`, got.closer && `+${got.closer} 💗`].filter(Boolean).join(" ")}` : `${displayFiniName(target)} is already full. Your treat is saved for later.`);
                     }
                   }}
                 >
-                  <span aria-hidden="true">{t.icon}</span>
+                  <span aria-hidden="true"><ItemIcon id={k} /></span>
                   <small>×{have}</small>
                 </button>
               );

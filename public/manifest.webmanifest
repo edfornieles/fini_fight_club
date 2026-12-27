@@ -1,6 +1,6 @@
 {
-  "name": "Fini — Living Digital Companions",
-  "short_name": "Fini",
+  "name": "Finiboo — Living Digital Companions",
+  "short_name": "Finiboo",
   "description": "Cute digital companions that feel your world — weather, football, bedtime, and tiny clearing duels.",
   "start_url": "/start",
   "display": "standalone",
@@ -9,8 +9,8 @@
   "theme_color": "#f4a6c4",
   "icons": [
     {
-      "src": "/fini-logo.png",
-      "sizes": "256x256",
+      "src": "/app-icon.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },

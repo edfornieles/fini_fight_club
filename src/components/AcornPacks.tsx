@@ -1,7 +1,9 @@
 /** Unopened Acorn Packs: shake, tear, and three cards flip over one by one.
  *  Rewards are saved the moment the pack is torn, so a refresh can't lose or repeat them. */
 import { useState } from "react";
+import { atHome } from "../state/homeStore";
 import { useEnergy } from "../state/energyStore";
+import { ItemIcon } from "./ItemIcon";
 import { drawSnacks } from "../game/energy";
 import { roster } from "../game/run/roster";
 import { SOUVENIRS } from "../game/dojo";
@@ -13,15 +15,15 @@ import "./acornPacks.css";
 
 const nameOf = (id: number) => {
   const f = roster.find((x) => x.tokenId === id);
-  return f ? displayFiniName(f) : "your Fini";
+  return f ? displayFiniName(f) : "your Finiboo";
 };
 function describe(c: PackCard) {
   switch (c.kind) {
     case "souvenir": return { icon: c.emoji, title: c.label, text: "A new souvenir for your dojo!", tone: "rare" };
-    case "coins": return { icon: "🪙", title: `+${c.amount} coins`, text: "Extra coins for your next cup run", tone: "gold" };
+    case "coins": return { icon: "🎒", title: "Bigger bag", text: "Pack one more snack for your next cup", tone: "gold" };
     case "bond": return { icon: "💗", title: "Friendship biscuit", text: `${nameOf(c.tokenId)} feels closer to the team`, tone: "pink" };
     case "xp": return { icon: "✨", title: `+${c.amount} XP`, text: `for ${nameOf(c.tokenId)}`, tone: "mint" };
-    case "snack": return { icon: c.snack === "cookie" ? "🍪" : "🍓", title: `${c.amount} ${c.snack}${c.amount > 1 ? "s" : ""}`, text: "Snacks for your pantry: feed them for ⚡", tone: "pink" };
+    case "snack": return { icon: <ItemIcon id={c.snack} />, title: `${c.amount} ${c.snack === "berry" ? (c.amount > 1 ? "berries" : "berry") : c.amount > 1 ? "acorns" : "acorn"}`, text: "Snacks for your pantry: feed them for ⚡", tone: "pink" };
   }
 }
 
@@ -42,7 +44,7 @@ export function AcornPacks({ practice = false }: { practice?: boolean }) {
     const snacks = drawSnacks(seed, 2);
     const drawn: PackCard[] = [
       ...openPack(seed, squad, unowned),
-      ...(["strawberry", "cookie"] as const)
+      ...(["berry", "acorn"] as const)
         .map((k) => ({ kind: "snack" as const, snack: k, amount: snacks.filter((x) => x === k).length }))
         .filter((c) => c.amount > 0),
     ];
@@ -52,12 +54,14 @@ export function AcornPacks({ practice = false }: { practice?: boolean }) {
       const xp = { ...career.xpByToken }, bonds = { ...career.bonds };
       let head = league.headStart ?? 0;
       const souvenirs = [...career.souvenirs];
+      const closer: Record<number, number> = {};
       for (const c of drawn) {
         if (c.kind === "xp") xp[c.tokenId] = (xp[c.tokenId] ?? 0) + c.amount;
-        if (c.kind === "bond") bonds[c.tokenId] = (bonds[c.tokenId] ?? 0) + c.amount;
+        if (c.kind === "bond") { bonds[c.tokenId] = (bonds[c.tokenId] ?? 0) + c.amount; closer[c.tokenId] = (closer[c.tokenId] ?? 0) + c.amount; }
         if (c.kind === "coins") head += c.amount;
         if (c.kind === "souvenir" && !souvenirs.includes(c.id as never)) souvenirs.push(c.id as never);
       }
+      if (Object.keys(closer).length) atHome({ do: "fought", bonds: closer });
       career.save({ xpByToken: xp, bonds, souvenirs, league: { ...league, packs: (league.packs ?? 1) - 1, headStart: head } });
     }
     setCards(drawn);
@@ -110,7 +114,7 @@ export function AcornPacks({ practice = false }: { practice?: boolean }) {
             <div key={p.place}><b>{p.place}</b><span>{"🌰".repeat(p.packs)} {p.packs} pack{p.packs > 1 ? "s" : ""} {p.extra ?? ""}</span></div>
           ))}
           <div><b>Taking part</b><span>🌰 1 pack for playing {TAKING_PART} battles in a week</span></div>
-          <dd>Each pack has 3 cards: coins for your next cup, XP, friendship biscuits, and sometimes a rare souvenir for your dojo.</dd>
+          <dd>Each pack has 3 cards: a bigger bag for your next cup, XP, friendship biscuits, and sometimes a rare souvenir for your dojo.</dd>
           {practice && <dd className="packs__practice">Practice pack: shown for testing only and not saved.</dd>}
         </dl>
       </div>

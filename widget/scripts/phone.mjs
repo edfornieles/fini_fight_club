@@ -1,0 +1,278 @@
+/** Uses the app on a real or emulated phone the way a person would, with real taps, and keeps pictures.
+ *  `node widget/scripts/phone.mjs <folder for pictures>`, with the phone on adb and the app installed. */
+import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+
+const out = process.argv[2] ?? "shots", APP = "boo.fini.widget", failed = [];
+mkdirSync(out, { recursive: true });
+writeFileSync(`${out}/report.txt`, "");
+const adb = (...a) => execFileSync("adb", a, { maxBuffer: 1e8 });
+const sh = (c) => adb("shell", c).toString();
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const note = (s) => { console.log(s); appendFileSync(`${out}/report.txt`, s + "\n"); };
+const check = (what, ok, more = "") => { note(`${ok ? "ok  " : "FAIL"} ${what} ${more}`); if (!ok) failed.push(what); };
+const shot = (n) => { writeFileSync("/tmp/s.png", adb("exec-out", "screencap", "-p")); spawnSync("convert", ["/tmp/s.png", "-resize", "540x", "-quality", "82", `${out}/${n}.jpg`]); };
+
+// ---- the page, over the WebView's debugging socket
+let socket, asked = 0;
+const waiting = new Map();
+async function attach() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const pid = sh(`pidof ${APP}`).trim();
+      adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
+      const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page");
+      socket = new WebSocket(page.webSocketDebuggerUrl);
+      await new Promise((ok, no) => { socket.onopen = ok; socket.onerror = no; });
+      socket.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        if (d.method === "Runtime.exceptionThrown") check("no errors in the page", false, d.params.exceptionDetails.exception?.description?.slice(0, 400));
+        if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") note("console: " + d.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 300));
+        waiting.get(d.id)?.(d.result);
+      };
+      socket.onclose = () => { for (const f of waiting.values()) f({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); };
+      send("Runtime.enable");
+      return;
+    } catch { await wait(1500); }
+  }
+  throw new Error("the page never opened");
+}
+const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); waiting.set(++asked, r); socket.send(JSON.stringify({ id: asked, method, params })); });
+const page = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+async function until(expression, ms = 60000) { for (const end = Date.now() + ms; Date.now() < end;) { try { if (await page(expression)) return true; } catch { /* the page is still opening */ } await wait(500); } return false; }
+let dpr = 1;
+const px = (n) => Math.round(n * dpr);
+const touch = (x, y) => sh(`input tap ${px(x)} ${px(y)}`);
+const drag = (x1, y1, x2, y2, ms) => sh(`input swipe ${px(x1)} ${px(y1)} ${px(x2)} ${px(y2)} ${ms}`);
+/** Taps the button that says this. */
+async function press(text) {
+  const find = `(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).includes(${JSON.stringify(text)}));if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`;
+  if (!(await until(`!!${find}`, 20000))) { check(`find "${text}"`, false, "on a page saying: " + (await page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)"))); shot("lost-" + text.replace(/\W/g, "")); return; }
+  await wait(700);
+  touch(...(await page(find)));
+  await wait(900);
+}
+const state = async () => JSON.parse(await page("FiniNative.load()"));
+
+// ---- the home screen, by what is on it
+function onScreen(match) {
+  for (let i = 0; i < 6; i++) {
+    try {
+      sh("uiautomator dump /sdcard/ui.xml");
+      const xml = sh("cat /sdcard/ui.xml"), node = [...xml.matchAll(/<node [^>]+>/g)].map((m) => m[0]).find((n) => match.test(n));
+      if (node) { const [a, b, c, d] = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return { x: (a + c) >> 1, y: (b + d) >> 1, node }; }
+    } catch { /* busy */ }
+  }
+  return null;
+}
+async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
+
+try {
+  sh(`am start -W -n ${APP}/.MainActivity`);
+  await attach();
+  note("WebView " + (await page("navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0]")));
+  dpr = await page("devicePixelRatio");
+  const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
+  note(`${W}x${H} at ${dpr}`);
+  await press("14 or over");
+  check("the pack appears", await until(ready, 90000));
+  await wait(4000);
+  shot("01-pack");
+  for (let i = 0; i < 4 && !(await page("/turn it over/.test(document.body.innerText)")); i++) {
+    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    note(`rip ${i + 1}`);
+    await wait(5000);
+  }
+  for (let i = 0; i < 5; i++) {
+    check(`card ${i + 1}`, await until("/turn it over/.test(document.body.innerText)", 30000));
+    touch(W / 2, H * 0.45);
+    await until("!!document.querySelector('.reveal button')", 20000);
+    await wait(3500);
+    shot(`03-card${i + 1}`);
+    touch(...(await page("(()=>{const r=document.querySelector('.reveal button').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")));
+    await wait(1500);
+  }
+  check("five Finis", (await state()).finis.length === 5);
+  await wait(6000);
+  shot("04-choose");
+  touch(W / 2, H * 0.55);
+  await wait(3500);
+  shot("05-picked");
+  await press("Yes,");
+  await wait(8000);
+  shot("06-link");
+  await press("Weather");
+  for (let i = 0; i < 4 && !(await page("document.querySelector('.sheet input, input')?.value")); i++) { // a busy phone can take a while to put the cursor there
+    await until("!!document.querySelector('input')", 15000);
+    const box = await page("(()=>{const r=document.querySelector('input')?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2]})()");
+    if (!box) { await press("Weather"); continue; }
+    await wait(1200);
+    touch(...box);
+    await wait(1500);
+    sh("input text London");
+    await wait(1500);
+  }
+  await until("!!document.querySelector('.found button')", 25000);
+  await wait(500);
+  shot("07-search");
+  check("finds places", await page("!!document.querySelector('.found button')"));
+  await page("document.querySelector('.found button')?.click()");
+  await wait(2500);
+  shot("08-pin");
+  await press("Add the widget");
+  await wait(3500);
+  shot("09-ask-to-add");
+  await tapScreen("Android offers to add it", /text="(Add automatically|Add to home screen|Add)"/i);
+  await wait(2500);
+  check("a widget is on the home screen", (await page("JSON.parse(FiniNative.status()).widgets")) === 1);
+
+  sh(`am start -n ${APP}/.MainActivity`);
+  await wait(6000);
+  shot("10-home");
+  note("weather: " + (await page("document.querySelector('.fact')?.innerText")));
+
+  // Every link, for real.
+  const real = {
+    weather: { value: "51.5,-0.12", label: "London" }, football: null, company: { value: "AAPL", label: "Apple" },
+    investments: { holdings: [{ value: "VOD.L", label: "Vodafone", shares: 10 }, { value: "MSFT", label: "Microsoft", shares: 1 }] },
+    steam: { value: "76561197960435530" }, chess: { value: "hikaru" }, battery: {}, countdown: { value: `${new Date().getFullYear() + 1}-12-25`, label: "Christmas" }, daylight: {},
+  };
+  await page("window.__ask=(m,a)=>new Promise(r=>{const o=window.__finiReply,id=9e5+Math.floor(Math.random()*1e5);window.__finiReply=(i,v)=>{if(i===id){window.__finiReply=o;r(v)}else o(i,v)};FiniNative.call(id,m,JSON.stringify(a));setTimeout(()=>r({error:'no answer'}),30000)}).then(JSON.stringify)");
+  for (const [source, q] of [["football", "Leeds United"], ["company", "Nintendo"], ["company", "bitcoin"]]) note(`search ${source} ${q}: ${(await page(`__ask('search',{source:'${source}',q:'${q}'})`)).slice(0, 400)}`);
+  real.football = JSON.parse(await page("__ask('search',{source:'football',q:'Leeds United'})"))[0] ?? {};
+  for (const [source, config] of Object.entries(real)) {
+    const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
+    note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);
+  }
+
+  try { const t = await (await fetch("https://steamcommunity.com/profiles/76561197960435530/?xml=1")).text(); note("steam from here: " + t.slice(0, 200).replace(/\s+/g, " ")); } catch (e) { note("steam from here: " + e); }
+
+  await press("Feed");
+  await wait(3500);
+  shot("11-feed");
+  // A snack stands in a different place when somebody is visiting, because the camera steps back.
+  const fed = "Object.values(JSON.parse(FiniNative.load()).kept.home.today.fed).reduce((a,b)=>a+b,0)", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
+  for (const [x, y] of [[0.214, 0.65], [0.357, 0.65], [0.643, 0.65], [0.44, 0.65]]) {
+    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * 0.13, 1500);
+    await wait(1500);
+    if ((await page(fed)) > 0) break;
+  }
+  shot("12-eat");
+  await wait(5000);
+  check("a treat is eaten", (await page(fed)) === 1);
+  const purse = async () => (await state()).stars, before = await purse();
+  await press("stars. Today");
+  await wait(1200);
+  await press("Open today's gift");
+  await wait(1200);
+  shot("12-today");
+  check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
+  await press("Close");
+  await press("Play");
+  await wait(3000);
+  touch(W * 0.5, H * 0.675);
+  touch(W * 0.325, H * 0.645);
+  await wait(1200);
+  shot("13-ball");
+  await wait(5000);
+  await press("Chat");
+  await press("Tell me a joke");
+  await wait(2500);
+  shot("14-chat");
+  await press("Your collection");
+  await wait(7000);
+  shot("15-family");
+  await press("Clan");
+  check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
+  await wait(1500);
+  shot("16-clan");
+  await press("Close");
+
+  const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
+  const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
+  for (let i = 0; i < 75 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
+  check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
+  const ids = (await state()).finis;
+  await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
+  // Give it some history, so there are things about the place and it is home for now.
+  const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
+  const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
+  const has = ["pond", "duck", "robot", "goal"];
+  await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
+  await page("setTimeout(()=>location.reload(),50)");
+  await wait(3000);
+  check("the app opens again", await until(ready, 60000));
+  check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 90000));
+  await wait(4000);
+  shot("16-home-with-finds");
+
+  // Android can only list what is on a screen that holds still, so the widget does for the taps.
+  await press("Settings");
+  check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
+  await wait(800);
+  shot("17-settings");
+  await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");
+
+  sh("input keyevent KEYCODE_HOME");
+  await wait(4000);
+  shot("20-widget");
+  if (await tapScreen("feed on the widget", /widget:id\/feed"/)) shot("21-widget-fed");
+  await wait(4000);
+  await tapScreen("menu on the widget", /widget:id\/menu"/);
+  await wait(1000);
+  shot("22-widget-menu");
+  const now = onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1];
+  const other = onScreen(new RegExp(`text="(?!${now?.split(" ·")[0]}")[^"]+" resource-id="[^"]*widget:id/who"`));
+  check("another Fini in the menu", !!other);
+  if (other) sh(`input tap ${other.x} ${other.y}`);
+  await wait(3000);
+  shot("23-widget-changed");
+  const then = onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1];
+  check("the widget changes to the one you picked", !!then && then !== now, `${now} -> ${then}`);
+  await tapScreen("open from the widget", /widget:id\/words"/);
+  await wait(6000);
+  check("the app counts what was eaten on the widget", (await page(fed)) === 2, String(await page(fed)));
+  shot("24-opened");
+  // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
+  const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
+  if (hour > 11.5 && hour < 20) {
+    // The widget is showing the Fini picked from its menu, so make that one the favourite: only the favourite goes out.
+    const called = (await state()).called, shown = Number(Object.keys(called).find((id) => called[id] === then?.split(" ·")[0]));
+    check("know who is on the widget", shown > 0, then);
+    await change({ favourite: shown });
+    await page("setTimeout(()=>location.reload(),50)");
+    await wait(3000);
+    check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
+    const home = async (o) => { await change(o); sh("input keyevent KEYCODE_HOME"); await wait(4000); };
+    await home({ met: minute - 15, unwrapped: 0 });
+    const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
+    { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
+    shot("25-widget-out");
+    sh(`am start -n ${APP}/.MainActivity`);
+    await wait(2000);
+    await home({ met: minute - 60, unwrapped: 0 });
+    { const l = await lines(); check("the widget says it is back", /I'm home!/.test(l), l); }
+    shot("26-widget-back");
+    sh(`am force-stop ${APP}`);
+    sh(`am start -W -n ${APP}/.MainActivity`);
+    await attach();
+    check("the app opens after its adventure", await until(ready, 90000));
+    await press("See what");
+    await wait(3500);
+    shot("27-unwrapped");
+    await press("Put it in our home");
+    await wait(3500);
+    shot("28-put-out");
+    check("something new brought home", (await state()).finds.length === has.length + 1);
+  } else note("SKIP the adventure: too late in the day for a first one");
+  note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
+} catch (e) {
+  check("the whole run", false, e.stack);
+  try { shot("99-stopped"); } catch { /* no phone */ }
+}
+let log = "";
+try { log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n"); } catch { check("the phone is still running", false); }
+note("---- errors in the phone's log\n" + log);
+check("no crash", !/FATAL EXCEPTION/.test(log));
+note(failed.length ? `${failed.length} FAILED: ${failed.join("; ")}` : "ALL PASSED");
+process.exit(failed.length ? 1 : 0);

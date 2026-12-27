@@ -1,0 +1,35 @@
+/** The things a Fini can be linked to, as the app asks about them. Sources.java does the looking. */
+import type { Config } from "./native";
+import type { Pose } from "./props";
+
+export type Source = {
+  id: string; icon: string; name: string; blurb: string;
+  ask?: string; hint?: string; kind?: "search" | "text" | "date" | "holdings"; note?: string;
+};
+export const SOURCES: Source[] = [
+  { id: "weather", icon: "🌦️", name: "Weather", blurb: "Real rain, real sun", ask: "Which town or city?", hint: "Leeds, Tokyo, Lisbon…", kind: "search", note: "Weather by Open-Meteo.com" },
+  { id: "football", icon: "⚽", name: "Football", blurb: "Your team's results", ask: "Which team?", hint: "Arsenal, Celtic…", kind: "search", note: "Results by TheSportsDB.com" },
+  { id: "company", icon: "🏢", name: "A company", blurb: "One share price", ask: "Which company?", hint: "Tesco, Nintendo…", kind: "search", note: "Prices can be 15 minutes behind." },
+  { id: "investments", icon: "🌱", name: "Investments", blurb: "Everything you own", ask: "What do you own?", hint: "Search for a share or fund", kind: "holdings", note: "What you own stays on this phone. Not financial advice." },
+  { id: "steam", icon: "🎮", name: "Steam", blurb: "Hours and achievements", ask: "Your Steam name?", hint: "Profile link or custom name", kind: "text", note: "Your Steam profile and game details need to be public." },
+  { id: "chess", icon: "♟️", name: "Chess", blurb: "Your Chess.com games", ask: "Your Chess.com name?", hint: "Username", kind: "text" },
+  { id: "countdown", icon: "🎈", name: "Countdown", blurb: "Sleeps until something good", ask: "What are we waiting for?", hint: "Holiday, birthday, payday…", kind: "date" },
+  { id: "battery", icon: "🔋", name: "Battery", blurb: "Gets sleepy as it runs down" },
+  { id: "daylight", icon: "🌙", name: "Day and night", blurb: "Up with the sun, off to bed" },
+];
+export const sourceOf = (id: string) => SOURCES.find((s) => s.id === id) ?? SOURCES[SOURCES.length - 1];
+export const about = (id: string, c: Config) => (id === "investments" ? `${c.holdings?.length ?? 0} things you own` : c.label || (id === "steam" || id === "chess" ? c.value : "") || sourceOf(id).blurb);
+
+/** Every pose a link can lead to: only these need photographing. Sources.java picks one of them each time it looks. */
+const POSES_OF: Record<string, Pose[]> = {
+  weather: ["rain", "sun", "toast", "fog", "snow", "cold", "hot", "storm", "evening"],
+  football: ["match", "win", "loss", "bigwin"],
+  company: ["up", "down", "level", "bigup"],
+  investments: ["up", "down", "level", "bigup"],
+  steam: ["game"],
+  chess: ["chess", "checkmate"],
+  countdown: ["balloon", "packed", "cake"],
+  battery: ["charged", "halfway", "flat", "plugged"],
+  daylight: ["morning", "sun", "evening"],
+};
+export const posesOf = (id: string) => POSES_OF[id] ?? POSES_OF.daylight;

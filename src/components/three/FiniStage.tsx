@@ -14,6 +14,7 @@ import { FiniVomit } from "./FiniVomit";
 import { FiniMoodAura } from "./FiniMoodAura";
 import { FiniToys, type FiniToyAction } from "./FiniToys";
 import { FiniPlayItems, type PlayHandlers } from "./FiniPlayItems";
+import { isCold, isRaining, isStormy, type WeatherKind } from "../../lib/weather";
 import { pickMoodClip, WORKOUT_MOOD_CLIP } from "../../lib/finiAssets";
 
 type FiniStageProps = {
@@ -39,9 +40,11 @@ type FiniStageProps = {
   fireworks?: boolean;
   /** Super-sunny environment — warm god-ray shafts + floating dust motes. */
   sunny?: boolean;
+  /** The real weather this Fini is linked to. */
+  weather?: WeatherKind | null;
   /** Gentle mood aura for showcase views (profile / widget): happy Finis glow
-   *  in warm sunbeams, sad/sick ones sit under a soft drizzle. Off for
-   *  thumbnails and battle, where it'd be noise. */
+   *  in warm sunbeams, sad/sick ones get a dim blue halo. Off for thumbnails
+   *  and battle, where it'd be noise. */
   aura?: boolean;
   /** Real-time 3D ball throw or snack toss in the Fini's own room. */
   toy?: FiniToyAction | null;
@@ -56,15 +59,16 @@ type FiniStageProps = {
 // bounds report the bind pose, which made Bounds zoom onto heads.
 const LOOK_AT: [number, number, number] = [0, 0.85, 0];
 
-export default function FiniStage({ tokenId, clip, interactive = true, timeScale = 1, mood, compact = false, workout = false, prop, rain = false, rainSurface = "dark", fireworks = false, sunny = false, aura = false, toy = null, play, capture = false }: FiniStageProps) {
+export default function FiniStage({ tokenId, clip, interactive = true, timeScale = 1, mood, compact = false, workout = false, prop, rain = false, rainSurface = "dark", fireworks = false, sunny = false, aura = false, toy = null, play, capture = false, weather = null }: FiniStageProps) {
   // Resolve the body clip HERE (same logic FiniModel uses, but lifted up) so we
   // can also attach the clip's prop scene (watchingtv / forest / walk) and its
-  // clip-driven VFX (cold / storm). FiniModel honours this explicit clip.
+  // clip-driven VFX. FiniModel honours this explicit clip.
   const bodyMood = mood === "angry" ? "sad" : mood;
   const resolvedClip = clip
     ?? (bodyMood ? (workout ? WORKOUT_MOOD_CLIP[bodyMood] : pickMoodClip(tokenId, bodyMood, compact)) : undefined);
-  const cold = !!resolvedClip && /littlecold|shiver/i.test(resolvedClip);
-  const storm = !!resolvedClip && /throwstorm|cloud/i.test(resolvedClip);
+  // Weather comes from the sky, never from a sad move: a Fini having a bad day isn't in a storm.
+  const cold = isCold(weather) || weather === "ice";
+  const storm = isStormy(weather);
   const vomit = !!resolvedClip && /vomit/i.test(resolvedClip);
   const hasScene = clipHasScene(resolvedClip);
   const rigRef = useRef<Object3D | null>(null);
@@ -86,22 +90,20 @@ export default function FiniStage({ tokenId, clip, interactive = true, timeScale
         env={!compact}
       />
       <Suspense fallback={null}>
-        <FiniModel key={tokenId} tokenId={tokenId} clip={resolvedClip} timeScale={timeScale} mood={mood} compact={compact} workout={workout} rigRef={rigRef} />
+        <FiniModel key={tokenId} tokenId={tokenId} clip={resolvedClip} timeScale={timeScale} mood={mood} compact={compact} workout={workout} rigRef={rigRef} fit />
       </Suspense>
       {/* A clip with its own prop scene shouldn't also get a loose contextual
           prop (e.g. a watching-tv Fini + a stray balloon) — show one or the other. */}
       {!clipHasScene(resolvedClip) && <FiniProp kind={prop} />}
       {/* Auto-attach the clip's full prop scene in discovery, not just the lab. */}
       <FiniClipScene clip={resolvedClip} rigRef={rigRef} />
-      {rain && <FiniRain surface={rainSurface} />}
+      {(rain || isRaining(weather)) && <FiniRain surface={rainSurface} />}
       {fireworks && <FiniFireworks />}
       {sunny && <FiniSunbeams />}
       {cold && <FiniCold />}
       {storm && <FiniStorm />}
       {vomit && <FiniVomit rigRef={rigRef} />}
-      {/* Gentle mood aura (showcase views only): halo + hearts when happy, a
-          little rain cloud when down. Skipped when the clip already brings its
-          own weather (cold/storm) so they never double up. */}
+      {/* Gentle mood aura (showcase views only). Skipped in the cold or a storm, which bring their own light. */}
       {aura && !cold && !storm && <FiniMoodAura mood={bodyMood} />}
       {toy && <FiniToys action={toy} rigRef={rigRef} />}
       {play && <FiniPlayItems rigRef={rigRef} play={play} />}

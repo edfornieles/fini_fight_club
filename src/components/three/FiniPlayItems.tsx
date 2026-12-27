@@ -1,6 +1,6 @@
 /**
  * Physical 3D play things on a little picnic blanket in front of the Fini.
- *  - Food (strawberry, cookie): pick it up, drag it to the Fini's mouth, let go → it eats it.
+ *  - Food (two treats): pick it up, drag it to the Fini's mouth, let go → it eats it.
  *  - Ball: grab it and flick it toward the Fini → it flies over and the Fini catches it
  *    (the catch itself is FiniToys + the fin_custom_catch_throw clip). A weak flick just
  *    drops, bounces and rolls back to the blanket.
@@ -8,31 +8,35 @@
  */
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import type { SnackKind } from "../../game/energy";
+import { Food } from "./OfferingShrine";
 import { EAT } from "../../lib/finiAssets";
 import { setActionFace } from "../../lib/finiFaceMood";
 import { Box3, Plane, Raycaster, Vector2, Vector3, type Group, type Object3D } from "three";
 
-export type FoodKind = "strawberry" | "cookie";
+/** Where a treat sits. `foods` says which treat it is. */
+export type FoodSpot = "left" | "right";
 export type PlayHandlers = {
-  onFeed: (kind: FoodKind) => void;
+  foods: [SnackKind, SnackKind];
+  onFeed: (spot: FoodSpot) => void;
   /** Ball thrown from this world position; the Fini should catch it. */
   onThrow: (from: [number, number, number]) => void;
   /** True while the ball is with the Fini (caught / flying back). */
   ballAway: boolean;
   /** Filled in by the 3D scene: call from an HTML icon's pointerdown to pick an item up. */
-  startRef: MutableRefObject<((kind: FoodKind | "ball", clientX: number, clientY: number) => void) | null>;
+  startRef: MutableRefObject<((kind: FoodSpot | "ball", clientX: number, clientY: number) => void) | null>;
 };
 
-type Kind = FoodKind | "ball";
+type Kind = FoodSpot | "ball";
 type Mode = "rest" | "drag" | "fall" | "return" | "eaten" | "away" | "pop";
 type ItemState = { face?: "open" | "munch" | null; bites: number; mode: Mode; pos: Vector3; vel: Vector3; t: number; trail: { p: Vector3; at: number }[] };
 
 const HOME: Record<Kind, Vector3> = {
-  strawberry: new Vector3(-1.02, 0.12, 1.25),
-  cookie: new Vector3(-0.68, 0.08, 1.35),
+  left: new Vector3(-1.02, 0.12, 1.25),
+  right: new Vector3(-0.68, 0.08, 1.35),
   ball: new Vector3(0.92, 0.15, 1.3),
 };
-const KINDS: Kind[] = ["strawberry", "cookie", "ball"];
+const KINDS: Kind[] = ["left", "right", "ball"];
 const GROUND = 0.08;
 
 const ray = new Raycaster();
@@ -46,7 +50,7 @@ const pawR = new Vector3();
 
 export function FiniPlayItems({ rigRef, play }: { rigRef: MutableRefObject<Object3D | null>; play: PlayHandlers }) {
   const { camera, gl } = useThree();
-  const groups = useRef<Record<Kind, Group | null>>({ strawberry: null, cookie: null, ball: null });
+  const groups = useRef<Record<Kind, Group | null>>({ left: null, right: null, ball: null });
   const st = useMemo(
     () => Object.fromEntries(KINDS.map((k) => [k, { mode: "rest", pos: HOME[k].clone(), vel: new Vector3(), t: 0, bites: 0, trail: [] } as ItemState])) as unknown as Record<Kind, ItemState>,
     [],
@@ -268,38 +272,13 @@ export function FiniPlayItems({ rigRef, play }: { rigRef: MutableRefObject<Objec
 
   return (
     <group>
-      <group ref={(g) => { groups.current.strawberry = g; }}>
-        <mesh castShadow scale={[1, 1.15, 1]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.075, 0.13, 18]} />
-          <meshStandardMaterial color="#f0435a" roughness={0.35} />
-        </mesh>
-        <mesh position={[0, 0.02, 0]} castShadow>
-          <sphereGeometry args={[0.076, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#f0435a" roughness={0.35} />
-        </mesh>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <mesh key={i} position={[Math.cos(i * 1.26) * 0.045, 0.085, Math.sin(i * 1.26) * 0.045]} rotation={[0, -i * 1.26, 0.9]}>
-            <coneGeometry args={[0.018, 0.06, 4]} />
-            <meshStandardMaterial color="#4fb35a" />
-          </mesh>
-        ))}
-        {/* invisible bigger grab target */}
-        <mesh visible={false}><sphereGeometry args={[0.15, 8, 6]} /></mesh>
-      </group>
-
-      <group ref={(g) => { groups.current.cookie = g; }}>
-        <mesh castShadow rotation={[Math.PI / 2.4, 0, 0]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.03, 26]} />
-          <meshStandardMaterial color="#d99a52" roughness={0.8} />
-        </mesh>
-        {[[0.03, 0.02], [-0.04, 0.01], [0.0, -0.04], [0.045, -0.03], [-0.02, 0.05]].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.012 + z * 0.4, 0.016 - z * 0.3]}>
-            <sphereGeometry args={[0.012, 8, 6]} />
-            <meshStandardMaterial color="#5a3417" />
-          </mesh>
-        ))}
-        <mesh visible={false}><sphereGeometry args={[0.15, 8, 6]} /></mesh>
-      </group>
+      {(["left", "right"] as const).map((spot, i) => (
+        <group key={spot} ref={(g) => { groups.current[spot] = g; }}>
+          <group position={[0, -0.08, 0]}><Food kind={play.foods[i]} size={0.19} /></group>
+          {/* invisible bigger grab target */}
+          <mesh visible={false}><sphereGeometry args={[0.15, 8, 6]} /></mesh>
+        </group>
+      ))}
 
       <group ref={(g) => { groups.current.ball = g; }}>
         <mesh castShadow>
