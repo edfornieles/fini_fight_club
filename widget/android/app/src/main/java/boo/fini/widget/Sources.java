@@ -130,6 +130,7 @@ final class Sources {
         if (temp <= 0 && !r.sky.equals("snow")) { r.mood = Reading.CALM; r.pose = "cold"; r.say = "It's freezing. Can I live in your sleeve?"; }
         else if (temp >= 30) { r.mood = Reading.CALM; r.pose = "hot"; r.say = "Too hot. I am mostly soup."; }
         else if (!dark || !r.sky.equals("clear")) remember(r, Spell.of(daily, today, r.sky)); // nobody is tired of the sun at midnight
+        r.sky = felt(r.sky, temp, dark);
         r.headline = word + ", " + temp + "°C";
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
         r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
@@ -166,6 +167,11 @@ final class Sources {
     /** Rain, snow and fog come first; otherwise a fresh wind (umbrellas are hard work, 38 km/h) or strong gusts are what you'd notice. */
     static String windy(String sky, double wind, double gusts) {
         return (sky.equals("clear") || sky.equals("cloud")) && (wind >= 38 || gusts >= 60) ? "wind" : sky;
+    }
+
+    /** Under a clear sky, great heat and hard frost are weathers of their own. On a hot night there are only stars. */
+    static String felt(String sky, int temp, boolean dark) {
+        return !sky.equals("clear") ? sky : temp <= 0 ? "frost" : temp >= 30 && !dark ? "hot" : sky;
     }
 
     private static String skyWord(String sky) {

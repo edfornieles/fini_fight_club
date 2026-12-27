@@ -15,24 +15,24 @@ const tint = (part: DayPart) => blend(TINT, part);
 export const snowShade = (phase: DayPart) => tint(phase).shade;
 
 /** Whitens the painted meadow itself: ground, blades, leaves and far hills each hold a different depth of snow. Give it a fresh meadow. */
-export function frost(meadow: Object3D, phase: DayPart) {
-  const snow = new Color(tint(phase).snow);
+export function frost(meadow: Object3D, phase: DayPart, [depth, colour]: [depth: number, colour: string] = [1, tint(phase).snow]) {
+  const snow = new Color(colour);
   meadow.traverse((o) => {
     const mesh = o as Mesh, many = (o as InstancedMesh).isInstancedMesh, m = mesh.material as Material | undefined;
     if (!m || !(m as MeshBasicMaterial).isMeshBasicMaterial || m.transparent) return;
     const kind = mesh.geometry.type;
     if (many && kind === "CircleGeometry") { o.visible = false; return; } // no flowers today
-    const far = !many && mesh.position.z < -20, leaves = many && kind === "PlaneGeometry", much = far ? 0.42 : kind === "CylinderGeometry" ? 0.25 : leaves ? 0.5 : many ? 0.86 : 0.93;
+    const far = !many && mesh.position.z < -20, leaves = many && kind === "PlaneGeometry", much = depth * (far ? 0.42 : kind === "CylinderGeometry" ? 0.25 : leaves ? 0.5 : many ? 0.86 : 0.93);
     const was = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
       was.call(m, s, r);
       s.uniforms.uSnow = { value: snow };
       s.fragmentShader = "uniform vec3 uSnow;\n" + s.fragmentShader.replace("#include <opaque_fragment>", `
         float bright = dot(outgoingLight, vec3(.3, .6, .1));
-        outgoingLight = mix(outgoingLight, uSnow * (.62 + min(1., bright * 1.5) * .4), ${much.toFixed(2)}${leaves ? ` + .45 * smoothstep(${isDark(phase) ? ".05, .17" : ".22, .5"}, bright)` : ""});
+        outgoingLight = mix(outgoingLight, uSnow * (.62 + min(1., bright * 1.5) * .4), ${much.toFixed(2)}${leaves ? ` + ${(0.45 * depth).toFixed(2)} * smoothstep(${isDark(phase) ? ".05, .17" : ".22, .5"}, bright)` : ""});
         #include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => `snow ${phase} ${kind} ${much}`;
+    m.customProgramCacheKey = () => `snow ${phase} ${kind} ${much} ${colour}`;
     m.needsUpdate = true;
   });
 }

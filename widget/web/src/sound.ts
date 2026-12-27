@@ -115,6 +115,14 @@ export const sound = {
   melt: () => { tone(1900, 0, 0.35, 0.035); tone(2540, 0.07, 0.4, 0.025); },
   /** A big gust. */
   gust: () => { hiss(0, 1.5, 0.2, 240, 1500, 0.9); hiss(0.25, 1.2, 0.08, 1600, 500, 0.7); },
+  /** Going down like ice cream. */
+  blop: () => { tone(210, 0, 0.4, 0.24, "sine", 0.42); tone(120, 0.16, 0.3, 0.16, "sine", 0.7); },
+  /** The cold going straight to its head. */
+  freeze: () => { for (let i = 0; i < 6; i++) tone(2100 + i * 330, i * 0.035, 0.5, 0.03); hiss(0, 0.25, 0.06, 3000, 6500, 1.2); },
+  /** Feet that have gone somewhere without you. */
+  slip: () => { hiss(0, 0.45, 0.12, 1400, 4600, 1.3); tone(430, 0, 0.35, 0.08, "sine", 1.8); },
+  /** Oh! Something has changed. */
+  notice: () => { pluck(note(4), 0, 0.09); pluck(note(7), 0.09, 0.1); },
   /** A string pulled tight. */
   twang: (n = 0) => { tone(note(2 + n, 196), 0, 0.5, 0.12, "triangle", 1.06); },
   rustle: () => { for (let i = 0; i < 5; i++) hiss(i * 0.07, 0.06, 0.09, 2600 + Math.random() * 1500, 1400, 1.2); },
@@ -132,6 +140,10 @@ const AIR = {
   sun: { from: 250, to: 900, loud: 0.012, every: [1800, 4200], also: () => { const f = 2500 + Math.random() * 1300, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.14), i * 0.13, 0.09, 0.011, "sine", i % 2 ? 0.86 : 1.2); } },
   /** Crickets, taking turns. */
   stars: { from: 180, to: 600, loud: 0.009, every: [650, 1500], also: () => { const f = 4100 + Math.random() * 350; for (let i = 0; i < 4; i++) tone(f, i * 0.055, 0.035, 0.007, "triangle"); } },
+  /** So hot it sings: crickets in the long grass, all day. */
+  hot: { from: 300, to: 1100, loud: 0.01, every: [900, 1900], also: () => { const f = 3700 + Math.random() * 500; for (let i = 0; i < 9; i++) tone(f, i * 0.06, 0.045, 0.006, "triangle"); } },
+  /** Hardly a sound, but for ice. */
+  frost: { from: 140, to: 480, loud: 0.012, every: [1500, 3600], also: () => { const f = 2300 + Math.random() * 1700; tone(f, 0, 0.7, 0.012); tone(f * 1.5, 0.09, 0.6, 0.007); } },
   /** Snow makes a hush. */
   snow: { from: 120, to: 520, loud: 0.02, every: [2600, 5200], also: () => { hiss(0, 1.8, 0.012, 380, 760, 1.6); } },
   /** Wind that comes and goes, and whistles a little round the corners. */

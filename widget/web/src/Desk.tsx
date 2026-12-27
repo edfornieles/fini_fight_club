@@ -220,6 +220,12 @@ function World({ source, reading: r, phase, finds, seen }: { source: string; rea
       } else if (sky === "wind") {
         c.strokeStyle = "#ffffffcc"; c.lineWidth = 1.1 * unit; c.lineCap = "round";
         for (const [x, y, l] of [[0.06, 0.3, 0.34], [0.52, 0.2, 0.3], [0.6, 0.62, 0.32], [0.02, 0.74, 0.24]]) { const q = 5 * unit, ex = w * (x + l); c.beginPath(); c.moveTo(w * x, h * y); c.lineTo(ex, h * y); c.arc(ex, h * y - q, q, Math.PI / 2, Math.PI / 2 - 4.36, true); c.stroke(); }
+      } else if (sky === "hot") {
+        wash("#ffc0462e"); c.strokeStyle = "#fff6d666"; c.lineWidth = 1.3 * unit;
+        for (let i = 0; i < 5; i++) { const y = h * (0.5 + i * 0.05); c.beginPath(); c.moveTo(0, y); for (let x = 0; x < 8; x++) c.quadraticCurveTo((w * (x + 0.5)) / 8, y + (x % 2 ? -2.2 : 2.2) * unit, (w * (x + 1)) / 8, y); c.stroke(); }
+      } else if (sky === "frost") {
+        wash("#e6f2ff59"); c.strokeStyle = "#fffffff2"; c.lineWidth = 0.5 * unit;
+        for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, l = (0.8 + rnd() * 2) * unit; c.beginPath(); c.moveTo(x - l, y); c.lineTo(x + l, y); c.moveTo(x, y - l); c.lineTo(x, y + l); c.stroke(); }
       } else if (sky === "cloud") wash("#70809626"); else if (sky === "fog") wash("#e8eef280");
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 60; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 3.4 * unit, 1.7 * unit); c.restore(); }
     });

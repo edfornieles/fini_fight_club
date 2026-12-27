@@ -9,7 +9,9 @@ import { dress, type Dressed, type Pose, POSES } from "./props";
 
 export type ActorApi = {
   /** Plays a move once, then goes back to its mood. Resolves when it ends. */
-  act: (clip: string, speed?: number) => Promise<void>;
+  act: (clip: string, speed?: number, /** Only the first so many seconds of it. */ secs?: number) => Promise<void>;
+  /** In the middle of a move. */
+  acting: () => boolean;
   /** A push: above 0 stretches, below 0 squashes. */
   boing: (push: number) => void;
   /** Wears a face for a while, or until told otherwise (0). null goes back to its mood. */
@@ -94,7 +96,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; st.now = null; st.done?.(); st.done = null; }, [mixer, st]);
 
     useImperativeHandle(api, () => ({
-      async act(name, speed = 1) {
+      acting: () => !!st.done,
+      async act(name, speed = 1, secs = Infinity) {
         if (!mixer) return;
         const mine = ++st.busy, clip = await move(name).catch(() => null);
         if (!clip || mine !== st.busy) return;
@@ -104,7 +107,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         idle.current?.fadeOut(0.18);
         st.done?.();
         st.now = { clip: name, action: a, at: 0 };
-        st.ends = st.t + Math.max(0.1, clip.duration / speed - 0.3); // the scene's own clock, so a stutter never cuts a move short
+        st.ends = st.t + Math.max(0.1, Math.min(secs, clip.duration) / speed - 0.3); // the scene's own clock, so a stutter never cuts a move short
         await new Promise<void>((r) => { st.done = r; });
         if (st.now?.action !== a) a.fadeOut(0.35); // unless the same move was asked for again
       },

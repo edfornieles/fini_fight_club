@@ -10,9 +10,9 @@ import { haptic } from "./native";
 import { lantern } from "./props";
 import { ambience, sound } from "./sound";
 
-const paw = new Vector3();
+const paw = new Vector3(), BUSH = { at: new Vector3(1.12, 0.7, -0.4) };
 export function FogLife(life: Life) {
-  const { actor, phase, holding, tucked, living, burst } = life;
+  const { actor, phase, holding, tucked, living, burst, sees } = life;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), lamp = useMemo(lantern, []), hung = useRef<Group>(null);
   const glow = useRef<Glow>({ at: new Vector3(0.5, 0.6, 0.4), strength: 0.8 }).current, who = useRef<Somebody>({ seen: 0, rustle: 0 });
   const st = useRef({ found: false, bright: 1, swing: 0, speed: 0, x: 0 }).current;
@@ -44,6 +44,7 @@ export function FogLife(life: Life) {
     const d = Math.min(dt, 0.05), a = actor.current, h = hung.current!, w = who.current;
     if (!treat.on) { st.found = false; st.bright = 1; }
     w.seen += ((st.found ? 1 : 0) - w.seen) * Math.min(1, d * (st.found ? 5 : 0.7));
+    sees.current = BUSH;
     const held = holding && !tucked && !!a?.paw("L", paw);
     if (!held) { paw.set(-0.95, 0.34, 0.35); } // stood on the grass, still lit
     h.position.lerp(paw, h.userData.placed ? 1 - Math.exp(-(held ? 26 : 6) * d) : 1);

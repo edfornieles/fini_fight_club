@@ -14,9 +14,10 @@ import { ambience, sound } from "./sound";
 
 const v = new Vector3();
 export function WindLife(life: Life & { gust: Gust }) {
-  const { actor, phase, holding, tucked, living, burst, gust } = life;
+  const { actor, phase, holding, tucked, living, burst, gust, sees } = life;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), puff = useRef<PuffApi>(null);
   const kite = useRef<KitePose>({ grip: new Vector3(0.45, 0.8, 0.1), to: new Vector3(1.15, 2.5, -0.5), pull: 0.5, shown: true });
+  const eyed = useRef({ at: new Vector3() }).current;
   const st = useRef({ push: 0, flying: false }).current;
   const { go, tick, st: treat } = useTreat(life, KITE.clip, 6.8, 13);
   useEffect(() => ambience("wind"), []);
@@ -45,6 +46,8 @@ export function WindLife(life: Life & { gust: Gust }) {
     gust.value += (blow - gust.value) * Math.min(1, d * 4);
     if (!treat.on) st.flying = false;
     k.shown = holding && !tucked;
+    eyed.at.copy(k.to);
+    sees.current = k.shown ? eyed : null;
     if (!a || !a.paw("L", k.grip)) return;
     const high = st.flying ? 0.55 : 0, tall = a.top(v).y;
     k.to.set(1.12 + Math.sin(t * 0.9) * 0.12 + st.push * 0.12, Math.max(2.35, tall + 0.62) + Math.sin(t * 1.4) * 0.14 + high, -0.5);

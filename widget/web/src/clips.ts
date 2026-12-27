@@ -11,6 +11,12 @@ export const MOOD_CLIP: Record<Mood, string> = {
 };
 export const WAVE = "fin_wave", JUMP = "fin_happy_jump", EAT = "fin_custom_eat", CHEER = "fin_superhappy_jumpwave", SURPRISE = "fin_hugesurprise";
 
+/** Older moves, given beats of their own. `secs` is how much of a long one is used. */
+export const BORED = { clip: "fin_bored", huffs: 2, looks: 5.2 }, GIGGLE = "fin_happy_jumpwave";
+export const ROLL = { clip: "fin_rollingaroundtherain", splashes: [0.5, 2.3, 3.2, 4.2, 5, 6.2], gets: 7.2 };
+export const CHASE = { clip: "fin_happy_butterfly", secs: 8.4, sees: 0.5, turns: [2, 4.6, 6.4], stops: 7.6 };
+export const TWIRL = { clip: "fin_dancingwithstars", spins: [1.2, 2.4, 4.6, 6.6], ends: 7.5 };
+
 /** In the rain: a leaf to stand under, and a puddle. Times are in seconds, and match scripts/anim/make_clips.py. */
 export const LEAF = { clip: "fin_custom_leaf", up: 62 / 30, down: 92 / 30, drip: 100 / 30, plip: 112 / 30, settled: 140 / 30 };
 export const PUDDLE = { clip: "fin_custom_puddle", spots: 10 / 30, go: 34 / 30, land: 51 / 30, stomps: [70 / 30, 80 / 30, 90 / 30], proud: 96 / 30, home: 121 / 30, reach: 0.6 };
@@ -41,8 +47,14 @@ export const KITE = { clip: "fin_custom_kite", tugs: [10 / 30, 24 / 30], up: 40 
 export const PEER = { clip: "fin_custom_peer", steps: [48 / 30, 61 / 30, 74 / 30, 200 / 30, 213 / 30, 226 / 30], toes: 146 / 30, over: 196 / 30 };
 export const WHO = { clip: "fin_custom_whosthere", jumps: 11 / 30, hides: 22 / 30, waves: 56 / 30, light: 98 / 30, bush: 121 / 30, giggles: 132 / 30, bows: 172 / 30, up: 190 / 30 };
 
+/** Heat and frost. Same rule. */
+export const SWELTER = { clip: "fin_custom_swelter", slows: 62 / 30, blop: 113 / 30, up: 164 / 30, again: 200 / 30 };
+export const LOLLY = { clip: "fin_custom_lolly", out: 10 / 30, licks: [44 / 30, 60 / 30, 76 / 30], bites: 96 / 30, freezes: 106 / 30, ahh: 148 / 30, done: 190 / 30 };
+export const STAMP = { clip: "fin_custom_stamp", steps: [7, 15, 22, 30, 37, 45, 157, 165, 172].map((f) => f / 30), breath: 62 / 30, blows: [80 / 30, 88 / 30, 96 / 30], rubs: 110 / 30 };
+export const SLIP = { clip: "fin_custom_slip", toe: 14 / 30, on: 38 / 30, whoas: [56 / 30, 70 / 30], glides: 93 / 30, off: 135 / 30, tada: 144 / 30 };
+
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
-export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog", { clip: string; from: number; length: number }> = {
+export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog" | "frost", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },
   happy: { clip: "fin_happy_idle2", from: 0.4, length: 1.2 },
   calm: { clip: "fin_neutral_idle", from: 0.5, length: 1.4 },
@@ -52,5 +64,6 @@ export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog", { clip: str
   asleep: { clip: "fin_custom_slumber", from: 0, length: 3.2 },
   wind: { clip: "fin_custom_gale", from: 0.2, length: 1.2 },
   fog: { clip: "fin_custom_peer", from: 0.2, length: 1.1 },
+  frost: { clip: "fin_custom_stamp", from: 0.25, length: 1.5 },
   rain: { clip: "fin_custom_leaf", from: 4.7, length: 1.2 },
 };

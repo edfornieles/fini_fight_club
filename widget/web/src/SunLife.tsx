@@ -5,18 +5,18 @@ import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { Butterfly, type Flight, Sunny } from "../../../src/components/three/weather/Sunny";
 import { Blooms, Rainbow, Shaken, type ShakenApi } from "../../../src/components/three/weather/AtLast";
-import { ATLAST, BASK, FLUTTER, WILT } from "./clips";
+import { ATLAST, BASK, CHASE, FLUTTER, WILT } from "./clips";
 import { calm, isParty, type Life, partyBeats, passed, useTreat } from "./life";
 import { haptic } from "./native";
 import { ambience, sound } from "./sound";
 
-const paw = new Vector3();
+const paw = new Vector3(), TREATS = [{ clip: FLUTTER.clip }, CHASE];
 export function SunLife(life: Life) {
-  const { actor, phase, living, burst, spell } = life, party = isParty(spell), drops = useRef<ShakenApi>(null);
+  const { actor, phase, living, burst, spell, sees } = life, party = isParty(spell), drops = useRef<ShakenApi>(null);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []);
   const fly = useRef<Flight>({ to: new Vector3(1.1, 1.5, 0.2), sits: false });
-  const st = useRef({ visit: "" as "" | "coming" | "here" | "off" }).current;
-  const { go, tick, st: treat } = useTreat(life, FLUTTER.clip, 5.2, 14);
+  const st = useRef({ visit: "" as "" | "coming" | "here" | "off" | "round", turn: 0, eyed: { at: new Vector3() } }).current;
+  const { go, tick, st: treat } = useTreat(life, TREATS, 5.2, 14);
   useEffect(() => ambience("sun"), []);
 
   living.current = (clip, from, to) => {
@@ -32,6 +32,10 @@ export function SunLife(life: Life) {
       if (on(WILT.wiped)) { a.face("open", 650); sound.sigh(); if (a.paw("L", paw)) drops.current?.(paw, 0.35, 5); }
       WILT.fans.forEach((t, i) => { if (on(t)) { if (!i) a.face("smug", 1500); if (i % 2) sound.flutter(); } });
       if (on(WILT.sags)) a.face("poorly", 1000);
+    } else if (clip === CHASE.clip) {
+      if (on(CHASE.sees)) { a.face("wow", 900); st.visit = "round"; st.turn = 0; sound.flutter(); }
+      CHASE.turns.forEach((t, i) => { if (on(t)) { a.face(i ? "laugh" : "open", 1500); sound.giggle(); sound.flutter(); } });
+      if (on(CHASE.stops)) { a.face("love", 1100); st.visit = "off"; sound.heart(4); }
     } else if (clip === FLUTTER.clip) {
       if (on(FLUTTER.sees)) { a.face("wow", 700); st.visit = "coming"; }
       if (on(FLUTTER.lands - 0.35)) a.face("open", 600);
@@ -50,11 +54,15 @@ export function SunLife(life: Life) {
     if (!treat.on) st.visit = "";
     f.sits = st.visit === "here";
     if ((st.visit === "coming" || st.visit === "here") && a.paw("L", paw)) f.to.set(paw.x, paw.y + 0.11, paw.z + 0.1);
-    else if (st.visit === "off") f.to.set(1.5, a.top(paw).y + 1.1, -0.4); // up and away
+    else if (st.visit === "round") { // round and round it, just out of reach
+      st.turn += d * 1.5;
+      f.to.set(Math.sin(st.turn) * 0.95, a.crown() * 0.8 + Math.sin(st.turn * 2.3) * 0.22, Math.cos(st.turn) * 0.8);
+    } else if (st.visit === "off") f.to.set(1.5, a.top(paw).y + 1.1, -0.4); // up and away
     else { // about its business, never far
       const high = a.crown();
       f.to.set(0.95 + Math.sin(t * 0.41) * 0.3, high * 0.72 + Math.sin(t * 0.63) * 0.3 + 0.25, 0.35 + Math.sin(t * 0.37 + 1) * 0.35);
     }
+    sees.current = st.visit === "off" ? null : (st.eyed.at.copy(f.to), st.eyed);
     tick(d);
   });
   return (
