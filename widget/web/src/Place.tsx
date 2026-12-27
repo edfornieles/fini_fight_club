@@ -14,7 +14,7 @@ export const placeFor = (source: string): PlaceName =>
 export const phaseFor = (hour: number): DayPhase => (hour >= 7 && hour < 17 ? "day" : hour >= 5 && hour < 20 ? "dusk" : "night");
 
 export function Place({ name, phase, sky, series, bare = false }: { name: PlaceName; phase: DayPhase; sky: string; series: number[]; bare?: boolean }) {
-  const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.62 : sky === "storm" ? 0.7 : sky === "rain" ? 0.95 : 1;
+  const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.62 : sky === "storm" ? 0.7 : sky === "rain" ? 0.86 : 1;
   const meadow = useRef<Group>(null);
   useLayoutEffect(() => { // the site looks from further away: up close, the nearest flowers are only big white blobs
     meadow.current!.traverse((m) => {

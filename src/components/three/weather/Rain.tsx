@@ -414,10 +414,10 @@ export function Leaf({ pose, shelter, time, phase }: { pose: MutableRefObject<Le
     }
     // Falling pushes the rim up; landing drops it again.
     st.flopping += ((1 + Math.max(-0.7, Math.min(1.5, _b.y * 0.34)) - st.flop) * 130 - st.flopping * 8.5) * d;
-    st.flop = Math.max(-0.35, Math.min(1.35, st.flop + st.flopping * d));
+    st.flop = Math.max(-0.35, Math.min(1.12, st.flop + st.flopping * d));
     st.radius = p.radius;
     top.current!.position.copy(st.at);
-    top.current!.rotation.set(-0.13 - st.sway.z, 0.12, st.sway.x - 0.05);
+    top.current!.rotation.set(-0.2 - st.sway.z, 0.12, st.sway.x - 0.05);
     top.current!.scale.set(p.radius * s, p.radius * s * st.flop, p.radius * s);
     shelter.set(st.at.x, st.at.y, st.at.z, shelter.w);
 

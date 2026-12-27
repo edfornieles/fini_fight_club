@@ -23,6 +23,10 @@ export type ActorApi = {
   paw: (side: "L" | "R", out: Vector3) => boolean;
   /** How big it is drawn: moves are made for a Fini of size 1. */
   size: () => number;
+  /** Half its width standing still, hats and wings and all. */
+  half: () => number;
+  /** The very top of it this moment, wherever its move has taken its head. */
+  crown: () => number;
 };
 /** The move being played, from the last frame to this one, in seconds: so splashes land exactly when feet do. */
 export type OnMove = (clip: string, from: number, to: number) => void;
@@ -38,7 +42,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     const mixer = useMemo(() => (root ? new AnimationMixer(root) : null), [root]);
     const st = useRef({
       stretch: 0, speed: 0, face: null as FaceName | null, faceUntil: 0, worn: "", blinkAt: 1.5 + Math.random() * 3, look: null as Vector3 | null,
-      yaw: 0, pitch: 0, height: 1.6, scale: 1, busy: 0, neck: null as Object3D | null, t: 0,
+      yaw: 0, pitch: 0, height: 1.6, half: 0.8, above: 0.9, scale: 1, busy: 0, neck: null as Object3D | null, t: 0,
       paws: {} as Partial<Record<"L" | "R", Object3D>>, now: null as null | { clip: string; action: ReturnType<AnimationMixer["clipAction"]>; at: number },
       ends: 0, done: null as null | (() => void),
     }).current;
@@ -71,7 +75,9 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         const box = measure(root);
         st.scale = fit(box);
         st.height = (box.max.y - Math.max(0, box.min.y)) * st.scale;
+        st.half = Math.max(box.max.x, -box.min.x) * st.scale;
         st.neck = root.getObjectByName("Fin_Bone_Neck") ?? null;
+        st.above = Math.max(0.2, box.max.y - (st.neck ? st.neck.getWorldPosition(_v).y : 0.6)); // measured before it is scaled to fit
         st.paws = { L: root.getObjectByName("Fin_Bone_Hand_L"), R: root.getObjectByName("Fin_Bone_Hand_R") };
         root.visible = true;
         onReady?.();
@@ -118,6 +124,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         return !!b;
       },
       size: () => st.scale,
+      half: () => st.half,
+      crown: () => (st.neck ? st.neck.getWorldPosition(_v).y : 0) + st.above * st.scale,
       top(out) {
         holder.current!.getWorldPosition(out);
         out.y += st.height * holder.current!.getWorldScale(_w).y;

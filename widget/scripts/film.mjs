@@ -3,8 +3,8 @@
  *    node widget/scripts/film.mjs film out.mp4 "fini=1077&sky=rain" 0 14           from, to
  *    node widget/scripts/film.mjs everyone out.jpg "sky=rain" 3                    all thirty Finis at that second
  *  SIZE=540x960 sets the picture size. Needs ffmpeg for films. */
-import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
@@ -40,11 +40,15 @@ if (kind === "stills") {
   for (const s of secs) shots.push([s, await to(s)]);
   await sheet(shots, Math.min(width, 330), out);
 } else if (kind === "film") {
-  const { to } = await open(query), ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
+  const { page, to } = await open(query), ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", "-movflags", "+faststart", out + ".silent.mp4"], { stdio: ["pipe", "inherit", "inherit"] });
   if (secs[0]) await to(secs[0], false);
   for (let f = Math.round(secs[0] * FPS); f <= secs[1] * FPS; f++) if (!ff.stdin.write(bytes(await to(f / FPS)))) await new Promise((r) => ff.stdin.once("drain", r));
   ff.stdin.end();
   await new Promise((r) => ff.on("close", r));
+  writeFileSync(out + ".wav", bytes(await page.evaluate((s) => window.__listen(s), secs[1] + 0.1)));
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", out + ".silent.mp4", "-ss", String(secs[0]), "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out]);
+  rmSync(out + ".silent.mp4");
+  rmSync(out + ".wav");
 } else {
   const roster = readFileSync(fileURLToPath(new URL("../../src/game/run/roster.ts", import.meta.url)), "utf8"), jobs = [...roster.matchAll(/^\s+\["([^"]+)", (\d+), \d, "/gm)].map((m, i) => ({ i, name: m[1], id: m[2] })), shots = [];
   await Promise.all([0, 1, 2].map(async () => {

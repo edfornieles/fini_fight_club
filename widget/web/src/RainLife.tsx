@@ -70,7 +70,8 @@ export function RainLife({ actor, phase, holding, still, living }: {
     // Held: above its head and centred over it, however tall it is and wherever the paw goes.
     const size = a.size(), above = Math.max(0.75, tall - 0.76 * size) + 0.29;
     l.over.set((0.42 * size) * (1 - p) + 0.12 * p, above * (1 - p) + 1.75 * p, 0.02);
-    l.radius = 0.98 - 0.16 * p;
+    l.over.y = Math.max(l.over.y, (a.crown() + 0.34 - l.grip.y) * (1 - p)); // a head coming up lifts the leaf before it bumps it
+    l.radius = Math.max(0.98, Math.min(1.12, a.half() + 0.22)) * (1 - 0.16 * p);
 
     if (st.drip >= 0) { // the one it catches
       const long = LEAF.plip - LEAF.drip;
