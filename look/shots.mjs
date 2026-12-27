@@ -1,20 +1,39 @@
-// Temporary: pictures of the new My Guys. DUMMY=1 where the real models can't be reached.
+// Temporary: goes through the real My Guys page the way a player would, checking and photographing it.
 import { chromium } from "playwright"; import fs from "node:fs";
-const out = process.env.OUT ?? "look/out", only = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const out = process.env.OUT ?? "look/out", only = process.argv.slice(2), WAIT = +(process.env.WAIT ?? 9000); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const S = process.env.DUMMY ? 1 : 2, VIEW = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: S, isMobile: true, hasTouch: true }, desk: { viewport: { width: 1440, height: 860 }, deviceScaleFactor: S === 2 ? 1.5 : 1 } };
-const night = "sky=night&asleep=0,2&says=Shh. They've only just gone off.&head=Keep your voice down&line=Zip and Ember are asleep.", ember = "sky=day&pick=2&says=I could eat.&line=A bit tired. One treat should do it.";
-const o = "&room=open", late = "sky=night&asleep=0,2&head=Keep your voice down&line=Zip and Ember are asleep." + o;
-const SHOTS = [["phone-day", "phone", "sky=day" + o], ["phone-dusk", "phone", "sky=dusk" + o], ["phone-night", "phone", late], ["phone-go", "phone", "sky=day&go=1" + o], ["phone-pick", "phone", ember + o], ["phone-swap", "phone", "sky=day&swap=1" + o], ["desk-day", "desk", "sky=day" + o], ["desk-night", "desk", late], ["desk-go", "desk", "sky=day&go=1" + o]].filter((s) => !only.length || only.includes(s[0]));
-await Promise.all(SHOTS.map(async ([name, screen, query, below]) => {
-  const c = await b.newContext(VIEW[screen]), p = await c.newPage();
-  p.on("pageerror", (e) => console.log(name, "ERR", e.message.slice(0, 300))); p.on("console", (m) => m.type() === "error" && console.log(name, "LOG", m.text().slice(0, 200)));
-  await p.addInitScript(() => { const put = (k, v) => localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); put("cute_tos_accepted_v1", "1"); put("fini.account.active", "guest"); put("fini.account.guest.v1", { hand: [1207, 1145, 1095], starters: [1207, 1145, 1095], bench: [], stars: 183 }); });
-  await p.goto(`http://localhost:5199/guys-mock?${encodeURI(query)}${process.env.DUMMY ? "&dummy=1" : ""}`);
-  await p.waitForFunction(() => window.__ready >= 3, null, { timeout: 90000 }).catch(() => console.log(name, "not everyone came"));
-  await p.waitForTimeout(+(process.env.WAIT ?? 9000));
-  if (below) await p.locator(".gm-below").screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 88, timeout: 90000 });
-  else await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 90, timeout: 90000 });
-  console.log(name, "ok"); await c.close();
+const S = process.env.QUICK ? 1 : 2, VIEW = { phone: { viewport: { width: 390, height: 788 }, deviceScaleFactor: S, isMobile: true, hasTouch: true }, desk: { viewport: { width: 1440, height: 860 }, deviceScaleFactor: S === 2 ? 1.5 : 1 } };
+const press = (p, name) => p.getByRole("button", { name, exact: true }).first().dispatchEvent("click");
+const read = (p) => p.evaluate(() => ({ acc: JSON.parse(localStorage.getItem("fini.account.guest.v1")), home: localStorage.getItem("fini.account.guest.home") }));
+const is = (name, what, ok) => console.log(ok ? "PASS" : "FAIL", name, what);
+const RUN = {
+  day: ["day", async (p, snap) => { await snap(); }],
+  dusk: ["dusk", async (p, snap) => { await snap(); }],
+  night: ["night", async (p, snap, n) => { is(n, "two asleep", await p.getByText("Zip and Ember are asleep.").isVisible()); await snap(); await press(p, "Be with Ember"); await p.waitForTimeout(WAIT / 2); await snap("woken"); }],
+  close: ["day", async (p, snap, n) => { await press(p, "Be with Zip"); await p.waitForTimeout(WAIT / 2); is(n, "name shown", await p.getByRole("heading", { name: "Zip", exact: true }).first().isVisible()); await snap(); await press(p, "Make Zip my favourite"); await press(p, "Back"); await p.waitForTimeout(1500); is(n, "favourite kept", await p.evaluate(() => localStorage.getItem("fini.account.guest.bestBud")) === "1145"); }],
+  games: ["day", async (p, snap, n) => { await press(p, "Play"); await p.waitForTimeout(WAIT / 2); await snap(); await p.getByRole("link", { name: /Fight Club/ }).first().dispatchEvent("click"); await p.waitForTimeout(1000); await snap("leaving"); await p.waitForURL("**/run", { timeout: 60000 }); is(n, "arrived at /run", true); }],
+  race: ["day", async (p, snap, n) => { await press(p, "Play"); await p.getByRole("link", { name: /Rally/ }).first().dispatchEvent("click"); await p.waitForURL("**/race", { timeout: 60000 }); is(n, "arrived at /race", true); }],
+  feed: ["day", async (p, snap, n) => { const was = await read(p); await press(p, "Feed"); await p.waitForTimeout(WAIT / 2); await snap(); await p.getByRole("button", { name: /^Berry/ }).click(); await p.waitForTimeout(3500); await snap("eating"); const now = await read(p); is(n, "treat eaten " + (await p.getByRole("status").first().textContent()), was.home !== now.home); }],
+  move: ["day", async (p, snap, n) => { await press(p, "Change who lives here"); await p.waitForTimeout(WAIT / 2); await snap(); await p.getByRole("button", { name: /^Comet moves in/ }).click(); await p.waitForTimeout(WAIT / 2); const { acc } = await read(p); is(n, "Comet in, Ember out " + JSON.stringify([acc.starters, acc.bench]), acc.starters.includes(1068) && acc.bench.includes(1095)); await snap("after"); }],
+  name: ["day", async (p, snap, n) => { await press(p, "Change who lives here"); await press(p, "Rename the room"); await p.getByLabel("Name of the room").fill("Damp Socks"); await press(p, "Save"); await p.waitForTimeout(WAIT / 3); await snap(); is(n, "name kept", (await p.evaluate(() => localStorage.getItem("fini-team-hq-v1"))).includes("Damp Socks")); }],
+};
+if (only.includes("rally")) { // the picture of Rally for the list of games
+  const c = await b.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1.5 }), p = await c.newPage();
+  await p.addInitScript(() => localStorage.setItem("cute_tos_accepted_v1", "1")); await p.goto("http://localhost:5199/");
+  await p.locator(".home-game--rally").scrollIntoViewIfNeeded({ timeout: 60000 }); await p.waitForTimeout(25000);
+  await p.locator(".home-game--rally .home-game__stage").screenshot({ path: out + "/rally.png", timeout: 90000 }); console.log("rally ok");
+}
+const SHOTS = Object.keys(RUN).flatMap((k) => ["phone", "desk"].map((v) => [`${v}-${k}`, v, k])).filter((s) => !only.length || only.includes(s[0]));
+await Promise.all(SHOTS.map(async ([name, screen, k]) => {
+  const c = await b.newContext(VIEW[screen]), p = await c.newPage(), [sky, go] = RUN[k];
+  p.on("pageerror", (e) => !e.message.startsWith("Could not load") && console.log(name, "ERR", e.message.slice(0, 300)));
+  await p.addInitScript(() => { if (localStorage.getItem("fini.account.active")) return; const put = (k, v) => localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); put("cute_tos_accepted_v1", "1"); put("fini.account.active", "guest"); put("fini.account.guest.v1", { hand: [1145, 1207, 1095, 1068, 1052, 1563, 1081, 10, 1024, 121], starters: [1145, 1207, 1095], bench: [1068, 1052, 1563, 1081, 10], stars: 183 }); });
+  try {
+    await p.goto(`http://localhost:5199/start?sky=${sky}`);
+    await p.waitForSelector(".guys-room canvas", { timeout: 60000 }); await p.waitForTimeout(WAIT);
+    await go(p, (x) => p.screenshot({ path: `${out}/${name}${x ? "-" + x : ""}.jpg`, type: "jpeg", quality: 90, timeout: 90000 }), name);
+    console.log(name, "ok");
+  } catch (e) { console.log("FAIL", name, e.message.slice(0, 300)); await p.screenshot({ path: `${out}/${name}-failed.jpg`, type: "jpeg" }).catch(() => {}); }
+  await c.close();
 }));
 await b.close();

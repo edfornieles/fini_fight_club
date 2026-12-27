@@ -2,7 +2,7 @@ name: Temporary pictures
 on:
   push:
     branches: [claude/project-thread-c8fin4]
-    paths: [look/shots.mjs, 'src/mock/**', .github/workflows/film.yml]
+    paths: [look/shots.mjs, .github/workflows/film.yml]
 concurrency: { group: my-guys, cancel-in-progress: true }
 permissions:
   contents: write
@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [phone-day, phone-dusk phone-night, desk-day] } }
+    strategy: { fail-fast: false, matrix: { what: [rally phone-day, phone-night, phone-games desk-day, phone-feed, phone-move, phone-close desk-night, desk-games, desk-move] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +20,6 @@ jobs:
       - run: |
           npx vite --port 5199 &
           sleep 6
-          WAIT=20000 timeout 300 node look/shots.mjs ${{ matrix.what }} || true
+          WAIT=15000 timeout 400 node look/shots.mjs ${{ matrix.what }} || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f look/out; git commit -qm "Temporary pictures"; for i in 1 2 3 4 5 6; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 5 + 1)); done
