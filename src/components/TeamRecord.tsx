@@ -15,6 +15,7 @@ import { useMoodLinks } from "../state/moodLinkStore";
 import { CardOpen } from "./cards/CardOpen";
 import { FiniCard } from "./cards/FiniCard";
 import { ItemIcon } from "./ItemIcon";
+import "./notebook.css";
 
 export function TeamRecord({ team }: { team: Fini[] }) {
   const career = useDojoCareer(), energy = useEnergy();

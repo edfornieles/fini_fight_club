@@ -1,4 +1,4 @@
-/** Their name, large. If they're yours, press it (once or twice) to change it: it turns into a line to type on, and keeps what you typed when you leave it. */
+/** Their name, small. If they're yours, press it (once or twice) to change it: it turns into a line to type on, and keeps what you typed when you leave it. */
 import { useRef, useState } from "react";
 import { useFiniNames } from "../../state/finiNamesStore";
 

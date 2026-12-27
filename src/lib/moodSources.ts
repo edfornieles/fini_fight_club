@@ -23,6 +23,8 @@ export interface DiaryEntry {
   mood: FiniLiveMood;
   /** What the sky did that day, for a page about the weather. */
   weather?: WeatherKind;
+  /** The day it is written about, for putting pages in order. */
+  at?: number;
 }
 
 export interface MoodReading {
@@ -118,7 +120,7 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
   const diary: DiaryEntry[] = days.map((d, i) => {
     const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
     const kind = weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }), r = aboutWeather(kind);
-    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind };
+    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind, at: Date.parse(d) };
   }).reverse();
   return { mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
@@ -294,12 +296,12 @@ const sportsSource: MoodSource = {
     const latest = read(results[0]);
     const diary: DiaryEntry[] = results.map((ev) => {
       const r = read(ev);
-      return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood };
+      return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood, at: Date.parse(ev.dateEvent) || undefined };
     });
     // Add the next fixture so the diary also has something to look forward to.
     if (nextEvent) {
       const foe = nextEvent.strHomeTeam === t.strTeam ? nextEvent.strAwayTeam : nextEvent.strHomeTeam;
-      diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral" });
+      diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral", at: Date.now() });
     }
     // Calibrate mood so a single close 1-goal loss doesn't trigger a full
     // torrential downpour — weigh recent results/form and heavy margins.

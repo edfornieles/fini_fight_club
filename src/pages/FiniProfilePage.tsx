@@ -13,12 +13,13 @@ import { roster } from "../game/run/roster";
 import { seasonAt, specialAt } from "../../widget/web/src/seasons";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useNarrow } from "../hooks/useNarrow";
+import { bubbles, readingTime } from "../lib/bubbles";
 import { clanColor } from "../lib/clanColor";
 import { currentPhase } from "../lib/daylight";
 import { guessSpot, partAt } from "../lib/dayparts";
 import { setVoiceMuted, speakCute, voiceMuted } from "../lib/finiBabble";
-import { plain } from "../lib/moodSources";
 import { aboutWeather } from "../lib/weather";
+import { NotFoundPage } from "./NotFoundPage";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
@@ -41,7 +42,13 @@ const FED: Record<SnackKind, string> = {
 export function FiniProfilePage() {
   const tokenId = Number(useParams().tokenId);
   if (!Number.isInteger(tokenId) || tokenId <= 0 || tokenId > 10_000) return <Navigate to="/collection" replace />;
-  return <Them key={tokenId} tokenId={tokenId} />;
+  return <Known key={tokenId} tokenId={tokenId} />;
+}
+
+/** Only the ones in the game so far, and any you own. */
+function Known({ tokenId }: { tokenId: number }) {
+  const ours = useAccount((s) => [...(s.starters ?? []), ...s.bench].includes(tokenId));
+  return ours || roster.some((f) => f.tokenId === tokenId) ? <Them tokenId={tokenId} /> : <NotFoundPage what="This Finiboo" />;
 }
 
 const TREAT: Record<SnackKind, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "chamomile tea", lucky_charm: "a lucky charm", honey: "honey", fizzy_pop: "fizzy pop", picnic: "a whole picnic" };
@@ -87,7 +94,7 @@ function Them({ tokenId }: { tokenId: number }) {
     window.clearTimeout(hush.current);
     setSaid(text);
     speakCute(text, tokenId, "happy");
-    hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), 4200 + text.length * 45);
+    hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), bubbles(text).reduce((ms, b) => ms + readingTime(b), 2800));
   }, [tokenId]);
   const reply = useCallback((text: string) => { window.clearTimeout(hush.current); setSaid(text); }, []);
   useEffect(() => () => window.clearTimeout(hush.current), []);
@@ -121,14 +128,13 @@ function Them({ tokenId }: { tokenId: number }) {
     say(r.isBest && r.score > 5 ? "That's our best ever." : r.hits > 9 ? "I need a lie down." : r.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small.");
   }, [mine, tokenId, say]);
 
-  const about = linked.linked ? [linked.subject, plain(linked.headline)].filter(Boolean) : [];
   const sky = linked.weather ? aboutWeather(linked.weather).word : "";
   return (
     <div className="home them" style={{ "--fb-theirs": clanColor(fini?.clan) } as CSSProperties}>
       <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
-            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} lift={narrow ? 0.07 : 0} frame={frame}
+            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} lift={narrow ? 0.04 : 0} frame={frame}
               onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
               onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
           </Suspense>
@@ -137,12 +143,10 @@ function Them({ tokenId }: { tokenId: number }) {
         <div className="home-says" aria-live="polite">{(!doing || said) && <Says name={name} words={words} thinking={thinking} />}</div>
 
         {!doing && (
-          <div className="home-hero__who" style={{ "--letters": name.length } as CSSProperties}>
+          <div className="home-hero__who">
             <TheirName tokenId={tokenId} name={name} given={fini?.name} mine={mine} />
-            {linked.weather ? <p>{linked.subject}. {sky}, {Math.round(linked.tempC ?? 0)}°C</p>
-              : about.length ? <p>{linked.sourceId === "sports" || linked.sourceId === "game" ? about[1] || about[0] : about[0]}</p>
-              : mine ? <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>
-              : fini && <p>{fini.clan}</p>}
+            {/* What they're linked to is told by the place, the diary and what they say, not by a headline here. */}
+            {mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
           </div>
         )}
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { roster } from "../game/run/roster";
 import type { DiaryEntry } from "../lib/moodSources";
-import { battleLore, loreOf, pageAbout, pagesAbout } from "./lore";
+import { inOrder, loreOf, pageAbout, pagesAbout, retold } from "./lore";
 
 const rain = (day: number): DiaryEntry => ({ when: `Day ${day}`, emoji: "", text: "Raining, high of 9°C", mood: "neutral", weather: "rain" });
 
@@ -22,5 +22,18 @@ describe("the words on a Finiboo's page", () => {
     expect(words.length).toBeGreaterThan(2);
     expect(new Set(words).size).toBe(words.length);
   });
-  it("is kind about losing", () => expect(battleLore(0, 4, "Floss")).not.toMatch(/bad|worst|lose/i));
+  it("tells old pages in today's words", () => {
+    expect(retold("You gave me a strawberry at the offering tray. Yum!", 0)).toBe("You gave me a strawberry. Gone in four seconds. A personal best.");
+    expect(retold("We lost to Player team. It's okay. Next time I'll try even harder.", 0)).toBe("We lost to another player's team. I'd like it written down that I bounced beautifully.");
+    expect(retold("We beat Player team together. I think I'm getting braver.", 2)).toBe("We beat another player's team today. I did the squeak. It works.");
+    expect(retold("Out of the pack at last. My name is Floss.", 0)).toBe("Out of the pack at last. My name is Floss.");
+  });
+  it("only claims a win it was on for", () => {
+    expect(retold("We beat Player team together. I think I'm getting braver.", 0)).toMatch(/^The team beat another player's team\. I stayed on the bench/);
+    expect(retold("We beat Sir Hops today. I did the squeak. It works.", 0)).toMatch(/^The team beat Sir Hops\./);
+  });
+  it("puts pages in order, newest first, with undated ones as today", () => {
+    const at = (when: string, day?: number) => ({ when, words: "", at: day });
+    expect(inOrder([at("a", 3), at("b", 1), at("c", 2), at("now")], 9).map((p) => p.when)).toEqual(["now", "a", "c", "b"]);
+  });
 });
