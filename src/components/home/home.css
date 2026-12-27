@@ -78,15 +78,6 @@
 .home-name > p { margin-top: 14px; font-size: 15px; line-height: 1.45; }
 .home-name > p a, .home-name > p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-/* ── The rest of the team ── */
-.home-team { padding: 72px 40px; }
-.home-team header { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
-.home-team header a { color: var(--fb-ink); font-size: 17px; font-weight: 600; text-underline-offset: 4px; }
-.home-team ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.home-team li a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; color: inherit; text-decoration: none; font-size: 19px; }
-.home-team__art { grid-column: 1 / -1; position: relative; aspect-ratio: 4 / 5; margin-bottom: 14px; border-radius: var(--fb-radius); overflow: hidden; background: var(--fb-theirs); box-shadow: inset 0 0 0 1px rgba(22, 18, 29, 0.08); }
-.home-team small { color: var(--fb-quiet); font-size: 16px; }
-
 /* ── Games ── */
 .home-games { display: grid; grid-template-columns: 7fr 5fr; }
 .home-game { position: relative; height: min(76vh, 720px); min-height: 540px; overflow: hidden; display: flex; align-items: flex-end; padding: 40px; color: #fff; text-decoration: none; }
@@ -128,9 +119,6 @@
   .home-name { bottom: 16px; }
   .home-name .fb-button { padding: 0 16px; }
 
-  .home-team { padding: 48px 0 48px 20px; }
-  .home-team header { padding-right: 20px; margin-bottom: 20px; }
-  .home-team ul { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62vw; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-right: 20px; }
   .home-games { grid-template-columns: 1fr; }
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
   .home-game--club .home-game__stage { inset: 16px 0 236px; }
