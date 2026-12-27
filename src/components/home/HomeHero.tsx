@@ -1,4 +1,4 @@
-/** The top of the home page. Without a Finiboo: a sealed pack to rip, five who jump out, one to pick and name.
+/** The top of the home page. Without a Finiboo: a sealed pack to rip, five on their cards, one to pick and name.
  *  With a favourite: they're standing there, ready to talk. One scene all the way through, so nothing blinks. */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -21,7 +21,7 @@ import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { HomeChat } from "./HomeChat";
 import type { Aim, Standing } from "./HomeScene";
 import type { RipApi } from "./RipPack";
-import { fetchInside, useLanded, useTurning } from "./useTurning";
+import { fetchInside, fetchModel, useLanded, useTurning } from "./useTurning";
 
 const HomeScene = lazy(() => import("./HomeScene"));
 const PackCards = lazy(() => import("./PackCards").then((m) => ({ default: m.PackCards })));
@@ -42,6 +42,8 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const stage = starters && step === "sealed" ? "out" : step;
   const pack = useMemo(() => starters ?? firstPack(hand), [starters, hand]);
   const { turned, focus, press, turnNext, setFocus, swipe, all } = useTurning(pack, { ready: stage === "out", known: !!starters });
+  // The one in front stands up in 3D to be named, so it is fetched before that.
+  useEffect(() => { if (all && favourite === null) fetchModel(pack[focus]); }, [all, favourite, pack, focus]);
   const landed = useLanded(stage === "out", !!starters);
   const middle = (pack.length - 1) / 2, spotOf = (i: number) => (i - middle) * GAP;
   const chosen = favourite ?? (stage === "name" ? pack[focus] : null);
@@ -50,11 +52,11 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
 
   const cast: Standing[] =
     chosen !== null ? [{ tokenId: chosen, x: spot }]
-    : stage === "out" ? pack.flatMap((tokenId, i) => !turned.includes(i) ? [] : [{ tokenId, x: spotOf(i), z: 0.1, turn: (middle - i) * 0.09, jump: !starters, onPress: () => press(i), picked: all ? i === focus : undefined }])
+    : stage === "out" ? (starters ? pack.map((tokenId, i) => ({ tokenId, x: spotOf(i), z: 0.1, turn: (middle - i) * 0.09, onPress: () => press(i), picked: i === focus })) : []) // out of a pack they stay on their cards
     : narrow ? [] : GREETER;
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
-    : stage === "out" ? (narrow ? { x: 0.5, y: 0.57, tall: 0.37, across: landed ? 3.4 : 5.4, at: landed ? spotOf(focus) : 0 } : { x: 0.5, y: 0.63, tall: 0.35, across: 9.4 })
+    : stage === "out" ? (narrow ? { x: 0.5, y: starters ? 0.57 : 0.62, tall: starters ? 0.37 : 0.355, across: landed ? (starters ? 3.4 : 2.7) : 5.4, at: landed ? spotOf(focus) : 0 } : { x: 0.5, y: 0.63, tall: 0.35, across: 9.4 })
     : stage === "ripping" ? (narrow ? { x: 0.5, y: 0.73, tall: 0.36, across: 2.8 } : { x: 0.5, y: 0.7, tall: 0.46, across: 6 })
     : narrow ? { x: 0.5, y: 0.83, tall: 0.36, across: 2.6 } : { x: 0.635, y: 0.63, tall: 0.45, across: 7.2 };
   function openAnyway() { if (!hand.length) playOnThisDevice(); setStage("out"); }
@@ -66,7 +68,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
       <ArenaErrorBoundary fallback={stage === "sealed" && chosen === null ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={openAnyway}>Open the pack</button> : null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
           <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
-            {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} onPress={press} /></Suspense>}
+            {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
             {/* Stays while the cards come out, until the last bit of foil is down. */}
             {chosen === null && !starters && (
               <Suspense fallback={null}>
