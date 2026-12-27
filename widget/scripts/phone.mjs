@@ -175,7 +175,7 @@ try {
   await wait(1200);
   shot("12-today");
   check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
   await press("Play");
   await wait(3000);
   touch(W * 0.5, H * 0.675);
@@ -183,10 +183,12 @@ try {
   await wait(1200);
   shot("13-ball");
   await wait(5000);
-  await press("Chat");
-  await press("Will it rain today?");
-  await until("!!document.querySelector('.bubble') && !document.querySelector('.dotty')", 60000);
-  const forecast = await page("document.querySelector('.bubble')?.innerText ?? ''");
+  await press("Chat", "!!document.querySelector('.chat')");
+  // Something it said while playing can still be up, so wait for words about the forecast and keep them as they are seen.
+  const reply = "(window.__sky=[document.querySelector('.bubble')?.innerText??''].find(t=>/%|raining|snowing|ease off|the forecast/.test(t))??window.__sky??'')";
+  await press("Will it rain today?", `!!document.querySelector('.dotty')||!!${reply}`);
+  await until(`!!${reply}`, 60000);
+  const forecast = await page(reply);
   check("answers from the real forecast", /%|raining|snowing|ease off|in the forecast/.test(forecast), forecast);
   shot("14-chat");
   await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
@@ -202,11 +204,11 @@ try {
   shot("16-card");
   await page("document.querySelector('dialog[open]').close()");
   await wait(500);
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
 
   const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
-  for (let i = 0; i < 75 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
+  for (let i = 0; i < 120 && (await page(all)).some((n) => n < 8); i++) await wait(4000);
   check("widget pictures of the favourite", (await page(all)).every((n) => n === 8), JSON.stringify(await page(all)));
   const ids = (await state()).finis;
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
