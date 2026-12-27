@@ -1,0 +1,2 @@
+/* Item pictures grow with the words around them. */
+.item-icon { display: inline-block; width: 1.4em; height: 1.4em; margin: -0.2em 0; vertical-align: -0.32em; object-fit: contain; }

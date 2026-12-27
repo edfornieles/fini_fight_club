@@ -1,5 +1,6 @@
 /** A Fini as a trading card: portrait, move, stats and matchups. */
 import { lazy, Suspense, type CSSProperties } from "react";
+import { ItemIcon } from "./ItemIcon";
 import { VeteranStamp } from "./VeteranStamp";
 import { FAVES, MOVES, SNACKS } from "../game/dojo";
 import { BEATS, FAMILIES, whyStrong } from "../game/dojo/matchups";
@@ -119,7 +120,7 @@ export function FiniTile({
       <div className="poke-move">
         <div className="poke-move__row">
           <span>
-            <i>{move.icon}</i> <b>{move.name}</b>
+            <i><ItemIcon id={move.id} /></i> <b>{move.name}</b>
           </span>
           <span className="poke-atk">⚔ {stats.atk}</span>
         </div>
@@ -149,7 +150,7 @@ export function FiniTile({
           <>
             ♥ Loves{" "}
             <b>
-              {snack.icon} {snack.name}
+              <ItemIcon id={snack.id} /> {snack.name}
             </b>
           </>
         ) : (
