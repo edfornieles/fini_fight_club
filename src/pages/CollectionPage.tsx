@@ -3,7 +3,7 @@
  *
  * - Your team (3): stand on the tatami mat in My Guys and fight in the Dojo.
  * - Card binder: spare Finiboos; put them on the team, offer them to a friend
- *   (which opens `/trade`), or retire extras for Dojo Stars toward a pack.
+ *   (which opens `/trade`), or retire extras for Stars toward a pack.
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -175,7 +175,7 @@ export function CollectionPage() {
           <div className="booster-pack__body">
             <span className="booster-pack__tag">SERIES 1</span>
             <div className="booster-pack__emblem" aria-hidden="true">{canBuyPack ? "✨" : "🔒"}</div>
-            <div className="booster-pack__logo">fini</div>
+            <img className="booster-pack__logo" src="/finiboo-logo.svg" alt="Finiboo" />
             <div className="booster-pack__stars">{BONUS_PACK_SIZE} random Finiboos</div>
           </div>
         </button>
@@ -222,7 +222,7 @@ export function CollectionPage() {
           </div>
           <div className="loft-wallet">
             <div className="loft-pill">
-              <span>Dojo Stars</span>
+              <span>Stars</span>
               <strong>⭐ {stars}</strong>
             </div>
             <div className="loft-pill">
@@ -324,7 +324,7 @@ export function CollectionPage() {
               <div>
                 <strong>Your binder is empty</strong>
                 <p>
-                  Save up to ⭐ {PACK_COST_STARS} Dojo Stars to open a pack of {BONUS_PACK_SIZE} new Finiboos.
+                  Save up to ⭐ {PACK_COST_STARS} Stars to open a pack of {BONUS_PACK_SIZE} new Finiboos.
                   New cards land here, and you can put them on your team anytime.
                 </p>
               </div>
@@ -366,7 +366,7 @@ export function CollectionPage() {
                             className="loft-mini"
                             disabled={locked}
                             onClick={() => handleRelease(f.tokenId)}
-                            title={`Retire for ${value} Dojo Stars`}
+                            title={`Retire for ${value} stars`}
                           >
                             +{value} ⭐
                           </button>
