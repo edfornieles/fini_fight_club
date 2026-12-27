@@ -1,16 +1,18 @@
 /** Talks to the phone. In a plain browser (for working on the look) a stand-in answers with made-up readings. */
+import type { Game } from "../../../src/components/three/football/days";
 import type { Spell } from "./life";
 import { desk, news } from "./pretend";
 import { livePlaces, liveReading, spotOf } from "./pretendWeather";
 
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
+  /** Football: the game this is about. */ game?: Game;
   mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; /** How long the weather has lasted. */ spell?: Spell; /** Something dangerous: the headline is a warning. */ warn?: boolean; series: number[]; at: number; problem: string;
 };
 export type Holding = { value: string; label: string; shares: number };
-export type Config = { value?: string; label?: string; holdings?: Holding[] };
+export type Config = { value?: string; label?: string; /** A team's two colours, "#aabbcc,#ddeeff". */ colours?: string; holdings?: Holding[] };
 export type Link = { source: string; config: Config };
-export type Suggestion = { value: string; label: string; detail: string };
+export type Suggestion = { value: string; label: string; detail: string; colours?: string };
 export type Status = {
   fini: number; panel: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
 };

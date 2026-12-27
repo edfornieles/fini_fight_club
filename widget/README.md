@@ -20,7 +20,7 @@ npm run widget:laptop      # a whole phone in one web page: home screen, widget 
 
 `?desk` shows the phone and its home screen (`Desk.tsx`, a copy of what `FiniWidget.java` draws: change both together). `Visits` and `Trips` are worked out twice as well, in Java and in TypeScript, and the tests hold them to the same answers.
 
-In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
+In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds. Football has nine kinds of day (`src/components/three/football/days.ts`), and `Sources.java` says which one it is; the crowd on the terrace is `web/public/crowd.webp`, photographed from the real Finiboos by `node widget/scripts/crowd.mjs`.
 
 `scripts/film.mjs` films the home scene one frame at a time, so weather can be judged as a video or on all thirty Finis at once. The rain's moves come from `scripts/anim/make_clips.py`; their beats (landing, stomps, the caught drip) are repeated in `web/src/clips.ts`, where splashes, faces and sounds are timed to them.
 

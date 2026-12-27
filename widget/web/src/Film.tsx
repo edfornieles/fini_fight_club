@@ -9,8 +9,10 @@ import { Actor, type ActorApi } from "./Actor";
 import { Camera } from "./camera";
 import { HomeScene, type Panel } from "./HomeScene";
 import { move } from "./models";
-import { sound, type Weather } from "./sound";
-import { lifeFor, moneyFor } from "./HomeScene";
+import { sound, type Air } from "./sound";
+import { gameFor, lifeFor, moneyFor } from "./HomeScene";
+import { PLAYING } from "./FootballLife";
+import { GAMES } from "./pretend";
 import { LIVING } from "./MoneyLife";
 import type { Sleep } from "./bedtime";
 import type { Spell } from "./life";
@@ -23,7 +25,7 @@ const NONE: string[] = [], NUMBERS: number[] = [];
 declare global { interface Window { __ready?: () => boolean; __to?: (seconds: number, draw: boolean) => void; __long?: number; __listen?: (seconds: number) => Promise<string>; __shot?: (type?: string, quality?: number) => string } }
 
 /** Plays the film's sounds again with the clock worked by hand, into a WAV file. */
-async function listen(seconds: number, air: Weather | null) {
+async function listen(seconds: number, air: Air | null) {
   const rate = 44100, a = new OfflineAudioContext(2, seconds * rate, rate), later: { at: number; run: () => void }[] = [], real = { Audio: window.AudioContext, wait: window.setTimeout };
   let now = 0;
   Object.defineProperties(a, { currentTime: { get: () => now }, state: { get: () => "running" } });
@@ -65,8 +67,8 @@ export function Film() {
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
         window.__to = (s, d) => { drawing = d; clock = s; advance(s); };
-        const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series);
-        window.__listen = (s) => listen(s, money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
+        const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series), game = gameFor(p.get("source") ?? "", p.get("sky") ?? "rain", GAMES[p.get("game") ?? ""]?.game);
+        window.__listen = (s) => listen(s, game ? PLAYING[game.kind].air : money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>
       {only ? (
@@ -78,7 +80,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} game={GAMES[p.get("game") ?? ""]?.game} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );

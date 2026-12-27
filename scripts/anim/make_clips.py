@@ -1553,6 +1553,175 @@ def shelter(arm):
     checks(arm, "Fin_Bone_Hand_L", (0, 90)); checks(arm, "Fin_Bone_Head", (90,))
     return P.act
 
+def fan(f, K, P, extra=None, up=0.0, legsx=None, seat=None):
+    """The football moves share one skeleton: K is [(frame, armL out, fwd, fore, armR out, fwd, fore, spine, side lean, head nod (-=up),
+    head turn, head tilt, crouch (-=tiptoe)), ...]. `up` is how far off the ground it is, `extra` is added to any of them by name."""
+    names = ("lo", "lf", "le", "ro", "rf", "re", "sp", "side", "hd", "turn", "tilt", "cr")
+    v = dict(zip(names, keyed(K, f)))
+    for k, a in (extra or {}).items(): v[k] = v.get(k, 0) + a
+    cp, toe = max(v["cr"], 0), max(-v["cr"], 0)
+    rots = {
+        "Fin_Bone_UpperArm_L": [(Y, -D(v["lo"])), (X, D(v["lf"]))], "Fin_Bone_ForeArm_L": [(X, D(v["le"])), (Y, -D(v.get("lb", 0)))],
+        "Fin_Bone_UpperArm_R": [(Y, D(v["ro"])), (X, D(v["rf"]))], "Fin_Bone_ForeArm_R": [(X, D(v["re"])), (Y, D(v.get("rb", 0)))],
+        "Fin_Bone_Pelvis": [(Y, D(v["side"]) * .35), (Z, D(v["turn"]) * .25 + D(v.get("spin", 0)))],
+        "Fin_Bone_Spine001": [(X, D(v["sp"])), (Y, D(v["side"]) * .65), (Z, D(v["turn"]) * .35)],
+        "Fin_Bone_Head": [(X, D(v["hd"])), (Z, D(v["turn"]) * .6), (Y, D(v["tilt"]) - D(v["side"]) * .4)],
+        "Fin_Bone_Belly_001": [(X, sin(f / 30) * D(2))],
+        **(legs(cp, legsx) if seat is None else sitting(0, seat)),
+    }
+    if toe:
+        for s in "LR": rots[f"Fin_Bone_Ankle_{s}"] = [(X, toe * D(60))]
+    sq = 1 - cp * .11 + toe * .4 + v.get("sq", 0)
+    P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((v.get("across", 0), 0, up - cp * .07 + toe * .09 - (SEAT if seat is not None else 0)))},
+          scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+
+def scarf(arm):
+    """Sings with its scarf held out wide: four slow sways, a foot tapping on each, and on the last two it throws its head back for the
+    long note (f74-112). Loops."""
+    n = 128
+    K = [
+        (0,   74, -34, -14,  74, -34, -14, -2, 0,  -4, 0, 0, .12),
+        (62,  74, -34, -14,  74, -34, -14, -2, 0,  -4, 0, 0, .12),
+        (78,  92, -28,  -8,  92, -28,  -8, -8, 0, -17, 0, 0, .02),
+        (108, 92, -28,  -8,  92, -28,  -8, -8, 0, -17, 0, 0, .02),
+        (128, 74, -34, -14,  74, -34, -14, -2, 0,  -4, 0, 0, .12),
+    ]
+    P = Pose(arm, "fin_custom_scarf", n)
+    for f in range(n + 1):
+        w, beat = sin(f / n * 2), abs(sin(f / n * 4))
+        fan(f, K, P, dict(side=w * 13, tilt=w * 7, lo=w * 9, ro=-w * 9, cr=beat * .16, across=w * .035),
+            legsx={"L": max(0, w) * .22, "R": max(0, -w) * .22})
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (0, 16, 48, 90))
+    return P.act
+
+def windmill(arm):
+    """Whirls its scarf round and round over its head (six turns, f22-118), bouncing on every other one, and ends with both paws in the air."""
+    n = 150
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,  0,  0,  .12),
+        (12,  20, -20, -30,  30,  20, -20, 12,  6,   8, -8,  0,  .62),     # winds up
+        (24,  60, -40, -50, 122,   0, -10, -6, -4, -12, -8, -6, -.05),
+        (116, 60, -40, -50, 122,   0, -10, -6, -4, -12, -8, -6, -.05),
+        (128, 124, -4, -10, 124,  -4, -10,-10,  0, -18,  0,  0, -.20),     # YES
+        (138, 118, -4, -10, 118,  -4, -10, -8,  0, -14,  0,  0,  .08),
+        (150,  12, -6, -14,  12,  -6, -14,  2,  0,  -4,  0,  0,  .12),
+    ]
+    P = Pose(arm, "fin_custom_windmill", n)
+    for f in range(n + 1):
+        on = ease((f - 20) / 8) * (1 - ease((f - 114) / 8))
+        a = (f - 22) / 16 * 2 * math.pi
+        hop = abs(math.sin((f - 22) / 16 * math.pi)) * on
+        land = max(0, 1 - 4 * abs(math.sin((f - 22) / 16 * math.pi))) * on
+        fan(f, K, P, dict(ro=math.cos(a) * 20 * on, rf=math.sin(a) * 26 * on, rb=math.cos(a) * 14 * on, side=math.cos(a) * 4 * on,
+                          lo=math.sin(a / 2) * 12 * on, tilt=math.sin(a / 2) * 6 * on, cr=land * .4, sq=hop * .03),
+            up=hop * .11 + bell(f, 120, 136) * .10)
+    checks(arm, "Fin_Bone_Hand_R", (24, 26, 30, 34, 38, 128))
+    return P.act
+
+def kick(arm):
+    """A good look at the ball by its right foot (f0-16), a step in, and thump (f34). Wobbles on one leg (f36-54), then a paw over its eyes
+    to see where that went (f66-104)."""
+    n = 124
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+        (12,  26, -14, -20,  26, -14, -20, 14,  6,  15,  16,  4,  .30),    # that one
+        (20,  34, -10, -20,  34, -10, -20, 12,  6,  13,  14,  4,  .26),
+        (28,  58, -62, -14,  46,  44,  -8, 13, -8,   6,  10,  0,  .30),    # and back...
+        (34,  64,  42,  -8,  56, -58, -10, -9, -7,  -2,   0,  0,  .06),    # thump
+        (42,  84,  14,  -8,  84, -30, -10,-12, -9, -12,   0, -5, -.04),
+        (54,  70,   4, -12,  70, -10, -12, -4,  6, -10,   0,  5,  .14),
+        (66,  12,  -6, -14,  58, -78, -66, -2,  2, -14,   6,  4, -.10),    # where did it go
+        (104, 12,  -6, -14,  58, -78, -66, -2,  2, -14,  -8, -4, -.10),
+        (124, 12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+    ]
+    # the kicking leg: thigh forward, knee
+    L = [(0, 0, 0), (16, 0, 0), (28, -46, 66), (34, 66, 4), (40, 82, 0), (52, 26, 30), (60, 0, 0), (124, 0, 0)]
+    P = Pose(arm, "fin_custom_kick", n)
+    for f in range(n + 1):
+        th, kn = keyed(L, f)
+        wob = math.sin((f - 36) / 5 * math.pi) * bell(f, 36, 60)
+        step = bell(f, 16, 26)
+        fan(f, K, P, dict(side=wob * 6, lo=wob * 14, ro=-wob * 14, across=.02 * ease((f - 16) / 10) * (1 - ease((f - 54) / 12))), up=step * .02 + bell(f, 33, 42) * .025,
+            legsx={"L": step * .4})
+        pb = arm.pose.bones                                                       # the leg that swings has a pose of its own
+        for bone, ang in (("Fin_Bone_Thigh_R", -D(th)), ("Fin_Bone_Leg_R", D(kn))):
+            if th or kn:
+                pb[bone].rotation_quaternion = P.world_rot(bone, X, ang)
+                pb[bone].keyframe_insert("rotation_quaternion", frame=f)
+    checks(arm, "Fin_Bone_Foot_R", (0, 28, 34, 40))
+    checks(arm, "Fin_Bone_Hand_R", (66, 90))
+    return P.act
+
+def cantlook(arm):
+    """Can't watch. Both paws over its eyes (f12-60), one comes down to peep (f64-92), no, no, back up (f96-128), and a deep breath (f140)."""
+    n = 168
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+        (6,   30, -30, -30,  30, -30, -30, -6,  0, -10,   0,  0, -.06),    # oh no
+        (14, -30,-100, -46, -30,-100, -46,  9,  0,  10,   0,  0,  .46),
+        (58, -30,-100, -46, -30,-100, -46, 10,  0,  11,   0,  0,  .48),
+        (68, -30,-100, -46,   0, -72, -62,  2, -5,  -2, -14, -8,  .28),    # is it safe
+        (90, -30,-100, -46,   0, -72, -62,  2, -5,  -2,  12, -8,  .28),
+        (97, -30,-100, -46, -30,-100, -46, 13,  0,  14,   0,  0,  .62),    # it is not
+        (128,-30,-100, -46, -30,-100, -46, 12,  0,  12,   0,  0,  .55),
+        (142,  6, -30, -40,   6, -30, -40, -6,  0,  -9,   0,  0, -.05),
+        (152,  6, -30, -40,   6, -30, -40,  6,  0,   3,   0,  0,  .20),
+        (168, 12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+    ]
+    P = Pose(arm, "fin_custom_cantlook", n)
+    for f in range(n + 1):
+        brr = math.sin(f / 1.5 * math.pi) * (bell(f, 16, 58) + bell(f, 98, 130))
+        rock = math.sin((f - 14) / 11 * math.pi) * (bell(f, 14, 60) + bell(f, 97, 130))
+        fan(f, K, P, dict(side=rock * 6 + brr * .8, tilt=brr * 1.2, cr=abs(rock) * .08))
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (30, 80, 110))
+    return P.act
+
+CLAPS = [30, 42, 54, 66, 78, 90, 102]
+def applaud(arm):
+    """Claps them off, whatever the score: paws up in front of it, seven claps, the last ones the hardest, and a nod (f118-134)."""
+    n = 144
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  3,  0,   5,   0,  0,  .16),
+        (12,   8,  -6, -14,   8,  -6, -14,  8,  0,  12,   0,  0,  .24),    # a breath
+        (24,   4, -92, -22,   4, -92, -22, -4,  0,  -8,   0,  0,  .06),
+        (106,  4, -96, -22,   4, -96, -22, -5,  0, -10,   0,  0,  .04),
+        (118, 10, -30, -40,  10, -30, -40,  2,  0,  -2,   0,  0,  .12),
+        (124, 10, -30, -40,  10, -30, -40,  6,  0,  10,   0,  0,  .16),
+        (132, 10, -20, -30,  10, -20, -30,  2,  0,  -4,   0,  0,  .12),
+        (144, 12,  -6, -14,  12,  -6, -14,  3,  0,   5,   0,  0,  .16),
+    ]
+    P = Pose(arm, "fin_custom_applaud", n)
+    for f in range(n + 1):
+        on = ease((f - 20) / 8) * (1 - ease((f - 103) / 8))
+        apart = abs(math.sin((f - 30) / 12 * math.pi)) ** .7                       # shut on every clap
+        hit = sum(max(0, 1 - abs(f - c) / 3) for c in CLAPS)
+        out = (apart * 62 - 36) * on
+        fan(f, K, P, dict(lo=out, ro=out, turn=math.sin((f - 24) / 80 * 2 * math.pi) * 12 * on, cr=hit * .10, tilt=math.sin((f - 30) / 24 * math.pi) * 4 * on))
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (30, 36, 42))
+    return P.act
+
+def knit(arm):
+    """Sat in the grass, knitting: small quick needles, head on one side (f0-92), then it holds the thing up to see how long it's got
+    (f100-134), nods, and carries on. Loops."""
+    n = 168
+    K = [
+        (0,    2, -52, -56,   2, -52, -56, 10,  0,  15,   0,  4, 0),
+        (48,   2, -52, -56,   2, -52, -56, 10,  0,  15,   0, -5, 0),
+        (92,   2, -52, -56,   2, -52, -56, 10,  0,  15,   0,  4, 0),
+        (104, 20, -96, -14,  20, -96, -14, -6,  0,  -8,   0,  9, 0),
+        (134, 20, -96, -14,  20, -96, -14, -6,  0,  -8,   0, -9, 0),
+        (150,  2, -52, -56,   2, -52, -56, 10,  0,  15,   0,  0, 0),
+        (168,  2, -52, -56,   2, -52, -56, 10,  0,  15,   0,  4, 0),
+    ]
+    P = Pose(arm, "fin_custom_knit", n)
+    for f in range(n + 1):
+        busy = (1 - ease((f - 92) / 8)) + ease((f - 148) / 8)
+        a = sin(f / 12) * busy
+        nod = math.sin((f - 118) / 8 * math.pi) * bell(f, 118, 134)
+        fan(f, K, P, dict(lf=a * 7, rf=-a * 7, lo=cos(f / 12) * 4 * busy, ro=cos(f / 12) * 4 * busy, hd=nod * 5 + a * .8, sq=sin(f / 42) * .008), seat=sin(f / 84) * .5)
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (0, 120))
+    return P.act
+
 def checks(arm, bone, frames):
     for f in frames:
         bpy.context.scene.frame_set(f)
@@ -1608,7 +1777,8 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("fedup", fedup), ("wilt", wilt), ("atlast", atlast), ("slumber", slumber), ("nestle", nestle), ("rouse", rouse), ("stretch", stretch), ("wash", wash),
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
                    ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
-                   ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter)):
+                   ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter),
+                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

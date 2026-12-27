@@ -1,0 +1,64 @@
+name: Temporary football look
+on:
+  push:
+    branches: [claude/project-thread-p4scs7]
+    paths: ['.github/tmp/**']
+permissions:
+  contents: read
+jobs:
+  crowd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1 }
+      - run: npm run widget:prepare
+      - run: |
+          npm run widget:dev & sleep 6
+          CHROMIUM=/usr/bin/google-chrome node widget/scripts/crowd.mjs crowd.webp
+      - uses: actions/upload-artifact@v4
+        with: { name: crowd, path: crowd.webp }
+  look:
+    needs: crowd
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { part: [matchday, playing, bigwin, win, draw, loss, bigloss, match, rest, all1, all2, all3] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm run widget:prepare
+      - uses: actions/download-artifact@v4
+        with: { name: crowd, path: widget/.public }
+      - run: |
+          npm run widget:dev & sleep 6
+          export CHROMIUM=/usr/bin/google-chrome
+          mkdir -p widget/shots; bash .github/tmp/run.sh ${{ matrix.part }} 2>&1 | tee widget/shots/log-${{ matrix.part }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "look-${{ matrix.part }}", path: widget/shots }
+  collect:
+    needs: [crowd, look]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "look-*", path: widget/shots, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: crowd, path: widget/web/public }
+      - run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f widget/shots widget/web/public/crowd.webp && git commit -qm "Temporary: football films, and the crowd photographed from the real Finiboos" && git push

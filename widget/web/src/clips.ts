@@ -64,6 +64,13 @@ export const TILTS = "fin_neutral_idle2", HOPELESS = "fin_supersad_idle", DROWSY
 /** A storm, from inside a den. */
 export const HUDDLE = { clip: "fin_custom_huddle", up: 44 / 30, peeps: 104 / 30, shivers: 148 / 30 };
 export const THUNDER = { clip: "fin_custom_thunder", flash: 2 / 30, counts: [34 / 30, 52 / 30, 70 / 30], boom: 83 / 30, eye: 137 / 30, gone: 160 / 30, brave: 179 / 30, bows: 214 / 30 };
+/** At the football. Same rule. */
+export const SCARF = { clip: "fin_custom_scarf", taps: [16 / 30, 48 / 30, 80 / 30, 112 / 30], long: 74 / 30, ends: 112 / 30 };
+export const WINDMILL = { clip: "fin_custom_windmill", starts: 22 / 30, lands: [38, 54, 70, 86, 102].map((f) => f / 30), yes: 124 / 30, ends: 134 / 30 };
+export const KICK = { clip: "fin_custom_kick", back: 24 / 30, thump: 34 / 30, wobbles: 42 / 30, looks: 66 / 30, back2: 106 / 30 };
+export const CANTLOOK = { clip: "fin_custom_cantlook", hides: 12 / 30, peeps: 64 / 30, no: 94 / 30, breath: 132 / 30 };
+export const APPLAUD = { clip: "fin_custom_applaud", claps: [30, 42, 54, 66, 78, 90, 102].map((f) => f / 30), nods: 122 / 30 };
+export const KNIT = { clip: "fin_custom_knit", clicks: [0, 12, 24, 36, 48, 60, 72, 84, 154].map((f) => (f + 3) / 30), lifts: 100 / 30, nods: 118 / 30 };
 /** Something dangerous, a long way off. */
 export const SHELTER = { clip: "fin_custom_shelter", hears: 6 / 30, ducks: 34 / 30, peeks: 138 / 30 };
 
