@@ -80,8 +80,10 @@ export function withHits(prev: DojoFrame, hits: DojoHit[], landed: number): Dojo
       let { hp, sparks } = u;
       for (const hit of hits.slice(0, landed)) {
         if (hit.targetSide === side) {
-          if (hit.targetId === undefined ? hit.target === u.name : hit.targetId === u.tokenId)
+          if (hit.targetId === undefined ? hit.target === u.name : hit.targetId === u.tokenId) {
             hp = Math.max(0, hp - hit.damage);
+            sparks = hit.targetSparks ?? sparks;
+          }
         } else if (hit.attackerId === u.tokenId && hit.sparksAfter !== undefined) {
           sparks = hit.sparksAfter;
         }

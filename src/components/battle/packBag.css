@@ -1,0 +1,47 @@
+/* Packing for a cup: the pantry's shelves (pantry/shelf.css), and the basket the snacks go into. */
+.pack-bag { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; font-family: var(--fb-font); }
+.pack-bag header { padding: max(20px, env(safe-area-inset-top)) 16px 10px; text-align: center; }
+.pack-bag h1 { margin: 0; font-size: clamp(40px, 11vw, 76px); font-weight: 700; line-height: 0.95; letter-spacing: -0.045em; }
+.pack-bag header p { margin: 8px 0 0; font-size: 17px; font-weight: 500; line-height: 1.25; }
+
+/* Room under each board for what a snack does. */
+.pack-bag .shelf { --plank: 20px; --words: 78px; flex: 1; box-sizing: border-box; width: min(1080px, 100%); margin: 0 auto; row-gap: 0; }
+.pack-bag .shelf > li { min-height: 72px; padding-bottom: calc(var(--plank) + var(--words)); }
+.pack-bag .shelf > li::before { bottom: var(--words); }
+.pack-bag .shelf > li:not([aria-hidden])::after { bottom: calc(var(--words) + 20px); }
+.pack-bag .shelf button:disabled { color: inherit; cursor: default; }
+.pack-bag .shelf__name { left: 1px; right: 1px; white-space: normal; font-size: 17px; letter-spacing: -0.02em; }
+.pack-bag .shelf__name small { display: block; font-size: 14px; font-weight: 500; line-height: 1.15; letter-spacing: 0; text-wrap: balance; }
+.pack-bag .shelf__name em { display: inline-block; margin-top: 2px; font-size: 14px; font-style: normal; font-weight: 700; color: #ffb3cf; letter-spacing: 0; }
+/* Two of each. Take one and its place stays empty. */
+.pack-bag__stock { display: flex; justify-content: center; align-items: flex-end; width: 100%; height: clamp(60px, 11.5dvh, 150px); }
+.pack-bag .shelf button .pack-bag__stock .item-icon { flex: none; width: auto; height: 100%; }
+.pack-bag .shelf .item-icon + .item-icon { margin-left: -34px; }
+.pack-bag .shelf .item-icon:first-child:not(:last-child) { height: 82%; filter: brightness(0.8); }
+.pack-bag .shelf button:hover .item-icon:not(:last-child) { transform: none; }
+
+.pack-bag footer { position: sticky; z-index: 2; bottom: 0; padding: 0 16px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent 38px, #1c1444 38px); }
+.basket { position: relative; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; width: min(430px, 100%); height: 100px; margin: 0 auto; padding: 0 14px; }
+/* The front of the basket covers the bottom of whatever is in it. */
+.basket::before { content: ""; position: absolute; z-index: 1; inset: 50% 0 0; box-sizing: border-box; border-top: 9px solid #f3bd6f; border-radius: 10px 10px 26px 26px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(74, 34, 10, 0.42) 0 2px, transparent 2px 11px, rgba(74, 34, 10, 0.42) 11px 13px, rgba(255, 224, 160, 0.16) 13px 22px), repeating-linear-gradient(#cf8743 0 8px, #a9602c 8px 10px); box-shadow: 0 8px 14px rgba(14, 6, 40, 0.5), inset 0 7px 6px -4px rgba(60, 24, 6, 0.5); }
+.basket > button { flex: 0 1 76px; min-width: 0; height: 80%; margin: 0 -3px; padding: 0; border: 0; background: none; cursor: pointer; }
+.basket > button:nth-child(even) { padding-top: 6px; }
+.basket .item-icon { display: block; width: 100%; height: 100%; margin: 0; transition: transform 0.3s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.basket > .is-held { position: relative; z-index: 2; }
+.basket > .is-held .item-icon { transform: translateY(-26px) scale(1.25) rotate(-6deg); filter: drop-shadow(0 0 12px #ffe28a); }
+.basket > b { position: absolute; z-index: 2; bottom: 8px; padding: 5px 9px; border-radius: 5px 5px 9px 9px; background: #fff4d9; color: #4a2413; font: 700 15px/1 var(--fb-font); pointer-events: none; }
+.basket > button:focus-visible { outline: 3px solid var(--fb-star); border-radius: 10px; }
+.pack-bag__go { display: flex; gap: 8px; width: min(430px, 100%); margin: 12px auto 0; }
+.pack-bag__go .fb-button { flex: 1; min-height: 58px; padding: 0 10px; font-size: 19px; }
+.pack-bag .fb-button.is-star { background: var(--fb-star); color: var(--fb-ink); }
+.pack-bag .fb-button:disabled { background: rgba(255, 255, 255, 0.16); color: #fff; cursor: default; }
+@media (min-width: 821px) {
+  .pack-bag .shelf { --plank: 26px; }
+  .pack-bag__stock { height: clamp(80px, 19dvh, 190px); }
+  .pack-bag .shelf__name { font-size: 22px; }
+  .pack-bag .shelf__name small, .pack-bag .shelf__name em { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .basket .item-icon { transition: none; } }
+/* The boss has just said it, and a short phone needs the room for the shelves. */
+@media (max-height: 700px) and (max-width: 820px) { .pack-bag header p span { display: none; } }

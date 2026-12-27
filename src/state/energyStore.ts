@@ -11,6 +11,8 @@ type Seen = {
   gear: Partial<Record<GearId, number>>;
   /** Gear each Finiboo is wearing into their next cup. */
   equipped: Partial<Record<number, GearId>>;
+  /** Races already run in the piece of each kind that is in use. */
+  worn: Partial<Record<GearId, number>>;
   tick: number;
 };
 type State = Seen & {
@@ -29,13 +31,15 @@ type State = Seen & {
   buyGear: (id: GearId) => boolean;
   /** Put gear on a Finiboo (null takes it off back into the bag). */
   equip: (tokenId: number, id: GearId | null) => void;
+  /** Count one race against whatever this one is wearing. */
+  raceInGear: (tokenId: number) => void;
   /** Hand the team's equipped gear to a cup run and use it up. */
   takeGearForCup: (ids: number[]) => Partial<Record<number, GearId>>;
 };
 
 const seen = (): Seen => {
   const { home, tick } = useHome.getState();
-  return { energy: home.energy, pantry: home.treats, gear: home.gear, equipped: home.wearing, tick };
+  return { energy: home.energy, pantry: home.treats, gear: home.gear, equipped: home.wearing, worn: home.worn, tick };
 };
 export const useEnergy = create<State>((_, get) => ({
   ...seen(),
@@ -49,6 +53,7 @@ export const useEnergy = create<State>((_, get) => ({
   buySnack: (kind) => useAccount.getState().spendStars(PANTRY_SNACKS[kind].price) && atHome({ do: "treats", list: [kind] }).ok,
   buyGear: (id) => useAccount.getState().spendStars(GEAR[id].price) && atHome({ do: "gear", list: [id] }).ok,
   equip: (fini, gear) => void atHome({ do: "wear", fini, gear }),
+  raceInGear: (fini) => void atHome({ do: "race", fini }),
   takeGearForCup: (ids) => {
     const on = get().equipped, taken: Partial<Record<number, GearId>> = {};
     for (const id of ids) if (on[id]) taken[id] = on[id];

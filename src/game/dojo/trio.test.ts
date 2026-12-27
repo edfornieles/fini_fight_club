@@ -40,13 +40,28 @@ describe("Cup rules", () => {
     expect(next.them[1].hp).toBe(team[1].hp);
     expect(next.them[0].hp).toBeLessThan(frames[i - 1].them[0].hp);
   });
-  it("requires three wins and allows a draw and two losses along the way", () => {
-    let run = newDojoRun(3);
-    for (const outcome of ["them", "you", "draw", "them", "you", "you"] as const) {
-      const f = stepDojo(run, { type: "fight" });
-      run = stepDojo({ ...f, battle: { ...f.battle!, outcome } }, { type: "continue" });
+  it("is three battles, and the last one decides the trophy", () => {
+    const cup = (...outcomes: ("you" | "them" | "draw")[]) =>
+      outcomes.reduce((run, outcome) => {
+        const f = stepDojo(run, { type: "fight" });
+        return stepDojo({ ...f, battle: { ...f.battle!, outcome } }, { type: "continue" });
+      }, newDojoRun(3));
+    expect(cup("them", "them", "you")).toMatchObject({ wins: 1, hearts: 1, round: 3, phase: "won" });
+    expect(cup("draw", "draw", "draw")).toMatchObject({ wins: 0, hearts: 3, phase: "won" });
+    expect(cup("you", "you", "them")).toMatchObject({ wins: 2, hearts: 2, phase: "lost" });
+    expect(cup("you", "them")).toMatchObject({ phase: "camp", matched: "boss" });
+  });
+  it("never brings back a rival from earlier in the cup", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      let run = newDojoRun(seed);
+      const seen = run.team.map((u) => u.tokenId);
+      while (run.phase === "camp") {
+        seen.push(...run.rival.map((u) => u.tokenId));
+        const f = stepDojo(run, { type: "fight" });
+        run = stepDojo({ ...f, battle: { ...f.battle!, outcome: "you" } }, { type: "continue" });
+      }
+      expect(new Set(seen).size).toBe(12);
     }
-    expect(run).toMatchObject({ wins: 3, hearts: 1, round: 6, phase: "won" });
   });
   it("gives every clan a different signature and applies it once", () => {
     expect(new Set(roster.map((x) => signature(baseUnit(x)).name)).size).toBe(30);

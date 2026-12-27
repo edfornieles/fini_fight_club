@@ -13,16 +13,16 @@ type MoodInput = { tokenId: number; energy: number; lostLast?: string | null; wo
 /** A mood and the reason for it. Some moods mean the Fini needs cheering up. */
 export function moodFor({ tokenId, energy, lostLast, wonLast, daysAway }: MoodInput): { mood: string; why: string; needsCheer: boolean } {
   if (daysAway >= 3) return { mood: "lonely", why: `you haven't seen your friend for ${Math.round(daysAway)} days and missed them a lot`, needsCheer: true };
-  if (lostLast) return { mood: "low and a bit embarrassed", why: `you lost a battle against ${lostLast} recently and keep thinking about it`, needsCheer: true };
+  if (lostLast) return { mood: "low and a bit embarrassed", why: `you lost a battle to ${lostLast} recently`, needsCheer: true };
   if (energy <= 1) return { mood: "tired and a bit short", why: "you're worn out from battling and could eat", needsCheer: true };
   if (wonLast) return { mood: "quietly very proud", why: `you just beat ${wonLast} together`, needsCheer: false };
   const day = Math.floor(Date.now() / 864e5);
   const daily: [string, string, boolean][] = [
-    ["cheerful", "the sun is out and you feel great", false],
+    ["cheerful", "you woke up in a good mood and it stuck", false],
     ["dreamy", "you had a funny dream last night", false],
     ["silly", "everything seems slightly funny today", false],
-    ["a bit worried", "you're nervous about the next cup battle", true],
-    ["a bit gloomy", "it's rainy and you feel a bit blue for no reason", true],
+    ["thoughtful", "you've had a question stuck in your head since this morning", false],
+    ["quiet", "you're in a listening mood today", false],
     ["excited", "you've been thinking up a new game to play", false],
   ];
   const [mood, why, needsCheer] = pick(daily, hash(tokenId + day));

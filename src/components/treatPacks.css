@@ -1,0 +1,27 @@
+/* Treat packs, on the leaderboard: how far along the week you are, and any that wait to be opened. */
+.treats { max-width: 712px; margin: 64px auto 0; padding: 0 24px; }
+.treats p { margin: 14px 0 0; font-size: 17px; line-height: 1.4; }
+.treat-pack { display: grid; place-items: center; width: 44px; height: 58px; background: linear-gradient(115deg, #ff9f6b, #ffd95f 45%, #ff7fae); clip-path: polygon(0 0, 10% 5%, 20% 0, 30% 5%, 40% 0, 50% 5%, 60% 0, 70% 5%, 80% 0, 90% 5%, 100% 0, 100% 100%, 90% 95%, 80% 100%, 70% 95%, 60% 100%, 50% 95%, 40% 100%, 30% 95%, 20% 100%, 10% 95%, 0 100%); }
+.treat-pack img { width: 68%; height: auto; }
+.treat-pack.is-not-yet { background: var(--dim); }
+.treat-pack.is-not-yet img { filter: brightness(0) invert(1); opacity: 0.45; }
+.treats__bar { position: relative; height: 26px; margin: 58px 22px 42px 0; border: 4px solid #fff; border-radius: 18px; background: var(--deep); }
+.treats__bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 14px; background: linear-gradient(#ffe894, var(--fb-star) 45%, #f7b52f); }
+.treats__bar > span { position: absolute; top: 50%; display: grid; justify-items: center; transform: translate(-50%, -50%); }
+.treats__bar small { position: absolute; top: calc(100% + 2px); font-size: 15px; font-weight: 700; }
+
+.treats__stage { position: relative; margin-top: 18px; padding: 34px 16px; display: grid; justify-items: center; gap: 24px; border-radius: 28px; overflow: hidden; color: var(--fb-ink); background: radial-gradient(circle at 50% 44%, #fff8dc, transparent 40%), repeating-conic-gradient(from 4deg at 50% 46%, #ffcb2e 0 9deg, #ffdc63 9deg 18deg); }
+.treats__open { display: grid; justify-items: center; gap: 18px; padding: 0; border: 0; background: none; color: inherit; font: 700 26px var(--fb-font); letter-spacing: -0.03em; cursor: pointer; }
+.treats__open .treat-pack { width: 150px; height: 200px; animation: treat-bob 3s ease-in-out infinite; }
+.treats__open.is-tearing .treat-pack { animation: treat-tear 0.75s ease-in forwards; }
+.treats__stage ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.treats__stage li { width: 116px; box-sizing: border-box; padding: 12px 8px 14px; display: grid; justify-items: center; align-content: start; gap: 3px; border-radius: 14px; background: #fff; text-align: center; box-shadow: 0 8px 18px rgba(120, 70, 0, 0.22); animation: treat-deal 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.treats__stage li :is(img, svg) { width: 72px; height: 76px; object-fit: contain; margin-bottom: 4px; }
+.treats__stage li svg { fill: #f7a52f; }
+.treats__stage li.is-rare { background: #ffe9a8; outline: 4px solid #fff; }
+.treats__stage li b { font-size: 17px; line-height: 1.1; }
+.treats__stage li small { font-size: 15px; line-height: 1.2; }
+@keyframes treat-bob { 50% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes treat-tear { 25% { transform: rotate(-7deg); } 50% { transform: rotate(7deg) scale(1.06); } 75% { transform: rotate(-5deg) scale(1.14); } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes treat-deal { from { transform: translateY(70px) scale(0.5) rotate(-12deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .treats__open .treat-pack, .treats__stage li { animation: none; } }

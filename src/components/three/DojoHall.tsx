@@ -2,8 +2,7 @@
  *  The paper doors stand open. Nothing in here belongs to one game. */
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, InstancedMesh, Object3D, RepeatWrapping, Shape, SRGBColorSpace } from "three";
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, InstancedMesh, MathUtils, Object3D, RepeatWrapping, Shape, SRGBColorSpace } from "three";
 import { createRng } from "../../game/rng";
 import { MAX_ENERGY, type SnackKind } from "../../game/energy";
 import type { DayPhase } from "../../lib/daylight";
@@ -135,26 +134,69 @@ function Lamp({ at, lit, tint, n }: { at: V; lit: number; tint: string; n: numbe
       {[-0.24, -0.12, 0, 0.12, 0.24].map((y) => <mesh key={y} position-y={y} rotation-x={Math.PI / 2}><torusGeometry args={[Math.sqrt(0.1024 - (y / 1.2) ** 2) + 0.002, 0.008, 6, 40]} /><meshBasicMaterial color="#d69a4e" toneMapped={false} /></mesh>)}
       {[0.38, -0.38].map((y) => <mesh key={y} position-y={y}><cylinderGeometry args={[0.15, 0.15, 0.07, 20]} /><Flat c={DEEP} tint={tint} /></mesh>)}<Glow at={[0, 0, 0.35]} size={2.6} power={0.2 + lit * 0.45} /></group></group>;
 }
-/** How much energy they have left, in lights along the front of the cushion. */
+/** How much energy they have left, in five stitches along the front of the cushion. */
 const LIGHTS = Array.from({ length: MAX_ENERGY }, (_, i) => i);
 function Cushion({ at, colour, tint, energy }: { at: V; colour: string; tint: string; energy: number }) {
   const s = useMemo(() => { const s = new Shape(), w = 0.62, r = 0.2; s.moveTo(-w + r, -w); s.lineTo(w - r, -w); s.quadraticCurveTo(w, -w, w, -w + r); s.lineTo(w, w - r); s.quadraticCurveTo(w, w, w - r, w); s.lineTo(-w + r, w); s.quadraticCurveTo(-w, w, -w, w - r); s.lineTo(-w, -w + r); s.quadraticCurveTo(-w, -w, -w + r, -w); return s; }, []);
   return <group position={at}><mesh rotation-x={-Math.PI / 2} position-y={0.004} scale={1.12}><shapeGeometry args={[s]} /><meshBasicMaterial color="#4a3a20" transparent opacity={0.25} depthWrite={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position-y={0.02}><extrudeGeometry args={[s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.03, bevelSegments: 5 }]} /><Flat c={mix(colour, "#3c2348", 0.22)} tint={tint} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position-y={0.083}><shapeGeometry args={[s]} /><Flat c={colour} tint={tint} /></mesh>
-    {LIGHTS.map((i) => <RoundedBox key={i} args={[0.19, 0.062, 0.03]} radius={0.014} position={[(i - (MAX_ENERGY - 1) / 2) * 0.232, 0.05, 0.672]}><meshBasicMaterial color={i < energy ? "#ffe06b" : mix(colour, "#2b1a38", 0.72)} toneMapped={false} /></RoundedBox>)}</group>;
+    {LIGHTS.map((i) => <mesh key={i} position={[(i - (MAX_ENERGY - 1) / 2) * 0.2, 0.05, 0.673]}><planeGeometry args={[0.13, 0.026]} /><meshBasicMaterial color={i < energy ? mix(colour, "#fff6d2", 0.72) : mix(colour, "#2b1a38", 0.45)} toneMapped={false} /></mesh>)}</group>;
 }
-/** The low red table, with up to three of the treats you have on it. */
-function Table({ at, tint, treats, onTreats }: { at: V; tint: string; treats: SnackKind[]; onTreats: () => void }) {
+/** Where the things on the table stand, left to right. The last place is the Pantry's sign. */
+const TABLE = 0.72;
+export function places(n: number) {
+  const gap = Math.min(0.52, 2.9 / (n + 1.6)), sign = 0.74, wide = n * gap + sign;
+  return { gap, wide: wide + 0.24, sign: wide / 2 - sign / 2, xs: Array.from({ length: n }, (_, i) => -wide / 2 + gap * (i + 0.5)) };
+}
+export const onTable = (n: number, i: number) => (places(n).xs[i] ?? 0) * TABLE;
+export type OnTable = { kind: SnackKind; n: number };
+const paper = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => canvasTex(w, h, draw);
+/** The low red table: one of each treat you have, with how many on a paper tag, and the way to the Pantry for more. */
+function Table({ at, tint, treats, held, onTreat, onPantry }: { at: V; tint: string; treats: OnTable[]; held: SnackKind | null; onTreat: (kind: SnackKind) => void; onPantry: () => void }) {
+  const { gap, wide, sign, xs } = places(treats.length);
   return (
-    <group position={at} scale={0.78} onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onTreats(); }} onPointerOver={point} onPointerOut={unpoint}>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]} scale={[1, 0.45, 1]}><circleGeometry args={[0.78, 32]} /><meshBasicMaterial color="#4a3a20" transparent opacity={0.28} depthWrite={false} /></mesh>
-      <Box at={[0, 0.24, 0]} size={[1.24, 0.06, 0.5]} c="#c8372d" tint={tint} />
-      <Box at={[0, 0.2, 0.235]} size={[1.24, 0.05, 0.04]} c="#8f2420" tint={tint} />
-      {[-0.52, 0.52].map((x) => <Box key={x} at={[x, 0.1, 0]} size={[0.07, 0.2, 0.42]} c="#7a1d1b" tint={tint} />)}
-      {treats.map((kind, i) => <group key={kind} position={[(i - (treats.length - 1) / 2) * 0.34, 0.27, 0.01]}><Food kind={kind} size={0.34} /></group>)}
+    <group position={at} scale={TABLE}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]} scale={[wide / 1.5, 0.45, 1]}><circleGeometry args={[0.9, 32]} /><meshBasicMaterial color="#4a3a20" transparent opacity={0.28} depthWrite={false} /></mesh>
+      <Box at={[0, 0.24, 0]} size={[wide, 0.06, 0.5]} c="#c8372d" tint={tint} />
+      <Box at={[0, 0.2, 0.235]} size={[wide, 0.05, 0.04]} c="#8f2420" tint={tint} />
+      {[-1, 1].map((k) => <Box key={k} at={[k * (wide / 2 - 0.1), 0.1, 0]} size={[0.07, 0.2, 0.42]} c="#7a1d1b" tint={tint} />)}
+      {treats.map((t, i) => <Standing key={t.kind} {...t} x={xs[i]} gap={gap} late={i * 0.07} held={held === t.kind} tint={tint} onPress={() => onTreat(t.kind)} />)}
+      <PantrySign x={sign} tint={tint} onPress={onPantry} />
     </group>
   );
+}
+/** One treat. It drops onto the table when it's new there, and floats up when you take it. */
+function Standing({ kind, n, x, gap, late, held, tint, onPress }: OnTable & { x: number; gap: number; late: number; held: boolean; tint: string; onPress: () => void }) {
+  const g = useRef<Group>(null), y = useRef(1.1), wait = useRef(late), size = Math.min(0.42, gap * 0.92);
+  const map = useMemo(() => paper(128, 96, (c) => { c.fillStyle = "#fff4d9"; c.beginPath(); c.roundRect(4, 0, 120, 92, [6, 6, 20, 20]); c.fill(); c.fillStyle = "#4a2413"; c.font = '700 62px "Familjen Grotesk"'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), 64, 50, 104); }), [n]);
+  useEffect(() => () => map.dispose(), [map]);
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05), o = g.current!; if ((wait.current -= dt) > 0) return;
+    y.current = MathUtils.damp(y.current, held ? 0.26 : 0, 10, dt); o.position.y = 0.27 + y.current + (held ? Math.sin(clock.elapsedTime * 3) * 0.03 : 0);
+    o.rotation.y = held ? o.rotation.y + dt * 1.6 : MathUtils.damp(o.rotation.y % (Math.PI * 2), 0, 8, dt);
+  });
+  return (
+    <group position-x={x} onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPress(); }} onPointerOver={point} onPointerOut={unpoint}>
+      <mesh position={[0, 0.42, 0.05]}><boxGeometry args={[gap, 0.62, 0.5]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+      {held && n > 0 && <Glow at={[0, 0.72, -0.2]} size={1.3} power={0.8} />}
+      <group ref={g} position-y={1.4} visible={n > 0}><Food kind={kind} size={size} /></group>
+      <mesh position={[0, 0.165, 0.262]} rotation-z={(x * 7) % 0.12}><planeGeometry args={[0.24, 0.18]} /><meshBasicMaterial map={map} color={tint} transparent toneMapped={false} /></mesh>
+    </group>
+  );
+}
+function PantrySign({ x, tint, onPress }: { x: number; tint: string; onPress: () => void }) {
+  const map = useMemo(() => paper(420, 230, (g) => {
+    g.fillStyle = "#5f3b2d"; g.beginPath(); g.roundRect(4, 4, 412, 222, 26); g.fill(); g.fillStyle = "#e9c893"; g.beginPath(); g.roundRect(18, 18, 384, 194, 16); g.fill();
+    g.fillStyle = "#3d2438"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = '700 98px "Familjen Grotesk"'; g.fillText("Pantry", 210, 84);
+    g.lineWidth = 13; g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#3d2438"; g.beginPath(); g.moveTo(140, 168); g.lineTo(276, 168); g.moveTo(248, 144); g.lineTo(276, 168); g.lineTo(248, 192); g.stroke();
+  }), []);
+  useEffect(() => () => map.dispose(), [map]);
+  return <group position={[x, 0.27, 0]} onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPress(); }} onPointerOver={point} onPointerOut={unpoint}>
+    <mesh position={[0, 0.1, 0.05]}><boxGeometry args={[0.74, 0.7, 0.5]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+    <Box at={[0, 0.03, -0.02]} size={[0.3, 0.06, 0.16]} c={DEEP} tint={tint} />
+    <group position-y={0.24} rotation-x={-0.12}><Box at={[0, 0, -0.03]} size={[0.6, 0.32, 0.04]} c={DEEP} tint={tint} /><mesh><planeGeometry args={[0.64, 0.35]} /><meshBasicMaterial map={map} color={tint} transparent toneMapped={false} /></mesh></group>
+  </group>;
 }
 export const point = () => { document.body.style.cursor = "pointer"; };
 export const unpoint = () => { document.body.style.cursor = ""; };
@@ -188,7 +230,7 @@ function Garden({ phase }: { phase: DayPhase }) {
   return <group ref={all} position={[0, GRASS, -11.2]}><PaintedMeadow phase={phase} light /></group>;
 }
 
-export function DojoHall({ phase, half, name, onName, cushions, table, treats, onTreats, children }: {
+export function DojoHall({ phase, half, name, onName, cushions, table, treats, held, onTreat, onPantry, children }: {
   phase: DayPhase;
   /** Half as wide as the way out. */
   half: number;
@@ -196,9 +238,12 @@ export function DojoHall({ phase, half, name, onName, cushions, table, treats, o
   name: string | null;
   onName: () => void;
   cushions: { at: [number, number]; colour: string; energy: number }[];
-  table: V;
-  treats: SnackKind[];
-  onTreats: () => void;
+  /** Null while something else is in front. */
+  table: V | null;
+  treats: OnTable[];
+  held: SnackKind | null;
+  onTreat: (kind: SnackKind) => void;
+  onPantry: () => void;
   children?: ReactNode;
 }) {
   const t = INSIDE[phase], lit = phase === "day" ? 0 : phase === "dusk" ? 0.6 : 1, paper = phase === "night" ? "#6f7fc0" : phase === "dusk" ? "#ffcfa8" : "#ffffff";
@@ -228,7 +273,7 @@ export function DojoHall({ phase, half, name, onName, cushions, table, treats, o
       {name && <Plank text={name} tint={mix(t, "#ffffff", 0.3)} onPress={onName} />}
       <Lamp at={[-half + 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={0} /><Lamp at={[half - 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={2} /><Lamp at={[-half - 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={3} /><Lamp at={[half + 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={5} />
       {cushions.map((c, i) => <Cushion key={i} at={[c.at[0], 0, c.at[1] + 0.02]} colour={cloth(c.colour)} energy={c.energy} tint={t} />)}
-      <Table at={table} tint={mix(t, "#ffffff", 0.25)} treats={treats} onTreats={onTreats} />
+      {table && <Table at={table} tint={mix(t, "#ffffff", 0.25)} treats={treats} held={held} onTreat={onTreat} onPantry={onPantry} />}
       <Petals count={26} />
       {children}
       {lit > 0 && <color attach="background" args={[new Color("#1f2c6b")]} />}
