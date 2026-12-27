@@ -199,9 +199,8 @@ function Room({ starters }: { starters: number[] }) {
         {sheet === "move" && who && <MoveTray who={who} onMoved={(id) => { setPicked(id); setWoken((w) => [...w, id]); act([id], "fin_happy_jumpwave"); later(2600, () => act([id], null)); }} onClose={close} />}
         {sheet === "banner" && <BannerPicker name={teamName} xp={readTeamSummary(starters).totalXp} onClose={close} />}
       </section>
-      <GameButtons team={team} onGo={leave} onFeed={offer} onMove={move} />
       {swapNews && <Link className="guys-link guys-news" to="/trade">{swapNews}</Link>}
-      <TeamRecord team={team} />
+      <TeamRecord team={team} games={<GameButtons team={team} onGo={leave} onFeed={offer} onMove={move} />} />
     </>
   );
 }

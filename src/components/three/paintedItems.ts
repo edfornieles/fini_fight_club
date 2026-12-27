@@ -383,3 +383,6 @@ export const paintedItems = {
     return g.done();
   },
 };
+
+/** Small parts that other painted models use too. */
+export { blossom, scales, star, WOOD };
