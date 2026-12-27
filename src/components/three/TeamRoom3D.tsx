@@ -30,9 +30,9 @@ const HOME_SPOTS: Vec2[] = [
 ];
 /** Phones: stand closer together, with the middle one a step back, so nobody is cut off at the edges. */
 const NARROW_SPOTS: Vec2[] = [
-  [-1.35, 0.5],
-  [0, -0.6],
-  [1.35, 0.5],
+  [-1.25, 0.4],
+  [0, -0.7],
+  [1.25, 0.4],
 ];
 const isNarrow = (size: { width: number; height: number }) => size.width / Math.max(1, size.height) < 1;
 const ZABUTON_COLORS = ["#f0b0be", "#b5d1b4", "#c5bce8"];
@@ -48,8 +48,8 @@ function ResponsiveCamera() {
   const { camera, size } = useThree();
   const aspect = size.width / Math.max(1, size.height);
   useMemo(() => {
-    // Narrow: far enough back to see the outer two, plus room for a big head either side.
-    const z = isNarrow(size) ? Math.max(7, 0.5 + 2.15 / (Math.tan((19 * Math.PI) / 180) * aspect)) : 6.15;
+    // Narrow: far enough back to see the outer two, plus room for a mushroom hat either side.
+    const z = isNarrow(size) ? Math.max(7, 0.4 + 2.35 / (Math.tan((19 * Math.PI) / 180) * aspect)) : 6.15;
     const y = isNarrow(size) ? 2.4 : 1.95;
     camera.position.set(0, y, z);
     camera.updateProjectionMatrix();
@@ -225,6 +225,7 @@ function RoomScene({
   const isNight = phase === "night";
   const clock = useThree((st) => st.clock);
   const narrow = useThree((st) => isNarrow(st.size));
+  const tray = narrow ? 2.5 : 1.55; // Further forward on phones, clear of their feet.
   const spots = narrow ? NARROW_SPOTS : HOME_SPOTS;
   const pantry = useEnergy((st) => st.pantry);
   const energy = useEnergy((st) => st.energy);
@@ -285,13 +286,13 @@ function RoomScene({
         <Zabuton key={i} position={pos} color={ZABUTON_COLORS[i % ZABUTON_COLORS.length]} />
       ))}
       <RoomFloor onWalkTo={onWalkTo} />
-      <OfferingShrine pantry={pantry} onOffer={offer} big={narrow} />
+      <OfferingShrine pantry={pantry} onOffer={offer} big={narrow} position={[0, 0, tray]} />
       {hint && (
         <Html position={[0, 0.75, 1.55]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
           <span style={{ font: "700 12px Fredoka, sans-serif", background: "#fff", border: "2px solid #111", borderRadius: 12, padding: "4px 10px", whiteSpace: "nowrap" }}>Tap a Fini first, then pick a treat 🍓</span>
         </Html>
       )}
-      {flying && <FlyingSnack kind={flying.kind} from={[0, 0.4, 1.55]} to={flying.to} start={flying.start} />}
+      {flying && <FlyingSnack kind={flying.kind} from={[0, 0.4, tray]} to={flying.to} start={flying.start} />}
       <TargetMarker pos={lastTarget} />
 
       {team.slice(0, 3).map((f, i) => {

@@ -45,7 +45,7 @@ function useStaging(camp: boolean) {
       tall,
       turn: 0,
       fov: 50,
-      dist: Math.max(7.7, (camp ? 2.15 : 2.28) / (0.466 * aspect)),
+      dist: Math.max(7.7, (camp ? 2.3 : 2.28) / (0.466 * aspect)),
       camY: camp ? 2.25 : 3.1,
       lookY: camp ? 0.24 : 1.04,
     };
@@ -61,8 +61,9 @@ function useStaging(camp: boolean) {
 
 function spotFor(side: Side, index: number, camp: boolean, tall: boolean): Spot {
   const d = side === "you" ? -1 : 1;
-  if (!camp) return tall ? [d * 1.02, -d * 0.48] : [d * 1.6, 0.2];
-  if (tall) return [(index - 1) * 1.32, index === 1 ? -0.3 : 0.15];
+  // Upright phones: close enough in that the biggest mushroom hat still fits.
+  if (!camp) return tall ? [d * 0.95, -d * 0.48] : [d * 1.6, 0.2];
+  if (tall) return [(index - 1) * 1.24, index === 1 ? -0.3 : 0.15];
   return [d * [1.58, 3.28, 4.65][index], [0.42, -0.89, 0.32][index]];
 }
 function wingsFor(side: Side, spot: Spot, tall: boolean): Spot {
@@ -111,6 +112,11 @@ function BattleCamera({
     const focusX = side * 0.16;
     const focusZ = -side * 1.5 * Math.sin(turn);
     const goalDist = dist;
+    // Camp opens already framed. Easing out from the middle of the scene cut off the outer two at first.
+    if (!ready.current && mode === "camp") {
+      base.current.set(focusX * 0.55, camY, goalDist);
+      look.current.set(focusX * 0.8, lookY, tall ? 0.4 : focusZ * 0.4);
+    }
     const k = ready.current ? 1.9 : 60;
     ready.current = true;
     base.current.x = MathUtils.damp(base.current.x, focusX * 0.55, k, dt);

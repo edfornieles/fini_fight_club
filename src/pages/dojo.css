@@ -2064,7 +2064,7 @@
   .dojo-stage-full .coach { padding: 7px 5px 5px; gap: 3px; }
   .dojo-stage-full .coach strong { font-size: 15px; max-width: 100%; }
   .dojo-stage-full .coach__stats { font-size: 13.5px; }
-  .dojo-stage-full .coach em { font-size: 12px; }
+  .dojo-stage-full .coach em { font-size: 12px; padding: 3px 1px; letter-spacing: -0.2px; }
   .dojo-stage-full .dojo-camp-offers { gap: 6px; }
   .dojo-stage-full .dojo-camp-offer .dojo-camp-pill {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: center;
