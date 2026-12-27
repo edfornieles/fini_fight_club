@@ -1,7 +1,7 @@
 /** One card out of its pocket: tip it, turn it over, and do things with whoever is on it. */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { displayFiniName } from "../../state/finiNamesStore";
-import type { Slot } from "./Binder";
+import type { Slot } from "./arrange";
 import { FiniCard } from "./FiniCard";
 import "./binder.css";
 

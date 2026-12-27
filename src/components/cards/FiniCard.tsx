@@ -4,7 +4,7 @@ import type { Fini } from "../../game/run/roster";
 import { asset } from "../../lib/assetUrl";
 import { clanColor } from "../../lib/clanColor";
 import { CUTE_FAMILY } from "../../lib/familyTheme";
-import { rarityForFini } from "../../lib/packRarity";
+import { rarityForFini, type RarityId } from "../../lib/packRarity";
 import { displayFiniName } from "../../state/finiNamesStore";
 import { ELEMENTS, elementsOf, powersOf, statsOf, wordsAbout, type Element } from "../../world/cards";
 import { ItemIcon } from "../ItemIcon";
@@ -16,6 +16,14 @@ import "./finiCard.css";
 const Alive = lazy(() => import("./CardAlive"));
 const EVERY = Object.keys(ELEMENTS) as Element[];
 const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown" };
+
+/** How rare it is, in one sign: a dot, a diamond, a star, two stars, a crown of three. */
+const STAR = "M0-5 1.5-1.6 5-1.3 2.3 1 3.1 4.6 0 2.7-3.1 4.6-2.3 1-5-1.3-1.5-1.6Z";
+const SIGNS: Record<RarityId, [path: string, at: number[]]> = { common: ["M-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0", [0]], uncommon: ["M0-5 4.4 0 0 5-4.4 0Z", [0]], rare: [STAR, [0]], ultra: [STAR, [-5.5, 5.5]], mythic: [STAR, [-11, 0, 11]] };
+function RaritySign({ of }: { of: RarityId }) {
+  const [path, at] = SIGNS[of], w = at.length * 11;
+  return <svg className="fc__sign" viewBox={`${-w / 2} -5.5 ${w} 11`} style={{ aspectRatio: `${w} / 11` }} aria-hidden="true">{at.map((x) => <path key={x} d={path} transform={`translate(${x})`} />)}</svg>;
+}
 
 export const cardPicture = (tokenId: number) => asset(`/cards/${tokenId}.webp`);
 
@@ -72,7 +80,7 @@ export function FiniCard({ fini, level, back = false, tilt = false, alive = fals
               <p>Weak to {EVERY.filter((e) => ELEMENTS[e].beats.includes(own[0])).map((e) => <ElementIcon key={e} of={e} />)}</p>
             </div>
             <p className="fc__words">{wordsAbout(fini)}</p>
-            <footer><span>{rarity.label}</span><span>{fini.tokenId} of 10,000</span></footer>
+            <footer><span className="fc__rarity">{rarity.label}</span><span className="fc__clan">{fini.clan}</span><span><span className="fc__number">{fini.tokenId} of 10,000</span><RaritySign of={rarity.id} /></span></footer>
           </div>
           <i className="fc__holo" />
         </div>

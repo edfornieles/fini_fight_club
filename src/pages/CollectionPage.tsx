@@ -8,7 +8,8 @@
  */
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Binder, type Slot } from "../components/cards/Binder";
+import { arrange, type Slot, type Sort } from "../components/cards/arrange";
+import { Binder } from "../components/cards/Binder";
 import { CardOpen } from "../components/cards/CardOpen";
 import { FiniCard } from "../components/cards/FiniCard";
 import { PackOpening, PackStage } from "../components/PackOpening";
@@ -18,7 +19,7 @@ import { FAVES, SNACKS } from "../game/dojo";
 import { useNarrow } from "../hooks/useNarrow";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini } from "../lib/packRarity";
-import { ELEMENTS, elementsOf, type Element } from "../world/cards";
+import { elementsOf } from "../world/cards";
 import {
   BONUS_PACK_SIZE,
   MAX_BENCH,
@@ -37,8 +38,6 @@ import "../styles/finiboo.css";
 import "./collection.css";
 
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
-const ORDER = Object.keys(ELEMENTS) as Element[];
-type Sort = "element" | "number" | "rarity" | "level";
 
 export function CollectionPage() {
   const {
@@ -53,7 +52,7 @@ export function CollectionPage() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [making, setMaking] = useState(false);
   const [mine, setMine] = useState(false);
-  const [sort, setSort] = useState<Sort>("element");
+  const [sort, setSort] = useState<Sort>("family");
   const [find, setFind] = useState("");
   const narrow = useNarrow(), career = useDojoCareer();
   const { bestBud, load: loadBud } = useBestBud();
@@ -75,19 +74,17 @@ export function CollectionPage() {
 
   const activeTeam = (starters ?? []).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
-  const slots = useMemo<Slot[]>(() => {
-    const words = find.trim().toLowerCase(), level = (f: Fini) => (have.has(f.tokenId) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : 0);
-    const by: Record<Sort, (a: Fini, b: Fini) => number> = {
-      element: (a, b) => ORDER.indexOf(elementsOf(a)[0]) - ORDER.indexOf(elementsOf(b)[0]),
-      number: () => 0,
-      rarity: (a, b) => b.tier - a.tier,
-      level: (a, b) => level(b) - level(a),
-    };
-    return roster
-      .filter((f) => (!mine || have.has(f.tokenId)) && (!words || [have.has(f.tokenId) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
-      .sort((a, b) => by[sort](a, b) || a.tokenId - b.tokenId)
-      .map((f) => ({ fini: f, have: have.has(f.tokenId), level: level(f) || undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
-  }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
+  const [extra, setExtra] = useState<Fini[]>([]);
+  useEffect(() => { if (import.meta.env.DEV && location.search.includes("collector")) void fetch("/scripts/more.json").then((r) => r.json()).then(setExtra); }, []);
+  const { pockets, groups } = useMemo(() => {
+    const words = find.trim().toLowerCase();
+    const has = (f: Fini) => have.has(f.tokenId) || extra.length > 0;
+    const cards = [...roster, ...extra]
+      .filter((f) => (!mine || has(f)) && (!words || [has(f) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
+      .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
+    return arrange(cards, sort);
+  }, [have, extra, career.xpByToken, mine, sort, find, bestBud, starters]);
+  const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
   const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
@@ -187,7 +184,7 @@ export function CollectionPage() {
         <header className="cards-top">
           <div>
             <h1>Your binder</h1>
-            <p>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</p>
+            <p>{extra.length ? `${roster.length + extra.length} Finiboos, from ${new Set([...roster, ...extra].map((f) => f.clan)).size} clans.` : <>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</>}</p>
           </div>
           <div>
             {canBuyPack && <button type="button" className="fb-button" onClick={() => setOpening(true)}>Open a pack</button>}
@@ -205,15 +202,16 @@ export function CollectionPage() {
             </div>
             <label>Order
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                <option value="element">Element</option>
-                <option value="number">Number</option>
+                <option value="family">Family</option>
+                <option value="clan">Clan</option>
                 <option value="rarity">Rarest first</option>
                 <option value="level">Highest level first</option>
+                <option value="number">Number</option>
               </select>
             </label>
-            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, clan, element or number" aria-label="Find a card" />
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
           </div>
-          {slots.length ? <Binder key={`${sort}${mine}`} slots={slots} narrow={narrow} tabs={sort === "element"} onOpen={(i) => setOpenId(slots[i].fini.tokenId)} />
+          {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} onOpen={setOpenId} />
             : <p className="cards-page__none">Nobody like that in here.</p>}
         </section>
 

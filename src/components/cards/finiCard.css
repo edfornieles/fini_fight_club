@@ -11,7 +11,7 @@
 .fc[data-rarity="uncommon"] .fc__face { background: linear-gradient(115deg, #b9bccb, #f7f8fc 28%, #a9adc0 46%, #eef0f7 66%, #b3b7c8); background-size: 180% 180%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
 .fc:is([data-rarity="rare"], [data-rarity="ultra"]) .fc__face, .fc .fc__face--back { background: var(--foil) calc(50% + var(--rx, 0) * 45%) calc(50% + var(--ry, 0) * 45%) / 118% 118%; }
 .fc[data-rarity="mythic"] .fc__face:not(.fc__face--back) { background: linear-gradient(115deg, #b87a12, #ffe08a 24%, #fff6cf 38%, #d89a25 55%, #ffe9a6 74%, #b87a12); background-size: 200% 200%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
-.fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(170deg, color-mix(in srgb, var(--element) 34%, #fff), color-mix(in srgb, var(--element) 14%, #fff) 60%, color-mix(in srgb, var(--element) 30%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
+.fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(120% 60% at 20% 0, color-mix(in srgb, var(--element) 26%, #fff), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--element) 66%, #fff), color-mix(in srgb, var(--element) 44%, #fff) 55%, color-mix(in srgb, var(--element) 70%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
 .fc .element { width: 6.4cqw; height: 6.4cqw; flex: none; display: block; }
 .fc header { display: flex; align-items: center; gap: 1.2cqw; min-height: 8.4cqw; margin-bottom: 1.4cqw; }
 .fc h3 { flex: 1; min-width: 0; font-size: 8.6cqw; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -25,7 +25,7 @@
 .fc__alive { position: absolute !important; z-index: 1; left: 0; right: 0; top: -12%; height: 118% !important; pointer-events: none; }
 /* Light running through the picture, behind whoever is standing in it. */
 .fc__light { position: absolute; inset: 0; border-radius: inherit; }
-.fc:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .fc__light { mix-blend-mode: color-dodge; opacity: 0.4; background: linear-gradient(115deg, transparent 18%, #ff7ad0 32%, #ffe27a 42%, #7dffd9 52%, #7ab4ff 62%, transparent 78%) calc(50% + var(--rx, 0) * 60%) calc(50% + var(--ry, 0) * 45%) / 260% 260%; }
+.fc:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .fc__light { mix-blend-mode: color-dodge; opacity: 0.55; background: linear-gradient(115deg, transparent 18%, #ff7ad0 32%, #ffe27a 42%, #7dffd9 52%, #7ab4ff 62%, transparent 78%) calc(50% + var(--rx, 0) * 60%) calc(50% + var(--ry, 0) * 45%) / 260% 260%; }
 
 .fc__kind { display: flex; justify-content: space-between; gap: 2cqw; margin: 1.6cqw 0 0 !important; padding: 0 0.6cqw !important; font-size: 3.6cqw; font-weight: 600; line-height: 1.3; }
 .fc__powers { display: grid; gap: 1cqw; margin-top: 1.4cqw !important; }
@@ -44,7 +44,21 @@
 .fc__odds p { display: flex; align-items: center; gap: 0.8cqw; font-size: 3.2cqw; font-weight: 600; }
 .fc__odds .element { width: 4.6cqw; height: 4.6cqw; }
 .fc__words { margin-top: 1.5cqw !important; padding: 0 0.6cqw !important; font-size: 3.7cqw; line-height: 1.25; font-style: italic; text-wrap: pretty; }
-.fc footer { display: flex; justify-content: space-between; margin-top: 1.4cqw; padding: 0 0.6cqw; font-size: 2.9cqw; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fc footer { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; margin-top: 1.4cqw; padding: 0 0.6cqw; font-size: 2.9cqw; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fc footer > span { display: flex; align-items: center; gap: 1.4cqw; }
+.fc footer > .fc__clan { display: none; }
+.fc__sign { height: 3.4cqw; flex: none; fill: currentColor; }
+
+/* The two rarest: the picture is the whole card, and the words stand on it. */
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__face:not(.fc__face--back) { --edge: 2.6cqw; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__face:not(.fc__face--back) .fc__sheet > :not(.fc__art) { position: relative; z-index: 2; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art { position: absolute; inset: 0; border-radius: inherit; box-shadow: none; background-position: 50% 0; background-size: auto 78%; background-color: color-mix(in srgb, var(--element) 60%, #fff); }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, 0.55), transparent 15% 42%, color-mix(in srgb, var(--element) 52%, #fff) 64%, color-mix(in srgb, var(--element) 62%, #fff)); }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art img { z-index: 1; left: 2%; width: 96%; top: 8%; bottom: auto; height: 46%; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__alive { top: 4%; height: 54% !important; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { z-index: 1; top: 51.5%; bottom: auto; height: 4.5%; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__kind { margin-top: auto !important; }
+.fc[data-rarity="mythic"] .fc__sign { color: #8a5200; }
 
 /* Rare foil runs over the whole card as it tips. */
 .fc__holo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at calc(50% + var(--rx, 0) * 55%) calc(20% + var(--ry, 0) * 50%), rgba(255, 255, 255, 0.55), transparent 44%); mix-blend-mode: soft-light; }
@@ -60,8 +74,17 @@
   .fc h3 { font-size: 11.5cqw; }
   .fc header { min-height: 11cqw; }
   .fc__health span { display: none; }
+  .fc__health { margin-right: 1.2cqw; }
   .fc__health b { font-size: 10.5cqw; }
   .fc .element { width: 9cqw; height: 9cqw; }
-  .fc footer { margin-top: 2.6cqw; font-size: 6.4cqw; }
+  .fc footer { margin-top: 2.6cqw; font-size: 7.4cqw; }
+  .fc footer > .fc__clan { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .fc footer :is(.fc__rarity, .fc__number) { display: none; }
+  .fc__sign { height: 7.4cqw; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) footer { margin-top: auto; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art { background-size: cover; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art img { top: 14%; height: 72%; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { top: 83%; }
+  .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { background: linear-gradient(rgba(255, 255, 255, 0.6), transparent 22% 74%, color-mix(in srgb, var(--element) 50%, #fff) 91%); }
 }
 @media (prefers-reduced-motion: reduce) { .fc__body { transition: none; } }
