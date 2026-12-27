@@ -1,0 +1,31 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
