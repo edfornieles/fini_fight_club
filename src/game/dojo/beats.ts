@@ -63,7 +63,7 @@ export const settleAt = (frame: DojoFrame) =>
       : 1.1;
 
 /** A carried snack is eaten once the blows have landed, and the battle waits for it. */
-export const EAT_TIME = 14;
+export const EAT_TIME = 2;
 export const isEaten = (use: ItemUse) => use.item in SNACKS && !!SNACKS[use.item as keyof typeof SNACKS].eat;
 
 /** Full length of a beat, with time for the next Fini to step up. */
