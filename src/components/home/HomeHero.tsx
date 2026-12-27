@@ -56,7 +56,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
     : narrow ? [] : GREETER;
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
-    : stage === "out" ? (narrow ? { x: 0.5, y: starters ? 0.57 : 0.605, tall: starters ? 0.37 : 0.355, across: landed ? (starters ? 3.4 : 2.7) : 5.4, at: landed ? spotOf(focus) : 0 } : { x: 0.5, y: 0.63, tall: 0.35, across: 9.4 })
+    : stage === "out" ? (narrow ? { x: 0.5, y: starters ? 0.57 : 0.62, tall: starters ? 0.37 : 0.355, across: landed ? (starters ? 3.4 : 2.7) : 5.4, at: landed ? spotOf(focus) : 0 } : { x: 0.5, y: 0.63, tall: 0.35, across: 9.4 })
     : stage === "ripping" ? (narrow ? { x: 0.5, y: 0.73, tall: 0.36, across: 2.8 } : { x: 0.5, y: 0.7, tall: 0.46, across: 6 })
     : narrow ? { x: 0.5, y: 0.83, tall: 0.36, across: 2.6 } : { x: 0.635, y: 0.63, tall: 0.45, across: 7.2 };
   function openAnyway() { if (!hand.length) playOnThisDevice(); setStage("out"); }
