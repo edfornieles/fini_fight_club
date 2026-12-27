@@ -720,9 +720,9 @@ function Tournament() {
     }
     const ids = run.team.map((u) => u.tokenId);
     const rival = run.matched === "boss" ? bossFor(run.tier).unit.name : run.rivalLabel;
-    if (next.phase === "won") remember("cup", "🏆", `We won the ${cupFor(run.tier).name} Cup today! I'm keeping the ribbon forever.`, ids);
-    else if (run.battle.outcome === "you") remember(run.matched === "boss" ? "boss" : "win", run.matched === "boss" ? "👑" : "⚔️", run.matched === "boss" ? `We beat ${rival}! My paws were shaking but we did it.` : `We beat ${rival} together. I think I'm getting braver.`, ids);
-    else remember("loss", "🌧️", `We lost to ${rival}. It's okay. Next time I'll try even harder.`, ids);
+    if (next.phase === "won") remember("cup", "🏆", `We won the ${cupFor(run.tier).name} Cup. I've slept in the ribbon ever since.`, ids);
+    else if (run.battle.outcome === "you") remember(run.matched === "boss" ? "boss" : "win", run.matched === "boss" ? "👑" : "⚔️", run.matched === "boss" ? `We beat ${rival}! My knees were knocking so loudly that it thought there were two of me.` : `We beat ${rival} today. I did the squeak. It works.`, ids);
+    else remember("loss", "🌧️", `We lost to ${rival}. I'd like it written down that I bounced beautifully.`, ids);
     if (next.phase === "won") {
       const prize = cupPrize(run.tier, run.seed);
       pantry.addSnacks(prize.snacks);

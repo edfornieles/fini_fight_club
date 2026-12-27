@@ -251,7 +251,7 @@ function RoomScene({
     setFlying({ kind, id, start: clock.elapsedTime, to: [x, 0.95, z + 0.2] });
     window.setTimeout(() => {
       const gained = kind === "picnic" ? useEnergy.getState().feedTeam(ids) : useEnergy.getState().feed(id, kind);
-      if (gained) remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${PANTRY_SNACKS[kind].name.toLowerCase()} at the offering tray. Yum!`, [id]);
+      if (gained) remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${PANTRY_SNACKS[kind].name.toLowerCase()} on the tray. I bowed. Then I ate it.`, [id]);
       setFlying(null);
       setEating((e) => ({ ...e, [id]: gained ? "fin_custom_eat" : "fin_neutral_wave" }));
       window.setTimeout(() => setEating((e) => ({ ...e, [id]: gained ? "fin_superhappy_jumpwave" : "fin_neutral_idle" })), 2600);

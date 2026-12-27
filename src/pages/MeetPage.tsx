@@ -59,7 +59,7 @@ function LinkThem({ tokenId }: { tokenId: number }) {
   const reaction = step === "react" && !waiting && !failed && link ? firstReaction(link.sourceId, linked.mood, linked.headline ?? "", linked.subject, linked.weather) : null;
   const reacted = reaction?.line;
   useEffect(() => {
-    if (reacted && linked.subject) remember("link", "💫", `My person showed me something they love: ${linked.subject}.`, [tokenId]);
+    if (reacted && linked.subject) remember("link", "💫", `I've been given ${linked.subject} to look after. The whole thing. I start immediately.`, [tokenId]);
   }, [reacted, linked.subject, tokenId]);
 
   function connect(source: Love, value = "") {

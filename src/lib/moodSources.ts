@@ -19,6 +19,8 @@ export interface DiaryEntry {
   emoji: string;
   text: string;   // "Beat Manchester United 3–2"
   mood: FiniLiveMood;
+  /** What the sky did that day, for a page about the weather. */
+  weather?: WeatherKind;
 }
 
 export interface MoodReading {
@@ -111,8 +113,8 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
   const days: string[] = w?.daily?.time ?? [];
   const diary: DiaryEntry[] = days.map((d, i) => {
     const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
-    const r = aboutWeather(weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }));
-    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood };
+    const kind = weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }), r = aboutWeather(kind);
+    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind };
   }).reverse();
   return { mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }

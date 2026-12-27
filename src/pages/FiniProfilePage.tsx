@@ -21,6 +21,7 @@ import { aboutWeather } from "../lib/weather";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
+import { remember } from "../state/diaryStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useFriendship } from "../state/friendshipStore";
 import { favouriteFood } from "../world/home";
@@ -41,6 +42,8 @@ export function FiniProfilePage() {
   if (!Number.isInteger(tokenId) || tokenId <= 0 || tokenId > 10_000) return <Navigate to="/collection" replace />;
   return <Them key={tokenId} tokenId={tokenId} />;
 }
+
+const TREAT: Record<SnackKind, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "chamomile tea", lucky_charm: "a lucky charm", honey: "honey", fizzy_pop: "fizzy pop", picnic: "a whole picnic" };
 
 /** The first look of a morning finds it still in bed. Once a day each, on this device. */
 const wokeKey = (id: number) => `fini.woke.${id}`;
@@ -104,8 +107,10 @@ function Them({ tokenId }: { tokenId: number }) {
   const [doing, setDoing] = useState<Doing>(""), [rally, setRally] = useState<Rally | null>(null), [quiet, setQuiet] = useState(voiceMuted);
   const start = (what: Doing) => { setRally(null); setSaid(""); setDoing(doing === what ? "" : what); };
   function give(what: SnackKind) {
+    const full = energyOf(tokenId);
     const ate = what === "picnic" ? feedTeam([tokenId, ...(starters ?? []).filter((x) => x !== tokenId)].slice(0, 3)) : !!feed(tokenId, what);
     window.setTimeout(() => say(!ate ? "I'm full. Save it for later?" : what === loves ? `${PANTRY_SNACKS[what].name}. My favourite. You remembered.` : FED[what]), ate ? 2300 : 0);
+    if (ate) remember("fed", "", `Was given ${TREAT[what]}${full ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
     return ate;
   }
   const played = useCallback((r: Rally) => {
