@@ -14,7 +14,7 @@ import { H, W } from "./PackCards";
 
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 /** How much of their room they fill standing still. The rest is for waving and jumping. */
-const FILL = 0.86;
+const FILL = 0.96;
 /** How far behind the frame they stand. */
 const BACK = -0.2;
 const HELLO = "fin_happy_jumpwave", IDLE_MS = 7000;
@@ -88,9 +88,10 @@ function Alive({ id, feet, room, out, picked }: { id: number; feet: number; room
   useFrame(() => {
     const points = knownOutline(id);
     if (done.current || !points) return;
-    const box = new Box3().setFromPoints(points), size = Math.min(room.high / (box.max.y - box.min.y), room.wide / (2 * Math.max(box.max.x, -box.min.x))) * FILL * 1.05;
+    const box = new Box3().setFromPoints(points), size = Math.min(room.high / (box.max.y - box.min.y), (room.wide * 1.06) / (box.max.x - box.min.x)) * FILL;
     body.current!.scale.setScalar(size);
-    body.current!.position.set(0, feet - box.min.y * size, BACK);
+    // With a bag or a wing on one side, most of the way to the middle.
+    body.current!.position.set((-(box.max.x + box.min.x) / 2) * size * 0.7, feet - box.min.y * size, BACK);
     done.current = true;
   });
   const shade = useMemo(() => canvas(128, 128, (g) => {

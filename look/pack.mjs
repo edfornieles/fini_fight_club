@@ -16,7 +16,7 @@ const press = (p) => p.evaluate(() => document.querySelector(".home-pick .fb-but
 if (what === "desk" || what === "phone") {
   const p = await open([2078, 10, 121], ...(what === "desk" ? [1280, 800, false] : [393, 760, true])), d = `/tmp/${what}`; fs.mkdirSync(d, { recursive: true });
   await p.waitForTimeout(8000);
-  for (let i = 0; i < 480; i++) { if ([45, 135, 225].includes(i)) await press(p); if (i === 390) await p.keyboard.press("Shift"); await p.clock.runFor(33); await p.screenshot({ path: `${d}/${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 90 }); }
+  for (let i = 0; i < 345; i++) { if ([42, 112, 182].includes(i)) await press(p); if (i === 9999) await p.keyboard.press("Shift"); await p.clock.runFor(33); await p.screenshot({ path: `${d}/${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 90 }); }
 } else {
   const n = +what, three = ALL.slice(n * 3, n * 3 + 3), p = await open(three, 1280, 800, false);
   for (let i = 0; i < 40; i++) await p.clock.runFor(33);
