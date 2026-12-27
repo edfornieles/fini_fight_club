@@ -6,17 +6,18 @@ import { levelFromXp } from "../state/finiRecords";
  * - Active Trio (3): stand on the tatami mat in My Guys and fight in the Dojo.
  * - Tea Loft (up to 6): spare Finis relaxing upstairs; 1 tap swaps them onto
  *   the active mat, or retire extras for Dojo Stars toward a bonus pack.
- * - Trade Mat: live 1-for-1 player swaps.
+ * - Trade Mat: 1-for-1 swaps between friends, by private link only.
  */
 import { lazy, Suspense, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useBestBud } from "../state/bestBud";
 import { PackOpening } from "../components/PackOpening";
 import { useEnergy } from "../state/energyStore";
 import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
-import { useTradeMat, sendTrade } from "../state/tradeMat";
+import { useTradeMat, sendTrade, openOffer, closeOffer } from "../state/tradeMat";
+import { offerFromHash, offerLink, type Offer } from "../state/tradeLinks";
 import { ROLE_META } from "../game/familyRoles";
 import { FAVES, MOVES, SNACKS } from "../game/dojo";
 import { BEATS, FAMILIES, whyStrong } from "../game/dojo/matchups";
@@ -214,6 +215,29 @@ export function FiniTile({
   );
 }
 
+function MatDeal({ offer, owned, labels, match, children }: {
+  offer: Offer;
+  owned: number[];
+  labels: [string, string];
+  match?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`mat-deal${offer.mine ? " is-mine" : match ? " is-match" : ""}`}>
+      <div className="mat-deal__side">
+        <span className="mat-deal__label">{labels[0]}</span>
+        <FiniTile fini={byId.get(offer.give)!} owned={owned.includes(offer.give)} />
+      </div>
+      <span className="mat-deal__swap" aria-hidden="true">⇄</span>
+      <div className="mat-deal__side">
+        <span className="mat-deal__label">{labels[1]}</span>
+        <FiniTile fini={byId.get(offer.want)!} owned={owned.includes(offer.want)} />
+      </div>
+      <div className="mat-deal__action">{children}</div>
+    </div>
+  );
+}
+
 export function TradePage() {
   const {
     starters,
@@ -232,7 +256,6 @@ export function TradePage() {
   const energy = useEnergy();
   const [famFilter, setFamFilter] = useState<string>("all");
   const [rareFilter, setRareFilter] = useState<string>("all");
-  const [matTab, setMatTab] = useState<"all" | "can" | "mine">("all");
   const ePill = (id: number) => {
     const e = energy.energyOf(id);
     return e === 0 ? `💤 wakes in ${formatWait(msToNext(energy.energy[id], Date.now()))}` : `⚡ ${e}/${MAX_ENERGY}`;
@@ -242,13 +265,21 @@ export function TradePage() {
     document.getElementById("trade-mat")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const [pickedGive, setPickedGive] = useState<number | null>(null);
+  // A friend's link: remember the offer, then tidy the address so a refresh or a copied URL doesn't carry it.
+  const { hash, pathname } = useLocation();
+  const navigate = useNavigate();
+  const incoming = offerFromHash(hash);
+  useEffect(() => {
+    if (!incoming) return;
+    openOffer(incoming);
+    navigate(pathname, { replace: true });
+  }, [incoming, navigate, pathname]);
   const mat = useTradeMat();
   const locked = mat.online && (mat.busy || !mat.ready);
   // Packs open on this device when the online service isn't reachable.
   const packServer = mat.online && mat.ready;
   const [opening, setOpening] = useState(false);
   const [requested, setWant] = useState<number | null>(null);
-  const [limit, setLimit] = useState(4);
   const [toast, setToast] = useState<string | null>(null);
 
   const activeTeam = (starters ?? []).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
@@ -257,6 +288,14 @@ export function TradePage() {
   const owned = [...(starters ?? []), ...bench];
   const give = pickedGive && owned.includes(pickedGive) ? pickedGive : null;
   const want = requested && !owned.includes(requested) ? requested : null;
+  const mine = mat.offers.filter((o) => o.mine);
+  const invite = mat.linked?.status === "open" ? mat.offers.find((o) => o.id === mat.linked?.id) : undefined;
+  const canSwap = !!invite && owned.includes(invite.want) && !owned.includes(invite.give) && invite.want !== bestBud;
+  // The mat is far down the page, so take a player with a friend's link straight to it.
+  const linkedId = mat.linked?.id;
+  useEffect(() => {
+    if (linkedId) document.getElementById("trade-mat")?.scrollIntoView({ block: "start" });
+  }, [linkedId]);
   const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
@@ -285,6 +324,16 @@ export function TradePage() {
     if (a && b) flash(`Swapped ${displayFiniName(b)} onto the dojo mat for ${displayFiniName(a)}!`);
   }
 
+  async function copyLink(id: string) {
+    const link = offerLink(id, location.origin);
+    try {
+      await navigator.clipboard.writeText(link);
+      flash("Link copied! Send it to a friend you know.");
+    } catch {
+      window.prompt("Copy this link and send it to a friend:", link);
+    }
+  }
+
   const [shake, setShake] = useState<{ give: number; want: number; swap: boolean } | null>(null);
   // Dev-only: /collection?shakedemo=swap|post plays the handshake without trading.
   useEffect(() => {
@@ -294,7 +343,7 @@ export function TradePage() {
   async function confirmTrade(giving: number, wanted: number, listing?: string) {
     const a = byId.get(giving)!,
       b = byId.get(wanted)!;
-    const prompt = listing ? "Swap now?" : "Post this instant swap? A player can accept while you’re away.";
+    const prompt = listing ? "Swap now?" : "Make this offer? A friend with your link can accept while you’re away.";
     if (
       !window.confirm(
         prompt +
@@ -314,9 +363,13 @@ export function TradePage() {
       setPickedGive(null);
       setPickedBench(null);
       setWant(null);
-      flash(listing ? "Swap complete!" : "Offer posted!");
+      flash(listing ? "Swap complete!" : "Offer ready! Copy its link and send it to a friend.");
       setShake({ give: giving, want: wanted, swap: !!listing });
-      setTimeout(() => setShake(null), 2600);
+      setTimeout(() => {
+        setShake(null);
+        // The page was replaced by the animation, so bring a new offer's link back into view.
+        if (!listing) setTimeout(() => document.getElementById("trade-mat")?.scrollIntoView({ block: "start" }), 50);
+      }, 2600);
     }
   }
 
@@ -357,7 +410,9 @@ export function TradePage() {
       <main className="loft-page">
         <div className="loft-inner" style={{ textAlign: "center", paddingTop: 96 }}>
           <h1>Tea Loft & Trade Mat</h1>
-          <p className="loft-lead">Open your starter pack first so your three Finis have a home upstairs.</p>
+          <p className="loft-lead">{mat.linked
+              ? "A friend sent you a swap! Open your starter pack and sign in first. The offer will be waiting here."
+              : "Open your starter pack first so your three Finis have a home upstairs."}</p>
           <Link to="/start" className="loft-btn is-vermilion">
             Go to starter pack →
           </Link>
@@ -383,7 +438,7 @@ export function TradePage() {
                       <div className="mat-shake__face"><FiniTile fini={byId.get(shake.want)!} owned /></div>
                     </div>
                   )}
-                  <b className="mat-shake__title">{shake.swap ? `${byId.get(shake.want)?.name} is yours!` : "Offer on the table!"}</b>
+                  <b className="mat-shake__title">{shake.swap ? `${byId.get(shake.want)?.name} is yours!` : "Offer ready to send!"}</b>
                 </div>
       </main>
     );
@@ -466,7 +521,7 @@ export function TradePage() {
             <h1>My Collection</h1>
             <p className="loft-lead">
               Every Fini you own lives here. Pick your team of three, keep up to {MAX_BENCH} more in your binder,
-              open packs with the stars you earn in battles, and swap cards with other players.
+              open packs with the stars you earn in battles, and swap cards with friends.
             </p>
           </div>
           <div className="loft-wallet">
@@ -513,7 +568,7 @@ export function TradePage() {
               {pickedBench != null
                 ? "Tap a seat below to swap them with your loft pick"
                 : pickedGive != null
-                  ? "Now pick a Trade Mat friend below — or tap again to cancel"
+                  ? "Now pick who you'd like on the Trade Mat below — or tap again to cancel"
                   : "Your best bud always stays. Tap another to offer it on the Trade Mat"}
             </span>
           </div>
@@ -628,7 +683,7 @@ export function TradePage() {
 
         <section className="loft-section" id="trade-mat">
           <div className="loft-section__head">
-            <h2>1-for-1 Trade Mat</h2>
+            <h2>Swap with a friend</h2>
             {mat.signed && (
               <button className="loft-btn" disabled={mat.busy} onClick={() => void sendTrade()}>
                 Refresh ↻
@@ -637,10 +692,47 @@ export function TradePage() {
           </div>
           {!mat.signed ? (
             <p className="loft-lead">
-              Player swaps need a saved account. <Link to="/start?login=1">Sign in to trade →</Link>
+              {mat.linked ? "A friend sent you a swap! Sign in and it will be waiting here." : "Swaps need a saved account."}{" "}
+              <Link to="/start?login=1">Sign in to trade →</Link>
             </p>
           ) : (
             <>
+              {mat.linked && !invite && (
+                <div className="mat-news" role="status">
+                  <span>
+                    {mat.linked.status === "gone"
+                      ? "That swap has finished. Your friend cancelled it, or it was already taken."
+                      : "Finding your friend's offer…"}
+                  </span>
+                  <button className="loft-mini" onClick={closeOffer}>Close</button>
+                </div>
+              )}
+              {invite && (
+                <div className="mat-deals mat-invite">
+                  <h3 className="mat-mine">A friend sent you this swap</h3>
+                  <MatDeal
+                    offer={invite}
+                    owned={owned}
+                    match={canSwap}
+                    labels={["You'd get", canSwap ? "They want yours" : "They want"]}
+                  >
+                    <button
+                      className="loft-mini is-trade"
+                      disabled={locked || !canSwap}
+                      onClick={() => void confirmTrade(invite.want, invite.give, invite.id)}
+                    >
+                      {owned.includes(invite.give)
+                        ? "You already have this one"
+                        : canSwap
+                          ? `Swap your ${byId.get(invite.want)?.name} for ${byId.get(invite.give)?.name} →`
+                          : invite.want === bestBud
+                            ? `${byId.get(invite.want)?.name} is your best bud and stays with you`
+                            : `You need ${byId.get(invite.want)?.name} to accept`}
+                    </button>
+                    <button className="loft-mini" onClick={closeOffer}>No thanks</button>
+                  </MatDeal>
+                </div>
+              )}
               <div className={`mat-table${give && want ? " is-ready" : ""}`}>
                 <div className="mat-table__top">
                   <div className="mat-table__slot is-give">
@@ -699,66 +791,35 @@ export function TradePage() {
                   disabled={locked || !give || !want || mat.offers.some((o) => o.mine && o.give === give)}
                   onClick={() => give && want && void confirmTrade(give, want)}
                 >
-                  Post offer
+                  Make offer
                 </button>
               </div>
               <p className="loft-lead">
-                Anyone with the requested Fini can accept instantly. You can cancel an open offer. Your medals
-                and memories stay with you.
+                Your offer is private. You get a link to send to a friend you know, and only someone with that link
+                can see the offer. The first person to accept it gets the swap, so don't post it in public. You can
+                cancel an open offer. Your medals and memories stay with you.
               </p>
               {give && (
                 <p className="mat-picked">Offering <b>{displayFiniName(byId.get(give)!)}</b>. Now choose who you'd like in return.</p>
               )}
-              <div className="binder-filters" role="tablist" aria-label="Which offers">
-                {([["all", "Up for trade"], ["can", "You can accept"], ["mine", "Your offers"]] as const).map(([k, l]) => (
-                  <button key={k} className={matTab === k ? "is-on" : ""} onClick={() => setMatTab(k)}>{l}</button>
+              <h3 className="mat-mine">Your open offers</h3>
+              {mat.ready && !mine.length && <p>No open offers. Make one above and send the link to a friend.</p>}
+              <div className="mat-deals">
+                {mine.map((o) => (
+                  <MatDeal key={o.id} offer={o} owned={owned} labels={["You're offering", "You want"]}>
+                    <button className="loft-mini is-trade" onClick={() => void copyLink(o.id)}>
+                      Copy link for a friend
+                    </button>
+                    <button
+                      className="loft-mini"
+                      disabled={locked}
+                      onClick={() => void sendTrade({ action: "cancel", listing: o.id })}
+                    >
+                      Cancel this offer
+                    </button>
+                  </MatDeal>
                 ))}
               </div>
-              {mat.ready && !mat.offers.length && <p>The mat is clear. Offer one of your cards to start it off!</p>}
-              <div className="mat-deals">
-                {mat.offers
-                  .filter((o) => matTab === "all" || (matTab === "mine" ? o.mine : !o.mine && owned.includes(o.want) && !owned.includes(o.give) && o.want !== bestBud))
-                  .slice(0, limit).map((o) => {
-                  const canSwap = owned.includes(o.want) && !owned.includes(o.give) && o.want !== bestBud;
-                  return (
-                    <div key={o.id} className={`mat-deal${o.mine ? " is-mine" : canSwap ? " is-match" : ""}`}>
-                    <div className="mat-deal__side">
-                      <span className="mat-deal__label">{o.mine ? "You're offering" : "On offer"}</span>
-                      <FiniTile fini={byId.get(o.give)!} owned={owned.includes(o.give)} />
-                    </div>
-                    <span className="mat-deal__swap" aria-hidden="true">⇄</span>
-                    <div className="mat-deal__side">
-                      <span className="mat-deal__label">{o.mine ? "You want" : canSwap ? "They want yours" : "They want"}</span>
-                      <FiniTile fini={byId.get(o.want)!} owned={owned.includes(o.want)} />
-                    </div>
-                    <div className="mat-deal__action">
-                        <button
-                          className="loft-mini is-trade"
-                          disabled={locked || (!o.mine && !canSwap)}
-                          onClick={() =>
-                            o.mine
-                              ? void sendTrade({ action: "cancel", listing: o.id })
-                              : void confirmTrade(o.want, o.give, o.id)
-                          }
-                        >
-                          {o.mine
-                            ? "Cancel this offer"
-                            : owned.includes(o.give)
-                              ? "You already have this one"
-                              : canSwap
-                                ? `Swap your ${byId.get(o.want)?.name} for ${byId.get(o.give)?.name} →`
-                                : `You need ${byId.get(o.want)?.name} to accept`}
-                        </button>
-                    </div>
-                    </div>
-                  );
-                })}
-              </div>
-              {limit < mat.offers.length && (
-                <button className="loft-btn" onClick={() => setLimit(limit + 4)}>
-                  More offers
-                </button>
-              )}
             </>
           )}
         </section>
