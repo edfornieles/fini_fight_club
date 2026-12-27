@@ -139,7 +139,7 @@ export function drawFace(look: Look, cheeks: string): HTMLCanvasElement {
     at(x, EYE, () => EYE_ART[look.eyes](c, side));
     at(x, look.eyes === "wide" || look.eyes === "stars" || look.eyes === "hearts" ? 157 : 163, () => BROW_ART[look.brows](c, side));
   }
-  at(255, MOUTH, () => MOUTH_ART[look.mouth](c));
+  at(255, MOUTH, () => { c.scale(1.14, 1.14); MOUTH_ART[look.mouth](c); });
 
   // Give the see-through parts the colour next to them, or the edges pick up a dark rim when the picture is shrunk.
   const all = c.getImageData(0, 0, canvas.width, canvas.height), d = all.data, w = canvas.width, split = Math.round((296 - BOX.y) * SHARP);

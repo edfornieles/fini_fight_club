@@ -1,13 +1,19 @@
-/** Takes the widget's pictures. Home screen widgets can't show 3D, so each Fini poses here, a few frames per mood,
+/** Takes the widget's pictures. Home screen widgets can't show 3D, so each Fini poses here, a few frames per pose,
  *  while you're doing something else. */
-import { AnimationMixer, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3 } from "three";
+import { AnimationMixer, Box3, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3 } from "three";
 import { LOOP } from "./clips";
-import { finiBody, measure, move, wear } from "./models";
-import { call, framesTaken, type Mood } from "./native";
+import { type FaceName, finiBody, measure, move, wear } from "./models";
+import { call, framesTaken } from "./native";
+import { type Dressed, dress, isPose, type Pose, POSES } from "./props";
+import { posesOf } from "./sources";
 import { snap, studio } from "./studio";
 
-const FRAMES = 8, SIZE = 400;
-const MOODS = Object.keys(LOOP) as (Mood | "love")[];
+export const FRAMES = 8, SIZE = 400;
+export type Shot = Pose | "happy" | "calm";
+/** What every Fini needs, whatever it is linked to. */
+export const ALWAYS: Shot[] = ["happy", "eat", "love", "asleep", "calm"];
+export const ALBUM: Shot[] = ["happy", "calm", ...(Object.keys(POSES) as Pose[])];
+
 const breathe = () => new Promise((r) => setTimeout(r, 30));
 let touched = 0;
 for (const e of ["pointerdown", "pointermove", "pointerup"]) addEventListener(e, () => { touched = performance.now(); }, { capture: true, passive: true });
@@ -18,49 +24,77 @@ async function giveWay(took: number) {
 }
 let queue: Promise<void> = Promise.resolve();
 
+export type Sitter = { fini: number; source: string; now?: string };
 /** Photographs these Finis in order, skipping any already done. Safe to call as often as you like. */
-export function photograph(finis: number[], onDone?: () => void) {
+export function photograph(sitters: Sitter[], onDone?: () => void) {
   queue = queue.then(async () => {
-    const todo = finis.filter((id) => MOODS.some((m) => framesTaken(id, m) < FRAMES));
-    if (todo.length) await studio();
-    for (const id of todo) await pose(id).catch((e) => console.warn("photo", id, e));
-    onDone?.();
+    const shots = ({ source, now }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...posesOf(source), ...ALWAYS])] as Shot[];
+    // Everyone gets one good picture before anyone gets a whole album.
+    const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
+    for (const { fini, take } of rounds) {
+      const todo = take.filter((s) => framesTaken(fini, s) < FRAMES);
+      if (!todo.length) continue;
+      await studio();
+      await album(fini, todo).catch((e) => console.warn("photo", fini, e));
+      onDone?.();
+    }
   });
   return queue;
 }
 
-async function pose(id: number) {
-  const scene = new Scene(), body = await finiBody(id), mixer = new AnimationMixer(body);
-  const key = new DirectionalLight("#fff6e8", 1.95), rim = new DirectionalLight("#bfe0ff", 1.1);
-  key.position.set(-3, 6.5, 6);
-  rim.position.set(4.5, 3.2, -3.5);
-  const shade = shadow();
-  scene.add(body, key, rim, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), shade);
-
-  // Frame it once, from a calm pose, so it doesn't jump about between moods. Leave headroom for hops.
-  mixer.clipAction(await move(LOOP.happy.clip)).play();
-  mixer.setTime(LOOP.happy.from);
-  const box = measure(body), size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3());
-  const view = Math.max(size.y * 1.16, size.x * 1.06);
-  const cam = new OrthographicCamera(-view / 2, view / 2, view / 2, -view / 2, 0.1, 20);
-  cam.position.set(mid.x + 0.5, box.min.y + view * 0.46 + 0.35, 6);
-  cam.lookAt(mid.x, box.min.y + view * 0.46, 0);
-
-  for (const mood of MOODS) {
-    if (framesTaken(id, mood) >= FRAMES) continue;
-    const { clip, from, length } = LOOP[mood];
-    mixer.stopAllAction();
-    mixer.clipAction(await move(clip)).reset().play();
-    wear(body, mood);
+async function album(fini: number, shots: Shot[]) {
+  const s = await sitting(fini);
+  for (const shot of shots) {
+    await s.pose(shot);
     for (let i = 0; i < FRAMES; i++) {
-      const began = performance.now();
-      mixer.setTime(from + (length * i) / FRAMES);
-      const photo = snap(scene, cam, SIZE), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
+      const began = performance.now(), photo = s.shoot(i), blob = await new Promise<Blob | null>((ok) => photo.toBlob(ok, "image/webp", 0.86));
       if (!blob) throw new Error("no picture");
-      await call("frame", { fini: id, mood, i, data: await base64(blob) });
+      await call("frame", { fini, mood: shot, i, data: await base64(blob) });
       await giveWay(performance.now() - began);
     }
   }
+}
+
+/** One Fini in front of the camera. */
+export async function sitting(fini: number) {
+  const scene = new Scene(), body = await finiBody(fini), mixer = new AnimationMixer(body);
+  const key = new DirectionalLight("#fff6e8", 1.95), rim = new DirectionalLight("#bfe0ff", 1.1);
+  key.position.set(-3, 6.5, 6);
+  rim.position.set(4.5, 3.2, -3.5);
+  scene.add(body, key, rim, new HemisphereLight("#eef6ff", "#f7e1d4", 1.3), shadow());
+  const play = async (clip: string, at: number) => {
+    mixer.stopAllAction();
+    mixer.clipAction(await move(clip)).reset().play();
+    mixer.setTime(at);
+  };
+  // Frame it once, from a calm pose, so it doesn't jump about between pictures. Leave headroom for hops.
+  await play(LOOP.happy.clip, LOOP.happy.from);
+  const box = measure(body), size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3()), own = Math.max(size.y * 1.16, size.x * 1.06), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20), all = new Box3();
+  let things: Dressed | null = null, loop = LOOP.happy;
+  return {
+    async pose(shot: Shot) {
+      things?.off();
+      const p = isPose(shot) ? POSES[shot] : null, face: FaceName = p ? p.face : (shot as FaceName);
+      loop = p ? Object.values(LOOP).find((l) => l.clip === p.clip)! : LOOP[shot as "happy"];
+      await play(loop.clip, loop.from);
+      things = isPose(shot) ? dress(body, shot) : null;
+      wear(body, face);
+      // Room for whatever it is holding.
+      all.copy(box);
+      if (things) { things.tick(0.25, 0); all.expandByObject(things.things); }
+      const top = all.max.y - Math.min(0, box.min.y), wide = 2 * Math.max(all.max.x - mid.x, mid.x - all.min.x), view = Math.max(own, top * 1.05, wide * 1.04);
+      Object.assign(cam, { left: -view / 2, right: view / 2, top: view / 2, bottom: -view / 2 });
+      cam.position.set(mid.x + 0.5, box.min.y + view * 0.46 + 0.35, 6);
+      cam.lookAt(mid.x, box.min.y + view * 0.46, 0);
+      cam.updateProjectionMatrix();
+    },
+    shoot(i: number, turn = 0) {
+      mixer.setTime(loop.from + (loop.length * i) / FRAMES);
+      body.rotation.y = turn;
+      things?.tick(i / FRAMES, i / FRAMES);
+      return snap(scene, cam, SIZE);
+    },
+  };
 }
 
 function shadow() {

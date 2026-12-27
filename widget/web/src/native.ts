@@ -1,7 +1,7 @@
 /** Talks to the phone. In a plain browser (for working on the look) a stand-in answers with made-up readings. */
 export type Mood = "thrilled" | "happy" | "calm" | "sleepy" | "sad" | "poorly";
 export type Reading = {
-  mood: Mood; subject: string; headline: string; detail: string; say: string; sky: string; series: number[]; at: number; problem: string;
+  mood: Mood; /** What to do about it: a name from props.ts, or nothing. */ pose: string; subject: string; headline: string; detail: string; say: string; sky: string; series: number[]; at: number; problem: string;
 };
 export type Holding = { value: string; label: string; shares: number };
 export type Config = { value?: string; label?: string; holdings?: Holding[] };
@@ -78,7 +78,7 @@ const pretend = (): Native => {
         daylight: { mood: "happy", subject: "Day and night", headline: "Good morning", say: "You're up! I'm up! Let's do something!" },
       };
       const out = method === "read"
-        ? { mood: "calm", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...readings[a.source], ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
+        ? { mood: "calm", pose: "", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...readings[a.source], ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
         : method === "search" ? [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser" }] : true;
       setTimeout(() => window.__finiReply!(id, out), 500);
     },

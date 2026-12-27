@@ -98,7 +98,7 @@ export function App() {
   // Widget pictures: the favourite first.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])], () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([g.favourite, ...g.finis])].map((fini) => ({ fini, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.favourite, g.finis.length, screen === "pack"]);

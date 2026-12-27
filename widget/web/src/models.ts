@@ -53,10 +53,11 @@ export function fit(box: Box3, tall = 1.95, across = 2) {
   return Math.min(1.12, tall / s.y, across / s.x);
 }
 
-export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh" | "asleep" | "cross" | "smug" | "smile";
+export type FaceName = Mood | "love" | "open" | "munch" | "blink" | "wow" | "laugh" | "asleep" | "cross" | "smug" | "fierce" | "smile" | "grin";
 const FACE: Record<FaceName, Look> = {
   thrilled: { eyes: "happy", mouth: "grin", brows: "raised" },
-  happy: { eyes: "own", mouth: "grin", brows: "none" },
+  happy: { eyes: "own", mouth: "smile", brows: "none" },
+  grin: { eyes: "own", mouth: "grin", brows: "none" },
   smile: { eyes: "own", mouth: "smile", brows: "none" },
   calm: { eyes: "own", mouth: "flat", brows: "none" },
   sleepy: { eyes: "sleepy", mouth: "o", brows: "none" },
@@ -64,6 +65,7 @@ const FACE: Record<FaceName, Look> = {
   sad: { eyes: "sad", mouth: "frown", brows: "worried" },
   poorly: { eyes: "sleepy", mouth: "wavy", brows: "worried" },
   cross: { eyes: "cross", mouth: "frown", brows: "cross" },
+  fierce: { eyes: "cross", mouth: "grin", brows: "cross" },
   smug: { eyes: "closed", mouth: "smug", brows: "raised" },
   love: { eyes: "hearts", mouth: "grin", brows: "none" },
   open: { eyes: "wide", mouth: "open", brows: "raised" },

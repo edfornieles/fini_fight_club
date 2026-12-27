@@ -1,5 +1,6 @@
 /** The things a Fini can be linked to, as the app asks about them. Sources.java does the looking. */
 import type { Config } from "./native";
+import type { Pose } from "./props";
 
 export type Source = {
   id: string; icon: string; name: string; blurb: string;
@@ -18,3 +19,17 @@ export const SOURCES: Source[] = [
 ];
 export const sourceOf = (id: string) => SOURCES.find((s) => s.id === id) ?? SOURCES[SOURCES.length - 1];
 export const about = (id: string, c: Config) => (id === "investments" ? `${c.holdings?.length ?? 0} things you own` : c.label || (id === "steam" || id === "chess" ? c.value : "") || sourceOf(id).blurb);
+
+/** Every pose a link can lead to: only these need photographing. Sources.java picks one of them each time it looks. */
+const POSES_OF: Record<string, Pose[]> = {
+  weather: ["rain", "sun", "toast", "fog", "snow", "cold", "hot", "storm"],
+  football: ["match", "win", "loss", "bigwin"],
+  company: ["up", "down", "level", "bigup"],
+  investments: ["up", "down", "level", "bigup"],
+  steam: ["game"],
+  chess: ["chess", "checkmate"],
+  countdown: ["balloon", "packed", "cake"],
+  battery: ["charged", "halfway", "flat", "plugged"],
+  daylight: ["morning", "sun", "evening"],
+};
+export const posesOf = (id: string) => POSES_OF[id] ?? POSES_OF.daylight;

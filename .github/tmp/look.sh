@@ -1,1 +1,2 @@
-node .github/tmp/look.mjs "faces&finis=1077,1068,1046,10,1095,1214,1563,1003,1039,1024,1004" /tmp/out/faces.jpg
+node .github/tmp/look.mjs "poses&finis=1077,1068,1046,10,1095,1214,1563,1003,1039,1024,1004,1029,1081,1045,121,1083,1179,1052,1075,1145,1030,1071,1565,1207,112,2078,1034,1251,1" /tmp/out/p1.jpg 1440
+node .github/tmp/look.mjs "poses&finis=1068,1095,1214,1003,1039,1081,1565,1075&only=snow,win,packed,rain,asleep" /tmp/out/p2.jpg 1920

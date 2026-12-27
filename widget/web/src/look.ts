@@ -1,7 +1,9 @@
-/** For working on the looks: every face up close (`?look=faces&finis=1077,1068`). Never reached in the app. */
+/** For working on the looks: every face up close (`?look=faces&finis=1077,1068`), or every pose as the widget shows it
+ *  (`?look=poses&only=rain,win&turn=0.6`). Never reached in the app. */
 import { AnimationMixer, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { LOOP } from "./clips";
 import { FACES, finiBody, measure, move, wear } from "./models";
+import { ALBUM, sitting } from "./shooter";
 import { openStudio, snap } from "./studio";
 
 export async function look() {
@@ -18,6 +20,15 @@ export async function look() {
     document.body.firstElementChild!.append(f);
   };
   let i = 0;
+  if (p.get("look") === "poses") {
+    for (const pose of ALBUM.filter((f) => !only || only.includes(f))) for (const id of p.has("only") ? finis : [finis[i++ % finis.length]]) {
+      const s = await sitting(id);
+      await s.pose(pose);
+      show(`${pose} ${id}`, s.shoot(Number(p.get("frame") ?? 3), Number(p.get("turn") ?? 0)));
+    }
+    document.body.dataset.done = "1";
+    return;
+  }
   for (const face of FACES.filter((f) => !only || only.includes(f))) {
     const id = finis[i++ % finis.length], body = await finiBody(id), scene = new Scene(), mixer = new AnimationMixer(body), sun = new DirectionalLight("#fff6e8", 1.95), at = new Vector3();
     sun.position.set(-3, 6.5, 6);
