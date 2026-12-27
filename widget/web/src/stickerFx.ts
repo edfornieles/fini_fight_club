@@ -163,7 +163,7 @@ export const FX = {
     make: () => { const z = cut((s) => { s.moveTo(-0.1, 0.12); s.lineTo(0.1, 0.12); s.lineTo(0.1, 0.065); s.lineTo(-0.02, -0.065); s.lineTo(0.1, -0.065); s.lineTo(0.1, -0.12); s.lineTo(-0.1, -0.12); s.lineTo(-0.1, -0.065); s.lineTo(0.02, 0.065); s.lineTo(-0.1, 0.065); }, 0.04, 0.015); return many(3, () => m(z, skin("#7a5cf0", 0.4, 0.4))); },
     tick: (g, u) => g.children.forEach((c, i) => {
       const v = frac(u + i / 3);
-      c.position.set(0.72 + v * 0.35 + Math.sin(v * 7) * 0.04, 1.0 + v * 0.75, 0.4);
+      c.position.set(0.66 + v * 0.62 + Math.sin(v * 7) * 0.04, 0.98 + v * 0.95, 0.4);
       c.rotation.z = -0.15 + Math.sin(v * 6) * 0.2;
       c.scale.setScalar(bump(v, 6, 5) * (0.6 + v * 0.75));
     }),

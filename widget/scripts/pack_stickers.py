@@ -36,6 +36,7 @@ with ThreadPoolExecutor() as pool:
     for line in pool.map(sticker, [m for m in moments if not only or m["id"] in only]): print(line)
 
 made = [m for m in moments if (PACK / f"{m['id']}.webp").exists()]
+if "hi" not in [m["id"] for m in made]: sys.exit("Some are still missing, so no pack yet")
 tray = Image.open(PACK / "hi.webp").convert("RGBA")
 tray = tray.crop((0, 0, 512, 400)).crop(tray.crop((0, 0, 512, 400)).getbbox())
 tray.thumbnail((96, 96), Image.LANCZOS)
