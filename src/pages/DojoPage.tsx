@@ -856,7 +856,7 @@ function Tournament() {
               return (
                 <ul className="cup-prize" aria-label="Cup prize">
                   <li><span>⭐</span><b>+{prize.stars}</b><small>Stars</small></li>
-                  {prize.gear.map((g) => <li key={g}><span>{GEAR[g].icon}</span><b>{GEAR[g].name}</b><small>New gear</small></li>)}
+                  {prize.gear.map((g) => <li key={g}><span><ItemIcon id={g} /></span><b>{GEAR[g].name}</b><small>New gear</small></li>)}
                   {Object.entries(prize.snacks.reduce<Record<string, number>>((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {})).map(([k, n]) => (
                     <li key={k}><span><ItemIcon id={k as SnackKind} /></span><b>{n > 1 ? `${n}× ` : ""}{PANTRY_SNACKS[k as SnackKind].name}</b><small>Snack</small></li>
                   ))}
