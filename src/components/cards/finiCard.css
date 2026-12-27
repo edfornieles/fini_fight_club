@@ -1,0 +1,67 @@
+/* A trading card. Everything is measured in hundredths of its width (cqw), so it is the same card at any size. */
+.fc { --edge: 3.4cqw; container-type: inline-size; position: relative; width: 100%; aspect-ratio: 5 / 7; perspective: 1500px; font-family: var(--fb-font); color: var(--fb-ink); }
+.fc :is(h3, p, ul, dl, dd) { margin: 0; padding: 0; }
+.fc ul { list-style: none; }
+.fc__body { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(calc(var(--ry, 0) * -8deg)) rotateY(calc(var(--rx, 0) * 12deg + var(--turn, 0deg))); transition: transform 0.18s ease-out; }
+.fc.is-back { --turn: 180deg; }
+.fc--tilt .fc__body { transition-duration: 0.5s; transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+.fc--tilt[style*="--rx"] .fc__body { transition-duration: 0.12s; }
+.fc__face { position: absolute; inset: 0; box-sizing: border-box; padding: var(--edge); border-radius: 5.2cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: color-mix(in srgb, var(--element) 88%, #fff); box-shadow: 0 0.6cqw 2.4cqw rgba(30, 18, 70, 0.26), inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.6); }
+/* The rarer it is, the more its edge does: plain colour, silver, foil, foil, gold. */
+.fc[data-rarity="uncommon"] .fc__face { background: linear-gradient(115deg, #b9bccb, #f7f8fc 28%, #a9adc0 46%, #eef0f7 66%, #b3b7c8); background-size: 180% 180%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
+.fc:is([data-rarity="rare"], [data-rarity="ultra"]) .fc__face, .fc .fc__face--back { background: var(--foil) calc(50% + var(--rx, 0) * 45%) calc(50% + var(--ry, 0) * 45%) / 118% 118%; }
+.fc[data-rarity="mythic"] .fc__face:not(.fc__face--back) { background: linear-gradient(115deg, #b87a12, #ffe08a 24%, #fff6cf 38%, #d89a25 55%, #ffe9a6 74%, #b87a12); background-size: 200% 200%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
+.fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(170deg, color-mix(in srgb, var(--element) 34%, #fff), color-mix(in srgb, var(--element) 14%, #fff) 60%, color-mix(in srgb, var(--element) 30%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
+.fc .element { width: 6.4cqw; height: 6.4cqw; flex: none; display: block; }
+.fc header { display: flex; align-items: center; gap: 1.2cqw; min-height: 8.4cqw; margin-bottom: 1.4cqw; }
+.fc h3 { flex: 1; min-width: 0; font-size: 8.6cqw; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc__health { display: flex; align-items: baseline; gap: 1cqw; margin-right: 0.6cqw; font-size: 3.2cqw; font-weight: 600; }
+.fc__health b { font-size: 7.6cqw; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+.fc__art { position: relative; flex: 1 1 0; min-height: 0; border-radius: 2cqw; background: var(--theirs) var(--scene) center / cover; box-shadow: 0 0 0 0.6cqw #fff, 0 0.8cqw 2cqw rgba(30, 18, 70, 0.22); }
+.fc__art::after { content: ""; position: absolute; z-index: 0; left: 24%; right: 24%; bottom: 3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 10, 70, 0.45), transparent); }
+.fc__art img { position: absolute; z-index: 1; left: 4%; right: 4%; bottom: 5%; width: 92%; height: 98%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0.6cqw 1.4cqw rgba(30, 10, 60, 0.35)); transform: translate(calc(var(--rx, 0) * 1.6cqw), calc(var(--ry, 0) * 0.8cqw)); transition: opacity 0.3s; }
+.fc__art img.is-out { opacity: 0; }
+.fc__alive { position: absolute !important; z-index: 1; left: 0; right: 0; top: -6%; bottom: 0; height: 106% !important; pointer-events: none; }
+/* Light running through the picture, behind whoever is standing in it. */
+.fc__light { position: absolute; inset: 0; border-radius: inherit; }
+.fc:is([data-rarity="rare"], [data-rarity="ultra"], [data-rarity="mythic"]) .fc__light { mix-blend-mode: color-dodge; opacity: 0.6; background: linear-gradient(115deg, transparent 18%, #ff7ad0 32%, #ffe27a 42%, #7dffd9 52%, #7ab4ff 62%, transparent 78%) calc(50% + var(--rx, 0) * 60%) calc(50% + var(--ry, 0) * 45%) / 260% 260%; }
+
+.fc__kind { display: flex; justify-content: space-between; gap: 2cqw; margin: 1.6cqw 0 0 !important; padding: 0 0.6cqw !important; font-size: 3.6cqw; font-weight: 600; line-height: 1.3; }
+.fc__powers { display: grid; gap: 1cqw; margin-top: 1.4cqw !important; }
+.fc__powers li { display: grid; grid-template-columns: 9cqw 1fr; gap: 1.8cqw; align-items: center; min-height: 9cqw; }
+.fc__powers p { font-size: 3.7cqw; line-height: 1.2; }
+.fc__powers b { font-size: 4.7cqw; letter-spacing: -0.02em; }
+.fc__powers .item-icon { width: 9cqw; height: 9cqw; margin: 0; }
+.fc__special { width: 7.6cqw; height: 7.6cqw; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 9%, transparent 22%), radial-gradient(circle at 60% 66%, rgba(255, 255, 255, 0.2), rgba(125, 211, 252, 0.75) 62%, rgba(192, 132, 252, 0.9)); box-shadow: inset 0 0 0 0.3cqw rgba(255, 255, 255, 0.7); }
+.fc__special.is-rainbow { background: radial-gradient(circle at 50% 100%, transparent 0 24%, #7ab4ff 25% 36%, #7dffb0 37% 48%, #ffe27a 49% 60%, #ff8f6b 61% 72%, transparent 73%); border-radius: 50% 50% 0 0; box-shadow: none; }
+.fc__special.is-crown { border-radius: 0; box-shadow: none; background: linear-gradient(#ffd95f, #e39b12); clip-path: polygon(4% 24%, 28% 50%, 50% 10%, 72% 50%, 96% 24%, 88% 86%, 12% 86%); }
+.fc__stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 1.6cqw !important; padding: 1.4cqw 0 1.2cqw !important; border-radius: 1.8cqw; background: rgba(255, 255, 255, 0.72); text-align: center; }
+.fc__stats div { display: flex; flex-direction: column-reverse; }
+.fc__stats dt { font-size: 3.1cqw; font-weight: 600; line-height: 1.1; text-transform: capitalize; }
+.fc__stats dd { font-size: 6.8cqw; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.fc__odds { display: flex; justify-content: space-between; gap: 2cqw; margin-top: 1.5cqw; padding: 0 0.6cqw; }
+.fc__odds p { display: flex; align-items: center; gap: 0.8cqw; font-size: 3.2cqw; font-weight: 600; }
+.fc__odds .element { width: 4.6cqw; height: 4.6cqw; }
+.fc__words { margin-top: 1.5cqw !important; padding: 0 0.6cqw !important; font-size: 3.7cqw; line-height: 1.25; font-style: italic; text-wrap: pretty; }
+.fc footer { display: flex; justify-content: space-between; margin-top: 1.4cqw; padding: 0 0.6cqw; font-size: 2.9cqw; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Rare foil runs over the whole card as it tips. */
+.fc__holo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at calc(50% + var(--rx, 0) * 55%) calc(20% + var(--ry, 0) * 50%), rgba(255, 255, 255, 0.55), transparent 44%); mix-blend-mode: soft-light; }
+.fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__holo { background: radial-gradient(circle at calc(50% + var(--rx, 0) * 55%) calc(20% + var(--ry, 0) * 50%), rgba(255, 255, 255, 0.5), transparent 44%), repeating-linear-gradient(118deg, rgba(255, 122, 208, 0.28) 0 5%, rgba(255, 226, 122, 0.28) 9%, rgba(125, 255, 217, 0.28) 13%, rgba(122, 180, 255, 0.28) 17%, rgba(255, 122, 208, 0.28) 22%) calc(50% + var(--rx, 0) * 40%) calc(50% + var(--ry, 0) * 40%) / 220% 220%; mix-blend-mode: hard-light; opacity: 0.5; }
+
+.fc__face--back { transform: rotateY(180deg); }
+.fc__face--back .fc__sheet { background: #4429c4; display: grid; place-items: center; }
+.fc__face--back img { width: 66%; box-sizing: border-box; padding: 4cqw 5cqw; border-radius: 4cqw; background: #fff; }
+
+/* Too small to read: the picture, the name and what matters most, a little larger. */
+@container (max-width: 215px) {
+  .fc__kind, .fc__powers, .fc__stats, .fc__odds, .fc__words { display: none !important; }
+  .fc h3 { font-size: 11.5cqw; }
+  .fc header { min-height: 11cqw; }
+  .fc__health span { display: none; }
+  .fc__health b { font-size: 10.5cqw; }
+  .fc .element { width: 9cqw; height: 9cqw; }
+  .fc footer { margin-top: 2.6cqw; font-size: 6.4cqw; }
+}
+@media (prefers-reduced-motion: reduce) { .fc__body { transition: none; } }

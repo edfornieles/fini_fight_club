@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { drawSnacks } from "../../game/energy";
 import { firstPack, friendsFor } from "../../game/meet";
 import { roster } from "../../game/run/roster";
+import { useNarrow } from "../../hooks/useNarrow";
 import { useLinkedMood } from "../../hooks/useLinkedMood";
 import { clanColor } from "../../lib/clanColor";
 import { currentPhase } from "../../lib/daylight";
@@ -26,16 +27,6 @@ const HomeScene = lazy(() => import("./HomeScene"));
 const PackCards = lazy(() => import("./PackCards").then((m) => ({ default: m.PackCards })));
 const RipPack = lazy(() => import("./RipPack").then((m) => ({ default: m.RipPack })));
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
-
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() => matchMedia("(max-width: 820px)").matches);
-  useEffect(() => {
-    const q = matchMedia("(max-width: 820px)"), on = () => setNarrow(q.matches);
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, []);
-  return narrow;
-}
 
 /** One who is thrilled to see you. A phone has room for the pack and nothing else. */
 const GREETER: Standing[] = [{ key: "greeter", tokenId: 1068, x: 1.95, z: -0.7, turn: -0.4, clips: ["fin_superhappy_jumpwave", "fin_neutral_wave", "fin_happy_jumpwave"] }];

@@ -1,18 +1,24 @@
 /**
  * My Collection (`/collection`).
  *
- * - Your team (3): stand on the tatami mat in My Guys and fight in the Dojo.
- * - Card binder: spare Finiboos; put them on the team, offer them to a friend
- *   (which opens `/trade`), or retire extras for Stars toward a pack.
+ * - The binder: every Finiboo there is, with a gap for each one still to find.
+ *   Take a card out to read it, put it on the team, offer it to a friend
+ *   (which opens `/trade`), or retire it for Stars toward a pack.
+ * - Your three: who fights, and in which order.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FiniTile } from "../components/FiniTile";
+import { Binder, type Slot } from "../components/cards/Binder";
+import { CardOpen } from "../components/cards/CardOpen";
+import { FiniCard } from "../components/cards/FiniCard";
 import { PackOpening, PackStage } from "../components/PackOpening";
 import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
+import { FAVES, SNACKS } from "../game/dojo";
+import { useNarrow } from "../hooks/useNarrow";
 import { CUTE_FAMILY } from "../lib/familyTheme";
-import { RARITY_META, rarityForFini, type RarityId } from "../lib/packRarity";
+import { rarityForFini } from "../lib/packRarity";
+import { ELEMENTS, elementsOf, type Element } from "../world/cards";
 import {
   BONUS_PACK_SIZE,
   MAX_BENCH,
@@ -22,16 +28,17 @@ import {
   useAccount,
 } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
+import { bondTitle, recordFor, useDojoCareer } from "../state/dojoStore";
 import { useEnergy } from "../state/energyStore";
 import { displayFiniName } from "../state/finiNamesStore";
+import { levelFromXp } from "../state/finiRecords";
 import { sendTrade, useTradeMat } from "../state/tradeMat";
 import "../styles/finiboo.css";
 import "./collection.css";
 
-const PortraitCanvas = lazy(() =>
-  import("../components/three/RunPortraits").then((m) => ({ default: m.PortraitCanvas })),
-);
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
+const ORDER = Object.keys(ELEMENTS) as Element[];
+type Sort = "element" | "number" | "rarity" | "level";
 
 export function CollectionPage() {
   const {
@@ -44,13 +51,16 @@ export function CollectionPage() {
     buyBonusPack,
   } = useAccount();
 
-  const [pickedBench, setPickedBench] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [making, setMaking] = useState(false);
+  const [mine, setMine] = useState(false);
+  const [sort, setSort] = useState<Sort>("element");
+  const [find, setFind] = useState("");
+  const narrow = useNarrow(), career = useDojoCareer();
   const { bestBud, load: loadBud } = useBestBud();
   const accountId = useAccount((st) => st.id);
   useEffect(() => loadBud(accountId ?? null), [accountId, loadBud]);
   const energy = useEnergy();
-  const [famFilter, setFamFilter] = useState<string>("all");
-  const [rareFilter, setRareFilter] = useState<RarityId | "all">("all");
   const ePill = (id: number) => {
     const e = energy.energyOf(id);
     return e === 0 ? `Asleep, up in ${formatWait(msToNext(energy.energy[id], Date.now()))}` : `Energy ${e} of ${MAX_ENERGY}`;
@@ -65,13 +75,25 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const activeTeam = (starters ?? []).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
-  const benchTeam = bench.map((id) => byId.get(id)).filter((f): f is Fini => !!f);
+  const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
+  const slots = useMemo<Slot[]>(() => {
+    const words = find.trim().toLowerCase(), level = (f: Fini) => (have.has(f.tokenId) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : 0);
+    const by: Record<Sort, (a: Fini, b: Fini) => number> = {
+      element: (a, b) => ORDER.indexOf(elementsOf(a)[0]) - ORDER.indexOf(elementsOf(b)[0]),
+      number: () => 0,
+      rarity: (a, b) => b.tier - a.tier,
+      level: (a, b) => level(b) - level(a),
+    };
+    return roster
+      .filter((f) => (!mine || have.has(f.tokenId)) && (!words || [have.has(f.tokenId) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
+      .sort((a, b) => by[sort](a, b) || a.tokenId - b.tokenId)
+      .map((f) => ({ fini: f, have: have.has(f.tokenId), level: level(f) || undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
+  }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
   const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
-  const picking = pickedBench !== null;
   const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked && !(packServer && mat.busy);
 
   function flash(msg: string) {
@@ -80,13 +102,14 @@ export function CollectionPage() {
   }
 
   async function handleSwap(activeId: number) {
-    if (pickedBench == null) return;
+    if (openId === null) return;
     const a = byId.get(activeId);
-    const b = byId.get(pickedBench);
+    const b = byId.get(openId);
     if (mat.online) {
-      if (locked || !(await sendTrade({ action: "swap", giving: activeId, wanted: pickedBench }))) return;
-    } else swapWithBench(activeId, pickedBench);
-    setPickedBench(null);
+      if (locked || !(await sendTrade({ action: "swap", giving: activeId, wanted: openId }))) return;
+    } else swapWithBench(activeId, openId);
+    setMaking(false);
+    setOpenId(null);
     if (a && b) flash(`${displayFiniName(b)} is in, ${displayFiniName(a)} takes a break.`);
   }
 
@@ -109,7 +132,7 @@ export function CollectionPage() {
     if (mat.online) {
       if (!(await sendTrade({ action: "retire", giving: benchId }))) return;
     } else if (!releaseToStars(benchId)) return;
-    setPickedBench(null);
+    setOpenId(null);
     flash(displayFiniName(f) + " retired. They seem pleased about it.");
   }
 
@@ -145,14 +168,71 @@ export function CollectionPage() {
       </main>
     );
 
-  const families = [...new Set(benchTeam.map((f) => f.family))], rarities = [...new Set(benchTeam.map((f) => rarityForFini(f).id))];
-  const shown = benchTeam.filter((f) => (famFilter === "all" || f.family === famFilter) && (rareFilter === "all" || rarityForFini(f).id === rareFilter));
   const treats = Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0);
   const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap" : mat.unread ? "A swap went through" : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}` : "Swap with a friend";
 
+  const taken = openId === null ? undefined : slots.find((x) => x.fini.tokenId === openId) ?? { fini: byId.get(openId)!, have: true };
+  const yours = slots.filter((x) => x.have);
+  function step(by: 1 | -1) {
+    setMaking(false);
+    const i = yours.findIndex((x) => x.fini.tokenId === openId);
+    setOpenId(yours[(i + by + yours.length) % yours.length].fini.tokenId);
+  }
+  function about(f: Fini) {
+    const r = recordFor(career, f.tokenId), snack = SNACKS[FAVES[f.family].item].name.toLowerCase();
+    return `${bondTitle(career.bonds[f.tokenId] ?? 0)}. Loves ${snack}. ${ePill(f.tokenId)}. ${r.fought ? `Won ${r.won} of ${r.fought} battles.` : "No battles yet."}`;
+  }
+
   return (
     <main className="cards-page">
-      <Suspense fallback={null}><PortraitCanvas /></Suspense>
+      <div className="cards-page__in">
+        <header className="cards-top">
+          <div>
+            <h1>Your binder</h1>
+            <p>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</p>
+          </div>
+          <div>
+            {canBuyPack && <button type="button" className="fb-button" onClick={() => setOpening(true)}>Open a pack</button>}
+            <Link to="/trade" className="fb-button cards-quiet">{swapNews}</Link>
+          </div>
+        </header>
+        {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
+        {toast && <p className="cards-news" role="status">{toast}</p>}
+
+        <section aria-label="Binder">
+          <div className="cards-filter">
+            <div role="group" aria-label="Which cards">
+              <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>All</button>
+              <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mine</button>
+            </div>
+            <label>Order
+              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                <option value="element">Element</option>
+                <option value="number">Number</option>
+                <option value="rarity">Rarest first</option>
+                <option value="level">Highest level first</option>
+              </select>
+            </label>
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, clan, element or number" aria-label="Find a card" />
+          </div>
+          {slots.length ? <Binder key={`${sort}${mine}`} slots={slots} narrow={narrow} tabs={sort === "element"} onOpen={(i) => setOpenId(slots[i].fini.tokenId)} />
+            : <p className="cards-page__none">Nobody like that in here.</p>}
+        </section>
+
+        <section>
+          <header>
+            <h2>Your three</h2>
+            <p>They fight, in this order.</p>
+          </header>
+          <div className="cards cards--three">
+            {activeTeam.map((f) => (
+              <button key={f.tokenId} type="button" className="cards-one" aria-label={displayFiniName(f)} onClick={() => setOpenId(f.tokenId)}>
+                <FiniCard fini={f} level={levelFromXp(career.xpByToken[f.tokenId] ?? 0)} tilt />
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
 
       <section className="pack-band">
         <div className="pack-band__words">
@@ -172,68 +252,29 @@ export function CollectionPage() {
       </section>
 
       <div className="cards-page__in">
-        {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
-        {toast && <p className="cards-news" role="status">{toast}</p>}
-
-        <section>
-          <header>
-            <h2>Your three</h2>
-            <p>{picking ? `Who makes room for ${displayFiniName(byId.get(pickedBench!)!)}?` : "They fight, in this order."}</p>
-          </header>
-          <div className="cards cards--three">
-            {activeTeam.map((f) => (
-              <FiniTile key={f.tokenId} fini={f} owned bud={f.tokenId === bestBud} note={ePill(f.tokenId)}
-                onPick={picking ? { label: `Swap out ${displayFiniName(f)}`, go: () => void handleSwap(f.tokenId) } : undefined}
-                actions={picking ? <button type="button" onClick={() => void handleSwap(f.tokenId)}>Swap out {displayFiniName(f)}</button>
-                  : mat.signed && f.tokenId !== bestBud ? <button type="button" onClick={() => offerCard(f.tokenId)}>Offer to a friend</button> : undefined} />
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <header>
-            <h2>Everyone else</h2>
-            <div className="cards-page__swap"><p>{bench.length} of {MAX_BENCH}</p><Link to="/trade" className="fb-button">{swapNews}</Link></div>
-          </header>
-          {benchTeam.length > 1 && (
-            <div className="cards-filter">
-              <label>Family
-                <select value={famFilter} onChange={(e) => setFamFilter(e.target.value)}>
-                  <option value="all">All</option>
-                  {families.map((k) => <option key={k} value={k}>{CUTE_FAMILY[k].name}</option>)}
-                </select>
-              </label>
-              <label>Rarity
-                <select value={rareFilter} onChange={(e) => setRareFilter(e.target.value as RarityId | "all")}>
-                  <option value="all">All</option>
-                  {rarities.map((k) => <option key={k} value={k}>{RARITY_META[k].label}</option>)}
-                </select>
-              </label>
-            </div>
-          )}
-          {!benchTeam.length ? <p className="cards-page__none">Nobody yet. New Finiboos from packs land here, and you can move them into your three any time.</p>
-            : !shown.length ? <p className="cards-page__none">No one matches both.</p> : (
-            <div className="cards">
-              {shown.map((f) => {
-                const name = displayFiniName(f), on = pickedBench === f.tokenId, choose = () => setPickedBench(on ? null : f.tokenId);
-                return (
-                  <FiniTile key={f.tokenId} fini={f} owned bud={f.tokenId === bestBud} selected={on} note={ePill(f.tokenId)}
-                    onPick={{ label: on ? `Leave ${name} here` : `Put ${name} in your three`, go: choose }}
-                    actions={
-                      <>
-                        <button type="button" onClick={choose}>{on ? "Cancel" : "Put in your three"}</button>
-                        {mat.signed && f.tokenId !== bestBud && <button type="button" onClick={() => offerCard(f.tokenId)}>Offer to a friend</button>}
-                        {f.tokenId !== bestBud && <button type="button" disabled={locked} onClick={() => void handleRelease(f.tokenId)}>Retire for {STARS_BY_RARITY[rarityForFini(f).id]} Stars</button>}
-                      </>
-                    } />
-                );
-              })}
-            </div>
-          )}
-        </section>
-
         <Link to="/pantry" className="cards-pantry"><h2>Pantry</h2><p>{treats} {treats === 1 ? "treat" : "treats"} to feed them, and gear for battles.</p></Link>
       </div>
+
+      {taken && (
+        <CardOpen slot={taken} onStep={yours.length > 1 ? step : undefined} onClose={() => { setOpenId(null); setMaking(false); }}>
+          {making ? (
+            <div className="card-open__do">
+              <p>Who makes room for {displayFiniName(taken.fini)}?</p>
+              {activeTeam.map((f) => <button key={f.tokenId} type="button" className="fb-button fb-button--light" disabled={locked} onClick={() => void handleSwap(f.tokenId)}>{displayFiniName(f)}</button>)}
+              <button type="button" className="fb-button is-quiet" onClick={() => setMaking(false)}>Nobody, leave it</button>
+            </div>
+          ) : (
+            <>
+              <p>{about(taken.fini)}</p>
+              <div className="card-open__do">
+                {!starters.includes(taken.fini.tokenId) && <button type="button" className="fb-button fb-button--light" onClick={() => setMaking(true)}>Put in your three</button>}
+                {mat.signed && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" onClick={() => offerCard(taken.fini.tokenId)}>Offer to a friend</button>}
+                {bench.includes(taken.fini.tokenId) && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" disabled={locked} onClick={() => void handleRelease(taken.fini.tokenId)}>Retire for {STARS_BY_RARITY[rarityForFini(taken.fini).id]} Stars</button>}
+              </div>
+            </>
+          )}
+        </CardOpen>
+      )}
     </main>
   );
 }
