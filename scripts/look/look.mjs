@@ -22,7 +22,7 @@ const btn = (p, name) => p.getByRole("button", typeof name === "string" ? { name
 const settle = async (p, ms) => { await p.waitForLoadState("networkidle", { timeout: 40000 }).catch(() => {}); await p.waitForTimeout(ms); };
 let i = 0;
 const roll = async (p, s) => { for (let k = 0; k < s * FPS; k++) { await p.clock.runFor(1000 / FPS); await p.screenshot({ path: `frames/${String(i++).padStart(4, "0")}.jpg`, type: "jpeg", quality: 90, timeout: 90000 }); } };
-const freeze = (p) => p.clock.pauseAt(new Date(Date.now() + 5000));
+const freeze = async (p, on = 2000) => p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + on));
 const enter = async (p) => { await p.goto("http://localhost:5199/run"); await tap(btn(p, cup)); await tap(p.locator(".cup-pick .fight-foot > .fb-button")); await p.locator(".meet-boss").waitFor(); };
 const pack = async (p) => { await tap(btn(p, "Pack your snacks")); await tap(btn(p, "Pick for me")); await tap(btn(p, /Set off/)); await p.locator(".coach").first().waitFor(); };
 const give = async (p) => { for (let i = 0; i < 3; i++) { const g = btn(p, "Give"); if (!(await g.count())) break; await tap(g); await p.waitForTimeout(400); } };
@@ -60,7 +60,7 @@ try {
       if (run.phase === "camp" && run.round === 3) { await give(p); break; } await p.context().close();
     }
     const q = await page(9); await enter(q); await settle(q, 12000); await freeze(q); await shot(q, "1"); await roll(q, 2.6); await q.context().close();
-    await settle(p, 12000); await shot(p, "2"); await tap(btn(p, "Battle")); await p.clock.pauseAt(new Date(Date.now() + 9000)); await roll(p, 9); await shot(p, "3");
+    await settle(p, 12000); await shot(p, "2"); await tap(btn(p, "Battle")); await freeze(p, 1500); await roll(p, 9); await shot(p, "3");
   }
   console.log("frames", i);
 } catch (e) { console.log("FAIL", e.message.slice(0, 300)); process.exitCode = 1; }
