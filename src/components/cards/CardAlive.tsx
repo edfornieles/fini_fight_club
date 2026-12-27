@@ -30,7 +30,7 @@ function Ready({ go }: { go: () => void }) {
 }
 export default function CardAlive({ tokenId, onReady }: { tokenId: number; onReady: () => void }) {
   return (
-    <Canvas className="fc__alive" dpr={[1, 2]} gl={{ alpha: true }} camera={{ fov: 24, position: [0, 1.1, 6] }}>
+    <Canvas className="fc__alive" resize={{ offsetSize: true }} dpr={[1, 2]} gl={{ alpha: true }} camera={{ fov: 24, position: [0, 1.1, 6] }}>
       <hemisphereLight args={["#ffffff", "#efd9f2", 1.5]} />
       <directionalLight position={[-3, 6, 6]} intensity={2} />
       <directionalLight position={[5, 3, -4]} intensity={2.6} color="#d8ccff" />
