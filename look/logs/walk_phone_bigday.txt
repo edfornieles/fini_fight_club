@@ -1,0 +1,3 @@
+bigday | 19 days until Last exam.
+bigday home | Something in me started ticking. A nice tick. 19 days until Last exam. I'll count.
+walk:phone:bigday 95 s
