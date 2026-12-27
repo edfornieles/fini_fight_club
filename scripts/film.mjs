@@ -13,7 +13,8 @@ const down = () => p.evaluate(() => scrollTo(0, document.querySelector(".cards-f
 let n = 0, day = 60000; await p.clock.pauseAt(Date.now() + day);
 const frame = async () => {
   await p.clock.runFor(40);
-  await p.evaluate(async () => { document.getAnimations().forEach((a) => { if (a.playState !== "finished") { a.pause(); const end = a.effect.getComputedTiming().endTime, t = (a.currentTime ?? 0) + 40; if (t >= end) a.finish(); else a.currentTime = t; } }); await Promise.all([...document.querySelectorAll(".binder img")].map((i) => i.decode?.().catch(() => {}))); });
+  await p.evaluate(async () => { document.getAnimations().forEach((a) => { if (a.playState !== "finished") { a.pause(); const end = a.effect.getComputedTiming().endTime, t = (a.currentTime ?? 0) + 40; if (t >= end) a.finish(); else a.currentTime = t; } }); });
+  await Promise.race([p.evaluate(() => Promise.all([...document.querySelectorAll(".binder img")].map((i) => i.complete || i.decode().catch(() => {})))), new Promise((go) => setTimeout(go, 200))]).catch(() => {});
   await p.screenshot({ path: `${dir}/${String(n).padStart(4, "0")}.jpg`, type: "jpeg", quality: 90, timeout: 120000 }); n++;
 };
 const run = async (s, each) => { const all = Math.round(s * 25); for (let i = 0; i < all; i++) { if (each) await each(i / all); await frame(); } };
@@ -24,7 +25,7 @@ await next(); await next(); await tab("Drakelings", 1.5); await next(); await ta
 await p.selectOption(".cards-filter select", "clan"); await run(1.4); await next(); await next(); await tab("Honey Monsters", 1.5);
 await p.selectOption(".cards-filter select", "rarity"); await run(1.8);
 await p.screenshot({ path: `shots/${what}-rarest.png`, timeout: 60000 });
-for (const who of phone ? ["Truffle"] : ["Truffle", "Nimbus"]) {
+for (const who of phone ? ["Truffle"] : ["Nimbus", "Truffle"]) {
   for (let i = 0; i < 12 && !(await p.locator(`.pocket[aria-label^="${who}"]`).count()); i++) { await p.locator(".binder__turn button").last().dispatchEvent("click"); await p.clock.runFor(900); }
   await p.locator(`.pocket[aria-label^="${who}"]`).first().dispatchEvent("click");
   await p.clock.resume(); await p.waitForTimeout(+(process.env.WAIT ?? 8000)); await p.clock.pauseAt(Date.now() + (day += 600000));
