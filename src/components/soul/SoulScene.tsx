@@ -158,7 +158,7 @@ function Island({ sky }: { sky: Sky }) {
   return (
     <group position-y={-0.02}>
       <mesh position-y={-0.1} scale={[1.45, 0.13, 1.18]}><sphereGeometry args={[1, 48, 20]} /><Soft c={grass} glow={0.16} /></mesh>
-      {([[0, -0.42, 0, 0.98, 0.5], [-0.42, -0.6, 0.1, 0.5, 0.9], [0.4, -0.66, 0.05, 0.52, 0.95], [0.02, -0.92, 0, 0.42, 1], [0.1, -1.27, 0, 0.17, 1.2]] as const).map(([x, y, z, r, tall], i) => <mesh key={i} position={[x, y, z]} rotation-y={i * 1.3} scale={[r * 1.15, r * tall, r]}><dodecahedronGeometry args={[1]} /><meshStandardMaterial color={rock} flatShading roughness={1} emissive={rock} emissiveIntensity={0.14} /></mesh>)}
+      {([[0, -0.52, 0, 0.98, 0.45], [-0.42, -0.6, 0.1, 0.5, 0.9], [0.4, -0.66, 0.05, 0.52, 0.95], [0.02, -0.92, 0, 0.42, 1], [0.1, -1.27, 0, 0.17, 1.2]] as const).map(([x, y, z, r, tall], i) => <mesh key={i} position={[x, y, z]} rotation-y={i * 1.3} scale={[r * 1.15, r * tall, r]}><dodecahedronGeometry args={[1]} /><meshStandardMaterial color={rock} flatShading roughness={1} emissive={rock} emissiveIntensity={0.14} /></mesh>)}
       {([[-1.15, -0.55, 0.13], [1.2, -0.7, 0.1], [0.72, -1.25, 0.09]] as const).map(([x, y, r], i) => <mesh key={i} position={[x, y, 0.3]} rotation={[i, i * 2, 0]}><dodecahedronGeometry args={[r]} /><meshStandardMaterial color={rock} flatShading roughness={1} /></mesh>)}
       <instancedMesh ref={blades} args={[undefined, undefined, 70]}><coneGeometry args={[0.018, 0.13, 4]} /><Soft c={grass} glow={0.3} /></instancedMesh>
       {([[-1.02, 0.34, "#ffffff"], [-0.86, 0.6, "#ffd95f"], [1.03, 0.3, "#ff9ec4"], [0.84, 0.62, "#ffffff"], [1.16, 0.02, "#ffd95f"], [-1.18, 0.02, "#ff9ec4"]] as const).map(([x, z, c], i) => (
