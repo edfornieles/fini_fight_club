@@ -1,5 +1,6 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { GEAR, GEAR_LIST } from "../gear";
+import { recordKey, standings } from "./records";
 import { award, boardTime, launch, newRace, step } from "./race";
 import { spared, slowFor } from "./items";
 import { cups } from "./career";
@@ -56,4 +57,12 @@ test("gear never lifts top speed, and only the player's own Finiboo has any", ()
     }
     expect(top).toBeLessThanOrEqual(39.01);
   }
+});
+
+test("keeps times raced in gear off this device's own leaderboard", () => {
+  const book = (best: number, board?: number | null) => JSON.stringify({ best, board, place: 1, races: 2, wins: 1 });
+  const saved: Record<string, string> = { [recordKey("me", 1)]: book(50, 64), [recordKey("me", 2)]: book(48, null), [recordKey("me", 3)]: book(60) };
+  vi.stubGlobal("localStorage", { getItem: (k: string) => saved[k] ?? null });
+  expect(standings("me", [1, 2, 3].map((tokenId) => ({ tokenId }))).map(({ f, book }) => [f.tokenId, book.best])).toEqual([[3, 60], [1, 64]]);
+  vi.unstubAllGlobals();
 });

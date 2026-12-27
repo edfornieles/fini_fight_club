@@ -1,4 +1,5 @@
 import { trackBook, type Career } from "./career";
+import { boardTime } from "./race";
 
 import type { Track } from "./course";
 export const recordKey = (owner: string, id: number) => `fini.rally.v1.${owner}.${id}`;
@@ -54,12 +55,14 @@ export function readRecord(key: string): Career | null {
     return null;
   }
 }
+/** The leaderboard for the drivers on this device. Times raced in gear stay off it, as they do on the shared one. */
 export function standings<T extends { tokenId: number }>(owner: string, drivers: T[], track?: Track) {
   return drivers
     .flatMap((f) => {
       const record = readRecord(recordKey(owner, f.tokenId));
       const book: Career | null = track ? trackBook(record, track) : record;
-      return book ? [{ f, book }] : [];
+      const best = boardTime(book);
+      return book && best !== null ? [{ f, book: { ...book, best } }] : [];
     })
     .sort((a, b) => a.book.best - b.book.best || b.book.wins - a.book.wins || a.f.tokenId - b.f.tokenId);
 }
