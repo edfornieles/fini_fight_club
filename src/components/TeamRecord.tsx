@@ -1,5 +1,5 @@
 /** Under the room: the three of them as cards, then the battles behind them. How each one is doing is beside its open card. */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { formatWait, MAX_ENERGY, msToNext } from "../game/energy";
 import { FAVES, SNACKS, SOUVENIRS } from "../game/dojo";
@@ -101,21 +101,20 @@ export function TeamRecord({ team }: { team: Fini[] }) {
   );
 }
 
-/** An old exercise book with the team's name on the first line. Press the name to write another. */
+/** An old exercise book with the team's name on the first line. Press the name to write another: it keeps what you wrote when you leave it. */
 function Notebook({ children }: { children: ReactNode }) {
-  const { teamName, setTeamName } = useTeamStore(), [draft, setDraft] = useState<string | null>(null);
+  const { teamName, setTeamName } = useTeamStore(), [typing, setTyping] = useState(false), drop = useRef(false);
   return (
     <section className="guys-book" aria-label={`${teamName}'s notebook`}>
       <div className="guys-book__page">
-        {draft === null ? (
-          <h2><button type="button" aria-label={`${teamName}. Change the team's name`} onClick={() => setDraft(teamName)}>{teamName}
+        {!typing ? (
+          <h2><button type="button" aria-label={`${teamName}. Change the team's name`} onClick={() => { drop.current = false; setTyping(true); }}>{teamName}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.500 19.500 5.600 15 16 4.600a1.900 1.900 0 0 1 2.700 0l.7.7a1.900 1.900 0 0 1 0 2.700L9 18.400ZM14 6.600l3.400 3.400" /></svg>
           </button></h2>
         ) : (
-          <form onSubmit={(e) => { e.preventDefault(); setTeamName(draft); setDraft(null); }}>
-            <input autoFocus value={draft} maxLength={28} aria-label="Team name" onFocus={(e) => e.target.select()} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setDraft(null); }} />
-            <button className="fb-button">Save</button>
-          </form>
+          <h2><input autoFocus defaultValue={teamName} maxLength={28} aria-label="Team name" autoComplete="off" enterKeyHint="done" onFocus={(e) => e.target.select()}
+            onKeyDown={(e) => { if (e.key === "Escape") drop.current = true; if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }}
+            onBlur={(e) => { if (!drop.current) setTeamName(e.target.value); setTyping(false); }} /></h2>
         )}
         {children}
       </div>

@@ -136,7 +136,7 @@ function Room({ starters }: { starters: number[] }) {
     later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1900, () => navigate(game.to));
   }
 
-  const about = who && (!left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games. Press again for a cuddle.`);
+  const about = who && (!left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
   const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
 
   const view: View = leaving ? "leaving" : sheet && sheet !== "banner" ? "over-panel" : who ? "close" : "all";
@@ -153,14 +153,15 @@ function Room({ starters }: { starters: number[] }) {
         </Suspense>
         {!leaving && !sheet && (
           <>
+            {who && accountId && (
+            <button type="button" className="guys-star" aria-pressed={who.tokenId === bestBud} aria-label={who.tokenId === bestBud ? `${displayFiniName(who)} is your favourite` : `Make ${displayFiniName(who)} my favourite`} onClick={() => choose(accountId, who.tokenId)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.800 2.700 5.900 6.400.700-4.800 4.300 1.400 6.300L12 16.800 6.300 20l1.400-6.300L2.900 9.400l6.400-.700Z" /></svg>
+            </button>
+            )}
             {who && (
               <div className="guys-foot">
                 <div>
-                  <h2>{displayFiniName(who)}{accountId && (
-                    <button type="button" className="guys-star" aria-pressed={who.tokenId === bestBud} aria-label={who.tokenId === bestBud ? `${displayFiniName(who)} is your favourite` : `Make ${displayFiniName(who)} my favourite`} onClick={() => choose(accountId, who.tokenId)}>
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.800 2.700 5.900 6.400.700-4.800 4.300 1.400 6.300L12 16.800 6.300 20l1.400-6.300L2.900 9.400l6.400-.700Z" /></svg>
-                    </button>
-                  )}</h2>
+                  <h2>{displayFiniName(who)}</h2>
                   <p>{about}</p>
                 </div>
                 <div className="guys-go"><Link className="fb-button fb-button--light" to={`/fini/${who.tokenId}`}>Go to {displayFiniName(who)}</Link><button type="button" className="fb-button is-over" onClick={() => setPicked(null)}>Back</button></div>

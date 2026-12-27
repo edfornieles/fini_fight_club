@@ -126,7 +126,7 @@ function Guy({ fini, seat, to, asleep, mirror, clip, speed, ring, onPress }: { f
 /** `y`: how far down the screen the middle of them goes. `high`: how much of the room fits from top to bottom. */
 function frame(view: View, narrow: boolean) {
   if (view === "over-panel") return narrow ? { y: 0.34, high: 8.6 } : { y: 0.33, high: 6.6 };
-  if (view === "close") return narrow ? { y: 0.53, high: 5.3 } : { y: 0.6, high: 4.3 };
+  if (view === "close") return narrow ? { y: 0.45, high: 5.7 } : { y: 0.6, high: 4.3 };
   if (view === "leaving") return narrow ? { y: 0.6, high: 6.4 } : { y: 0.6, high: 5 };
   return narrow ? { y: 0.67, high: 6.3 } : { y: 0.69, high: 5.5 };
 }

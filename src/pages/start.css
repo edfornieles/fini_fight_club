@@ -14,8 +14,9 @@
 .guys-foot h2 { line-height: 0.95; font-size: clamp(56px, 7.4vw, 116px); letter-spacing: -0.045em; }
 .guys-foot p { margin-top: 16px; font-size: 19px; font-weight: 500; }
 .guys-foot :is(h2, p) { text-shadow: 0 1px 14px rgba(22, 18, 29, 0.45); }
-.guys-star { width: 48px; height: 48px; margin-left: 6px; padding: 9px; border: 0; background: none; color: #fff; vertical-align: middle; cursor: pointer; }
-.guys-star svg { display: block; width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; filter: drop-shadow(0 1px 5px rgba(22, 18, 29, 0.55)); }
+.guys-star { position: absolute; z-index: 3; right: 32px; top: 84px; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; filter: drop-shadow(0 0 1px rgba(22, 18, 29, 0.7)) drop-shadow(0 1px 5px rgba(22, 18, 29, 0.55)); }
+.guys-star svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.guys-star:active svg { transform: scale(0.8); }
 .guys-star[aria-pressed="true"] { color: var(--fb-star); }
 .guys-star[aria-pressed="true"] svg { fill: currentColor; }
 .guys-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 17px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
@@ -107,8 +108,8 @@ a.guys-game:active { transform: scale(0.97); }
 .guys .guys-book h2 { font: 700 56px/calc(var(--rule) * 2) "Caveat", cursive; letter-spacing: -0.01em; }
 .guys-book h2 button { max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .guys-book h2 svg { display: inline; width: 22px; height: 22px; margin-left: 2px; opacity: 0.6; }
-.guys-book form { display: flex; align-items: center; gap: 10px; height: calc(var(--rule) * 2); }
-.guys-book input { flex: 1; min-width: 0; height: 60px; padding: 0; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: 700 48px "Caveat", cursive; outline: 0; }
+.guys-book input { display: block; width: 100%; box-sizing: border-box; height: calc(var(--rule) * 2); padding: 0; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; outline: 0; }
+.guys .guys-book input:focus-visible { outline: 0; }
 .guys .guys-book p { font-size: inherit; line-height: inherit; }
 .guys-book > * > * { position: relative; top: 5px; } /* letters stand on the line, not between two */
 .guys-book ol { list-style: none; margin: var(--rule) 0 0; padding: 0; display: grid; gap: var(--rule); }
@@ -135,6 +136,7 @@ a.guys-game:active { transform: scale(0.97); }
   .guys-foot p { margin: 8px 0 0; font-size: 17px; }
   .guys-go { margin-top: 16px; padding: 0 48px; }
   .guys-go .fb-button { flex: 1; padding: 0 12px; }
+  .guys-star { right: 4px; top: 68px; }
   .guys-dock { left: 6px; right: 6px; bottom: 21px; display: flex; justify-content: space-between; }
   .guys-sheet { max-height: 68%; padding: 18px 16px 20px; }
   .guys-sheet h2 { font-size: 23px; }
@@ -156,7 +158,6 @@ a.guys-game:active { transform: scale(0.97); }
   .guys-book { --rule: 34px; --margin: 68px; width: calc(100% - 10px); font-size: 25.5px; }
   .guys-book__page { padding-right: 8px; padding-left: calc(var(--margin) + 10px); }
   .guys .guys-book h2 { font-size: 44px; }
-  .guys-book input { height: 50px; font-size: 38px; }
   .guys-book li b { right: calc(100% + 20px); }
   .guys-record .guys-book small { font-size: 24px; }
 }
