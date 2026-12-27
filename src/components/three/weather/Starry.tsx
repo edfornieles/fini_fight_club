@@ -86,7 +86,7 @@ function Moon({ time, when, round = 0, big = 1 }: { time: Time; when: When; roun
         // The part the sun can't see: only a breath of light, borrowed from us.
         float day = max(step(.999, uPart), smoothstep(-.03, .12, dot(vec3(p, z), uSun)));
         glow *= .1 + .9 * uPart; c = mix(vec3(.2, .25, .5) * (.8 + .3 * c.r) + .12 * smoothstep(.75, 1., r), c, day);
-        gl_FragColor = vec4(mix(vec3(.80, .86, 1.), c, disc), max(disc * mix(.72, 1., day), clamp(glow, 0., 1.)));
+        gl_FragColor = vec4(mix(vec3(.80, .86, 1.), c, disc), max(disc * mix(.42, 1., day), clamp(glow, 0., 1.)));
       }`,
   }), [time, round]);
   return <mesh position={when === "evening" ? [4.1, 8.6, -30.4] : [3.7, 11.2, -30.4]} scale={big} material={m} raycast={() => null}><planeGeometry args={[13, 13]} /></mesh>;
