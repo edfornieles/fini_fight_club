@@ -9,6 +9,7 @@ const is = (name, what, ok) => console.log(ok ? "PASS" : "FAIL", name, what);
 const RUN = {
   day: ["day", async (p, snap) => { await snap(); }],
   play: ["day", async (p, snap) => { await p.locator(".guys-games").evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 260, behavior: "instant" })); await p.waitForTimeout(WAIT / 3); await snap(); }],
+  full: ["day", async (p, snap, n) => { await p.screenshot({ path: `${out}/${n}.jpg`, type: "jpeg", quality: 90, fullPage: true, timeout: 120000 }); }],
   dusk: ["dusk", async (p, snap) => { await snap(); }],
   night: ["night", async (p, snap, n) => { is(n, "asleep", true); await snap(); await press(p, "Be with Ember"); await p.waitForTimeout(WAIT / 2); await snap("woken"); }],
   close: ["day", async (p, snap, n) => { await press(p, "Be with Zip"); await p.waitForTimeout(WAIT / 2); is(n, "name shown", await p.getByRole("heading", { name: "Zip", exact: true }).first().isVisible()); await snap(); await press(p, "Make Zip my favourite"); await press(p, "Back"); await p.waitForTimeout(1500); is(n, "favourite kept", await p.evaluate(() => localStorage.getItem("fini.account.guest.bestBud")) === "1145"); }],
