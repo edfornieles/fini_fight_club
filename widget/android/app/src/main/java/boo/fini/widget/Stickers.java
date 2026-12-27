@@ -12,6 +12,7 @@ import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -35,7 +36,12 @@ public final class Stickers extends ContentProvider {
     }
 
     private static JSONObject pack(Context c) throws IOException, JSONException {
-        try (InputStream in = c.getAssets().open(FOLDER + "contents.json")) { return new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8)); }
+        try (InputStream in = c.getAssets().open(FOLDER + "contents.json")) {
+            ByteArrayOutputStream all = new ByteArrayOutputStream(); // readAllBytes needs a newer Android than some phones have
+            byte[] some = new byte[8192];
+            for (int n; (n = in.read(some)) > 0; ) all.write(some, 0, n);
+            return new JSONObject(new String(all.toByteArray(), StandardCharsets.UTF_8));
+        }
     }
 
     /** Is there a WhatsApp on this phone to add them to? */
