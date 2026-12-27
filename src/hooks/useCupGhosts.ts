@@ -51,7 +51,7 @@ export function useCupGhosts(run: DojoRun, enabled: boolean) {
       const rival = pool[Math.floor(Math.random() * pool.length)];
       save({
         cup: rival
-          ? { ...run, rival, matched: "player", rivalLabel: "Player team" }
+          ? { ...run, rival, matched: "player", rivalLabel: "Another player's team" }
           : { ...run, matched: "generated" },
       });
     }

@@ -152,7 +152,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     setThinking(false);
     if (!reply) reply = replyTo(t);
     useChatMemory.getState().add(tokenId, { role: "assistant", text: reply, at: Date.now() });
-    onReply?.(reply);
+    // If they answered with a helpline themselves, show the real one, with its buttons, instead of a bubble that moves on.
+    const serious = /116 ?123|0800 ?1111|findahelpline/i.test(reply);
+    if (serious) setCare(true);
+    onReply?.(reply, serious);
   };
 
   // Always the newest answer(): the one from when the microphone opened would miss anything said since.
