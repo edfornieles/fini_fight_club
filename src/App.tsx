@@ -15,6 +15,8 @@ const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ 
 const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m.AdoptPage })));
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
+const MakePage = lazy(() => import("./pages/MakePage").then(m => ({ default: m.MakePage })));
+const SubmitGamePage = lazy(() => import("./pages/SubmitGamePage").then(m => ({ default: m.SubmitGamePage })));
 const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ default: m.ProductPage })));
 
 // Lazy-loaded so the initial mobile / plushie QR load stays tiny.
@@ -91,6 +93,8 @@ function MainApp() {
             <Route path="/collection" element={<CollectionPage />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/discord" element={<DiscordPage />} />
+            <Route path="/make" element={<MakePage />} />
+            <Route path="/make/submit" element={<SubmitGamePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
