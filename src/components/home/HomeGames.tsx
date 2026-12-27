@@ -25,7 +25,7 @@ export function HomeGames({ driver }: { driver: number }) {
         <div>
           <h2>Fight Club</h2>
           <p>Your three against theirs. The order they stand in decides more than you'd think.</p>
-          <span className="fb-button">Start a cup</span>
+          <span className="fb-button">Battle</span>
         </div>
       </Link>
       <Link to="/race" id="rally" className="home-game home-game--rally">

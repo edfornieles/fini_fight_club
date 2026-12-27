@@ -76,6 +76,7 @@ export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
   asset("/anim/fin_custom_catch_throw.glb"),
   asset("/anim/fin_custom_eat.glb"),
   asset("/anim/fin_custom_faces.glb"),
+  asset("/anim/fin_custom_slumber.glb"), asset("/anim/fin_custom_nestle.glb"),
 ]));
 /** Catch-and-throw timing, in seconds (must match make_clips.py: f22 / f54 / 78 frames @30fps). */
 /** Eating: the treat is held at the paws and loses a bite at each chomp. */
