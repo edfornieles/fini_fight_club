@@ -1,5 +1,5 @@
-/** Talk to your Fini. Their answer pops up as a speech bubble over their head in the 3D space,
- *  babbled out loud, then fades away. The input is one slim pill: 🎙️ to speak, or type. */
+/** Talking to a Finiboo. useBudChat is the conversation itself; TalkToBud draws it as a speech bubble over
+ *  their head and one slim pill to type or speak in. The home page draws it as a message thread (home/HomeChat). */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { speakCute } from "../lib/finiBabble";
@@ -33,7 +33,6 @@ const ago = (ms: number) => {
   return h < 48 ? `${h} hours` : `${Math.round(h / 24)} days`;
 };
 
-/** `stage` is a CSS selector for the 3D area the bubble floats in. */
 /** What's around the Fini right now, so they can notice it ("it's dark", "it's raining"). */
 export type BudEnv = { place?: string; weather?: string; tempC?: number | null; news?: string; holding?: string };
 
@@ -43,47 +42,9 @@ function timeOfDayWords(d = new Date()) {
   return `${part}, ${d.toLocaleDateString(undefined, { weekday: "long" })}, ${d.toLocaleDateString(undefined, { month: "long" })}`;
 }
 
-export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenId: number; name: string; greeting?: string; stage: string; env?: BudEnv }) {
-  const [bubble, setBubble] = useState<{ text: string; key: number; ms: number } | null>(null);
-  const [draft, setDraft] = useState("");
+export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; onReply?: (text: string) => void }) {
   const [listening, setListening] = useState(false);
-  const [host, setHost] = useState<Element | null>(null);
   const rec = useRef<Rec | null>(null);
-  const hideTimer = useRef<number>();
-
-  useEffect(() => { setHost(document.querySelector(stage)); }, [stage]);
-
-  const queue = useRef<number[]>([]);
-  /** Rough length of a part's babble, so the next bubble waits for it. */
-  const ms0 = (p: string) => ((p.match(/[aeiouy]+|[!?]/gi) ?? []).length * 140) + 1200;
-  /** Long answers are said a little at a time: one short bubble after another. */
-  const speak = (text: string) => {
-    queue.current.forEach((t) => window.clearTimeout(t));
-    queue.current = [];
-    window.clearTimeout(hideTimer.current);
-    const parts = (text.match(/[^.!?]+[.!?]*/g) ?? [text]).map((p) => p.trim()).filter(Boolean);
-    let at = 0;
-    parts.forEach((part, i) => {
-      queue.current.push(window.setTimeout(() => {
-        const ms = speakCute(part, tokenId, "happy");
-        const stay = Math.max(3000, part.split(/\s+/).length * 550, ms + 1200);
-        setBubble({ text: part, key: Date.now() + i, ms: stay });
-        if (i === parts.length - 1) hideTimer.current = window.setTimeout(() => setBubble(null), stay + 900);
-      }, at));
-      at += Math.max(3000, part.split(/\s+/).length * 550, ms0(part)) + 600;
-    });
-  };
-
-  // Say hello once, after the first tap (browsers only allow sound after one).
-  useEffect(() => {
-    if (!greeting) return;
-    const t = window.setTimeout(() => speak(greeting), 900);
-    const once = () => speakCute(greeting, tokenId, "happy");
-    window.addEventListener("pointerdown", once, { once: true });
-    return () => { window.clearTimeout(t); window.removeEventListener("pointerdown", once); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenId, greeting]);
-
   const [thinking, setThinking] = useState(false);
   const points = useFriendPoints(tokenId);
   const nickname = useFriendship((s) => s.nickname);
@@ -169,7 +130,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
     setThinking(false);
     if (!reply) reply = replyTo(t);
     useChatMemory.getState().add(tokenId, { role: "assistant", text: reply, at: Date.now() });
-    speak(reply);
+    onReply?.(reply);
   };
 
   const listen = () => {
@@ -186,6 +147,51 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
     r.start();
   };
 
+  return { answer, listen, listening, thinking, canListen: !!Recognition };
+}
+
+/** `stage` is a CSS selector for the 3D area the bubble floats in. */
+export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenId: number; name: string; greeting?: string; stage: string; env?: BudEnv }) {
+  const [bubble, setBubble] = useState<{ text: string; key: number; ms: number } | null>(null);
+  const [draft, setDraft] = useState("");
+  const [host, setHost] = useState<Element | null>(null);
+  const hideTimer = useRef<number>();
+
+  useEffect(() => { setHost(document.querySelector(stage)); }, [stage]);
+
+  const queue = useRef<number[]>([]);
+  /** Rough length of a part's babble, so the next bubble waits for it. */
+  const ms0 = (p: string) => ((p.match(/[aeiouy]+|[!?]/gi) ?? []).length * 140) + 1200;
+  /** Long answers are said a little at a time: one short bubble after another. */
+  const speak = (text: string) => {
+    queue.current.forEach((t) => window.clearTimeout(t));
+    queue.current = [];
+    window.clearTimeout(hideTimer.current);
+    const parts = (text.match(/[^.!?]+[.!?]*/g) ?? [text]).map((p) => p.trim()).filter(Boolean);
+    let at = 0;
+    parts.forEach((part, i) => {
+      queue.current.push(window.setTimeout(() => {
+        const ms = speakCute(part, tokenId, "happy");
+        const stay = Math.max(3000, part.split(/\s+/).length * 550, ms + 1200);
+        setBubble({ text: part, key: Date.now() + i, ms: stay });
+        if (i === parts.length - 1) hideTimer.current = window.setTimeout(() => setBubble(null), stay + 900);
+      }, at));
+      at += Math.max(3000, part.split(/\s+/).length * 550, ms0(part)) + 600;
+    });
+  };
+
+  // Say hello once, after the first tap (browsers only allow sound after one).
+  useEffect(() => {
+    if (!greeting) return;
+    const t = window.setTimeout(() => speak(greeting), 900);
+    const once = () => speakCute(greeting, tokenId, "happy");
+    window.addEventListener("pointerdown", once, { once: true });
+    return () => { window.clearTimeout(t); window.removeEventListener("pointerdown", once); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokenId, greeting]);
+
+  const { answer, listen, listening, thinking, canListen } = useBudChat({ tokenId, name, env, onReply: speak });
+
   return (
     <>
       {host && bubble && createPortal(
@@ -194,7 +200,7 @@ export function TalkToBud({ tokenId, name, greeting, stage, env = {} }: { tokenI
       )}
       <form className={`talk-pill ${listening ? "is-listening" : ""}`} onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); answer(draft); setDraft(""); }}>
-        {Recognition && (
+        {canListen && (
           <button type="button" className="talk-pill__mic" onClick={listen} aria-label={listening ? "Stop listening" : `Speak to ${name}`}>
             {listening ? "👂" : "🎙️"}
           </button>

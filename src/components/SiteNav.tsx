@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { StarsChip } from "./StarsChip";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useUIStore } from "../state/uiStore";
 import { BalanceChip } from "./BalanceChip";
 import { CUTE_MODE } from "../config/cuteMode";
@@ -12,6 +12,7 @@ const WalletControls = CUTE_MODE ? null : lazy(() => import("./WalletControls"))
 export function SiteNav() {
   const { walletAddress, walletDropdownOpen, setWalletDropdown } = useUIStore();
   const navigate = useNavigate();
+  const home = useLocation().pathname === "/";
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function SiteNav() {
   }, [setWalletDropdown]);
 
   return (
-    <nav className="site-nav" style={{
+    <nav className={`site-nav${home ? " site-nav--home" : ""}`} style={{
       fontFamily: "'Nunito', system-ui, sans-serif",
       background: "#fff",
       display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -33,8 +34,8 @@ export function SiteNav() {
       position: "sticky", top: 0, zIndex: 200,
     }}>
       {/* Logo */}
-      <Link to="/" aria-label="Fini home" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", lineHeight: 0 }}>
-        <img src="/fini-logo.png" alt="Fini" width={63} height={30} style={{ height: 30, width: "auto" }} />
+      <Link to="/" aria-label="Finiboo home" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", lineHeight: 0 }}>
+        <img src="/finiboo-logo.svg" alt="Finiboo" width={121} height={30} style={{ height: 30, width: "auto" }} />
       </Link>
 
       {/* Nav links */}

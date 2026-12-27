@@ -24,10 +24,10 @@ export function StoreSection() {
     <section id="shop" className="fini-shop">
       <style>{CSS}</style>
       <div className="fini-shop__head">
-        <h2 className="fini-shop__title">Shop 💫</h2>
+        <h2 className="fini-shop__title">Shop</h2>
         <p className="fini-shop__sub">
           {CUTE_MODE
-            ? "Cosy things for Fini friends — wear your favourite creature."
+            ? "The plush and the tees. You need to be 18 or over to buy."
             : "Finis are emotionally connected to the performance of financial assets."}
         </p>
       </div>
