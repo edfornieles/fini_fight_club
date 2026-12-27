@@ -1,7 +1,7 @@
 /**
  * Gear from the Pantry, and what each piece does in every game: the one list
  * they all read. Put one piece on a Finiboo and it helps in battles and races.
- * It is used up when their next battle cup starts; races don't use it up.
+ * It lasts one battle cup, which matters more, or GEAR_RACES races.
  * Paid for with Stars earned by playing, never real money.
  */
 import type { DojoUnit } from "./dojo/types";
@@ -30,6 +30,8 @@ export const GEAR: Record<GearId, GearDef> = {
   chiliscarf: { id: "chiliscarf", name: "Chili Scarf", price: 35, race: { words: "Longer top drift boost", drift: 0.2 }, battle: { words: "+1 attack", atk: 1 } },
   berrypack: { id: "berrypack", name: "Berry Backpack", price: 30, race: { words: "First star turbo comes sooner", stars: 1 }, battle: { words: "+2 health", hp: 2 } },
 };
+/** Races one piece lasts. A battle cup uses it up at once. */
+export const GEAR_RACES = 10;
 export const GEAR_LIST = Object.values(GEAR);
 /** The most stat points (⚔ + ♥) one piece of gear adds; matchmaking allows for it. */
 export const GEAR_MAX_BONUS = Math.max(...GEAR_LIST.map((g) => (g.battle.atk ?? 0) + (g.battle.hp ?? 0)));

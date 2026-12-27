@@ -12,12 +12,15 @@ export const paints = [
  * Rally economy, in the same ⭐ Stars and ⚡ energy as the rest of Fini.
  * - Entering a race with one of your own Finis costs RACE_ENERGY ⚡ (same pool as cups).
  *   A tired one has to rest or eat first. Borrowed drivers practise: records save, but no Stars or snacks.
- * - Base prize by place, scaled by cup difficulty. Bonuses for firsts and records.
+ * - Base prize by place, scaled by difficulty: a win pays what a battle win does, last what a lost battle does.
+ * - Each course and difficulty pays its first podium and first win once per player, whoever drives, so a
+ *   new Finiboo is not a new pile of Stars.
+ * - The same energy, gear, XP, closeness, daily jobs and weekly points as battles: see dojoStore.recordRace.
  * - Finishing last in Sunset/Moonlit leaves your Fini puffed out (-1 ⚡ more),
  *   mirroring a lost cup run. Meadow is always gentle.
- * For scale: a 3-card pack is 250 ⭐ and a dojo battle pays 5–35 ⭐.
+ * For scale: a 3-card pack is 250 ⭐ and a battle pays 5 to 40 ⭐.
  */
-export const prizes = [30, 20, 14, 10, 6];
+export const prizes = [25, 15, 10, 5, 5];
 export const purse = [1, 1.25, 1.5];
 export const RACE_ENERGY = 1;
 export const BONUS = { firstPodium: 25, firstWin: 60, personalBest: 10, ghost: 5 } as const;
@@ -48,13 +51,15 @@ export const cupSlot = (track: Track, cup: number) => (track === "wood" ? cup : 
 export function trackBook(book: Career | null, track: Track) {
   return book?.tracks?.[track] ?? (!book?.tracks && track === "wood" ? book : null);
 }
-export function settle(old: Career | null, r: Race, trace: Trace, paint: number, ghostTime = 0) {
+export function settle(old: Career | null, r: Race, trace: Trace, paint: number, ghostTime = 0, team: Career[] = []) {
   if (!r.finished || !r.cars[0].finishTime) throw new Error("Finish the race first");
   const slot = cupSlot(r.track, r.cup);
   const previous = old?.cups?.[slot];
   const best = !previous || r.elapsed < previous.time;
-  const firstPodium = r.place <= 3 && (!previous || previous.place > 3);
-  const firstWin = r.place === 1 && (!previous || previous.place > 1);
+  /** The best place any of the player's drivers has had here. */
+  const done = Math.min(...[old, ...team].map((b) => b?.cups?.[slot]?.place ?? 5));
+  const firstPodium = r.place <= 3 && done > 3;
+  const firstWin = r.place === 1 && done > 1;
   const result = {
     place: Math.min(previous?.place ?? 5, r.place),
     time: best ? r.elapsed : previous.time,
