@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [phone-whole, desk-whole, phone-chat, desk-night-chat] } }
+    strategy: { fail-fast: false, matrix: { what: [desk-night-chat] } }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

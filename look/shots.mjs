@@ -50,7 +50,7 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
     await p.evaluate(async () => (await import("/src/state/accountStore.ts")).useAccount.setState({ email: "a@example.com" })); await step(4);
     await p.fill(".home-chat input", "How are we doing?"); await p.press(".home-chat input", "Enter"); await step(6);
     const see = () => p.evaluate(() => { const r = document.querySelector(".home-says p")?.getBoundingClientRect(), l = [...document.querySelectorAll("a[href='/'],a[href='/#']")][0]?.getBoundingClientRect(); return `${document.querySelector(".home-says p")?.textContent} [${[r?.left, r?.top, r?.right, r?.bottom].map(Math.round)}] menu ${Math.round(l?.bottom)} star ${Math.round(document.querySelector(".them__fav")?.getBoundingClientRect().left)}`; });
-    console.log(name, "1", await see()); await p.locator('.home-told [aria-label="Next"]').dispatchEvent("click"); await step(8); console.log(name, "2", await see());
+    console.log(name, "1", await see()); await p.locator('.home-told [aria-label="Next"]').dispatchEvent("click"); await step(8); await p.waitForTimeout(6000); console.log(name, "2", await see());
     if (process.env.HOLD) { await p.locator('.home-told [aria-label="Back"]').dispatchEvent("click"); await step(1, 11000); console.log(name, "waits", (await see()).slice(0, 30)); await p.locator('.home-told [aria-label="Next"]').dispatchEvent("click"); await step(2, 11000); console.log(name, "last", await see()); }
   }
   if (act === "about") await p.evaluate(() => document.getElementById("about").scrollIntoView());
