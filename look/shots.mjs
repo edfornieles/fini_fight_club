@@ -49,3 +49,4 @@ await Promise.all(SHOTS.map(async ([name, screen, k]) => {
   await c.close();
 }));
 await b.close();
+// 2
