@@ -36,3 +36,40 @@
   .make__crowd { height: 130px; }
   .make__crowd img { height: 146px; margin-bottom: -20px; }
 }
+
+/* /make/submit */
+.make__main--submit { grid-template: "top apply" auto "more apply" 1fr / minmax(0, 5fr) minmax(0, 6fr); }
+.make__main--submit .make__apply { display: grid; gap: 28px; }
+.make__more ol { display: grid; gap: 10px; max-width: 34em; margin: 14px 0 0; padding: 0 0 0 1.3em; list-style: decimal; }
+.make__more > p { margin-top: 32px; }
+.make__more a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+/* The same buttons as in My Guys, with the new one at the front. */
+.make__games { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 16px; margin: 0; padding: 36px 0 0; list-style: none; }
+.make__game { position: relative; height: 170px; border-radius: 22px; background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.5), transparent 46%), repeating-conic-gradient(from 4deg at 50% 46%, var(--ray) 0 9deg, var(--ray2) 9deg 18deg); }
+.make__game img { position: absolute; left: 3%; bottom: 10%; width: 94%; height: 104%; object-fit: contain; object-position: 50% 100%; }
+.make__game b { position: absolute; left: 14px; bottom: 18px; font-size: 48px; font-weight: 700; line-height: 0.8; letter-spacing: -0.05em; white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 100%; -webkit-text-stroke: 9px var(--fb-ink); paint-order: stroke fill; stroke-linejoin: round; }
+.make__game--yours { grid-column: 1 / -1; grid-row: 1; height: 320px; border-radius: 28px; container-type: inline-size; }
+.make__game--yours b { left: 20px; bottom: 48px; font-size: min(96px, calc(150cqw / var(--letters))); -webkit-text-stroke-width: 14px; }
+.make__game--yours small { position: absolute; right: 16px; bottom: 14px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 5px 12px; border-radius: 14px; background: var(--fb-ink); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.make__game--yours.is-photo img { inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.make__game img.is-waiting { filter: brightness(0); opacity: 0.22; }
+.make__file { position: relative; }
+.make__file input { position: absolute; opacity: 0; width: 1px !important; min-height: 0 !important; height: 1px; }
+.make__file span { display: grid; place-items: center; min-height: 54px; border: 2px dashed #bdb7c9; border-radius: var(--fb-radius-small); cursor: pointer; }
+.make__file span:hover { border-color: var(--fb-ink); }
+.make__file input:focus-visible + span { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+.make__file small { color: var(--fb-quiet); font-size: 15px; font-weight: 500; }
+.make .make__rays { grid-template-columns: repeat(5, 1fr); }
+.make__rays legend { grid-column: 1 / -1; }
+.make .make__rays input:checked + span { box-shadow: 0 0 0 3px #fff inset, 0 0 0 3px var(--fb-ink); }
+.make__more .make__entries { gap: 0; }
+.make__entries li { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.make__entries b { font-size: 24px; line-height: 1.1; }
+.make__entries button { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-star); font: 600 18px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+@media (max-width: 1000px) {
+  .make__main--submit { grid-template: "top" auto "apply" auto "more" auto / minmax(0, 1fr); }
+  .make__game { height: 116px; border-radius: 18px; }
+  .make__game b { left: 10px; bottom: 13px; font-size: 34px; -webkit-text-stroke-width: 7px; }
+  .make__game--yours { height: 230px; border-radius: 22px; }
+  .make__game--yours b { left: 14px; bottom: 50px; font-size: min(72px, calc(150cqw / var(--letters))); -webkit-text-stroke-width: 10px; }
+}

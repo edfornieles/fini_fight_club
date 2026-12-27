@@ -33,6 +33,7 @@ export function MakePage() {
             <li>To join the Finiboo world, your game uses the same accounts, Stars and characters as the rest of it, and we try it before it goes in.</li>
             <li>Keep it right for players of 14, and don't pass the files on.</li>
           </ul>
+          <p>Already made something? <Link to="/make/submit">Show us your game</Link></p>
         </div>
         <div className="make__apply">
           <div className="make__crowd" aria-hidden="true">{[1004, 1095, 1034, 1068].map((id) => <img key={id} src={`/cards/${id}.webp`} alt="" />)}</div>

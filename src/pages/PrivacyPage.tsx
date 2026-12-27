@@ -41,6 +41,7 @@ export function PrivacyPage() {
 
       <PolicySection title="If you apply to make a game">
         <p>We keep the name or nickname, email address and idea you send us, whether you're 14 to 17 or 18 and over, and, if you're under 18, that a parent or guardian is fine with it. We use this to choose who gets a pack and to write to you about it, and we delete it within a year. If you're under 18 and we'd like to send you a pack, a parent or guardian has to agree to its rules with you first. Email <HelpEmail /> to have your application deleted sooner.</p>
+        <p>If you send us a game, we keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
       </PolicySection>
 
       <PolicySection title="Your location">
