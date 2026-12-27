@@ -2,7 +2,6 @@
 import { clock } from "./clock";
 import type { Football, Game } from "../../../src/components/three/football/days";
 import { FACTS, type Sport } from "../../../src/components/three/football/sports";
-import { askFor, look } from "../../../src/components/three/football/teams";
 import type { Config, Reading } from "./native";
 
 const album = new Map<string, string[]>();
@@ -114,8 +113,6 @@ export function inSport(n: News, sport: Sport): News {
   const { game } = n, now = SCORES[sport][game.kind], old = game.score?.join("-");
   return { ...n, headline: n.headline!.replace(old ?? " ", now?.join("-") ?? " "), detail: n.detail!.replace("Kick-off", FACTS[sport].begins).replace("Score at full time", "Score when it's over"), say: n.say!.replace("FOUR!", `By ${now ? now[0] - now[1] : 0}!`), game: { ...game, sport, score: now ?? null } };
 }
-/** What a team by this name plays, for the browser's own pretend search. */
-export const sportIn = (q: string): Sport => askFor(q).sport ?? look(q, 1)[0]?.sports[0] ?? "soccer";
 function daylight(h: number): News {
   if (h >= 6 && h < 11) return { mood: "happy", pose: "morning", headline: "Good morning", say: "You're up! I'm up! Let's do something!" };
   if (h >= 11 && h < 17) return { mood: "happy", pose: "sun", headline: "Good afternoon", say: "I found a warm patch. Come and sit." };

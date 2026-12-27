@@ -11,7 +11,7 @@ import { tabOf } from "./teams";
 
 /** Where it hangs, how tall it is, and how far down it each team is (of 520). */
 const BOARD: [number, number, number] = [1.06, 2.95, -4], TALL = 1.2, ROW = [208, 398];
-/** On a wide screen it stands further over, clear of what the Finiboo says. */
+/** On a wide screen it stands further over, clear of what the Finiboo says. On a narrow one it goes up instead. */
 export const useRoom = () => (useThree((s) => s.size.width > s.size.height * 1.3) ? 0.5 : 0);
 
 const FONT = "'Familjen Grotesk', system-ui, sans-serif";
@@ -81,7 +81,7 @@ export function Board({ game, shown, lit, onFlip, onPress }: { game: Game; /** T
     });
   });
   return (
-    <group position={[BOARD[0] + room, BOARD[1], BOARD[2]]} rotation-y={-0.12}>
+    <group position={[BOARD[0] + room, BOARD[1] + (room ? 0 : 0.3), BOARD[2]]} rotation-y={-0.12}>
       {[-0.86, 0.86].map((x) => <mesh key={x} position={[x, -1.4, -0.06]} material={wood} raycast={() => null}><boxGeometry args={[0.1, 3, 0.09]} /></mesh>)}
       <mesh material={wood} onPointerDown={(e) => { e.stopPropagation(); onPress(); }}><boxGeometry args={[TALL * 1.923 + 0.14, TALL + 0.14, 0.08]} /></mesh>
       <mesh position={[0, TALL / 2 + 0.11, 0.03]} material={wood} raycast={() => null}><boxGeometry args={[TALL * 1.923 + 0.34, 0.09, 0.26]} /></mesh>
