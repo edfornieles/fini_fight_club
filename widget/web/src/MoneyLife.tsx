@@ -41,7 +41,7 @@ export const LIVING: Record<Money, Living> = {
   down: { stance: MOOD_CLIP.sad, first: [HOLDS], then: [WATERS, HOLDS, COUGH, FRET], sees: ["open", "sad"], drift: "petals", air: ["snow", "fog"] },
   bigdown: { stance: HOPELESS, first: [SHIELDS], then: [HOLDS, SHIELDS, SHIVER, CROSS], sees: ["open", "poorly"], drift: "torn", air: ["wind", "wind"] },
   rebound: { stance: MOOD_CLIP.happy, first: [{ clip: ATLAST.clip }], then: [WATERS, JUMPS, LOOKS], sees: ["wow", "love"], air: ["sun", "stars"] },
-  swing: { stance: TILTS, first: [FRET], then: [SHIELDS, LOOKS, BORED], sees: ["open", "munch"], drift: "torn", air: ["wind", "wind"] },
+  swing: { stance: TILTS, first: [FRET], then: [SHIELDS, LOOKS, BORED], sees: ["open", "poorly"], drift: "torn", air: ["wind", "wind"] },
   shut: { stance: DROWSY, first: [YAWN], then: [HELLO, LOOKS, YAWN], sees: ["calm", "sleepy"], drift: "seeds", air: ["sun", "stars"] },
 };
 /** The faces an old move wears as it goes along. The new ones have beats of their own, below. */
