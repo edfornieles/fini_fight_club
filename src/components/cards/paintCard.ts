@@ -1,0 +1,121 @@
+/** The front of a FiniCard painted on a canvas, for the cards that fly out of a pack. Laid out like the small card, without the Finiboo: the real one stands in front of it. */
+import type { Fini } from "../../game/run/roster";
+import { clanColor } from "../../lib/clanColor";
+import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
+import { rarityForFini } from "../../lib/packRarity";
+import { displayFiniName } from "../../state/finiNamesStore";
+import { ELEMENTS, elementsOf, statsOf } from "../../world/cards";
+import { getCosmosBackdrop } from "../three/RunPortraits";
+import { SHAPES, SIGNS } from "./signs";
+
+type G = CanvasRenderingContext2D;
+const INK = "#15121f", FONT = '"Familjen Grotesk", system-ui, sans-serif';
+
+/** `part` of a colour, the rest white. */
+function pale(hex: string, part: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${[16, 8, 0].map((s) => Math.round(255 + (((n >> s) & 255) - 255) * part)).join()})`;
+}
+function sweep(g: G, w: number, h: number, stops: [number, string][]) {
+  const s = g.createLinearGradient(0, 0, w, h);
+  stops.forEach(([at, c]) => s.addColorStop(at, c));
+  return s;
+}
+
+/** The pack's foil, from the middle where it has no crimps. */
+export function paintFoil(g: G, w: number, h: number) {
+  const foil = document.createElement("canvas");
+  foil.width = PACK_W;
+  foil.height = PACK_H;
+  paintPack(foil.getContext("2d")!, null);
+  g.drawImage(foil, 0, 190, PACK_W, 800, 0, 0, w, h);
+}
+
+export function paintCard(g: G, w: number, h: number, fini: Fini) {
+  const u = w / 100, rarity = rarityForFini(fini).id, own = elementsOf(fini), color = ELEMENTS[own[0]].color, whole = rarity === "ultra" || rarity === "mythic";
+  const edge = (whole ? 2.6 : 3.4) * u, in_ = w - edge * 2, tall = h - edge * 2;
+
+  // Its edge says how rare it is, as on the page.
+  if (rarity === "rare" || rarity === "ultra") paintFoil(g, w, h);
+  else {
+    g.fillStyle = rarity === "mythic" ? sweep(g, w, h, [[0, "#b87a12"], [0.24, "#ffe08a"], [0.38, "#fff6cf"], [0.55, "#d89a25"], [0.74, "#ffe9a6"], [1, "#b87a12"]])
+      : rarity === "uncommon" ? sweep(g, w, h, [[0, "#b9bccb"], [0.28, "#f7f8fc"], [0.46, "#a9adc0"], [0.66, "#eef0f7"], [1, "#b3b7c8"]]) : pale(color, 0.88);
+    g.fillRect(0, 0, w, h);
+  }
+
+  g.save();
+  g.translate(edge, edge);
+  g.beginPath();
+  g.roundRect(0, 0, in_, tall, 3 * u);
+  g.fillStyle = sweep(g, in_, tall, [[0, pale(color, 0.66)], [0.55, pale(color, 0.44)], [1, pale(color, 0.7)]]);
+  g.fill();
+  g.save();
+  g.clip();
+
+  const pad = 3 * u, head = 15.5 * u, foot = 12 * u;
+  const art = whole ? { x: 0, y: 0, w: in_, h: tall } : { x: pad, y: head, w: in_ - pad * 2, h: tall - head - foot };
+  const scene = getCosmosBackdrop("rare", fini.clan, fini.family)?.image as HTMLCanvasElement | undefined;
+  g.save();
+  g.beginPath();
+  g.roundRect(art.x, art.y, art.w, art.h, whole ? 0 : 2 * u);
+  g.fillStyle = clanColor(fini.clan);
+  g.fill();
+  if (!whole) { g.lineWidth = 1.2 * u; g.strokeStyle = "#fff"; g.stroke(); }
+  g.clip();
+  const size = Math.max(art.w, art.h);
+  if (scene) g.drawImage(scene, art.x + (art.w - size) / 2, art.y + (art.h - size) / 2, size, size);
+  g.restore();
+  if (whole) {
+    const veil = g.createLinearGradient(0, 0, 0, tall), mist = pale(color, 0.5);
+    veil.addColorStop(0, "rgba(255,255,255,.65)");
+    veil.addColorStop(0.22, "rgba(255,255,255,0)");
+    veil.addColorStop(0.74, mist.replace("rgb(", "rgba(").replace(")", ",0)"));
+    veil.addColorStop(0.91, mist);
+    g.fillStyle = veil;
+    g.fillRect(0, 0, in_, tall);
+  }
+
+  // Name, health and elements along the top.
+  const mid = 8.4 * u, r = 4.5 * u;
+  let x = in_ - pad;
+  for (const e of [...own].reverse()) {
+    g.fillStyle = ELEMENTS[e].color;
+    g.beginPath();
+    g.arc(x - r, mid, r, 0, Math.PI * 2);
+    g.fill();
+    g.save();
+    g.translate(x - r * 2, mid - r);
+    g.scale(r / 12, r / 12);
+    g.fillStyle = "#fff";
+    g.fill(new Path2D(SHAPES[e]), "evenodd");
+    g.restore();
+    x -= r * 2 + 1.2 * u;
+  }
+  g.fillStyle = INK;
+  g.textBaseline = "alphabetic";
+  g.textAlign = "right";
+  g.font = `700 ${10.5 * u}px ${FONT}`;
+  const health = String(statsOf(fini, rarity).health);
+  g.fillText(health, x - 0.4 * u, mid + 3.6 * u);
+  x -= g.measureText(health).width + 2.4 * u;
+  g.textAlign = "left";
+  g.font = `700 ${11.5 * u}px ${FONT}`;
+  g.fillText(displayFiniName(fini), pad, mid + 3.8 * u, x - pad);
+
+  // Its clan and how rare it is along the bottom.
+  const low = tall - foot / 2;
+  g.font = `600 ${7.4 * u}px ${FONT}`;
+  g.fillText(fini.clan, pad, low + 2.6 * u, in_ * 0.62);
+  const [sign, at] = SIGNS[rarity], k = (7.4 * u) / 11, half = (at.length * 11) / 2;
+  g.translate(in_ - pad - half * k, low);
+  g.scale(k, k);
+  g.fillStyle = rarity === "mythic" ? "#8a5200" : INK;
+  for (const dx of at) { g.save(); g.translate(dx, 0); g.fill(new Path2D(sign)); g.restore(); }
+  g.restore();
+  g.lineWidth = 0.7 * u;
+  g.strokeStyle = "rgba(255,255,255,.85)";
+  g.beginPath();
+  g.roundRect(0, 0, in_, tall, 3 * u);
+  g.stroke();
+  g.restore();
+}

@@ -3,9 +3,9 @@
  * Reached from My Collection, or straight from a friend's link (`/trade#offer=<id>`).
  * `/trade?give=<id>` starts an offer with that card already picked.
  */
-import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { FiniTile } from "../components/FiniTile";
+import { FiniCard } from "../components/cards/FiniCard";
 import { roster, type Fini } from "../game/run/roster";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { useAccount } from "../state/accountStore";
@@ -17,18 +17,15 @@ import { SignInDialog } from "../components/SignInDialog";
 import "../styles/finiboo.css";
 import "./collection.css";
 
-const PortraitCanvas = lazy(() =>
-  import("../components/three/RunPortraits").then((m) => ({ default: m.PortraitCanvas })),
-);
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
 
-function Deal({ offer, owned, labels, children }: { offer: Offer; owned: number[]; labels: [string, string]; children: ReactNode }) {
+function Deal({ offer, labels, children }: { offer: Offer; labels: [string, string]; children: ReactNode }) {
   return (
     <div className="swap">
       {[offer.give, offer.want].map((id, i) => (
         <Fragment key={id}>
           {i === 1 && <span>for</span>}
-          <div className="swap__side"><b>{labels[i]}</b><FiniTile fini={byId.get(id)!} owned={owned.includes(id)} /></div>
+          <div className="swap__side"><b>{labels[i]}</b><FiniCard fini={byId.get(id)!} tilt /></div>
         </Fragment>
       ))}
       <div className="swap__go">{children}</div>
@@ -134,14 +131,13 @@ export function TradePage() {
       </main>
     );
 
-  // While a swap goes through nothing else is on the page, so no other card's 3D portrait shows through it.
+  // While a swap goes through nothing else is on the page.
   if (shake)
     return (
       <main className="cards-page">
-        <Suspense fallback={null}><PortraitCanvas /></Suspense>
         <div className={`swap-done${shake.swap ? " is-swap" : ""}`} role="status" onClick={() => setShake(null)}>
           <h2>{shake.swap ? `${byId.get(shake.want)?.name} is yours` : "Ready to send"}</h2>
-          <div>{(shake.swap ? [shake.want, shake.give] : [shake.give]).map((id) => <FiniTile key={id} fini={byId.get(id)!} details={false} dance />)}</div>
+          <div>{(shake.swap ? [shake.want, shake.give] : [shake.give]).map((id) => <FiniCard key={id} fini={byId.get(id)!} alive={id === shake.want || !shake.swap} />)}</div>
         </div>
       </main>
     );
@@ -149,7 +145,6 @@ export function TradePage() {
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
   return (
     <main className="cards-page">
-      <Suspense fallback={null}><PortraitCanvas /></Suspense>
       <div className="cards-page__in is-swaps">
         <header className="swap-head">
           <h1>Swap with a friend</h1>
@@ -177,7 +172,7 @@ export function TradePage() {
             {invite && (
               <section>
                 <header><h2>A friend wants to swap</h2></header>
-                <Deal offer={invite} owned={owned} labels={["You'd get", canSwap ? "They want yours" : "They want"]}>
+                <Deal offer={invite} labels={["You'd get", canSwap ? "They want yours" : "They want"]}>
                   <button type="button" className="fb-button" disabled={locked || !canSwap} onClick={() => void confirmTrade(invite.want, invite.give, invite.id)}>
                     {owned.includes(invite.give) ? "You already have this one"
                       : canSwap ? `Swap ${nameOf(invite.want)} for ${byId.get(invite.give)?.name}`
@@ -199,7 +194,7 @@ export function TradePage() {
                       {offerable.map((f) => <option key={f.tokenId} value={f.tokenId}>{displayFiniName(f)} #{f.tokenId}</option>)}
                     </select>
                   </label>
-                  {give ? <FiniTile key={give} fini={byId.get(give)!} owned /> : <div className="swap__empty">Anyone but your favourite</div>}
+                  {give ? <FiniCard key={give} fini={byId.get(give)!} tilt /> : <div className="swap__empty">Anyone but your favourite</div>}
                 </div>
                 <span>for</span>
                 <div className="swap__side">
@@ -209,7 +204,7 @@ export function TradePage() {
                       {roster.filter((f) => !owned.includes(f.tokenId)).map((f) => <option key={f.tokenId} value={f.tokenId}>{f.name}, {CUTE_FAMILY[f.family].name} #{f.tokenId}</option>)}
                     </select>
                   </label>
-                  {want ? <FiniTile key={want} fini={byId.get(want)!} /> : <div className="swap__empty">Someone your friend has</div>}
+                  {want ? <FiniCard key={want} fini={byId.get(want)!} tilt /> : <div className="swap__empty">Someone your friend has</div>}
                 </div>
                 <div className="swap__go">
                   <p className="swap-small">
@@ -229,7 +224,7 @@ export function TradePage() {
               {mat.ready && !mine.length && <p className="cards-page__none">None open. Make one above and send the link to a friend.</p>}
               <div className="swap-list">
                 {mine.map((o) => (
-                  <Deal key={o.id} offer={o} owned={owned} labels={["You give", "You get"]}>
+                  <Deal key={o.id} offer={o} labels={["You give", "You get"]}>
                     <button type="button" className="fb-button" onClick={() => void copyLink(o.id)}>Copy the link</button>
                     <button type="button" className="swap-quiet" disabled={locked} onClick={() => void sendTrade({ action: "cancel", listing: o.id })}>Cancel this offer</button>
                   </Deal>

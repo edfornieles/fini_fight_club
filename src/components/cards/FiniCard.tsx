@@ -10,6 +10,7 @@ import { ELEMENTS, elementsOf, powersOf, statsOf, wordsAbout, type Element } fro
 import { ItemIcon } from "../ItemIcon";
 import { ElementIcon } from "./ElementIcon";
 import { backdropUrl, foilUrl } from "./cardArt";
+import { SIGNS } from "./signs";
 import "../../styles/finiboo.css";
 import "./finiCard.css";
 
@@ -17,9 +18,6 @@ const Alive = lazy(() => import("./CardAlive"));
 const EVERY = Object.keys(ELEMENTS) as Element[];
 const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown" };
 
-/** How rare it is, in one sign: a dot, a diamond, a star, two stars, a crown of three. */
-const STAR = "M0-5 1.5-1.6 5-1.3 2.3 1 3.1 4.6 0 2.7-3.1 4.6-2.3 1-5-1.3-1.5-1.6Z";
-const SIGNS: Record<RarityId, [path: string, at: number[]]> = { common: ["M-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0", [0]], uncommon: ["M0-5 4.4 0 0 5-4.4 0Z", [0]], rare: [STAR, [0]], ultra: [STAR, [-5.5, 5.5]], mythic: [STAR, [-11, 0, 11]] };
 function RaritySign({ of }: { of: RarityId }) {
   const [path, at] = SIGNS[of], w = at.length * 11;
   return <svg className="fc__sign" viewBox={`${-w / 2} -5.5 ${w} 11`} style={{ aspectRatio: `${w} / 11` }} aria-hidden="true">{at.map((x) => <path key={x} d={path} transform={`translate(${x})`} />)}</svg>;

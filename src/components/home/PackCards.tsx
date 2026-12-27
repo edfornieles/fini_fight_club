@@ -3,24 +3,18 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Group, Shape, ShapeGeometry } from "three";
 import { roster } from "../../game/run/roster";
-import { clanColor } from "../../lib/clanColor";
-import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
-import { getCosmosBackdrop } from "../three/RunPortraits";
+import { paintCard, paintFoil } from "../cards/paintCard";
 import { canvas, Foil, picture, useStudio } from "./foil";
 
-const W = 1.6, H = 2.36, PX = 320, EDGE = 14;
+const W = 1.66, H = 2.324, PX = 340, EDGE = 14;
 const w = W * PX, h = H * PX;
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Foil to the edge, and a window in it. */
-function card(paint: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void) {
+/** The back: foil to the edge, and a window in it. */
+function cardBack(paint: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void) {
   return canvas(w, h, (g) => {
-    const foil = document.createElement("canvas");
-    foil.width = PACK_W;
-    foil.height = PACK_H;
-    paintPack(foil.getContext("2d")!, null);
-    g.drawImage(foil, 0, 190, PACK_W, 800, 0, 0, w, h); // the plain middle, without the crimps
+    paintFoil(g, w, h);
     g.save();
     g.beginPath();
     g.roundRect(EDGE, EDGE, w - EDGE * 2, h - EDGE * 2, 24);
@@ -50,7 +44,7 @@ function useCardShape() {
 
 export function PackCards({ ids, spot, turned, focus, onPress }: { ids: number[]; spot: (i: number) => number; turned: number[]; focus: number; onPress: (i: number) => void }) {
   const env = useStudio(), shape = useCardShape();
-  const back = useMemo(() => card((g, x, y, w, h) => { g.fillStyle = "#4429c4"; g.fillRect(x, y, w, h); }), []);
+  const back = useMemo(() => cardBack((g, x, y, w, h) => { g.fillStyle = "#4429c4"; g.fillRect(x, y, w, h); }), []);
   useEffect(() => {
     let live = true;
     void picture("/finiboo-logo.svg").then((logo) => {
@@ -70,12 +64,17 @@ export function PackCards({ ids, spot, turned, focus, onPress }: { ids: number[]
 }
 
 function Card({ id, at, x, up, next, env, shape, back, onPress }: { id: number; at: number; x: number; up: boolean; next: boolean; env: ReturnType<typeof useStudio>; shape: ShapeGeometry; back: ReturnType<typeof canvas>; onPress: () => void }) {
-  const front = useMemo(() => card((g, x, y, w, h) => {
-    const f = byId.get(id), art = getCosmosBackdrop("rare", f?.clan, f?.family)?.image as HTMLCanvasElement | undefined;
-    g.fillStyle = clanColor(f?.clan);
-    g.fillRect(x, y, w, h);
-    if (art) g.drawImage(art, x + (w - h) / 2, y, h, h);
-  }), [id]);
+  const front = useMemo(() => canvas(w, h, (g) => paintCard(g, w, h, byId.get(id)!)), [id]);
+  // The words again, once their font is here.
+  useEffect(() => {
+    let live = true;
+    void document.fonts.load('700 40px "Familjen Grotesk"').then(() => {
+      if (!live) return;
+      paintCard((front.image as HTMLCanvasElement).getContext("2d")!, w, h, byId.get(id)!);
+      front.needsUpdate = true;
+    });
+    return () => { live = false; };
+  }, [front, id]);
   useEffect(() => () => front.dispose(), [front]);
   const box = useRef<Group>(null), st = useRef({ since: calm() ? 9 : -at * 0.1, turn: 0 }).current;
   useFrame(({ clock }, dt) => {
