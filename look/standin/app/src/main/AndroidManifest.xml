@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <permission android:name="com.whatsapp.sticker.READ" android:protectionLevel="normal" />
+  <uses-permission android:name="com.whatsapp.sticker.READ" />
+  <queries><package android:name="boo.fini.widget" /></queries>
+  <application android:label="Stand-in"><activity android:name="standin.Ask" android:exported="true"><intent-filter>
+    <action android:name="com.whatsapp.intent.action.ENABLE_STICKER_PACK" /><category android:name="android.intent.category.DEFAULT" /></intent-filter></activity></application>
+</manifest>
