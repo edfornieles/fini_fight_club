@@ -1,0 +1,22 @@
+name: Temporary look at Cocoa
+on:
+  push:
+    branches: [claude/project-thread-e7o609]
+    paths: ['look2/*', .github/workflows/tmp-parts.yml]
+concurrency: { group: gen-one-parts, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          mkdir /tmp/t; cd /tmp/t; npm init -y >/dev/null; npm i @gltf-transform/core @gltf-transform/extensions draco3d sharp
+          cd - ; mv package.json /tmp/keep-package.json; ln -s /tmp/t/node_modules node_modules
+          node look2/parts.mjs; rm node_modules; mv /tmp/keep-package.json package.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look2/out; git commit -qm "Temporary look"; for i in 1 2 3 4 5; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep 4; done
