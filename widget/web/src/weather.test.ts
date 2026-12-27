@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Forecast } from "./forecast";
+import { type Forecast, likely, type Look } from "./forecast";
 import { DRY, type Kind, made, week } from "./weather.fixture";
 import { aboutSky, type Before, isWeather, official, placeIn, weatherAnswer } from "./weatherTalk";
 
@@ -134,6 +134,12 @@ describe("the way people really type", () => {
   });
   it.each(["thanks", "Cool", "really?", "lol", "work tomorrow"])("doesn't look for a town called %s", async (q) => expect(await talk("will it rain?", q)).toBeNull());
   it.each<[string, RegExp]>([["can i walk on the frozen lake", /^Stay off it/], ["my street is flooding", /somewhere high/], ["theres lightning should i get out of the bath", /baths/], ["there's a tornado what do i do", /^Get inside now/], ["i'm stuck in the snow", /emergency number/]])("puts safety first: %s", async (q, a) => { const said = await ask(q); expect(said!.text).toMatch(a); expect(said!.link).toBeTruthy(); });
+  it("picks the place they mean, not the first of that name", async () => {
+    const map: Look = async () => ({ results: [{ latitude: 1, longitude: 1, name: "Perth", country_code: "GB", population: 47000 }, { latitude: 2, longitude: 2, name: "Perth", country_code: "AU", population: 2000000 }] });
+    expect(await likely("Perth", map)).toMatchObject({ country: "AU" });
+    for (const big of ["cornwall", "scotland", "the uk", "the lake district", "california"]) expect((await ask(`weather in ${big}`))!.text).toMatch(/Which town/);
+    expect((await ask("is it warmer in scotland or paris"))!.text).toMatch(/Which town/);
+  });
   it("asks which town when it's a whole country", async () => {
     expect((await weatherAnswer("weather in spain", { town: LEEDS, now: Date.parse("2026-12-27T13:20Z"), look: async () => ({ results: [{ latitude: 40, longitude: -4, name: "Spain", country_code: "ES", feature_code: "PCLI" }] }) }))!.text).toMatch(/Which town/);
   });

@@ -4,7 +4,7 @@
  * It only says what the forecast says. When it doesn't know, it says so; and it never tells anyone they are safe,
  * because the forecast can't see that. Those questions go to the official service for the place.
  */
-import { DAYS, type Forecast, forecastFor, type Look, places, type Town } from "./forecast";
+import { BIG, DAYS, type Forecast, forecastFor, likely, type Look, type Town } from "./forecast";
 import { meant } from "./typing";
 import { FACTS } from "./weatherFacts";
 
@@ -81,6 +81,9 @@ export function placeIn(text: string): string | undefined {
   const trip = s.match(/(?:^|\b(?:i'?m|we'?re|i am|we are|am i|are we|and|but|so)\s+)(?:going|off|travell?ing|flying|heading|driving|moving) to\s+(?!(?:be|go|get|take|have|do|wear|walk|run|play|see|bring|need|use|work|bed|make|eat|try|sleep|stay|start|call|buy|the)\b)([\p{L}][\p{L}'., -]+)/iu)?.[1];
   const plans = trip ?? s.match(/\b(?:trip|holiday|flight|journey) to\s+([\p{L}][\p{L}'., -]+)/iu)?.[1];
   if (plans) { const p = tidy(plans); if (p) return p; }
+  // "The Lake District" and the like, which keep their "the".
+  const vast = s.toLowerCase().match(/\b(?:in|over|across|for|to|around) the ([a-z ]+?)(?= (?:today|tonight|tomorrow|this|next|on|at|like|right now|now)\b|$)/)?.[1];
+  if (vast && BIG.test(vast)) return vast;
   const front = s.match(/^(?:what'?s |what is |how'?s |how is )?(?:the )?([\p{L}][\p{L}' -]+?)(?:'s)? (?:weather|forecast)\b/iu)?.[1] ?? s.match(/^(?:(?:and )?(?:what|how) about|and) (.+)$/i)?.[1] ?? s.match(/^(?:weather|forecast) (.+)$/i)?.[1];
   if (!front) return;
   const p = tidy(front);
@@ -305,7 +308,7 @@ class Stretch {
     for (let a = from; a < to; a++) if (test(a)) { let b = a + 1; while (b < to && test(b)) b++; return { a, b }; }
     return null;
   }
-  hour(i: number) { const n = Math.floor(i / 24) - this.c.day; const h = oclock(i); return n === 0 || (this.w.to - this.w.from <= 24 && this.w.label !== "today") ? h : n === 1 ? `${h} tomorrow` : `${h} on ${Day(this.f.daily.time[this.c.day + n] ?? addDays(this.c.date, n))}`; }
+  hour(i: number) { const n = Math.floor(i / 24) - this.c.day; const h = oclock(i); return n === 0 || (this.w.to - this.w.from <= 24 && this.w.label !== "today" && i >= this.w.from && i < this.w.to) ? h : n === 1 ? `${h} tomorrow` : `${h} on ${Day(this.f.daily.time[this.c.day + n] ?? addDays(this.c.date, n))}`; }
   /** Only the hours people are up and about, when it is a whole day. */
   awake() { const d = Math.floor((this.w.to - 1) / 24) * 24, from = Math.max(this.w.from, d + 8), to = Math.min(this.w.to, d + 21); return this.w.to - this.w.from <= 24 && to - from >= 2 ? new Stretch(this.f, this.c, { ...this.w, from, to }) : this; }
   days() { const out = []; for (let d = Math.floor(this.w.from / 24); d < Math.ceil(this.w.to / 24) && d < this.f.daily.time.length; d++) out.push(d); return out; }
@@ -354,7 +357,7 @@ function answer(topic: Topic, words: string, x: Stretch, town: Town): string {
   const { f, c, w } = x, s = words, L = w.label, L1 = cap(L), It = /^(at|in|over) /.test(L) ? `${L1} it` : cap(L.replace(/^on /, "")), wind = windIn(f, town.country), now = f.current, cold = x.min("apparent_temperature");
   const awake = x.awake(), chilly = awake.min("apparent_temperature"), toasty = awake.max("apparent_temperature");
   const chance = x.list("precipitation_probability").length ? x.max("precipitation_probability") : x.sum("precipitation") > 0 ? 80 : 0, raining = wet(now.weather_code ?? 0) || ((now.precipitation ?? 0) > 0 && !snowy(now.weather_code ?? 0)), snowing = snowy(now.weather_code ?? 0);
-  const today = w.now || w.guess || L === "today", end = f.hourly.time.length, long = x.days().length > 2, fah = /\bfahrenheit\b|°f\b/.test(s);
+  const today = w.now || w.guess || L === "today", end = f.hourly.time.length, long = x.days().length > 2, fah = /\bfahrenheit\b|°f\b|\bin f\b/.test(s);
   const T = (v: number) => (fah ? `${Math.round(v * 1.8 + 32)}°F` : deg(v)), span = (a: number, b: number) => (Math.round(a) === Math.round(b) ? T(a) : `${T(a)} to ${T(b)}`);
   const usual = (d: number) => `${skyWord(worst(f.hourly.weather_code.slice(Math.max(d * 24 + 7, d === c.day ? Math.min(c.at, d * 24 + 22) : 0), d * 24 + 22).filter((v): v is number => v !== null)))}, ${T(x.daily("temperature_2m_min", d))} to ${T(x.daily("temperature_2m_max", d))}`;
 
@@ -579,7 +582,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
   // "Rome?" after a weather question means the weather in Rome.
   const alone = lately && !isWeather(text, before) && /^[\p{L}' -]{3,25}$/u.test(bare) && bare.split(" ").length <= 2 && !NOT_ALONE.test(bare) && (/\?\s*$/.test(text) || TIMES.test(about) || /^\p{Lu}/u.test(typed.trim())) ? bare : "";
   if (alone) {
-    try { const [found] = await places(alone, look); if (found && found.name.toLowerCase() === alone) return weatherAnswer(`and in ${found.name}${TIMES.test(about) ? ` ${about.replace(alone, "").trim()}` : ""}`, { town, now, look, before, change }); } catch { /* then it's just chat */ }
+    try { const found = await likely(alone, look); if (found && found.name.toLowerCase() === alone) return weatherAnswer(`and in ${found.name}${TIMES.test(about) ? ` ${about.replace(alone, "").trim()}` : ""}`, { town, now, look, before, change }); } catch { /* then it's just chat */ }
   }
   if (!isWeather(text, before)) return null;
   const sum = about.match(CONVERT);
@@ -596,21 +599,25 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
   const versus = plain(text).replace(/^is it (colder|warmer|hotter|cooler) in (.+?) than (?:in )?(.+?)\W*$/i, "$2 $1 than $3").replace(/^is (that|it)( there)? (colder|warmer|hotter|cooler) than (here|home)\W*$/i, "there $3 than here").replace(/^is it (colder|warmer|hotter|cooler) in ([^?]+?)\W*$/i, "$2 $1 than here").match(/^(?:is )?(?:it )?(.+?) (?:is )?(colder|warmer|hotter|cooler) than (?:in |it is in )?([^?]+?)\W*$/i);
   try {
     if (vs) {
-      const [a, b] = await Promise.all([vs[2], vs[3]].map(async (p) => (await places(p, look))[0]));
+      const [a, b] = await Promise.all([vs[2], vs[3]].map((p) => likely(p, look)));
+      const vast = [a, b].find((p) => p?.whole);
+      if (vast) return { text: `${vast.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       if (a && b) {
         const [x, y] = await Promise.all([a, b].map(async (p) => Math.round((await forecastFor(p.at, look)).current.temperature_2m ?? 0))), first = /cold|cool/.test(vs[1]) ? x < y : x > y;
         return { text: x === y ? `They're the same right now: ${deg(x)}.` : `${first ? a.name : b.name}. It's ${deg(x)} in ${a.name} and ${deg(y)} in ${b.name} right now.`, before };
       }
     }
     if (versus && !TIMES.test(s) && !/^(it|today)$/i.test(versus[1])) {
-      const find = async (p: string) => (/^(there|that)$/i.test(p) ? before?.town ?? null : /^(it|here|this)$/i.test(p) || p.toLowerCase() === town?.name.toLowerCase() ? town : (await places(p.replace(/^in /i, ""), look))[0]), pair = [await find(versus[1]), await find(versus[3])];
+      const find = async (p: string) => (/^(there|that)$/i.test(p) ? before?.town ?? null : /^(it|here|this)$/i.test(p) || p.toLowerCase() === town?.name.toLowerCase() ? town : await likely(p.replace(/^in /i, ""), look)), pair = [await find(versus[1]), await find(versus[3])];
+      const vast = pair.find((p) => p && "whole" in p && p.whole);
+      if (vast) return { text: `${vast.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       if (pair[0] && pair[1]) {
         const [a, b] = await Promise.all(pair.map(async (p) => (await forecastFor(p!.at, look)).current.temperature_2m ?? 0)), d = Math.round(a) - Math.round(b), cooler = /cold|cool/i.test(versus[2]);
         return { text: d === 0 ? `They're the same right now: ${deg(a)}.` : `${d < 0 === cooler ? "Yes" : "No"}. It's ${deg(a)} in ${pair[0].name} and ${deg(b)} in ${pair[1].name}.`, before };
       }
     }
     if (place && place.toLowerCase() !== town?.name.toLowerCase()) {
-      const [found] = await places(place, look);
+      const found = await likely(place, look);
       if (!found) return { text: `I can't find ${place} on my map. Is it spelled right?`, before };
       if (found.whole) return { text: `${found.name} is a big place, and the weather won't be the same all over. Which town?`, before };
       where = found;
