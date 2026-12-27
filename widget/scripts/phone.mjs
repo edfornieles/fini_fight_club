@@ -86,7 +86,7 @@ try {
   // Once it's open, another swipe would turn the first card over, so give a slow phone time to show it.
   const card = "/turn it over/.test(document.body.innerText)||!!document.querySelector('.reveal')", says = () => page("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)");
   for (let i = 0; i < 4 && !(await page(card)); i++) {
-    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200);
+    drag(W * 0.2, H * 0.32, W * 0.95, H * 0.32, 1200 * 2 ** i); // slower each time: a page that draws less than once a second never sees a quick finger pass
     await until(card, 15000);
     note(`rip ${i + 1}: ${await says()}`);
     shot(`02-rip${i + 1}`);
@@ -175,7 +175,7 @@ try {
   await wait(1200);
   shot("12-today");
   check("the daily gift pays", (await purse()) > before, `${before} -> ${await purse()}`);
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
   await press("Play");
   await wait(3000);
   touch(W * 0.5, H * 0.675);
@@ -183,7 +183,7 @@ try {
   await wait(1200);
   shot("13-ball");
   await wait(5000);
-  await press("Chat");
+  await press("Chat", "!!document.querySelector('.chat')");
   // Something it said while playing can still be up, so wait for words about the forecast and keep them as they are seen.
   const reply = "(window.__sky=[document.querySelector('.bubble')?.innerText??''].find(t=>/%|raining|snowing|ease off|the forecast/.test(t))??window.__sky??'')";
   await press("Will it rain today?", `!!document.querySelector('.dotty')||!!${reply}`);
@@ -198,7 +198,7 @@ try {
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
-  await press("Close");
+  await press("Close", "!document.querySelector('[role=dialog]')");
 
   const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;
   const all = `(()=>${JSON.stringify(moods)}.map(m=>FiniNative.frames(${fav},m)))()`;
