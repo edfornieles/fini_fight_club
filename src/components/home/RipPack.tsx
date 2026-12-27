@@ -37,13 +37,13 @@ export type RipApi = { rip: () => void };
 
 /** `onStart`: pressed, so what is inside can start loading. `onOpen`: it has burst and they can come out. Keep it on the page for a
  *  few seconds after that, while the last bits of foil come down. */
-export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean }>(function RipPack({ onStart, onOpen, idle }, api) {
+export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => void; /** Only for looking at: a press goes to the page. */ idle?: boolean; /** It can't be opened yet: no tab, and a press only makes it shake its head. */ shut?: boolean }>(function RipPack({ onStart, onOpen, idle, shut }, api) {
   const env = useStudio();
   const map = useMemo(() => canvas(PACK_W, PACK_H, (g) => paintPack(g, null)), []);
   const parts = useMemo(() => ({ front: sheet(-H / 2, SEAM, 1), back: sheet(-H / 2, H / 2, -1), top: sheet(SEAM, H / 2, 1) }), []);
   const rest = useMemo(() => (parts.top.attributes.position.array as Float32Array).slice(), [parts]);
   const root = useRef<Group>(null), all = useRef<Group>(null), top = useRef<Group>(null), tab = useRef<Group>(null), flash = useRef<Mesh>(null), ring = useRef<Mesh>(null), glow = useRef<Mesh>(null), rays = useRef<Group>(null), shade = useRef<Mesh>(null);
-  const st = useRef({ from: null as number | null, torn: 0, shown: 0, tick: 0, gone: 0, wait: 0, near: 0, over: false, auto: false, done: false, tilt: new Vector2() }).current;
+  const st = useRef({ from: null as number | null, torn: 0, shown: 0, tick: 0, gone: 0, wait: 0, near: 0, no: 1, over: false, auto: false, done: false, tilt: new Vector2() }).current;
   const ended = useRef(onOpen);
   ended.current = onOpen;
 
@@ -95,7 +95,8 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
     st.near += ((st.auto ? 1 : 0) - st.near) * Math.min(1, d * 6);
     const drop = Math.max(0, st.gone - 0.12), gather = still ? 0 : MathUtils.smoothstep(st.wait, 0, GATHER);
     // Every few seconds something inside knocks.
-    const beat = t % 4.2, knock = still || st.auto ? 0 : Math.exp(-beat * 5) * Math.sin(beat * 34);
+    st.no += dt;
+    const beat = shut ? st.no : t % 4.2, knock = still || st.auto ? 0 : Math.exp(-beat * 5) * Math.sin(beat * 34);
     const shake = still || st.gone ? 0 : gather * (0.35 + st.shown), squash = Math.sin(gather * Math.PI) * 0.07;
     g.position.set(Math.sin(t * 61) * 0.02 * shake, 1.78 + bob * 0.17 * (1 - st.near) + Math.sin(t * 53) * 0.018 * shake + Math.abs(knock) * 0.05 - drop * drop * 11, 0.4 + st.near * 0.5);
     g.rotation.y += (st.tilt.x * (st.auto ? 0 : 0.3) + (still || st.auto ? 0 : Math.sin(t * 0.75) * 0.24) - g.rotation.y) * d * (st.auto ? 9 : 5);
@@ -152,14 +153,14 @@ export const RipPack = forwardRef<RipApi, { onStart: () => void; onOpen: () => v
       <mesh ref={ring} position={[0, 2.5, 0.2]} visible={false}><ringGeometry args={[0.92, 1, 64]} /><meshBasicMaterial color="#fff3cf" transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
       <mesh ref={flash} position={[0, 2.4, 1.6]} visible={false}><planeGeometry /><Fade colour="255,250,236" /></mesh>
       <Shards st={st} />
-      <group ref={all} onPointerDown={idle ? undefined : (e) => { st.from = across(e); }} onPointerMove={move} onClick={idle ? undefined : rip}
+      <group ref={all} onPointerDown={idle || shut ? undefined : (e) => { st.from = across(e); }} onPointerMove={move} onClick={shut ? () => { st.no = 0; } : idle ? undefined : rip}
         onPointerUp={() => { st.from = null; }} onPointerCancel={() => { st.from = null; }}
-        onPointerOver={() => { st.over = true; document.body.style.cursor = "pointer"; }} onPointerOut={() => { st.over = false; st.from = null; document.body.style.cursor = ""; }}>
+        onPointerOver={shut ? undefined : () => { st.over = true; document.body.style.cursor = "pointer"; }} onPointerOut={() => { st.over = false; st.from = null; document.body.style.cursor = ""; }}>
         <mesh geometry={parts.back}><Foil env={env} /></mesh>
         <mesh geometry={parts.front}><Foil map={map} env={env} /></mesh>
         <group ref={top}>
           <mesh geometry={parts.top} frustumCulled={false}><Foil map={map} env={env} /></mesh>
-          <group ref={tab}><Tab /></group>
+          <group ref={tab} visible={!shut}><Tab /></group>
         </group>
         <mesh ref={glow} position={[0, SEAM + 0.03, 0.12]}><planeGeometry /><GlowMaterial /></mesh>
       </group>

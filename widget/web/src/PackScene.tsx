@@ -1,105 +1,40 @@
 /** The pack, the same one as on the website (RipPack.tsx): press it and it rips. Then each Fini steps out of its card. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { AdditiveBlending, CanvasTexture, Color, ExtrudeGeometry, type Group, Plane, Raycaster, ShaderMaterial, Shape, SRGBColorSpace, Vector2, Vector3 } from "three";
+import { AdditiveBlending, ExtrudeGeometry, type Group, Plane, Raycaster, ShaderMaterial, Shape, Vector2, Vector3 } from "three";
 import { RipPack, type RipApi } from "../../../src/components/home/RipPack";
+import { canvas } from "../../../src/components/home/foil";
+import { paintCard, paintFoil } from "../../../src/components/cards/paintCard";
 import { Actor, type ActorApi } from "./Actor";
 import { Bursts, type BurstApi } from "./Bursts";
 import { Camera } from "./camera";
 import { CHEER, WAVE } from "./clips";
-import { FAMILY, rarity } from "./families";
+import { rarity } from "./families";
 import { byId } from "./game";
-import { drawLogo } from "./logo";
+import { drawLogo, LOGO_SIZE } from "./logo";
 import { finiBody } from "./models";
 import { haptic } from "./native";
 import { sound } from "./sound";
 
-function canvas(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  paint(c.getContext("2d")!);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
+// ------------------------------------------------------------------ cards, painted like the website's
 
-function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, inner = 0.46) {
+const CW = 2.05, CH = CW * 1.4, PW = 820, PH = 1148;
+const cardFace = (id: number) => canvas(PW, PH, (g) => paintCard(g, PW, PH, byId.get(id)!));
+const cardBack = () => canvas(PW, PH, (g) => {
+  paintFoil(g, PW, PH);
+  g.fillStyle = "#4429c4";
   g.beginPath();
-  for (let i = 0; i < 10; i++) g.lineTo(x + Math.sin((i * Math.PI) / 5) * r * (i % 2 ? inner : 1), y - Math.cos((i * Math.PI) / 5) * r * (i % 2 ? inner : 1));
-  g.closePath();
-}
-
-// ------------------------------------------------------------------ cards
-
-const CW = 2.05, CH = 2.95;
-function cardFace(id: number) {
-  const f = byId.get(id)!, fam = FAMILY[f.family], r = rarity(f), c = new Color(fam.color);
-  const css = (l: number) => `#${c.clone().lerp(new Color("#ffffff"), l).getHexString()}`;
-  return canvas(820, 1180, (g) => {
-    const edge = g.createLinearGradient(0, 0, 820, 1180);
-    if (r.stars >= 5) ["#ffe27a", "#fff8dc", "#f7b733", "#fff1b0", "#ffcf4d"].forEach((k, i) => edge.addColorStop(i / 4, k));
-    else if (r.stars === 4) ["#ff9cd6", "#ffe8a3", "#9af0c8", "#8fd0ff", "#c9a7ff"].forEach((k, i) => edge.addColorStop(i / 4, k));
-    else if (r.stars === 3) ["#dff3ff", "#9ed8ff", "#f4fbff", "#8fc6f4", "#e2f4ff"].forEach((k, i) => edge.addColorStop(i / 4, k));
-    else { edge.addColorStop(0, "#ffffff"); edge.addColorStop(1, css(0.7)); }
-    g.fillStyle = edge;
-    g.fillRect(0, 0, 820, 1180);
-    const sky = g.createRadialGradient(410, 520, 40, 410, 560, 720);
-    sky.addColorStop(0, css(0.62));
-    sky.addColorStop(0.55, css(0.4));
-    sky.addColorStop(1, css(0.12));
-    g.fillStyle = sky;
-    g.beginPath();
-    g.roundRect(36, 36, 748, 1108, 46);
-    g.fill();
-    g.save();
-    g.clip();
-    g.translate(410, 560);
-    for (let i = 0; i < 20; i++) {
-      g.rotate(Math.PI / 10);
-      g.fillStyle = "rgba(255,255,255,.2)";
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.lineTo(-58, -1000);
-      g.lineTo(58, -1000);
-      g.fill();
-    }
-    g.restore();
-    g.fillStyle = "rgba(255,255,255,.93)";
-    g.beginPath();
-    g.roundRect(70, 904, 680, 206, 40);
-    g.fill();
-    g.textAlign = "center";
-    g.fillStyle = "#16121d";
-    g.font = "700 96px 'Familjen Grotesk'";
-    g.fillText(f.name, 410, 998);
-    g.font = "500 40px 'Familjen Grotesk'";
-    g.fillStyle = "#6d5c80";
-    g.fillText(`${fam.name} · ${f.clan}`, 410, 1064, 640);
-    g.fillStyle = "rgba(255,255,255,.93)";
-    g.beginPath();
-    g.roundRect(70, 70, 88 + r.stars * 50, 82, 41);
-    g.fill();
-    for (let i = 0; i < r.stars; i++) {
-      g.fillStyle = r.stars >= 4 ? "#f2a516" : "#8d7aa5";
-      star(g, 138 + i * 50, 113, 23);
-      g.fill();
-    }
-  });
-}
-const cardBack = () => canvas(820, 1180, (g) => {
-  const bg = g.createLinearGradient(0, 0, 820, 1180);
-  bg.addColorStop(0, "#b79bff");
-  bg.addColorStop(1, "#6fbcf0");
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, 820, 1180);
-  g.fillStyle = bg;
-  g.beginPath();
-  g.roundRect(36, 36, 748, 1108, 46);
+  g.roundRect(28, 28, PW - 56, PH - 56, 40);
   g.fill();
-  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.14 + (i % 5) * 0.06})`; star(g, 80 + (Math.abs(Math.sin(i * 91.7) * 9973) % 660), 80 + (Math.abs(Math.sin(i * 47.3) * 7919) % 1020), 9 + (i % 4) * 7); g.fill(); }
-  drawLogo(g, 410, 590, 640);
+  g.lineWidth = 5;
+  g.strokeStyle = "rgba(255,255,255,.95)";
+  g.stroke();
+  const w = PW * 0.66, h = (w * LOGO_SIZE[1]) / LOGO_SIZE[0];
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.roundRect((PW - w) / 2 - 40, (PH - h) / 2 - 34, w + 80, h + 68, 36);
+  g.fill();
+  drawLogo(g, PW / 2, PH / 2, w);
 });
 
 /** Shine that slides across a card as it tilts. Rarer cards get a rainbow. */

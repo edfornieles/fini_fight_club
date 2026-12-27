@@ -74,18 +74,15 @@ describe("looking after them", () => {
 });
 
 describe("the collection", () => {
-  it("shows every Fini once, by family and by clan", () => {
-    game.useGame.setState({ finis: [roster[0].tokenId] });
+  it("has a pocket for every Fini, by family and by clan, under names people know", async () => {
+    const { arrange } = await import("../../../src/components/cards/arrange");
     for (const by of ["family", "clan"] as const) {
-      const s = game.shelves(by), all = s.flatMap((x) => x.clans.flatMap((c) => c.finis));
+      const { pockets, groups } = arrange(roster.map((fini, i) => ({ fini, have: !i })), by), all = pockets.flatMap((p) => (p ? [p.fini.tokenId] : []));
       expect(all.length).toBe(30);
       expect(new Set(all).size).toBe(30);
-      expect(s.reduce((n, x) => n + x.have, 0)).toBe(1);
-      expect(s.map((x) => x.title)).toEqual([...s.map((x) => x.title)].sort((a, b) => a.localeCompare(b)));
+      expect(groups.reduce((n, g) => n + g.have, 0)).toBe(1);
+      for (const g of groups) expect(g.name).not.toMatch(/^[A-Z]{3,5}$/);
     }
-  });
-  it("never shows the old internal family codes", () => {
-    for (const x of game.shelves("clan").concat(game.shelves("family"))) expect(x.title).not.toMatch(/^[A-Z]{3,5}$/);
   });
 });
 

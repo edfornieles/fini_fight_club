@@ -196,6 +196,12 @@ try {
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
+  await page("document.querySelector('button.pocket').click()");
+  check("a card comes out of the binder", await until("!!document.querySelector('dialog[open] .fc img.is-out')", 60000)); // and whoever is on it moves
+  await wait(1500);
+  shot("16-card");
+  await page("document.querySelector('dialog[open]').close()");
+  await wait(500);
   await press("Close");
 
   const moods = ["happy", "parcel", "packed", "eat", "love"], fav = (await state()).favourite;

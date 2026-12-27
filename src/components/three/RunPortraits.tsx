@@ -50,7 +50,7 @@ function themeForFini(clan?: string, family?: string): ThemeKind {
   }
 }
 
-function getCosmosBackdrop(rarity: RarityId, clan?: string, family?: string): CanvasTexture | null {
+export function getCosmosBackdrop(rarity: RarityId, clan?: string, family?: string): CanvasTexture | null {
   if (rarity !== "rare" && rarity !== "ultra" && rarity !== "mythic") return null;
   const theme = themeForFini(clan, family);
   const key = `${rarity}:${theme}`;

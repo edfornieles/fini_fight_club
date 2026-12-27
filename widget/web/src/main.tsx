@@ -25,6 +25,7 @@ else if (import.meta.env.DEV && location.search.includes("film=")) void import("
 else if (import.meta.env.DEV && location.search.includes("look=")) void import("./look").then((m) => m.look());
 else if (__DESK__ || (import.meta.env.DEV && location.search.includes("desk"))) void import("./pretend").then(async ({ desk, begin }) => {
   desk.on = true;
+  HTMLDialogElement.prototype.showModal = function () { this.show(); }; // a modal one would cover the page around the phone
   begin();
   useGame.getState().reload();
   const [{ Desk }] = await Promise.all([import("./Desk"), document.fonts.load("600 40px 'Familjen Grotesk'").catch(() => {})]);

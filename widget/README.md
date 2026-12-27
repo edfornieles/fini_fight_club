@@ -59,3 +59,7 @@ Everything else is written by hand and picked on the phone (`chat.ts`), so it co
 ## Fonts
 
 Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+## Cards and the binder
+
+The website's own: `../src/components/cards/` (the card, the binder, a card out of its pocket), `../src/world/cards.ts` (stats) and `../src/components/home/RipPack.tsx` (the pack). Change them there. Only `web/src/CardAlive.tsx` is the app's: it stands in for the website's (see `web/vite.config.ts`), so the moving Finiboo on a card is drawn by the game's one renderer.
