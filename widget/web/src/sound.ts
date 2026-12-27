@@ -1,0 +1,122 @@
+/** Every sound is made on the phone as it plays, so there is nothing to download and no two are quite alike. */
+import { babble, setVoiceMuted } from "../../../src/lib/finiBabble";
+
+let ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, quiet = false, noise: AudioBuffer;
+
+function audio(): AudioContext | null {
+  if (quiet) return null;
+  if (!ctx) {
+    ctx = new AudioContext();
+    out = ctx.createGain();
+    const squash = ctx.createDynamicsCompressor();
+    out.connect(squash).connect(ctx.destination);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const n = noise.getChannelData(0);
+    for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    // A small, soft room, so nothing sounds like a beep.
+    const len = ctx.sampleRate * 1.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2;
+    }
+    room = ctx.createConvolver();
+    room.buffer = ir;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.22;
+    room.connect(wet).connect(out);
+  }
+  if (ctx.state === "suspended") void ctx.resume();
+  return ctx;
+}
+
+export function setQuiet(q: boolean) {
+  quiet = q;
+  setVoiceMuted(q);
+  if (q) void ctx?.suspend();
+}
+export const pauseSound = () => void ctx?.suspend();
+
+function tone(freq: number, at: number, len: number, vol: number, type: OscillatorType = "sine", slide = 1) {
+  const a = audio();
+  if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g);
+  g.connect(out);
+  g.connect(room);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+
+function hiss(at: number, len: number, vol: number, from: number, to: number, q = 1) {
+  const a = audio();
+  if (!a) return;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at;
+  s.buffer = noise;
+  f.type = "bandpass";
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(out);
+  s.start(t, Math.random());
+  s.stop(t + len + 0.02);
+}
+
+/** A wooden thumb-piano note. */
+const pluck = (f: number, at = 0, vol = 0.18) => {
+  tone(f, at, 0.9, vol);
+  tone(f * 2.76, at, 0.16, vol * 0.35);
+};
+const SCALE = [0, 2, 4, 7, 9];
+const note = (step: number, root = 392) => root * 2 ** ((SCALE[((step % 5) + 5) % 5] + 12 * Math.floor(step / 5)) / 12);
+
+export const sound = {
+  tap: () => { tone(620, 0, 0.09, 0.12, "sine", 1.3); },
+  /** One little rip of foil. `along` is how far the tear has got, 0 to 1. */
+  rip: (along: number) => { hiss(0, 0.07, 0.35, 2600 + along * 2400, 5200 + along * 1800, 0.8); hiss(0, 0.03, 0.25, 900, 500, 2); },
+  burst: () => { hiss(0, 0.7, 0.5, 400, 6000, 0.6); tone(98, 0, 0.7, 0.4, "sine", 0.5); [0, 2, 4, 5, 7].forEach((s, i) => pluck(note(s), 0.08 + i * 0.05, 0.12)); },
+  swish: () => { hiss(0, 0.22, 0.14, 700, 2600, 1.2); },
+  /** More notes, and higher, for rarer cards. */
+  reveal: (stars: number) => {
+    const n = 2 + stars * 2;
+    for (let i = 0; i < n; i++) pluck(note(i + (stars > 3 ? 2 : 0)), i * 0.07, 0.17);
+    if (stars >= 3) for (let i = 0; i < 9; i++) tone(2000 + Math.random() * 2600, n * 0.07 + i * 0.05, 0.4, 0.035);
+    if (stars >= 5) [0, 2, 4].forEach((s) => tone(note(s, 196), n * 0.07, 2.2, 0.13, "triangle"));
+  },
+  munch: () => { hiss(0, 0.09, 0.4, 1500, 500, 1.4); hiss(0.1, 0.06, 0.25, 1100, 400, 1.6); },
+  boing: (n = 0) => { tone(220 + n * 12, 0, 0.22, 0.25, "sine", 1.7); pluck(note(n), 0.01, 0.16); },
+  miss: () => { tone(300, 0, 0.4, 0.16, "sine", 0.45); },
+  heart: (n = 0) => { pluck(note(5 + (n % 6)), 0, 0.09); },
+  purr: () => { hiss(0, 0.18, 0.16, 110, 90, 4); },
+  cheer: () => { [0, 2, 4, 5, 4, 5, 7].forEach((s, i) => pluck(note(s), i * 0.09, 0.15)); },
+};
+
+export const speak = (text: string, fini: number, mood: "happy" | "calm" | "sad") => (quiet ? 0 : babble(text, fini, mood));
+
+/** A few slow notes now and then, sleepier after dark. Never loops, never nags. */
+export function music(night: boolean) {
+  let step = 5, stop = false;
+  const go = () => {
+    if (stop) return;
+    if (!document.hidden && ctx?.state === "running") {
+      for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) {
+        step = Math.max(0, Math.min(9, step + Math.floor(Math.random() * 5) - 2));
+        pluck(note(step, night ? 262 : 330), i * (night ? 0.62 : 0.42), 0.035);
+      }
+      if (!night && Math.random() < 0.4) for (let i = 0; i < 3; i++) tone(2900 + Math.random() * 500, 1.6 + i * 0.13, 0.09, 0.012, "sine", 1.25); // a bird
+    }
+    timer = setTimeout(go, 3200 + Math.random() * 3600);
+  };
+  let timer = setTimeout(go, 1500);
+  return () => {
+    stop = true;
+    clearTimeout(timer);
+  };
+}

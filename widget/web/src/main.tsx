@@ -1,0 +1,17 @@
+import { createRoot } from "react-dom/client";
+import { Component, type ReactNode } from "react";
+import { App } from "./App";
+import "./app.css";
+
+/** If something breaks, say so and offer a way back, rather than showing nothing. */
+class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
+  state = { broke: false };
+  static getDerivedStateFromError() { return { broke: true }; }
+  render() {
+    return this.state.broke ? <section className="cover"><h1>Something fell over</h1><p>Your Finis are safe.</p><button className="go" onClick={() => location.reload()}>Try again</button></section> : this.props.children;
+  }
+}
+
+// Pictures of the empty places, for the widget's backgrounds (scripts/worlds.mjs). Never reached in the app.
+if (import.meta.env.DEV && location.search.includes("place=")) void import("./PlaceShot").then(({ PlaceShot }) => createRoot(document.getElementById("root")!).render(<PlaceShot />));
+else void document.fonts.load("600 40px Fredoka").finally(() => createRoot(document.getElementById("root")!).render(<Safe><App /></Safe>));

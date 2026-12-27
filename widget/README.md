@@ -1,0 +1,43 @@
+# The Fini widget app
+
+An Android app: rip a pack, pick a favourite, and it lives on your home screen, reacting to something you care about. Everything is in this folder. The website doesn't use any of it.
+
+- `web/`: the app's screens, in 3D. They reuse the meadow, faces and voices in `../src`.
+- `android/`: the app around them, the home screen widget, and the code that looks things up (`Sources.java`).
+- `scripts/`: gathering the Finis, painting the widget's backgrounds, and the phone test.
+
+## Working on it
+
+```
+npm run widget:prepare     # fetches the 30 Finis once (about 50 MB)
+npm run widget:dev         # http://localhost:5199, with made-up readings
+npm run widget:test
+npm run widget:build       # then: gradle -p widget/android assembleDebug
+```
+
+In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. After changing `Place.tsx`, run `node widget/scripts/worlds.mjs` to repaint the widget's backgrounds.
+
+GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then uses it on an emulated Pixel 4 with real taps (`scripts/phone.mjs`).
+
+## Where the readings come from
+
+| Link | From | Before selling the app |
+| --- | --- | --- |
+| Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
+| Football | TheSportsDB, shared test key | Needs their paid key |
+| A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
+| Steam | Public profile pages | The profile has to be public. Check Steam's terms |
+| Chess | Chess.com's public API | Check their terms |
+| Countdown, Battery, Day and night | The phone | Nothing |
+
+Prices only ever cover shares and funds.
+
+## Chat
+
+Replies are written by hand and picked on the phone (`web/src/chat.ts`), so they cost nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
+
+`Chat.java` can ask an AI instead. It needs a server that checks the anonymous pass, limits each phone, and repeats the helpline check. That server isn't built yet, and it must not be the website's open `/api/bud-chat`. Build with `FINI_CHAT_URL`, `FINI_SUPABASE_URL` and `FINI_SUPABASE_ANON_KEY` to use it.
+
+## Fonts
+
+Fredoka and Nunito, under the SIL Open Font License 1.1 (https://openfontlicense.org).

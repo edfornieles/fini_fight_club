@@ -1,0 +1,15 @@
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+// scripts/prepare.mjs gathers the models, moves and faces into .public first.
+export default defineConfig({
+  root: here("."),
+  publicDir: here("../.public"),
+  plugins: [react()],
+  css: { postcss: { plugins: [] } },
+  build: { outDir: here("../dist/web"), emptyOutDir: true, target: "chrome90", chunkSizeWarningLimit: 2000 },
+  server: { fs: { allow: [here("../..")] } },
+});

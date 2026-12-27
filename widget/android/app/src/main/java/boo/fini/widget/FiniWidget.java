@@ -1,0 +1,196 @@
+package boo.fini.widget;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
+import java.time.LocalTime;
+import java.util.List;
+
+/** The Fini on the home screen. */
+public class FiniWidget extends AppWidgetProvider {
+    private static final String STROKE = "boo.fini.widget.STROKE", FEED = "boo.fini.widget.FEED", MENU = "boo.fini.widget.MENU", SHOW = "boo.fini.widget.SHOW";
+    private static final int REACT_MS = 2600;
+
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        for (int id : ids) draw(c, m, id, null);
+        Refresh.schedule(c);
+        Refresh.now(c);
+    }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) { draw(c, m, id, null); }
+
+    @Override public void onDeleted(Context c, int[] ids) {
+        Store store = new Store(c);
+        for (int id : ids) store.forget(id);
+    }
+
+    @Override public void onDisabled(Context c) { Refresh.cancel(c); }
+
+    @Override public void onReceive(Context c, Intent intent) {
+        String action = intent.getAction() == null ? "" : intent.getAction();
+        int id = intent.getIntExtra("widget", 0), arg = intent.getIntExtra("arg", 0);
+        Store store = new Store(c);
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        switch (action) {
+            case STROKE:
+                store.give(store.shown(id), "stroke", 0);
+                react(c, m, id, "Ooh. Left a bit.");
+                break;
+            case FEED:
+                react(c, m, id, store.give(store.shown(id), "feed", 0) < 0 ? "I'm full! Save it for later." : "Nom nom nom!");
+                break;
+            case MENU:
+                store.menu(id, arg);
+                draw(c, m, id, null);
+                break;
+            case SHOW:
+                store.show(id, arg);
+                store.menu(id, -1);
+                draw(c, m, id, null);
+                Refresh.now(c);
+                break;
+            default:
+                super.onReceive(c, intent);
+        }
+    }
+
+    /** Shows a happy face and a line for a moment, then goes back to how things were. */
+    private void react(Context c, AppWidgetManager m, int id, String line) {
+        draw(c, m, id, line);
+        PendingResult hold = goAsync();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            draw(c, m, id, null);
+            hold.finish();
+        }, REACT_MS);
+    }
+
+    static int[] ids(Context c) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, FiniWidget.class)); }
+
+    static void drawAll(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : ids(c)) draw(c, m, id, null);
+    }
+
+    static void draw(Context c, AppWidgetManager m, int id, String reaction) {
+        try {
+            m.updateAppWidget(id, views(c, m, id, reaction));
+        } catch (RuntimeException e) {
+            Log.e("Fini", "widget " + id, e); // keep the last good picture instead of a blank square
+        }
+    }
+
+    private static RemoteViews views(Context c, AppWidgetManager m, int id, String reaction) {
+        Store store = new Store(c);
+        Bundle o = m.getAppWidgetOptions(id);
+        // Upright phones use the smallest width and the largest height.
+        int wdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), hdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        if (wdp <= 0) wdp = 320;
+        if (hdp <= 0) hdp = 180;
+        boolean large = wdp >= 250 && hdp >= 260, wide = !large && wdp >= 230;
+        RemoteViews v = new RemoteViews(c.getPackageName(), large ? R.layout.widget_large : wide ? R.layout.widget_wide : R.layout.widget_small);
+
+        float density = c.getResources().getDisplayMetrics().density, shrink = Math.min(1f, 900f / (Math.max(wdp, hdp) * density));
+        int w = Math.max(1, Math.round(wdp * density * shrink)), h = Math.max(1, Math.round(hdp * density * shrink));
+        float corner = (Build.VERSION.SDK_INT >= 31 ? c.getResources().getDimension(android.R.dimen.system_app_widget_background_radius) : 24 * density) * shrink;
+        int hour = LocalTime.now().getHour(), fini = store.shown(id);
+
+        if (fini == 0) { // no pack opened yet
+            v.setImageViewBitmap(R.id.world, World.paint(c, "daylight", null, hour, w, h, corner));
+            v.setTextViewText(R.id.name, "Fini");
+            v.setTextViewText(R.id.headline, "Tap to open your pack");
+            v.setTextViewText(R.id.say, "Is it time?");
+            v.setTextViewText(R.id.detail, "");
+            v.setViewVisibility(R.id.feed, View.GONE);
+            v.setViewVisibility(R.id.menu, View.GONE);
+            v.setOnClickPendingIntent(android.R.id.background, open(c, id, 0, ""));
+            return v;
+        }
+
+        String source = store.link(fini).optString("source", "daylight"), name = store.name(fini);
+        Reading r = store.reading(fini);
+        v.setImageViewBitmap(R.id.world, World.paint(c, source, r, hour, w, h, corner));
+        v.setTextViewText(R.id.name, r == null || r.subject.isEmpty() ? name : name + " · " + r.subject);
+        v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
+        v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
+        v.setTextViewText(R.id.say, reaction != null ? reaction : r == null ? "Ooh. Let me look." : r.say);
+
+        String mood = reaction != null ? "love" : r == null ? Reading.CALM : mood(r, hour);
+        List<Bitmap> frames = store.frames(fini, mood, large ? 420 : 340, 8);
+        v.removeAllViews(R.id.fini);
+        int n = frames.size();
+        for (int i = 0; i < Math.max(n, 2 * n - 2); i++) { // forwards, then back, so the loop never jumps
+            RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
+            f.setImageViewBitmap(R.id.frame, frames.get(i < n ? i : 2 * n - 2 - i));
+            v.addView(R.id.fini, f);
+        }
+        v.setInt(R.id.fini, "setFlipInterval", store.still() && reaction == null ? 24 * 3600_000 : reaction != null ? 90 : 150);
+        v.setContentDescription(R.id.fini, name + ". " + (r == null ? "" : r.headline));
+
+        v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
+        v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));
+        v.setOnClickPendingIntent(R.id.menu, send(c, MENU, id, 0));
+        v.setOnClickPendingIntent(R.id.words, open(c, id, fini, ""));
+        if (large) {
+            v.setOnClickPendingIntent(R.id.play, open(c, id, fini, "play"));
+            v.setOnClickPendingIntent(R.id.chat, open(c, id, fini, "chat"));
+        }
+        menu(c, v, store, id, large ? 3 : wide ? 4 : 2, wide ? 1 : 2);
+        return v;
+    }
+
+    /** A Fini linked to anything still goes to sleep at night, unless something exciting is on. */
+    private static String mood(Reading r, int hour) {
+        boolean night = hour >= 23 || hour < 6;
+        return night && (r.mood.equals(Reading.CALM) || r.mood.equals(Reading.HAPPY)) ? Reading.SLEEPY : r.mood;
+    }
+
+    private static void menu(Context c, RemoteViews v, Store store, int id, int across, int down) {
+        int page = store.menu(id);
+        v.setViewVisibility(R.id.picker, page < 0 ? View.GONE : View.VISIBLE);
+        v.removeAllViews(R.id.row1);
+        v.removeAllViews(R.id.row2);
+        if (page < 0) return;
+        List<Integer> all = store.finis();
+        int per = across * down, pages = Math.max(1, (all.size() + per - 1) / per), from = Math.min(page, pages - 1) * per, current = store.shown(id);
+        for (int i = 0; i < per; i++) {
+            RemoteViews cell = new RemoteViews(c.getPackageName(), R.layout.widget_cell);
+            if (from + i < all.size()) {
+                int fini = all.get(from + i);
+                List<Bitmap> face = store.frames(fini, "happy", 150, 1);
+                if (!face.isEmpty()) cell.setImageViewBitmap(R.id.face, face.get(0));
+                cell.setTextViewText(R.id.who, store.name(fini));
+                cell.setInt(R.id.cell, "setBackgroundResource", fini == current ? R.drawable.cell_on : R.drawable.cell);
+                cell.setOnClickPendingIntent(R.id.cell, send(c, SHOW, id, fini));
+            } else cell.setViewVisibility(R.id.cell, View.INVISIBLE);
+            v.addView(i < across ? R.id.row1 : R.id.row2, cell);
+        }
+        v.setViewVisibility(R.id.row2, down > 1 ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.more, pages > 1 ? View.VISIBLE : View.GONE);
+        v.setOnClickPendingIntent(R.id.more, send(c, MENU, id, (page + 1) % pages));
+        v.setOnClickPendingIntent(R.id.close, send(c, MENU, id, -1));
+    }
+
+    private static PendingIntent send(Context c, String action, int id, int arg) {
+        Intent i = new Intent(c, FiniWidget.class).setAction(action).putExtra("widget", id).putExtra("arg", arg)
+            .setData(Uri.parse("fini://" + action + "/" + id + "/" + arg)); // different data keeps the taps apart
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent open(Context c, int id, int fini, String panel) {
+        Intent i = new Intent(c, MainActivity.class).putExtra("fini", fini).putExtra("panel", panel)
+            .setData(Uri.parse("fini://open/" + id + "/" + fini + "/" + panel)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+}
