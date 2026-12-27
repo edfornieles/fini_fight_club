@@ -1,5 +1,1 @@
-film:short-sea:phone:1563:company:sea:1 FAILED locator.boundingBox: Timeout 30000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: 'Newquay', exact: true }).first()
-
-film:short-sea:phone:1563:company:sea:1 75 s
+film:short-sea:phone:1563:company:sea:1 203 s
