@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { ActorApi } from "./Actor";
 import { CARE_LINE, inCrisis, notMySky, reply } from "./chat";
-import type { Town } from "./forecast";
+import { type Town, twice } from "./forecast";
 import { asPretended } from "./pretendWeather";
 import { aboutSky, type Before, type Said, weatherAnswer } from "./weatherTalk";
 import { ChooseScene } from "./ChooseScene";
@@ -636,7 +636,7 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
   /** The real forecast first, then the AI if there is one, then the lines kept on the phone. */
   async function think(asked: string): Promise<{ text: string; link?: Said["link"]; gentle?: boolean }> {
     if (town) {
-      const sky = await weatherAnswer(asked, { town, now: clock().getTime(), look: (url) => call("look", { url }), before: before.current, change: asPretended });
+      const sky = await weatherAnswer(asked, { town, now: clock().getTime(), look: twice((url) => call("look", { url })), before: before.current, change: asPretended });
       if (sky) { before.current = sky.before; return sky; }
     } else if (aboutSky(asked)) {
       const who = g.finis.find((f) => g.links[f]?.source === "weather" && g.links[f].config.label);

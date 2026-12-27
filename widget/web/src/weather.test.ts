@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Forecast, likely, type Look } from "./forecast";
+import { type Forecast, likely, type Look, twice } from "./forecast";
 import { DRY, type Kind, made, week } from "./weather.fixture";
 import { aboutSky, type Before, isWeather, official, placeIn, weatherAnswer } from "./weatherTalk";
 
@@ -142,6 +142,13 @@ describe("the way people really type", () => {
     expect(await likely("newcastle", two, "-33.8,151.2")).toMatchObject({ country: "AU" });
     for (const big of ["cornwall", "scotland", "the uk", "the lake district", "california"]) expect((await ask(`weather in ${big}`))!.text).toMatch(/Which town/);
     expect((await ask("is it warmer in scotland or paris"))!.text).toMatch(/Which town/);
+  });
+  it("tries a dropped connection once more, then gives up", async () => {
+    let tries = 0;
+    await expect(twice(async () => { if (++tries < 2) throw new Error("dropped"); return "sky"; }, 0)("x")).resolves.toBe("sky");
+    tries = 0;
+    await expect(twice(async () => { tries++; throw new Error("gone"); }, 0)("x")).rejects.toThrow("gone");
+    expect(tries).toBe(2);
   });
   it("asks which town when it's a whole country", async () => {
     expect((await weatherAnswer("weather in spain", { town: LEEDS, now: Date.parse("2026-12-27T13:20Z"), look: async () => ({ results: [{ latitude: 40, longitude: -4, name: "Spain", country_code: "ES", feature_code: "PCLI" }] }) }))!.text).toMatch(/Which town/);

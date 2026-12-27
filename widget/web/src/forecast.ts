@@ -15,6 +15,9 @@ export type Town = { at: string; name: string; /** Two letters, when it is known
 /** Fetches one page and reads it as JSON. On the phone Sources.java does it, and only for the two addresses below. */
 export type Look = (url: string) => Promise<unknown>;
 
+/** Phone connections drop, so one failure gets a second try before anyone is told the forecast can't be reached. */
+export const twice = (look: Look, wait = 1000): Look => (url) => look(url).catch(() => new Promise((r) => setTimeout(r, wait)).then(() => look(url)));
+
 export const DAYS = 14;
 export const FORECAST = "https://api.open-meteo.com/v1/forecast?", PLACES = "https://geocoding-api.open-meteo.com/v1/search?";
 
