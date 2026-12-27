@@ -1,4 +1,4 @@
-/** The Pantry (/pantry): shelves of treats that bring back energy, and of gear to wear into the next cup.
+/** The Pantry (/pantry): shelves of treats that bring back energy, and of gear to wear in races and battles.
  *  Press a thing and it comes off the shelf. Everything costs Stars earned by playing; nothing here can be bought with money. */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,6 +11,7 @@ import { displayFiniName } from "../state/finiNamesStore";
 import { cardPicture } from "../components/cards/FiniCard";
 import { ItemIcon } from "../components/ItemIcon";
 import { Energy } from "../components/pantry/Energy";
+import { GearDoes } from "../components/pantry/GearDoes";
 import { ItemOpen, type Thing } from "../components/pantry/ItemOpen";
 import "../styles/finiboo.css";
 import "../components/pantry/shelf.css";
@@ -58,22 +59,31 @@ export function PantryPage() {
         </ul>
       )}
 
-      <div className="pantry__shelves">
-        <section aria-labelledby="treats">
-          <h2 id="treats">Treats</h2>
-          <ul className="shelf">
-            {TREATS.map((k) => place(k, PANTRY_SNACKS[k].name, e.pantry[k] ?? 0))}
-            <li aria-hidden="true" />
-          </ul>
-        </section>
-        <section aria-labelledby="gear">
-          <h2 id="gear">Battle gear</h2>
-          <ul className="shelf">
-            {GEAR_LIST.map((g) => place(g.id, g.name, e.gear[g.id] ?? 0))}
-            <li aria-hidden="true" />
-          </ul>
-        </section>
-      </div>
+      <section className="pantry__treats" aria-labelledby="treats">
+        <h2 id="treats">Treats</h2>
+        <ul className="shelf">
+          {TREATS.map((k) => place(k, PANTRY_SNACKS[k].name, e.pantry[k] ?? 0))}
+          <li aria-hidden="true" />
+        </ul>
+      </section>
+
+      <section className="pantry__gear" aria-labelledby="gear">
+        <h2 id="gear">Gear</h2>
+        <p>Put it on them. It helps in races and in battles.</p>
+        <ul>
+          {GEAR_LIST.map((g) => {
+            const have = e.gear[g.id] ?? 0, wearer = team.find((f) => e.equipped[f.tokenId] === g.id);
+            return (
+              <li key={g.id}>
+                <button type="button" onClick={() => setOpen(g.id)}>
+                  <span className="pantry__piece"><ItemIcon id={g.id} />{wearer && <img src={cardPicture(wearer.tokenId)} alt={`Worn by ${displayFiniName(wearer)}`} draggable={false} />}</span>
+                  <span className="pantry__words"><strong>{g.name}{have > 0 && <i className="shelf__tag" aria-label={`You have ${have}`}>{have}</i>}</strong><GearDoes id={g.id} /></span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {open && <ItemOpen key={open} id={open} team={team} others={known(bench)} onClose={() => setOpen(null)} />}
     </main>
   );

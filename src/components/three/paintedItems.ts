@@ -296,7 +296,7 @@ export const paintedItems = {
     return g.done();
   },
 
-  /** Battle gear. Half an acorn, strapped on. */
+  /** Gear. Half an acorn, strapped on. */
   acornhelm() {
     const g = new Painting();
     g.add(turned([[0, -0.08], [0.4, -0.1], [0.47, -0.06], [0.45, 0.12], [0.3, 0.3], [0, 0.37]], 48, 30), "#5e3a24");

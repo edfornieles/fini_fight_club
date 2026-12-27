@@ -11,6 +11,7 @@ import { cardPicture } from "../cards/FiniCard";
 import { ItemIcon } from "../ItemIcon";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { Energy } from "./Energy";
+import { GearDoes } from "./GearDoes";
 
 const ItemScene = lazy(() => import("./ItemScene"));
 export type Thing = SnackKind | GearId;
@@ -20,8 +21,6 @@ const GLOW: Record<Thing, string> = {
   berry: "#ff6f7d", acorn: "#f0a04b", chili: "#ff6a3c", chamomile: "#7fd0a8", lucky_charm: "#8fd05f", honey: "#ffc23d", fizzy_pop: "#ff6fae", picnic: "#ff8a6b",
   acornhelm: "#e8a55a", teacosy: "#58c4b4", chiliscarf: "#ff5f4c", berrypack: "#8ccf5a", starboots: "#7d9bff",
 };
-/** Battle signs, said in words. */
-const inWords = (effect: string) => effect.replace("⚔ attack", "attack").replace("♥ health", "health").replace("⚔", "attack").replace("♥", "health");
 
 export function ItemOpen({ id, team, others, onClose }: { id: Thing; team: Fini[]; others: Fini[]; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), stars = useAccount((s) => s.stars), e = useEnergy();
@@ -38,14 +37,14 @@ export function ItemOpen({ id, team, others, onClose }: { id: Thing; team: Fini[
     if (isGear(id)) {
       const on = e.equipped[f.tokenId] === id;
       e.equip(f.tokenId, on ? null : id);
-      return done(on ? `${who} took it off.` : `${who} will wear it into the next cup.`, !on);
+      return done(on ? `${who} took it off.` : `${who} is wearing the ${name}.`, !on);
     }
     const got = e.feed(f.tokenId, id);
     if (!got) return done(`${who} is full. Keep it for later.`, false);
     const more = [got.energy && `+${got.energy} energy`, got.closer && "you're a little closer"].filter(Boolean).join(", and ");
     done(`${who} ate it${id === favouriteFood(f.tokenId) ? ", their favourite" : ""}.${more ? ` ${more[0].toUpperCase()}${more.slice(1)}.` : ""}`);
   };
-  const effect = gear ? inWords(gear.effect) : treat!.team ? `+${treat!.energy} energy for your three` : treat!.energy >= MAX_ENERGY ? "All their energy back" : `+${treat!.energy} energy`;
+  const effect = !treat ? null : treat.team ? `+${treat.energy} energy for your three` : treat.energy >= MAX_ENERGY ? "All their energy back" : `+${treat.energy} energy`;
   const eaters = gear ? team : [...team, ...others];
 
   return (
@@ -56,12 +55,12 @@ export function ItemOpen({ id, team, others, onClose }: { id: Thing; team: Fini[
         </div>
         <div className="item-open__side">
           <h2>{name}</h2>
-          <p className="item-open__effect">{effect}</p>
-          <p className="item-open__news" role="status">{news || (treat ? treat.blurb : "Lasts for one cup.")}</p>
+          {gear ? <GearDoes id={gear.id} /> : <p className="item-open__effect">{effect}</p>}
+          <p className="item-open__news" role="status">{news || (treat ? treat.blurb : "Race in it all you like. One battle cup uses it up.")}</p>
           <button type="button" className="item-open__get" disabled={stars < price} onClick={get}>
             {stars < price ? `${price - stars} more Stars to get one` : <>Get one <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.800 5.900 6.500.9-4.700 4.500 1.100 6.400L12 17.200l-5.700 3.100 1.100-6.400L2.700 9.400l6.500-.9Z" /></svg>{price}<i className="sr-only"> Stars</i></span></>}
           </button>
-          <p className="item-open__have">{have ? `You have ${have}.` : gear && team.some((f) => e.equipped[f.tokenId] === id) ? "It's being worn." : "You have none."}{have > 0 && !treat?.team && eaters.length > 0 && (gear ? " Press who should wear it." : " Press who should eat it.")}</p>
+          <p className="item-open__have">{have ? `You have ${have}.` : gear && team.some((f) => e.equipped[f.tokenId] === id) ? "Press them again to take it off." : "You have none."}{have > 0 && !treat?.team && eaters.length > 0 && (gear ? " Press who should wear it." : " Press who should eat it.")}</p>
           {treat?.team ? (
             <button type="button" className="item-open__share" disabled={!have || !team.length} onClick={share}>Share it with your three</button>
           ) : (

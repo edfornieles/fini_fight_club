@@ -20,7 +20,7 @@
 .shelf button:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 4px; border-radius: 14px; }
 /* The name hangs under the board. How many there are is a paper tag on a string. */
 .shelf__name { position: absolute; top: calc(100% + 8px); left: -6px; right: -6px; text-align: center; white-space: nowrap; }
-.shelf__tag { position: absolute; right: 6%; bottom: 14px; min-width: 30px; box-sizing: border-box; padding: 5px 7px; border-radius: 5px 5px 9px 9px; background: #fff4d9; color: #4a2413; font-weight: 700; line-height: 1; text-align: center; box-shadow: 0 3px 5px rgba(40, 14, 20, 0.45); transform: rotate(5deg); }
+.shelf__tag { position: absolute; right: max(6%, 50% - 92px); bottom: 14px; min-width: 30px; box-sizing: border-box; padding: 5px 7px; border-radius: 5px 5px 9px 9px; background: #fff4d9; color: #4a2413; font-weight: 700; line-height: 1; text-align: center; box-shadow: 0 3px 5px rgba(40, 14, 20, 0.45); transform: rotate(5deg); }
 .shelf__tag.is-none { opacity: 0.6; }
 @media (hover: hover) { .shelf button:hover:not(:disabled) .item-icon { transform: translateY(-9px) rotate(-4deg) scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { .shelf button .item-icon { transition: none; } }
