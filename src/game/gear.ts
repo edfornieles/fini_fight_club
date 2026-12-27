@@ -11,7 +11,7 @@ export type GearId = "acornhelm" | "teacosy" | "chiliscarf" | "berrypack" | "sta
 export type RaceGear = {
   /** Seconds added to the boost from a well timed start. */
   start?: number;
-  /** How many bumps do nothing. */
+  /** How many bumps barely slow them. */
   guard?: number;
   /** Time spent slowed by a bump is multiplied by this. */
   recover?: number;
