@@ -12,7 +12,7 @@ export type Moment = {
   clip: string; /** Which seconds of the move, and how fast. */ from: number; secs: number; speed?: number;
   /** When each face starts, in seconds of the sticker. */ faces: [number, FaceName | Look][];
   /** The moment to stop on: WhatsApp plays a sticker a few times, then rests on its first frame. */ key?: number;
-  props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; /** One paw in the air, making a point. */ point?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
+  props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; tilts?: number; /** Show its feet, clear of the words. */ feet?: boolean; /** One paw in the air, making a point. */ point?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
 };
 const FPS = 15, S = 768, OUT = 512, BLEND = 0.4, EDGE = 13;
 
@@ -70,14 +70,14 @@ export async function stickerShot() {
     body.traverse((o) => { const s = (o as SkinnedMesh).skeleton, i = s?.bones.findIndex((b) => b.name === "Fin_Bone_Head") ?? -1; if (i >= 0 && !head) { head = s.bones[i]; rest.copy(s.boneInverses[i]); } });
     for (const f of fx) { if (f.fx.on === "head" && head) { f.hold.matrixAutoUpdate = false; body.add(f.hold); } else scene.add(f.hold); }
     const neck = body.getObjectByName("Fin_Bone_Neck"), was = neck?.quaternion.clone();
-    const _p = new Quaternion(), _q = new Quaternion(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), inv = new Matrix4();
+    const _p = new Quaternion(), _q = new Quaternion(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), inv = new Matrix4();
     const turnNeck = (axis: Vector3, by: number) => { if (!neck?.parent) return; neck.parent.getWorldQuaternion(_p); neck.quaternion.premultiply(_p.clone().invert().multiply(_q.setFromAxisAngle(axis, by)).multiply(_p)); neck.updateWorldMatrix(false, true); };
 
-    const arm = body.getObjectByName("Fin_Bone_UpperArm_L"), paw = body.getObjectByName("Fin_Bone_Hand_L"), a = new Vector3(), b = new Vector3(), up = new Vector3();
+    const arm = body.getObjectByName("Fin_Bone_UpperArm_R"), paw = body.getObjectByName("Fin_Bone_Hand_R"), a = new Vector3(), b = new Vector3(), up = new Vector3();
     const point = (by: number) => {
       if (!arm?.parent || !paw) return;
       paw.getWorldPosition(b).sub(arm.getWorldPosition(a)).normalize();
-      _q.setFromUnitVectors(b, up.set(0.62, 0.78 + by, 0.35).normalize());
+      _q.setFromUnitVectors(b, up.set(-0.5, 0.85 + by, 0.35).normalize());
       arm.parent.getWorldQuaternion(_p);
       arm.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
       arm.updateWorldMatrix(false, true);
@@ -94,6 +94,7 @@ export async function stickerShot() {
       body.updateWorldMatrix(true, true);
       if (it.nods) turnNeck(X, 0.12 + Math.sin(u * Math.PI * 2 * it.nods) * 0.26);
       if (it.shakes) turnNeck(Y, Math.sin(u * Math.PI * 2 * it.shakes) * 0.55);
+      if (it.tilts) turnNeck(Z, Math.sin(u * Math.PI * 2 * it.tilts) * 0.17);
       if (it.point) point(Math.sin(u * Math.PI * 8) * 0.22);
       let face = it.faces[0][1];
       for (const [from, f] of it.faces) if (t >= from) face = f;
@@ -101,7 +102,7 @@ export async function stickerShot() {
       worn?.tick(u, u);
       for (const f of fx) {
         f.fx.tick(f.object, u);
-        f.object.traverse((o) => { if (o !== f.object) o.visible = Math.abs(o.scale.x) > 0.12; }); // or a speck would get a white edge of its own
+        f.object.traverse((o) => { if (o !== f.object) o.visible = Math.abs(o.scale.x) > 0.25; }); // or a speck would get a white edge of its own
         if (f.fx.on === "head" && head) { f.hold.matrix.multiplyMatrices(inv.copy(body.matrixWorld).invert(), head.matrixWorld).multiply(rest); f.hold.matrixWorldNeedsUpdate = true; f.hold.updateMatrixWorld(true); }
       }
     };
@@ -118,7 +119,7 @@ export async function stickerShot() {
       for (let y = 0, p = 3; y < LOOK; y++) for (let x = 0; x < LOOK; x++, p += 4) if (d[p] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     }
     const per = WIDE / LOOK, left = (x0 - 1) * per - WIDE / 2, right = (x1 + 2) * per - WIDE / 2, top = 1 + WIDE / 2 - (y0 - 1) * per, bottom = 1 + WIDE / 2 - (y1 + 2) * per;
-    const wordsTall = it.words ? 140 : 0, over = it.words ? 34 : 0; // the words stand on its toes
+    const wordsTall = it.words ? 140 : 0, over = !it.words ? 0 : it.feet ? -8 : 34; // the words stand on its toes
     const across = S - EDGE * 2 - 6, tall = S - EDGE * 2 - 6 - wordsTall + over, unit = Math.max((right - left) / across, (top - bottom) / tall);
     const slack = Math.max(0, tall - (top - bottom) / unit) / 2, under = wordsTall - over + EDGE + 3 + slack; // what is left over goes above and below
     const midX = (left + right) / 2, midY = bottom - under * unit + (S * unit) / 2;

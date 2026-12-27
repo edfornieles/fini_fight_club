@@ -1,6 +1,0 @@
-page: Failed to load resource: the server responded with a status of 404 (Not Found)
-nope 30 frames 16s
-sorry 36 frames 20s
-rude 33 frames 17s
-obviously 36 frames 16s
-['nope', 'obviously', 'rude', 'sorry']

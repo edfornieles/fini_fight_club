@@ -74,7 +74,7 @@ export const FX = {
     make: () => many(34, (i) => { const c = ["#ff725a", "#ffce3a", "#8a6bff", "#38bfa7", "#ff8fb4", "#4fb3ff"][i % 6]; return i % 4 === 3 ? m(cut(star(0.075), 0.02), skin(c, 0.4, 0.3)) : m(soft(0.1, 0.06, 0.018, 0.008), skin(c, 0.5, 0.3)); }),
     tick: (g, u) => g.children.forEach((c, i) => {
       const v = frac(u + i * 0.6180), x = (((i * 7) % 34) / 33 - 0.5) * 2.1;
-      c.position.set(x + Math.sin(u * TAU + i) * 0.07, 2.15 - v * 2.1, i % 3 ? 0.62 : -0.5);
+      c.position.set(x + Math.sin(u * TAU + i) * 0.07, 2.15 - v * 2.1, Math.abs(x) < 0.62 ? -0.6 : 0.5); // never across its face
       c.rotation.set(u * TAU * (1 + (i % 2)) + i, i, u * TAU + i * 2);
       c.scale.setScalar(bump(v, 9, 7));
     }),

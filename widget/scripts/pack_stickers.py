@@ -20,16 +20,16 @@ def sticker(m):
     files = sorted((OUT / m["id"]).glob("sticker-*.png"))
     if not files: return f"{m['id']}: no frames"
     frames = [Image.open(f).convert("RGBA") for f in files]
-    for q in (82, 74, 66, 58, 50, 42, 34, 26):
+    for q, soft in ((86, 70), (80, 50), (74, 40), (66, 30), (58, 22), (50, 15), (42, 10), (32, 5)):  # the see-through part weighs the most, so it gives way too
         b = io.BytesIO()
-        frames[0].save(b, "WEBP", save_all=True, append_images=frames[1:], duration=round(1000 / FPS), loop=0, quality=q, alpha_quality=90, method=4)
+        frames[0].save(b, "WEBP", save_all=True, append_images=frames[1:], duration=round(1000 / FPS), loop=0, quality=q, alpha_quality=soft, method=4)
         if b.tell() <= MOST: break
     else: raise SystemExit(f"{m['id']} won't fit in {MOST} bytes")
     (PACK / f"{m['id']}.webp").write_bytes(b.getvalue())
     gif = GIFS / f"finiboo-{m['id']}.gif"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(OUT / m["id"] / "gif-%03d.png"), "-filter_complex",
                     "scale=480:480:flags=lanczos,split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", "-loop", "0", str(gif)], check=True)
-    return f"{m['id']}: {len(frames)} frames, quality {q}, {b.tell() // 1024} KB; gif {gif.stat().st_size // 1024} KB"
+    return f"{m['id']}: {len(frames)} frames, quality {q}/{soft}, {b.tell() // 1024} KB; gif {gif.stat().st_size // 1024} KB"
 
 
 with ThreadPoolExecutor() as pool:

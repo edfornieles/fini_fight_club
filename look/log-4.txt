@@ -1,6 +1,0 @@
-page: Failed to load resource: the server responded with a status of 404 (Not Found)
-haha 30 frames 13s
-waiting 30 frames 15s
-didit 33 frames 15s
-omw 24 frames 11s
-['didit', 'haha', 'omw', 'waiting']

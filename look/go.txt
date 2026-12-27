@@ -1,2 +1,6 @@
 node widget/scripts/stickers.mjs $1/5
 python3 look/strip.py $1
+python3 widget/scripts/pack_stickers.py
+rm -f widget/stickers/app/stickers/contents.json widget/stickers/app/stickers/tray.png
+mkdir -p look/gifs && cp widget/stickers/out/gifs/*.gif look/gifs/
+git add -f widget/stickers/app
