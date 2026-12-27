@@ -1,6 +1,6 @@
 /** What a Finiboo's link means for the place it lives in, in the words the app's scene understands (widget/web/src/HomeScene). */
 import type { Mood } from "../../../widget/web/src/native";
-import type { Pose } from "../../../widget/web/src/props";
+import { isPose, type Pose } from "../../../widget/web/src/props";
 import type { Game } from "../three/football/days";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import type { FiniLiveMood } from "../../lib/finiMood";
@@ -15,6 +15,13 @@ const SKY: Record<WeatherKind, string> = {
 };
 type News = Pick<LinkedMood, "mood" | "sourceId" | "weather" | "football" | "game" | "headline"> & Partial<Pick<LinkedMood, "reading">>;
 
+/** What the rest of the links look like from outside: the pose for each kind of day. The scene decides what each of them is. */
+const POSE_OF: Record<string, string> = { moon: "moon", lights: "lights", sea: "sea", ground: "ground", station: "station", wonder: "love", bigday: "wait" };
+function poseOf(news: News): Pose | undefined {
+  const kind = news.reading?.kind, name = news.sourceId === "game" ? `battle${{ happy: "winning", sad: "losing" }[news.mood as string] ?? "even"}` : kind === "grave" ? kind : `${POSE_OF[news.sourceId ?? ""] ?? ""}${kind ?? ""}`;
+  return isPose(name) ? name : undefined;
+}
+
 /** `hour` is yours, not its town's: it sleeps when you do, and wakes when you look in. `woken`: it has been up already this morning. */
 export function lifeOf(news: News, { hour, tired, woken }: { hour: number; tired: boolean; woken: boolean }): Life {
   const sleep = hour >= 23 || hour < 5 ? "night" : hour < 11 && !woken ? "morning" : "";
@@ -28,5 +35,5 @@ export function lifeOf(news: News, { hour, tired, woken }: { hour: number; tired
     return { mood, source: "daylight", sky: "", pose, sleep };
   }
   // Nothing says otherwise, so it is out enjoying a clear day or the stars, as at the top of the home page. Bedtime isn't a sad thing.
-  return { mood: tired ? "sleepy" : news.sourceId === "game" ? mood : "happy", source: "weather", sky: "clear", sleep };
+  return { mood: tired ? "sleepy" : news.sourceId === "game" ? mood : "happy", source: "weather", sky: "clear", pose: poseOf(news), sleep };
 }
