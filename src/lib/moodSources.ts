@@ -338,7 +338,7 @@ const gameSource: MoodSource = {
   async resolve(_config, ctx) {
     const rec = ctx.gameRecord;
     const total = (rec?.wins ?? 0) + (rec?.losses ?? 0) + (rec?.draws ?? 0);
-    if (!rec || total === 0) return neutral("🥚 No battles yet — go fight!");
+    if (!rec || total === 0) return neutral("🥚 No battles yet");
     const rate = Math.round((rec.wins / total) * 100);
     let mood: FiniLiveMood = "neutral";
     let icon = "😐";
