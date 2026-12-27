@@ -738,6 +738,8 @@
 .mat-table__middle { position: relative; z-index: 5; }
 @media (max-width: 860px) {
   .mat-table__top { grid-template-columns: 300px; padding: 26px 16px 34px; }
+  /* Tilting a table this tall pulls its edge down over the label. */
+  .mat-table__top::before { transform: none; }
   .mat-table__middle { position: static; transform: none; padding: 6px 0; }
   .mat-table__swap { transform: rotate(90deg); }
 }
@@ -747,4 +749,4 @@
 .mat-invite { margin-bottom: 26px; }
 .mat-invite > .mat-mine { grid-column: 1 / -1; margin: 0; }
 .mat-deal__action { flex-wrap: wrap; gap: 10px; }
-#trade-mat, #open-offers { scroll-margin-top: 90px; }
+#open-offers { scroll-margin-top: 90px; }

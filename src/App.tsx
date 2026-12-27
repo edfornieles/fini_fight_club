@@ -35,6 +35,7 @@ const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default:
 const DiscordPage = lazy(() => import("./pages/DiscordPage").then(m => ({ default: m.DiscordPage })));
 const PlayPage = lazy(() => import("./pages/PlayPage").then(m => ({ default: m.PlayPage })));
 const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
+const CollectionPage = lazy(() => import("./pages/CollectionPage").then(m => ({ default: m.CollectionPage })));
 const CryptoArenaPage = lazy(() => import("./pages/CryptoArenaPage").then(m => ({ default: m.CryptoArenaPage })));
 const AssetPage = lazy(() => import("./pages/AssetPage").then(m => ({ default: m.AssetPage })));
 const BattlePage = lazy(() => import("./pages/BattlePage").then(m => ({ default: m.BattlePage })));
@@ -123,7 +124,7 @@ function MainApp() {
             <Route path="/visit/:fini?" element={<VisitPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
-            <Route path="/collection" element={<TradePage />} />
+            <Route path="/collection" element={<CollectionPage />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/play" element={<PlayPage />} />
             <Route path="/discord" element={<DiscordPage />} />

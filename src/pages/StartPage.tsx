@@ -4,7 +4,7 @@ import {useTradeMat} from "../state/tradeMat";
 import { useEnergy } from "../state/energyStore";
 import { PANTRY_SNACKS, drawSnacks, energyNow, MAX_ENERGY, type SnackKind } from "../game/energy";
 import { SuggestInput } from "../components/SuggestInput";
-import { FiniTile } from "./TradePage";
+import { FiniTile } from "../components/FiniTile";
 import "./trade.css";
 import { useBestBud } from "../state/bestBud";
 /** Onboarding: sign in, rip open a 10-Fini booster pack, pick your official three, name them. */
