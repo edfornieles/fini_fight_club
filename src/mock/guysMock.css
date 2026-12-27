@@ -29,9 +29,12 @@
   .gm-swap { padding: 18px 0 20px; } .gm-swap__top { padding: 0 16px; } .gm-swap h2 { font-size: 23px; } .gm-swap ul { padding: 0 16px; gap: 10px; } .gm-swap li { flex-basis: 138px; }
   .gm-foot { left: 16px; right: 16px; bottom: 16px; display: block; text-align: center; }
   .gm-foot h1 { font-size: 36px; } .gm-foot.is-one h1 { font-size: 60px; } .gm-foot p { margin: 8px 0 18px; font-size: 17px; }
-  .gm-go { margin: 0; } .gm-go .fb-button { flex: 1; padding: 0; } .gm-go .fb-button:first-child { flex: 2.2; }
+  .gm-go { margin: 0; } .gm-go .fb-button { flex: 1; padding: 0; }
   .gm-go { padding: 0 48px; } .gm-dock { left: 6px; right: 6px; bottom: 21px; display: flex; justify-content: space-between; pointer-events: none; }
   .gm-below { padding: 48px 20px 64px; gap: 56px; } .gm-title { margin-bottom: -56px; } .gm-title h2 { font-size: 34px; white-space: nowrap; }
   .gm-cards { display: flex; overflow-x: auto; margin: 24px -20px 0; padding: 0 20px 12px; gap: 14px; } .gm-cards li { flex: 0 0 270px; }
   .gm-record li { grid-template-columns: 3.2em 1fr; } .gm-record li span:last-child { grid-column: 2; color: var(--fb-quiet); }
 }
+/* My Guys and Play as one place. */
+.site-nav:has(+ .home.gm) .site-nav-links a:nth-child(2) { display: none; }
+.site-nav:has(+ .home.gm) .site-nav-links a:first-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }

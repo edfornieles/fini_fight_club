@@ -7,7 +7,7 @@ import { paintLeaves } from "../components/three/PaintedMeadow";
 import { Food } from "../components/three/OfferingShrine";
 import type { DayPhase } from "../lib/daylight";
 
-const TINT: Record<DayPhase, string> = { day: "#ffffff", dusk: "#ffdcc0", night: "#8296d6" };
+export const TINT: Record<DayPhase, string> = { day: "#ffffff", dusk: "#ffdcc0", night: "#8296d6" };
 const Z = -2.7, SUN = new Vector3(-0.55, 0.62, 0.56).normalize();
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How thick the trunk is at a height, in a direction (0 is towards you). */
@@ -82,10 +82,10 @@ function Crown({ tint }: { tint: string }) {
   return <instancedMesh ref={ref} args={[undefined, undefined, cards.length]} frustumCulled={false} raycast={() => null}><planeGeometry /><meshBasicMaterial map={leaves} color={tint} alphaTest={0.5} toneMapped={false} /></instancedMesh>;
 }
 
-const mix = (a: string, b: string, k: number) => "#" + new Color(a).lerp(new Color(b), k).getHexString();
-const Flat = ({ c, tint, side }: { c: string; tint: string; side?: boolean }) => <meshBasicMaterial color={new Color(c).multiply(new Color(tint))} toneMapped={false} side={side ? DoubleSide : undefined} />;
+export const mix = (a: string, b: string, k: number) => "#" + new Color(a).lerp(new Color(b), k).getHexString();
+export const Flat = ({ c, tint, side }: { c: string; tint: string; side?: boolean }) => <meshBasicMaterial color={new Color(c).multiply(new Color(tint))} toneMapped={false} side={side ? DoubleSide : undefined} />;
 /** The same colour, strong enough for paint on wood. */
-const paint = (c: string) => { const h = { h: 0, s: 0, l: 0 }, k = new Color(c); k.getHSL(h, SRGBColorSpace); return "#" + k.setHSL(h.h, Math.min(0.85, h.s), Math.min(h.l, 0.74), SRGBColorSpace).getHexString(); };
+export const paint = (c: string) => { const h = { h: 0, s: 0, l: 0 }, k = new Color(c); k.getHSL(h, SRGBColorSpace); return "#" + k.setHSL(h.h, Math.min(0.85, h.s), Math.min(h.l, 0.74), SRGBColorSpace).getHexString(); };
 function glowTexture() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!, r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,200,110,1)"); r.addColorStop(0.35, "rgba(255,176,84,.42)"); r.addColorStop(1, "rgba(255,150,60,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new CanvasTexture(c); }
 let glow: CanvasTexture | null = null;
 export const Glow = ({ at, size, power = 1 }: { at: [number, number, number]; size: number; power?: number }) => <sprite position={at} scale={size} raycast={() => null}><spriteMaterial map={(glow ??= glowTexture())} opacity={power} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} /></sprite>;

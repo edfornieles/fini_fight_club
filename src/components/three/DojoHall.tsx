@@ -10,7 +10,7 @@ import { createRng } from "../../game/rng";
 
 const WOOD = "#6b4430", DARK = "#4a2e22";
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
+export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   draw(c.getContext("2d")!);
@@ -21,7 +21,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
 }
 
 /** Tatami: woven rush mats with dark cloth edges, in the classic staggered layout. */
-const paintTatami = () => canvasTex(512, 512, (g) => {
+export const paintTatami = () => canvasTex(512, 512, (g) => {
   const rng = createRng(3);
   const mat = (x: number, y: number, w: number, h: number) => {
     g.fillStyle = "#cdbf7c"; g.fillRect(x, y, w, h);
@@ -39,7 +39,7 @@ const paintTatami = () => canvasTex(512, 512, (g) => {
 }, [4.5, 3.2]);
 
 /** Shoji: paper lit from behind by the afternoon sun, with a bamboo garden's shadow. */
-const paintShoji = () => canvasTex(512, 1024, (g) => {
+export const paintShoji = () => canvasTex(512, 1024, (g) => {
   const sun = g.createRadialGradient(330, 300, 40, 300, 420, 900);
   sun.addColorStop(0, "#fffbe8"); sun.addColorStop(0.5, "#ffefc6"); sun.addColorStop(1, "#f2cf98");
   g.fillStyle = sun; g.fillRect(0, 0, 512, 1024);
@@ -62,7 +62,7 @@ const paintShoji = () => canvasTex(512, 1024, (g) => {
 });
 
 /** A hanging scroll: an ink brush circle with a little Fini face inside. */
-const paintScroll = () => canvasTex(256, 640, (g) => {
+export const paintScroll = () => canvasTex(256, 640, (g) => {
   g.fillStyle = "#8f3b2e"; g.fillRect(0, 0, 256, 640);
   g.fillStyle = "#fbf3e0"; g.fillRect(22, 40, 212, 540);
   g.strokeStyle = "#2b2420"; g.lineCap = "round";
@@ -96,7 +96,7 @@ function Lantern({ x, y, z, phase }: { x: number; y: number; z: number; phase: n
 }
 
 /** Blossom drifting slowly down through the light. */
-function Petals({ count = 70 }) {
+export function Petals({ count = 70 }) {
   const ref = useRef<InstancedMesh>(null);
   const seeds = useMemo(() => { const r = createRng(9); return Array.from({ length: count }, () => [r.range(-6, 6), r.range(0, 5), r.range(-3, 3), r.range(0.15, 0.4), r.range(0, 6)]); }, [count]);
   const o = useMemo(() => new Object3D(), []);

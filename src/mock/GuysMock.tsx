@@ -15,43 +15,46 @@ import { currentPhase, PHASE_LIGHT } from "../lib/daylight";
 import "../styles/finiboo.css";
 import "../components/home/home.css";
 import "./guysMock.css";
+import { DojoRoom } from "./DojoRoom";
 import { HomeTree } from "./HomeTree";
 
 const q = new URLSearchParams(location.search), DUMMY = q.has("dummy"), pick = q.has("pick") ? +q.get("pick")! : -1, asleep = (q.get("asleep") ?? "").split(",").filter(Boolean).map(Number);
 const TEAM = [1145, 1207, 1095].map((id) => roster.find((f) => f.tokenId === id)!), PIC = window as unknown as { __ready?: number };
-const SWAP = q.has("swap"), SAYS = q.get("says"), HEAD = q.get("head") ?? "Good day for a cup", LINE = q.get("line") ?? "Everyone's fed and rested.";
+const ROOM = q.get("room"), GO = q.has("go"), SWAP = q.has("swap"), SAYS = q.get("says"), HEAD = q.get("head") ?? "Everyone's ready", LINE = q.get("line") ?? "Fed, rested and slightly smug.";
 const CLIPS = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 
 export default function GuysMock() {
   const narrow = useNarrow(), phase = currentPhase(), who = TEAM[pick], [head, setHead] = useState<[number, number] | null>(null);
-  const spots: [number, number, number][] = narrow ? [[asleep.includes(0) ? -1.05 : -1.13, 0.35, 0.16], [0, -0.75, 0], [asleep.includes(2) ? 0.72 : 1.08, asleep.includes(2) ? 0.2 : 0.35, -0.16]] : [[-2.25, 0.35, 0.2], [0, -0.35, 0], [2.25, 0.35, -0.2]];
-  const aim = SWAP ? (narrow ? { x: 0.5, y: 0.4, high: 7.7, at: 0 } : { x: 0.5, y: 0.46, high: 6.1, at: 0 }) : pick >= 0 ? (narrow ? { x: 0.5, y: 0.53, high: 5.3, at: spots[pick][0] } : { x: 0.5, y: 0.6, high: 4.3, at: spots[pick][0] }) : narrow ? { x: 0.5, y: 0.605, high: 7.7, at: 0 } : { x: 0.5, y: 0.65, high: 5.7, at: 0 };
+  const spots: [number, number, number][] = GO ? [[-1.75, -3.3, 3.0], [-1.15, -4.7, 3.14], [-0.35, -2.5, 3.35]] : narrow ? [[asleep.includes(0) ? -1.05 : -1.13, 0.35, 0.16], [0, -0.75, 0], [asleep.includes(2) ? 0.72 : 1.08, asleep.includes(2) ? 0.2 : 0.35, -0.16]] : [[-2.25, 0.35, 0.2], [0, -0.35, 0], [2.25, 0.35, -0.2]];
+  const aim = GO ? { x: 0.5, y: 0.6, high: narrow ? 6.4 : 5, at: -1.05 } : SWAP ? (narrow ? { x: 0.5, y: 0.45, high: 7.7, at: 0 } : { x: 0.5, y: 0.46, high: 6.1, at: 0 }) : pick >= 0 ? (narrow ? { x: 0.5, y: 0.53, high: 5.3, at: spots[pick][0] } : { x: 0.5, y: 0.6, high: 4.3, at: spots[pick][0] }) : narrow ? { x: 0.5, y: 0.605, high: 7.7, at: 0 } : { x: 0.5, y: 0.65, high: 5.7, at: 0 };
   const light = PHASE_LIGHT[phase], dim = phase === "night" ? 0.7 : 1, talker = pick >= 0 ? pick : +(q.get("talk") ?? 1);
   return (
     <div className="home gm" style={{ "--fb-theirs": clanColor((who ?? TEAM[1]).clan) } as CSSProperties}>
       <section className="home-hero">
         <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0 }}>
           <Framing {...aim} />
+          {ROOM ? <Meadow><DojoRoom phase={phase} open={ROOM === "open"} colours={TEAM.map((f) => clanColor(f.clan))} best={clanColor(TEAM[1].clan)} name="My Guys" spots={spots} gone={GO} table={narrow ? [0, 0, 0.95] : [1.12, 0, 1.0]} /></Meadow> : <>
           <Meadow><PaintedMeadow phase={phase} light /></Meadow>
           <HomeTree phase={phase} colours={TEAM.map((f) => clanColor(f.clan))} best={clanColor(TEAM[1].clan)} name="My Guys" up={TEAM.map((_, i) => !asleep.includes(i))} post={q.has("post")} basket={narrow ? [asleep.length ? -0.1 : 0, 0, asleep.length ? 1.15 : 0.75] : [1.12, 0, 0.75]} />
+          </>}
           <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
           <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
           <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
           {TEAM.map((f, i) => <ArenaErrorBoundary key={f.tokenId} fallback={null} resetKey={i}><Suspense fallback={null}>
-            <Who id={f.tokenId} at={spots[i]} clip={asleep.includes(i) ? "fin_custom_slumber" : pick === i ? "fin_happy_idle2" : CLIPS[i]} ring={SWAP && i === 2} colour={clanColor(f.clan)} onHead={i === talker ? setHead : undefined} />
+            <Who id={f.tokenId} at={spots[i]} clip={GO ? "fin_happy_walk" : asleep.includes(i) ? "fin_custom_slumber" : pick === i ? "fin_happy_idle2" : CLIPS[i]} ring={SWAP && i === 2} colour={clanColor(f.clan)} onHead={i === talker ? setHead : undefined} />
           </Suspense></ArenaErrorBoundary>)}
         </Canvas>
         {SAYS && head && <div className="gm-says" style={{ left: `${head[0] * 100}%`, top: `${head[1] * 100}%` }}><p>{SAYS}</p></div>}
-        {SWAP ? <Swap /> : <div className={`gm-foot${who ? " is-one" : ""}`}>
+        {GO ? null : SWAP ? <Swap /> : <div className={`gm-foot${who ? " is-one" : ""}`}>
           <div>
             <h1>{who ? who.name : HEAD}</h1>
             <p>{LINE}</p>
           </div>
           <div className="gm-go">
-            {who ? <><button className="fb-button fb-button--light">Go to {who.name}</button><button className="fb-button gm-second">Back</button></> : <><button className="fb-button fb-button--light">Start a cup</button><button className="fb-button gm-second">Race</button></>}
+            {who ? <><button className="fb-button fb-button--light">Go to {who.name}</button><button className="fb-button gm-second">Back</button></> : <><button className="fb-button fb-button--light">Battle</button><button className="fb-button fb-button--light">Race</button></>}
           </div>
         </div>}
-        {!SWAP && <div className="gm-dock">
+        {!SWAP && !GO && <div className="gm-dock">
           <Icon label="Feed" d="M12 21C7 19 3.500 14.500 3.500 10.500 3.500 8 5 6.500 7.500 6.600 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3" />
           <Icon label="Change who lives here" d="M4 8.500h14M14.500 5 18 8.500 14.500 12M20 15.500H6M9.500 12 6 15.500 9.500 19" />
         </div>}
@@ -81,7 +84,7 @@ function Who({ id, at, clip, colour, ring, onHead }: { id: number; at: [number, 
     if (clip === "fin_custom_slumber" && rig.current && n.current % 12 === 0) applyExpression(rig.current, { eyes: EXPR.eyes.indexOf("closed"), mouth: EXPR.mouth.indexOf("o"), brows: 0 });
     if (onHead && (n.current === 3 || n.current === 20)) { v.set(at[0], 2.12, at[1]).project(camera); onHead([(v.x + 1) / 2, (1 - v.y) / 2]); }
   });
-  return <group ref={g} position={[at[0], 0, at[1]]} rotation-y={at[2]}>{ring && <mesh position-y={0.02} rotation-x={-Math.PI / 2}><ringGeometry args={[0.74, 0.86, 56]} /><meshBasicMaterial color="#ffd95f" toneMapped={false} /></mesh>}{DUMMY ? <><mesh position-y={1.3}><sphereGeometry args={[0.62, 24, 18]} /><meshStandardMaterial color={colour} /></mesh><mesh position-y={0.4}><capsuleGeometry args={[0.32, 0.3, 8, 16]} /><meshStandardMaterial color={colour} /></mesh></> : <FiniModel tokenId={id} mood="happy" clip={clip} rigRef={rig} compact />}</group>;
+  return <group ref={g} position={[at[0], ROOM && !GO ? 0.085 : 0, at[1]]} rotation-y={at[2]}>{ring && <mesh position-y={0.02} rotation-x={-Math.PI / 2}><ringGeometry args={[0.74, 0.86, 56]} /><meshBasicMaterial color="#ffd95f" toneMapped={false} /></mesh>}{DUMMY ? <><mesh position-y={1.3}><sphereGeometry args={[0.62, 24, 18]} /><meshStandardMaterial color={colour} /></mesh><mesh position-y={0.4}><capsuleGeometry args={[0.32, 0.3, 8, 16]} /><meshStandardMaterial color={colour} /></mesh></> : <FiniModel tokenId={id} mood="happy" clip={clip} rigRef={rig} compact />}</group>;
 }
 /** The nearest flowers are only big blobs from here. */
 function Meadow({ children }: { children: React.ReactNode }) {
