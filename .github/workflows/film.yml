@@ -1,0 +1,28 @@
+name: Temporary film
+on:
+  push:
+    branches: [claude/project-thread-kk0gnk]
+    paths: [look/film.mjs, .github/workflows/film.yml]
+concurrency: { group: swap-film, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { what: [phone make, phone friend, desk make, desk friend] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          which ffmpeg || sudo apt-get install -y -q ffmpeg
+          VITE_ASSET_CDN=https://fini.boo VITE_SUPABASE_URL=https://fake.supabase.co VITE_SUPABASE_ANON_KEY=x npx vite --port 5173 &
+          sleep 6
+          W="${{ matrix.what }}"; D="${W/ /-}"; mkdir -p look/out
+          timeout 1200 node look/film.mjs $W 2>&1 | tail -20 || true
+          ffmpeg -v error -y -framerate 24 -i /tmp/$D/%04d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" -movflags +faststart look/out/$D.mp4
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look/out; git commit -qm "Temporary film"; for i in 1 2 3 4 5 6; do git pull -q --rebase origin claude/project-thread-kk0gnk && git push -q && break; sleep $((RANDOM % 5 + 1)); done
