@@ -114,6 +114,8 @@ export function TradePage() {
   }, [incoming, navigate, pathname]);
   const [signing, setSigning] = useState(false);
   const mat = useTradeMat();
+  const busy = useRef(false);
+  busy.current = mat.busy;
   const locked = mat.online && (mat.busy || !mat.ready);
 
   const owned = [...(starters ?? []), ...bench];
@@ -188,6 +190,8 @@ export function TradePage() {
     if (!sure) return;
     const { give: giving, want: wanted, listing } = sure;
     setSending(true);
+    // The regular look for news may be under way, and only one request goes out at a time.
+    for (let i = 0; i < 90 && busy.current; i++) await new Promise((go) => setTimeout(go, 100));
     const result = await sendTrade({ action: listing ? "accept" : "list", listing, giving, wanted });
     setSending(false);
     setSure(null);
