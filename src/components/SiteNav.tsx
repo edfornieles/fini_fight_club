@@ -10,7 +10,7 @@ const PLACES = [["/start", "My Guys"], ["/collection", "Collection"], ["/leaderb
 export function SiteNav() {
   const at = useLocation().pathname, team = useAccount((s) => !!s.starters);
   return (
-    <nav className={`site-nav${/^\/(fini\/[^/]+\/?)?$/.test(at) || (at === "/start" && team) ? " site-nav--home" : at === "/collection" ? " site-nav--cover" : ""}`} aria-label="Main">
+    <nav className={`site-nav${/^\/(fini\/[^/]+\/?)?$/.test(at) || (at === "/start" && team) || at === "/leaderboard" ? " site-nav--home" : at === "/collection" ? " site-nav--cover" : ""}`} aria-label="Main">
       <Link className="site-nav__logo" to="/" aria-label="Finiboo home"><img src="/finiboo-logo.svg" alt="" width={121} height={30} /></Link>
       <div className="site-nav-links">
         {PLACES.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
