@@ -3,9 +3,12 @@
  * Reached from My Collection, or straight from a friend's link (`/trade#offer=<id>`).
  * `/trade?give=<id>` starts an offer with that card already picked.
  */
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { FiniCard } from "../components/cards/FiniCard";
+import { brightest } from "../components/cards/signs";
+import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
+import { ELEMENTS, elementsOf } from "../world/cards";
 import { roster, type Fini } from "../game/run/roster";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { useAccount } from "../state/accountStore";
@@ -17,7 +20,30 @@ import { SignInDialog } from "../components/SignInDialog";
 import "../styles/finiboo.css";
 import "./collection.css";
 
+const SwapPlay = lazy(() => import("../components/cards/SwapPlay"));
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const byId = new Map<number, Fini>(roster.map((f) => [f.tokenId, f]));
+
+/** The whole page while a swap goes through. It stays until they have seen enough of who they got. */
+function Swapped({ gave, got, onClose }: { gave: number; got: number; onClose: () => void }) {
+  const [here, setHere] = useState(still), mine = byId.get(got)!;
+  // Nobody is kept waiting for a picture that can't be drawn.
+  useEffect(() => { const late = setTimeout(() => setHere(true), 6000); return () => clearTimeout(late); }, []);
+  const arrive = () => setHere(true);
+  return (
+    <main className={`cards-page swap-stage${here ? " is-here" : ""}`} style={{ "--glow": ELEMENTS[brightest(elementsOf(mine))].color } as CSSProperties}>
+      {here && (
+        <div className="swap-stage__got" role="status">
+          <h2>{mine.name} is yours</h2>
+          <FiniCard fini={mine} alive />
+          <p>{byId.get(gave)?.name} has gone to your friend.</p>
+          <button type="button" className="fb-button" onClick={onClose}>Done</button>
+        </div>
+      )}
+      {!still() && <ArenaErrorBoundary fallback={null}><Suspense fallback={null}><SwapPlay gave={gave} got={got} onBurst={arrive} /></Suspense></ArenaErrorBoundary>}
+    </main>
+  );
+}
 
 function Deal({ offer, labels, children }: { offer: Offer; labels: [string, string]; children: ReactNode }) {
   return (
@@ -112,9 +138,9 @@ export function TradePage() {
       const showLink = () => {
         if (!listing) setTimeout(() => document.getElementById("open-offers")?.scrollIntoView({ block: "start" }), 50);
       };
-      // The animation fades itself out, so with reduced motion it would only be a blank page.
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return showLink();
-      setShake({ give: giving, want: wanted, swap: !!listing });
+      if (listing) return setShake({ give: giving, want: wanted, swap: true });
+      if (still()) return showLink();
+      setShake({ give: giving, want: wanted, swap: false });
       setTimeout(() => {
         setShake(null);
         showLink();
@@ -132,12 +158,13 @@ export function TradePage() {
     );
 
   // While a swap goes through nothing else is on the page.
+  if (shake?.swap) return <Swapped gave={shake.give} got={shake.want} onClose={() => { setShake(null); window.scrollTo({ top: 0, behavior: "instant" }); }} />;
   if (shake)
     return (
       <main className="cards-page">
-        <div className={`swap-done${shake.swap ? " is-swap" : ""}`} role="status" onClick={() => setShake(null)}>
-          <h2>{shake.swap ? `${byId.get(shake.want)?.name} is yours` : "Ready to send"}</h2>
-          <div>{(shake.swap ? [shake.want, shake.give] : [shake.give]).map((id) => <FiniCard key={id} fini={byId.get(id)!} alive={id === shake.want || !shake.swap} />)}</div>
+        <div className="swap-done" role="status" onClick={() => setShake(null)}>
+          <h2>Ready to send</h2>
+          <div><FiniCard fini={byId.get(shake.give)!} alive /></div>
         </div>
       </main>
     );
