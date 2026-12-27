@@ -13,7 +13,7 @@ const MODEL = "claude-haiku-5-5";
 const MAX_IN = 200;
 
 /** The longest reply shown. The page tells anything over a few lines as several bubbles. */
-const MAX_OUT = 380;
+const MAX_OUT = 480;
 
 const clip = (v, n) => String(v ?? "").slice(0, n);
 
