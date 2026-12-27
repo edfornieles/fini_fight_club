@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Forecast } from "./forecast";
+import { type Forecast, likely, type Look, twice } from "./forecast";
 import { DRY, type Kind, made, week } from "./weather.fixture";
 import { aboutSky, type Before, isWeather, official, placeIn, weatherAnswer } from "./weatherTalk";
 
@@ -108,6 +108,52 @@ describe("dangerous weather", () => {
     expect((await ask("what's the weather tomorrow?"))!.link).toBeTruthy();
   });
   it.each([["Europe/London", "", "the Met Office"], ["Europe/Paris", "", "Meteoalarm"], ["America/Chicago", "", "the National Weather Service"], ["America/Toronto", "", "Environment Canada"], ["Australia/Sydney", "", "the Bureau of Meteorology"], ["Asia/Tokyo", "", "your country's official weather service"], ["America/Bogota", "CO", "your country's official weather service"], ["Europe/London", "GB", "the Met Office"]])("knows who to ask in %s", (zone, country, name) => expect(official(zone, country).name).toBe(name));
+});
+
+describe("the way people really type", () => {
+  const known = /^(paris|london|rome|edinburgh|leeds)$/i;
+  const talk = async (...lines: string[]) => { // a conversation, with only a few towns on the map
+    let before: Before | undefined, said: Awaited<ReturnType<typeof weatherAnswer>> = null;
+    for (const q of lines) {
+      said = await weatherAnswer(q, { town: { ...LEEDS, at: `${n},1` }, now: Date.parse("2026-12-27T13:20Z"), before, look: async (url) => (!url.includes("geocoding") ? sky : known.test(decodeURIComponent(url.split("name=")[1])) ? { results: [{ latitude: 41, longitude: -n, name: decodeURIComponent(url.split("name=")[1]).replace(/^./, (c) => c.toUpperCase()), country_code: "FR" }] } : {}) });
+      before = said?.before ?? before;
+    }
+    return said?.text ?? null;
+  };
+  it.each<[string, RegExp]>([
+    ["wats the wether like", /^Sunshine in Leeds/], ["whats it doing outside", /^Sunshine in Leeds/], ["weather tmrw", /^Tomorrow in Leeds/], ["whats tomorrow like", /^Tomorrow in Leeds/], ["whats the temp", /^It's 8°C/], ["is it raining in paris rn", /dry in Paris/],
+    ["going to rome on friday what should i pack", /^Rome: It feels like/], ["is the sun coming out today", /sky/], ["how long will the rain last tomorrow", /^From 2pm to 7pm/], ["can i paint the fence tomorrow", /^Not the best/], ["when should i walk the dog", /^Around 2pm looks best/],
+    ["weather for tuesday and wednesday", /^Tuesday: fog.*Wednesday: snow/], ["20c in f", /^20°C is 68°F/], ["what does amber warning mean", /be prepared/], ["is climate change real", /^It's real/], ["it's freezing", /^It is\./], ["its snowing!!!", /^Is it\?/], ["what was the weather in 1990", /yesterday/], ["where do you get your weather from", /Open-Meteo/],
+  ])("%s", async (q, a) => expect(await talk(q)).toMatch(a));
+  it("keeps hold of the place, the day and the question", async () => {
+    expect(await talk("will it rain?", "when")).toMatch(/^The next proper rain looks like 2pm tomorrow/);
+    expect(await talk("weather in paris", "tomorrow?", "and rome?")).toMatch(/^Tomorrow in Rome/);
+    expect(await talk("will it rain?", "rome?")).toMatch(/^Rome: No/);
+    expect(await talk("what's tomorrow like", "and the day after?")).toMatch(/^On Tuesday in Leeds/);
+    expect(await talk("weather in paris", "and here?")).toMatch(/Leeds/);
+  });
+  it.each(["thanks", "Cool", "really?", "lol", "work tomorrow"])("doesn't look for a town called %s", async (q) => expect(await talk("will it rain?", q)).toBeNull());
+  it.each<[string, RegExp]>([["can i walk on the frozen lake", /^Stay off it/], ["my street is flooding", /somewhere high/], ["theres lightning should i get out of the bath", /baths/], ["there's a tornado what do i do", /^Get inside now/], ["i'm stuck in the snow", /emergency number/]])("puts safety first: %s", async (q, a) => { const said = await ask(q); expect(said!.text).toMatch(a); expect(said!.link).toBeTruthy(); });
+  it("picks the place they mean, not the first of that name", async () => {
+    const map: Look = async () => ({ results: [{ latitude: 1, longitude: 1, name: "Perth", country_code: "GB", population: 47000 }, { latitude: 2, longitude: 2, name: "Perth", country_code: "AU", population: 2000000 }] });
+    expect(await likely("Perth", map)).toMatchObject({ country: "AU" });
+    const two: Look = async () => ({ results: [{ latitude: -33, longitude: 152, name: "Newcastle", country_code: "AU", population: 322000 }, { latitude: 55, longitude: -1.6, name: "Newcastle", country_code: "GB", population: 192000 }] });
+    expect(await likely("newcastle", two, "53.8,-1.5")).toMatchObject({ country: "GB" });
+    expect(await likely("newcastle", two, "-33.8,151.2")).toMatchObject({ country: "AU" });
+    for (const big of ["cornwall", "scotland", "the uk", "the lake district", "california"]) expect((await ask(`weather in ${big}`))!.text).toMatch(/Which town/);
+    expect((await ask("is it warmer in scotland or paris"))!.text).toMatch(/Which town/);
+  });
+  it("tries a dropped connection once more, then gives up", async () => {
+    let tries = 0;
+    await expect(twice(async () => { if (++tries < 2) throw new Error("dropped"); return "sky"; }, 0)("x")).resolves.toBe("sky");
+    tries = 0;
+    await expect(twice(async () => { tries++; throw new Error("gone"); }, 0)("x")).rejects.toThrow("gone");
+    expect(tries).toBe(2);
+  });
+  it("asks which town when it's a whole country", async () => {
+    expect((await weatherAnswer("weather in spain", { town: LEEDS, now: Date.parse("2026-12-27T13:20Z"), look: async () => ({ results: [{ latitude: 40, longitude: -4, name: "Spain", country_code: "ES", feature_code: "PCLI" }] }) }))!.text).toMatch(/Which town/);
+  });
+  it.each(["this weather is depressing", "do you like the rain", "where do you go when it rains", "weather joke", "im going to be late"])("leaves chat alone: %s", (q) => expect(isWeather(q)).toBe(false));
 });
 
 describe("whatever they ask", () => {
