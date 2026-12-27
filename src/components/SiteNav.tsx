@@ -8,7 +8,7 @@ const PLACES = [["/start", "My Guys"], ["/play", "Play"], ["/collection", "Colle
 
 /** On the home page it lies over the picture. On phones the four places sit along the bottom, by your thumb. */
 export function SiteNav() {
-  const home = useLocation().pathname === "/";
+  const home = ["/", "/guys-mock"].includes(useLocation().pathname);
   return (
     <nav className={`site-nav${home ? " site-nav--home" : ""}`} aria-label="Main">
       <Link className="site-nav__logo" to="/" aria-label="Finiboo home"><img src="/finiboo-logo.svg" alt="" width={121} height={30} /></Link>

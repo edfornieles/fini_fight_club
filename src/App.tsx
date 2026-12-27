@@ -48,6 +48,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
   }
 }
 
+const GuysMock = lazy(() => import("./mock/GuysMock"));
 export default function App() {
   const { pathname } = useLocation();
   // Normally api/share.js answers these; this covers local dev and other hosts.
@@ -85,6 +86,7 @@ function MainApp() {
             <Route path="/meet" element={<MeetPage />} />
             <Route path="/errand" element={<ErrandPage />} />
             <Route path="/visit/:fini?" element={<VisitPage />} />
+            {import.meta.env.DEV && <Route path="/guys-mock" element={<GuysMock />} />}
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<CollectionPage />} />
