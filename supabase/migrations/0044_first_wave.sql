@@ -1,6 +1,8 @@
 -- The first wave of Gen 1: every card a pack can hold now lives in a table, so the next wave is a few rows.
 -- Packs draw by rarity (55 common, 25 uncommon, 14 rare, 5 ultra, 1 mythic in 100) instead of evenly, and a
 -- collection holds 1,000 cards. Same signature as 0030 with the changes of 0034, 0038 and 0040 in it.
+-- A new collection takes in what the device had, up to what a device can collect (START in src/world/packs.ts).
+-- Anything over that is left out rather than refused, so nobody is locked out of their account.
 -- Run before the website that knows these cards goes live. No player's cards or stars are touched.
 create table public.fini_cards (
   token int primary key,
@@ -95,6 +97,7 @@ declare
   slot int;
   kind int;
   picked int;
+  first_thirty constant int[] := '{1077,1029,1081,1068,1046,1045,121,1083,1024,1179,1095,10,1214,1004,1052,1075,1145,1030,1563,1071,1565,1207,112,1020,2078,1003,1034,1039,1251,1}';
 begin
   if me is null or account is distinct from me then raise exception 'Sign in again'; end if;
   if not exists(select from public.dojo_club where player=me) then
@@ -102,7 +105,13 @@ begin
       or exists(select from unnest(initial) x where not exists(select from public.fini_cards c where c.token=x))
       or cardinality(initial)<>(select count(distinct x) from unnest(initial) x)
       or action <> 'view' then raise exception 'Check your team'; end if;
-    insert into public.dojo_club values(me,initial,balance) on conflict do nothing;
+    -- The battle team always comes. So do the first 30 Finiboos, however rare; of the others, 10 ultra and 3 mythic.
+    initial:=array(select s.token from (
+        select t.token, t.place, c.tier, count(*) over (partition by c.tier, t.token=any(first_thirty) order by t.place) as nth
+        from unnest(initial) with ordinality t(token,place) join public.fini_cards c on c.token=t.token) s
+      where s.place<=3 or s.tier<5 or s.token=any(first_thirty) or s.nth<=case s.tier when 5 then 10 else 3 end
+      order by s.place limit 60);
+    insert into public.dojo_club values(me,initial,least(balance,5000)) on conflict do nothing;
   end if;
 
   if action='accept' then
