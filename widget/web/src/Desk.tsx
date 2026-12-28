@@ -209,7 +209,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
       {air && <Air key={air} kind={air} />}
       {size === "large" ? <>{words}{say}<i className="tail" />{body}<div className="wicons">{fed}<Pic icon="play" label="Play" onClick={() => open(fini, "play")} /><Pic icon="chat" label="Chat" onClick={() => open(fini, "chat")} />{pick}</div>{place && <div className="wplace">{place}</div>}</>
         : size === "wide" ? <>{body}<div className="side"><div>{words}{say}</div><div className="wicons">{place}{fed}{pick}</div></div></> : <>{words}{body}<div className="wicons">{fed}{pick}</div>{place && <div className="wplace">{place}</div>}</>}
-      {link.source === "football" && !!r?.game && <a className="credit" href={sourceOf("football").by![1]}>{sourceOf("football").by![0]}</a>}
+      {(link.source === "coin" ? !!r : !!r?.game) && <a className="credit" href={sourceOf(link.source).by![1]}>{sourceOf(link.source).by![0]}</a>}
       {menu >= 0 && (
         <div className="picker">
           <div>{g.finis.slice(page * per, page * per + per).map((id) => <button key={id} aria-pressed={id === fini} onClick={() => { desk.shown = id === g.favourite ? 0 : id; desk.town = ""; setMenu(-1); setReact(null); }}><Frames fini={id} pose="happy" late={0} still />{nameOf(id)}</button>)}</div>

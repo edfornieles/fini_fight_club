@@ -39,6 +39,10 @@ const DAILY: Record<string, News[]> = {
     { mood: "happy", pose: "up", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
     { mood: "sad", pose: "down", subject: "Example", headline: "Down 1.9% today", detail: "£3.73 a share", say: "It went down a bit. I'm holding its head up.", series: [3.9, 3.8, 3.85, 3.8, 3.78, 3.75, 3.73] },
   ],
+  coin: [
+    { mood: "happy", pose: "up", subject: "Bitcoin", headline: "Up 2.1% since yesterday", detail: "One costs $1,021.00", say: "It's growing! I've been watering it.", series: [960, 985, 970, 990, 1005, 1000, 1021] },
+    { mood: "poorly", pose: "bigdown", subject: "Bitcoin", headline: "Down 7.4% since yesterday", detail: "One costs $945.50", say: "It's all blowing about. I'm holding on to our flower.", series: [985, 970, 990, 1005, 1000, 1021, 945.5] },
+  ],
   investments: [
     { mood: "thrilled", pose: "bigup", subject: "Your investments", headline: "Up 3.6% today", detail: "Biggest move: Example, up 5.0%", say: "Look at it GO! It's taller than me!", series: [90, 92, 91, 97, 99, 98, 104] },
     { mood: "calm", pose: "level", subject: "Your investments", headline: "Level today", detail: "Biggest move: Example, up 0.2%", say: "Nothing's happening. I quite like that.", series: [104, 103.8, 104, 104.1, 103.9, 104, 104.1] },

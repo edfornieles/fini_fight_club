@@ -212,7 +212,7 @@ try {
 
   // Every link, for real.
   const real = {
-    weather: { value: "51.5,-0.12", label: "London" }, football: null, company: { value: "AAPL", label: "Apple" },
+    weather: { value: "51.5,-0.12", label: "London" }, football: null, company: { value: "AAPL", label: "Apple" }, coin: { value: "90", label: "Bitcoin" },
     investments: { holdings: [{ value: "VOD.L", label: "Vodafone", shares: 10 }, { value: "MSFT", label: "Microsoft", shares: 1 }] },
     steam: { value: "76561197960435530" }, chess: { value: "hikaru" }, battery: {}, countdown: { value: `${new Date().getFullYear() + 1}-12-25`, label: "Christmas" }, daylight: {},
   };
@@ -229,6 +229,12 @@ try {
   for (const [source, config] of Object.entries(real)) {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
     note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);
+  }
+
+  // Every coin we offer has to come back by its own name, with a fortnight of days behind it.
+  for (const [label, value] of Object.entries({ Ethereum: "80", Solana: "48543", Dogecoin: "2", Litecoin: "1", Cardano: "257", XRP: "58", Chainlink: "2751" })) {
+    const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source: "coin", config: { value, label } })})`));
+    note(`${r.error || r.problem || r.series?.length < 15 ? "SKIP" : "ok  "} coin ${label}: ${JSON.stringify(r).slice(0, 420)}`);
   }
 
   try { const t = await (await fetch("https://steamcommunity.com/profiles/76561197960435530/?xml=1")).text(); note("steam from here: " + t.slice(0, 200).replace(/\s+/g, " ")); } catch (e) { note("steam from here: " + e); }

@@ -240,6 +240,27 @@ public class SourcesTest {
         assertEquals(r.mood, Reading.from(r.json()).mood);
     }
 
+    private static String ticker(String name, String price, String change) { return "{\"data\":[{\"id\":\"90\",\"name\":\"" + name + "\",\"price_usd\":\"" + price + "\",\"percent_change_24h\":\"" + change + "\"}]}"; }
+
+    @Test public void aCoinIsMeasuredFromThisTimeYesterday() throws Exception {
+        web.put("ticker/?id=90", ticker("Bitcoin", "64210.5", "1.44"));
+        web.put("ohlcv", "{\"data\":[{\"time\":\"2026-12-26T00:00:00Z\",\"close\":\"63000\"},{\"time\":\"2026-12-25T00:00:00Z\",\"close\":\"62000\"}]}");
+        Reading r = sources().read("coin", pick("90", "Bitcoin"));
+        assertEquals("Up 1.4% since yesterday", r.headline);
+        assertEquals("One costs $64,210.50", r.detail);
+        assertEquals("oldest first, then now", "[62000.0, 63000.0, 64210.5]", java.util.Arrays.toString(r.series));
+        assertEquals("up", r.pose);
+        web.put("ohlcv", "{\"data\":[{\"time\":\"2014-04-27\",\"close\":\"430\"}]}");
+        assertEquals("a list from years ago is no use", 2, sources().read("coin", pick("90", "Bitcoin")).series.length);
+        web.remove("ohlcv");
+        web.put("ticker/?id=90", ticker("Dogecoin", "0.12345", "-15"));
+        r = sources().read("coin", pick("90", "Dogecoin"));
+        assertEquals("One costs $0.1235", r.detail);
+        assertEquals("tears", r.pose);
+        assertEquals(2, r.series.length);
+        assertFalse("somebody else's price is never shown", sources().read("coin", pick("90", "Bitcoin")).problem.isEmpty());
+    }
+
     @Test public void londonPricesAreInPence() throws Exception {
         web.put("chart/TSCO.L", chart("GBp", 380, "400,380"));
         Reading r = sources().read("company", pick("TSCO.L", "Tesco PLC"));
@@ -368,7 +389,7 @@ public class SourcesTest {
     }
 
     @Test public void noInternetIsNeverSad() throws Exception {
-        for (String s : new String[] {"weather", "football", "company", "steam", "chess"}) {
+        for (String s : new String[] {"weather", "football", "company", "coin", "steam", "chess"}) {
             Reading r = sources().read(s, pick("1,2", "x"));
             assertEquals(s, Reading.CALM, r.mood);
             assertFalse(s, r.problem.isEmpty());

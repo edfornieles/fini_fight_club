@@ -172,9 +172,13 @@ public class FiniWidget extends AppWidgetProvider {
         }
         v.setInt(R.id.air, "setFlipInterval", air.equals("rain") ? 150 : 300);
 
-        boolean scores = r != null && r.game != null; // SportScore asks for this wherever its scores are
-        v.setViewVisibility(R.id.credit, scores ? View.VISIBLE : View.GONE);
-        if (scores) v.setOnClickPendingIntent(R.id.credit, PendingIntent.getActivity(c, 0, new Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        // Both ask for this wherever their numbers are.
+        String by = r == null || !r.problem.isEmpty() ? "" : source.equals("coin") ? "https://www.coinlore.com/" : r.game != null ? "https://sportscore.com/" : "";
+        v.setViewVisibility(R.id.credit, by.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!by.isEmpty()) {
+            v.setTextViewText(R.id.credit, c.getString(source.equals("coin") ? R.string.coins_by : R.string.scores_by));
+            v.setOnClickPendingIntent(R.id.credit, PendingIntent.getActivity(c, 0, new Intent(Intent.ACTION_VIEW, Uri.parse(by)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
         v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
         v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));
         v.setOnClickPendingIntent(R.id.menu, send(c, MENU, id, 0));
