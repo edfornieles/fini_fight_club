@@ -24,8 +24,11 @@ for (const [name, [path, town, sky, hour, phone, other]] of Object.entries(SHOTS
     put("fini.account.guest.bestBud", "1081"); put("fini.woke.1081", new Date().toDateString());
     put("fini-mood-links-v1", { state: { linksByToken: { 1081: { sourceId: "weather", config: { city: town, at } } } }, version: 0 });
   }, [town, TOWN[town], other]);
+  // Drawn without a graphics card, each frame takes so long that a photograph never gets its turn: so everything stands still for it.
+  await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { if (!window.__still) f(t); }); });
   try {
     await p.goto(`http://localhost:5198${path}?sky=${hour}`); await p.waitForSelector("canvas", { timeout: 60000 }); await p.waitForTimeout(WAIT);
+    await p.evaluate(() => { window.__still = true; }); await p.waitForTimeout(3000);
     await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 90, timeout: 90000 }); console.log(name, "ok", await p.evaluate(() => document.querySelector(".town-credit")?.textContent ?? "no credit"));
   } catch (e) { console.log("FAIL", name, e.message.slice(0, 200)); }
   await c.close();

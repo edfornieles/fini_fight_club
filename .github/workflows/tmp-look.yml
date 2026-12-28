@@ -23,7 +23,7 @@ jobs:
           npm ci && npx playwright install --with-deps chromium
           mkdir -p look && cp ../tools/.github/tmp/look.mjs look/
           npx vite --port 5198 & sleep 8
-          WAIT=45000 timeout 900 node look/look.mjs ${{ matrix.what }} || true
+          WAIT=60000 timeout 900 node look/look.mjs ${{ matrix.what }} || true
       - working-directory: tools
         run: |
           mkdir -p look-shots && cp ../site/look/out/*.jpg look-shots/
