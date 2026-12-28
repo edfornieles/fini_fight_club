@@ -5,10 +5,13 @@
  *   ANTHROPIC_API_KEY   a Claude API key. Without it this returns 503 and the game uses its built-in replies.
  *   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY   already set for the site
  *
- * Only for signed-in players, 50 messages a day each: chat_turn() in the database counts them (0042_chat_limit.sql).
+ * Signed-in players get 50 messages a day each: chat_turn() in the database counts them (0042_chat_limit.sql).
+ * Anyone else gets a few free ones, inside a limit for each network and one for everybody: guest_chat_turn() (0048_guest_chat.sql).
  * Cheap on purpose: a small fast model, short replies, the last few messages only, and small limits on input.
  * Players are 14 and over.
  */
+import { createHmac } from "node:crypto";
+
 const MODEL = "claude-haiku-5-5";
 const MAX_IN = 400;
 
@@ -85,7 +88,7 @@ const HELPLINE = /116 ?123|0800 ?1111|findahelpline/i;
 /** Things a Finiboo never gets into, asked or not. Ordinary talk ("this is killing me") and history lessons go through to the prompt's own rules. */
 const HEAVY = /\b((make|build|buy|get) (a |an |some )?(bombs?|guns?|weapons?|explosives?|cocaine|heroin|meth|ketamine|mdma)|porn\w*|nudes?)\b/i;
 /** Someone may be in danger. The pages catch this before sending (src/lib/crisis.ts); this is for anything that slips past. */
-const CRISIS = /suicid|kill(ing)? myself|\bkms\b|end my life|self[- ]?harm|(want|wanna|going) (to )?die\b|hurt(ing)? myself|cut(ting)? myself/i;
+const CRISIS = /suicid|kill(ing)? myself|\bkms\b|end my life|self[- ]?harm|(want|wanna|going) (to )?die\b|hurt(ing)? myself|cut(ting)? myself|(want|wanna|wish i could) (to )?(just )?(disappear|vanish)|wish i (was|were) ?(n'?t|never) (here|alive|born)|can'?t go on( like this| any ?more)?[.!]*$/i;
 const CARE = "I'm really glad you told me. Please talk to a person now: Samaritans, 116 123, or findahelpline.com.";
 const NOT_ME = [
   "That one's beyond me. Ask someone who really knows.",
@@ -111,6 +114,36 @@ export async function takeTurn(token, env = process.env, get = fetch) {
   }
 }
 
+/** Where a guest writes from, as a code that changes every day and can't be turned back into the address. One home
+ *  connection has a whole block of the longer (IPv6) addresses, so only the part they share counts. */
+export function visitorCode(ip, secret, now = new Date()) {
+  let from = String(ip ?? "").trim().toLowerCase().replace(/^::ffff:(?=[\d.]+$)/, "");
+  if (!from || !secret) return null;
+  if (from.includes(":")) {
+    const [front, back] = from.split("::"), a = front ? front.split(":") : [], b = back ? back.split(":") : [];
+    from = [...a, ...(back === undefined ? [] : Array(Math.max(0, 8 - a.length - b.length)).fill("0")), ...b].slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":");
+  }
+  const key = createHmac("sha256", secret).update("finiboo guest chat").digest();
+  return createHmac("sha256", key).update(`${now.toISOString().slice(0, 10)} ${from}`).digest("hex").slice(0, 32);
+}
+
+/** Whether there is a free answer for someone who isn't signed in. No count, no answer. */
+export async function takeGuestTurn(ip, env = process.env, get = fetch) {
+  const visitor = visitorCode(ip, env.ANTHROPIC_API_KEY);
+  if (!visitor) return false;
+  try {
+    const r = await get(`${env.VITE_SUPABASE_URL}/rest/v1/rpc/guest_chat_turn`, {
+      method: "POST",
+      headers: { apikey: env.VITE_SUPABASE_ANON_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ visitor }),
+      signal: AbortSignal.timeout(5000),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const key = process.env.ANTHROPIC_API_KEY;
@@ -127,7 +160,9 @@ export default async function handler(req, res) {
   if (CRISIS.test(last)) return res.status(200).json({ text: CARE, remember: null });
   if (HEAVY.test(last)) return res.status(200).json({ text: pick(NOT_ME), remember: null });
 
-  const left = await takeTurn(/^Bearer (.+)$/.exec(req.headers?.authorization ?? "")?.[1]);
+  // Vercel sets x-real-ip itself, whatever the sender wrote there.
+  const token = /^Bearer (.+)$/.exec(req.headers?.authorization ?? "")?.[1];
+  const left = token ? await takeTurn(token) : (await takeGuestTurn(req.headers?.["x-real-ip"])) ? null : "signed-out";
   if (left === "signed-out") return res.status(401).json({ error: "sign in" });
   if (left === "used-up") return res.status(429).json({ error: "enough for today" });
   if (left === "down") return res.status(503).json({ error: "friend is napping" });

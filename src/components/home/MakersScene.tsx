@@ -123,7 +123,7 @@ function Reveal({ line, beam, rigs }: { line: MutableRefObject<Line>; beam: RefO
     const want = held ? l.hand : still ? 0.5 : 0.5 + 0.38 * Math.sin(clock.elapsedTime * 0.55 + 0.4);
     l.at += (want - l.at) * (1 - Math.exp(-dt * (held ? 12 : 2.5)));
     const x = Math.round(l.at * W);
-    beam.current!.style.transform = `translateX(${x}px)`;
+    if (beam.current) beam.current.style.transform = `translateX(${x}px)`;
 
     gl.autoClear = false;
     gl.setScissorTest(false);

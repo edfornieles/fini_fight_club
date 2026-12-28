@@ -32,7 +32,7 @@ import { teamUp, teamUpsIn } from "../game/dojo/teamups";
 import { turningPoint } from "../game/dojo/turning";
 import { DailyEnd } from "../components/battle/DailyEnd";
 import { TeamUpBook, TeamUpButton } from "../components/battle/TeamUpBook";
-import { squadKey, starsForBattle } from "../state/dojoStore";
+import { shareFor, squadKey, starsForBattle } from "../state/dojoStore";
 import { useLiveBattle } from "../hooks/useLiveBattle";
 import type { LivePlay } from "../game/dojo/live";
 import type { Port } from "../live/useTable";
@@ -508,7 +508,7 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
   const starters = useAccount((s) => s.starters);
   const names = useFiniNames((s) => s.namesByToken);
   const teamName = useTeamStore((s) => s.teamName);
-  const { owner, cup, save, recordBattleResult, unsaved, teamUps, daily, resting } = useDojoCareer();
+  const { owner, cup, save, recordBattleResult, paid, unsaved, teamUps, daily, resting } = useDojoCareer();
   const [initial] = useState(() => newDojoRun(Math.floor(Math.random() * 2147483647), starters, names));
   const compatible = cup && (!starters || starters.every((id) => yours(cup).some((u) => u.tokenId === id)));
   const [practice, practiceWith] = useState<Practice | null>(() => (port ? { run: initial, live: true } : null));
@@ -1049,7 +1049,7 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
         <div className="fight-title is-big" role="status">
           <h1>{scored === "you" ? "You won!" : scored === "them" ? "They won" : "A draw"}</h1>
           <p>
-            {live ? (live.keen ? "Your friend is ready for the next one." : live.here ? "" : "Your friend has gone.") : practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run)} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
+            {live ? (live.keen ? "Your friend is ready for the next one." : live.here ? "" : "Your friend has gone.") : practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run, shareFor(run, paid))} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
           </p>
           {turn && <p className="is-turn">Where it turned: {turn.line}</p>}
         </div>

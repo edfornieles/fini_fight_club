@@ -1,12 +1,24 @@
 /** /privacy: what Fini keeps, in plain words. Keep it true to the code: update it
  *  whenever accountStore, moodSources or an outside service changes. */
+import { useState } from "react";
+import { isCounted, setCounted } from "../lib/visits";
 import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
+
+function VisitSwitch() {
+  const [on, setOn] = useState(isCounted);
+  return (
+    <label className="policy-switch">
+      <input type="checkbox" checked={on} onChange={(e) => { setCounted(e.target.checked); setOn(isCounted()); }} />
+      Count my visits from this browser
+    </label>
+  );
+}
 
 export function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy policy" updated="27 December 2026">
+    <PolicyPage title="Privacy policy" updated="28 December 2026">
       <PolicySection title="The short version">
-        <p>If you make an account, Finiboo stores your name, your email address, your Finiboos and how you look after them. We don't show adverts, use tracking tools or sell your information.</p>
+        <p>If you make an account, Finiboo stores your name, your email address, your Finiboos and how you look after them. We don't show adverts, follow you around the web or sell your information. We count how many people visit and come back, without knowing who they are.</p>
         <p>Finiboo is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
       </PolicySection>
 
@@ -26,17 +38,29 @@ export function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="What stays on your device">
-        <p>If you play without an account, everything stays in your browser. With an account, your browser still keeps your battle results, your Finiboos' diary, what you tell them when you chat, and the nickname they call you. It also remembers that you're logged in.</p>
+        <p>If you play without an account, everything stays in your browser, apart from what you type when you chat and the visit totals described below. With an account, your browser still keeps your battle results, your Finiboos' diary, what you tell them when you chat, and the nickname they call you. It also remembers that you're logged in.</p>
         <p>This stays in your browser after you log out. To remove it, clear the site data for fini.boo in your browser settings. If you do this without an account, your Finiboos will be lost.</p>
+      </PolicySection>
+
+      <PolicySection title="Counting visits">
+        <p>We want to know whether people who try Finiboo come back, so we can make it better. To do that, we save a small note on your device: when you first came, and what you've already been counted for.</p>
+        <p>Your browser then tells us to add one to a daily total, up to five times in all: when you first come, give your first spark, send your first link, return the next day, and return a week later. Each message says which total to add to and the day you first came. It doesn't include your name, your account or a code for your device. Our servers see your internet (IP) address, as any website's do, but we don't store it with the totals.</p>
+        <p>We only use this to improve Finiboo. We don't count you if your browser asks websites not to track you.</p>
+        <VisitSwitch />
       </PolicySection>
 
       <PolicySection title="When you chat with your Finiboo">
         <p>What you type, and what your Finiboo knows about you two (such as its name, your battles, and what you linked it to), goes to Anthropic, whose AI writes the answer. We don't send them your email.</p>
+        <p>You can send a few messages without an account. To keep that fair, we count how many come from your internet connection each day. We store the count under a scrambled code that changes every day, not your internet (IP) address, and delete it once the next day's chats begin.</p>
         <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
       </PolicySection>
 
       <PolicySection title="If you ask to hear about the app">
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
+      </PolicySection>
+
+      <PolicySection title="If you send us a game">
+        <p>We keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
       </PolicySection>
 
       <PolicySection title="Your location">
@@ -46,7 +70,7 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, and the emails of people waiting for the app, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games people send us, and the visit totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>

@@ -1,12 +1,13 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour, or on a plain colour around a pack. */
 import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera } from "three";
+import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera, Vector3 } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { CupWorld, type World } from "../three/CupWorld";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { HELLO_MS, IDLES } from "./idles";
+import { knownOutline } from "../../lib/finiFit";
 import { useOnScreen } from "../../hooks/useOnScreen";
 import { type DayPart, isDark, partLight } from "../../lib/dayparts";
 
@@ -28,7 +29,7 @@ const IDLE_MS = 9000;
 
 export default function HomeScene({ cast, phase, aim, plain = false, world, children }: { cast: Standing[]; phase: DayPart; /** A game's own world instead of the meadow. */ world?: World; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
   const light = partLight(plain ? "day" : phase), dim = !plain && isDark(phase) ? 0.7 : 1;
-  const [box, onScreen] = useOnScreen();
+  const [box, onScreen] = useOnScreen(), alone = cast.length === 1 && !cast[0].onPress && !cast[0].clips ? cast[0] : null;
   return (
     <div ref={box} className="home-scene" style={{ position: "absolute", inset: 0 }}><Canvas shadows gl={{ stencil: true }} frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
@@ -39,9 +40,10 @@ export default function HomeScene({ cast, phase, aim, plain = false, world, chil
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
       {cast.map((c) => (
         <ArenaErrorBoundary key={c.key ?? c.tokenId} fallback={null} resetKey={c.tokenId}>
-          <Suspense fallback={null}><Someone {...c} /></Suspense>
+          <Suspense fallback={null}><Someone {...c} measured={c === alone} /></Suspense>
         </ArenaErrorBoundary>
       ))}
+      {alone && <Crown {...alone} />}
       {children}
     </Canvas></div>
   );
@@ -62,7 +64,7 @@ function Meadow({ phase, world }: { phase: DayPart; world?: World }) {
   return <group ref={all}>{world ? <CupWorld tier={world} phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
 }
 
-function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, picked }: Standing) {
+function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, picked, measured }: Standing & { measured: boolean }) {
   const [step, setStep] = useState(-1);
   const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0);
   useEffect(() => {
@@ -86,9 +88,26 @@ function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, pic
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
       {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
-      <FiniModel tokenId={tokenId} mood="happy" clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact />
+      <FiniModel tokenId={tokenId} mood="happy" clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
     </group>
   );
+}
+
+/** Tells the page (--head) how far down the picture the top of their head is, hat and all, for when a keyboard leaves little room. */
+function Crown({ tokenId, x, y = 0, z = 0 }: Standing) {
+  const canvas = useThree((s) => s.gl.domElement), top = useRef<{ of: number; y: number } | null>(null), at = useRef(new Vector3()), was = useRef("");
+  useFrame(({ camera, size }) => {
+    if (top.current?.of !== tokenId) {
+      const points = knownOutline(tokenId);
+      if (!points?.length) return;
+      top.current = { of: tokenId, y: points.reduce((high, p) => Math.max(high, p.y), 0) };
+    }
+    const head = `${Math.round((1 - at.current.set(x, y + top.current.y, z).project(camera).y) * 0.5 * size.height)}px`;
+    if (head === was.current) return;
+    was.current = head;
+    canvas.closest<HTMLElement>(".home-hero")?.style.setProperty("--head", head);
+  });
+  return null;
 }
 
 /** Keeps the cast the same size and in the same spot of the picture whatever the shape of the screen,

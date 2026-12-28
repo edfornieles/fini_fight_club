@@ -1,6 +1,7 @@
 import { PlayMore } from "../components/versus/PlayMore";
 import { driftTier } from "../game/rally/handling";
-import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, RACE_ENERGY, type Trace } from "../game/rally/career";
+import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, racePay, RACE_ENERGY, type Trace } from "../game/rally/career";
+import { fullLeft, LATER, payWords, shareOf } from "../game/fullPay";
 import { useEnergy } from "../state/energyStore";
 import { GEAR, GEAR_RACES, type GearId } from "../game/gear";
 import { ItemIcon as GearPicture } from "../components/ItemIcon";
@@ -124,7 +125,9 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
   const [cup, setCup] = useState(0),
     [paint, setPaint] = useState(book?.paint ?? 0),
     [ghost, setGhost] = useState(true);
-  const [reward, setReward] = useState(0);
+  const [reward, setReward] = useState(0),
+    [less, setLess] = useState(false),
+    left = useDojoCareer((s) => fullLeft(s.paid));
   const [points, setPoints] = useState(0);
   const [prizeSnack, setPrizeSnack] = useState<SnackKind | null>(null);
   // Your own drivers pay ⚡ to race for Stars. A borrowed one, before you have a team, practises for records only.
@@ -452,10 +455,11 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
         return [523, 659, 784, 1047].forEach((n, i) => ping(n, 0.42, i * 0.11));
       }
       const ghostTime = replay.current.length ? replay.current[replay.current.length - 1][0] : 0;
-      const { book: result, amount, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime, careers(owner));
+      const { book: result, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime, careers(owner));
       const account = useAccount.getState();
       const counts = paid.current && account.id === owner && !!account.starters?.includes(driver.tokenId),
-        earned = counts ? amount : 0;
+        share = counts ? useDojoCareer.getState().payRace() : 0,
+        earned = share ? racePay(pay.lines, share) : 0;
       setPoints(counts ? useDojoCareer.getState().recordRace({ at: Date.now(), fini: driver.tokenId, track, cup, place: race.place, time: race.elapsed }) : 0);
       if (counts) {
         if (race.place === 1) {
@@ -472,6 +476,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
         if (pay.tired) useEnergy.getState().loseCup([driver.tokenId]);
       }
       setReward(earned);
+      setLess(share > 0 && share < 1);
       setPrizeSnack(earned ? pay.snack : null);
       setUnlockText(
         [
@@ -683,6 +688,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
             {feedThem}
             <button className="race-go" disabled={tired} onClick={start}>
               <span className="race-loud">Race</span>
+              {ownsDriver && <small>{payWords(left)}</small>}
             </button>
             <PlayMore />
           </section>
@@ -863,6 +869,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
                   <i className="sr-only"> points this week</i>
                 </b>
               )}
+              {less && <p>A quarter, after your first five today</p>}
               <span>
                 {clock(race.elapsed)}
                 <small>{Object.keys(race.gear).length > 0 ? "Best times are set without gear" : record ? "Your best yet" : prior ? "Best " + clock(prior.time) : ""}</small>
@@ -886,7 +893,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
               <button className="race-go" disabled={tired} onClick={start}>
                 <span className="race-loud">Race again</span>
               </button>
-              <button className="race-plain" onClick={leave}>
+              <button className="race-plain" onClick={() => { leave(); if (justOpened) selectTrack(justOpened); }}>
                 {justOpened ? `See ${COURSE[justOpened].name}` : "Done"}
               </button>
             </div>
@@ -932,7 +939,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
             return (
               <button key={c.name} aria-pressed={cup === i} disabled={more > 0} onClick={() => setCup(i)}>
                 <b>{["Easy", "Medium", "Hard"][i]}</b>
-                <small>{more > 0 ? `${more} more ${more === 1 ? "race" : "races"}` : done ? ordinal[done.place] : `Win ${placePrize(1, i)} Stars`}</small>
+                <small>{more > 0 ? `${more} more ${more === 1 ? "race" : "races"}` : done ? ordinal[done.place] : `Win ${shareOf(placePrize(1, i), left ? 1 : LATER)} Stars`}</small>
               </button>
             );
           })}

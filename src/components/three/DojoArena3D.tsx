@@ -475,9 +475,10 @@ function ArenaFighter({
         </group>
       </group>
 
-      {/* A rival's name before the battle. Your own three have their cards at the bottom. */}
+      {/* A rival's name before the battle. Your own three have their cards at the bottom. On an upright screen the
+          title is right above their heads, so it goes under their feet. */}
       {campMode && side === "them" && (
-        <Html position={[0, tall ? 2.05 : 2.12, 0]} center zIndexRange={[10, 0]}>
+        <Html position={[0, tall ? -0.5 : 2.12, 0]} center zIndexRange={[10, 0]}>
           <div className={`arena-tag${fan}`}>
             <b>{unit.name}</b>
             <span>

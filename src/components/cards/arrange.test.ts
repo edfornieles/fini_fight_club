@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roster, type Fini } from "../../game/run/roster";
-import { arrange, type Slot } from "./arrange";
+import { arrange, tally, type Slot } from "./arrange";
 
 const all: Slot[] = roster.map((fini) => ({ fini, have: true }));
 /** A made-up big collection: everyone, `times` over, each with a number of its own. */
@@ -24,5 +24,24 @@ describe("arranging a binder", () => {
     expect(groups.map((g) => g.name)).toEqual([...new Set(roster.map((f) => f.clan))].sort((a, b) => a.localeCompare(b)));
     expect(pockets.every(Boolean)).toBe(true);
     for (const g of groups) expect(pockets.slice(g.at, g.at + g.count).every((s) => s!.fini.clan === g.name)).toBe(true);
+  });
+});
+
+describe("what is still to find", () => {
+  const found = new Set(roster.filter((_, i) => i % 7 === 3).map((f) => f.tokenId)), has = (f: Fini) => found.has(f.tokenId);
+
+  it("counts every family and clan against the whole roster", () => {
+    for (const sort of ["family", "clan"] as const) {
+      const sums = [...tally(roster, has, sort).values()];
+      expect(sums.reduce((n, s) => n + s.of, 0)).toBe(roster.length);
+      expect(sums.reduce((n, s) => n + s.have, 0)).toBe(found.size);
+    }
+  });
+
+  it("puts the found ones at the front of their family or clan", () => {
+    for (const sort of ["family", "clan"] as const) {
+      const { pockets, groups } = arrange(roster.map((fini) => ({ fini, have: has(fini) })), sort);
+      for (const g of groups) expect(pockets.slice(g.at, g.at + g.count).map((s) => s!.have)).toEqual(Array.from({ length: g.count }, (_, i) => i < g.have));
+    }
   });
 });

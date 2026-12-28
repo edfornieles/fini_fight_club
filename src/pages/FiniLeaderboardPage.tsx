@@ -112,7 +112,7 @@ export function FiniLeaderboardPage() {
             {you.ids[0] && <img src={cardPicture(you.ids[0])} alt="" />}<span><strong>You're {nth(at + 1)}</strong><small>{chase}</small></span><em>{you.score}</em>
           </button>
         ) : (
-          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? "One finished race puts you on." : "One battle or race puts you on."}</small></span><em>{racing ? "Race" : "Play"}</em></Link>
+          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? (online && !signedIn ? "Log in, then one finished race puts you on." : "One finished race puts you on.") : "One battle or race puts you on."}</small></span><em>{racing ? "Race" : "Play"}</em></Link>
         )}
       </div>
     </main>
