@@ -18,14 +18,18 @@ const Podium = lazy(() => import("./battle/Podium"));
 const CupIsland = lazy(() => import("./three/CupIsland").then((m) => ({ default: m.CupIsland })));
 const EXCITED = [["fin_happy_idle2", "fin_neutral_wave"], ["fin_happy_jumpwave", "fin_happy_idle2"], ["fin_happy_idle2", "fin_happy_jump"]];
 
-export function CupLadder({ enter, children }: { enter: (tier: Tier) => void; children?: ReactNode }) {
+/** `first` is the cup to open on, such as the one just lost. */
+export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => void; first?: Tier; children?: ReactNode }) {
   const won = useDojoCareer((s) => s.tierWins);
   const team = useAccount((s) => s.starters) ?? [];
   const teamXp = useDojoCareer((s) => team.reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
   const energy = useEnergy();
   const narrow = useNarrow();
-  // Opens on the hardest one you can enter.
-  const [at, setAt] = useState(() => cups.reduce((best, _, i) => (unlocked(teamXp, i) ? i : best), 0));
+  // Otherwise the easiest one you haven't won yet, or the hardest you can enter.
+  const [at, setAt] = useState(() => {
+    const can = cups.map((_, i) => i).filter((i) => i === 0 || unlocked(teamXp, i));
+    return can.find((i) => cups[i].id === first) ?? can.find((i) => !won[cups[i].id]) ?? can[can.length - 1];
+  });
   const cup = cups[at];
   // Each cup grows its own place to stand.
   const growth = useMemo(() => new Growth(), [cup.id]);
