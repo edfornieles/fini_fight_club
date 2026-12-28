@@ -107,6 +107,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   const [micNote, setMicNote] = useState("");
   /** They may be in danger: show people to talk to (Helplines) until the person closes it. */
   const [care, setCare] = useState(false);
+  /** Its last answer had real scores to go by, which have to say where they're from. */
+  const [scored, setScored] = useState(false);
   const talk = useRef<HandsFree | null>(null);
   const [thinking, show] = useState(false);
   /** The same, known at once: an older bubble finishing must not open the microphone while they think. */
@@ -162,8 +164,12 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     const mine = { first: "", dropped: false };
     try {
       const [{ battlesOf, racesOf, rivalName, rivalWords, togetherWords }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }, { courses }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives"), import("../game/rally/course")]);
-      const { forecastAt, forecastLines } = await import("../lib/forecast");
+      const [{ forecastAt, forecastLines }, { scoresFor }] = await Promise.all([import("../lib/forecast"), import("../lib/teamTalk")]);
       const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot, turnedTo("sky", t) ? 3500 : 300));
+      // Only their own words and what it knows are searched, here in the page. The scores people get a team's name, nothing else.
+      const recent = history.filter((l) => l.role === "user").slice(-2).map((l) => l.text).join(" . ");
+      const scores = await scoresFor(recent, [...shown.map((n) => n.text), linked.subject && linked.sourceId === "sports" ? `Our team is ${linked.subject}` : ""]);
+      setScored(!!scores?.length);
       const now = Date.now(), won = rec?.won ?? 0;
       const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
       const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
@@ -207,7 +213,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             asks: asksToday(tokenId, characterOf(tokenId, f?.family, f?.clan).voice, Math.floor(now / 864e5), opened?.words),
             hope: hopeOf(tokenId),
             stand: standOf(tokenId),
-            thinkers: thinkersOf(tokenId),
+            thinkers: thinkersOf(tokenId), scores,
             forecast: spot ? (sky ? forecastLines(sky, linked.subject ?? "your friend's area", now) : []) : undefined,
             project: projectOf(tokenId, now) ?? `You've been trying to ${character.want}.`,
             past: pastOf(tokenId, levelFor(points).index),
@@ -308,7 +314,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   return {
     /** Signed in, or with a free answer to go. */ mayTalk: isOnline && (signedIn || free > 0), answer, dropRest, listen,
     /** They're about to say something. */ wake: () => wake(linked.sourceId === "weather" ? linked.spot : null),
-    phase, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false),
+    phase, heard, micNote, thinking, scored, canListen: !!Recognition, care, closeCare: () => setCare(false),
     /** The answer has been read, so it's their turn to talk. */
     yourTurn: () => { if (!busy.current) talk.current?.resume(); },
   };

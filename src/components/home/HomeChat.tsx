@@ -1,4 +1,5 @@
 /** Talking to a Finiboo: only what they say shows, in a bubble over their head. Below, a box to type or speak in. */
+import { SPORTSCORE } from "../../lib/sportscore";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { line } from "../../game/budTalk";
@@ -169,7 +170,7 @@ function Told({ words, voice }: { words: string; voice?: number }) {
 /** The box, and the helplines when someone needs them. `onSaid` gets the reply, or "" when the helplines speak instead. */
 export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: number; name: string; env: BudEnv; onSaid: (text: string) => void; onThinking: (on: boolean) => void }) {
   const [draft, setDraft] = useState("");
-  const { mayTalk, answer, listen, phase, heard, micNote, thinking, canListen, care, closeCare, yourTurn, dropRest, wake } = useBudChat({
+  const { mayTalk, answer, listen, phase, heard, micNote, thinking, scored, canListen, care, closeCare, yourTurn, dropRest, wake } = useBudChat({
     tokenId, name, env,
     // The helplines carry their own words, so the bubble keeps out of the way.
     // It can arrive in two parts. `more`: the rest is on its way, so it isn't your turn yet, even if this part has been read.
@@ -222,7 +223,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
       <div ref={box} className="home-chat">
         <MayIKeep tokenId={tokenId} name={name} />
-        {micNote && <p className="talk-note" role="status">{micNote}</p>}
+        {micNote ? <p className="talk-note" role="status">{micNote}</p> : scored && <p className="talk-note"><a href={SPORTSCORE.href} target="_blank" rel="noopener noreferrer">{SPORTSCORE.words}</a></p>}
         {!mayTalk ? <SignInToChat name={name} className="fb-button fb-button--light" /> : wants ? <AgeAsk name={name} onSaid={(said) => {
           useAge.getState().say(said);
           setWants(null);
