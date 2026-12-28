@@ -22,6 +22,13 @@ const heard = new Set<() => void>();
 export const partMissing = () => missing;
 export function onPartMissing(f: () => void) { heard.add(f); return () => { heard.delete(f); }; }
 
+/** On another page now. If something is missing there too, it says so itself. */
+export function forgetMissing() {
+  if (!missing) return;
+  missing = false;
+  heard.forEach((f) => f());
+}
+
 export async function reloadForNewVersion(): Promise<boolean> {
   const k = "fini-reloaded-for-update";
   let again = false;

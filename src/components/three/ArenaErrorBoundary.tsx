@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { reloadForNewVersion, STALE } from "../../lib/staleReload";
 
 /**
  * Renders `fallback` (default null) on any throw from its children (WebGL
@@ -20,6 +21,7 @@ export class ArenaErrorBoundary extends Component<
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
+    if (error instanceof Error && STALE.test(error.message)) void reloadForNewVersion();
     console.warn("[arena3d] render failed, using fallback:", error);
   }
   componentDidUpdate(prev: { resetKey?: unknown }) {
