@@ -13,7 +13,7 @@ export type Reading = {
 export type Holding = { value: string; label: string; shares: number };
 export type Config = { value?: string; label?: string; /** A team's two colours, "#aabbcc,#ddeeff". */ colours?: string; /** And what it plays. */ sport?: Sport; holdings?: Holding[] };
 export type Link = { source: string; config: Config };
-export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport; /** Teams: one of ours, still to be found by this name (teams.ts). */ find?: string };
+export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport };
 export type Status = {
   fini: number; panel: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
 };

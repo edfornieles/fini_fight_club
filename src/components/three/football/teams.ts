@@ -2,6 +2,7 @@
  *  badge. TheSportsDB's own colours are often from the badge (Manchester United came out red and yellow), so ours are used when we have
  *  them. A name followed by "s" plays in stripes, "h" in hoops, "v" in halves. Names are TheSportsDB's; others go after a slash.
  *  American colours: the teams' own, by way of 1000logos.net's lists, December 2026. Football shirts and colleges: from what they wear. */
+import { NUMBERS } from "./numbers";
 import { FACTS, type Sport } from "./sports";
 
 export type Look = "plain" | "stripes" | "hoops" | "halves";
@@ -60,12 +61,13 @@ export function kitOf(name: string, sport: Sport | null | undefined, told: reado
   return { colours: [one, two, c && apart(c, one) > 90 && apart(c, two) > 90 ? c : apart(two, "#ffffff") < 90 || apart(one, "#ffffff") < 90 ? "#33283f" : "#ffffff"], look: "plain" };
 }
 
-export type Pick = { value: string; name: string; detail: string; sports: Sport[] };
+/** Something to type towards. `id` is TheSportsDB's number for it, so nobody gets another team with the same name. */
+export type Pick = { value: string; id: string; name: string; detail: string; sports: Sport[] };
 const PLAYS: Record<string, string> = { gridiron: "football", basketball: "basketball" };
 /** For the box you type a team into. A college is offered once for each sport. */
 export const PICKS: readonly (Pick & { team: Team })[] = TEAMS.flatMap((team) => team.ask
   ? team.sports.map((s) => ({ team, value: `${team.name} ${PLAYS[s]}`, name: team.name, detail: s === "gridiron" ? "American football · College" : "Basketball · College", sports: [s] }))
-  : [{ team, value: team.name, name: team.name, detail: `${FACTS[team.sports[0]].name} · ${team.group}`, sports: team.sports }]);
+  : [{ team, value: team.name, name: team.name, detail: `${FACTS[team.sports[0]].name} · ${team.group}`, sports: team.sports }]).flatMap((p) => (NUMBERS[p.value] ? [{ ...p, id: NUMBERS[p.value] }] : [])); // the ones it has scores for
 /** Names that start with what was typed first, then ones with a word that does. */
 export function look(q: string, most = 6): (typeof PICKS)[number][] {
   const n = plain(q);
@@ -74,9 +76,9 @@ export function look(q: string, most = 6): (typeof PICKS)[number][] {
   return PICKS.map((p) => ({ p, s: score(p) })).filter((x) => x.s < 9).sort((a, b) => a.s - b.s).slice(0, most).map((x) => x.p);
 }
 /** What was saved when a team was picked, as something to ask TheSportsDB. */
-export function askFor(saved: string): { q: string; sport: Sport | null } {
+export function askFor(saved: string): { q: string; sport: Sport | null; id: string } {
   const p = PICKS.find((x) => plain(x.value) === plain(saved));
-  return p ? { q: p.team.ask ?? p.name, sport: p.sports[0] } : { q: saved.trim(), sport: null };
+  return p ? { q: p.team.ask ?? p.name, sport: p.sports[0], id: p.id } : { q: saved.trim(), sport: null, id: "" };
 }
 
 /** The colour that stands for a team on the scoreboard, and the one beside it. Grey when we don't know them. */

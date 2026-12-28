@@ -169,11 +169,12 @@ const weatherSource: MoodSource = {
 
 /* ------------------------------------------------------------------- Sports */
 /** The same choice as functions/api/sports.js. */
-function pickBestTeam(teams: any[] | undefined, query: string, sport?: Sport | null): any | null {
+function pickBestTeam(teams: any[] | undefined, query: string, sport?: Sport | null, id?: string): any | null {
+  if (id) return teams?.find?.((t) => String(t?.idTeam) === id) ?? { idTeam: id, strTeam: query, strSport: sport && FACTS[sport].db };
   if (!Array.isArray(teams) || teams.length === 0) return null;
   const q = query.trim().toLowerCase();
   const wantsSubteam = /\b(women|wfc|ladies|u\d+|reserves|youth|academy|b)\b/.test(q);
-  return [...teams].sort((a, b) => {
+  const best = [...teams].sort((a, b) => {
     const score = (t: any) => {
       const name = String(t?.strTeam || "").toLowerCase();
       let s = 0;
@@ -187,6 +188,7 @@ function pickBestTeam(teams: any[] | undefined, query: string, sport?: Sport | n
     };
     return score(b) - score(a);
   })[0];
+  return sport && sportOf(best?.strSport) !== sport ? null : best;
 }
 
 const sportsSource: MoodSource = {
@@ -219,7 +221,7 @@ const sportsSource: MoodSource = {
   async resolve(config) {
     const team = (config.team || "").trim();
     if (!team) return neutral("Pick a team to cheer for");
-    const { q, sport: want } = askFor(team), ours = want && teamCalled(q, want);
+    const { q, sport: want, id } = askFor(team), ours = want && teamCalled(q, want);
     // Prefer the edge-cached /api/sports proxy so fans of the same club share
     // one upstream fetch. Fall back to direct TheSportsDB when /api/sports is
     // unavailable (e.g. a static preview without Functions).
@@ -236,7 +238,7 @@ const sportsSource: MoodSource = {
     let results: any[] = [];
     let nextEvent: any = null;
     try {
-      const proxied = await getJson(`/api/sports?team=${encodeURIComponent(q)}${want ? `&sport=${encodeURIComponent(FACTS[want].db)}` : ""}`);
+      const proxied = await getJson(`/api/sports?team=${encodeURIComponent(q)}${want ? `&sport=${encodeURIComponent(FACTS[want].db)}` : ""}${id ? `&id=${id}` : ""}`);
       teamRow = proxied?.team ?? null;
       standing = proxied?.standing ?? null;
       results = proxied?.results ?? [];
@@ -246,7 +248,7 @@ const sportsSource: MoodSource = {
         const search = await getJson(
           `https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(q)}`,
         );
-        teamRow = pickBestTeam(search?.teams, q, want);
+        teamRow = pickBestTeam(search?.teams, q, want, id);
         if (teamRow?.idTeam) {
           const last = await getJson(
             `https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id=${teamRow.idTeam}`,
@@ -268,8 +270,9 @@ const sportsSource: MoodSource = {
     const sport = t.strSport ?? results[0]?.strSport, football = !!sportOf(sport), called = ours?.name ?? t.strTeam;
     const game = football ? gameOf({ ...t, strSport: sport, called }, results, nextEvent) : undefined;
     if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game };
+    const atHome = (ev: any) => (ev.idHomeTeam && t.idTeam ? String(ev.idHomeTeam) === String(t.idTeam) : ev.strHomeTeam === t.strTeam);
     const read = (ev: any) => {
-      const home = ev.strHomeTeam === t.strTeam;
+      const home = atHome(ev);
       const us = Number(home ? ev.intHomeScore : ev.intAwayScore);
       const them = Number(home ? ev.intAwayScore : ev.intHomeScore);
       const foe = home ? ev.strAwayTeam : ev.strHomeTeam;
@@ -287,7 +290,7 @@ const sportsSource: MoodSource = {
     });
     // Add the next fixture so the diary also has something to look forward to.
     if (nextEvent) {
-      const foe = nextEvent.strHomeTeam === t.strTeam ? nextEvent.strAwayTeam : nextEvent.strHomeTeam;
+      const foe = atHome(nextEvent) ? nextEvent.strAwayTeam : nextEvent.strHomeTeam;
       diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral", at: Date.now() });
     }
     // Calibrate mood so a single close loss doesn't trigger a full

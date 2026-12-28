@@ -1,6 +1,7 @@
 /**
  * GET /api/sports?team=Arsenal
  * GET /api/sports?team=Alabama&sport=Basketball   when a name is shared between sports
+ * GET /api/sports?team=Alabama&sport=Basketball&id=134   when we know exactly which one (teams.ts)
  *
  * Edge-cached proxy around TheSportsDB so every fan of the same club shares
  * one cached lookup instead of calling upstream directly from every browser.
@@ -30,11 +31,12 @@ async function fetchJson(url) {
   }
 }
 
-function pickBestTeam(teams, query, sport) {
+function pickBestTeam(teams, query, sport, id) {
+  if (id) return (Array.isArray(teams) && teams.find((t) => String(t?.idTeam) === id)) || { idTeam: id, strTeam: query, strSport: sport };
   if (!Array.isArray(teams) || teams.length === 0) return null;
   const q = query.trim().toLowerCase();
   const wantsSubteam = /\b(women|wfc|ladies|u\d+|reserves|youth|academy|b)\b/.test(q);
-  return [...teams].sort((a, b) => {
+  const best = [...teams].sort((a, b) => {
     const score = (t) => {
       const name = String(t?.strTeam || "").toLowerCase();
       let s = 0;
@@ -48,12 +50,14 @@ function pickBestTeam(teams, query, sport) {
     };
     return score(b) - score(a);
   })[0];
+  return sport && String(best?.strSport || "").toLowerCase() !== sport ? null : best;
 }
 
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const team = (url.searchParams.get("team") || "").trim().slice(0, 64);
   const sport = (url.searchParams.get("sport") || "").trim().toLowerCase().slice(0, 32);
+  const id = /^\d{1,9}$/.exec(url.searchParams.get("id") || "")?.[0] ?? "";
   if (!team) return json({ error: "Missing team" }, 400, 0);
 
   const key = (env && env.THESPORTSDB_KEY) || "123";
@@ -61,7 +65,7 @@ export async function onRequest({ request, env }) {
 
   try {
     const search = await fetchJson(`${base}/searchteams.php?t=${encodeURIComponent(team)}`);
-    const t = pickBestTeam(search?.teams, team, sport);
+    const t = pickBestTeam(search?.teams, team, sport, id);
     if (!t?.idTeam) return json({ team: null, results: [], next: null }, 200, 3600);
 
     const [last, next, table] = await Promise.all([

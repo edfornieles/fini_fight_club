@@ -40,7 +40,7 @@ import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
-import { ours, settle, withOthers } from "./teams";
+import { ours, withOthers } from "./teams";
 import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow } from "./trips";
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
@@ -588,12 +588,6 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
     const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(known ? withOthers(known, r) : r); }, () => { if (live) { if (!known?.length) setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
     return () => { live = false; clearTimeout(t); };
   }, [text, searching, source.id]);
-  async function choose(f: Suggestion) {
-    setBad("");
-    const it = source.id === "football" ? await settle(f, (q) => call<Suggestion[]>("search", { source: source.id, q })).catch(() => undefined) : f;
-    if (it) onDone({ value: it.value, label: it.label, ...(it.colours ? { colours: it.colours } : {}), ...(it.sport ? { sport: it.sport } : {}) });
-    else setBad(it === null ? `I can't find any scores for ${f.label}. Try another team?` : "Couldn't look that up. Are you online?");
-  }
   function done(e: FormEvent) {
     e.preventDefault();
     if (source.kind === "text" && text.trim()) onDone({ value: text.trim(), label: "" });
@@ -614,9 +608,9 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
         {bad && <p className="fine" role="alert">{bad}</p>}
         {found && (found.length ? (
           <ul className="found">{found.map((f) => (
-            <li key={f.value || f.find}><button type="button" onClick={() => {
+            <li key={f.value}><button type="button" onClick={() => {
               sound.tap();
-              if (source.kind === "search") return void choose(f);
+              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}), ...(f.sport ? { sport: f.sport } : {}) });
               if (!own.some((h) => h.value === f.value)) setOwn([...own, { value: f.value, label: f.label, shares: 1 }]);
               setText("");
             }}><b>{f.label}</b><small>{f.detail}</small></button></li>

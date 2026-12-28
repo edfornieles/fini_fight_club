@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FACTS, SPORTS } from "../../../src/components/three/football/sports";
 import type { Suggestion } from "./native";
 import { GAMES, inSport } from "./pretend";
-import { ours, settle, withOthers } from "./teams";
+import { ours, withOthers } from "./teams";
 
 const found = (label: string, sport: Suggestion["sport"], value: string): Suggestion => ({ value, label, sport, detail: "League", colours: "#111111,#ffffff" });
 
@@ -14,15 +14,11 @@ describe("finding a team", () => {
     const all = withOthers(ours("lakers"), [found("Los Angeles Lakers", "basketball", "1"), found("Lakers Village", "soccer", "2")]);
     expect(all.map((a) => a.label)).toEqual(["Los Angeles Lakers", "Lakers Village"]);
   });
-  it("finds the number of the right one: same name, same sport", async () => {
-    const asked: string[] = [], db = async (q: string) => { asked.push(q); return [found("Alabama", "gridiron", "1"), found("Alabama", "basketball", "2")]; };
-    expect(await settle(ours("alabama").find((s) => s.sport === "basketball")!, db)).toMatchObject({ value: "2", label: "Alabama Crimson Tide", sport: "basketball" });
-    expect(asked).toEqual(["Alabama"]);
-  });
-  it("tries its other names, then says so", async () => {
-    const psg = ours("paris sg")[0];
-    expect((await settle(psg, async (q) => (q === "Paris Saint-Germain" ? [found("Paris Saint-Germain", "soccer", "9")] : [])))?.value).toBe("9");
-    expect(await settle(psg, async () => [found("Paris FC Reserves", "soccer", "3")])).toBeNull();
+  it("knows each one's number, so Duke's basketball is never Duke's American football", () => {
+    const duke = ours("duke");
+    expect(duke.map((d) => d.sport).sort()).toEqual(["basketball", "gridiron"]);
+    expect(new Set(duke.map((d) => d.value)).size).toBe(2);
+    for (const d of duke) expect(d.value).toMatch(/^\d+$/);
   });
 });
 

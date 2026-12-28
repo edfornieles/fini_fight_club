@@ -21,7 +21,7 @@ function starts(e: Event): { at: number; timed: boolean } | null {
 const nights = (from: number, to: number) => Math.round((new Date(to).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) / DAY);
 
 /** What to paint its ground in: the shirt it really plays in when we know it, or else TheSportsDB's colours, made easy to tell apart. */
-export const coloursOf = (t: Team) => kitOf(t.strTeam, sportOf(t.strSport), [t.strColour1, t.strColour2]).colours;
+export const coloursOf = (t: Team) => kitOf(t.called ?? t.strTeam, sportOf(t.strSport), [t.strColour1, t.strColour2]).colours;
 
 const ENDED = /^(FT|AET|AOT|AP|PEN|FINAL|MATCH FINISHED|FINISHED|GAME FINISHED|AFTER (EXTRA TIME|OVER ?TIME|PENALTIES))$/i;
 export function gameOf(team: Team, results: readonly Event[], coming: Event | null, now = Date.now()): Game {

@@ -28,8 +28,9 @@ describe("teams", () => {
   it("can be found by typing, colleges once for each sport", () => {
     expect(look("lakers")[0].value).toBe("Los Angeles Lakers");
     expect(look("alabama").map((p) => p.value)).toEqual(["Alabama Crimson Tide football", "Alabama Crimson Tide basketball"]);
-    expect(askFor("Alabama Crimson Tide basketball")).toEqual({ q: "Alabama", sport: "basketball" });
-    expect(askFor("Some Village FC")).toEqual({ q: "Some Village FC", sport: null });
+    expect(askFor("Alabama Crimson Tide basketball")).toMatchObject({ q: "Alabama", sport: "basketball" });
+    expect(askFor("Some Village FC")).toEqual({ q: "Some Village FC", sport: null, id: "" });
+    expect(new Set(PICKS.map((p) => p.id)).size).toBe(PICKS.length);
     for (const p of PICKS) expect(askFor(p.value).sport, p.value).toBe(p.sports[0]);
   });
   it("dress the ground", () => expect(dressed({ ...NO_GAME, us: "Celtic", colours: ["#000000", "#ffff00"] })).toMatchObject({ sport: "soccer", look: "hoops", colours: ["#018749", "#ffffff", "#ffd700"] }));
