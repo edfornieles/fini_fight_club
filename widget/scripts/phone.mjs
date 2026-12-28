@@ -17,10 +17,18 @@ const shot = (n) => { writeFileSync("/tmp/s.png", adb("exec-out", "screencap", "
 // ---- the page, over the WebView's debugging socket
 let socket, asked = 0;
 const waiting = new Map();
+// Google's services update themselves on a phone that has just started, and Android closes every app that was using them. Open it again, at most three times, and say why it went: a crash of our own still fails the run at the end.
+let reopened = 0;
+async function reopen() {
+  if (++reopened > 3) throw new Error("the app won't stay open");
+  note("the app was closed, opening it again: " + sh(`logcat -d | grep -F ${APP} || true`).split("\n").filter((l) => /(Killing|has died|FATAL|am_crash|am_kill)/.test(l) && l.includes(APP)).slice(-3).join(" | ").slice(0, 600));
+  sh(`am start -W -n ${APP}/.MainActivity`);
+}
 async function attach() {
   for (let i = 0; i < 40; i++) {
     try {
-      const pid = sh(`pidof ${APP}`).trim();
+      const pid = sh(`pidof ${APP} || true`).trim();
+      if (!pid) await reopen();
       adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
       const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page");
       socket = new WebSocket(page.webSocketDebuggerUrl);
@@ -91,7 +99,7 @@ async function tapScreen(what, match) { const at = onScreen(match); check(what, 
 const DONE = new Error("done"), front = () => /boo\.fini/.test(sh("dumpsys activity activities | grep -m1 -iE 'topResumedActivity|mResumedActivity'"));
 /** The phone's own back button closes what is open, one thing at a time, and then puts the app away without ending it. Starts with your account open. */
 async function goBack() {
-  const title = "document.querySelector('.sheet h1')?.innerText ?? ''", pid = sh(`pidof ${APP}`).trim();
+  const title = "document.querySelector('.sheet h1')?.innerText ?? ''", pid = sh(`pidof ${APP} || true`).trim();
   sh("input keyevent KEYCODE_BACK");
   check("back goes from your account to the settings", await until(`${title}==='Settings'`, 15000), await page(title));
   sh("input keyevent KEYCODE_BACK");
@@ -100,7 +108,7 @@ async function goBack() {
   sh("input keyevent KEYCODE_BACK");
   await wait(4000);
   check("back puts the app away", !front());
-  check("and it is still running", sh(`pidof ${APP}`).trim() === pid);
+  check("and it is still running", sh(`pidof ${APP} || true`).trim() === pid);
 }
 async function quick() {
   await page(`(()=>{const m=Math.floor(Date.now()/60000),d=Math.floor(m/1440);FiniNative.save(JSON.stringify({adult:true,finis:[1077],favourite:1077,met:m-4320,unwrapped:d,woke:d,links:{1077:{source:"daylight",config:{}}}}));location.reload()})()`);
@@ -120,6 +128,14 @@ sh("settings put global hide_error_dialogs 1");
 try {
   sh(`am start -W -n ${APP}/.MainActivity`);
   await attach();
+  // Only a phone that has settled is worth testing: the same app must still be there after half a minute.
+  for (let same = sh(`pidof ${APP} || true`).trim(), i = 0; i < 4; i++) {
+    await wait(30000);
+    const now = sh(`pidof ${APP} || true`).trim();
+    if (now && now === same && socket.readyState === 1) break;
+    await attach();
+    same = sh(`pidof ${APP} || true`).trim();
+  }
   note("WebView " + (await page("navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0]")));
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
