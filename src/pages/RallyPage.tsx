@@ -814,7 +814,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
 
       {duel && mode === "results" && (
         <>
-          <Glitter world={track} count={duel.winner === "you" ? 34 : 12} falling />
+          {duel.winner !== "them" && <Glitter world={track} count={duel.winner ? 34 : 12} falling />}
           <h2 className="race-loud race-place is-words">{!duel.winner ? "Home!" : duel.winner === "you" ? "You won!" : duel.winner === "them" ? "They won" : "A draw"}</h2>
           <section className="race-panel">
             <header className="race-top is-live">
