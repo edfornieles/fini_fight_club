@@ -232,12 +232,19 @@ try {
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
   // Give it some history, so there are things about the place and it is home for now.
   const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
-  const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
+  // Written behind the page's back, then opened afresh. A page that saves something of its own in between puts back how things were, so look, and do it again.
+  const change = async (o) => {
+    for (let i = 0; i < 3; i++) {
+      await page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}));delete document.documentElement.dataset.ready;setTimeout(()=>location.reload(),0)`);
+      await wait(3000);
+      const open = await until(ready), now = await state();
+      if (Object.keys(o).every((k) => JSON.stringify(now[k]) === JSON.stringify(o[k]))) return open;
+      note("the page saved over the change, trying again");
+    }
+    return false;
+  };
   const has = ["pond", "gnome", "robot", "goal"];
-  await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
-  await page("setTimeout(()=>location.reload(),50)");
-  await wait(3000);
-  check("the app opens again", await until(ready, 60000));
+  check("the app opens again", await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has }));
   check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 240000)); // a slow phone finishes its pictures of the others first
   await wait(4000);
   shot("16-home-with-finds");
@@ -273,9 +280,6 @@ try {
   if (traveller) {
     const london = { value: "51.5,-0.12", label: "London" }, tokyo = { value: "35.69,139.69", label: "Tokyo" };
     await change({ links: { ...(await state()).links, [traveller]: { source: "weather", config: { ...london, towns: [london, tokyo] } } } });
-    await page("setTimeout(()=>location.reload(),50)");
-    await wait(3000);
-    await until(ready);
     await goHome();
     const before = title();
     check("the widget says which town", /· London/.test(before), before);
@@ -295,12 +299,8 @@ try {
     // The widget is showing the Fini picked from its menu, so make that one the favourite: only the favourite goes out.
     const called = (await state()).called, shown = Number(Object.keys(called).find((id) => called[id] === then?.split(" ·")[0]));
     check("know who is on the widget", shown > 0, then);
-    await change({ favourite: shown });
-    await page("setTimeout(()=>location.reload(),50)");
-    await wait(3000);
-    check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
-    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); await goHome(); };
+    check("pictures for its outings", (await change({ favourite: shown })) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
+    const home = async (o) => { await change(o); await wait(2000); await goHome(); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
