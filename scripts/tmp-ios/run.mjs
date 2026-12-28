@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import http from "node:http"; import fs from "node:fs";
 http.createServer((q, r) => { const v = q.url.slice(1); if (v.endsWith(".js")) return r.end(fs.readFileSync(`/tmp/h/${v}`)); r.setHeader("content-type", "text/html"); r.end(`<meta name=viewport content="width=device-width"><p><button id=late style="font-size:40px">late</button><p><button id=now style="font-size:40px">now</button><p><button id=plain style="font-size:40px">plain</button><script src=/${v}.js></script>`); }).listen(8123);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const wd = async (m, p, b) => { const r = await fetch(`http://127.0.0.1:4444${p}`, { method: m, body: b && JSON.stringify(b), headers: { "content-type": "application/json" } }); const j = await r.json(); if (j.value?.error) throw Error(JSON.stringify(j.value).slice(0, 400)); return j.value; };
+const wd = async (m, p, b) => { const r = await fetch(`http://localhost:4444${p}`, { method: m, body: b && JSON.stringify(b), headers: { "content-type": "application/json" } }); const j = await r.json(); if (j.value?.error) throw Error(JSON.stringify(j.value).slice(0, 400)); return j.value; };
 const s = await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": process.argv[2] } } });
 console.log("Safari", s.capabilities.browserVersion, s.capabilities["safari:platformVersion"]);
 const S = `/session/${s.sessionId}`, js = (c) => wd("POST", `${S}/execute/sync`, { script: `return ${c}`, args: [] });

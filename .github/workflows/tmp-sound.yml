@@ -9,11 +9,12 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - run: |
-          mkdir -p /tmp/h /tmp/old && git archive 23478547d29e157d68c1e72173bf0bcffba67963~1 src/lib | tar x -C /tmp/old
+          mkdir -p /tmp/h /tmp/old && git archive 3d6bf8ea src/lib | tar x -C /tmp/old
           npx -y esbuild@0.21 scripts/tmp-ios/entry.ts --bundle --alias:@=$PWD/src/lib --outfile=/tmp/h/new.js
           npx -y esbuild@0.21 scripts/tmp-ios/entry.ts --bundle --alias:@=/tmp/old/src/lib --outfile=/tmp/h/old.js
           sudo safaridriver --enable
           U=$(xcrun simctl list devices available | grep iPhone | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $U; xcrun simctl bootstatus $U
-          safaridriver -p 4444 & sleep 3
+          safaridriver -p 4444 > /tmp/sd.log 2>&1 &
+          for i in $(seq 60); do curl -s localhost:4444/status && break; sleep 1; done; cat /tmp/sd.log
           node scripts/tmp-ios/run.mjs $U
