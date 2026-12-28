@@ -81,3 +81,4 @@ if (!process.env.STANDIN) for (const id of new Set(SHOTS.map((x) => x[2]))) {
   const g = Buffer.from(await (await fetch(`http://localhost:5199/fini-assets/characters/${id}.glb`)).arrayBuffer()), j = JSON.parse(g.subarray(20, 20 + g.readUInt32LE(12)));
   console.log("MODEL", id, (g.length / 1e6).toFixed(1), "MB", Math.round(j.meshes.flatMap((m) => m.primitives).reduce((n, q) => n + (j.accessors[q.indices]?.count ?? 0) / 3, 0)), "triangles");
 }
+// again
