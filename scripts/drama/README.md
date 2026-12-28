@@ -9,3 +9,7 @@ Films a one-minute episode with the real Finiboos. Nothing here ships with the w
 3. Turn each shot into `NN.mp4`, 25 pictures a second: `ffmpeg -framerate 25 -i 00-%04d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p 00.mp4`.
 4. `node scripts/drama/sound.mjs sound.wav` makes the sound and `sound.json`, which says when each word is spoken. No recordings and no paid voices.
 5. `python3 scripts/drama/cut.py <folder of mp4s> sound.wav sound.json <fredoka.ttf> <out.mp4>` adds the words, the title, the sound and the last card. Needs numpy and Pillow.
+
+## Rough scenes
+
+`season/` holds plain 3D scenes for trying out a story before anything is painted: `shots.ts` is who stands where and what the camera does, `film.tsx` draws it. Same steps, with `FOLDER=season/`. The words are kept out of this repository on purpose and are put on afterwards.
