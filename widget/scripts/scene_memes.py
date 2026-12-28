@@ -17,9 +17,7 @@ font = lru_cache(None)(lambda px: ImageFont.truetype(str(FONT), px))
 @lru_cache(None)
 def film(name):
     im, out = Image.open(HERE / f"stickers/filmed/{name}.webp"), []
-    for i in range(im.n_frames):
-        im.seek(i); f = im.convert("RGBA"); f.putalpha(f.getchannel("A").filter(ImageFilter.MinFilter(15)).filter(ImageFilter.GaussianBlur(1)))  # off with the white sticker edge
-        out.append(f)
+    for i in range(im.n_frames): im.seek(i); out.append(im.convert("RGBA"))
     boxes = [f.getchannel("A").getbbox() for f in out]
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
     return [f.crop(box) for f in out]

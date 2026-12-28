@@ -1,2 +1,2 @@
-# The stickers to film. Changing this file films them (see README.md).
+# The stickers to film. Changing this file films them (see README.md). Names that start with c- are actors: no white edge.
 c-robi-sorry c-robi-sly c-gil-calm c-gil-shock c-rich c-rich-talk c-knight c-host c-wave-a c-wave-b c-wave-c c-dance-a c-dance-b c-dance-c c-giant c-giant-soft c-scared-a c-scared-b c-scared-c

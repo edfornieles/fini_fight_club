@@ -34,9 +34,9 @@ if (moves) {
     try { save(at(`../stickers/out/moves/${c}.png`), await page.evaluate((c) => window.__survey(1077, c), c)); } catch (e) { console.log(c, String(e).slice(0, 200)); }
   }
 } else for (const id of asked()) {
-  const began = Date.now(), dir = at(`../stickers/out/${plain ? "plain/" : ""}${id}/`), frames = await page.evaluate((id) => window.__load(id), id);
+  const began = Date.now(), actor = id.startsWith("c-"), dir = at(`../stickers/out/${plain ? "plain/" : ""}${id}/`), frames = await page.evaluate((id) => window.__load(id), id);
   mkdirSync(dir, { recursive: true });
-  for (let i = 0; i < frames; i++) for (const kind of plain ? (i ? ["sticker"] : ["sticker", "bare"]) : ["sticker", "gif"]) save(`${dir}${kind}-${String(i).padStart(3, "0")}.png`, await page.evaluate(([i, k]) => window.__shoot(i, k), [i, kind]));
+  for (let i = 0; i < frames; i++) for (const kind of actor ? ["bare"] : plain ? (i ? ["sticker"] : ["sticker", "bare"]) : ["sticker", "gif"]) save(`${dir}${kind}-${String(i).padStart(3, "0")}.png`, await page.evaluate(([i, k]) => window.__shoot(i, k), [i, kind]));
   console.log(id, frames, "frames", Math.round((Date.now() - began) / 1000) + "s");
   await page.reload(); // a clean stage for the next one
   await page.waitForFunction(() => window.__load, null, { timeout: 60000 });
