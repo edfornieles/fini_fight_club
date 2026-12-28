@@ -24,7 +24,12 @@ use() {
   adb exec-out screencap -p > "$1/release-2.png"
   echo "ok   it works without the internet"
   W=$(adb shell wm size | tail -1 | sed 's/.*: //; s/x.*//'); H=$(adb shell wm size | tail -1 | sed 's/.*x//' | tr -d '\r')
-  for i in 1 2 3 4; do adb shell input tap $((W / 2)) $((H * 42 / 100)); sleep 12; say | grep -q "turn it over" && break; done
+  # Only again if the pack is still shut: one tap too many turns the first card over.
+  for i in 1 2 3; do
+    adb shell input tap $((W / 2)) $((H * 42 / 100))
+    sleep 15
+    say | grep -q "Press the pack" || break
+  done
   adb exec-out screencap -p > "$1/release-3.png"
   wait_for "turn it over" || return 1
   echo "ok   a pack rips in the release version"
