@@ -331,7 +331,7 @@ export function App() {
           <h1 className="logo"><svg viewBox="-30 -30 1528 410" role="img" aria-label="Finiboo"><g fill="#fff" stroke="#fff" strokeWidth="46" strokeLinejoin="round">{LOGO.map(([, d]) => <path key={d} d={d} />)}</g>{LOGO.map(([colour, d]) => <path key={d} fill={colour} fillRule="evenodd" d={d} />)}</svg></h1>
           {screen === "age" ? (
             <>
-              <p>A small creature for your home screen. It cares about whatever you care about.</p>
+              <p>Tell it what you love. It feels what happens.</p>
               <button className="go" onClick={() => { sound.tap(); g.set({ adult: true }); setScreen(g.finis.length ? "home" : "pack"); }}>I'm 14 or over</button>
               <button className="quiet" onClick={() => setScreen("young")}>I'm under 14</button>
               <p className="fine">We count how many people start and come back, never who. You can turn that off in the settings.</p>
