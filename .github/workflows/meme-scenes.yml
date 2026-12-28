@@ -19,13 +19,13 @@ jobs:
         run: echo "ids=$(grep -v '^#' widget/stickers/scenes/paint.txt | tr -s ' ' '\n' | grep . | jq -Rsc 'split("\n")|map(select(.!=""))')" >> "$GITHUB_OUTPUT"
       - id: engine
         uses: actions/cache@v4
-        with: { path: engine, key: sd-cpp-1 }
+        with: { path: engine, key: sd-cpp-2 }
       - if: steps.engine.outputs.cache-hit != 'true'
         run: |
-          git clone -q --depth 1 --recursive --shallow-submodules https://github.com/leejet/stable-diffusion.cpp /tmp/sd
-          cmake -S /tmp/sd -B /tmp/sd/build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DBUILD_SHARED_LIBS=OFF > /dev/null
-          cmake --build /tmp/sd/build -j 4 --target sd-cli | tail -2
-          mkdir -p engine && cp /tmp/sd/build/bin/sd-cli engine/
+          mkdir -p engine; cd engine
+          Z=$(curl -sfL --retry 4 -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/latest | jq -r '.assets[].browser_download_url' | tee /dev/stderr | grep -iE 'linux.*x86_64\.zip$' | grep -viE 'vulkan|rocm|cuda' | head -1)
+          curl -sfL --retry 4 -o e.zip "$Z"; unzip -qoj e.zip; rm e.zip; chmod +x sd-cli; ls -la; LD_LIBRARY_PATH=. ./sd-cli --help | grep -E -- '--(llm|diffusion-model|ref-image|diffusion-fa|steps|cfg-scale|vae) '
+        env: { GH_TOKEN: "${{ github.token }}" }
   paint:
     needs: list
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { sparse-checkout: widget/stickers/scenes }
       - uses: actions/cache/restore@v4
-        with: { path: engine, key: sd-cpp-1, fail-on-cache-miss: true }
+        with: { path: engine, key: sd-cpp-2, fail-on-cache-miss: true }
       - run: |
           get() { # <save as> <model> <which file>
             f=$(curl -sfL --retry 4 "https://huggingface.co/api/models/$2" | jq -r '.siblings[].rfilename' | grep -iE "$3" | head -1); echo "$2 $f"; [ -n "$f" ] || return 1
@@ -48,7 +48,7 @@ jobs:
         run: |
           D=widget/stickers/scenes; S=$(jq -c --arg i "$ID" '.[]|select(.id==$i)' $D/scenes.json)
           ARGS=(); for r in $(jq -r '.like[]?' <<< "$S"); do ARGS+=(-r "$D/$r"); done
-          time engine/sd-cli --diffusion-model klein.gguf --llm words.gguf --vae vae.safetensors --cfg-scale 1 --steps 4 --diffusion-fa -t 4 \
+          export LD_LIBRARY_PATH=engine; time engine/sd-cli --diffusion-model klein.gguf --llm words.gguf --vae vae.safetensors --cfg-scale 1 --steps 4 --diffusion-fa -t 4 \
             -W $(jq '.w//768' <<< "$S") -H $(jq '.h//768' <<< "$S") -s $(jq '.seed//7' <<< "$S") -p "$(jq -r '.paint' <<< "$S")" "${ARGS[@]}" -o /tmp/out.png > /tmp/log.txt 2>&1 || true
           tail -25 /tmp/log.txt; test -s /tmp/out.png; pip install -q pillow
           python3 -c "from PIL import Image; Image.open('/tmp/out.png').convert('RGB').save('$D/$ID.jpg', quality=92)"
