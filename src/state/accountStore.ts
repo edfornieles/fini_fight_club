@@ -242,7 +242,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     if (id && id !== GUEST)
       write(
         creditKey(id),
-        JSON.stringify([...pendingCredits(id), { id: crypto.randomUUID(), amount: Math.round(amount) }]),
+        JSON.stringify([...pendingCredits(id), ...inParts(Math.round(amount)).map((part) => ({ id: crypto.randomUUID(), amount: part }))]),
       );
     const nextStars = stars + Math.round(amount);
     if (id) write(recordKey(id), JSON.stringify({ hand, starters, bench, stars: nextStars }));
@@ -353,6 +353,11 @@ if (isOnline) {
 }
 
 type Credit = { id: string; amount: number };
+/** The most Stars the server takes in one credit (0040_bigger_star_rewards.sql). It refuses the whole sync over a bigger one. */
+export const MOST_AT_ONCE = 400;
+/** A reward as credits the server takes: a first win in a Hard race pays more than one can hold. */
+const inParts = (amount: number) =>
+  Array.from({ length: Math.ceil(amount / MOST_AT_ONCE) }, (_, i) => Math.min(MOST_AT_ONCE, amount - i * MOST_AT_ONCE));
 const creditKey = (id: string) => recordKey(id) + ".credits";
 const syncedKey = (id: string) => recordKey(id) + ".synced";
 /** True once the server has taken over this account's cards; after that, packs must open on the server. */
