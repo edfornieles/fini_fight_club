@@ -9,13 +9,12 @@ import { useNarrow } from "../../hooks/useNarrow";
 import { dailyPicture } from "../../lib/dailyPicture";
 import { cardPicture } from "../cards/FiniCard";
 import { Growth } from "../three/Growing";
-import { inARow, roundLight, underSky } from "./stage";
+import { inARow, roundLight, sulking, underSky } from "./stage";
 import "./teamUps.css";
 
 const HomeScene = lazy(() => import("../home/HomeScene"));
 const Podium = lazy(() => import("./Podium"));
 const DANCE = [["fin_superhappy_jumpwave", "fin_happy_jump"], ["fin_dance"], ["fin_happy_jumpwave", "fin_superhappy_jumpwave"]];
-const WEARY = [["fin_neutral_yawn", "fin_neutral_idle2"], ["fin_neutral_idle2", "fin_neutral_wave"], ["fin_neutral_idle2", "fin_neutral_yawn"]];
 
 export function DailyEnd({ go, back }: { go: DailyGo; back: () => void }) {
   const narrow = useNarrow();
@@ -54,7 +53,7 @@ export function DailyEnd({ go, back }: { go: DailyGo; back: () => void }) {
   return (
     <main className={`fight cup-end is-${go.run.phase}`} data-phase={light}>
       <Suspense fallback={null}>
-        <HomeScene phase={light} world={cup.id} cast={inARow(three, won ? DANCE : WEARY, growth)} aim={narrow ? { ...underSky(true), y: 0.62 } : underSky(false)}>
+        <HomeScene phase={light} world={cup.id} cast={won ? inARow(three, DANCE, growth) : sulking(inARow(three, undefined, growth))} aim={narrow ? { ...underSky(true), y: 0.62 } : underSky(false)}>
           <Suspense fallback={null}><Podium tier={cup.id} phase={light} growth={growth} /></Suspense>
         </HomeScene>
       </Suspense>

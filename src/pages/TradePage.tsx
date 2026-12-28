@@ -13,12 +13,14 @@ import type { Act } from "../components/cards/SwapFx";
 import { flyTo, SwapTray } from "../components/cards/SwapTray";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { ELEMENTS, elementsOf } from "../world/cards";
-import { roster, type Fini } from "../game/run/roster";
+import { ordinary, roster, type Fini } from "../game/run/roster";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { displayFiniName } from "../state/finiNamesStore";
 import { offerFromHash, offerLink, type Offer } from "../state/tradeLinks";
-import { closeOffer, openOffer, sendTrade, useTradeMat } from "../state/tradeMat";
+import { rarityForFini } from "../lib/packRarity";
+import { askTrade, closeOffer, openOffer, sendTrade, useTradeMat } from "../state/tradeMat";
+import { everyone, useVisitors } from "../state/visitors";
 import { SignInDialog } from "../components/SignInDialog";
 import "../styles/finiboo.css";
 import "./collection.css";
@@ -115,15 +117,13 @@ export function TradePage() {
   }, [incoming, navigate, pathname]);
   const [signing, setSigning] = useState(false);
   const mat = useTradeMat();
-  const busy = useRef(false);
-  busy.current = mat.busy;
   const locked = mat.online && (mat.busy || !mat.ready);
 
   const owned = [...(starters ?? []), ...bench];
   const offerable = owned.filter((id) => id !== bestBud).map((id) => byId.get(id)).filter((f): f is Fini => !!f);
   const give = pickedGive && pickedGive !== bestBud && owned.includes(pickedGive) ? pickedGive : null;
   const want = requested && !owned.includes(requested) ? requested : null;
-  const mine = mat.offers.filter((o) => o.mine);
+  const mine = mat.offers.filter((o) => o.mine), waiting = mine.filter((o) => !o.said), answered = mine.filter((o) => o.said);
   const invite = mat.linked?.status === "open" ? mat.offers.find((o) => o.id === mat.linked?.id) : undefined;
   const canSwap = !!invite && owned.includes(invite.want) && !owned.includes(invite.give) && invite.want !== bestBud;
 
@@ -133,8 +133,6 @@ export function TradePage() {
   }
 
   const [copied, setCopied] = useState<string | null>(null);
-  /** The link itself, where the browser won't copy it for them. */
-  const [byHand, setByHand] = useState<string | null>(null);
   // On a phone the link goes straight to whoever they pick.
   const canShare = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
   async function copyLink(id: string) {
@@ -145,7 +143,7 @@ export function TradePage() {
       setCopied(id);
       setTimeout(() => setCopied(null), 2600);
     } catch {
-      setByHand(link);
+      flash("Your browser won't copy it. Press and hold the link below instead.");
     }
   }
   async function shareLink(id: string) {
@@ -193,9 +191,7 @@ export function TradePage() {
     if (!sure) return;
     const { give: giving, want: wanted, listing } = sure;
     setSending(true);
-    // The regular look for news may be under way, and only one request goes out at a time.
-    for (let i = 0; i < 90 && busy.current; i++) await new Promise((go) => setTimeout(go, 100));
-    const result = await sendTrade({ action: listing ? "accept" : "list", listing, giving, wanted });
+    const result = await askTrade({ action: listing ? "accept" : "list", listing, giving, wanted });
     setSending(false);
     setSure(null);
     if (!result) return flash("We couldn't confirm that. Check your cards before you try again.");
@@ -206,6 +202,32 @@ export function TradePage() {
     const made = result.offers.find((o) => o.mine && o.give === giving && o.want === wanted);
     if (made) setShown({ id: made.id, fresh: true, whirling: !still() });
   }
+
+  const [taking, setTaking] = useState(false);
+  /** Takes a card back out of an open offer. The offer stays on the page until the server says it has gone. */
+  async function takeBack(o: Offer) {
+    setTaking(true);
+    const result = await askTrade({ action: "cancel", listing: o.id });
+    setTaking(false);
+    if (!result || result.offers.some((x) => x.id === o.id)) return flash("That didn't go through, so your offer is still open. Try again in a moment.");
+    setShown(null);
+    if (!o.said && result.cards.includes(o.give)) flash(`${nameOf(o.give)} is back. The link you sent has stopped working.`);
+  }
+
+  /** What they turned down, and whether their friend has heard. It stays up after the offer itself has gone. */
+  const [refused, setRefused] = useState<{ offer: Offer; why: NonNullable<Offer["said"]>; told?: boolean } | null>(null);
+  async function sayNo(o: Offer, why: NonNullable<Offer["said"]>) {
+    setRefused({ offer: o, why });
+    closeOffer();
+    const told = !!(await askTrade({ action: why === "favourite" ? "favourite" : "decline", listing: o.id }));
+    setRefused((r) => (r?.offer.id === o.id ? { ...r, told } : r));
+  }
+  // A swap they can never say yes to is turned down for them, so their friend's card isn't left waiting.
+  const never = !invite || turnedOver !== invite.id ? null : owned.includes(invite.give) ? "have" : invite.want === bestBud && owned.includes(invite.want) ? "favourite" : null;
+  useEffect(() => {
+    if (never && invite) void sayNo(invite, never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [never, inviteId]);
 
   async function pick(id: number, card?: HTMLElement) {
     if (flying.current) return;
@@ -222,9 +244,10 @@ export function TradePage() {
     else toTop();
   }
 
+  const out = useVisitors();
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
   // Somebody to show to a person who can't swap yet.
-  const lovely = roster.find((f) => !owned.includes(f.tokenId))?.tokenId ?? roster[0].tokenId;
+  const lovely = ordinary.find((f) => !owned.includes(f.tokenId))?.tokenId ?? roster[0].tokenId;
   if (!starters)
     return (
       <main className="cards-page swap-page">
@@ -257,13 +280,25 @@ export function TradePage() {
   const read = (ids: Pair): [string, string] => [0, 1].map((i) => (ids[i] ? `Read ${nameOf(ids[i]!)}'s card` : "Face down")) as [string, string];
   const note = (toast || mat.error) && <p className="swap-note" role="alert">{toast ?? mat.error}</p>;
 
+  const no = (o: Offer) => o.said === "have" ? `Your friend already has ${nameOf(o.give)}` : o.said === "favourite" ? `${byId.get(o.want)?.name} is your friend's favourite` : "Your friend said no";
+
   let room: ReactNode, choosing = false;
   if (sure) {
-    const ids: Pair = [sure.give, sure.want];
+    const ids: Pair = [sure.give, sure.want], [from, to] = [sure.give, sure.want].map((id) => rarityForFini(byId.get(id)!));
     room = (
       <Room ids={ids} act="ask" title={sure.listing ? "Swap now?" : "Make this offer?"}
         actions={<Sure yes={sure.listing ? "Yes, swap" : "Yes, make it"} busy={sending} onYes={() => void goAhead()} onNo={() => setSure(null)} />}>
         <p>You give {nameOf(sure.give)} #{sure.give} and get {byId.get(sure.want)?.name} #{sure.want}. {sure.listing ? "" : "A friend with your link can accept while you're away. "}Completed swaps are final.</p>
+        {from.stars > to.stars && <p className="swap-note">{nameOf(sure.give)} is {from.label} and {byId.get(sure.want)?.name} is only {to.label}. You'd be giving away the rarer card.</p>}
+      </Room>
+    );
+  } else if (offer?.said) {
+    const ids: Pair = [offer.give, offer.want];
+    room = (
+      <Room ids={ids} act="rest" onCard={readOne(ids)} labels={read(ids)} title={no(offer)}
+        actions={<button type="button" className="fb-button" disabled={taking} onClick={() => void takeBack(offer)}>{taking ? "One moment" : "OK"}</button>}>
+        <p>{nameOf(offer.give)} is free to offer again. The old link has stopped working.</p>
+        {note}
       </Room>
     );
   } else if (offer) {
@@ -276,12 +311,21 @@ export function TradePage() {
             {canShare && <button type="button" className="fb-button" onClick={() => void shareLink(offer.id)}>Send the link</button>}
             <button type="button" className={canShare ? "swap-quiet" : "fb-button"} onClick={() => void copyLink(offer.id)}>{copied === offer.id ? "Copied" : "Copy the link"}</button>
             {quiet("Make another", () => { setShown(null); setSide(0); })}
-            {quiet("Cancel this offer", () => { void sendTrade({ action: "cancel", listing: offer.id }); setShown(null); }, locked)}
+            {quiet(taking ? "Taking it back" : "Cancel this offer", () => void takeBack(offer), taking)}
+            <input className="swap-link" readOnly value={offerLink(offer.id, location.origin)} aria-label="The link" onFocus={(e) => e.target.select()} />
           </>
         }>
         <p>{shown.fresh ? "" : "Waiting for your friend to say yes. "}Only someone with the link can see it, and the first person to accept gets the swap, so don't post it in public.</p>
-        {byHand && <input className="swap-link" readOnly value={byHand} aria-label="The link" ref={(e) => e?.select()} onFocus={(e) => e.target.select()} />}
         {note}
+      </Room>
+    );
+  } else if (refused) {
+    const { offer: o, why, told } = refused, ids: Pair = [o.want, o.give], theirs = byId.get(o.give)?.name;
+    room = (
+      <Room ids={ids} act="rest" onCard={readOne(ids)} labels={read(ids)}
+        title={why === "have" ? `You already have ${theirs}` : why === "favourite" ? `${nameOf(o.want)} stays with you` : "You said no"}
+        actions={<button type="button" className="fb-button" onClick={() => setRefused(null)}>Make your own offer</button>}>
+        <p>{why === "favourite" ? `They asked for ${nameOf(o.want)}, your favourite. ` : ""}{told === undefined ? "Telling your friend." : told ? `Your friend has been told, and can offer ${theirs} again.` : "We couldn't tell your friend, so let them know. They can cancel the offer to get their card back."}</p>
       </Room>
     );
   } else if (mat.linked) {
@@ -289,7 +333,7 @@ export function TradePage() {
     const gone = mat.linked.status === "gone";
     room = gone ? (
       <Room ids={[null, null]} act="rest" title="That swap has finished" actions={<button type="button" className="fb-button" onClick={closeOffer}>Make your own offer</button>}>
-        <p>Your friend cancelled it, or it was already taken.</p>
+        <p>Someone has already said yes to it, or it isn't on offer any more.</p>
       </Room>
     ) : (
       <Room ids={ids} act="pull" onCard={readOne(ids)} labels={read(ids)}
@@ -297,25 +341,25 @@ export function TradePage() {
         actions={open && (
           <>
             {canSwap && <button type="button" className="fb-button" disabled={locked} onClick={() => setSure({ give: invite.want, want: invite.give, listing: invite.id })}>Swap</button>}
-            {quiet(canSwap ? "No thanks" : "Close", closeOffer)}
+            {quiet("No thanks", () => void sayNo(invite, "no"))}
+            {!canSwap && quiet("Close", closeOffer)}
           </>
         )}>
         {open && <p>{canSwap ? `You give ${nameOf(invite.want)} and ${byId.get(invite.give)?.name} is yours.`
-          : owned.includes(invite.give) ? "You already have this one."
-          : invite.want === bestBud ? `They want ${nameOf(invite.want)}, who is your favourite and stays with you.`
-          : `They want ${byId.get(invite.want)?.name}. You need that card to accept.`}</p>}
+          : `They want ${byId.get(invite.want)?.name}. You need that card to accept. If you find it, open the link again.`}</p>}
         {note}
       </Room>
     );
   } else {
     choosing = true;
-    const offered = !!give && mine.some((o) => o.give === give);
+    const offered = waiting.find((o) => o.give === give);
     room = (
       <Room ids={[give, want]} act={give && want ? "pull" : "rest"}
         title={give && want ? `${nameOf(give)} for ${byId.get(want)?.name}` : give ? `${nameOf(give)} for who?` : want ? `Who for ${byId.get(want)?.name}?` : "Swap with a friend"}
         onCard={(at) => { const id = [give, want][at]; setSide(at); if (id) setReading({ id, side: at }); }}
         labels={[give ? `You give ${nameOf(give)}` : "Choose who you give", want ? `You get ${byId.get(want)?.name}` : "Choose who you'd get"]}
-        actions={give && want && <button type="button" className="fb-button" disabled={locked || offered} onClick={() => setSure({ give, want })}>Make the offer</button>}>
+        actions={offered ? <button type="button" className="fb-button" disabled={taking} onClick={() => void takeBack(offered)}>{taking ? "Taking it back" : `Take ${nameOf(offered.give)} back`}</button>
+          : give && want && <button type="button" className="fb-button" disabled={locked} onClick={() => setSure({ give, want })}>Make the offer</button>}>
         <p>{offered ? `${nameOf(give!)} is already in an open offer.` : give && want ? "Your medals and memories stay with you." : side ? "Choose someone your friend has." : "Choose one of yours to give."}</p>
         {note}
       </Room>
@@ -328,15 +372,28 @@ export function TradePage() {
       {choosing && (
         <SwapTray side={side} onSide={setSide} chosen={side ? want : give} onPick={(id, card) => void pick(id, card)}
           empty={side ? "You have everyone there is." : "Nobody to give yet. Your favourite always stays with you, so open another pack first."}
-          choices={side ? roster.filter((f) => !owned.includes(f.tokenId)).map((fini) => ({ fini })) : offerable.map((fini) => ({ fini, not: mine.some((o) => o.give === fini.tokenId) ? "Offered" : undefined }))} />
+          choices={side ? everyone(out, (id) => owned.includes(id)).filter((f) => !owned.includes(f.tokenId)).map((fini) => ({ fini })) : offerable.map((fini) => ({ fini, not: waiting.some((o) => o.give === fini.tokenId) ? "Offered" : undefined }))} />
       )}
       {!sure && (mine.length > 0 || mat.activity.length > 0) && (
         <div className="swap-after">
-          {mine.length > 0 && (
+          {answered.length > 0 && (
+            <section>
+              <header><h2>Not this time</h2></header>
+              <div className="swap-pairs">
+                {answered.map((o) => (
+                  <button key={o.id} type="button" aria-pressed={offer?.id === o.id} onClick={() => { setShown({ id: o.id }); toTop(); }}>
+                    <span><FiniCard fini={byId.get(o.give)!} /><FiniCard fini={byId.get(o.want)!} /></span>
+                    <b>{no(o)}</b>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {waiting.length > 0 && (
             <section>
               <header><h2>Waiting for a friend</h2>{quiet("Check for news", () => void sendTrade(), mat.busy)}</header>
               <div className="swap-pairs">
-                {mine.map((o) => (
+                {waiting.map((o) => (
                   <button key={o.id} type="button" aria-pressed={offer?.id === o.id} onClick={() => { setShown({ id: o.id }); toTop(); }}>
                     <span><FiniCard fini={byId.get(o.give)!} /><FiniCard fini={byId.get(o.want)!} /></span>
                     <b>{both(o)}</b>

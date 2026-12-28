@@ -71,7 +71,7 @@ const standing = (f: DojoFrame) => [...f.you, ...f.them].filter((u) => u.hp > 0)
 export const settleAt = (frame: DojoFrame) =>
   frame.hits.length
     ? shotAt(frame.hits, frame.hits.length - 1) + LAND_AT + 0.35
-    : frame.teamUp
+    : frame.teamUp || frame.own
       ? TEAM_UP_AT
       : 1.1;
 
@@ -82,7 +82,7 @@ export const isEaten = (use: ItemUse) => use.item in SNACKS && !!SNACKS[use.item
 /** Full length of a beat, with time for the next Fini to step up. */
 export function beatSeconds(frame: DojoFrame, index: number, prev?: DojoFrame): number {
   if (index === 0) return INTRO;
-  if (frame.teamUp) return TEAM_UP_TIME;
+  if (frame.teamUp || frame.own) return TEAM_UP_TIME;
   const swap = prev && standing(frame) < standing(prev);
   return settleAt(frame) + (frame.uses?.some(isEaten) ? EAT_TIME : 0) + (swap ? 1.5 : 0.35);
 }

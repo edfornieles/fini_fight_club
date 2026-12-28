@@ -9,7 +9,7 @@
 import { create } from "zustand";
 import { isBestBud, restoreBestBud, clearBestBud } from "./bestBud";
 import type { User } from "@supabase/supabase-js";
-import { roster } from "../game/run/roster";
+import { ordinary, roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
 import { supabase, isOnline } from "../lib/supabase";
 
@@ -61,7 +61,7 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 /** Ten random Finis, with at least two of each role so any team is possible. */
 export function dealHand(): number[] {
-  const deck = shuffle(roster);
+  const deck = shuffle(ordinary);
   const sure = (["tank", "striker", "healer"] as const).flatMap((role) =>
     deck.filter((f) => f.role === role).slice(0, 2),
   );
@@ -268,7 +268,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     const room = MAX_BENCH - bench.length;
     if (room < BONUS_PACK_SIZE) return [];
     const owned = new Set([...starters, ...bench]);
-    const pool = shuffle(roster.filter((f) => !owned.has(f.tokenId)));
+    const pool = shuffle(ordinary.filter((f) => !owned.has(f.tokenId)));
     const count = Math.min(BONUS_PACK_SIZE, room, pool.length);
     const added = pool.slice(0, count).map((f) => f.tokenId);
     if (!added.length) return [];
@@ -328,7 +328,7 @@ function bringGames(id: string) {
 /** Playing first and signing in later must not cost anyone their Fini: move the rest of what
  *  this device kept for the guest to the new account. Returns the guest's best bud. */
 function bringGuestThings(id: string): number | null {
-  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
+  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner", "age"]) {
     const from = `fini.account.${GUEST}.${thing}`, to = `fini.account.${id}.${thing}`;
     const saved = read(from);
     if (saved !== null && read(to) === null) write(to, saved);
@@ -365,6 +365,8 @@ function signedIn(user: User) {
   const bud = user.user_metadata?.bestBud;
   if (account.starters?.includes(bud) || account.bench?.includes(bud)) restoreBestBud(user.id, bud); // otherwise worldSync does, once the cards arrive
   useAccount.setState({ id: user.id, email: user.email, ...account });
+  // Race times from before they logged in belong on the shared board too.
+  setTimeout(() => void import("../lib/rallyBoard").then((board) => board.sendTimes(user.id)).catch(() => {}), 0);
 }
 
 if (isOnline) {

@@ -3,17 +3,17 @@ import { driftTier } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, racePay, RACE_ENERGY, type Trace } from "../game/rally/career";
 import { fullLeft, LATER, payWords, shareOf } from "../game/fullPay";
 import { useEnergy } from "../state/energyStore";
-import { GEAR, GEAR_RACES, type GearId } from "../game/gear";
+import { GEAR, GEAR_RACES } from "../game/gear";
 import { ItemIcon as GearPicture } from "../components/ItemIcon";
 import { formatWait, MAX_ENERGY, msToNext, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
 import { altitude } from "../components/rally/Kart";
-import { careers, readRecord, recordKey } from "../game/rally/records";
-import { submitRally } from "../lib/rallyBoard";
+import { careers, raced, readRecord, recordKey } from "../game/rally/records";
+import { sendTimes } from "../lib/rallyBoard";
 import { RaceButtons, ThumbSteering, useTouch, type Lesson } from "../components/rally/RaceControls";
 import { Glitter, icons, ItemGuide, RaceSheet } from "../components/rally/RaceMenus";
-import { items, nextItem, type Item } from "../game/rally/items";
+import { items, ITEM_SAYS, nextItem, type Item } from "../game/rally/items";
 import { useMemo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Portrait, PortraitCanvas } from "../components/three/RunPortraits";
 import { Link, useSearchParams } from "react-router-dom";
@@ -57,7 +57,7 @@ const COURSE: Record<Track, { name: string; rays: [string, string]; first?: stri
   star: { name: "Starlight", rays: ["#5b3fe0", "#7257f2"], first: "Finish Coral Cove" },
 };
 /** What this person has already done in a race, so the tips for it stay away. */
-const LEARNED = "fini.rally.learned", SIDES = "fini.rally.swapSides";
+const LEARNED = "fini.rally.learned", SIDES = "fini.rally.swapSides", LEVEL = "fini.rally.level";
 const saved = (key: string) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
 const save = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* it just shows again next time */ } };
 const mapBox = (track: Track) => {
@@ -122,7 +122,9 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
     Object.assign(race, newRace(1, cup, value));
     changeSearch({ track: value }, { replace: true });
   }
-  const [cup, setCup] = useState(0),
+  // Harder races and paint open with every race they finish, whoever drives.
+  const [runs, setRuns] = useState(() => raced(owner));
+  const [cup, setCup] = useState(() => (runs >= (cups[Number(saved(LEVEL))]?.unlock ?? Infinity) ? Number(saved(LEVEL)) : 0)),
     [paint, setPaint] = useState(book?.paint ?? 0),
     [ghost, setGhost] = useState(true);
   const [reward, setReward] = useState(0),
@@ -150,26 +152,21 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
       here = false;
     };
   }, [driver.tokenId, ownsDriver]);
-  // What they set off in, so its last race still shows it.
-  const [raceGear, setRaceGear] = useState<GearId>();
   const [unlockText, setUnlockText] = useState("");
   const garage = useRef<HTMLDialogElement>(null);
   const trace = useRef<Trace>([]),
     replay = useRef<Trace>([]);
   const score = useRef<ReturnType<typeof createScore> | null>(null);
-  const runs = book?.races ?? 0,
-    prior = book?.cups?.[cupSlot(track, cup)];
+  const prior = book?.cups?.[cupSlot(track, cup)];
   const paintIndex = paints[paint]?.unlock <= runs ? paint : 0;
   const ghostPosition = ghostAt(replay.current, race.elapsed);
   const gap = ghostPosition ? Math.round(ghostPosition.distance - race.cars[0].distance) : 0;
-  const activeCup = cups[cup];
   function pickDriver(f: typeof driver) {
     const next = readRecord(recordKey(owner, f.tokenId));
     choose(f);
     setBook(next);
     setPaint(next?.paint ?? 0);
     duel?.pick(f.tokenId);
-    if ((next?.races ?? 0) < activeCup.unlock) setCup(0);
   }
   const [mode, setMode] = useState<Mode>("menu");
   const guide = useRef<HTMLDialogElement>(null);
@@ -246,7 +243,6 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
       race,
       newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track, wearing ?? {}, ownsDriver ? edgeOf(driver.tokenId) : 0),
     );
-    setRaceGear(worn);
     if (worn) energy.raceInGear(driver.tokenId);
     // Local testing only: ?at=440 starts every kart that many metres into the lap.
     const jump = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get("at")) : 0;
@@ -478,10 +474,11 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
       setReward(earned);
       setLess(share > 0 && share < 1);
       setPrizeSnack(earned ? pay.snack : null);
+      setRuns(runs + 1);
       setUnlockText(
         [
-          ...cups.filter((c) => c.unlock === result.races).map((c) => ["Easy", "Medium", "Hard"][cups.indexOf(c)] + " races are open"),
-          ...paints.filter((c) => c.unlock === result.races).map((c) => c.name + " paint is yours"),
+          ...cups.filter((c) => c.unlock === runs + 1).map((c) => ["Easy", "Medium", "Hard"][cups.indexOf(c)] + " races are open"),
+          ...paints.filter((c) => c.unlock === runs + 1).map((c) => c.name + " paint is yours"),
         ]
           .filter(Boolean)
           .join(". "),
@@ -502,7 +499,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
           setStarOpen(true);
         }
         if (account.id === owner && account.starters?.includes(driver.tokenId))
-          void submitRally(track, driver.tokenId, trackBook(result, track));
+          void sendTimes(owner);
       } catch {
         saveFailed(true);
       }
@@ -545,7 +542,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
   );
   const feedThem = tired && (
     <p className="race-tired" role="status">
-      {asleep} <Link to="/start">Feed {name}</Link>
+      {asleep} <Link to={`/start?feed=${driver.tokenId}`}>Feed {name}</Link>
     </p>
   );
   return (
@@ -560,7 +557,6 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
           race={race}
           view={mode === "menu" ? "menu" : mode === "paused" ? "paused" : mode === "results" ? "won" : "race"}
           ids={ids}
-          gear={mode === "menu" ? worn : raceGear}
           advance={advance}
           mirror={mirror}
         />
@@ -743,7 +739,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
                   ? ignition.current > 2
                     ? "Too soon. Let go, then hold again"
                     : "Keep holding"
-                  : `Hold ${touch ? "Rev" : "↑"} when you see 2`}
+                  : `Hold ${touch ? "Go" : "↑"} when you see 2`}
               </small>
               <div className="race-launch">
                 <i style={{ left: ((3 - timer.current) / 3) * 100 + "%" }} />
@@ -756,14 +752,15 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
             </div>
           ) : race.notice > 0 ? (
             <div className="race-shout race-notice race-loud" key={race.event}>
-              {race.message}
+              {race.message.split(ITEM_SAYS)[0]}
+              {race.message.includes(ITEM_SAYS) && <small>{race.message.split(ITEM_SAYS)[1]}</small>}
             </div>
           ) : null}
           {duel?.call != null && <div className="race-word is-danger">They’re home. {duel.call} seconds left</div>}
           {race.boost > 0 && <div className="race-speedlines" />}
           {car.mist > 0 && <div className="rally-mist" />}
           {race.shots.some((s) => s.target === 0) && <div className="race-word is-danger">Look out behind!</div>}
-          {race.draft > 0.15 && !race.boost && <div className="race-word">Slipstream</div>}
+          {race.draft > 0.15 && !race.boost && <div className="race-word">Stay behind them for a boost</div>}
           {mode === "driving" && race.elapsed > 1 && !race.throttle && !race.boost && <div className="race-word">Hold ↑ to go</div>}
           {!touch && lesson.current === "steer" && mode === "driving" && race.elapsed > 0.8 && race.throttle && (
             <div className="race-word">← → to steer</div>
@@ -889,13 +886,18 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
             )}
             {failed && <p className="race-tired">This result couldn't be saved on this device.</p>}
             {feedThem}
-            <div className="race-next">
+            <div className="race-after">
               <button className="race-go" disabled={tired} onClick={start}>
                 <span className="race-loud">Race again</span>
               </button>
-              <button className="race-plain" onClick={() => { leave(); if (justOpened) selectTrack(justOpened); }}>
-                {justOpened ? `See ${COURSE[justOpened].name}` : "Done"}
-              </button>
+              <div className="race-two">
+                <button className="race-plain" onClick={() => { leave(); if (justOpened) selectTrack(justOpened); }}>
+                  {justOpened ? `See ${COURSE[justOpened].name}` : "Change race"}
+                </button>
+                <Link className="race-plain" to="/start">
+                  My Guys
+                </Link>
+              </div>
             </div>
             <PlayMore />
           </section>
@@ -937,7 +939,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
             const more = c.unlock - runs,
               done = book?.cups?.[cupSlot(track, i)];
             return (
-              <button key={c.name} aria-pressed={cup === i} disabled={more > 0} onClick={() => setCup(i)}>
+              <button key={c.name} aria-pressed={cup === i} disabled={more > 0} onClick={() => { setCup(i); save(LEVEL, String(i)); }}>
                 <b>{["Easy", "Medium", "Hard"][i]}</b>
                 <small>{more > 0 ? `${more} more ${more === 1 ? "race" : "races"}` : done ? ordinal[done.place] : `Win ${shareOf(placePrize(1, i), left ? 1 : LATER)} Stars`}</small>
               </button>

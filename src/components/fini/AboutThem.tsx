@@ -7,6 +7,9 @@ import { readRecord, recordKey } from "../../game/rally/records";
 import type { Fini } from "../../game/run/roster";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import { RARITY_PERKS, rarityForTier } from "../../lib/packRarity";
+import { useAge } from "../../state/ageStore";
+import { useChatMemory } from "../../state/chatMemoryStore";
+import { kept } from "../../game/notes";
 import { useAwaken } from "../../state/awakenStore";
 import { ALL_JOBS_BONUS, JOB_STARS, JOBS, useDaily } from "../../state/dailyStore";
 import { remember, useDiary } from "../../state/diaryStore";
@@ -21,6 +24,7 @@ import { Stitches } from "./Stitches";
 import { CardOpen } from "../cards/CardOpen";
 import { FiniCard } from "../cards/FiniCard";
 import "../notebook.css";
+import { AGES, type SaidAge } from "../../world/ages";
 import { inOrder, loreOf, pagesAbout, retold, type Page } from "../../world/lore";
 
 type Props = { tokenId: number; fini?: Fini; name: string; mine: boolean; isBud: boolean; linked: LinkedMood };
@@ -48,6 +52,7 @@ export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
 function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini; name: string; linked: LinkedMood }) {
   const points = useFriendPoints(tokenId), { level: bond, index, next } = levelFor(points);
   const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId), races = readRecord(recordKey(career.owner, tokenId));
+  const age = useAge((s) => s.age), notes = useChatMemory((s) => kept(s.byFini[tokenId], Date.now()).length);
   const nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
   const [editing, setEditing] = useState(false), credit = linked.linked ? moodSourceById(linked.sourceId!)?.credit : undefined;
   const save = (e: FormEvent<HTMLFormElement>) => {
@@ -76,6 +81,13 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
             <button className="fb-button">Save</button>
           </form>
         ) : <>{nickname || "Nothing yet"}<span className="them__acts"><button type="button" onClick={() => setEditing(true)}>{nickname ? "Change" : "Pick a name"}</button></span></>}</dd></div>}
+        <div className="is-wide them__age"><dt><label htmlFor="your-age">Your age</label></dt><dd>
+          <select id="your-age" value={age ?? "unsaid"} onChange={(e) => useAge.getState().say(e.target.value as SaidAge)}>
+            <option value="unsaid">Not said</option>
+            {Object.entries(AGES).map(([id, words]) => <option key={id} value={id}>{words}</option>)}
+          </select>
+          <small>So {name} talks to you properly. It stays on this device.</small></dd></div>
+        <div className="is-wide"><dt>Remembers about you</dt><dd>{notes === 0 ? "Nothing yet" : notes === 1 ? "1 thing" : `${notes} things`}<span className="them__acts"><Link to={`/memory?of=${tokenId}`}>{notes ? "Read and change" : "How it works"}</Link></span></dd></div>
         <Awaken tokenId={tokenId} fini={fini} name={name} close={index >= 3} />
       </dl>
   );

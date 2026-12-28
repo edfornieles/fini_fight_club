@@ -1,7 +1,7 @@
 import { steerKart, driftBoost, driftTier } from "./handling";
 import type { RaceGear } from "../gear";
 import type { Spot, Use } from "./duel";
-import { announce, collect, tickItems, useItem, itemLook, items, slowFor, spared, type Item, type Shot } from "./items";
+import { announce, ITEM_SAYS, collect, tickItems, useItem, itemLook, items, slowFor, spared, type Item, type Shot } from "./items";
 import {
   cups,
   island,
@@ -266,7 +266,7 @@ export function step(r: Race, controls: Controls, dt: number) {
     if (r.draft >= 1) {
       r.boost = 1.35;
       r.draft = 0;
-      announce(r, "Slipstream boost!");
+      announce(r, "Boost!");
     }
   }
   const canDrift = controls.drift && !grass && hero.speed > 13 && hero.air === 0 && !hero.slow && !hero.pilot;
@@ -279,12 +279,12 @@ export function step(r: Race, controls: Controls, dt: number) {
       r.charge + dt * (0.55 + Math.abs(turn) * 9 + Math.max(0, Math.sign(turn) * hero.rack) * 0.23),
     );
     if (driftTier(r.charge) > driftTier(was))
-      announce(r, ["", "Blue sparks!", "Amber sparks!", "Release for turbo!"][driftTier(r.charge)]);
+      announce(r, ["", "Blue sparks!", "Amber sparks!", "Let go now!"][driftTier(r.charge)]);
   }
   if (!controls.drift || grass || hero.slow) {
     if (r.charge >= 0.42 && !grass && !hero.slow) {
       r.boost = Math.max(r.boost, driftBoost[driftTier(r.charge)] + (driftTier(r.charge) === 3 ? r.gear.drift ?? 0 : 0));
-      announce(r, r.charge === 1 ? "Super drift!" : "Drift boost!");
+      announce(r, r.charge === 1 ? "Super slide!" : "Slide boost!");
     }
     r.charge = 0;
   }
@@ -304,13 +304,15 @@ export function step(r: Race, controls: Controls, dt: number) {
     car.slow = Math.max(0, car.slow - dt);
     if (car.roulette) {
       car.roulette = Math.max(0, car.roulette - dt);
-      if (!i && !car.roulette && car.held)
-        announce(r, itemLook(car.held, r.track).name + " · " + items[car.held][0]);
+      if (!i && !car.roulette && car.held) {
+        announce(r, itemLook(car.held, r.track).name + ITEM_SAYS + items[car.held][0]);
+        r.notice = 1.8; // long enough to read
+      }
     }
     car.delay = Math.max(0, car.delay - dt);
     if (car.held && car.air === 0 && (i ? car.delay === 0 : controls.drop)) {
       const kind = useItem(r, i);
-      if (!i && kind) announce(r, itemLook(kind, r.track).name + " · " + items[kind][0]);
+      if (!i && kind) announce(r, itemLook(kind, r.track).name);
       if (!i && kind) r.friend?.used.push({ n: r.friend.used.length + 1, kind, lane: car.lane, distance: car.distance });
     }
     const curve = i ? bend(car.distance) : turn;

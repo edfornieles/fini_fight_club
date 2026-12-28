@@ -59,6 +59,13 @@ const models = {
     return g.add(turned([[0.19, -0.34], [0.2, -0.16], [0.1, 0.2], [0.03, 0.55], [0, 0.7]], 24, 18), (p, c) => ramp(c, p.y + 0.4, "#ffe58a", "#ff9d4a", "#ff6aa8", "#a98bff"), { glow: 1, brush: 0.5, line: 0.4 }).done(1);
   },
   bolt: giftModels.bolt,
+  /** The left half of a big biscuit, broken down the middle. */
+  half: () => {
+    const g = new Painting().add(pillow((u) => { const a = Math.PI / 2 + Math.min(1, u / 0.62) * Math.PI, d = clamp((u - 0.62) / 0.38); return d ? [Math.sin(d * TAU * 2) * 0.035, -0.5 + d] : [Math.cos(a) * 0.5, Math.sin(a) * 0.5]; }, 0.1, undefined, 60, 8), (p, c) => ramp(c, 0.95 - Math.hypot(p.x, p.y) * 1.5 + Math.sin(p.x * 23 + p.y * 17) * 0.05, "#a3601f", "#dc983f", "#f6c878"), { brush: 1 });
+    for (const [x, y, r] of [[-0.3, 0.16, 0.07], [-0.14, 0.3, 0.06], [-0.13, 0.03, 0.075], [-0.33, -0.12, 0.06], [-0.16, -0.26, 0.07]]) g.add(ball, "#5b2f16", { gloss: 0.7, line: 0 }, [x, y, 0.085], [0, 0, 0], [r, r, r * 0.6]);
+    return g.done(1);
+  },
+  crumb: () => new Painting().add(ball, "#dc983f", { brush: 1 }, [0, 0, 0], [0, 0, 0], [0.4, 0.32, 0.36]).done(1),
 };
 type Thing = keyof typeof models;
 
@@ -102,6 +109,25 @@ const ACTS: Record<TeamUpId, Act[]> = {
     return { x: x - dir * (1 - u) * 2.2, y: 0.2 + (1 - u) * 4.6, z, size: u <= 0 || u >= 1 ? 0 : 0.95, turn: [0, 0, dir * 0.45] };
   } }],
 };
+/** Fair Shares: a biscuit comes out of whoever has more, is snapped in two above them both, and each gets a half. */
+const SHARE: Act[] = [
+  { thing: "half", n: 2, move: (i, { t, foe, dir }) => {
+    const come = ease(clamp((t - 0.1) / 0.55)), go = ease(clamp((t - 1.2) / 0.5)), snap = spring((t - 0.95) / 0.2), s = i ? 1 : -1;
+    // The half on the left goes to whoever stands on the left.
+    const mine = (s < 0) === (dir > 0), to: V3 = mine ? [0, 0.9, 0.45] : [foe[0], 0.9, foe[2] + 0.45], mid: V3 = [foe[0] / 2, 1.75, foe[2] / 2 + 0.5];
+    const spin = (1 - come) * 4, apart = 0.17 + 0.17 * snap, [x, y, z] = go ? toss([mid[0] + s * apart, mid[1], mid[2]], to, go, 0.35) : toss([foe[0], 0.9, foe[2] + 0.45], mid, come, 0.3);
+    return { x: x + (go ? 0 : s * apart * Math.cos(spin)), y: y + (go ? 0 : s * apart * Math.sin(spin)), z, size: 1.05 * Math.min(1, come * 3) * (1 - 0.45 * go) * (1 - clamp((t - 1.72) / 0.22)), turn: [0, 0, (i ? Math.PI : 0) + spin + s * go * 1.4 - s * 0.12 * snap] };
+  } },
+  { thing: "crumb", n: 16, move: (i, { t, foe }) => {
+    const u = clamp((t - 0.95) / 0.75), a = mix(i) * TAU, r = u * (0.35 + mix(i, 2) * 0.7);
+    return { x: foe[0] / 2 + Math.cos(a) * r, y: 1.75 + Math.sin(a) * r * 0.8 + (mix(i, 3) - 0.5) * 0.7 - u * u * 1.1, z: foe[2] / 2 + 0.55 + (mix(i, 4) - 0.5) * 0.6 * u, size: u > 0 && u < 1 ? 0.13 * (1 - u * 0.7) : 0, turn: [a + t * 5, t * 4, 0] };
+  } },
+];
+export function ShareShow({ start, front, foe, still }: { start: MutableRefObject<number>; front: V3; foe: V3; still: boolean }) {
+  const from: V3 = [foe[0] - front[0], 0, foe[2] - front[2]], stage = { dir: Math.sign(from[0]) || 1, back: from, foe: from, still };
+  return <group position={front}>{SHARE.map((act) => <Actors key={act.thing} act={act} start={start} stage={stage} />)}</group>;
+}
+
 /** What the pair themselves do meanwhile: the one in front grows, takes off, or just jumps for joy. */
 export const STUNT: Partial<Record<TeamUpId, "grow" | "launch">> = { spurt: "grow", liftoff: "launch" };
 /** How high the one in front is, and how big, `t` seconds in. */

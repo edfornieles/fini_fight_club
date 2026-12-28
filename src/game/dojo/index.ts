@@ -12,7 +12,7 @@ import { offerFor, takeSurprise } from "./surprises";
 import { giveSnack, MOVE_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
-import { roster, type Fini } from "../run/roster";
+import { ordinary, roster, type Fini } from "../run/roster";
 import { BROKEN } from "../meet";
 import type {
   DojoBattleResult,
@@ -81,6 +81,11 @@ export function awaken(u: DojoUnit, f: Fini, steps: number): DojoUnit {
   return { ...u, atk: u.atk + up.atk - was.atk, hp: u.hp + up.hp - was.hp, special: up.special ?? u.special };
 }
 
+/** The first new special with a power of its own, in place of the one his rarity brings. */
+const MARXBOO = 11818;
+/** How much richer in health the other one must be before Fair Shares is worth using up. */
+const SHARE_GAP = 2;
+
 export function baseUnit(f: Fini, displayName?: string): DojoUnit {
   // Rarity counts in battle, exactly as the card promises (packRarity RARITY_PERKS).
   const tier = f.tier ?? 1;
@@ -100,7 +105,7 @@ export function baseUnit(f: Fini, displayName?: string): DojoUnit {
     moveLv: 1,
     held: null,
     sparks: 0,
-    ...(tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
+    ...(f.tokenId === MARXBOO ? { special: "share" as const } : tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
   };
 }
 
@@ -115,7 +120,7 @@ export function generateRival(
   tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
   // `yours` keeps out copies of your own Finis, and anyone already met in this cup.
-  const pool = roster.filter((f) => f.tokenId !== BROKEN && !yours.includes(f.tokenId));
+  const pool = ordinary.filter((f) => f.tokenId !== BROKEN && !yours.includes(f.tokenId));
   const picks: Fini[] = [];
   while (picks.length < 3) {
     const f = rng.pick(pool);
@@ -154,7 +159,7 @@ export function newDojoRun(
   const squad =
     chosen.length === 3
       ? chosen
-      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(roster.filter((f) => f.role === role)));
+      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(ordinary.filter((f) => f.role === role)));
   const rival = generateRival(
     1,
     createRng(seed ^ 0x5f37),
@@ -260,8 +265,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     if (item === u.held) u.spent = true;
   };
 
-  const pushFrame = (entrants?: DojoFrame["entrants"], teamUp?: DojoFrame["teamUp"]) => {
-    frames.push({ you: you.map(snap), them: them.map(snap), hits, notes, uses, entrants, ...(teamUp && { teamUp }) });
+  const pushFrame = (entrants?: DojoFrame["entrants"], teamUp?: DojoFrame["teamUp"], own?: DojoFrame["own"]) => {
+    frames.push({ you: you.map(snap), them: them.map(snap), hits, notes, uses, entrants, ...(teamUp && { teamUp }), ...(own && { own }) });
     hits = [];
     notes = [];
     uses = [];
@@ -464,11 +469,24 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
       }
     }
 
+    // Fair Shares waits for someone with more health, then has a beat to itself.
+    const sharer = [[a, b], [b, a]].find(([u, foe]) => u.special === "share" && u.specialReady && foe.hp >= u.hp + SHARE_GAP);
+    if (sharer) {
+      const [u, foe] = sharer, all = u.hp + foe.hp;
+      u.specialReady = false;
+      u.hp = Math.ceil(all / 2);
+      foe.hp = all - u.hp;
+      u.maxHp = Math.max(u.maxHp, u.hp);
+      notes.push(`${u.name} used Fair Shares: ${u.hp} ♥ each`);
+      pushFrame(undefined, undefined, { side: sideOf(u), tokenId: u.tokenId, name: "Fair Shares", does: `${u.hp} ♥ each` });
+      continue;
+    }
+
     const mA = familyMultiplier(a.family, b.family);
     const mB = familyMultiplier(b.family, a.family);
     // Rarity specials fire as both Finis square up, before either swings, so neither side goes first.
     for (const u of [a, b]) {
-      if (!u.specialReady) continue;
+      if (!u.specialReady || u.special === "share") continue;
       u.specialReady = false;
       if (u.special === "rainbow") {
         u.burstNow = true;

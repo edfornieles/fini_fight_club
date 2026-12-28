@@ -1,11 +1,13 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour, or on a plain colour around a pack. */
-import { type ReactNode, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera, Vector3 } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { CupWorld, type World } from "../three/CupWorld";
+import type { LandName } from "../three/landscapes/scenes";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
+import type { FaceExpression } from "../../lib/finiFaceMood";
 import { HELLO_MS, IDLES } from "./idles";
 import { knownOutline } from "../../lib/finiFit";
 import { useOnScreen } from "../../hooks/useOnScreen";
@@ -15,6 +17,8 @@ export type Standing = {
   tokenId: number; x: number; z?: number; /** Off the ground, on something. */ y?: number; /** How much of that height there is right now, 0 to 1, while it is still growing. */ lift?: () => number; turn?: number;
   /** What to do over and over, instead of a hello and then quiet things. */
   clips?: string[];
+  /** The face they hold, instead of their own happy one. */
+  face?: FaceExpression;
   /** Tells it apart from the same Finiboo standing elsewhere: one watching the pack, one chosen from it. */
   key?: string;
   onPress?: () => void;
@@ -25,16 +29,18 @@ export type Standing = {
  *  two-unit Finiboo fills. `across`: world width that must always fit. `at`: which spot in the meadow is in the middle. */
 export type Aim = { x: number; y: number; tall: number; across?: number; at?: number };
 
+/** Fetched only for those who live in a city. */
+const Landscape = lazy(() => import("../three/landscapes/Landscape").then((m) => ({ default: m.Landscape })));
 const IDLE_MS = 9000;
 
-export default function HomeScene({ cast, phase, aim, plain = false, world, children }: { cast: Standing[]; phase: DayPart; /** A game's own world instead of the meadow. */ world?: World; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
+export default function HomeScene({ cast, phase, aim, plain = false, world, land, children }: { cast: Standing[]; phase: DayPart; /** A game's own world instead of the meadow. */ world?: World; /** The painted city they live in, instead of the meadow. */ land?: LandName | null; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
   const light = partLight(plain ? "day" : phase), dim = !plain && isDark(phase) ? 0.7 : 1;
   const [box, onScreen] = useOnScreen(), alone = cast.length === 1 && !cast[0].onPress && !cast[0].clips ? cast[0] : null;
   return (
     <div ref={box} className="home-scene" style={{ position: "absolute", inset: 0 }}><Canvas shadows gl={{ stencil: true }} frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
       {plain ? <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 30]} /><shadowMaterial color="#1a0f4a" opacity={0.32} /></mesh>
-        : <Suspense fallback={null}><Meadow phase={phase} world={world} /></Suspense>}
+        : <Suspense fallback={null}>{land && !world ? <Landscape name={land} phase={phase} light /> : <Meadow phase={phase} world={world} />}</Suspense>}
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />
@@ -64,7 +70,7 @@ function Meadow({ phase, world }: { phase: DayPart; world?: World }) {
   return <group ref={all}>{world ? <CupWorld tier={world} phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
 }
 
-function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, picked, measured }: Standing & { measured: boolean }) {
+function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, face, onPress, picked, measured }: Standing & { measured: boolean }) {
   const [step, setStep] = useState(-1);
   // Standing and breathing is enough for anyone who has asked for less movement.
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -90,7 +96,7 @@ function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, pic
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
       {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
-      <FiniModel tokenId={tokenId} mood="happy" clip={still ? "fin_neutral_idle" : clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
+      <FiniModel tokenId={tokenId} mood="happy" face={face} clip={still ? "fin_neutral_idle" : clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
     </group>
   );
 }

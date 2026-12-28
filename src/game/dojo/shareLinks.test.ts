@@ -1,10 +1,13 @@
-import { roster } from "../run/roster";
+import { existsSync, readFileSync } from "node:fs";
+import { ordinary, roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
 import { readLive, sharePath } from "./shareLinks";
 // @ts-expect-error plain JS, shared with the Vercel functions
-import { FINIS, readShare, teamIds } from "../../../api/_lib/share.js";
+import { FINIS, nameOf, readShare, teamIds } from "../../../api/_lib/share.js";
+// @ts-expect-error plain JS
+import { GET as share } from "../../../api/share.js";
 // @ts-expect-error plain JS
 import { finiFor, GET, messages } from "../../../api/daily.js";
 
@@ -12,8 +15,8 @@ const q = (s: string) => readShare(new URLSearchParams(s));
 
 describe("link previews", () => {
   it("knows every Fini in the game by the same name", () => {
-    expect(Object.keys(FINIS).map(Number).sort()).toEqual(roster.map((f) => f.tokenId).sort());
-    for (const f of roster) expect(FINIS[f.tokenId][0]).toBe(f.name);
+    expect(Object.keys(FINIS).map(Number).sort()).toEqual(ordinary.map((f) => f.tokenId).sort());
+    for (const f of roster) expect(nameOf(f.tokenId)).toBe(f.name);
   });
   it("accepts any team the game can share", () => {
     for (let seed = 1; seed < 60; seed++) {
@@ -37,6 +40,22 @@ describe("link previews", () => {
     // From when this was a weekly puzzle, scored in points.
     expect(q("puzzle=1&score=117&trio=1-10-112").title).toBe("Cup of the day");
     expect(q("puzzle=1&score=7&trio=1-1-constructor").title).toBe("Cup of the day");
+  });
+  it("shows chat apps each Finiboo, and the makers' and swap pages, without sending anyone away", async () => {
+    for (const f of roster) expect(q("fini=" + f.tokenId)).toMatchObject({ ids: [String(f.tokenId)], title: `This is ${f.name}`, to: "/fini/" + f.tokenId, stay: true });
+    expect(q("page=make").to).toBe("/make");
+    expect(q("fini=constructor").to).toBe("/");
+    const page = await share(new Request("https://fini.boo/api/share?fini=1207")).text();
+    expect(page).toContain("https://fini.boo/api/card?fini=1207");
+    expect(page).not.toMatch(/refresh|location\.replace|noindex/);
+  });
+  it("has a cut-out of everyone for the pictures", () => {
+    for (const f of roster) expect(existsSync(`public/share/${f.tokenId}.png`)).toBe(true);
+  });
+  it("uses the same picture for the front page as index.html, and it is there", () => {
+    const home = q("").image as string;
+    expect(readFileSync("index.html", "utf8")).toContain(`content="https://fini.boo${home}"`);
+    expect(existsSync("public" + home)).toBe(true);
   });
   it("sends puzzle links to the cup of the day", () => {
     expect(sharePath("/puzzle")).toBe("/run#daily");

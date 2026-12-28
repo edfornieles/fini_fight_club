@@ -7,6 +7,8 @@ import type { DayPart } from "../../lib/dayparts";
 import HomeScene, { type Aim } from "../home/HomeScene";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { glow, Halo, useDrawn } from "../three/diorama";
+import type { FaceExpression } from "../../lib/finiFaceMood";
+import { face, SULKS } from "../../lib/sulks";
 import { FiniModel } from "../three/FiniModel";
 import type { World } from "../three/CupWorld";
 import { Pad } from "../three/Voltara";
@@ -36,24 +38,26 @@ export default function PartyScene({ kind, ...rest }: Props & { kind: Player["ki
   );
 }
 
+type Act = { clip: string; speed?: number; /** Instead of their own happy one. */ face?: FaceExpression };
+const SHOCKED = face("wide", "o", "worried");
 /** Somebody who can be moved about every frame, and told what to do now and then. */
-function Actor({ id, move, act, stone, scale = 1 }: { id: number; move: (g: Group, dt: number) => void; act: () => { clip: string; speed?: number }; /** Turned to stone right now. */ stone?: () => boolean; scale?: number }) {
-  const g = useRef<Group>(null), [now, setNow] = useState(() => ({ speed: 1, ...act() })), latest = useRef({ move, act, stone }), marble = useRef(false);
+function Actor({ id, move, act, stone, scale = 1 }: { id: number; move: (g: Group, dt: number) => void; act: () => Act; /** Turned to stone right now. */ stone?: () => boolean; scale?: number }) {
+  const g = useRef<Group>(null), [now, setNow] = useState<Act>(() => ({ speed: 1, ...act() })), latest = useRef({ move, act, stone }), marble = useRef(false);
   latest.current = { move, act, stone };
   useFrame((_, dt) => {
     latest.current.move(g.current!, Math.min(dt, 0.1));
     const turned = !!latest.current.stone?.();
     if (turned || marble.current) petrify(g.current!, turned);
     marble.current = turned;
-    const next = { speed: 1, ...latest.current.act() };
-    if (next.clip !== now.clip || next.speed !== now.speed) setNow(next);
+    const next: Act = { speed: 1, ...latest.current.act() };
+    if (next.clip !== now.clip || next.speed !== now.speed || next.face !== now.face) setNow(next);
   });
   useEffect(() => void g.current?.traverse((o) => { o.castShadow = true; }), []);
   return (
     <group ref={g} scale={scale}>
       <ArenaErrorBoundary fallback={null} resetKey={id}>
         <Suspense fallback={null}>
-          <FiniModel tokenId={id} mood="happy" clip={now.clip} timeScale={now.speed} compact />
+          <FiniModel tokenId={id} mood="happy" face={now.face} clip={now.clip} timeScale={now.speed} compact />
         </Suspense>
       </ArenaErrorBoundary>
     </group>
@@ -162,7 +166,7 @@ function Chestnut({ live, you, them }: Props) {
       const game = live.current.game;
       if (!game || game.t < 0) return { clip: "fin_happy_idle2" };
       const mine = game.toss.mine === (side === 0);
-      if (game.toss.popped) return { clip: mine ? "fin_hugesurprise" : "fin_superhappy_jumpwave" };
+      if (game.toss.popped) return mine ? { clip: "fin_hugesurprise", face: SHOCKED } : { clip: "fin_superhappy_jumpwave" };
       return mine ? { clip: "fin_happy_jump", speed: 1.3 } : { clip: "fin_happy_idle2" };
     },
   });
@@ -199,7 +203,7 @@ function DanceOff({ live, you, them }: Props) {
     },
     act() {
       const game = live.current.game;
-      if (game?.winner) return { clip: game.winner === "draw" || (game.winner === "you") === !side ? "fin_superhappy_jumpwave" : "fin_neutral_idle2" };
+      if (game?.winner) return game.winner === "draw" || (game.winner === "you") === !side ? { clip: "fin_superhappy_jumpwave" } : SULKS[side];
       return { clip: DANCES.find(([n]) => run(side) >= n)![1] };
     },
   });

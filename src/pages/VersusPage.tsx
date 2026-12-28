@@ -4,7 +4,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GAMES_PAGE, INVITE, PlayMore } from "../components/versus/PlayMore";
 import { Back } from "../components/CupLadder";
-import { inARow, underSky } from "../components/battle/stage";
+import { inARow, sulking, underSky } from "../components/battle/stage";
+import type { Standing } from "../components/home/HomeScene";
 import { Growth } from "../components/three/Growing";
 import { onStumps } from "../components/versus/TheirStumps";
 import { newDojoRun } from "../game/dojo";
@@ -100,6 +101,8 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
 
   const [you, them] = mine.score;
   const ended = mine.round > 0, won = you > them;
+  /** Whoever lost it all looks it. */
+  const after = (lost: boolean, row: Standing[]) => (ended && lost ? sulking(row) : row);
   const url = liveLink(code, team), words = "Play me on Finiboo. You pick the game:";
   async function invite() {
     try {
@@ -148,7 +151,7 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
   return (
     <main className="fight versus" data-phase="golden">
       <Suspense fallback={null}>
-        <HomeScene phase="golden" world="meadow" aim={narrow && here && picks ? { x: 0.5, y: solo ? 0.56 : 0.62, tall: 0.22, across: 4.6 } : underSky(narrow)} cast={[...inARow(mine.faces, ended && !won ? undefined : GLAD, growth), ...(rising ? onStumps(theirs!.faces, rising, ended && won ? undefined : GLAD) : [])]}>
+        <HomeScene phase="golden" world="meadow" aim={narrow && here && picks ? { x: 0.5, y: solo ? 0.56 : 0.62, tall: 0.22, across: 4.6 } : underSky(narrow)} cast={[...after(you < them, inARow(mine.faces, GLAD, growth)), ...(rising ? after(won, onStumps(theirs!.faces, rising, GLAD)) : [])]}>
           <Suspense fallback={null}>
             <Podium tier="meadow" phase="golden" growth={growth} />
             {rising && <TheirStumps key={their} growth={rising} phase="golden" />}

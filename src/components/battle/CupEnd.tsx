@@ -14,7 +14,7 @@ import { useNarrow } from "../../hooks/useNarrow";
 import { burstSound, chargeSound } from "../../lib/packSound";
 import { ItemIcon } from "../ItemIcon";
 import { Growth } from "../three/Growing";
-import { inARow, roundLight, underSky } from "./stage";
+import { inARow, roundLight, sulking, underSky } from "./stage";
 
 const HomeScene = lazy(() => import("../home/HomeScene"));
 const Podium = lazy(() => import("./Podium"));
@@ -38,7 +38,6 @@ const Prize = lazy(async () => {
 });
 
 const DANCE = [["fin_superhappy_jumpwave", "fin_happy_jump"], ["fin_dance"], ["fin_happy_jumpwave", "fin_superhappy_jumpwave"]];
-const WEARY = [["fin_neutral_yawn", "fin_neutral_idle2"], ["fin_neutral_idle2", "fin_neutral_wave"], ["fin_neutral_idle2", "fin_neutral_yawn"]];
 
 export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   const narrow = useNarrow();
@@ -56,7 +55,7 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   return (
     <main className={`fight cup-end is-${run.phase}`} data-phase={light}>
       <Suspense fallback={null}>
-        <HomeScene phase={light} world={cup.id} cast={inARow(yours(run).map((u) => u.tokenId), won ? DANCE : WEARY, growth)} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
+        <HomeScene phase={light} world={cup.id} cast={won ? inARow(yours(run).map((u) => u.tokenId), DANCE, growth) : sulking(inARow(yours(run).map((u) => u.tokenId), undefined, growth))} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
           <Suspense fallback={null}><Podium tier={cup.id} phase={light} growth={growth} /></Suspense>
           {won && <Suspense fallback={null}><Prize theme={cup.theme} narrow={narrow} /></Suspense>}
         </HomeScene>
