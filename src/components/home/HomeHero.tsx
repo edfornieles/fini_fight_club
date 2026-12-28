@@ -73,7 +73,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
             {/* Beside them at paw height, clear of the face and the words. */}
             {gift.thing && (
               <Suspense fallback={null}>
-                <GiftBubble s={{ kind: "item", id: gift.thing }} i={0} at={narrow ? [0.98, 0.72, 0.4] : [1.45, 1, 0.4]} size={narrow ? 0.33 : 0.42} state={gift.opening ? "chosen" : "free"} landing={gift.opening ? [0.1, 1.1, 1] : null} press={gift.take} />
+                <GiftBubble s={{ kind: "item", id: gift.thing }} i={0} at={narrow ? [0.92, 0.72, 0.4] : [1.45, 1, 0.4]} size={narrow ? 0.33 : 0.42} state={gift.opening ? "chosen" : "free"} landing={gift.opening ? [0.1, 1.1, 1] : null} press={gift.take} />
               </Suspense>
             )}
             {/* Stays while the cards come out, until the last bit of foil is down. */}
