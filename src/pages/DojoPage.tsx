@@ -72,7 +72,7 @@ const bagRoom = () => {
   const { league, save } = useDojoCareer.getState();
   const head = league?.headStart ?? 0;
   if (head && league) save({ league: { ...league, headStart: 0 } });
-  // Each pack card counts 2. Two of every snack is the most a bag can hold.
+  // Each pack card counts 2.
   return Math.min(SNACK_LIST.length * MOST_OF_ONE, BAG_SIZE + (heldCup(league) != null ? TROPHY_SNACKS : 0) + Math.ceil(head / 2));
 };
 import { useTeamStore } from "../state/teamStore";
@@ -738,7 +738,7 @@ function Tournament() {
   const tournament = cupFor(run.tier);
   if (!practice && run.packing)
     return met ? (
-      <PackBag team={run.team} size={run.packing} boss={bossFor(run.tier)} go={(bag) => setRun(stepDojo(run, { type: "pack", bag }))} />
+      <PackBag team={run.team} size={run.packing} boss={bossFor(run.tier)} go={(bag) => useEnergy.getState().packForCup(bag) && setRun(stepDojo(run, { type: "pack", bag }))} />
     ) : (
       <MeetBoss tier={run.tier} go={() => meet(true)} />
     );
