@@ -119,10 +119,11 @@ export function forecastLines(f: Forecast, place: string, now = Date.now()): str
   add(`Tonight, ${hour >= 18 ? "from now" : "6pm"} to 6am`, between(hour >= 18 ? at : `${today}T18`, `${tomorrow}T06`));
   add(`Tomorrow, ${say(tomorrow, { weekday: "long", day: "numeric", month: "long" })}`, between(`${tomorrow}T06`, `${plus(today, 2)}T00`), sun(tomorrow));
   for (const [part, a, b] of [["morning", "06", "12"], ["afternoon", "12", "18"], ["evening", "18", "24"]]) add(`Tomorrow ${part}`, between(`${tomorrow}T${a}`, `${tomorrow}T${b}`));
+  // Services already part ways about four days out.
   for (let n = 2; n < AHEAD; n++) {
     const d = plus(today, n), hours = between(`${d}T06`, `${plus(d, 1)}T00`), wd = new Date(noon(d)).getUTCDay();
     if (hours.length < 2 || hourOf(hours[hours.length - 1]) < 15) continue; // half a day would mislead
-    add(`${say(d, { weekday: "long", day: "numeric", month: "long" })}${wd === 0 || wd === 6 ? " (weekend)" : ""}${n > 6 ? ", only a rough guess" : ""}`, hours);
+    add(`${say(d, { weekday: "long", day: "numeric", month: "long" })}${wd === 0 || wd === 6 ? " (weekend)" : ""}${n > 6 ? ", only a rough guess" : n > 3 ? ", may still change" : ""}`, hours);
   }
   const next = f.hours.filter((h) => h.at >= at).slice(0, 24);
   lines.push(`Hour by hour from now: ${next.map((h) => `${clock(hourOf(h))} ${deg(h.tempC)}${h.chance == null ? (h.mm >= 0.2 ? " wet" : "") : ` ${h.chance}% wet`}`).join(", ")}`);
