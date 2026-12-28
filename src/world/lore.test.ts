@@ -25,6 +25,7 @@ describe("the words on a Finiboo's page", () => {
   it("tells old pages in today's words", () => {
     expect(retold("You gave me a strawberry at the offering tray. Yum!", 0)).toBe("You gave me a strawberry. Gone in four seconds. A personal best.");
     expect(retold("We lost to Player team. It's okay. Next time I'll try even harder.", 0)).toBe("We lost to another player's team. I'd like it written down that I bounced beautifully.");
+    expect(retold("We beat Another player's team together. I think I'm getting braver.", 2)).toBe("We beat another player's team today. I did the squeak. It works.");
     expect(retold("We beat Player team together. I think I'm getting braver.", 2)).toBe("We beat another player's team today. I did the squeak. It works.");
     expect(retold("Out of the pack at last. My name is Floss.", 0)).toBe("Out of the pack at last. My name is Floss.");
   });

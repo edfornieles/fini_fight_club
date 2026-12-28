@@ -9,6 +9,7 @@ import { clanColor } from "../../lib/clanColor";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
 import type { LarderId, Owned, shelves } from "../../lib/larder";
 import { favouriteFood } from "../../world/home";
+import { clipUrl, loadClips } from "../../lib/clipCache";
 import { applyExpression, applyMoodFace } from "../../lib/finiFaceMood";
 import { BannerCloth } from "../TeamBanner";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
@@ -23,8 +24,10 @@ const AWAKE: Record<"wide" | "narrow", Place[]> = {
 };
 /** Lying down takes more room. On phones the outer two move in, and the left one lies the other way round, so nobody is in front of a face. */
 const ASLEEP_NARROW: Place[] = [{ x: -0.74, z: 0.3, turn: -0.1 }, { x: -0.2, z: -0.75, turn: 0 }, { x: 0.74, z: 0.3, turn: -0.1 }];
-/** Out over the grass, one behind the other. */
-const AWAY: Place[] = [{ x: -0.7, z: -8, turn: Math.PI }, { x: 0.2, z: -9.6, turn: Math.PI }, { x: 0.8, z: -7.2, turn: Math.PI }];
+/** Where each of them is off to when they leave, far out over the grass, and how long before they set off. All three are out within WALK_OUT (StartPage). The middle one is nearest the door and goes first. */
+const AWAY = [{ x: -0.7, z: -9, wait: 0.28 }, { x: 0.15, z: -11, wait: 0 }, { x: 0.8, z: -8.5, wait: 0.42 }];
+/** How far the feet push the ground back each second in these two moves, for a body whose head is BODY above its hips. Going at that speed keeps the feet from sliding. */
+const STRIDE = { fin_custom_walk: 0.5, fin_custom_run: 1.3 }, BODY = 0.44;
 const IDLE = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 /** You can see how they are doing: bouncing about, standing still, or yawning. */
 const idle = (energy: number, i: number) => (energy >= 4 ? IDLE[i % IDLE.length] : energy > 1 ? "fin_neutral_idle" : "fin_neutral_yawn");
@@ -101,7 +104,7 @@ function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, nam
       {team.map((f, i) => (
         <ArenaErrorBoundary key={f.tokenId} fallback={null}>
           <Suspense fallback={null}>
-            <Guy fini={f} seat={seats[i]} to={view === "leaving" ? AWAY[i] : seats[i]} asleep={view !== "leaving" && asleep(f.tokenId)} mirror={narrow && i === 0}
+            <Guy fini={f} seat={seats[i]} away={view === "leaving" ? AWAY[i] : null} asleep={view !== "leaving" && asleep(f.tokenId)} mirror={narrow && i === 0}
               clip={doing[f.tokenId] ?? (held && favouriteFood(f.tokenId) === held ? "fin_happy_jumpwave" : null) ?? (picked === f.tokenId && energyOf(f.tokenId) > 1 ? "fin_happy_idle2" : idle(energyOf(f.tokenId), i))} speed={0.92 + i * 0.07}
               ring={(view === "over-tray" && picked === f.tokenId) || aim === f.tokenId} onPress={() => onPick(f.tokenId)} />
           </Suspense>
@@ -119,19 +122,41 @@ function BoardInput({ name, onNamed }: { name: string; onNamed: (name: string | 
     onKeyDown={(e) => { if (e.key === "Escape") drop.current = true; if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }} onBlur={(e) => onNamed(drop.current ? null : e.target.value)} />;
 }
 
-function Guy({ fini, seat, to, asleep, mirror, clip, speed, ring, onPress }: { fini: Fini; seat: Place; to: Place; asleep: boolean; mirror: boolean; clip: string; speed: number; ring: boolean; onPress: () => void }) {
+type Gait = { move: keyof typeof STRIDE; pace: number };
+const hip = new Vector3(), head = new Vector3();
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function Guy({ fini, seat, away, asleep, mirror, clip, speed, ring, onPress }: { fini: Fini; seat: Place; away: (typeof AWAY)[number] | null; asleep: boolean; mirror: boolean; clip: string; speed: number; ring: boolean; onPress: () => void }) {
   const g = useRef<Group>(null), rig = useRef<Object3D | null>(null), frames = useRef(0), dozing = useRef(false);
-  const going = to !== seat;
+  // Leaving: `since` they set off, how fast they go now, and how big they are.
+  const out = useRef({ since: 0, v: 0, big: 1.2 }), [gait, setGait] = useState<Gait | null>(null);
+  useEffect(() => { for (const move of Object.keys(STRIDE)) { const url = clipUrl(move); if (url) void loadClips(url); } }, []);
+  useEffect(() => {
+    out.current.since = -(away?.wait ?? 0); out.current.v = 0; setGait(null);
+    const a = rig.current?.getObjectByName("Fin_Bone_Pelvis"), b = rig.current?.getObjectByName("Fin_Bone_Head");
+    if (away && a && b) out.current.big = MathUtils.clamp(a.getWorldPosition(hip).distanceTo(b.getWorldPosition(head)) / BODY, 0.8, 2.5);
+  }, [away]);
   useFrame((_, delta) => {
-    const o = g.current!, dt = Math.min(delta, 0.05), p = o.position, left = Math.hypot(to.x - p.x, to.z - p.z);
+    const o = g.current!, dt = Math.min(delta, 0.05), p = o.position;
     if (frames.current++ % 30 === 0) o.traverse((m) => { m.castShadow = true; });
-    if (going && left > 0.05) {
-      const step = Math.min(left, 3.4 * dt);
-      p.x += ((to.x - p.x) / left) * step; p.z += ((to.z - p.z) / left) * step;
-    } else { p.x = MathUtils.damp(p.x, to.x, 9, dt); p.z = MathUtils.damp(p.z, to.z, 9, dt); }
-    // Off the cushion, over the boards, down to the grass.
-    p.y = MathUtils.damp(p.y, !going ? SEAT : p.z < -4.2 ? GRASS : 0, 12, dt);
-    o.rotation.y = MathUtils.damp(o.rotation.y, to.turn, 7, dt);
+    if (away) {
+      const w = out.current; w.since += dt;
+      if (w.since > 0) {
+        // A few steps on the spot to turn round, some more to the edge of the mat, then off at a trot.
+        const move = w.since < 0.75 ? "fin_custom_walk" : "fin_custom_run", natural = STRIDE[move] * w.big, pace = MathUtils.clamp((move === "fin_custom_run" ? 2.3 : 0.95) / natural, 0.9, 1.9);
+        if (gait?.move !== move) setGait({ move, pace });
+        const turn = wrap(Math.atan2(away.x - p.x, away.z - p.z) - o.rotation.y);
+        o.rotation.y += Math.sign(turn) * Math.min(Math.abs(turn), (2 + 5 * Math.min(1, Math.abs(turn))) * dt);
+        // Only ever forwards, the way they are facing.
+        w.v = MathUtils.damp(w.v, Math.abs(turn) < 0.9 ? natural * pace : 0, 9, dt);
+        p.x += Math.sin(o.rotation.y) * w.v * dt; p.z += Math.cos(o.rotation.y) * w.v * dt;
+      }
+      // Off the cushion, over the boards, down to the grass.
+      p.y = MathUtils.damp(p.y, p.z < -4.4 ? GRASS : w.v > 0.2 && Math.hypot(p.x - seat.x, p.z - seat.z) > 0.55 ? 0 : SEAT, 12, dt);
+    } else {
+      p.x = MathUtils.damp(p.x, seat.x, 9, dt); p.z = MathUtils.damp(p.z, seat.z, 9, dt); p.y = MathUtils.damp(p.y, SEAT, 12, dt);
+      o.rotation.y = MathUtils.damp(o.rotation.y, seat.turn, 7, dt);
+    }
     if (!rig.current) return;
     if (asleep) { if (frames.current % 12 === 0) applyExpression(rig.current, SHUT); }
     else if (dozing.current) applyMoodFace(rig.current, "happy");
@@ -141,7 +166,7 @@ function Guy({ fini, seat, to, asleep, mirror, clip, speed, ring, onPress }: { f
     <group ref={g} position={[seat.x, SEAT, seat.z]} rotation-y={seat.turn} onClick={(e) => { e.stopPropagation(); onPress(); }} onPointerOver={point} onPointerOut={unpoint}>
       {ring && <mesh position-y={0.02} rotation-x={-Math.PI / 2}><ringGeometry args={[0.74, 0.86, 56]} /><meshBasicMaterial color="#ffd95f" toneMapped={false} /></mesh>}
       <group scale-x={asleep && mirror ? -1 : 1}>
-        <FiniModel tokenId={fini.tokenId} mood="happy" compact rigRef={rig} clip={asleep ? "fin_custom_slumber" : going ? "fin_happy_walk" : clip} timeScale={going ? 1.5 : asleep ? 1 : speed} />
+        <FiniModel tokenId={fini.tokenId} mood="happy" compact rigRef={rig} clip={asleep ? "fin_custom_slumber" : away ? gait?.move ?? "fin_neutral_idle" : clip} timeScale={away ? gait?.pace ?? 1 : asleep ? 1 : speed} />
       </group>
     </group>
   );
