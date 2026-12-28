@@ -2,7 +2,8 @@
 .guys { min-height: 100svh; background: var(--fb-paper); color: var(--fb-ink); font-family: var(--fb-font); }
 .guys :is(h1, h2) { margin: 0; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); text-wrap: balance; overflow-wrap: anywhere; }
 .guys p { margin: 0; font-size: 17px; line-height: 1.4; }
-.guys a:not(.fb-button, .guys-keys a) { color: inherit; text-underline-offset: 4px; }
+/* :where, so a link with a colour of its own keeps it: the words on the game buttons went black without it. */
+.guys :where(a:not(.fb-button, .guys-keys a)) { color: inherit; text-underline-offset: 4px; }
 .guys :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 
 /* --larder is how tall the shelves under the floor are. */
