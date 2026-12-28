@@ -1,8 +1,16 @@
 /** Talking to a Finiboo: only what they say shows, in a bubble over their head. Below, a box to type or speak in. */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { greetingMoment, line } from "../../game/budTalk";
+import { useKeyboardRoom } from "../../hooks/useKeyboardRoom";
+import { bubbles, readingTime } from "../../lib/bubbles";
 import { speakCute } from "../../lib/finiBabble";
+import { isNewDay, sinceLast } from "../../game/sinceLast";
+import type { LinkedMood } from "../../hooks/useLinkedMood";
+import { useAccount } from "../../state/accountStore";
+import { useDojoCareer } from "../../state/dojoStore";
 import { useFriendship } from "../../state/friendshipStore";
+import { pagesAbout } from "../../world/lore";
+import { questionFor } from "../../world/questions";
 import { Helplines, MicIcon, SignInToChat, useBudChat, type BudEnv } from "../TalkToBud";
 
 /** The first thing they say when you turn up. */
@@ -14,50 +22,126 @@ export function useHello() {
   }, [nickname]);
 }
 
-/** Your favourite at the top of the home page. */
-export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
+/** When it last told you its news, so nothing is news twice. */
+const toldKey = (tokenId: number) => `fini.account.${useAccount.getState().id ?? "guest"}.told.${tokenId}`;
+/** On a new day, what has happened since the last one. Otherwise just hello. */
+function useNews(tokenId: number, linked: LinkedMood) {
+  const hello = useHello(), career = useDojoCareer();
+  const [came] = useState(() => {
+    const now = Date.now();
+    let told = 0;
+    try { told = Number(localStorage.getItem(toldKey(tokenId))) || 0; } catch { /* blocked */ }
+    return { now, told, lastSeen: useFriendship.getState().lastSeen, battles: career.history, races: career.races };
+  });
+  const fresh = isNewDay(came.lastSeen, came.now);
+  // What it is linked to has to be looked up first. If that takes too long, it says something else.
+  const [late, setLate] = useState(false), waiting = fresh && linked.linked && !linked.reading && !linked.error && !late;
+  useEffect(() => { const t = window.setTimeout(() => setLate(true), 4000); return () => window.clearTimeout(t); }, []);
+  useEffect(() => { if (fresh) try { localStorage.setItem(toldKey(tokenId), String(came.now)); } catch { /* blocked */ } }, [fresh, tokenId, came]);
+  const [news, setNews] = useState<string | null>(null);
+  // Settled once: a bubble shouldn't start again because a score came in.
+  useEffect(() => {
+    if (waiting || news !== null) return;
+    setNews(sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
+  }, [waiting, news, tokenId, came, linked, hello]);
+  return news;
+}
+
+/** Your favourite at the top of the home page. `gift`: it has something for you. `tell`: what it says as you open that. */
+export function HomeChat({ tokenId, name, linked, gift, tell }: { tokenId: number; name: string; linked: LinkedMood; gift: boolean; tell: string | null }) {
   const [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
-  const hello = useHello(), words = said ?? hello;
+  const news = useNews(tokenId, linked), [offers] = useState(gift);
+  const words = said ?? (news === null ? "" : offers ? `${news} I got you something. Press the bubble.` : news);
+  useEffect(() => { if (tell) setSaid(tell); }, [tell]);
   return (
     <>
       <div className="home-says" aria-live="polite"><Says name={name} words={words} thinking={thinking} /></div>
-      <ChatBox tokenId={tokenId} name={name} env={{ place: "in the meadow at the top of the home page" }} onSaid={setSaid} onThinking={setThinking} />
+      <ChatBox tokenId={tokenId} name={name} env={{ place: "in the meadow at the top of the home page", asked: tell ? questionFor() : undefined }} onSaid={setSaid} onThinking={setThinking} />
     </>
   );
 }
 
 export const Says = ({ name, words, thinking }: { name: string; words: string; thinking: boolean }) =>
-  thinking ? <p className="is-thinking" aria-label={`${name} is thinking`}><i /><i /><i /></p> : words ? <p key={words}>{words}</p> : null;
+  thinking ? <p className="is-thinking" aria-label={`${name} is thinking`}><i /><i /><i /></p> : words ? <Told key={words} words={words} /> : null;
+
+/** Told when the last bubble of something has had time to be read: in a spoken conversation, that is when the microphone opens again. */
+let read: ((words: string) => void) | null = null;
+
+/** Pressing this leaves the box in focus, so a phone's keyboard stays up between one thing said and the next. */
+const keep = (e: MouseEvent) => e.preventDefault();
+
+/** Long talk comes as short bubbles, one after another at reading pace. Press the right of a bubble for the next, the left to go back. */
+function Told({ words }: { words: string }) {
+  const all = useMemo(() => bubbles(words), [words]);
+  const [at, setAt] = useState(0), [held, setHeld] = useState(false); // held: they went back, so wait for them
+  const more = at < all.length - 1;
+  useEffect(() => {
+    if (!more || held) return;
+    const t = window.setTimeout(() => setAt(at + 1), readingTime(all[at]));
+    return () => window.clearTimeout(t);
+  }, [all, at, more, held]);
+  useEffect(() => {
+    if (more) return;
+    const t = window.setTimeout(() => read?.(words), Math.min(2600, readingTime(all[at])));
+    return () => window.clearTimeout(t);
+  }, [all, at, more, words]);
+  if (all.length < 2) return <p>{words}</p>;
+  return (
+    <div className="home-told">
+      <p key={at}>{all[at]}<span aria-hidden="true">{all.map((_, i) => <b key={i} data-on={i === at || undefined} />)}</span></p>
+      {at > 0 && <button type="button" aria-label="Back" onMouseDown={keep} onClick={() => { setHeld(true); setAt(at - 1); }} />}
+      {more && <button type="button" aria-label="Next" onMouseDown={keep} onClick={() => { setHeld(false); setAt(at + 1); }} />}
+    </div>
+  );
+}
 
 /** The box, and the helplines when someone needs them. `onSaid` gets the reply, or "" when the helplines speak instead. */
 export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: number; name: string; env: BudEnv; onSaid: (text: string) => void; onThinking: (on: boolean) => void }) {
   const [draft, setDraft] = useState("");
-  const { signedIn, answer, listen, listening, heard, micNote, thinking, canListen, care, closeCare } = useBudChat({
+  const { mayTalk, answer, listen, phase, heard, micNote, thinking, canListen, care, closeCare, yourTurn } = useBudChat({
     tokenId, name, env,
     // The helplines carry their own words, so the bubble keeps out of the way.
-    onReply: (text, serious) => { onSaid(serious ? "" : text); if (!serious) speakCute(text, tokenId, "happy"); },
+    onReply: (text, serious) => {
+      onSaid(serious ? "" : text);
+      if (!serious) hush.current = Date.now() + speakCute(text, tokenId, "happy");
+    },
   });
+  const talking = phase !== "off", hearing = phase === "hearing";
+  // Their babble must be over too, or the microphone would hear it.
+  const hush = useRef(0), turn = useRef(yourTurn);
+  turn.current = yourTurn;
+  useEffect(() => {
+    let t: number | undefined;
+    if (thinking) return; // what they said before no longer counts
+    const told = () => { window.clearTimeout(t); t = window.setTimeout(() => turn.current(), Math.max(0, hush.current - Date.now())); };
+    read = told;
+    return () => { window.clearTimeout(t); if (read === told) read = null; };
+  }, [thinking]);
+  useEffect(() => { onThinking(thinking); return () => onThinking(false); }, [thinking, onThinking]);
+  const box = useRef<HTMLDivElement>(null);
+  useKeyboardRoom(box);
+  // The helplines need the room the keyboard takes.
+  useEffect(() => { if (care) box.current?.querySelector("input")?.blur(); }, [care]);
   const ask = async () => {
     const text = draft;
     setDraft("");
-    onThinking(true);
     await answer(text);
-    onThinking(false);
   };
   return (
     <>
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
-      <div className="home-chat">
+      <div ref={box} className="home-chat">
         {micNote && <p className="talk-note" role="status">{micNote}</p>}
-        {!signedIn ? <SignInToChat name={name} className="fb-button fb-button--light" /> : <form onSubmit={(e) => { e.preventDefault(); void ask(); }}>
-          <input value={listening ? heard : draft} readOnly={listening} onChange={(e) => setDraft(e.target.value)} maxLength={120}
-            placeholder={listening ? "Listening" : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
-          {draft.trim() || !canListen ? (
-            <button type="submit" aria-label="Send" disabled={!draft.trim() || thinking}>
+        {!mayTalk ? <SignInToChat name={name} className="fb-button fb-button--light" /> : <form data-mic={talking ? phase : undefined} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+          <input value={talking ? heard : draft} readOnly={talking} onChange={(e) => setDraft(e.target.value)} maxLength={200}
+            placeholder={hearing ? "Listening, go ahead" : phase === "opening" ? "One moment" : talking ? (thinking ? `${name} is thinking` : `${name} is talking`) : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
+          {/* The keys keep these two apart: as one button, the press that stops the microphone would also send. */}
+          {(draft.trim() && !talking) || !canListen ? (
+            <button key="send" type="submit" aria-label="Send" onMouseDown={keep} disabled={!draft.trim() || thinking}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
             </button>
           ) : (
-            <button type="button" onClick={listen} aria-label={listening ? "Stop listening" : `Speak to ${name}`} aria-pressed={listening}><MicIcon /></button>
+            <button key="mic" type="button" onClick={() => { if (heard) setDraft(heard); listen(); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
           )}
         </form>}
       </div>

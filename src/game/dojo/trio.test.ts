@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { baseUnit, newDojoRun, resolveDojoBattle, stepDojo } from "./index";
-import { roster } from "../run/roster";
-import { signature } from "./signatures";
-import { friendly, readSnapshot, snapshot, weekly, weekOf } from "./challenges";
+import { newDojoRun, resolveDojoBattle, stepDojo } from "./index";
+import { friendly, readSnapshot, snapshot } from "./challenges";
 import { withHits } from "./beats";
 
 describe("Cup rules", () => {
@@ -40,23 +38,31 @@ describe("Cup rules", () => {
     expect(next.them[1].hp).toBe(team[1].hp);
     expect(next.them[0].hp).toBeLessThan(frames[i - 1].them[0].hp);
   });
-  it("requires three wins and allows a draw and two losses along the way", () => {
-    let run = newDojoRun(3);
-    for (const outcome of ["them", "you", "draw", "them", "you", "you"] as const) {
-      const f = stepDojo(run, { type: "fight" });
-      run = stepDojo({ ...f, battle: { ...f.battle!, outcome } }, { type: "continue" });
-    }
-    expect(run).toMatchObject({ wins: 3, hearts: 1, round: 6, phase: "won" });
+  it("is three battles, and the last one decides the trophy", () => {
+    const cup = (...outcomes: ("you" | "them" | "draw")[]) =>
+      outcomes.reduce((run, outcome) => {
+        const f = stepDojo(run, { type: "fight" });
+        return stepDojo({ ...f, battle: { ...f.battle!, outcome } }, { type: "continue" });
+      }, newDojoRun(3));
+    expect(cup("them", "them", "you")).toMatchObject({ wins: 1, hearts: 1, round: 3, phase: "won" });
+    expect(cup("draw", "draw", "draw")).toMatchObject({ wins: 0, hearts: 3, phase: "won" });
+    expect(cup("you", "you", "them")).toMatchObject({ wins: 2, hearts: 2, phase: "lost" });
+    expect(cup("you", "them")).toMatchObject({ phase: "camp", matched: "boss" });
   });
-  it("gives every clan a different signature and applies it once", () => {
-    expect(new Set(roster.map((x) => signature(baseUnit(x)).name)).size).toBe(30);
-    const { team, rival } = newDojoRun(5, [1077, 1004, 1030]);
-    const { frames } = resolveDojoBattle(team, rival, 5);
-    expect(frames.flatMap((f) => f.talents ?? []).filter((x) => x.source === 1077)).toHaveLength(1);
-    expect(frames[1].you[0].hp).toBe(team[0].hp + 2);
+  it("never brings back a rival from earlier in the cup", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      let run = newDojoRun(seed);
+      const seen = run.team.map((u) => u.tokenId);
+      while (run.phase === "camp") {
+        seen.push(...run.rival.map((u) => u.tokenId));
+        const f = stepDojo(run, { type: "fight" });
+        run = stepDojo({ ...f, battle: { ...f.battle!, outcome: "you" } }, { type: "continue" });
+      }
+      expect(new Set(seen).size).toBe(12);
+    }
   });
 });
-describe("friendly snapshots and weekly puzzles", () => {
+describe("friendly snapshots", () => {
   it("reconstructs the loadout without custom names or account info", () => {
     const r = newDojoRun(22);
     r.team[0].name = "private";
@@ -74,11 +80,5 @@ describe("friendly snapshots and weekly puzzles", () => {
     expect(readSnapshot(snapshot([unit, unit, unit]))).toBeNull();
     expect(readSnapshot("v1.bad")).toBeNull();
     expect(readSnapshot(snapshot(newDojoRun(1).team).replace(/\.\d+\./, ".9999."))).toBeNull();
-  });
-  it("uses one puzzle for everyone until Monday UTC", () => {
-    const day = weekOf(new Date("2026-12-27T23:59:59Z"));
-    expect(day).toBe("2026-12-21");
-    expect(weekly(day)).toEqual(weekly("2026-12-21"));
-    expect(weekly(day)).not.toEqual(weekly(weekOf(new Date("2026-12-28T00:00:00Z"))));
   });
 });

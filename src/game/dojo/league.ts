@@ -1,7 +1,7 @@
 /**
  * Weekly leagues. Everyone starts in Acorn. A season runs Monday to Sunday.
- * Points come from cup battles; harder cups are worth more, and only the first
- * BATTLE_CAP battles of the week count, so winning well beats playing all day.
+ * Points come from cup battles and races; harder ones are worth more, and only the first
+ * BATTLE_CAP battles and races of the week count, so winning well beats playing all day.
  * Top PROMOTE of a group of GROUP move up, bottom DEMOTE move down (never below Acorn).
  * Nothing is lost but your place: rewards are a season ribbon and bragging rights.
  */
@@ -18,15 +18,17 @@ export const PROMOTE = 4;
 export const DEMOTE = 4;
 export const BATTLE_CAP = 30;
 export const CUP_MULT: Record<Tier, number> = { meadow: 1, sunset: 2, moonlit: 3 };
-export const WIN_PTS = 3;
+/** A clean sweep of a cup comes to 9 a battle at most, which is what the server allows. */
+export const WIN_PTS = 2;
 export const DRAW_PTS = 1;
-export const CUP_BONUS = 5;
+export const CUP_BONUS = 3;
 
 export interface LeagueGroup { seat: number; rivals: { seat: number; points: number; finis: number[] }[] }
 export interface LeagueState {
   week: string;
   rung: number;
   points: number;
+  /** Battles and races counted this week, up to BATTLE_CAP. */
   battles: number;
   wins: number;
   /** Damage each of your Finis dealt this week (only counted battles). */
@@ -77,6 +79,17 @@ export function addBattle(s: LeagueState, outcome: "you" | "them" | "draw", tier
   const damage = { ...cur.damage };
   for (const [id, n] of Object.entries(dealt)) damage[+id] = (damage[+id] ?? 0) + n;
   return { ...cur, damage, battles: cur.battles + 1, wins: cur.wins + Number(outcome === "you"), points: cur.points + pointsFor(outcome, tier, cupWon) };
+}
+
+/** What each place in a race is worth, times 1, 2 or 3 for Easy, Medium and Hard. Three easy wins are worth the same
+ *  as sweeping an easy cup, for the same energy. The server allows 9 a game at most, which is one win on Hard. */
+export const RACE_PTS = [3, 2, 1, 0, 0] as const;
+export const racePoints = (place: number, cup: number) => (RACE_PTS[place - 1] ?? 0) * (cup + 1);
+/** Add one race. It shares the weekly cap with battles. */
+export function addRace(s: LeagueState, place: number, cup: number, t = Date.now()): LeagueState {
+  const cur = rollover(s, t, finalPlace);
+  if (cur.battles >= BATTLE_CAP) return cur;
+  return { ...cur, battles: cur.battles + 1, wins: cur.wins + Number(place === 1), points: cur.points + racePoints(place, cup) };
 }
 
 // ── Rivals: the real teams in your group ───────────────────────────

@@ -1,0 +1,328 @@
+/** The days its link gives it: how far you walked, how you slept, how long you have been on your phone, the moon, the lights, and the rest.
+ *  It lives them with you. A good day is shared, a low one is kept company, and nothing here ever tells you off or gives you a number.
+ *  Tap the glass and it drinks, the cushion and it makes room for you, the calendar and it can't wait. */
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { AdditiveBlending, type Group, type Mesh, type MeshBasicMaterial, type PointLight, Vector3 } from "three";
+import type { Gust } from "../../../src/components/three/PaintedMeadow";
+import { Drift } from "../../../src/components/three/money/Drift";
+import { Breath, type TapApi, Taps, Trail } from "../../../src/components/three/soul/Glow";
+import { Aurora, LittleMoon } from "../../../src/components/three/soul/Lights";
+import { type Soul, STATES } from "../../../src/components/three/soul/states";
+import { Blooms } from "../../../src/components/three/weather/AtLast";
+import { Mist, type PuffApi, Puffs } from "../../../src/components/three/weather/kit";
+import { type StarApi, Starry } from "../../../src/components/three/weather/Starry";
+import { Butterfly, type Flight, Sunny } from "../../../src/components/three/weather/Sunny";
+import { Windy } from "../../../src/components/three/weather/Windy";
+import { isDark } from "../../../src/lib/dayparts";
+import { moonAt, shapeOf } from "../../../src/lib/moon";
+import { BASK, BORED, BREATHE, CANTWAIT, CHEER, COCOA, COSY, DROWSY, FRET, GALE, GAZE, GIGGLE, HELLO, HUM, KNOCK, MARCH, MOOD_CLIP, MOONCUP, NOD, PLOP, SIP, STRETCH, SURPRISE, TILTS, TWIRL, WASH, WAVE, WELCOME, WISH, YAWN } from "./clips";
+import { calm, type Life, passed } from "./life";
+import { FACES } from "./MoneyLife";
+import { haptic, type Mood } from "./native";
+import { lantern, steaming } from "./props";
+import { ambience, sound, type Weather } from "./sound";
+import { bigMug, calendar, cushion, glass, type Leaf, stump } from "./soulThings";
+
+/** Growing covers everything from a sliver to nearly full, so if that is how the Moon really is, it is drawn as it really is. */
+function tonight(soul: Soul) {
+  const is = STATES[soul], m = moonAt(Date.now());
+  return soul === `moon${shapeOf(m)}` ? { ...is, moon: Math.acos(2 * m.lit - 1) * (m.growing ? 1 : -1) } : is;
+}
+
+type Play = { clip: string; secs?: number };
+const JUMPS: Play = { clip: GIGGLE, secs: 5.6 }, CHEERS: Play = { clip: CHEER }, WAVES: Play = { clip: WAVE }, GASPS: Play = { clip: SURPRISE, secs: 2.6 }, LAUGHS = MOOD_CLIP.happy;
+type Living = { /** What its face does when nothing else is going on. */ mood: Mood; /** How it stands. */ stance: string; /** What it does when you come, and then every so often. */ first: Play[]; then: Play[]; air?: Weather };
+/** Sitting ones only go with sitting ones: nobody jumps up from under a blanket and is back there a moment later. */
+export const DAYS: Record<Soul, Living> = {
+  manysteps: { mood: "thrilled", stance: LAUGHS, first: [MARCH], then: [SIP, TWIRL, MARCH, JUMPS] },
+  steps: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [SIP, HUM, MARCH, PLOP] },
+  fewsteps: { mood: "happy", stance: COSY.clip, first: [COCOA], then: [COCOA] },
+  sleptwell: { mood: "happy", stance: LAUGHS, first: [STRETCH, WASH], then: [TWIRL, SIP, BASK, HUM] },
+  shortnight: { mood: "sleepy", stance: DROWSY, first: [NOD], then: [YAWN, NOD, BREATHE] },
+  putdown: { mood: "thrilled", stance: LAUGHS, first: [WELCOME], then: [TWIRL, HUM, WELCOME, PLOP] },
+  screens: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [HUM, SIP, BREATHE, PLOP] },
+  scrolling: { mood: "happy", stance: TILTS, first: [KNOCK], then: [BREATHE, SIP, KNOCK, PLOP] },
+  moonfull: { mood: "happy", stance: TILTS, first: [MOONCUP], then: [TWIRL, HUM, MOONCUP] },
+  moonnew: { mood: "calm", stance: GAZE.clip, first: [WISH], then: [WISH] },
+  moonhalf: { mood: "happy", stance: TILTS, first: [MOONCUP], then: [HUM, MOONCUP, PLOP] },
+  moongrowing: { mood: "happy", stance: TILTS, first: [MOONCUP], then: [HUM, MOONCUP, PLOP] },
+  moonshrinking: { mood: "calm", stance: TILTS, first: [MOONCUP], then: [YAWN, MOONCUP, BREATHE] },
+  lightsstorm: { mood: "thrilled", stance: LAUGHS, first: [GASPS, TWIRL], then: [TWIRL, JUMPS, CHEERS] },
+  lightslively: { mood: "happy", stance: LAUGHS, first: [GASPS], then: [TWIRL, HUM, WAVES] },
+  lightssoft: { mood: "happy", stance: GAZE.clip, first: [WISH], then: [WISH] },
+  lightsquiet: { mood: "calm", stance: GAZE.clip, first: [WISH], then: [WISH] },
+  seahuge: { mood: "happy", stance: GALE.clip, first: [], then: [], air: "wind" },
+  seabig: { mood: "happy", stance: GALE.clip, first: [], then: [], air: "wind" },
+  seafair: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [HUM, PLOP, TWIRL], air: "wind" },
+  seaflat: { mood: "calm", stance: TILTS, first: [BREATHE], then: [HUM, BREATHE, PLOP] },
+  groundrestless: { mood: "calm", stance: TILTS, first: [FRET], then: [FRET, BREATHE, HELLO] },
+  groundstill: { mood: "calm", stance: TILTS, first: [BREATHE], then: [HUM, PLOP, BREATHE] },
+  groundusual: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [HUM, PLOP, BORED] },
+  grave: { mood: "calm", stance: COSY.clip, first: [], then: [] },
+  stationday: { mood: "happy", stance: LAUGHS, first: [WAVES], then: [WAVES, HUM, JUMPS] },
+  stationnight: { mood: "happy", stance: GAZE.clip, first: [WISH], then: [WISH] },
+  loveroaring: { mood: "thrilled", stance: LAUGHS, first: [GASPS, WELCOME], then: [TWIRL, JUMPS, CHEERS] },
+  lovesteady: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [HUM, PLOP, TWIRL] },
+  lovehushed: { mood: "calm", stance: TILTS, first: [HUM], then: [PLOP, HUM, HELLO] },
+  waitfar: { mood: "calm", stance: TILTS, first: [HUM], then: [PLOP, BORED, HUM] },
+  waitsoon: { mood: "happy", stance: LAUGHS, first: [CANTWAIT], then: [HUM, CANTWAIT, JUMPS] },
+  waittoday: { mood: "thrilled", stance: LAUGHS, first: [CANTWAIT, CHEERS], then: [TWIRL, JUMPS, CHEERS] },
+  waitover: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [HUM, PLOP, TWIRL] },
+  battlewinning: { mood: "thrilled", stance: LAUGHS, first: [MARCH], then: [CHEERS, MARCH, TWIRL] },
+  battlelosing: { mood: "happy", stance: COSY.clip, first: [COCOA], then: [COCOA] },
+  battleeven: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [STRETCH, SIP, HUM] },
+};
+/** The faces of the new moves that need nothing else. */
+const NEW: typeof FACES = {
+  [STRETCH.clip]: [[0.1, "sleepy", 1000], [STRETCH.up, "wince", 1500, () => sound.ah(2)], [STRETCH.phew, "love", 1500, () => sound.sigh()]],
+  [WASH.clip]: [[0.1, "munch", 1500, () => sound.rustle()], [WASH.ear, "smug", 1100], [WASH.clean, "thrilled", 1400, () => sound.wish()]],
+  [BASK.clip]: [[0.1, "smug", 2000], [BASK.full, "munch", 500], [BASK.sigh, "smile", 1600, () => sound.sigh()]],
+  [BORED.clip]: [[0.1, "calm", 1800], [BORED.huffs, "munch", 900, () => sound.sigh()], [BORED.looks, "open", 1200]],
+};
+const l = new Vector3(), r = new Vector3(), v = new Vector3(), w = new Vector3();
+const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+/** How full its lungs are, matching the move. */
+const breathAt = (t: number) => (t < BREATHE.in ? ramp(t, 0, BREATHE.in) : 1 - ramp(t, BREATHE.in, BREATHE.in + BREATHE.out));
+const LEAVES: Partial<Record<Soul, Leaf>> = { waitfar: "far", waitsoon: "soon", waittoday: "today", waitover: "over" };
+/** Whoever has something to drink nearby. */
+const thirsty = (s: Soul) => [...DAYS[s].first, ...DAYS[s].then].some((p) => p.clip === SIP.clip);
+export const isWrapped = (s: Soul) => STATES[s].setting === "nook" || STATES[s].setting === "drowsy" || s === "grave";
+
+export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has dropped in, and is standing at its side. */ company: boolean; /** Only the place, for backgrounds. */ empty: boolean }) {
+  const { actor, phase, holding, tucked, still, living, burst, sees, soul, gust, company, empty } = life, is = DAYS[soul], at = useMemo(() => tonight(soul), [soul]), dark = isDark(phase), set = at.setting;
+  const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), since = useMemo(() => ({ value: 1e6 }), []), full = useMemo(() => ({ value: 0 }), []), lit = useMemo(() => ({ value: 0 }), []);
+  const puff = useRef<PuffApi>(null), tap = useRef<TapApi>(null), star = useRef<StarApi>(null), glow = useRef<PointLight>(null), fly = useRef<Flight>({ to: new Vector3(1.4, 2, 0), sits: false });
+  const cup = useRef<Group>(null), moon = useRef<Group>(null), stand = useRef<Group>(null), post = useRef<Group>(null), seat = useRef<Group>(null), lamp = useRef<Group>(null), passing = useRef<Mesh>(null);
+  const things = useMemo(() => ({
+    drink: set === "nook" ? bigMug() : thirsty(soul) ? glass() : null, stump: thirsty(soul) ? stump() : null, calendar: LEAVES[soul] ? calendar(LEAVES[soul]!) : null,
+    cushion: set === "nook" || soul === "grave" ? cushion() : null, lantern: set === "nook" || soul === "grave" || soul === "moonnew" ? lantern() : null,
+  }), [set, soul]);
+  useEffect(() => () => Object.values(things).forEach((o) => o?.traverse((c) => (c as Mesh).geometry?.dispose())), [things]);
+  const st = useRef({ wait: 1.1, on: false, queue: [...is.first], turn: 0, now: "", at: 0, eyes: { at: new Vector3(), now: false }, fling: -1, from: new Vector3(), off: new Vector3(), quake: 5, torn: false, left: 1 }).current;
+  useEffect(() => ambience(is.air ?? (dark ? "stars" : "sun")), [is, dark]);
+
+  /** With somebody stood where its things are, it does its other things. */
+  const able = useCallback((plays: Play[]) => (company ? plays.filter((p) => p !== SIP && p !== CANTWAIT) : plays), [company]);
+  const free = holding && !still && !quiet;
+  const play = useCallback((p: Play) => {
+    const a = actor.current;
+    if (!a || st.on) return;
+    st.on = true;
+    void a.act(p.clip, 1, p.secs).then(() => { st.on = false; st.now = ""; });
+  }, [actor, st]);
+  const asked = (p: Play) => (e: { stopPropagation: () => void }) => { e.stopPropagation(); haptic("tick"); if (free && able([p]).length) play(p); };
+
+  living.current = (clip, from, to) => {
+    const a = actor.current, on = passed(from, to);
+    if (!a) return;
+    st.now = clip;
+    st.at = to;
+    if (st.on) (NEW[clip] ?? FACES[clip])?.forEach(([t, face, ms, also]) => { if (on(t)) { a.face(face, ms); also?.(); } });
+    const dust = (side: "L" | "R" | null, count: number, power: number) => { if (side && a.paw(side, l)) v.set(l.x * 0.35, 0.04, 0.1); else v.set(0, 0.04, 0.1); puff.current?.(v, { count, size: 0.11, power, up: 0.35, life: 0.7, fall: 2, spread: 0.12 }); };
+    if (clip === MARCH.clip) {
+      if (on(0.1)) a.face("smug", 1500);
+      MARCH.lands.forEach((t, i) => { if (on(t)) { sound.march(i); haptic("tick"); dust(i % 2 ? "R" : "L", 5, 0.6); if (i % 2) burst.current?.("star", v.setY(0.12), 2, 0.35); if (i === 3) a.face("thrilled", 1500); } });
+      if (on(MARCH.halt)) { sound.thump(0.5); haptic("heavy"); a.boing(-0.16); a.face("fierce", 650); dust(null, 12, 0.9); }
+      if (on(MARCH.salutes)) { a.face("fierce", 850); sound.salute(); }
+      if (on(MARCH.proud)) { a.face("smug", 1100); burst.current?.("star", a.top(v), 9, 0.9); sound.wish(); }
+    } else if (clip === COCOA.clip) {
+      if (on(COCOA.smells)) a.face("smug", 650);
+      COCOA.blows.forEach((t) => { if (on(t)) { a.face("munch", 480); sound.blow(); if (cup.current) puff.current?.(v.copy(cup.current.position).add(w.set(0, 0.2, 0.1)), { count: 6, size: 0.1, power: 0.7, up: 0.35, life: 0.8, fall: 0, spread: 0.05, forward: 0.7 }); } });
+      if (on(COCOA.sips)) { a.face("munch", 1000); sound.sip(); }
+      if (on(COCOA.ahh)) { a.face("love", 1200); sound.ah(2); a.boing(-0.08); }
+      COCOA.pats.forEach((t, i) => { if (on(t)) { a.face("smile", 1500); sound.rustle(); haptic("tick"); if (seat.current) { seat.current.scale.y = 0.82; if (i) burst.current?.("heart", v.copy(seat.current.position).setY(0.35), 4, 0.5); } } });
+      if (on(COCOA.back)) a.face("smile", 900);
+    } else if (clip === NOD.clip) {
+      if (on(NOD.sinks)) a.face("asleep", 1700);
+      if (on(NOD.jerks)) { a.face("wow", 650); a.boing(0.2); sound.notice(); haptic("click"); }
+      if (on(NOD.looks)) a.face("smug", 800); // wasn't asleep
+      if (on(NOD.again)) a.face("sleepy", 600);
+      if (on(NOD.again + 0.6)) { a.face("asleep", 1150); sound.purr(); }
+      if (on(NOD.trips)) { a.face("open", 480); a.boing(-0.12); sound.twang(1); haptic("click"); dust("L", 5, 0.5); }
+      if (on(NOD.waves)) { a.face("smile", 1100); sound.heart(2); }
+    } else if (clip === WELCOME.clip) {
+      if (on(0.05)) a.face("calm", 560);
+      if (on(WELCOME.hm)) a.face("open", 260);
+      if (on(WELCOME.you)) { a.face("wow", 480); a.boing(0.22); sound.notice(); haptic("click"); }
+      WELCOME.leaps.forEach((t, i) => { if (on(t)) { sound.boing(3 + i * 2); a.face("laugh", 800); } });
+      WELCOME.lands.forEach((t) => { if (on(t)) { a.boing(-0.2); sound.thump(0.4); haptic("heavy"); dust(null, 14, 1); } });
+      if (on(WELCOME.arms)) { a.face("thrilled", 1450); sound.cheer(); burst.current?.("confetti", a.top(v), 18, 1.1); }
+      if (on(WELCOME.hugs)) { a.face("love", 1700); sound.purr(); if (a.paw("L", l) && a.paw("R", r)) burst.current?.("heart", v.copy(l).lerp(r, 0.5).add(w.set(0, 0.3, 0.2)), 12, 0.9); }
+    } else if (clip === KNOCK.clip) {
+      if (on(0.1)) a.face("munch", 1300);
+      if (on(KNOCK.peeps)) a.face("open", 700);
+      KNOCK.taps.forEach((t, i) => { if (on(t)) { a.face(i > 1 ? "smile" : "open", 700); sound.knock(i); haptic("click"); if (a.paw("R", r)) tap.current?.(r); } });
+      if (on(KNOCK.waits)) a.face("calm", 600);
+      if (on(KNOCK.waves)) { a.face("happy", 1300); sound.heart(3); }
+    } else if (clip === BREATHE.clip) {
+      if (on(0.05)) { a.face("smug", 3900); sound.breath("in"); }
+      if (on(BREATHE.in)) { a.face("blink", 5600); sound.breath("out"); }
+    } else if (clip === SIP.clip) {
+      if (on(0.1)) a.face("open", 700);
+      if (on(SIP.has)) { sound.clank(); a.face("smile", 380); }
+      if (on(SIP.tips)) { a.face("munch", 1750); sound.sip(); }
+      SIP.gulps.forEach((t, i) => { if (on(t)) sound.gulp(i); });
+      if (on(SIP.ahh)) { a.face("love", 760); sound.ah(3); }
+      SIP.hics.forEach((t, i) => { if (on(t)) { a.face("wow", 380); a.boing(0.16); sound.hic(); haptic("tick"); puff.current?.(a.mouth(v), { count: 3, size: 0.08, power: 0.4, up: 0.9, life: 0.9, fall: -0.4, spread: 0.05 }); if (!i) setTimeout(() => actor.current?.face("open", 420), 390); } });
+      if (on(SIP.laughs)) { a.face("laugh", 800); sound.giggle(); }
+      if (on(SIP.puts)) sound.clank();
+    } else if (clip === MOONCUP.clip) {
+      if (on(MOONCUP.sees)) a.face("open", 700);
+      if (on(MOONCUP.reaches)) { a.face("munch", 900); sound.ah(0); }
+      if (on(MOONCUP.has)) { a.face("wow", 950); sound.moon(); haptic("click"); if (a.paw("L", l) && a.paw("R", r)) burst.current?.("star", l.lerp(r, 0.5), 8, 0.6); }
+      if (on(MOONCUP.down)) a.face("love", 1600);
+      if (on(MOONCUP.up)) a.face("smile", 600);
+      if (on(MOONCUP.goes)) { a.face("open", 900); sound.moon(); }
+      if (on(MOONCUP.bye)) a.face("happy", 900);
+    } else if (clip === CANTWAIT.clip) {
+      if (on(0.1)) a.face("munch", 1000);
+      if (on(1.1)) a.face("thrilled", 900);
+      CANTWAIT.bounces.forEach((t, i) => { if (on(t)) { sound.boing(i); if (i % 2) dust(null, 4, 0.5); } });
+      if (on(CANTWAIT.looks)) a.face("open", 700);
+      if (on(CANTWAIT.holds)) a.face("munch", 200);
+      if (on(CANTWAIT.rips)) { sound.tear(); haptic("click"); a.face("wow", 700); st.torn = true; }
+      if (on(CANTWAIT.flings)) { st.fling = time.value; if (a.paw("L", l)) st.from.copy(l); sound.swish(); burst.current?.("confetti", l, soul === "waittoday" ? 30 : 12, 1.1); a.face("laugh", 1500); }
+      if (on(CANTWAIT.dances)) sound.cheer();
+      if (on(CANTWAIT.dances + 0.8)) a.face("thrilled", 1300);
+    } else if (clip === WISH.clip) {
+      if (on(0.12)) { star.current?.(); sound.shoot(); }
+      if (on(WISH.spots)) a.face("wow", 1500);
+      if (on(WISH.folds - 0.15)) { a.face("smug", 1700); sound.wish(); }
+      if (on(WISH.eee)) { a.face("thrilled", 1300); sound.giggle(); a.boing(0.08); }
+    } else if (clip === HUM.clip) {
+      HUM.notes.forEach((t, i) => { if (on(t)) { sound.hum(i); if (i % 2) burst.current?.("note", a.top(v), 1, 0.35); } });
+      if (on(0.3)) a.face("smug", 2800);
+      if (on(HUM.twirls)) a.face("laugh", 1100);
+      if (on(HUM.oh)) a.face("open", 400);
+      if (on(HUM.shy)) a.face("happy", 900);
+    } else if (clip === PLOP.clip) {
+      if (on(PLOP.bump)) { a.face("wince", 260); sound.thump(0.25); haptic("tick"); dust(null, 6, 0.5); }
+      if (on(PLOP.leans)) a.face("smug", 2500);
+      PLOP.pats.forEach((t) => { if (on(t)) { a.face("smile", 1000); sound.rustle(); } });
+      if (on(PLOP.lands)) { sound.boing(1); a.face("happy", 700); }
+    } else if (clip === CHEER && (on(1.2) || on(3.4))) burst.current?.("heart", a.top(v), 8, 1);
+  };
+
+  useFrame(({ clock }, delta) => {
+    const d = Math.min(delta, 0.05), a = actor.current, now = (time.value = clock.elapsedTime), c = st.on ? st.now : "", t = st.at;
+    if (since.value > 1e5) since.value = now + 0.5;
+    gust.value += ((at.gust ?? 0) * (0.8 + 0.25 * Math.sin(now * 0.7) + 0.15 * Math.sin(now * 1.9)) * (quiet ? 0.4 : 1) - gust.value) * Math.min(1, d * 3);
+    if (!a || !a.paw("L", l) || !a.paw("R", r)) return;
+    const s = a.size(), half = Math.min(1.05, a.half()), mid = w.copy(l).lerp(r, 0.5), show = tucked ? 0 : 1;
+
+    // Something to drink: in its paws, up to its mouth, and back on the stump.
+    const side = Math.max(0.8 * s, half * 0.7 + 0.24);
+    if (stand.current) { stand.current.position.set(side, 0, 0.02); stand.current.scale.setScalar(company ? 0.0001 : s * show || 0.0001); }
+    if (cup.current) {
+      const g = cup.current, water = g.getObjectByName("water");
+      let held = 1, tip = 0, near = 0, left = 1;
+      if (set === "nook") { near = c === COCOA.clip ? ramp(t, 0.1, 0.5) * 0.35 * (1 - ramp(t, 0.7, 0.9)) + ramp(t, COCOA.sips - 0.25, COCOA.sips + 0.1) * (1 - ramp(t, COCOA.sipped, COCOA.sipped + 0.35)) : 0; tip = near > 0.4 ? near : 0; }
+      else {
+        const on = c === SIP.clip;
+        held = on ? ramp(t, SIP.takes, SIP.has - 0.05) * (1 - ramp(t, SIP.puts - 0.35, SIP.puts)) : 0;
+        near = on ? ramp(t, SIP.tips - 0.2, SIP.tips + 0.15) * (1 - ramp(t, SIP.ahh - 0.25, SIP.ahh)) : 0;
+        left = st.left = on ? 1 - ramp(t, SIP.gulps[0], SIP.gulps[3] + 0.1) * 0.94 : Math.min(1, st.left + d * 0.3); // it fills again, for next time
+        tip = near * (0.45 + (1 - left) * 1.05);
+      }
+      const paws = set === "nook" ? v.copy(c === COCOA.clip && t > COCOA.sipped + 0.7 && t < COCOA.back ? r : mid) : v.copy(mid);
+      if (set === "nook" && c === COCOA.clip) paws.lerp(mid, 1 - ramp(t, COCOA.sipped + 0.8, COCOA.sipped + 1.2) * (1 - ramp(t, COCOA.back - 0.4, COCOA.back))); // one paw keeps hold of it while the other pats
+      paws.z += 0.13 * s;
+      paws.y += set === "nook" ? -0.07 * s : 0.02;
+      if (near > 0) { a.mouth(l); l.y = set === "nook" ? l.y - 0.2 * s : Math.max(l.y - 0.1 * s, paws.y); l.z += 0.03; paws.lerp(l, near); }
+      g.position.set(side, 0.43 * s, 0.02).lerp(paws, held);
+      g.position.y += Math.sin(held * Math.PI) * 0.1;
+      g.rotation.set(-tip, 0, Math.sin(now * 1.3) * 0.02 * held);
+      g.scale.setScalar(company && set !== "nook" ? 0.0001 : s * show || 0.0001);
+      if (water) { water.scale.y = Math.max(0.03, left); water.rotation.x = tip * 0.35; }
+      if (set === "nook") steaming(g.children[0], (now / 2.6) % 1);
+    }
+    if (seat.current) { seat.current.position.set(Math.max(0.9 * s, half * 0.8 + 0.34), 0, 0.12); seat.current.scale.y += (1 - seat.current.scale.y) * Math.min(1, d * 7); seat.current.visible = !company; }
+    if (lamp.current) lamp.current.position.set(-Math.max(0.78 * s, half * 0.75 + 0.2), 0.36, 0.24);
+
+    // The moon, borrowed.
+    if (moon.current) {
+      const on = c === MOONCUP.clip, comes = on ? ramp(t, MOONCUP.reaches, MOONCUP.has) : 0, goes = on ? ramp(t, MOONCUP.goes, MOONCUP.bye + 0.3) : 0, here = comes * (1 - goes), g = moon.current;
+      const sky = v.set(1.25, 3.15, -1.2);
+      if (goes === 0) {
+        g.position.copy(sky).lerp(l.copy(mid).add(st.off.set(0, (Math.sin(now * 2) * 0.015 - 0.1 * ramp(t, MOONCUP.has, MOONCUP.down) * (1 - ramp(t, MOONCUP.up, MOONCUP.goes))) * s, 0.24 * s)), comes);
+        st.from.copy(g.position);
+      } else { g.position.copy(st.from).lerp(sky, goes); g.position.x += Math.sin(goes * 5) * 0.16; }
+      g.scale.setScalar(Math.max(0.0001, 0.2 * s * Math.min(1, here * 3) * (1 - goes * 0.55)));
+      if (glow.current) { glow.current.position.copy(g.position).add(l.set(0, 0.1, 0.4)); glow.current.intensity = here * 0.42; }
+    }
+
+    // Today, coming off the calendar.
+    if (post.current) {
+      const x = company ? -Math.max(0.95 * s, half * 0.7 + 0.35) : Math.max(0.86 * s, half * 0.7 + 0.3), page = post.current.getObjectByName("page") as Mesh, hook = post.current.getObjectByName("hook")!;
+      post.current.position.set(x, 0, -0.06);
+      post.current.rotation.y = company ? 0.2 : -0.22;
+      post.current.scale.setScalar(s * show || 0.0001);
+      if (c === CANTWAIT.clip && t < CANTWAIT.rips) st.torn = false;
+      const lift = c === CANTWAIT.clip ? ramp(t, CANTWAIT.holds, CANTWAIT.rips) * 0.5 : 0, flew = st.torn ? now - st.fling : 0;
+      page.position.set(0, 0.25, 0.047); page.rotation.set(-lift - Math.max(0, Math.sin(now * 0.8)) * 0.03, 0, 0); page.scale.setScalar(1);
+      if (st.torn) {
+        if (st.fling < 0 || c === CANTWAIT.clip && t < CANTWAIT.flings) { a.paw("L", l); hook.worldToLocal(l); page.position.set(l.x, l.y + 0.12, l.z + 0.12); page.rotation.set(-0.4, 0, 0.5); }
+        else { hook.worldToLocal(l.copy(st.from).add(v.set(0.2 + Math.sin(flew * 2.3) * 0.32 + flew * 0.35, flew * 1.25 - flew * flew * 0.16, -flew * 0.5))); page.position.copy(l); page.rotation.set(flew * 2.6, flew * 1.7, flew * 1.1); page.scale.setScalar(Math.max(0.0001, Math.min(1, 3.2 - flew))); if (flew > 6) { st.torn = false; st.fling = -1; page.scale.setScalar(0.0001); } }
+      }
+    }
+
+    // A breath to follow.
+    const breathes = c === BREATHE.clip;
+    full.value += ((breathes ? breathAt(t) : 0) - full.value) * Math.min(1, d * (breathes ? 12 : 2));
+    lit.value += ((breathes ? 1 : 0) - lit.value) * Math.min(1, d * 1.6);
+
+    // The station going over: steady, bright, and gone in half a minute.
+    st.eyes.now = false;
+    if (passing.current) {
+      const u = (now % 26) / 15, p = passing.current;
+      p.visible = u < 1;
+      p.position.set(-15 + u * 30, 9.2 + Math.sin(u * Math.PI) * 4.6, -29);
+      (p.material as MeshBasicMaterial).opacity = Math.min(1, u * 8, (1 - u) * 8);
+      if (u < 1) { st.eyes.at.set(p.position.x * 0.2, dark ? 1.2 : 2.4, 3); st.eyes.now = !st.on && !tucked && holding; }
+    }
+    if (set === "ground" && !at.hush && !quiet && (st.quake -= d) < 0) { // only a shiver
+      st.quake = 9 + ((st.turn * 31) % 7);
+      a.wriggle(0.5); a.face("open", 900); sound.groan(0.2); haptic("tick"); gust.value += 0.25;
+      for (const x of [-0.7, 0.1, 0.8]) puff.current?.(v.set(x, 0.03, 0.35), { count: 5, size: 0.09, power: 0.4, up: 0.5, life: 0.7, fall: 2, spread: 0.25 });
+    }
+    const f = fly.current;
+    f.to.set(Math.sin(now * 0.55) * 1.15, 1.75 + Math.sin(now * 0.9) * 0.3, 0.3 + Math.cos(now * 0.5) * 0.4);
+    sees.current = passing.current ? st.eyes : set === "flowers" && !st.on ? { at: st.eyes.at.copy(f.to) } : null;
+
+    if (free && !st.on && !a.acting() && (st.wait -= d) < 0 && (st.queue.length || is.then.length)) {
+      const then = able(is.then), next = able(st.queue.splice(0, 1))[0] ?? then[st.turn++ % then.length] ?? WAVES;
+      st.wait = st.queue.length ? 0.2 : 7 + ((st.turn * 37) % 6);
+      play(next);
+    }
+  });
+
+  const fair = !dark && !at.hush, soft = set === "nook" || set === "drowsy" || soul === "seaflat" || soul === "groundstill" || at.hush;
+  return (
+    <>
+      {dark ? <Starry ref={star} time={time} when={phase === "evening" ? "evening" : "night"} round={at.moon} big={at.moon !== undefined ? 1.35 : at.lights ? 0.0001 : 1} onSky={is.stance === GAZE.clip ? () => free && play(WISH) : undefined} />
+        : set === "wind" && (at.gust ?? 0) > 0.3 ? <Windy phase={phase} time={time} gust={gust} calm={quiet} /> : <Sunny phase={phase} time={time} calm={quiet || soft} beams={soft ? 0.4 : 1} />}
+      {at.lights && <Aurora time={time} much={at.lights} />}
+      {at.lights && <pointLight position={[0, 3, 1.5]} color="#7dffc4" intensity={1.6 * at.lights} distance={7} decay={1.2} />}
+      {soft && <Mist time={time} colour={dark ? "#7f92cf" : phase === "day" || phase === "morning" ? "#f0eef6" : "#ffdfe0"} thick={0.5} />}
+      {set === "trail" && <Trail time={time} from={since} much={soul === "steps" ? 0.55 : 1} />}
+      {(set === "awake" || set === "flowers") && !dark && <Blooms time={time} count={set === "awake" ? 24 : 38} />}
+      {(soul === "manysteps" || soul === "waittoday" || soul === "loveroaring" || soul === "battlewinning") && <Drift what="gold" time={time} gust={gust} lit="#ffffff" calm={quiet || dark} />}
+      {!empty && <>
+        {things.stump && <group ref={stand}><primitive object={things.stump} /></group>}
+        {things.drink && <group ref={cup}><primitive object={things.drink} /></group>}
+        {things.cushion && <group ref={seat} onPointerDown={asked(COCOA)}><primitive object={things.cushion} /></group>}
+        {things.lantern && <group ref={lamp}><primitive object={things.lantern} /><pointLight color="#ffd08a" intensity={dark ? 1.5 : 0.5} distance={3.4} decay={1.3} position={[0.1, 0, 0.35]} /></group>}
+        {things.calendar && <group ref={post}><primitive object={things.calendar} /><mesh position={[0, 0.72, 0.1]} visible={false} onPointerDown={asked(CANTWAIT)}><boxGeometry args={[0.6, 0.7, 0.2]} /></mesh></group>}
+        {things.stump && !company && <mesh position={[0.85, 0.4, 0.1]} visible={false} onPointerDown={asked(SIP)}><sphereGeometry args={[0.28, 8, 6]} /></mesh>}
+        {at.moon !== undefined && <group ref={moon} scale={0.0001}><LittleMoon time={time} round={at.moon} /></group>}
+        <pointLight ref={glow} color="#ffe9b8" intensity={0} distance={2.6} decay={1.3} />
+      </>}
+      {[...is.first, ...is.then].includes(BREATHE) && <Breath time={time} full={full} on={lit} />}
+      {set === "glass" && <Taps ref={tap} time={time} />}
+      {set === "station" && <mesh ref={passing} raycast={() => null}><circleGeometry args={[0.2, 20]} /><meshBasicMaterial color={dark ? "#fffbe6" : "#ffffff"} transparent toneMapped={false} fog={false} blending={dark ? AdditiveBlending : 1} /></mesh>}
+      {set === "flowers" && fair && <Butterfly flight={fly} colours={["#ff9ac0", "#ffe0ee", "#a8456b"]} size={0.14} time={time} seed={0.3} />}
+      <Puffs ref={puff} colour={set === "nook" ? "#ffffff" : dark ? "#8a7a86" : "#d8bf9c"} opacity={0.6} />
+    </>
+  );
+}

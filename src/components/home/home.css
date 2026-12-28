@@ -27,9 +27,16 @@
 .home-hero__who p { margin-top: 20px; font-size: 19px; font-weight: 500; }
 
 /* What they say, over their head (HomeHero's aim puts the head just below), and the box underneath. */
-.home-says { left: 0; right: 0; bottom: 70%; display: flex; justify-content: center; pointer-events: none; }
+/* From under the menu down to their head. A tall bubble grows down, never up into the menu. */
+.home-says { left: 0; right: 0; top: 88px; min-height: calc(30% - 88px); display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
 .home-says p { position: relative; margin: 0; max-width: min(350px, calc(100vw - 48px)); box-sizing: border-box; padding: 13px 20px; border-radius: var(--fb-radius-bubble); background: var(--fb-paper); color: var(--fb-ink); font-size: 20px; line-height: 1.3; font-weight: 500; text-align: center; text-wrap: balance; overflow-wrap: anywhere; animation: home-say 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); transform-origin: 50% 100%; }
 .home-says p::after { content: ""; position: absolute; left: 50%; bottom: -9px; border: 10px solid transparent; border-top-color: var(--fb-paper); border-bottom: 0; transform: translateX(-50%); }
+.home-told { position: relative; }
+.home-told span { display: flex; justify-content: center; gap: 5px; margin-top: 8px; }
+.home-told b { width: 6px; height: 6px; border-radius: 50%; background: var(--fb-ink); opacity: 0.2; }
+.home-told b[data-on] { opacity: 1; }
+.home-told button { position: absolute; inset: 0 0 0 40%; padding: 0; border: 0; border-radius: var(--fb-radius-bubble); background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.home-told button[aria-label="Back"] { inset: 0 60% 0 0; }
 @keyframes home-say { from { transform: scale(0.85); opacity: 0; } }
 .home-says .is-thinking { display: flex; gap: 6px; padding: 19px 20px; }
 .home-says i { width: 8px; height: 8px; border-radius: 50%; background: var(--fb-quiet); animation: home-think 1s infinite; }
@@ -48,6 +55,11 @@
 .home-chat form button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: #fff; cursor: pointer; }
 .home-chat form button[type="button"] { background: none; color: var(--fb-ink); }
 .home-chat form button[aria-pressed="true"] { background: var(--fb-star); }
+/* The microphone is on: the box glows while it hears you, and only the button stays yellow while they answer. */
+.home-chat form[data-mic="hearing"] { box-shadow: 0 0 0 3px var(--fb-star); }
+.home-chat form[data-mic="hearing"] button[aria-pressed="true"] { animation: mic-on 1.6s ease-in-out infinite; }
+@keyframes mic-on { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--fb-star) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .home-chat form[data-mic="hearing"] button[aria-pressed="true"] { animation: none; } }
 
 .home-hero__pitch { left: 40px; bottom: 64px; width: min(44vw, 660px); display: flex; flex-direction: column; align-items: flex-start; }
 .home-hero__pitch h1 { font-size: clamp(48px, 6.6vw, 112px); letter-spacing: -0.045em; line-height: 0.9; }
@@ -61,6 +73,7 @@
 .home-hero__found p { margin-top: 14px; font-size: 19px; font-weight: 500; }
 /* You press the pack itself; this only shows when a keyboard gets to it. */
 .home-hero__key:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.home-hero__gift { position: absolute; z-index: 3; left: 50%; bottom: 220px; transform: translateX(-50%); }
 .home-hero__plain { position: absolute; z-index: 3; left: 50%; top: 60%; transform: translate(-50%, -50%); }
 .home-hero__pitch { transition: opacity 0.25s, transform 0.45s; }
 .home-hero--ripping .home-hero__pitch { opacity: 0; transform: translateY(18px); }
@@ -121,7 +134,7 @@
   .home-hero__who h1 { font-size: clamp(32px, min(14vw, 140vw / var(--letters, 6)), 64px); }
   .home-hero__who p { margin-top: 10px; font-size: 17px; }
   .home-chat { left: 16px; right: 16px; bottom: 16px; width: auto; transform: none; }
-  .home-says { bottom: 71%; }
+  .home-says { top: 68px; min-height: calc(29% - 68px); }
   .home-says p { font-size: 18px; }
   .home-care { left: 16px; right: 16px; bottom: 84px; }
   .home-care .helplines { max-width: none; }
@@ -147,3 +160,15 @@
 @media (prefers-reduced-motion: reduce) { .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }
 .home-hero__who p a { color: inherit; text-underline-offset: 4px; }
 
+/* ── Typing on a phone (hooks/useKeyboardRoom.ts) ──
+   The picture keeps its size and slides, so that the top of their head is always just under what they say. --head is where it is in the picture. */
+.home-scene { transition: transform 0.25s ease-out; }
+html[data-typing] { overflow: hidden; }
+.home:has(> .home-hero[data-typing]) { padding-top: var(--kept); }
+.home .home-hero[data-typing] { --say: clamp(72px, calc(var(--free) * 0.34), 124px); position: fixed; z-index: 250; inset: var(--pan, 0) 0 auto; height: var(--free); min-height: 0; max-height: none; }
+.home-hero[data-typing] .home-scene { height: var(--kept); transform: translateY(min(0px, calc(var(--say) + 10px - var(--head, 29%)))); }
+.home-hero[data-typing] :is(.home-hero__who, .home-hero__gift, .them__dock, .them__fav) { display: none; }
+.home-hero[data-typing] .home-says { top: 10px; min-height: calc(var(--say) - 14px); max-width: calc(100vw - 32px); }
+.home-hero[data-typing] .home-says p { max-width: min(340px, calc(100vw - 32px)); padding: 10px 16px; font-size: 17px; line-height: 1.25; }
+.home-hero[data-typing] .home-chat { bottom: 10px; }
+@media (prefers-reduced-motion: reduce) { .home-scene { transition: none; } }

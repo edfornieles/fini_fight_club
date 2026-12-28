@@ -30,7 +30,7 @@ it("awards medals to the winning trio only", () => {
   let journal = readJournal("test");
   for (const tier of ["meadow", "meadow", "sunset"] as const) {
     let run = newDojoRun(1, null, {}, tier);
-    for (let i = 0; i < 5; i++) run = play(run, "you");
+    for (let i = 0; i < 3; i++) run = play(run, "you");
     journal = award(journal, run);
   }
   expect(Object.values(journal.cupsByToken)).toEqual([3, 3, 3]);
@@ -46,8 +46,8 @@ it("preserves pre-fight order and gear on both draws and losses without publishi
   const rows = completedGhosts(last, "guest");
   expect(rows.map((r) => [r.round, r.units.attempt])).toEqual([
     [1, 1],
-    [1, 2],
-    [1, 3],
+    [2, 2],
+    [3, 3],
   ]);
   expect(JSON.stringify(rows)).not.toContain("Private");
   expect(opponent(rows[0].units, 1)?.[0].held).toBe("acorn");

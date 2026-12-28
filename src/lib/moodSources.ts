@@ -15,6 +15,9 @@ import type { FiniLiveMood } from "./finiMood";
 import type { Game } from "../components/three/football/days";
 import { gameOf } from "./football";
 import { aboutWeather, weatherKind, type WeatherKind } from "./weather";
+import type { Money } from "../components/three/money/moods";
+import { against, clamp } from "./form";
+import { MORE_SOURCES, type Quake } from "./moreSources";
 
 export interface DiaryEntry {
   when: string;   // "Sat 20 Dec"
@@ -23,6 +26,10 @@ export interface DiaryEntry {
   mood: FiniLiveMood;
   /** What the sky did that day, for a page about the weather. */
   weather?: WeatherKind;
+  /** Which lines in lore.ts it is written with, when it isn't weather or a match. */
+  page?: string;
+  /** The day it is written about, for putting pages in order. */
+  at?: number;
 }
 
 export interface MoodReading {
@@ -43,6 +50,17 @@ export interface MoodReading {
   /** Recent important events for the diary, newest first. */
   diary?: DiaryEntry[];
   detail?: string;
+  /** Today's truth in a whole sentence, for the Finiboo to say. */
+  now?: string;
+  /** Which kind of day it is having, in the source's own words. */
+  kind?: string;
+  /** How today compares with what is usual for it, -1 to 1. See form.ts. */
+  form?: number;
+  /** Prices, oldest first, and the garden's kind of day. */
+  series?: number[];
+  pose?: Money;
+  moon?: { lit: number; growing: boolean };
+  quakes?: Quake[];
 }
 
 const fmtDay = (iso: string) =>
@@ -77,6 +95,8 @@ export interface MoodSource {
   blurb: string;
   /** User-filled config fields (empty = connect with one tap). */
   fields: MoodSourceField[];
+  /** Who has to be thanked for the numbers, where they are shown. */
+  credit?: { words: string; href: string };
   resolve: (config: Record<string, string>, ctx: ResolveCtx) => Promise<MoodReading>;
 }
 
@@ -103,6 +123,7 @@ function currentPosition(timeoutMs = 5000): Promise<{ latitude: number; longitud
   });
 }
 
+const PLEASANT: Record<string, number> = { happy: 1, neutral: 0, sad: -1, angry: -1, sick: -1.5 };
 async function fetchWeatherAt(latitude: number, longitude: number, placeName: string): Promise<MoodReading> {
   const w = await getJson(
     `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max&past_days=6&forecast_days=1&timezone=auto`,
@@ -118,13 +139,16 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
   const diary: DiaryEntry[] = days.map((d, i) => {
     const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
     const kind = weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }), r = aboutWeather(kind);
-    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind };
+    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind, at: Date.parse(d) };
   }).reverse();
-  return { mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+  // Only against its own week: a sunny town has no head start.
+  const week = diary.map((d) => PLEASANT[aboutWeather(d.weather!).mood] + (/^(clear|partly)/.test(d.weather!) ? 0.5 : 0)), today = PLEASANT[mood] + (/^(clear|partly)/.test(weather) ? 0.5 : 0);
+  return { form: against(week.slice(1), today), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {
   id: "weather",
+  credit: { words: "Weather by Open-Meteo", href: "https://open-meteo.com" },
   label: "Weather",
   emoji: "🌤️",
   blurb: "Mirrors the sky & temperature right where you are — or pick any city.",
@@ -144,7 +168,8 @@ const weatherSource: MoodSource = {
     },
   }],
   async resolve(config) {
-    const raw = (config.city || "").trim();
+    const raw = (config.city || "").trim(), [lat, lng] = (config.at ?? "").split(",").map(Number);
+    if (raw && Number.isFinite(lat) && Number.isFinite(lng)) return fetchWeatherAt(lat, lng, raw); // exactly the one they picked, not the first of that name
     const wantsLocal = !raw || /^near\s*me$/i.test(raw);
     if (wantsLocal) {
       const coords = await currentPosition();
@@ -201,6 +226,7 @@ const POPULAR_TEAMS: [string, string][] = [
 
 const sportsSource: MoodSource = {
   id: "sports",
+  credit: { words: "Results from TheSportsDB", href: "https://www.thesportsdb.com" },
   label: "Sports team",
   emoji: "⚽",
   blurb: "Your Finiboo is a superfan — it celebrates when your team wins and sulks when they lose.",
@@ -294,12 +320,12 @@ const sportsSource: MoodSource = {
     const latest = read(results[0]);
     const diary: DiaryEntry[] = results.map((ev) => {
       const r = read(ev);
-      return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood };
+      return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood, at: Date.parse(ev.dateEvent) || undefined };
     });
     // Add the next fixture so the diary also has something to look forward to.
     if (nextEvent) {
       const foe = nextEvent.strHomeTeam === t.strTeam ? nextEvent.strAwayTeam : nextEvent.strHomeTeam;
-      diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral" });
+      diary.unshift({ when: nextEvent.dateEvent ? fmtDay(nextEvent.dateEvent) : "Soon", emoji: "📅", text: `Next up: vs ${foe}`, mood: "neutral", at: Date.now() });
     }
     // Calibrate mood so a single close 1-goal loss doesn't trigger a full
     // torrential downpour — weigh recent results/form and heavy margins.
@@ -322,7 +348,10 @@ const sportsSource: MoodSource = {
         mood: mood === "happy" ? "happy" : mood === "sad" ? "sad" : "neutral",
       });
     }
-    return { mood, football, game, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+    // Against how they usually do, so a team that always wins is no better to have than one that never does. Old news counts for nothing.
+    const points = recentParsed.map((r) => (r.mood === "happy" ? 1 : r.mood === "sad" ? -1 : 0)), rest = points.slice(1), fresh = Date.now() - Date.parse(results[0].dateEvent) < 8 * 864e5;
+    const form = fresh ? clamp((points[0] - (rest.length ? rest.reduce<number>((a, b) => a + b, 0) / rest.length : 0)) / 1.5) : 0;
+    return { form, now: `${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${latest.when ? ` on ${latest.when}` : ""}.`, mood, football, game, subject: t.strTeam, headline: `${latest.icon} ${t.strTeam} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
   },
 };
 
@@ -336,7 +365,7 @@ const gameSource: MoodSource = {
   async resolve(_config, ctx) {
     const rec = ctx.gameRecord;
     const total = (rec?.wins ?? 0) + (rec?.losses ?? 0) + (rec?.draws ?? 0);
-    if (!rec || total === 0) return neutral("🥚 No battles yet — go fight!");
+    if (!rec || total === 0) return neutral("🥚 No battles yet");
     const rate = Math.round((rec.wins / total) * 100);
     let mood: FiniLiveMood = "neutral";
     let icon = "😐";
@@ -384,8 +413,24 @@ export const MOOD_SOURCES: MoodSource[] = [
   weatherSource,
   sportsSource,
   gameSource,
+  ...MORE_SOURCES,
 ];
 
 export function moodSourceById(id: string): MoodSource | undefined {
   return MOOD_SOURCES.find((s) => s.id === id);
+}
+
+const kept = new Map<string, { at: number; reading: Promise<MoodReading> }>();
+const FRESH = 9 * 60_000;
+/** What a link says today. Asked at most once every nine minutes, however many places want to know. */
+export function readLink(link: { sourceId: string; config: Record<string, string> }, ctx: ResolveCtx): Promise<MoodReading> {
+  const source = moodSourceById(link.sourceId);
+  if (!source) return Promise.reject(new Error("Unknown source"));
+  if (source.id === "game" || source.id === "daycycle") return source.resolve(link.config, ctx);
+  const key = JSON.stringify([link.sourceId, link.config]), was = kept.get(key);
+  if (was && Date.now() - was.at < FRESH) return was.reading;
+  const reading = source.resolve(link.config, ctx), forget = () => { if (kept.get(key)?.reading === reading) kept.delete(key); };
+  kept.set(key, { at: Date.now(), reading });
+  reading.then((r) => { if (/^couldn't/i.test(r.headline)) forget(); }, forget);
+  return reading;
 }

@@ -17,6 +17,7 @@ import { Kart, altitude, hopHeight, leanCamera } from "./Kart";
 import { Valley } from "./Valley";
 import { elevation, courses, stars, pods, wrap } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
+import type { GearId } from "../../game/gear";
 
 function Pickups({ race, reduced }: { race: Race; reduced: boolean }) {
   const face = useLuckyFace();
@@ -103,23 +104,26 @@ function Pickups({ race, reduced }: { race: Race; reduced: boolean }) {
 export function Circuit({
   race,
   ids,
+  gear,
   paint,
   trace,
-  preview,
+  view,
   advance,
   mirror,
 }: {
-  // Closet picks; accepted here but not drawn yet.
-  charm?: string;
-  trailStyle?: string;
   race: Race;
   ids: number[];
+  /** What the player's Finiboo has on. */
+  gear?: GearId;
   paint: string;
   trace: Trace;
-  preview: boolean;
+  /** Off the track the camera goes round to the front, so you see who is driving. */
+  view: "menu" | "race" | "paused" | "won";
   advance: (dt: number) => void;
   mirror: RefObject<HTMLDivElement>;
 }) {
+  const preview = view === "menu",
+    facing = view !== "race";
   const front = useMemo(() => new T.PerspectiveCamera(34, 2, 0.1, 120), []);
   const surge = useRef(0);
   const fwd = useMemo(() => new T.Vector3(), []),
@@ -137,23 +141,34 @@ export function Circuit({
     const height = altitude(car) - hopHeight(car);
     surge.current = T.MathUtils.damp(
       surge.current,
-      !reduced && !preview && race.boost ? 1 : 0,
+      !reduced && !facing && race.boost ? 1 : 0,
       race.boost ? 12 : 5,
       dt,
     );
     const push = surge.current;
-    const fov = preview ? 36 : (portrait ? 69 : 56) + push * 8;
-    cam.fov = preview ? fov : T.MathUtils.damp(cam.fov, fov, 9, dt);
+    const fov = facing ? (view === "paused" ? 50 : 36) : (portrait ? 69 : 56) + push * 8;
+    cam.fov = facing ? fov : T.MathUtils.damp(cam.fov, fov, 9, dt);
     cam.updateProjectionMatrix();
-    if (flyOn && !preview) {
+    if (flyOn && !facing) {
       flyStep(cam, dt, { x: p.x, y: p.y, z: p.z, yaw: p.yaw });
-    } else if (preview) {
-      const a = 0.49 + (reduced ? 0 : 0.105 * Math.sin(clock.elapsedTime * 0.55)),
-        d = portrait
-          ? Math.max(7.6, (4.95 * size.height) / size.width)
-          : Math.max(6.35, (10.05 * size.height) / size.width);
-      cam.position.set(d * Math.sin(a), 1.95, d * Math.cos(a));
-      cam.lookAt(portrait ? 0 : -1.31, portrait ? 0.9 : 0.98, portrait ? 0 : 0.7);
+    } else if (facing) {
+      const { road } = courses[race.track],
+        f0 = road(car.distance - 0.6, car.lane),
+        f1 = road(car.distance + 0.6, car.lane);
+      fwd.set(f1.x - f0.x, f1.y - f0.y, f1.z - f0.z).normalize();
+      camUp.set(p.up[0], p.up[1], p.up[2]);
+      const side = upGoal.crossVectors(camUp, fwd);
+      const tall = size.height / size.width;
+      const a = (view === "paused" ? 0.34 : 0.49) + (reduced ? 0 : 0.105 * Math.sin(clock.elapsedTime * 0.55)),
+        d = view === "paused" ? (portrait ? Math.max(5.2, 3.3 * tall) : 6.4) : portrait ? Math.max(7.6, (view === "won" ? 6.7 : 5.5) * tall) : Math.max(6.35, 10.05 * tall);
+      // On a tall screen the choices are at the bottom, so whoever is driving sits above them. On a wide one, beside them.
+      const low = !portrait ? 0.98 : view === "won" ? -0.5 : view === "paused" ? -0.5 : 0.05,
+        beside = portrait ? 0 : -1.5;
+      const at = (n: number, u: number, f: number) =>
+        new T.Vector3(p.x + side.x * n + camUp.x * u + fwd.x * f, p.y + side.y * n + camUp.y * u + fwd.y * f, p.z + side.z * n + camUp.z * u + fwd.z * f);
+      cam.up.copy(camUp);
+      cam.position.copy(at(d * Math.sin(a), 1.95, d * Math.cos(a)));
+      cam.lookAt(at(beside, low, portrait ? 0 : 0.7));
     } else {
       const d = (portrait ? 6.75 : 6.65) - push * 0.56;
       const ahead = courses[race.track].road(car.distance + 6, car.lane);
@@ -204,12 +219,12 @@ export function Circuit({
         const other = race.cars[i + 1],
           gap = other.distance - car.distance;
         const inView = mirrorPass ? gap < 0 : gap > -2 || Math.abs(other.lane - car.lane) > 2;
-        group.visible = !other.finishTime && Math.abs(gap) < 96 && inView;
+        group.visible = !facing && !other.finishTime && Math.abs(gap) < 96 && inView;
       });
     }
     showRivals(false);
     gl.render(scene, cam);
-    if (!preview && mirror.current) {
+    if (!facing && mirror.current) {
       const { w, h, top } = mirrorSize(size.width, size.height);
       const x = Math.round((size.width - w) / 2),
         y = size.height - top - h;
@@ -254,7 +269,7 @@ export function Circuit({
     <>
       <Atmosphere race={race} reduced={reduced} />
       <Valley key={race.track} course={race.track} cup={race.cup} />
-      {!preview && <Mirror race={race} />}
+      {!facing && <Mirror race={race} />}
       {!preview && (
         <>
           <TrackMagic race={race} />
@@ -270,7 +285,7 @@ export function Circuit({
         </>
       )}
       <group ref={player}>
-        <Kart paint={paint} key={ids[0]} race={race} index={0} id={ids[0]} preview={preview} />
+        <Kart paint={paint} key={ids[0]} race={race} index={0} id={ids[0]} gear={gear} preview={preview} />
       </group>
       {!preview && (
         <group ref={rivals}>

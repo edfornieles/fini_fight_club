@@ -19,12 +19,15 @@ import { displayFiniName, useFiniNames } from "../../state/finiNamesStore";
 import { useFriendship } from "../../state/friendshipStore";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { HomeChat } from "./HomeChat";
+import { useTodaysGift } from "./useTodaysGift";
 import type { Aim, Standing } from "./HomeScene";
 import type { RipApi } from "./RipPack";
-import { fetchInside, fetchModel, useLanded, useTurning } from "./useTurning";
+import { fetchInside, useLanded, useTurning } from "./useTurning";
 
 const HomeScene = lazy(() => import("./HomeScene"));
 const PackCards = lazy(() => import("./PackCards").then((m) => ({ default: m.PackCards })));
+/** Loaded with the scene it floats in. */
+const GiftBubble = lazy(() => import("../battle/Bubbles").then((m) => ({ default: m.Bubble })));
 const RipPack = lazy(() => import("./RipPack").then((m) => ({ default: m.RipPack })));
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 
@@ -42,13 +45,11 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const stage = starters && step === "sealed" ? "out" : step;
   const pack = useMemo(() => starters ?? firstPack(hand), [starters, hand]);
   const { turned, focus, press, turnNext, setFocus, swipe, all } = useTurning(pack, { ready: stage === "out", known: !!starters });
-  // The one in front stands up in 3D to be named, so it is fetched before that.
-  useEffect(() => { if (all && favourite === null) fetchModel(pack[focus]); }, [all, favourite, pack, focus]);
   const landed = useLanded(stage === "out", !!starters);
   const middle = (pack.length - 1) / 2, spotOf = (i: number) => (i - middle) * GAP;
   const chosen = favourite ?? (stage === "name" ? pack[focus] : null);
   const spot = chosen !== null && pack[focus] === chosen && stage === "name" ? spotOf(focus) : 0;
-  const ripper = useRef<RipApi>(null);
+  const ripper = useRef<RipApi>(null), gift = useTodaysGift(favourite);
 
   const cast: Standing[] =
     chosen !== null ? [{ tokenId: chosen, x: spot }]
@@ -69,6 +70,12 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
         <Suspense fallback={null}>
           <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
             {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
+            {/* Beside them at paw height, clear of the face and the words. */}
+            {gift.thing && (
+              <Suspense fallback={null}>
+                <GiftBubble s={{ kind: "item", id: gift.thing }} i={0} at={narrow ? [0.92, 0.72, 0.4] : [1.45, 1, 0.4]} size={narrow ? 0.33 : 0.42} state={gift.opening ? "chosen" : "free"} landing={gift.opening ? [0.1, 1.1, 1] : null} press={gift.take} />
+              </Suspense>
+            )}
             {/* Stays while the cards come out, until the last bit of foil is down. */}
             {chosen === null && !starters && (
               <Suspense fallback={null}>
@@ -78,7 +85,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
           </HomeScene>
         </Suspense>
       </ArenaErrorBoundary>
-      {favourite !== null ? <Favourite tokenId={favourite} />
+      {favourite !== null ? <Favourite tokenId={favourite} gift={gift} />
         : stage === "name" ? <NameThem tokenId={pack[focus]} pack={pack} onBack={() => setStage("out")} onKept={onKept} />
         : stage === "out" ? <PickOne pack={pack} turned={turned} focus={focus} all={all} isNew={!starters} onFocus={setFocus} onTurn={turnNext} onPick={() => setStage("name")} />
         : (
@@ -146,7 +153,7 @@ function NameThem({ tokenId, pack, onBack, onKept }: { tokenId: number; pack: nu
   );
 }
 
-function Favourite({ tokenId }: { tokenId: number }) {
+function Favourite({ tokenId, gift }: { tokenId: number; gift: ReturnType<typeof useTodaysGift> }) {
   useFiniNames((s) => s); // re-render when a name changes
   const linked = useLinkedMood(tokenId), fini = byId.get(tokenId);
   const name = fini ? displayFiniName(fini) : "Your favourite";
@@ -162,7 +169,9 @@ function Favourite({ tokenId }: { tokenId: number }) {
           <p>{linked.subject}{linked.tempC != null ? `, ${Math.round(linked.tempC)}°C` : ""}</p>
         ) : <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
       </div>
-      <HomeChat tokenId={tokenId} name={name} />
+      {/* You press the bubble. This is the same thing for a keyboard or a screen reader. */}
+      {gift.held && !gift.opening && <button type="button" className="fb-button fb-button--light home-hero__key home-hero__gift" onClick={gift.take}>Take today's gift from {name}</button>}
+      <HomeChat tokenId={tokenId} name={name} linked={linked} gift={gift.held !== null} tell={gift.told} />
     </>
   );
 }

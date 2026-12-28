@@ -2,7 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { replyTo } from "../game/budChat";
 import { CARE_LINE, inCrisis } from "../lib/crisis";
-import { moodFor, personality } from "../game/budMood";
+import { moodFor } from "../game/budMood";
+import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
+import { isRude } from "../lib/rude";
+import { loreOf, retold } from "../world/lore";
+import { mindOf } from "../world/minds";
 import { useChatMemory } from "../state/chatMemoryStore";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
@@ -11,7 +15,8 @@ import { useEnergy } from "../state/energyStore";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
-import { supabase } from "../lib/supabase";
+import { freeLeft, useFreeChats } from "../state/freeChats";
+import { isOnline, supabase } from "../lib/supabase";
 import { SignInDialog } from "./SignInDialog";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { roster } from "../game/run/roster";
@@ -23,7 +28,6 @@ type Line = { role: "user" | "assistant"; text: string };
 import "../styles/finiboo.css";
 import "./talkToBud.css";
 
-type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: (e: { error?: string }) => void; start: () => void; stop: () => void; abort: () => void };
 const Recognition = (typeof window !== "undefined" && ((window as unknown as { SpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition)) || null;
 
 /** Why the microphone gave nothing, in words the person can act on. Stopping it yourself needs none. */
@@ -32,12 +36,11 @@ const micTrouble = (why = "", name: string) =>
   : why === "audio-capture" ? "No microphone found."
   : why === "network" ? "Speaking isn't working in this browser right now. You can still type."
   : why === "aborted" ? ""
+  : why === "quiet" ? "It went quiet, so the microphone is off. Press it to carry on."
   : `${name} didn't catch that. Try again?`;
 
 /** The daily limit in api/bud-chat.js. */
 const ENOUGH = "That's us talked out for today. Same time tomorrow?";
-
-const RUDE = /\b(f+u+c+k\w*|sh[i1]+t\w*|b[i1]tch\w*|bastard|cunt|dick\w*|cock\w*|puss(y|ies)|wank\w*|twat|slut|whore|fag\w*|n[i1]gg\w*|retard\w*|piss\w*|arse\w*|ass(hole)?|crap|bollocks|sex\w*|porn\w*|nude\w*|kill yourself|kys)\b/i;
 
 const ago = (ms: number) => {
   const m = Math.round(ms / 60000);
@@ -47,7 +50,7 @@ const ago = (ms: number) => {
 };
 
 /** What's around the Fini right now, so they can notice it ("it's dark", "it's raining"). */
-export type BudEnv = { place?: string; weather?: string; tempC?: number | null; news?: string; holding?: string };
+export type BudEnv = { place?: string; weather?: string; tempC?: number | null; news?: string; holding?: string; /** Today's question, once they have asked it. */ asked?: string };
 
 function timeOfDayWords(d = new Date()) {
   const h = d.getHours();
@@ -56,15 +59,18 @@ function timeOfDayWords(d = new Date()) {
 }
 
 export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; onReply?: (text: string, care?: boolean) => void }) {
-  const [listening, setListening] = useState(false);
+  const [phase, setPhase] = useState<Phase>("off");
   /** What the microphone has made out so far, and why it stopped if it made out nothing. */
   const [heard, setHeard] = useState("");
   const [micNote, setMicNote] = useState("");
   /** They may be in danger: show people to talk to (Helplines) until the person closes it. */
   const [care, setCare] = useState(false);
-  const rec = useRef<Rec | null>(null);
-  const [thinking, setThinking] = useState(false);
-  const signedIn = useAccount((s) => !!s.email);
+  const talk = useRef<HandsFree | null>(null);
+  const [thinking, show] = useState(false);
+  /** The same, known at once: an older bubble finishing must not open the microphone while they think. */
+  const busy = useRef(false);
+  const setThinking = (on: boolean) => { busy.current = on; show(on); };
+  const signedIn = useAccount((s) => !!s.email), free = useFreeChats(freeLeft);
   const points = useFriendPoints(tokenId);
   const nickname = useFriendship((s) => s.nickname);
   const career = useDojoCareer();
@@ -80,10 +86,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
 
   const answer = async (text: string) => {
     const t = text.trim();
-    if (!t || thinking) return;
-    if (inCrisis(t)) { setCare(true); onReply?.(CARE_LINE, true); return; }
+    if (!t || busy.current) return;
+    if (inCrisis(t)) { talk.current?.stop(); setCare(true); onReply?.(CARE_LINE, true); return; }
     // Rude words get no answer at all: the Fini just doesn't respond.
-    if (RUDE.test(t)) return;
+    if (isRude(t)) { talk.current?.resume(); return; }
     useFriendship.getState().visit(tokenId);
     const memory = useChatMemory.getState();
     const before = memory.byFini[tokenId] ?? { lines: [], facts: [] };
@@ -95,6 +101,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     setThinking(true);
     let reply = "";
     try {
+      const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }] = await Promise.all([import("../game/budLife"), import("../game/rally/records")]);
+      const now = Date.now(), won = rec?.won ?? 0;
+      const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
+      const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
       const { data: auth } = await supabase.auth.getSession();
       const r = await fetch("/api/bud-chat", {
         method: "POST",
@@ -107,35 +117,32 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             role: f ? ROLE_META[f.role]?.name : "",
             rarity: f ? rarityForFini(f).label : "",
             friendship: levelFor(points).level.name,
-            wins: rec?.won ?? 0, losses: (rec?.fought ?? 0) - (rec?.won ?? 0),
+            life: [...racesOf(book, now), ...battlesOf(tokenId, career.history, rec, now)],
             energy: Math.floor(energyNow(energy, Date.now())),
-            memories: isBestBud ? memories.slice(0, 8).map((m) => m.text) : [],
+            memories: isBestBud ? memories.slice(0, 8).map((m) => `${ago(now - m.at)} ago: ${retold(m.text, won)}`) : [],
             facts: before.facts,
             surroundings: [
+              env.asked ? `Today you asked your friend: "${env.asked}" They may be answering it, and you want to hear why they think so.` : "",
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",
               env.weather ? `The sky in your habitat: ${env.weather}${env.tempC != null ? `, ${env.tempC}°C` : ""}.` : "",
               linked.linked && linked.subject
-                ? `You are the Finiboo of ${linked.subject}: you live and feel what happens to it, like it's your own family. Latest: ${linked.headline ?? "nothing new"}. Your linked mood: ${linked.mood}.${linked.tempC != null ? ` It's ${linked.tempC}°C there.` : ""} Recent events: ${linked.diary.slice(0, 5).map((d) => `${d.when}: ${d.text}`).join("; ") || "none yet"}.`
+                ? `You are the Finiboo of ${linked.subject}: you live and feel what happens to it, like it's your own family. Latest: ${linked.headline ?? "nothing new"}. Your linked mood: ${linked.mood}.${linked.tempC != null ? ` It's ${linked.tempC}°C there.` : ""} Recent events: ${linked.diary.slice(0, 5).map((d) => `${d.when}: ${d.text}`).join("; ") || "none yet"}.${/^(coin|company)$/.test(linked.sourceId ?? "") ? " You only know how its price feels, like weather. You never say whether to buy or sell it, or guess where it goes next." : ""}`
                 : env.news ? `Your world's latest news (your mood follows it): ${env.news}.` : "",
               pantryWords,
             ].filter(Boolean).join(" "),
-            personality: personality(tokenId),
+            mind: mindOf(tokenId, f?.family),
+            lore: loreOf(tokenId, f?.family, name),
             ...(() => {
-              const recent = memories.filter((m) => Date.now() - m.at < 864e5 * 2);
-              const lost = recent.find((m) => m.icon === "🌧️");
-              const won = recent.find((m) => m.icon === "⚔️" || m.icon === "👑" || m.icon === "🏆");
-              const latest = recent[0];
-              const pick = (txt?: string) => txt?.match(/(?:to|beat) (.+?)[.!]/)?.[1] ?? null;
               const seen = useFriendship.getState().lastSeen;
               const m = moodFor({
                 tokenId,
                 energy: Math.floor(energyNow(energy, Date.now())),
-                lostLast: latest && latest === lost ? pick(lost.text) : null,
-                wonLast: latest && latest === won ? pick(won.text) ?? "a rival" : null,
+                lostLast: lastBattle?.outcome === "them" ? rivalName(lastBattle.rival) : null,
+                wonLast: lastBattle?.outcome === "you" ? rivalName(lastBattle.rival) : null,
                 daysAway: seen ? (Date.now() - seen) / 864e5 : 0,
               });
-              return { mood: m.mood, moodWhy: m.why, needsCheer: m.needsCheer };
+              return { mood: m.mood, moodWhy: m.why };
             })(),
             lastChatAgo: last ? ago(Date.now() - last.at) : "",
           },
@@ -143,47 +150,66 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
       });
       if (r.ok) {
         const data = await r.json();
-        if (data.silent) { setThinking(false); return; }
+        if (data.silent) { setThinking(false); talk.current?.resume(); return; }
         reply = data.text ?? "";
+        if (data.left === 10 || (data.left > 0 && data.left <= 3)) setMicNote(`${data.left} ${data.left === 1 ? "message" : "messages"} left today.`);
+        // Only real answers have a `left`; it is null for a guest.
+        if (data.left === null) {
+          const more = useFreeChats.getState().use();
+          setMicNote(more ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
+          if (!more) talk.current?.stop();
+        }
         if (data.remember) useChatMemory.getState().learn(tokenId, data.remember);
-      } else if (r.status === 429) reply = ENOUGH;
-      else if (r.status === 401) reply = "You've been signed out. Log in again and we'll carry on.";
+      } else if (r.status === 429) { reply = ENOUGH; talk.current?.stop(); }
+      else if (r.status === 401) {
+        talk.current?.stop();
+        if (auth.session) reply = "You've been signed out. Log in again and we'll carry on.";
+        else { useFreeChats.getState().shutToday(); reply = "I'm out of free chats today. Log in and we'll carry on."; }
+      }
     } catch { /* offline: use the built-in replies */ }
     setThinking(false);
     if (!reply) reply = replyTo(t);
     useChatMemory.getState().add(tokenId, { role: "assistant", text: reply, at: Date.now() });
-    onReply?.(reply);
+    // If they answered with a helpline themselves, show the real one, with its buttons, instead of a bubble that moves on.
+    const serious = /116 ?123|0800 ?1111|findahelpline/i.test(reply);
+    if (serious) { talk.current?.stop(); setCare(true); }
+    onReply?.(reply, serious);
   };
 
   // Always the newest answer(): the one from when the microphone opened would miss anything said since.
   const latest = useRef(answer);
   latest.current = answer;
-  useEffect(() => () => rec.current?.abort(), []);
 
-  /** Words show up as they are heard and are sent once, when the microphone closes. (Safari can close it
-   *  without ever marking the words as final, so waiting for "final" would lose them.) */
+  /** One press starts a conversation, the next one ends it. */
   const listen = () => {
     if (!Recognition) return;
-    if (listening) { rec.current?.stop(); return; }
-    const r = new Recognition();
-    let words = "", trouble: string | undefined;
-    r.lang = navigator.language || "en-GB";
-    r.interimResults = true;
-    r.onresult = (e) => { words = Array.from(e.results, (x) => x[0].transcript).join(" ").replace(/\s+/g, " ").trim(); setHeard(words); };
-    r.onerror = (e) => { trouble = e.error ?? ""; };
-    r.onend = () => {
-      setListening(false);
-      setHeard("");
-      if (words && trouble !== "aborted") void latest.current(words);
-      else if (!words) setMicNote(micTrouble(trouble, name));
-    };
-    rec.current = r;
-    setMicNote("");
-    setListening(true);
-    try { r.start(); } catch { setListening(false); setMicNote(micTrouble("network", name)); }
+    const t = (talk.current ??= new HandsFree({
+      make: () => new Recognition(),
+      ready: wakeEars(),
+      lang: navigator.language || "en-GB",
+      onPhase: setPhase,
+      onHeard: (words) => { setHeard(words); if (words) setMicNote(""); },
+      onSay: (words) => void latest.current(words),
+      onEnd: (why) => setMicNote(micTrouble(why, name)),
+    }));
+    if (t.on) return t.stop();
+    setMicNote("The microphone stays on. Press it again to stop.");
+    t.start();
   };
+  // Never listening to a page nobody is looking at.
+  useEffect(() => {
+    const away = () => { if (document.hidden && talk.current?.on) { talk.current.stop(); setMicNote("The microphone went off while you were away."); } };
+    const gone = () => talk.current?.stop();
+    document.addEventListener("visibilitychange", away);
+    window.addEventListener("pagehide", gone);
+    return () => { document.removeEventListener("visibilitychange", away); window.removeEventListener("pagehide", gone); gone(); };
+  }, []);
 
-  return { signedIn, answer, listen, listening, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false) };
+  return {
+    /** Signed in, or with a free answer to go. */ mayTalk: isOnline && (signedIn || free > 0), answer, listen, phase, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false),
+    /** The answer has been read, so it's their turn to talk. */
+    yourTurn: () => { if (!busy.current) talk.current?.resume(); },
+  };
 }
 
 /** Real people to talk to, in place of a cute answer. Stays until closed: nobody should have to hurry. */
@@ -199,13 +225,13 @@ export function Helplines({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Chatting needs a free account, so there can be a fair daily limit. */
+/** After a few free messages, chatting needs a free account, so there can be a fair daily limit. */
 export function SignInToChat({ name, className }: { name: string; className?: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), met = useFreeChats((s) => s.used > 0);
   return (
     <>
-      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>Log in to talk to {name}</button>
-      {open && <SignInDialog why={`Log in and ${name} can talk back. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
+      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{met ? "Log in to keep talking" : `Log in to talk to ${name}`}</button>
+      {open && <SignInDialog why={`Log in and ${name} can ${met ? "carry on" : "talk back"}. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
     </>
   );
 }

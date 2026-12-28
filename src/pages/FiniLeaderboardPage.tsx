@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { TreatPacks } from "../components/TreatPacks";
 import { cardPicture } from "../components/cards/FiniCard";
 import type { Spot, World } from "../components/three/LeagueWorld3D";
-import { BATTLE_CAP, currentLeague, DRAW_PTS, seatName, standings, WIN_PTS, weekEnds } from "../game/dojo/league";
+import { BATTLE_CAP, currentLeague, DRAW_PTS, RACE_PTS, seatName, standings, WIN_PTS, weekEnds } from "../game/dojo/league";
 import { courses, type Track } from "../game/rally/course";
 import { clock } from "../game/rally/race";
 import { standings as raceStandings } from "../game/rally/records";
@@ -54,7 +54,7 @@ export function FiniLeaderboardPage() {
   const asked = params.get("track") as Track | null, racing = params.get("board") === "race" || !!asked || location.hash === "#rally";
   const track = asked && asked in courses ? asked : "wood";
   const battles = useBattles(), { races, online } = useRaces(track), lines = racing ? races : battles;
-  // Battles are the Acorn League's, and each track has a world of its own.
+  // The week's points are the Acorn League's, and each track has a world of its own.
   const world: World = racing && track !== "wood" ? track : "acorn";
   const go = (to: Record<string, string>) => setParams(to, { replace: true, preventScrollReset: true });
 
@@ -73,9 +73,9 @@ export function FiniLeaderboardPage() {
         <Suspense fallback={null}><LeagueWorld3D key={world} world={world} spots={spots} board={racing ? track : "battle"} narrow={narrow} /></Suspense>
       </section>
 
-      <div className="board-pick" role="group" aria-label="Which game">
-        <button type="button" aria-pressed={!racing} onClick={() => go({})}>Battle</button>
-        <button type="button" aria-pressed={racing} onClick={() => go({ board: "race" })}>Race</button>
+      <div className="board-pick" role="group" aria-label="Which board">
+        <button type="button" aria-pressed={!racing} onClick={() => go({})}>Points</button>
+        <button type="button" aria-pressed={racing} onClick={() => go({ board: "race" })}>Times</button>
       </div>
       {racing
         ? <div className="board-tracks" role="group" aria-label="Which track">{TRACKS.map(([t, name]) => <button key={t} type="button" aria-pressed={t === track} onClick={() => go({ track: t })}>{name}</button>)}</div>
@@ -90,7 +90,7 @@ export function FiniLeaderboardPage() {
             <em>{l.score}</em>
           </li>
         ))}
-        {lines.length < 10 && <li className="is-free"><Link to={game}><b>{lines.length < 3 ? lines.length + 1 : next}</b><strong>{nth(lines.length < 3 ? lines.length + 1 : next)} place is free</strong><em>{racing ? "Race for it" : "Battle for it"}</em></Link></li>}
+        {lines.length < 10 && <li className="is-free"><Link to={game}><b>{lines.length < 3 ? lines.length + 1 : next}</b><strong>{nth(lines.length < 3 ? lines.length + 1 : next)} place is free</strong><em>{racing ? "Race for it" : "Play for it"}</em></Link></li>}
       </ol>
 
       {!racing && (
@@ -98,13 +98,13 @@ export function FiniLeaderboardPage() {
           <TreatPacks />
           <section className="board-how">
             <h2>How it works</h2>
-            <p>A win is {WIN_PTS} points and a draw is {DRAW_PTS}. Harder cups count double or triple. Your first {BATTLE_CAP} battles each week count, and everyone starts again on Monday.</p>
+            <p>A win is {WIN_PTS} points and a draw is {DRAW_PTS}. In a race, first is {RACE_PTS[0]} points, second {RACE_PTS[1]} and third {RACE_PTS[2]}. Harder cups and races count double or triple. Your first {BATTLE_CAP} battles and races each week count, and everyone starts again on Monday.</p>
             <p>Come first and you can pack one more snack all next week.</p>
-            <p>{league.group ? `Other players see your three and your points, never your team's name. To them you're ${seatName(league.week, league.group.seat)}.` : signedIn ? "After your first battle this week you join a group of up to 16 real teams. They see your three and your points, never your team's name." : "Log in to play against real teams. They see your three and your points, never your team's name."}</p>
+            <p>{league.group ? `Other players see your three and your points, never your team's name. To them you're ${seatName(league.week, league.group.seat)}.` : signedIn ? "After your first battle or race this week you join a group of up to 16 real teams. They see your three and your points, never your team's name." : "Log in to play against real teams. They see your three and your points, never your team's name."}</p>
           </section>
         </>
       )}
-      {racing && <p className="board-note">{online ? "The 20 fastest drivers. Other players see your Finiboo and its time, never who you are." : "Best times on this device. Log in and race to be on everyone's board."}</p>}
+      {racing && <p className="board-note">{online ? "The 20 fastest drivers, all without gear. Other players see your Finiboo and its time, never who you are." : "Best times on this device. Log in and race to be on everyone's board."}</p>}
 
       <div className="board-you">
         {you ? (
@@ -112,7 +112,7 @@ export function FiniLeaderboardPage() {
             {you.ids[0] && <img src={cardPicture(you.ids[0])} alt="" />}<span><strong>You're {nth(at + 1)}</strong><small>{chase}</small></span><em>{you.score}</em>
           </button>
         ) : (
-          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? "One finished race puts you on." : "One battle puts you on."}</small></span><em>{racing ? "Race" : "Battle"}</em></Link>
+          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? (online && !signedIn ? "Log in, then one finished race puts you on." : "One finished race puts you on.") : "One battle or race puts you on."}</small></span><em>{racing ? "Race" : "Play"}</em></Link>
         )}
       </div>
     </main>

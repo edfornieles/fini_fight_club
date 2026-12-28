@@ -32,13 +32,15 @@ describe("link previews", () => {
     expect(teamIds(snapshot([a, a, b]))).toBeNull();
     expect(teamIds(snapshot([a, b, c]) + '"><script>')).toBeNull();
     expect(q("code=v1.bad").to).toBe("/");
-    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Finiboo puzzle");
-    expect(q("puzzle=1&score=117&trio=1-10-112").title).toContain("117");
-    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Finiboo puzzle");
+    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("Cup of the day");
+    expect(q("puzzle=1&score=7&trio=1-10-112").title).toContain("7 of 9");
+    // From when this was a weekly puzzle, scored in points.
+    expect(q("puzzle=1&score=117&trio=1-10-112").title).toBe("Cup of the day");
+    expect(q("puzzle=1&score=7&trio=1-1-constructor").title).toBe("Cup of the day");
   });
-  it("sends puzzle links to the puzzle", () => {
-    expect(sharePath("/puzzle")).toBe("/run#weekly");
-    expect(sharePath("/puzzle/117/1-10-112")).toBe("/run#weekly");
+  it("sends puzzle links to the cup of the day", () => {
+    expect(sharePath("/puzzle")).toBe("/run#daily");
+    expect(sharePath("/puzzle/117/1-10-112")).toBe("/run#daily");
     expect(sharePath("/puzzles")).toBeNull();
   });
 });
@@ -48,7 +50,7 @@ describe("daily Discord post", () => {
     const start = Date.UTC(2027, 0, 4);
     expect(new Set(Array.from({ length: 30 }, (_, i) => finiFor(new Date(start + i * 864e5)))).size).toBe(30);
   });
-  it("adds the puzzle on Mondays only, and never pings anyone", () => {
+  it("mentions the cup of the day on Mondays only, and never pings anyone", () => {
     expect(messages(new Date("2027-01-04T09:00:00Z"))).toHaveLength(2);
     expect(messages(new Date("2027-01-05T09:00:00Z"))).toHaveLength(1);
     for (const m of messages(new Date("2027-01-04T09:00:00Z"))) expect(m.allowed_mentions.parse).toEqual([]);

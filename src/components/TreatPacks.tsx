@@ -1,4 +1,4 @@
-/** Treat packs: a week's battle points earn up to three, and they arrive on Monday.
+/** Treat packs: a week's points, from battles and races, earn up to three, and they arrive on Monday.
  *  What is inside is saved the moment one is opened, so a refresh can't lose it or give it twice. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SOUVENIRS } from "../game/dojo";

@@ -1,6 +1,6 @@
 /**
  * GET /api/daily — run each morning by the Vercel cron in vercel.json.
- * Posts Fini of the day to one Discord channel, plus the new puzzle on Mondays.
+ * Posts Fini of the day to one Discord channel, plus a word about the cup of the day on Mondays.
  *
  * Also posts any notice dated today (api/_lib/news.js) to the news channel.
  *
@@ -31,7 +31,7 @@ export function messages(date) {
     },
   ];
   if (date.getUTCDay() === 1)
-    posts.push({ content: `**New weekly puzzle!** Everyone gets the same three Finiboos and the same rival. Share your score below.\n${SITE}/puzzle` });
+    posts.push({ content: `**There's a new cup every day.** Everyone gets the same three Finiboos and the same boss. Post how many of yours were still standing.\n${SITE}/puzzle` });
   return posts.map((p) => ({ ...p, allowed_mentions: { parse: [] } }));
 }
 

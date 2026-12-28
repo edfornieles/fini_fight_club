@@ -1,19 +1,22 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { StarsChip } from "./StarsChip";
 import { useAccount } from "../state/accountStore";
+import { useTeamStore } from "../state/teamStore";
 import "../styles/finiboo.css";
 import "./siteNav.css";
 
-const PLACES = [["/start", "My Guys"], ["/collection", "Collection"], ["/leaderboard", "Leaderboard"]] as const;
-
-/** On the home page, in My Guys and on each Finiboo's own page it lies over the picture, and on the binder it is part of the cover. On phones the places sit along the bottom, by your thumb. */
+/** "My Guy" is your favourite, on the front page: it joins the menu once you have Finiboos, and is also where you pick one. The room next to it goes by your team's name.
+ *  On the home page, in My Guys and on each Finiboo's own page it lies over the picture, and on the binder it is part of the cover. On phones the places sit along the bottom, by your thumb. */
 export function SiteNav() {
-  const at = useLocation().pathname, team = useAccount((s) => !!s.starters);
+  const at = useLocation().pathname, team = useAccount((s) => !!s.starters), name = useTeamStore((s) => s.teamName);
   return (
-    <nav className={`site-nav${/^\/(fini\/[^/]+\/?)?$/.test(at) || (at === "/start" && team) || at === "/leaderboard" ? " site-nav--home" : at === "/collection" ? " site-nav--cover" : ""}`} aria-label="Main">
+    <nav className={`site-nav${/^\/(fini\/[^/]+\/?)?$/.test(at) || (at === "/start" && team) || at === "/leaderboard" ? " site-nav--home" : ["/collection", "/pantry"].includes(at) ? " site-nav--cover" : ""}`} aria-label="Main">
       <Link className="site-nav__logo" to="/" aria-label="Finiboo home"><img src="/finiboo-logo.svg" alt="" width={121} height={30} /></Link>
       <div className="site-nav-links">
-        {PLACES.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+        {team && <NavLink to="/" end>My Guy</NavLink>}
+        <NavLink className="site-nav__team" to="/start" title={name}><span>{name}</span></NavLink>
+        <NavLink to="/collection">Collection</NavLink>
+        <NavLink to="/leaderboard">Leaderboard</NavLink>
       </div>
       <div className="site-nav__you">
         <StarsChip />

@@ -26,6 +26,7 @@ export function useDojoBeat(frame: DojoFrame, prev: DojoFrame | undefined, still
   // A Fini at zero health stays up until the beat ends, so it can answer back.
   const standing = settled || !prev ? frame : prev;
   return {
+    frame,
     shown: settled || !prev ? frame : withHits(prev, frame.hits, landed),
     lead: { you: leadOf(standing.you), them: leadOf(standing.them) },
     landed, settled, start,

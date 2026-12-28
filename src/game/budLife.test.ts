@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import type { BattleLog, FiniRecord } from "../state/dojoStore";
+import { isRude } from "../lib/rude";
+import { roster } from "./run/roster";
+import { mindOf } from "../world/minds";
+import { agoWords, battlesOf, racesOf } from "./budLife";
+
+const now = 1_800_000_000_000, hour = 36e5;
+const record = (fought: number, won: number): FiniRecord => ({ fought, won, knockouts: 0, damage: 0, best: 0, megas: 0, fainted: 0 });
+const battle = (o: Partial<BattleLog>): BattleLog => ({ at: now - hour, outcome: "them", rival: "Player team", round: 1, star: 0, ids: [1207], ko: {}, ...o });
+
+describe("what a Finiboo knows about its own life", () => {
+  it("knows the race it has just run, even when it wasn't its best", () => {
+    const book = { best: 61.2, place: 1, races: 3, wins: 1, tracks: { wood: { best: 61.2, place: 1, races: 3, wins: 1 } }, last: { at: now - 5 * 60000, track: "wood" as const, cup: 0, place: 4, time: 70.04 } };
+    const said = racesOf(book, now).join(" ");
+    expect(said).toContain("5 minutes ago, Meadow Cup on Acornwood Circuit. You came fourth of 5 in 1 min 10.0 s.");
+    expect(said).toContain("raced 3 times and won once");
+  });
+  it("copes with records from before the latest race was kept", () => {
+    expect(racesOf({ best: 61, place: 2, races: 2, wins: 0 }, now).join(" ")).toMatch(/raced twice and won none.*don't remember which race/);
+  });
+  it("says so when it has never raced or fought", () => {
+    expect(racesOf(null, now)).toEqual(["You have never raced in Rally."]);
+    expect(battlesOf(1207, [], record(0, 0), now)).toEqual(["You have never been in a Fight Club battle."]);
+  });
+  it("tells only the battles it was in, and never says 'Player team'", () => {
+    const said = battlesOf(1207, [battle({}), battle({ ids: [10], rival: "Not mine" }), battle({ outcome: "you", rival: "Mossy Knights", at: now - 30 * hour, star: 1207, ko: { 1207: 2 } })], record(7, 1), now).join(" ");
+    expect(said).toContain("1 hour ago: lost to another player's team.");
+    expect(said).toContain("yesterday: won against Mossy Knights, and you knocked out 2; you were the star of it.");
+    expect(said).not.toMatch(/Player team|Not mine/);
+  });
+  it("counts days", () => expect(agoWords(72 * hour)).toBe("3 days ago"));
+});
+
+it("has a mind of its own for each one in the game, short enough to be sent whole", () => {
+  const minds = roster.map((f) => mindOf(f.tokenId, f.family));
+  expect(new Set(minds).size).toBe(roster.length);
+  for (const m of minds) { expect(m.length).toBeLessThan(700); }
+  expect(mindOf(5555, "XTZ")).toContain("slow things");
+});
+
+it("ignores swearing, not Arsenal, Dickens or a question about sexism", () => {
+  for (const t of ["did Arsenal win?", "Dickens is so long", "is sexism worse in sport", "how do cockroaches survive", "sex cells in biology", "what does a cocktail party effect mean", "crap, I failed"]) expect(isRude(t), t).toBe(false);
+  for (const t of ["you dickhead", "fuck off", "send nudes", "kys", "suck my cock"]) expect(isRude(t), t).toBe(true);
+});
