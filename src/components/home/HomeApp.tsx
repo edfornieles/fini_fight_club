@@ -1,32 +1,14 @@
 /** The app, which isn't out yet: six Finiboos at once, each living something different that a person can link. */
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { LoopFilm } from "./LoopFilm";
 import { supabase } from "../../lib/supabase";
 
 export function HomeApp() {
-  const film = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-  // The still picture stays until the film really runs, so a phone that saves power never shows a play button.
-  useEffect(() => {
-    const v = film.current!;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    v.muted = true;
-    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { rootMargin: "200px" });
-    seen.observe(v);
-    return () => seen.disconnect();
-  }, []);
-
   return (
     <section className="home-app" aria-labelledby="home-app">
       <h2 id="home-app">Finiboo app coming soon</h2>
       <div className="home-app__film">
-        <picture>
-          <source media="(max-width: 820px)" srcSet="/app/linked-tall.webp" width={800} height={1240} />
-          <img src="/app/linked-wide.webp" width={1600} height={720} loading="lazy" alt="Six Finiboos: one sheltering from a storm, one at a football match, one in the heat, one in the snow, and two in gardens where the flowers follow the market" />
-        </picture>
-        <video ref={film} className={playing ? "is-on" : undefined} onPlaying={() => setPlaying(true)} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1}>
-          <source media="(max-width: 820px)" src="/app/linked-tall.mp4" type="video/mp4" />
-          <source src="/app/linked-wide.mp4" type="video/mp4" />
-        </video>
+        <LoopFilm at="/app/linked-" lazy ahead="200px" alt="Six Finiboos: one sheltering from a storm, one at a football match, one in the heat, one in the snow, and two in gardens where the flowers follow the market" />
       </div>
       <SignUp />
     </section>

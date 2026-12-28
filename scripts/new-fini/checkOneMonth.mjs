@@ -58,5 +58,27 @@ await assert.rejects(q("select * from fini_visits"), /permission denied/);
 // The way back: he leaves packs, and whoever has him keeps him.
 await admin("update fini_visits set closes=now()");
 assert.equal(await packs(50), 0);
+// The next one takes over by itself. A made-up number, and a month that ends in a few seconds.
+const NEXT = 11999, next = fs.readFileSync("scripts/new-fini/next-month.sql", "utf8"), filled = next.replace("int := null; -- NUMBER", `int := ${NEXT};`);
+const met2 = async () => { const seen = new Set(); for (let i = 0; i < 200; i++) { await admin(`update dojo_club set cards='{1077,1029,1081}', stars=250 where player='${me}'`); for (const c of (await mat(me, "pack")).cards) if (c > 9999) seen.add(c); } return [...seen]; };
+await db.exec("reset role");
+await assert.rejects(db.exec(next), /number of the next special/);
+await assert.rejects(db.exec(filled), /Nobody is here now/);
+await admin(`update fini_visits set opens='2027-01-01', closes='2027-02-01 00:00+00'`);
+await admin(filled);
+assert.equal((await q(`select closes='2027-03-01 00:00+00' and opens='2027-02-01 00:00+00' as ok from fini_visits where token=${NEXT}`))[0].ok, true);
+await admin(`update fini_visits set opens=now()-interval '1 day', closes=now()+interval '4 seconds' where token=${MARX}; update fini_visits set opens=(select closes from fini_visits where token=${MARX}) where token=${NEXT}`);
+assert.deepEqual(await met2(), [MARX], "until the last moment only the first one");
+assert.deepEqual((await visitors("")).map((v) => v.token), [MARX], "nobody is told about the next one early");
+await admin(`update dojo_club set cards='{1068,1046,1045,1081}' where player='${late}'`);
+const ask = () => q("select dojo_mat($1,'list',null,0,1081,$2)", [late, NEXT]);
+await as(late);
+await assert.rejects(ask(), (e) => { return e.message === "Check your cards"; }, "nor can it be asked for");
+await db.exec("reset role");
+while (!(await q(`select now()>=opens as ok from fini_visits where token=${NEXT}`))[0].ok) await new Promise((r) => setTimeout(r, 100));
+assert.deepEqual((await visitors("")).filter((v) => v.here).map((v) => v.token), [NEXT], "never both, never neither");
+assert.deepEqual(await met2(), [NEXT], "packs changed with it");
+await as(late);
+await ask(); // and now it can be asked for in a swap
 console.log(`One-month specials: ok. He was in ${hits} of 3,000 packs.`);
 process.exit(0);
