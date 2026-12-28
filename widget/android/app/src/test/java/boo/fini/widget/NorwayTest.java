@@ -34,6 +34,10 @@ public class NorwayTest {
         return new JSONObject().put("properties", new JSONObject().put("timeseries", all)).toString();
     }
 
+    private static void lengths(JSONObject lists, int n) throws Exception {
+        for (java.util.Iterator<String> it = lists.keys(); it.hasNext(); ) { String k = it.next(); assertEquals(k, n, lists.getJSONArray(k).length()); }
+    }
+
     @Test public void itComesOutInTheChatsShape() throws Exception {
         Instant now = Instant.parse("2026-07-01T09:20:00Z");
         JSONObject kept = Norway.merge(null, new JSONObject(met(Instant.parse("2026-07-01T09:00:00Z"), "lightrainshowers_day", 14.6, 0.5)), now, LAT, LON, LONDON);
@@ -43,8 +47,8 @@ public class NorwayTest {
         assertEquals(18, f.getJSONObject("current").getDouble("wind_speed_10m"), 0.01);
         assertTrue(f.getJSONObject("current").getBoolean("gusts_guessed"));
         JSONObject hourly = f.getJSONObject("hourly"), daily = f.getJSONObject("daily");
-        for (String k : hourly.keySet()) assertEquals(k, 240, hourly.getJSONArray(k).length());
-        for (String k : daily.keySet()) assertEquals(k, 10, daily.getJSONArray(k).length());
+        lengths(hourly, 240);
+        lengths(daily, 10);
         assertEquals("2026-06-30T00:00", hourly.getJSONArray("time").getString(0));
         assertTrue("yesterday isn't known on the first day", hourly.getJSONArray("temperature_2m").isNull(5) && daily.getJSONArray("precipitation_sum").isNull(0));
         assertEquals("a day of six-hour steps rains as much as one of hours", 12, daily.getJSONArray("precipitation_sum").getDouble(6), 0.01);
