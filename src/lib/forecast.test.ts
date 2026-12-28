@@ -37,7 +37,7 @@ describe("the days ahead", () => {
     expect(lines[0]).toBe("In London it's 4pm on Monday 28 December.");
     expect(line(lines, "Tomorrow, Tuesday 29 December")).toMatch(/: cold, for a proper coat; mostly cloudy when dry; rain likely 2pm to 7pm\. Sunrise 08:0\d, sunset 1/);
     expect(line(lines, "Tomorrow morning")).toMatch(/cloudy; dry$/);
-    expect(line(lines, "Tonight, 6pm to 6am")).toMatch(/very cold, for a warm coat and gloves/);
+    expect(line(lines, "Tonight, 6pm to 6am")).toMatch(/: cold, for a proper coat/);
   });
   it("marks the weekend, snow, thunder and days that aren't certain", () => {
     expect(line(lines, "Saturday 2 January (weekend), may still change:")).toMatch(/rain possible/);
@@ -75,7 +75,7 @@ describe("the days ahead", () => {
   it("knows Norway's words", () => {
     expect(["clearsky_day", "fair_night", "partlycloudy_polartwilight", "cloudy", "fog", "lightrain", "heavyrainshowers_night", "lightsnow", "heavysnowshowers_day", "sleet", "lightssleetshowersandthunder_day"].map(codeOf)).toEqual([0, 1, 2, 3, 45, 61, 82, 71, 86, 63, 95]);
     const cold = read(norway("2026-12-28T16:00Z", [{ lo: 1, hi: 2, symbol: "sleet", wet: [0, 24, 90, 1] }]));
-    expect(line(forecastLines(cold, "Oslo", monday), "Tonight")).toMatch(/sleet likely/);
+    expect(line(forecastLines(cold, "Oslo", monday), "Tonight")).toMatch(/sleet almost certain/);
   });
   it("says nothing rather than use an old forecast", () => expect(forecastLines(f, "London", monday + 20 * 864e5)).toEqual([]));
   it("fits what the server takes", () => { expect(lines.length).toBeLessThanOrEqual(20); for (const l of lines) expect(l.length).toBeLessThanOrEqual(1000); });
