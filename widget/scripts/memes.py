@@ -1,6 +1,6 @@
 """Puts a filmed sticker without its words (filmed/<from>.bare.webp) into a captioned picture. Needs Pillow.
-   python3 widget/scripts/memes.py <folder for the results>
-Makes a moving <id>.gif and a still <id>.png for every line in widget/stickers/memes.json."""
+   python3 widget/scripts/memes.py <folder for the results> [id,id]
+Makes a moving <id>.gif and a still <id>.png for every line in widget/stickers/memes.json, and <id>-es, <id>-pt."""
 import json, random, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -20,7 +20,9 @@ def words(d, text, y, most):
     for i, l in enumerate(lines): d.text((S / 2, top + i * step), l, "white", font, anchor="ma", stroke_width=max(5, px // 12), stroke_fill="#22183f")
 
 
-for it in json.loads((HERE / "stickers/memes.json").read_text()):
+only = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
+every = [m for it in json.loads((HERE / "stickers/memes.json").read_text()) for m in [it, *({**it, **t, "id": f"{it['id']}-{g}"} for g, t in it.get("also", {}).items())] if not only or it["id"] in only]
+for it in every:
     src = HERE / f"stickers/filmed/{it['from']}.bare.webp"
     if not src.exists(): print(it["id"], "has no film yet"); continue
     a, b = map(rgb, it["sky"])
