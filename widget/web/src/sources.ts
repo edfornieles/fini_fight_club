@@ -7,8 +7,8 @@ export type Source = {
   ask?: string; hint?: string; kind?: "search" | "text" | "date" | "holdings" | "pick"; note?: string;
   /** Whose data it is, and where they are. */ by?: [string, string]; /** All there is to pick from. */ picks?: { value: string; label: string }[];
 };
-/** CoinLore's numbers for them. Sources.java checks that the name that comes back is the same one. Only ever a price to feel: nothing here buys, holds or advises. */
-const COINS = Object.entries({ Bitcoin: 90, Ethereum: 80, Solana: 48543, Dogecoin: 2, Litecoin: 1, Cardano: 257, XRP: 58, Chainlink: 2751 }).map(([label, n]) => ({ value: String(n), label }));
+/** The same eight as on the website, by the names fini.boo/api/coin knows them by. Only ever a price to feel: nothing here buys, holds or advises. */
+const COINS = Object.entries({ Bitcoin: "bitcoin", Ethereum: "ethereum", Solana: "solana", Dogecoin: "dogecoin", Litecoin: "litecoin", Cardano: "cardano", XRP: "ripple", Chainlink: "chainlink" }).map(([label, value]) => ({ value, label }));
 export const SOURCES: Source[] = [
   { id: "weather", icon: "🌦️", name: "Weather", blurb: "Real rain, real sun", ask: "Which town or city?", hint: "Leeds, Tokyo, Lisbon…", kind: "search", note: "Not a warning service.", by: ["Data from MET Norway", "https://www.met.no/en"] },
   { id: "football", icon: "🏟️", name: "My team", blurb: "Football or basketball", ask: "Which team?", hint: "Arsenal, Lakers…", kind: "search", by: ["Data by SportScore", "https://sportscore.com/"] },
@@ -21,7 +21,7 @@ export const SOURCES: Source[] = [
   { id: "battery", icon: "🔋", name: "Battery", blurb: "Gets sleepy as it runs down" },
   { id: "daylight", icon: "🌙", name: "Day and night", blurb: "Up with the sun, off to bed" },
 ];
-/** The page inside the app for Google Play offers only what we may use in a store: no prices, Steam or Chess.com yet. */
+/** The page inside the app for Google Play offers only what we may use in a store: no prices, Steam or Chess.com yet. Coins can join them once the first version is out and fini.boo/api/coin is live. */
 declare const __STORE__: boolean;
 export const STORE = __STORE__, IN_STORE = ["weather", "football", "countdown", "battery", "daylight"];
 export const OFFERED = STORE ? SOURCES.filter((s) => IN_STORE.includes(s.id)) : SOURCES;

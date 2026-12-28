@@ -485,41 +485,24 @@ final class Sources {
         return r;
     }
 
-    /** CoinLore. Free for apps that are sold too, with "Data provided by CoinLore": https://www.coinlore.com/cryptocurrency-data-api */
-    private static final String COINLORE = "https://api.coinlore.net/api/v2/";
-
-    /** What one coin costs. Its market never shuts, so there is no "today": it is measured from this time yesterday. */
+    /** How a coin has been, from our own website, which asks CoinLore (https://www.coinlore.com/cryptocurrency-data-api): every phone shares one answer, and it can find another source without a new app. */
     private Reading coin(JSONObject c) throws IOException, JSONException {
-        String id = c.optString("value"), name = c.optString("label");
-        if (!id.matches("\\d+")) return Reading.problem(name, "Pick a coin");
-        JSONObject q = json(COINLORE + "ticker/?id=" + id).getJSONArray("data").getJSONObject(0);
-        if (!q.optString("name").equalsIgnoreCase(name)) throw new IOException("another coin than we asked for");
-        double price = q.getDouble("price_usd"), change = q.getDouble("percent_change_24h");
-        if (!(price > 0)) throw new IOException("no price");
+        String name = c.optString("label");
+        if (c.optString("value").isEmpty()) return Reading.problem(name, "Pick a coin");
+        JSONObject q = json("https://fini.boo/api/coin?coin=" + enc(c.getString("value")));
+        double[] closes = numbers(q.getJSONArray("closes")); // oldest first, and the last one is now
+        if (closes.length < 2) throw new IOException("no prices");
+        JSONArray at = q.getJSONArray("at");
+        double price = closes[closes.length - 1], change = (price / closes[closes.length - 2] - 1) * 100;
+        Instant from = Instant.ofEpochMilli(at.getLong(at.length() - 1));
         Reading r = new Reading();
         r.subject = name;
-        r.series = days(id, price, change);
-        r.headline = move(change) + " since yesterday";
+        r.series = closes;
+        r.headline = move(change) + when(ChronoUnit.HOURS.between(from, instant()) < 12 ? null : from.atZone(ZoneId.systemDefault()).toLocalDate());
         r.detail = "One costs " + (price < 1 ? "$" + String.format(Locale.UK, "%.4f", price) : money(price, "USD"));
-        feel(r, change, 2, false);
+        feel(r, change, 2, false); // coins jump about more, so it takes more to move a flower, and their market never shuts
         return r;
     }
-
-    /** A fortnight of its days, then now. The garden still has yesterday and today to go on when the list is missing or old. */
-    private double[] days(String id, double price, double change) {
-        List<Double> out = new ArrayList<>();
-        try {
-            JSONArray rows = json(COINLORE + "coin/ohlcv/?limit=14&coin=" + id).getJSONArray("data"); // newest first, whole days only
-            LocalDate newest = date(rows.getJSONObject(0).getString("time"));
-            if (newest.isAfter(now.toLocalDate().minusDays(4))) for (int i = rows.length() - 1; i >= 0; i--) out.add(rows.getJSONObject(i).getDouble("close"));
-        } catch (IOException | JSONException | DateTimeException e) { out.clear(); }
-        if (out.isEmpty()) out.add(price / (1 + change / 100));
-        out.add(price);
-        return out.stream().mapToDouble(d -> d).toArray();
-    }
-
-    /** "2026-12-27", with or without an hour after it, or seconds since 1970. */
-    private static LocalDate date(String time) { return time.matches("\\d{9,10}") ? day(Long.parseLong(time)) : LocalDate.parse(time.substring(0, Math.min(10, time.length()))); }
 
     private Reading investments(JSONObject c) throws IOException, JSONException {
         JSONArray list = c.optJSONArray("holdings");

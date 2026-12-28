@@ -35,7 +35,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 | Towns | GeoNames, as a list inside the app (`scripts/towns.mjs`) | Free for any use, with credit (CC BY 4.0) |
 | My team (football, basketball) | SportScore | Free while we are small, with a "Data by SportScore" link wherever its scores show |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
-| A coin | CoinLore, eight of them | Free for any use, with "Data provided by CoinLore" linked wherever its prices show |
+| A coin | CoinLore, through our own `fini.boo/api/coin`, eight of them | Free for any use, with "Data provided by CoinLore" linked wherever its prices show |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |
 | Countdown, Battery, Day and night | The phone | Nothing |

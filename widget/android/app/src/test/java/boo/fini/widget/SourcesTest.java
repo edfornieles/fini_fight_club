@@ -240,25 +240,22 @@ public class SourcesTest {
         assertEquals(r.mood, Reading.from(r.json()).mood);
     }
 
-    private static String ticker(String name, String price, String change) { return "{\"data\":[{\"id\":\"90\",\"name\":\"" + name + "\",\"price_usd\":\"" + price + "\",\"percent_change_24h\":\"" + change + "\"}]}"; }
+    private static String coin(String closes, LocalDateTime latest) {
+        long at = latest.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return "{\"closes\":[" + closes + "],\"at\":[" + (at - 86_400_000L) + "," + at + "]}";
+    }
 
-    @Test public void aCoinIsMeasuredFromThisTimeYesterday() throws Exception {
-        web.put("ticker/?id=90", ticker("Bitcoin", "64210.5", "1.44"));
-        web.put("ohlcv", "{\"data\":[{\"time\":\"2026-12-26T00:00:00Z\",\"close\":\"63000\"},{\"time\":\"2026-12-25T00:00:00Z\",\"close\":\"62000\"}]}");
-        Reading r = sources().read("coin", pick("90", "Bitcoin"));
-        assertEquals("Up 1.4% since yesterday", r.headline);
-        assertEquals("One costs $64,210.50", r.detail);
-        assertEquals("oldest first, then now", "[62000.0, 63000.0, 64210.5]", java.util.Arrays.toString(r.series));
-        assertEquals("up", r.pose);
-        web.put("ohlcv", "{\"data\":[{\"time\":\"2014-04-27\",\"close\":\"430\"}]}");
-        assertEquals("a list from years ago is no use", 2, sources().read("coin", pick("90", "Bitcoin")).series.length);
-        web.remove("ohlcv");
-        web.put("ticker/?id=90", ticker("Dogecoin", "0.12345", "-15"));
-        r = sources().read("coin", pick("90", "Dogecoin"));
-        assertEquals("One costs $0.1235", r.detail);
+    @Test public void aCoinIsFeltButTakesMoreToMove() throws Exception {
+        web.put("fini.boo/api/coin?coin=dogecoin", coin("0.05,0.048", now.minusMinutes(9)));
+        Reading r = sources().read("coin", pick("dogecoin", "Dogecoin"));
+        assertEquals("Down 4.0% today", r.headline);
+        assertEquals("One costs $0.0480", r.detail);
+        assertEquals("down", r.pose);
+        web.put("fini.boo/api/coin?coin=bitcoin", coin("50000,42000", now.minusDays(2)));
+        r = sources().read("coin", pick("bitcoin", "Bitcoin"));
+        assertEquals("an old price never passes for today's", "Down 16.0% on Friday", r.headline);
+        assertEquals("One costs $42,000.00", r.detail);
         assertEquals("tears", r.pose);
-        assertEquals(2, r.series.length);
-        assertFalse("somebody else's price is never shown", sources().read("coin", pick("90", "Bitcoin")).problem.isEmpty());
     }
 
     @Test public void londonPricesAreInPence() throws Exception {
