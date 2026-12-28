@@ -86,7 +86,7 @@ const LIVES: Record<Weather, { clip: string; news: (Pose | undefined)[]; at: [nu
 export const moneyFor = (source: string, sky: string, pose: string | undefined, series: number[]): Money | null =>
   (source === "company" || source === "investments") && sky !== "rain" && series.length > 1 ? moneyOf(pose, series) : null;
 /** Room for today's plant beside it, and for a very tall one. */
-const GARDEN = { at: [0.34, 1.35, 6.8] as [number, number, number], look: [0.34, 1.22, 0] as [number, number, number], across: 3.05 }, TALL = { ...GARDEN, look: [0.34, 1.32, 0] as [number, number, number], across: 3.3 };
+const GARDEN = { at: [0.12, 1.35, 6.8] as [number, number, number], look: [0.12, 1.16, 0] as [number, number, number], across: 3.2 }, TALL = { ...GARDEN, look: [0.12, 1.24, 0] as [number, number, number], across: 3.3 };
 /** So is football: a small ground at the edge of the meadow. */
 export const gameFor = (source: string, sky: string, game?: Game): Game | null => (source === "football" && sky !== "rain" ? dressed(game ?? NO_GAME) : null);
 /** The logo's yellow, for the widget's backgrounds: they are for any team. */

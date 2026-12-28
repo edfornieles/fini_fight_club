@@ -13,7 +13,7 @@ const SKIES = ["clear", "cloud", "fog", "rain", "storm", "tornado", "snow", "win
 const GAMES = { matchday: "Match day", playing: "Playing now", bigwin: "Big win", win: "Win", draw: "Draw", loss: "Loss", bigloss: "Big loss", match: "Between games", rest: "Summer break" }; // the names are pretend.ts's
 const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${source}&sky=`]), ...SKIES.map((s) => [`meadow-${s}`, `source=weather&sky=${s}`]), ...MONEY.map((m) => [`garden-${m}`, `source=company&sky=&pose=${m}&series=1,2,3,4,5,6,7,8`]), ...Object.entries(GAMES).map(([k, name]) => [`pitch-${k}`, `source=football&sky=&game=${name}`]), ...["gridiron", "basketball", "baseball", "hockey"].flatMap((sport) => ["match", "win", "loss"].map((k) => [`${sport}-${k}`, `source=football&sky=&sport=${sport}&game=${GAMES[k]}`]))];
 const jobs = scenes.flatMap(([name, ask]) => ["day", "dusk", "night"].map((phase) => ({ name: `${name}-${phase}`, size: [1200, 800], ask: `film=1&fini=0&${ask}&phase=${phase}` })));
-for (let bed = 0; bed < 6; bed++) for (const sad of ["", "-sad"]) jobs.push({ name: `flower-${bed}${sad}`, size: [240, 400], ask: `flower=${bed}${sad ? "&sad" : ""}` });
+for (const mood of ["up", "shut", "down", "bigdown"]) for (let step = 0; step < 5; step++) jobs.push({ name: `flower-${mood}-${step}`, size: [300, 540], ask: `flower=${step}&mood=${mood}` }); // open, shut, bowed and hanging, at five heights
 const todo = jobs.filter((j) => j.name.includes(only));
 
 /** The last touch on every photograph, the way a film is graded: soft far away, deeper colour, light that spills, warm sun and cool shade. */
@@ -64,7 +64,7 @@ await Promise.all([0, 1, 2].map(async () => {
     } else {
       await page.waitForSelector("canvas");
       await page.waitForTimeout(6000);
-      save(`${out}${job.name}.webp`, await page.evaluate(() => document.querySelector("canvas").toDataURL("image/webp", 0.86)));
+      save(`${out}${job.name}.webp`, await page.evaluate(() => { const c = document.createElement("canvas"), g = c.getContext("2d"), from = document.querySelector("canvas"); c.width = from.width; c.height = from.height; g.filter = "contrast(1.1) saturate(1.1)"; g.drawImage(from, 0, 0); return c.toDataURL("image/webp", 0.86); }));
     }
     await page.close();
   }

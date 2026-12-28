@@ -106,7 +106,7 @@ describe("the widget's world", () => {
   const world = java("World"), desk = readFileSync(new URL("./Desk.tsx", import.meta.url), "utf8"), lists = (s: string) => [...s.matchAll(/(clear\|cloud[\w|]+|bigup\|[\w|]+)/g)].map((m) => m[1]);
   it("has a photograph for every place, weather and money day, at every time of day", () => {
     const [skies, money] = lists(world).map((s) => s.split("|")), names = ["meadow", "pitch", "garden", "den", "party", ...skies.map((s) => `meadow-${s}`), ...money.map((m) => `garden-${m}`)];
-    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`flower-${i}`, `flower-${i}-sad`])];
+    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...["up", "shut", "down", "bigdown"].flatMap((m) => [0, 1, 2, 3, 4].map((i) => `flower-${m}-${i}`))];
     for (const f of files) expect(existsSync(new URL(`../public/worlds/${f}.webp`, import.meta.url)), f).toBe(true);
   });
   it("is lit and laid out the same in the simulated phone", () => {
