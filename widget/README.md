@@ -88,7 +88,7 @@ For WeChat, `node widget/scripts/stickers.mjs 0/1 plain` then `python3 widget/sc
 
 ## For Google Play
 
-Every build also makes the release version, offering only what we may use in a store: weather, teams, countdown, battery and day and night (`OFFERED` in `web/src/sources.ts`). It is opened once on an emulated Android 16.
+Every build also makes the release version, offering only what we may use in a store: weather, teams, countdown, battery and day and night (`OFFERED` in `web/src/sources.ts`). The full phone test uses that page. The release file itself is then used on an emulated Android 16 with no internet, so the test is never counted as a person (`scripts/release.sh`).
 
 Google keeps the key that signs the app people install. We sign what we send to Google with an upload key, which Google can replace if it is lost. One repository secret, set by the owner and never written down here:
 
