@@ -393,6 +393,18 @@ const rentBill = () => {
   });
   return group([0, 0.42, 0.56], m(soft(0.4, 0.64, 0.02, 0.008), "#fffaf0"), m(new PlaneGeometry(0.38, 0.62), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.2, roughness: 0.7 }), [0, 0, 0.013]));
 };
+/** A card reader with a gold cross on its screen, for a collection plate that takes cards. */
+const cardReader = () => {
+  const map = drawn(256, 224, (c) => {
+    c.fillStyle = "#153f3a"; c.fillRect(0, 0, 256, 224);
+    c.fillStyle = "#ffd257"; c.fillRect(70, 34, 24, 156); c.fillRect(34, 78, 96, 24);
+    c.strokeStyle = "#8ff5cf"; c.lineWidth = 16; c.lineCap = "round";
+    [34, 64, 94].forEach((r) => { c.beginPath(); c.arc(136, 112, r, -0.8, 0.8); c.stroke(); });
+  });
+  return group([0, 0.42, 0.56], m(soft(0.36, 0.56, 0.09, 0.035), skin("#5b3fe0", 0.35, 0.15)),
+    m(new PlaneGeometry(0.28, 0.245), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.5, roughness: 0.4 }), [0, 0.12, 0.047]),
+    ...Array.from({ length: 9 }, (_, i) => m(soft(0.068, 0.05, 0.03, 0.012), i === 8 ? "#4fd49a" : "#fff4e2", [(i % 3 - 1) * 0.092, -0.07 - Math.floor(i / 3) * 0.068, 0.05])));
+};
 /** A placard with three Finiboos side by side. */
 const placard = () => {
   const map = drawn(384, 256, (c) => {
@@ -470,6 +482,7 @@ const P = {
   hatplate: { on: "chest", make: hatOnPlate, left: [0.27, -0.09, 0], right: [-0.27, -0.09, 0] },
   yacht: { on: "chest", make: yacht, left: [0.24, -0.1, 0], right: [-0.24, -0.1, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.09; } },
   bill: { on: "chest", make: rentBill, left: [0.21, 0.05, 0], right: [-0.21, 0.05, 0], tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.05; } },
+  reader: { on: "chest", make: cardReader, left: [0.21, -0.04, 0], right: [-0.21, -0.04, 0], tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.05; } },
   placard: { on: "right", make: placard, tick: (o, u) => { o.rotation.z = 0.08 + wobble(u, 2) * 0.09; } },
   letter: { on: "chest", make: loveLetter, left: [0.25, -0.02, 0], right: [-0.25, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.06; } },
   envelope: { on: "chest", make: redEnvelope, left: [0.17, -0.02, 0], right: [-0.17, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },

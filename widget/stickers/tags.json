@@ -328,5 +328,10 @@
   "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, same struggle, leftist, solidarity, sparkler, dragon",
   "feliz año nuevo, año nuevo, fin de año, nochevieja, 2027, fuegos artificiales, fiesta, medianoche, misma lucha, lucha, solidaridad, dragon",
   "feliz ano novo, ano novo, réveillon, 2027, fogos, festa, virada, meia noite, mesma luta, luta, solidariedade, dragão"
- ]
+ ],
+  "thetip": ["no tip, trillion, billionaires, rich people, money, waiter, dishes, underpaid, unimpressed, work", "ni propina, millonarios, ricos, dinero, camarero, mesero, mal pagado, trabajo", "zero gorjeta, bilionários, ricos, dinheiro, garçom, mal pago, trabalho"],
+  "leftshift": ["i quit, quit, left work, robot, never going back, resign, work, leaving, bye, not my job", "renuncio, me voy, robot, trabajo, no vuelvo, chau, adiós", "me demito, tô fora, robô, trabalho, não volto, tchau, fui"],
+  "weekendwon": ["weekend, two days off, day off, workers, win, celebrate, dance, friday, union", "finde, fin de semana, descanso, trabajadores, ganamos, viernes, festejo", "6x1, fim da escala 6x1, 5x2, folga, fim de semana, trabalhador, vitória, sextou"],
+  "contactless": ["contactless, card, pay, church, collection, blessed, bishop, tap, donate, money", "limosna, tarjeta, iglesia, pago, obispo, bendito, dinero", "pix, igreja, dízimo, cartão, pagamento, bispo, abençoado, dinheiro"],
+  "dontgetit": ["2027, i dont get it, bird, 2027 bird, confused, meme, understand, new year, what", "2027, no entiendo, sigo sin entender, pájaro, confundido, meme, año nuevo", "2027, não entendi, pássaro, confuso, meme, ano novo"]
 }

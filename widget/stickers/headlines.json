@@ -1,0 +1,79 @@
+[
+ {
+  "day": "2026-12-28",
+  "kept": [
+   {
+    "id": "thetip",
+    "headline": "Billionaire wealth hits a record $19.7 trillion, up nearly a quarter in a year (UBS)",
+    "sources": [
+     "https://fortune.com/2026/12/16/billionaire-wealth-record-19-7-trillion-musk-bezos-dell/",
+     "https://www.aljazeera.com/news/2026/12/23/worlds-richest-man-elon-musk-increases-his-wealth-by-203bn-in-2026"
+    ],
+    "dropped": [
+     "found the money. it's on a yacht",
+     "there IS money. they have it",
+     "congratulations on your $19 trillion",
+     "so who's getting dinner"
+    ]
+   },
+   {
+    "id": "leftshift",
+    "headline": "A shop in Shanghai tried six robots for 24 hours. One walked out and never went back",
+    "sources": [
+     "https://interestingengineering.com/ai-robotics/six-agibot-humanoid-robots-complete",
+     "https://www.techspot.com/news/114445-six-humanoid-robots-worked-24-hour-shift-convenience.html"
+    ],
+    "dropped": [
+     "zero on-duty enthusiasm",
+     "slacking off in solidarity",
+     "the robot has joined the union",
+     "robot of the month (absent)"
+    ]
+   },
+   {
+    "id": "weekendwon",
+    "headline": "Brazil's top court lets the end of the six-day week go ahead: two paid days off for everyone",
+    "sources": [
+     "https://tvtnews.com.br/stf-julga-escala-5x2-dois-votos-contra-adiamento/",
+     "https://istoe.com.br/escala-5x2-entra-em-vigor-16-dezembro-2026"
+    ],
+    "dropped": [
+     "two days off or nothing",
+     "now do four days",
+     "saturday is ours"
+    ]
+   },
+   {
+    "id": "contactless",
+    "headline": "The Basilica of Guadalupe in Monterrey takes the collection by card",
+    "sources": [
+     "https://www.excelsior.com.mx/nacional/nacional-dia-inocentes-2026-noticias-parecen-broma-son-reales",
+     "https://www.record.com.mx/historia/adios-a-las-limosnas-en-efectivo-basilica-de-guadalupe-sorprende-con-pagos-digitales-2026112101544411382"
+    ],
+    "dropped": [
+     "does God take cards?",
+     "tap to repent",
+     "forgiveness: declined"
+    ]
+   },
+   {
+    "id": "dontgetit",
+    "headline": "The internet has waited since 2023 to 'understand' the 2027 bird",
+    "sources": [
+     "https://trendrundown.com/x/what-is-the-2027-bird-meme",
+     "https://knowyourmeme.com/editorials/guides/what-is-the-meme-from-2027-and-polar-bear-2026-the-lore-behind-tiktoks-opium-bird-and-memes-from-the-future-explained"
+    ],
+    "dropped": [
+     "you'll get it in 2031",
+     "I understood it. I can't tell you",
+     "the bird was us all along"
+    ]
+   }
+  ],
+  "passed": [
+   "UK energy bills up 26% on 1 January: rise comes from a war, so keep it for a better line",
+   "Balance Rock on Haida Gwaii fell: people there are grieving it",
+   "Crime stories: victims"
+  ]
+ }
+]
