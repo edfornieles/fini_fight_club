@@ -1,11 +1,11 @@
 /** Fog: soft banks of it at every distance, thinning where a lantern is held up, and a shape that turns out to be a bush. */
-import { type MutableRefObject, useLayoutEffect, useMemo, useRef } from "react";
+import { useContext, type MutableRefObject, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, Color, type Group, type InstancedMesh, MeshLambertMaterial, Object3D, ShaderMaterial, Vector3 } from "three";
 import { createRng } from "../../../game/rng";
 import type { DayPhase } from "../../../lib/daylight";
 import { blend, type DayPart, isDark } from "../../../lib/dayparts";
-import { cards, FLAT, NOISE, rgb, type Time, useDrawn } from "./kit";
+import { cards, FLAT, NOISE, rgb, Skyline, type Time, useDrawn } from "./kit";
 
 const TINT: Record<DayPhase, { shade: string; fog: string; deep: string; warm: string }> = {
   day: { shade: "#b9cbd0", fog: "#e9f0f0", deep: "#c3d3da", warm: "#fff0c0" },
@@ -131,12 +131,12 @@ export function Bush({ at, state, phase, time, onPress }: { at: [number, number,
 
 export function Foggy({ phase, time, glow, calm = false }: { phase: DayPart; time: Time; glow: Glow; calm?: boolean }) {
   useFrame(({ clock }) => { time.value = clock.elapsedTime * (calm ? 0.5 : 1); }, -1);
-  const its = { time, phase, glow };
+  const its = { time, phase, glow }, k = useContext(Skyline) ? 0.36 : 1; // a city still shows through it, faintly
   return (
     <>
-      <Bank {...its} at={[0, 8, -28]} size={[110, 34]} thick={1.35} seed={1} />
-      <Bank {...its} at={[0, 3.6, -10.8]} size={[46, 11]} thick={1.1} seed={2} />
-      <Bank {...its} at={[0, 3.3, -5]} size={[26, 7]} thick={0.72} seed={3} />
+      <Bank {...its} at={[0, 8, -28]} size={[110, 34]} thick={1.35 * k} seed={1} />
+      <Bank {...its} at={[0, 3.6, -10.8]} size={[46, 11]} thick={1.1 * k} seed={2} />
+      <Bank {...its} at={[0, 3.3, -5]} size={[26, 7]} thick={0.72 * k} seed={3} />
       <Bank {...its} at={[0, 2.2, -2.1]} size={[17, 4.6]} thick={0.42} seed={4} />
       <Bank {...its} at={[0, 0.76, -0.75]} size={[13, 1.5]} thick={0.6} seed={5} low={1} />
       <Bank {...its} at={[0, 0.5, 1.05]} size={[9, 1]} thick={0.62} seed={6} low={1} />
