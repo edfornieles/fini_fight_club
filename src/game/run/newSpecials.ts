@@ -7,4 +7,4 @@ function special(family: Fini["family"], tokenId: number, tier: number, name: st
   const f = fini(family, "Specials", tokenId, tier, name, "");
   return { ...f, only: "One month only", ability: firstThirty.find((x) => skill(x) === skill(f))!.ability };
 }
-export const newSpecials: Fini[] = [special("DOGE", 11818, 5, "Karl Marx")];
+export const newSpecials: Fini[] = [special("DOGE", 11818, 5, "Marxboo")];

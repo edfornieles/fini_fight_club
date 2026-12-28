@@ -22,7 +22,7 @@ describe("new specials", () => {
     }
   });
   it("bring their own way of seeing into the chat; the others keep small talk plain, and the limits stay last for all", () => {
-    const view = viewOf(11818)!, marx = systemPrompt({ name: "Karl Marx", view }), other = systemPrompt({ name: "Wags" });
+    const view = viewOf(11818)!, marx = systemPrompt({ name: "Marxboo", view }), other = systemPrompt({ name: "Wags" });
     expect(marx).toContain(view);
     expect(marx).not.toContain("Don't steer small talk back");
     expect(other).toContain("Don't steer small talk back");
