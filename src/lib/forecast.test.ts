@@ -32,9 +32,9 @@ describe("the days ahead", () => {
     expect(line(lines, "Tonight, 6pm to 6am")).toMatch(/feels as cold as/);
   });
   it("marks the weekend, snow, thunder and days that are a guess", () => {
-    expect(line(lines, "Saturday 2 January (weekend):")).toMatch(/rain possible 9am to 9pm \(up to 55%\)/);
-    expect(line(lines, "Sunday 3 January (weekend):")).toMatch(/rain unlikely/);
-    expect(line(lines, "Thursday 31 December")).toMatch(/snow likely 6am to 10am/);
+    expect(line(lines, "Saturday 2 January (weekend), may still change:")).toMatch(/rain possible 9am to 9pm \(up to 55%\)/);
+    expect(line(lines, "Sunday 3 January (weekend), may still change:")).toMatch(/rain unlikely/);
+    expect(line(lines, "Thursday 31 December:")).toMatch(/snow likely 6am to 10am/);
     expect(line(lines, "Monday 4 January, only a rough guess")).toMatch(/thunder possible, gusts of 82 km\/h, dangerous/);
   });
   it("goes by the place's own clock", () => {

@@ -109,8 +109,13 @@ export function pickNews(stories, said, { latest = 14, about = 7 } = {}) {
   return [...near, ...mix];
 }
 
+/** Good, clever or odd, so a Finiboo can end on it. Told by the heading, and by no sad word in the story. */
+const LIGHT = /science|tech|sport|\barts?\b|culture|health|environment/i;
+const HEAVY = /\b(dead(ly|liest)?|deaths?|die[sd]?|dying|kill\w*|murder\w*|fatal\w*|injur\w*|wound\w*|victims?|casualt\w*|war|bomb\w*|missiles?|attack\w*|shot|shooting|shoots|arrest\w*|jail\w*|prison\w*|sentenced?|convict\w*|charged|guilty|abus\w*|assault\w*|doping|crash\w*|explo(des?|ded|sions?)|collaps\w*|disaster\w*|famine|outbreaks?|epidemics?|pandemics?|extinct\w*|missing|resigns?|sues?|lawsuits?|banned|bans?|funerals?)\b/i;
+export const isLight = (s) => LIGHT.test(s.section) && !HEAVY.test(`${s.topic} ${s.text}`);
+
 const dayName = (day, today) => {
   const ago = Math.round((Date.parse(today) - Date.parse(day)) / 864e5);
   return ago <= 0 ? "today" : ago === 1 ? "yesterday" : new Date(day).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 };
-export const newsLines = (stories, today) => stories.map((s) => `${dayName(s.day, today)}, ${s.section || "news"}${s.topic ? ` (${s.topic})` : ""}: ${s.text}`);
+export const newsLines = (stories, today) => stories.map((s) => `${isLight(s) ? "★ " : ""}${dayName(s.day, today)}, ${s.section || "news"}${s.topic ? ` (${s.topic})` : ""}: ${s.text}`);
