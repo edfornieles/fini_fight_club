@@ -43,7 +43,7 @@ export function photograph(sitters: Sitter[], onDone?: () => void) {
     sitters = sitters.filter((s, i) => i < 2 || !kept || kept.has(s.fini));
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
-      const todo = take.filter((s) => framesTaken(fini, s) < FRAMES);
+      const todo = take.filter((s) => framesTaken(fini, s) < FRAMES || !taken.has(`${fini}/${s}`));
       if (stop()) return;
       if (!todo.length) continue;
       await studio();
@@ -52,6 +52,14 @@ export function photograph(sitters: Sitter[], onDone?: () => void) {
     }
   });
   return queue;
+}
+
+/** Raise this when the pictures should look different. Phones take theirs again, and show the old ones until each new one is ready. */
+const LOOK = "2", SEEN = "look";
+const taken = new Set<string>((() => { try { const k = JSON.parse(localStorage.getItem(SEEN) ?? "{}"); return k.look === LOOK ? k.taken : []; } catch { return []; } })());
+function took(fini: number, shot: Shot) {
+  taken.add(`${fini}/${shot}`);
+  try { localStorage.setItem(SEEN, JSON.stringify({ look: LOOK, taken: [...taken] })); } catch { /* it takes them again next time */ }
 }
 
 async function album(fini: number, shots: Shot[], stop: () => boolean) {
@@ -65,6 +73,7 @@ async function album(fini: number, shots: Shot[], stop: () => boolean) {
       await call("frame", { fini, mood: shot, i, data: await base64(blob) });
       await giveWay(performance.now() - began);
     }
+    took(fini, shot);
   }
 }
 
