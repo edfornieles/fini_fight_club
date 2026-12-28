@@ -1,3 +1,3 @@
-ground | 17 strong earthquakes in the last day, all round the world. The biggest was 5.8, near Kavieng, Papua New Guinea.
+ground | 17 strong earthquakes in the last day, all round the world.
 ground home | There's a very, very low note. I think it's the Earth.
-walk:phone:ground 89 s
+walk:phone:ground 71 s
