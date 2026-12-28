@@ -79,4 +79,6 @@ Thirty moments, which is as many as WhatsApp allows in one pack, listed in `stic
 1. `node widget/scripts/stickers.mjs <id>` films it, with `npm run widget:dev` running and the real models prepared.
 2. `python3 widget/scripts/pack_stickers.py` makes the pack in `stickers/app/`, and GIFs in `stickers/out/`.
 
+For WeChat, `node widget/scripts/stickers.mjs 0/1 plain` then `python3 widget/scripts/pack_wechat.py` make a pack of 24 without words, listed in `stickers/wechat.json`, into `stickers/out/wechat/`. Its Chinese is a draft.
+
 `Stickers.java` hands the pack over when the person presses "Add Finiboo stickers to WhatsApp" under the binder, which only shows on phones with WhatsApp. WhatsApp then asks them itself. It turns the whole pack away if one sticker breaks its rules, so `web/src/stickers.test.ts` checks them all. If you change a sticker people already have, raise `image_data_version` in the pack script, or WhatsApp keeps showing the old one.
