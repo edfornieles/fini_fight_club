@@ -373,6 +373,8 @@ const heartForTrans = () => heartWith((c) => {
 const boppers = () => group([0, 0, 0.05], ...[-1, 1].flatMap((k) => [m(tube(0.018, [k * 0.1, -0.06, 0], [k * 0.2, 0.12, 0], [k * 0.24, 0.3, 0]), "#7a5cf0"), m(cut(star(0.11), 0.05, 0.02), skin("#ffce3a", 0.3, 0.5), [k * 0.25, 0.37, -0.02], [0, 0, -k * 0.2])]));
 /** A rich man's hat, served on a plate. */
 const hatOnPlate = () => group([0, 0.4, 0.56], m(lathe([[0, -0.13], [0.2, -0.13], [0.31, -0.085], [0.3, -0.075], [0.19, -0.11], [0, -0.11]]), skin("#ffffff", 0.3, 0.2)), m(rod(0.2, 0.02), skin("#3b3350", 0.5, 0.2), [0, -0.09, 0]), m(rod(0.125, 0.26), skin("#3b3350", 0.5, 0.2), [0, 0.04, 0]), m(rod(0.129, 0.055), skin("#ff3f5e", 0.4, 0.3), [0, -0.045, 0]));
+/** A sparkler, fizzing in one paw. */
+const sparkler = () => group([-0.08, 0.05, 0.08], m(rod(0.016, 0.5), "#8a7fa0", [0, 0.2, 0]), Object.assign(group([0, 0.5, 0], m(ball(0.05), flat("#fff3b0")), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return m(soft(0.04, i % 2 ? 0.13 : 0.2, 0.035, 0.016), skin(i % 2 ? "#ff8a1f" : "#ffc21a", 0.3, 0.7), [Math.sin(a) * 0.16, Math.cos(a) * 0.16, 0], [0, 0, -a]); })), { name: "fizz" }));
 /** The same hat, worn. */
 const topHat = () => group([0.05, 0, 0.06], m(rod(0.27, 0.03), skin("#3b3350", 0.5, 0.2)), m(rod(0.175, 0.32), skin("#3b3350", 0.5, 0.2), [0, 0.17, 0]), m(rod(0.18, 0.07), skin("#ff3f5e", 0.4, 0.3), [0, 0.06, 0]));
 const broom = () => group([0, 0.1, 0.05], m(rod(0.02, 0.95), WOOD, [0, 0.05, 0]), m(rod(0.05, 0.05), skin("#ff5f9e", 0.4, 0.3), [0, -0.4, 0]), m(lathe([[0, 0], [0.06, 0], [0.16, -0.24], [0, -0.24]]), skin("#ffce3a", 0.7, 0.25), [0, -0.42, 0], [0, 0, 0], [1.2, 1, 0.6]));
@@ -458,6 +460,7 @@ const P = {
   popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
   candle: { on: "chest", make: candle, left: [0.1, -0.06, 0], right: [-0.1, -0.06, 0], tick: lit },
   cuba: { on: "chest", make: heartForCuba, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
+  sparkler: { on: "right", make: sparkler, tick: (o, u) => { o.rotation.z = 0.2 + wobble(u, 2) * 0.14; const f = o.getObjectByName("fizz")!; f.rotation.z = u * Math.PI * 2; f.scale.setScalar(1 + wobble(u, 4) * 0.12); } },
   tophat: { on: "head", make: topHat, above: -0.04 },
   broom: { on: "right", make: broom, tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.28; } },
   dishes: { on: "chest", make: dishes, left: [0.24, 0.02, 0], right: [-0.24, 0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.04; } },

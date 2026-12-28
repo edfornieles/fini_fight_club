@@ -1,62 +1,332 @@
 {
-  "falgsc": ["fully automated luxury gay space communism, space communism, gay space communism, luxury communism, gay, lgbtq, pride, rainbow, robot, space, leftist, party", "", ""],
-  "gayspace": ["gay, gay in space, space, pride, lgbtq, queer, rainbow, gay pride, unicorn, planets", "gay, orgullo, lgbt, espacio, arcoiris, queer, orgullo gay", "gay, orgulho, lgbt, espaço, arco iris, queer, orgulho gay"],
-  "robojob": ["robots can have my job, robot, take my job, automation, ai, i hate work, work, lazy, holiday, chill, relax", "que trabajen los robots, robot, trabajo, no quiero trabajar, odio trabajar, vacaciones, flojera, relax", "robô, trabalho, não quero trabalhar, odeio trabalhar, férias, preguiça, folga"],
-  "robomonday": ["monday, mondays, i hate mondays, monday mood, tired, coffee, robot, work, sleepy, monday morning", "lunes, odio los lunes, feliz lunes, cansancio, cafe, sueño, robot, trabajo", "segunda feira, odeio segunda, sono, café, cansaço, robô, trabalho"],
-  "gotthis": ["ill do it, i got this, let me help, nap, rest, leave it to me, robot, help, take a break, on it", "yo me encargo, descansa, dejamelo a mi, ayuda, siesta, robot, tranquilo", "deixa comigo, descansa, ajuda, soneca, robô, pode deixar, relaxa"],
-  "dishes": ["dishes, washing up, chores, art, artist, robot, ai, cleaning, creative, make art", "platos, lavar los platos, arte, artista, limpieza, robot", "louça, lavar louça, arte, artista, faxina, robô"],
-  "humanity": ["robot, robots, humanity, love, heart, ai, future, kindness, i love you, robot love", "robot, humanidad, amor, corazon, futuro, te quiero", "robô, humanidade, amor, coração, futuro, te amo"],
-  "robotsforall": ["robots, robots belong to everyone, ai, for everyone, together, share, heart, future", "robots, para todos, juntos, compartir, corazon, futuro", "robôs, para todos, juntos, coração, futuro"],
-  "snacks": ["snacks, snack time, hungry, food, doughnut, pizza, cookies, party, dance, yum, snacks for all", "snacks, hambre, comida, pizza, dona, galletas, fiesta, antojo", "lanche, fome, comida, pizza, rosquinha, biscoito, festa"],
-  "singularity": ["singularity, see you, bye, goodbye, see you later, ai, future, space, wave, robot", "singularidad, nos vemos, chau, adios, hasta luego, espacio, futuro", "singularidade, até mais, tchau, até logo, espaço, futuro"],
-  "nodream": ["i do not dream of work, dream job, sleep, sleeping, tired, work, i hate work, lazy, nap, zzz, no work", "no sueño con trabajar, dormir, sueño, trabajo, cansancio, siesta, flojera", "não sonho em trabalhar, dormir, sono, trabalho, cansaço, soneca, preguiça"],
-  "whoowns": ["wait, who owns the snacks, hang on, wait a minute, thinking, suspicious, popcorn, realisation, hmm, class consciousness", "espera, un momento, pensando, sospecha, palomitas, pochoclo, hmm, conciencia de clase", "peraí, espera, pensando, desconfiado, pipoca, hmm, consciência de classe"],
-  "loading": ["class consciousness, loading, waking up, thinking, wait, realisation, leftist, workers, buffering", "conciencia de clase, cargando, pensando, despertar, trabajadores, izquierda", "consciência de classe, carregando, pensando, acordando, trabalhadores, esquerda"],
-  "moreofus": ["there are more of us, solidarity, together, workers, union, strike, unity, power, team, class", "somos mas, solidaridad, juntos, trabajadores, sindicato, huelga, union, pueblo", "somos mais, solidariedade, juntos, trabalhadores, sindicato, greve, união, povo"],
-  "automateboss": ["automate the boss, boss, my boss, work, robot, ai, top hat, office, i hate my boss, job", "jefe, mi jefe, trabajo, robot, oficina, ia, automatizar", "chefe, meu chefe, trabalho, robô, escritório, ia, automatizar"],
-  "taxme": ["tax me, tax the rich, tax, taxes, dragon, gold, rich, money, coward, billionaire, wealth", "impuestos, que paguen los ricos, dragon, oro, ricos, dinero, cobarde", "imposto, taxar os ricos, dragão, ouro, ricos, dinheiro, covarde"],
-  "eatrich": ["eat the rich, rich, billionaire, tax the rich, top hat, eating, yum, munch, dragon, leftist, hungry", "", ""],
-  "yacht": ["yacht, boat, rich, billionaire, nobody needs a yacht, unimpressed, eye roll, no, money, tax the rich", "yate, barco, ricos, millonario, no, dinero, ojos en blanco", "iate, barco, ricos, bilionário, não, dinheiro"],
-  "rent": ["rent, rent is too high, landlord, expensive, housing, how much, shocked, bills, broke, payday, money", "alquiler, renta, caro, vivienda, cuanto, facturas, sin plata, dinero", "aluguel, caro, moradia, quanto, contas, sem dinheiro, boleto"],
-  "union": ["union, join a union, strike, workers, solidarity, protest, placard, work, together, workers rights", "sindicato, huelga, trabajadores, solidaridad, protesta, juntos, derechos laborales", "sindicato, greve, trabalhadores, solidariedade, protesto, juntos, direitos"],
-  "naps": ["peace, no war, nap, naps, more naps less war, sunflower, flower, sleepy, anti war, peace and love", "paz, no a la guerra, siesta, girasol, flor, sueño, paz y amor", "paz, não à guerra, soneca, girassol, flor, sono, paz e amor"],
-  "transrights": ["trans rights, trans, transgender, trans pride, pride, lgbtq, trans flag, heart, love, ally, support", "derechos trans, trans, orgullo trans, orgullo, lgbt, bandera trans, corazon, amor", "direitos trans, trans, orgulho trans, orgulho, lgbt, bandeira trans, coração, amor"],
-  "soul": ["do i have a soul, soul, robot, ai, battery, existential, thinking, philosophy, tired, low battery, deep thoughts", "alma, tengo alma, robot, ia, bateria, existencial, pensando, filosofia", "alma, tenho alma, robô, ia, bateria, existencial, pensando, filosofia"],
-  "buffered": ["sorry, forgive me, buffering, loading, slow, lag, robot, late reply, sorry im late, candle", "perdon, lo siento, cargando, lento, lag, robot, tarde", "perdão, desculpa, carregando, lento, travou, lag, robô"],
-  "blessbot": ["bless, bless you, blessing, bless this bot, bishop, robot, thank you, good bot, church, amen", "bendicion, bendice, obispo, robot, gracias, iglesia, amen", "benção, abençoe, bispo, robô, obrigado, igreja, amém"],
-  "rome": ["no reply, waiting, still waiting, rome, bishop, text back, left on read, church, impatient, hello", "sin respuesta, esperando, roma, obispo, me dejo en visto, iglesia, impaciente", "sem resposta, esperando, roma, bispo, visualizou, vácuo, igreja, impaciente"],
-  "finipope": ["yes, yes please, approved, pope, bishop, nod, agree, blessed, holy yes, church, ok", "si, claro que si, aprobado, papa, obispo, de acuerdo, bendecido, dale", "sim, claro, aprovado, papa, bispo, concordo, abençoado"],
-  "forgiven": ["forgive, i forgive you, forgiven, its ok, no worries, wink, bishop, sorry, church, bless", "te perdono, perdon, no pasa nada, tranquilo, guiño, obispo, iglesia", "te perdoo, perdão, tudo bem, relaxa, piscada, bispo, igreja"],
-  "loveislove": ["love is love, pride, lgbtq, gay, rainbow, love, heart, bishop, equality, ally, church", "el amor es amor, orgullo, lgbt, arcoiris, amor, corazon, obispo, igualdad", "amor é amor, orgulho, lgbt, arco iris, amor, coração, bispo, igualdade"],
-  "womenpriests": ["women priests, women, equality, feminism, church, when, bishop, feminist, equal rights, question", "mujeres, igualdad, feminismo, iglesia, cuando, obispo, feminista, pregunta", "mulheres, igualdade, feminismo, igreja, quando, bispo, feminista, pergunta"],
-  "taxchurch": ["tax the church, tax, taxes, church, gold, bishop, money, awkward, side eye, rich", "impuestos, iglesia, oro, obispo, dinero, incomodo, ricos", "imposto, igreja, ouro, bispo, dinheiro, constrangedor, ricos"],
-  "madeitup": ["i made it up, made up, wink, trust me, hyperstition, manifest, manifesting, smug, true story, believe", "me lo invente, invento, guiño, confia, manifestar, verdad, hiperstición", "inventei, confia, piscada, manifestar, verdade, hiperstição"],
-  "believe": ["believe, manifest, manifesting, wish, shooting star, hope, dream, hyperstition, make a wish, good luck", "creer, manifestar, deseo, estrella fugaz, esperanza, suerte", "acreditar, manifestar, desejo, estrela cadente, esperança, sorte"],
-  "early": ["future, running, the future, on my way, early, fast, hurry, glitch, cyber, omw", "futuro, corriendo, voy, temprano, rapido, prisa", "futuro, correndo, tô indo, cedo, rápido, pressa"],
-  "circuits": ["melting, overheating, too hot, tired, overwhelmed, glitch, robot, brain fried, stressed, burnout", "derretido, calor, cansancio, agobio, estres, robot, cerebro frito", "derretendo, calor, cansaço, estresse, robô, cérebro frito"],
-  "hyper": ["hyperstition, manifesting, manifest, theory, philosophy, actually, idea, well actually, nerd, ccru", "hiperstición, manifestar, teoria, filosofia, idea, en realidad", "hiperstição, manifestar, teoria, filosofia, ideia, na verdade"],
-  "missfuture": ["i miss the future, future, lost futures, nostalgia, sad, hauntology, mark fisher, space, miss you", "extraño el futuro, futuro, nostalgia, triste, espacio, mark fisher", "saudade do futuro, saudade, futuro, nostalgia, triste, espaço, mark fisher"],
-  "alternative": ["there is an alternative, alternative, capitalist realism, mark fisher, hope, change, politics, leftist, dragon", "si hay alternativa, alternativa, realismo capitalista, mark fisher, esperanza, cambio, izquierda", "existe alternativa, alternativa, realismo capitalista, mark fisher, esperança, mudança, esquerda"],
-  "notyou": ["its not you, its capitalism, capitalism, comfort, hug, cheer up, burnout, tired, support, tea, mark fisher", "no eres tu, capitalismo, animo, apoyo, cansancio, abrazo, consuelo", "não é você, capitalismo, força, apoio, cansaço, abraço, conforto"],
-  "haunted": ["haunted, ghost, ghosts, cosy, cozy, spooky, halloween, hauntology, autumn, lantern, scarf", "fantasma, fantasmas, a gusto, halloween, otoño, miedo, farol", "fantasma, fantasmas, assombrado, halloween, outono, de boa, lanterna"],
-  "acid": ["acid communism, mark fisher, party, dance, snacks, sunglasses, leftist, rave, weekend, communism", "comunismo acido, mark fisher, fiesta, baile, snacks, gafas de sol, finde", "comunismo ácido, mark fisher, festa, dança, lanche, óculos escuros, fim de semana"],
-  "kpunk": ["k punk, kpunk, mark fisher, theory, philosophy, books, reading, hearts, love, beret", "k punk, kpunk, mark fisher, teoria, filosofia, libros, amor", "k punk, kpunk, mark fisher, teoria, filosofia, livros, amor"],
-  "either": ["either, i dont mind, shrug, whatever, dont care, either is fine, gender neutral, non binary, bathroom, toilet", "me da igual, da igual, lo que sea, no se, neutro, no binario, baño", "tanto faz, sei lá, qualquer um, neutro, não binário, banheiro"],
-  "wee": ["need a wee, toilet, bathroom, loo, pee, need to pee, hurry, bursting, wc, brb", "me hago pis, baño, pis, apuro, urgente, ya vuelvo, wc", "xixi, banheiro, apertado, urgente, já volto, preciso ir"],
-  "everyone": ["welcome, everyone is welcome, all welcome, inclusive, come in, door, hello, lgbtq, wave, gender neutral", "bienvenidos, todos, pasen, inclusion, puerta, hola, lgbt", "bem vindos, todos, entra, inclusão, porta, oi, lgbt"],
-  "nottoday": ["not today, no, nope, cant, go away, leave me alone, tired, bad day, no thanks", "hoy no, no, no puedo, dejame, mal dia, cansancio, no gracias", "hoje não, não, não dá, me deixa, dia ruim, cansaço, não obrigado"],
-  "whatever": ["whatever, dont care, eye roll, bored, unimpressed, fine, meh, sarcastic, dragon", "lo que digas, me da igual, aburrido, meh, sarcasmo, si claro", "tá bom, sei, tanto faz, tédio, meh, sarcasmo, aham"],
-  "gohome": ["go home, lets go home, can we go, i want to go home, leaving, suitcase, tired, bye, introvert", "nos vamos, vamos a casa, quiero irme, maleta, cansancio, chau", "bora embora, vamos embora, quero ir embora, mala, cansaço, tchau"],
-  "friday": ["friday, tgif, weekend, happy friday, dance, party, finally friday, yay, friday mood", "viernes, por fin viernes, feliz viernes, finde, fiesta, baile", "sextou, sexta feira, fim de semana, feliz sexta, festa, dança"],
-  "never": ["never again, hangover, hungover, regret, sunglasses, morning after, headache, tired, too much", "nunca mas, resaca, cruda, guayabo, arrepentimiento, gafas de sol, dolor de cabeza", "nunca mais, ressaca, arrependimento, óculos escuros, dor de cabeça"],
-  "spill": ["spill it, spill the tea, tea, gossip, drama, tell me everything, go on, listening, omg", "chisme, chismoso, cuentame, cuenta, drama, te, salseo", "conta tudo, fofoca, me conta, drama, babado, chá"],
-  "wink": ["wink, winking, flirt, flirty, cheeky, hey you, crush, cute, hearts", "", ""],
-  "aura": ["aura, aura farming, plus 1000 aura, cool, sunglasses, respect, slay, win, main character", "", ""],
-  "freezing": ["freezing, cold, so cold, brr, winter, snow, shivering, scarf, chilly", "que frio, frio, invierno, nieve, tiritando, bufanda, helado", "que frio, frio, inverno, neve, tremendo, cachecol, gelado"],
-  "sand": ["sand, sand everywhere, beach, desert, annoyed, fed up, holiday, summer, windy", "arena, playa, desierto, harto, vacaciones, verano, viento", "areia, praia, deserto, cansado, férias, verão, vento"],
-  "toolong": ["long film, movie, cinema, need the loo, popcorn, too long, movie night, film, toilet", "peli, pelicula, cine, baño, palomitas, pochoclo, muy larga", "filme, cinema, banheiro, pipoca, muito longo, sessão"],
-  "newyear": ["happy new year, new year, nye, new years eve, 2027, fireworks, party, celebrate, midnight", "feliz año nuevo, año nuevo, fin de año, 2027, fuegos artificiales, fiesta, nochevieja", "feliz ano novo, ano novo, réveillon, 2027, fogos, festa, virada"],
-  "valentine": ["be mine, valentine, valentines day, love, love letter, crush, hearts, i love you, romantic", "te quiero, san valentin, amor, carta de amor, corazones, dia de los enamorados", "te amo, dia dos namorados, amor, carta de amor, corações, romântico"],
-  "lunar": ["happy lunar new year, lunar new year, red envelope, lanterns, new year, celebrate, spring festival, 2027", "", ""],
-  "carnaval": ["carnaval, carnival, party, dance, feathers, samba, confetti, celebrate, brazil", "carnaval, fiesta, baile, plumas, confeti, comparsa", ""]
+ "falgsc": [
+  "fully automated luxury gay space communism, space communism, gay space communism, luxury communism, gay, lgbtq, pride, rainbow, robot, space, leftist, party",
+  "",
+  ""
+ ],
+ "gayspace": [
+  "gay, gay in space, space, pride, lgbtq, queer, rainbow, gay pride, unicorn, planets",
+  "gay, orgullo, lgbt, espacio, arcoiris, queer, orgullo gay",
+  "gay, orgulho, lgbt, espaço, arco iris, queer, orgulho gay"
+ ],
+ "robojob": [
+  "robots can have my job, robot, take my job, automation, ai, i hate work, work, lazy, holiday, chill, relax",
+  "que trabajen los robots, robot, trabajo, no quiero trabajar, odio trabajar, vacaciones, flojera, relax",
+  "robô, trabalho, não quero trabalhar, odeio trabalhar, férias, preguiça, folga"
+ ],
+ "robomonday": [
+  "monday, mondays, i hate mondays, monday mood, tired, coffee, robot, work, sleepy, monday morning",
+  "lunes, odio los lunes, feliz lunes, cansancio, cafe, sueño, robot, trabajo",
+  "segunda feira, odeio segunda, sono, café, cansaço, robô, trabalho"
+ ],
+ "gotthis": [
+  "ill do it, i got this, let me help, nap, rest, leave it to me, robot, help, take a break, on it",
+  "yo me encargo, descansa, dejamelo a mi, ayuda, siesta, robot, tranquilo",
+  "deixa comigo, descansa, ajuda, soneca, robô, pode deixar, relaxa"
+ ],
+ "dishes": [
+  "dishes, washing up, chores, art, artist, robot, ai, cleaning, creative, make art",
+  "platos, lavar los platos, arte, artista, limpieza, robot",
+  "louça, lavar louça, arte, artista, faxina, robô"
+ ],
+ "humanity": [
+  "robot, robots, humanity, love, heart, ai, future, kindness, i love you, robot love",
+  "robot, humanidad, amor, corazon, futuro, te quiero",
+  "robô, humanidade, amor, coração, futuro, te amo"
+ ],
+ "robotsforall": [
+  "robots, robots belong to everyone, ai, for everyone, together, share, heart, future",
+  "robots, para todos, juntos, compartir, corazon, futuro",
+  "robôs, para todos, juntos, coração, futuro"
+ ],
+ "snacks": [
+  "snacks, snack time, hungry, food, doughnut, pizza, cookies, party, dance, yum, snacks for all",
+  "snacks, hambre, comida, pizza, dona, galletas, fiesta, antojo",
+  "lanche, fome, comida, pizza, rosquinha, biscoito, festa"
+ ],
+ "singularity": [
+  "singularity, see you, bye, goodbye, see you later, ai, future, space, wave, robot",
+  "singularidad, nos vemos, chau, adios, hasta luego, espacio, futuro",
+  "singularidade, até mais, tchau, até logo, espaço, futuro"
+ ],
+ "nodream": [
+  "i do not dream of work, dream job, sleep, sleeping, tired, work, i hate work, lazy, nap, zzz, no work",
+  "no sueño con trabajar, dormir, sueño, trabajo, cansancio, siesta, flojera",
+  "não sonho em trabalhar, dormir, sono, trabalho, cansaço, soneca, preguiça"
+ ],
+ "whoowns": [
+  "wait, who owns the snacks, hang on, wait a minute, thinking, suspicious, popcorn, realisation, hmm, class consciousness",
+  "espera, un momento, pensando, sospecha, palomitas, pochoclo, hmm, conciencia de clase",
+  "peraí, espera, pensando, desconfiado, pipoca, hmm, consciência de classe"
+ ],
+ "loading": [
+  "class consciousness, loading, waking up, thinking, wait, realisation, leftist, workers, buffering",
+  "conciencia de clase, cargando, pensando, despertar, trabajadores, izquierda",
+  "consciência de classe, carregando, pensando, acordando, trabalhadores, esquerda"
+ ],
+ "moreofus": [
+  "there are more of us, solidarity, together, workers, union, strike, unity, power, team, class",
+  "somos mas, solidaridad, juntos, trabajadores, sindicato, huelga, union, pueblo",
+  "somos mais, solidariedade, juntos, trabalhadores, sindicato, greve, união, povo"
+ ],
+ "automateboss": [
+  "automate the boss, boss, my boss, work, robot, ai, top hat, office, i hate my boss, job",
+  "jefe, mi jefe, trabajo, robot, oficina, ia, automatizar",
+  "chefe, meu chefe, trabalho, robô, escritório, ia, automatizar"
+ ],
+ "taxme": [
+  "tax me, tax the rich, tax, taxes, dragon, gold, rich, money, coward, billionaire, wealth",
+  "impuestos, que paguen los ricos, dragon, oro, ricos, dinero, cobarde",
+  "imposto, taxar os ricos, dragão, ouro, ricos, dinheiro, covarde"
+ ],
+ "eatrich": [
+  "eat the rich, rich, billionaire, tax the rich, top hat, eating, yum, munch, dragon, leftist, hungry",
+  "",
+  ""
+ ],
+ "yacht": [
+  "yacht, boat, rich, billionaire, nobody needs a yacht, unimpressed, eye roll, no, money, tax the rich",
+  "yate, barco, ricos, millonario, no, dinero, ojos en blanco",
+  "iate, barco, ricos, bilionário, não, dinheiro"
+ ],
+ "rent": [
+  "rent, rent is too high, landlord, expensive, housing, how much, shocked, bills, broke, payday, money",
+  "alquiler, renta, caro, vivienda, cuanto, facturas, sin plata, dinero",
+  "aluguel, caro, moradia, quanto, contas, sem dinheiro, boleto"
+ ],
+ "union": [
+  "union, join a union, strike, workers, solidarity, protest, placard, work, together, workers rights",
+  "sindicato, huelga, trabajadores, solidaridad, protesta, juntos, derechos laborales",
+  "sindicato, greve, trabalhadores, solidariedade, protesto, juntos, direitos"
+ ],
+ "naps": [
+  "peace, no war, nap, naps, more naps less war, sunflower, flower, sleepy, anti war, peace and love",
+  "paz, no a la guerra, siesta, girasol, flor, sueño, paz y amor",
+  "paz, não à guerra, soneca, girassol, flor, sono, paz e amor"
+ ],
+ "transrights": [
+  "trans rights, trans, transgender, trans pride, pride, lgbtq, trans flag, heart, love, ally, support",
+  "derechos trans, trans, orgullo trans, orgullo, lgbt, bandera trans, corazon, amor",
+  "direitos trans, trans, orgulho trans, orgulho, lgbt, bandeira trans, coração, amor"
+ ],
+ "soul": [
+  "do i have a soul, soul, robot, ai, battery, existential, thinking, philosophy, tired, low battery, deep thoughts",
+  "alma, tengo alma, robot, ia, bateria, existencial, pensando, filosofia",
+  "alma, tenho alma, robô, ia, bateria, existencial, pensando, filosofia"
+ ],
+ "buffered": [
+  "sorry, forgive me, buffering, loading, slow, lag, robot, late reply, sorry im late, candle",
+  "perdon, lo siento, cargando, lento, lag, robot, tarde",
+  "perdão, desculpa, carregando, lento, travou, lag, robô"
+ ],
+ "blessbot": [
+  "bless, bless you, blessing, bless this bot, bishop, robot, thank you, good bot, church, amen",
+  "bendicion, bendice, obispo, robot, gracias, iglesia, amen",
+  "benção, abençoe, bispo, robô, obrigado, igreja, amém"
+ ],
+ "rome": [
+  "no reply, waiting, still waiting, rome, bishop, text back, left on read, church, impatient, hello",
+  "sin respuesta, esperando, roma, obispo, me dejo en visto, iglesia, impaciente",
+  "sem resposta, esperando, roma, bispo, visualizou, vácuo, igreja, impaciente"
+ ],
+ "finipope": [
+  "yes, yes please, approved, pope, bishop, nod, agree, blessed, holy yes, church, ok",
+  "si, claro que si, aprobado, papa, obispo, de acuerdo, bendecido, dale",
+  "sim, claro, aprovado, papa, bispo, concordo, abençoado"
+ ],
+ "forgiven": [
+  "forgive, i forgive you, forgiven, its ok, no worries, wink, bishop, sorry, church, bless",
+  "te perdono, perdon, no pasa nada, tranquilo, guiño, obispo, iglesia",
+  "te perdoo, perdão, tudo bem, relaxa, piscada, bispo, igreja"
+ ],
+ "loveislove": [
+  "love is love, pride, lgbtq, gay, rainbow, love, heart, bishop, equality, ally, church",
+  "el amor es amor, orgullo, lgbt, arcoiris, amor, corazon, obispo, igualdad",
+  "amor é amor, orgulho, lgbt, arco iris, amor, coração, bispo, igualdade"
+ ],
+ "womenpriests": [
+  "women priests, women, equality, feminism, church, when, bishop, feminist, equal rights, question",
+  "mujeres, igualdad, feminismo, iglesia, cuando, obispo, feminista, pregunta",
+  "mulheres, igualdade, feminismo, igreja, quando, bispo, feminista, pergunta"
+ ],
+ "taxchurch": [
+  "tax the church, tax, taxes, church, gold, bishop, money, awkward, side eye, rich",
+  "impuestos, iglesia, oro, obispo, dinero, incomodo, ricos",
+  "imposto, igreja, ouro, bispo, dinheiro, constrangedor, ricos"
+ ],
+ "madeitup": [
+  "i made it up, made up, wink, trust me, hyperstition, manifest, manifesting, smug, true story, believe",
+  "me lo invente, invento, guiño, confia, manifestar, verdad, hiperstición",
+  "inventei, confia, piscada, manifestar, verdade, hiperstição"
+ ],
+ "believe": [
+  "believe, manifest, manifesting, wish, shooting star, hope, dream, hyperstition, make a wish, good luck",
+  "creer, manifestar, deseo, estrella fugaz, esperanza, suerte",
+  "acreditar, manifestar, desejo, estrela cadente, esperança, sorte"
+ ],
+ "early": [
+  "future, running, the future, on my way, early, fast, hurry, glitch, cyber, omw",
+  "futuro, corriendo, voy, temprano, rapido, prisa",
+  "futuro, correndo, tô indo, cedo, rápido, pressa"
+ ],
+ "circuits": [
+  "melting, overheating, too hot, tired, overwhelmed, glitch, robot, brain fried, stressed, burnout",
+  "derretido, calor, cansancio, agobio, estres, robot, cerebro frito",
+  "derretendo, calor, cansaço, estresse, robô, cérebro frito"
+ ],
+ "hyper": [
+  "hyperstition, manifesting, manifest, theory, philosophy, actually, idea, well actually, nerd, ccru",
+  "hiperstición, manifestar, teoria, filosofia, idea, en realidad",
+  "hiperstição, manifestar, teoria, filosofia, ideia, na verdade"
+ ],
+ "missfuture": [
+  "i miss the future, future, lost futures, nostalgia, sad, hauntology, mark fisher, space, miss you",
+  "extraño el futuro, futuro, nostalgia, triste, espacio, mark fisher",
+  "saudade do futuro, saudade, futuro, nostalgia, triste, espaço, mark fisher"
+ ],
+ "alternative": [
+  "there is an alternative, alternative, capitalist realism, mark fisher, hope, change, politics, leftist, dragon",
+  "si hay alternativa, alternativa, realismo capitalista, mark fisher, esperanza, cambio, izquierda",
+  "existe alternativa, alternativa, realismo capitalista, mark fisher, esperança, mudança, esquerda"
+ ],
+ "notyou": [
+  "its not you, its capitalism, capitalism, comfort, hug, cheer up, burnout, tired, support, tea, mark fisher",
+  "no eres tu, capitalismo, animo, apoyo, cansancio, abrazo, consuelo",
+  "não é você, capitalismo, força, apoio, cansaço, abraço, conforto"
+ ],
+ "haunted": [
+  "haunted, ghost, ghosts, cosy, cozy, spooky, halloween, hauntology, autumn, lantern, scarf",
+  "fantasma, fantasmas, a gusto, halloween, otoño, miedo, farol",
+  "fantasma, fantasmas, assombrado, halloween, outono, de boa, lanterna"
+ ],
+ "acid": [
+  "acid communism, mark fisher, party, dance, snacks, sunglasses, leftist, rave, weekend, communism",
+  "comunismo acido, mark fisher, fiesta, baile, snacks, gafas de sol, finde",
+  "comunismo ácido, mark fisher, festa, dança, lanche, óculos escuros, fim de semana"
+ ],
+ "kpunk": [
+  "k punk, kpunk, mark fisher, theory, philosophy, books, reading, hearts, love, beret",
+  "k punk, kpunk, mark fisher, teoria, filosofia, libros, amor",
+  "k punk, kpunk, mark fisher, teoria, filosofia, livros, amor"
+ ],
+ "either": [
+  "either, i dont mind, shrug, whatever, dont care, either is fine, gender neutral, non binary, bathroom, toilet",
+  "me da igual, da igual, lo que sea, no se, neutro, no binario, baño",
+  "tanto faz, sei lá, qualquer um, neutro, não binário, banheiro"
+ ],
+ "wee": [
+  "need a wee, toilet, bathroom, loo, pee, need to pee, hurry, bursting, wc, brb",
+  "me hago pis, baño, pis, apuro, urgente, ya vuelvo, wc",
+  "xixi, banheiro, apertado, urgente, já volto, preciso ir"
+ ],
+ "everyone": [
+  "welcome, everyone is welcome, all welcome, inclusive, come in, door, hello, lgbtq, wave, gender neutral",
+  "bienvenidos, todos, pasen, inclusion, puerta, hola, lgbt",
+  "bem vindos, todos, entra, inclusão, porta, oi, lgbt"
+ ],
+ "nottoday": [
+  "not today, no, nope, cant, go away, leave me alone, tired, bad day, no thanks",
+  "hoy no, no, no puedo, dejame, mal dia, cansancio, no gracias",
+  "hoje não, não, não dá, me deixa, dia ruim, cansaço, não obrigado"
+ ],
+ "whatever": [
+  "whatever, dont care, eye roll, bored, unimpressed, fine, meh, sarcastic, dragon",
+  "lo que digas, me da igual, aburrido, meh, sarcasmo, si claro",
+  "tá bom, sei, tanto faz, tédio, meh, sarcasmo, aham"
+ ],
+ "gohome": [
+  "go home, lets go home, can we go, i want to go home, leaving, suitcase, tired, bye, introvert",
+  "nos vamos, vamos a casa, quiero irme, maleta, cansancio, chau",
+  "bora embora, vamos embora, quero ir embora, mala, cansaço, tchau"
+ ],
+ "friday": [
+  "friday, tgif, weekend, happy friday, dance, party, finally friday, yay, friday mood",
+  "viernes, por fin viernes, feliz viernes, finde, fiesta, baile",
+  "sextou, sexta feira, fim de semana, feliz sexta, festa, dança"
+ ],
+ "never": [
+  "never again, hangover, hungover, regret, sunglasses, morning after, headache, tired, too much",
+  "nunca mas, resaca, cruda, guayabo, arrepentimiento, gafas de sol, dolor de cabeza",
+  "nunca mais, ressaca, arrependimento, óculos escuros, dor de cabeça"
+ ],
+ "spill": [
+  "spill it, spill the tea, tea, gossip, drama, tell me everything, go on, listening, omg",
+  "chisme, chismoso, cuentame, cuenta, drama, te, salseo",
+  "conta tudo, fofoca, me conta, drama, babado, chá"
+ ],
+ "wink": [
+  "wink, winking, flirt, flirty, cheeky, hey you, crush, cute, hearts",
+  "",
+  ""
+ ],
+ "aura": [
+  "aura, aura farming, plus 1000 aura, cool, sunglasses, respect, slay, win, main character",
+  "",
+  ""
+ ],
+ "freezing": [
+  "freezing, cold, so cold, brr, winter, snow, shivering, scarf, chilly",
+  "que frio, frio, invierno, nieve, tiritando, bufanda, helado",
+  "que frio, frio, inverno, neve, tremendo, cachecol, gelado"
+ ],
+ "sand": [
+  "sand, sand everywhere, beach, desert, annoyed, fed up, holiday, summer, windy",
+  "arena, playa, desierto, harto, vacaciones, verano, viento",
+  "areia, praia, deserto, cansado, férias, verão, vento"
+ ],
+ "toolong": [
+  "long film, movie, cinema, need the loo, popcorn, too long, movie night, film, toilet",
+  "peli, pelicula, cine, baño, palomitas, pochoclo, muy larga",
+  "filme, cinema, banheiro, pipoca, muito longo, sessão"
+ ],
+ "newyear": [
+  "happy new year, new year, nye, new years eve, 2027, fireworks, party, celebrate, midnight",
+  "feliz año nuevo, año nuevo, fin de año, 2027, fuegos artificiales, fiesta, nochevieja",
+  "feliz ano novo, ano novo, réveillon, 2027, fogos, festa, virada"
+ ],
+ "valentine": [
+  "be mine, valentine, valentines day, love, love letter, crush, hearts, i love you, romantic",
+  "te quiero, san valentin, amor, carta de amor, corazones, dia de los enamorados",
+  "te amo, dia dos namorados, amor, carta de amor, corações, romântico"
+ ],
+ "lunar": [
+  "happy lunar new year, lunar new year, red envelope, lanterns, new year, celebrate, spring festival, 2027",
+  "",
+  ""
+ ],
+ "carnaval": [
+  "carnaval, carnival, party, dance, feathers, samba, confetti, celebrate, brazil",
+  "carnaval, fiesta, baile, plumas, confeti, comparsa",
+  ""
+ ],
+ "nywow": [
+  "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, wow, sparkler, amazing",
+  "",
+  ""
+ ],
+ "nycount": [
+  "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, countdown, 3 2 1, new year countdown, three two one, cuenta regresiva",
+  "",
+  ""
+ ],
+ "ny2027": [
+  "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, dance, happy 2027, feliz 2027, sunglasses",
+  "",
+  ""
+ ],
+ "nymadeit": [
+  "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, we made it, tired, relief, sparkler",
+  "feliz año nuevo, año nuevo, fin de año, nochevieja, 2027, fuegos artificiales, fiesta, medianoche, llegamos, cansancio, alivio, bengala",
+  "feliz ano novo, ano novo, réveillon, 2027, fogos, festa, virada, meia noite, chegamos, cansaço, alívio, sobrevivemos"
+ ],
+ "nywake": [
+  "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, asleep, sleeping, wake me up, tired, introvert, in bed",
+  "feliz año nuevo, año nuevo, fin de año, nochevieja, 2027, fuegos artificiales, fiesta, medianoche, dormir, despiertenme, sueño, durmiendo",
+  "feliz ano novo, ano novo, réveillon, 2027, fogos, festa, virada, meia noite, dormindo, me acorda, sono, cansaço"
+ ],
+ "nystruggle": [
+  "happy new year, new year, new years eve, nye, 2027, fireworks, party, celebrate, midnight, same struggle, leftist, solidarity, sparkler, dragon",
+  "feliz año nuevo, año nuevo, fin de año, nochevieja, 2027, fuegos artificiales, fiesta, medianoche, misma lucha, lucha, solidaridad, dragon",
+  "feliz ano novo, ano novo, réveillon, 2027, fogos, festa, virada, meia noite, mesma luta, luta, solidariedade, dragão"
+ ]
 }

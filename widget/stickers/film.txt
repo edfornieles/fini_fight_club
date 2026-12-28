@@ -1,2 +1,2 @@
 # The stickers to film. Changing this file films them (see README.md).
-taxchurch rome.pt haunted.pt
+newyear nywow nycount ny2027 nymadeit nywake nystruggle

@@ -17,6 +17,26 @@ const GOLDEN: Material = skin("#ffce3a", 0.3, 0.4);
 const bang = () => group([0, 0, 0], m(lathe([[0, 0.1], [0.035, 0.1], [0.075, 0.36], [0.06, 0.4], [0, 0.41]]), skin("#ff5a4e", 0.3, 0.35)), m(ball(0.052), skin("#ff5a4e", 0.3, 0.35), [0, 0.02, 0]));
 const ask = (c: string) => group([0, 0, 0], m(tube(0.04, [-0.1, 0.32, 0], [-0.07, 0.42, 0], [0.03, 0.45, 0], [0.11, 0.37, 0], [0.07, 0.27, 0], [0.005, 0.21, 0], [0, 0.13, 0]), skin(c, 0.3, 0.35)), m(ball(0.04), skin(c, 0.3, 0.35), [-0.1, 0.32, 0]), m(ball(0.04), skin(c, 0.3, 0.35), [0, 0.13, 0]), m(ball(0.052), skin(c, 0.3, 0.35), [0, 0.02, 0]));
 
+/** One firework: long streaks outside, short ones within, and a star in the middle. */
+const SKY = [[-0.98, 1.72, 1], [0.98, 1.8, 1], [0, 2.42, 0.95], [1.12, 0.92, 0.72]] as const;
+const burst = (i: number) => {
+  const [a, b] = [["#ff2f6d", "#ffc21a"], ["#7a3cf0", "#19c9c0"], ["#ffa500", "#ff4fa8"], ["#1597e5", "#ffd23a"]][i], ray = (n: number, k: number, long: number, c: string) => {
+    const spoke = group([0, 0, 0], m(soft(0.062, long, 0.05, 0.024), skin(c, 0.3, 0.6)));
+    spoke.rotation.z = (k / n) * TAU + (n < 10 ? TAU / 16 : 0);
+    return spoke;
+  };
+  return group([SKY[i][0], SKY[i][1], -0.5], m(cut(star(0.1), 0.04, 0.015), skin("#fff0a0", 0.3, 0.7)), ...Array.from({ length: 12 }, (_, k) => ray(12, k, 0.17, a)), ...Array.from({ length: 8 }, (_, k) => ray(8, k, 0.11, b)));
+};
+const bursting = (g: Object3D, v: number, i: number) => {
+  const open = 1 - Math.pow(1 - v, 3), size = SKY[i][2] * bump(v, 9, 3.2);
+  g.position.y = SKY[i][1] - v * 0.07;
+  g.children.forEach((c, k) => { if (!k) { c.scale.setScalar(size); c.rotation.z = v * 1.5; return; } c.scale.setScalar(size); (c.children[0] as Object3D).position.y = (k <= 12 ? 0.14 + open * 0.26 : 0.08 + open * 0.12) * SKY[i][2] / Math.max(0.2, size); });
+};
+const digit = (n: string, colour: string) => {
+  const map = drawn(256, 256, (c) => { c.fillStyle = colour; c.fillRect(0, 0, 256, 256); c.fillStyle = "#ffffff"; c.font = "600 210px Sticker"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, 128, 140); });
+  return group([0, 2.42, 0.1], m(rod(0.4, 0.1), skin(colour, 0.35, 0.3), [0, 0, 0], [Math.PI / 2, 0, 0]), m(new PlaneGeometry(0.52, 0.52), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.3, roughness: 0.5 }), [0, 0, 0.056]));
+};
+
 /** A sign for a door, with a Finiboo on it: a plain one, one in trousers, one in a skirt, or one with a heart for everybody. */
 const signFor = (who: "trousers" | "skirt" | "everyone", colour: string) => {
   const map = drawn(256, 300, (c) => {
@@ -202,14 +222,15 @@ export const FX = {
       g.getObjectByName("treat")!.rotation.z = Math.sin(u * TAU * 2) * 0.2;
     },
   },
-  /** Three fireworks, one after another, all clear of its face. */
-  fireworks: {
+  /** Big fireworks, one after another, all clear of its face. They open slowly, so nothing flashes. */
+  fireworks: { on: "ground", make: () => many(4, (i) => burst(i)), tick: (g, u) => g.children.forEach((c, i) => bursting(c, frac(u + [0, 0.52, 0.27, 0.78][i]), i)) },
+  /** Three, two, one, and then the fireworks. */
+  countdown: {
     on: "ground",
-    make: () => many(36, (i) => m(ball(i % 2 ? 0.045 : 0.034), skin([["#ff4f7e", "#ffce3a"], ["#7a5cf0", "#4fc3ff"], ["#ff8a3c", "#22c3a6"]][Math.floor(i / 12)][i % 2], 0.3, 0.6))),
+    make: () => group([0, 0, 0], ...["3", "2", "1"].map((n, i) => digit(n, ["#ff3f7e", "#7a3cf0", "#1597e5"][i])), ...[0, 1, 2, 3].map((i) => burst(i))),
     tick: (g, u) => g.children.forEach((c, i) => {
-      const n = Math.floor(i / 12), [x, y] = [[-0.95, 1.5], [0.98, 1.25], [0.72, 1.95]][n], v = frac(u + n / 3), a = (i % 12) * (TAU / 12), far = (1 - (1 - v) ** 3) * (i % 2 ? 0.4 : 0.27);
-      c.position.set(x + Math.sin(a) * far, y + Math.cos(a) * far - v * v * 0.1, 0.1);
-      c.scale.setScalar(bump(v, 9, 2.2));
+      if (i < 3) { const v = (u - i * 0.18) / 0.18; c.scale.setScalar(v < 0 || v > 1 ? 0.001 : Math.min(pop(v * 2.2), bump(v, 99, 6))); c.rotation.z = Math.sin(v * Math.PI) * 0.1 * (i % 2 ? -1 : 1); }
+      else { const v = (u - 0.54 - [0, 0.06, 0.03, 0.09][i - 3]) / 0.37; bursting(c, v < 0 || v > 1 ? 0 : v, i - 3); }
     }),
   },
   /** Fat snowflakes, blue enough to show up on white. */
