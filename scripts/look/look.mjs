@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const FPS = Number(process.env.FPS ?? 20), CODE = process.env.CODE ?? "abcdefghjk", WAIT = Number(process.env.WAIT ?? 9000), url = "http://localhost:5199/versus#" + CODE;
+const FPS = Number(process.env.FPS ?? 20), part = process.argv[2] ?? "versus", CODE = { versus: "qs24jg92wu", party: "r7sbybek47" }[part], WAIT = Number(process.env.WAIT ?? 9000), url = "http://localhost:5199/versus#" + CODE;
 for (const d of ["shots", "frames", "framesB"]) fs.mkdirSync(d, { recursive: true });
 const ids = [...fs.readFileSync("src/game/run/roster.ts", "utf8").matchAll(/^\s+\["[^"]+", (\d+), \d/gm)].map((m) => +m[1]);
 const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
@@ -18,9 +18,12 @@ if (process.env.QUIET) { await c.route("**/fini-assets/**", (r) => r.abort()); a
 const both = (f) => Promise.all([f(p, "you"), f(q, "friend")]);
 const on = (x, name) => x.getByRole("button", typeof name === "string" ? { name, exact: true } : { name }).first().dispatchEvent("click", {}, { timeout: 60000 });
 const calm = async (x, ms) => { await x.waitForLoadState("networkidle", { timeout: WAIT * 4 }).catch(() => {}); await x.waitForTimeout(ms); };
-const snap = (n) => both((x, w) => x.screenshot({ path: `shots/versus-${n}-${w}.jpg`, type: "jpeg", quality: 88, timeout: 90000 }));
+const snap = (n) => both((x, w) => x.screenshot({ path: `shots/${part}-${n}-${w}.jpg`, type: "jpeg", quality: 88, timeout: 90000 }));
 let i = 0;
-const freeze = async () => p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1500);
+const freeze = async () => {
+  // A slow machine may be past the moment by the time it is asked to stop there.
+  for (let k = 0; ; k++) try { return await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 6000); } catch (e) { if (k > 6) throw e; }
+};
 /** Keeps a kart on the road with a thumb on the glass. */
 const held = new Set();
 const steer = async (x) => {
@@ -44,6 +47,25 @@ const pair = async (s, drive) => {
 /** Lets the clock run without filming, until something is there on both. */
 const until = async (sel, step = 500, most = 160) => { for (let k = 0; k < most; k++) { if ((await both((x) => x.locator(sel).count())).every(Boolean)) return; await p.clock.runFor(step); await p.waitForTimeout(80); } throw new Error("never saw " + sel); };
 const nearEnd = (x, back) => x.evaluate(async (back) => { const { finish } = await import("/src/game/rally/race.ts"); Object.assign(window.rally.cars[0], { distance: finish - back, lane: 0 }); }, back);
+/** A thumb for the small games: `x` plays, whatever is on screen. */
+const play = async (x, k) => {
+  const says = await x.locator(".party-says").innerText({ timeout: 2000 }).catch(() => "");
+  const pad = x.locator(".party-pad"), berries = x.locator(".party-berries button:not(:disabled)");
+  if (await berries.count()) { if (k % 14 === 13) await berries.nth((k * 7) % 3).dispatchEvent("click"); return; }
+  if (!(await pad.count())) return;
+  if (/Hold/.test(await pad.innerText())) {
+    const go = /steps/.test(says), id = 1;
+    if (go !== held.has(x)) { await pad.evaluate((b, [go, id]) => { b.setPointerCapture = () => {}; b.dispatchEvent(new PointerEvent(go ? "pointerdown" : "pointerup", { bubbles: true, pointerId: id })); }, [go, id]); go ? held.add(x) : held.delete(x); }
+  } else if (Number(says.match(/^\+(\d+)/)?.[1] ?? 0) > 11 + (k % 9)) await pad.dispatchEvent("pointerdown");
+};
+async function party(film, kind) {
+  await both((x) => x.locator(".party").waitFor({ timeout: 60000 }));
+  if (film) { await p.clock.resume(); await both((x) => calm(x, WAIT)); await freeze(); await pair(1.6); await snap(kind + "-1"); }
+  await on(p, film ? "Play" : /^Watch/); await on(q, /^Watch/); await p.waitForTimeout(500);
+  if (film) for (let k = 0; k < 24 * FPS && !(await p.locator(".is-big[role=status]").count()); k++) { await play(p, k); await pair(1 / FPS); if (k === 8 * FPS || k === 15 * FPS) await snap(`${kind}-${k === 8 * FPS ? 2 : 3}`); }
+  for (let k = 0; k < 900 && !(await both((x) => x.locator(".is-big[role=status]").count())).every(Boolean); k++) { if (film) await play(p, k); await p.clock.runFor(100); await p.waitForTimeout(20); }
+  held.clear(); if (film) { await pair(2); await snap(kind + "-4"); }
+}
 const isRace = () => p.locator(".race-go").count();
 async function race(film) {
   await both((x) => x.locator(".race-go").waitFor({ timeout: 60000 }));
@@ -69,8 +91,8 @@ try {
   await freeze(); await pair(2.6); await snap("1"); await on(p, "Start"); await p.waitForTimeout(500);
   const filmed = {};
   for (let g = 0; g < 9; g++) {
-    await until(".race-go, .coach"); const kind = (await isRace()) ? "race" : "battle"; console.log("game", g + 1, kind, i);
-    await (kind === "race" ? race : battle)(!filmed[kind]); filmed[kind] = true;
+    await until(".race-go, .coach"); const small = await p.evaluate(() => document.querySelector(".party")?.className.match(/is-(statues|chestnut|berries)/)?.[1]), kind = small ?? ((await isRace()) ? "race" : "battle"); console.log("game", g + 1, kind, i);
+    await (small ? party : kind === "race" ? race : battle)(!filmed[kind] && (part === "party") === !!small, kind); filmed[kind] = true;
     await both((x) => on(x, "Next")); await p.clock.runFor(300); await p.waitForTimeout(400); await p.clock.runFor(300);
     if (await p.locator(".versus").count()) break;
   }
