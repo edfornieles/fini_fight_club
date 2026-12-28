@@ -10,7 +10,8 @@ import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
 import { specialAt } from "./seasons";
 import { act, homeOf, treatsFor } from "./care";
-import { call, type Reading } from "./native";
+import { call, type Reading, type Suggestion } from "./native";
+import { goTo, hourAt, type Place, SOMEWHERE, townsOf } from "./places";
 import { desk, GAMES, LEEDS, MARKETS, SKIES } from "./pretend";
 import { clockTime, minuteOf, tripNow } from "./trips";
 import "./desk.css";
@@ -24,6 +25,7 @@ const LINE = {
   feed: "M12,21C7,19 3.5,14.5 3.5,10.5C3.5,8 5,6.5 7.5,6.6C9.3,6.7 10.8,7.4 12,7.4C13.2,7.4 14.7,6.7 16.5,6.6C19,6.5 20.5,8 20.5,10.5C20.5,14.5 17,19 12,21ZM12,7C12,5 13,3.5 15,3",
   play: "M12,3A9,9 0,1 0,12 21A9,9 0,1 0,12 3ZM3.5,9.5C9,12.1 15,12.1 20.5,9.5M3.5,14.5C9,11.9 15,11.9 20.5,14.5",
   chat: "M12,4C7,4 3.5,7 3.5,11C3.5,13.3 4.7,15.2 6.5,16.4L6,20L9.9,17.7C10.6,17.8 11.3,17.9 12,17.9C17,17.9 20.5,14.9 20.5,10.9C20.5,6.9 17,4 12,4Z",
+  place: "M12,21C12,21 5,14.8 5,9.5A7,7 0,0 1,19 9.5C19,14.8 12,21 12,21ZM12,7.2A2.3,2.3 0,1 0,12 11.8A2.3,2.3 0,1 0,12 7.2Z",
   menu: "M7.5,4.8A2.7,2.7 0,1 0,7.5 10.2A2.7,2.7 0,1 0,7.5 4.8ZM16.5,4.8A2.7,2.7 0,1 0,16.5 10.2A2.7,2.7 0,1 0,16.5 4.8ZM7.5,13.8A2.7,2.7 0,1 0,7.5 19.2A2.7,2.7 0,1 0,7.5 13.8ZM16.5,13.8A2.7,2.7 0,1 0,16.5 19.2A2.7,2.7 0,1 0,16.5 13.8Z",
 };
 const ICONS = {
@@ -46,6 +48,7 @@ export function Desk({ children }: { children: ReactNode }) {
     Object.assign(desk, { fini, panel });
     setAway(!open);
     window.__finiEvent?.(open ? "open" : "pause");
+    if (open) desk.town = ""; // the app is there now, and the widget follows it
   };
   useEffect(() => {
     desk.changed = again;
@@ -76,6 +79,14 @@ export function Desk({ children }: { children: ReactNode }) {
     go(true, who);
     again();
   };
+  /** Real weather somewhere else, on the widget or in the app, whichever is in front. */
+  const send = (place: Place) => {
+    const on = away ? desk.shown || g.favourite : desk.looking, who = [on, g.favourite, ...g.finis].find((f) => g.links[f]?.source === "weather") ?? on;
+    Object.assign(desk, { sky: "", market: "", match: "", town: "", shown: who === g.favourite ? 0 : who });
+    g.set({ links: { ...g.links, [who]: { source: "weather", config: goTo(g.links[who], place) } } });
+    if (!away) go(true, who);
+    again();
+  };
   const light = lightAt(now, undefined, g.links), abed = now.getHours() >= 23 || now.getHours() < 5;
   const until = (part: DayPart | "bed") => {
     const at = (m: number) => new Date(now.getTime() + m * 60_000), is = (m: number) => { const t = at(m), late = t.getHours() >= 23 || t.getHours() < 5; return part === "bed" ? late : !late && lightAt(t, undefined, g.links) === part; };
@@ -87,7 +98,7 @@ export function Desk({ children }: { children: ReactNode }) {
   };
   const restart = (state: object) => {
     localStorage.setItem("fini", JSON.stringify(state));
-    Object.assign(desk, { widgets: 0, shown: 0, fini: 0, panel: "" });
+    Object.assign(desk, { widgets: 0, shown: 0, town: "", fini: 0, panel: "" });
     g.reload();
     setRound((n) => n + 1);
     setAway(false);
@@ -114,6 +125,7 @@ export function Desk({ children }: { children: ReactNode }) {
         {g.favourite > 0 && <>
           <h2>Weather</h2>
           <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky && !desk.market && !desk.match} onClick={() => { desk.sky = ""; watch("weather", true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
+          <Towns at={desk.sky || desk.market || desk.match ? "" : g.links[(away ? desk.shown : desk.looking) || g.favourite]?.config.value ?? ""} onGo={send} />
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
           <h2>Football</h2>
@@ -138,10 +150,29 @@ export function Desk({ children }: { children: ReactNode }) {
   );
 }
 
+/** Anywhere in the world: a few to press, or type one. */
+function Towns({ at, onGo }: { at: string; onGo: (p: Place) => void }) {
+  const [text, setText] = useState(""), [found, setFound] = useState<Suggestion[] | null>(null);
+  useEffect(() => {
+    if (text.trim().length < 2) { setFound(null); return; }
+    let live = true;
+    const t = setTimeout(() => call<Suggestion[]>("search", { source: "weather", q: text }).then((r) => { if (live) setFound(r); }, () => { if (live) setFound([]); }), 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [text]);
+  return (
+    <>
+      <h2>Weather there right now</h2>
+      <div className="keys picks" role="group" aria-label="Places">{SOMEWHERE.map((p) => <button key={p.value} aria-pressed={at === p.value} onClick={() => onGo(p)}>{p.label}</button>)}</div>
+      <input className="town" value={text} placeholder="Or type any town" aria-label="Any town" autoComplete="off" spellCheck={false} maxLength={80} onChange={(e) => setText(e.target.value)} />
+      {found && <div className="keys picks">{found.map((f) => <button key={f.value} onClick={() => { onGo({ value: f.value, label: f.label }); setText(""); }}>{f.label}, {f.detail}</button>)}{!found.length && <p>Nothing by that name.</p>}</div>}
+    </>
+  );
+}
+
 function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: number, panel: string) => void }) {
-  const g = useGame(), [r, setReading] = useState<Reading | null>(null), [react, setReact] = useState<{ pose: string; line: string } | null>(null), [menu, setMenu] = useState(-1);
-  const fini = desk.shown && g.finis.includes(desk.shown) ? desk.shown : g.favourite, link = g.links[fini] ?? { source: "daylight", config: {} }, minute = minuteOf(now), hour = now.getHours(), half = Math.floor(minute / 30);
-  useEffect(() => { let live = true; void call<Reading>("read", { fini, ...link }).then((x) => { if (live) setReading(x); }); return () => { live = false; }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [fini, JSON.stringify(link), half]);
+  const g = useGame(), [readings, setReadings] = useState<Record<string, Reading>>({}), [react, setReact] = useState<{ pose: string; line: string } | null>(null), [menu, setMenu] = useState(-1);
+  const fini = desk.shown && g.finis.includes(desk.shown) ? desk.shown : g.favourite, own = g.links[fini] ?? { source: "daylight", config: {} }, sent = townsOf(own).find((t) => t.value === desk.town), link = sent ? { source: "weather", config: goTo(own, sent) } : own, about = `${fini} ${JSON.stringify(link)} ${desk.sky}${desk.market}${desk.match}`, r = readings[about] ?? null, minute = minuteOf(now), hour = hourAt(now, link, r), half = Math.floor(minute / 30);
+  useEffect(() => { let live = true; void call<Reading>("read", { fini, ...link }).then((x) => { if (live) setReadings((all) => ({ ...all, [about]: x })); }); return () => { live = false; }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [about, half]);
   useEffect(() => { if (!react) return; const t = setTimeout(() => setReact(null), 2600); return () => clearTimeout(t); }, [react]);
 
   const trip = fini === g.favourite ? tripNow(fini, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped) : null, away = trip?.state === "away";
@@ -152,7 +183,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   const say = <button className="say" onClick={() => open(fini, "")}>{line}</button>;
   const words = (
     <button className="words" onClick={() => open(fini, "")}>
-      {size !== "small" && <small>{away ? `${nameOf(fini)} is out` : r?.subject ? `${nameOf(fini)} · ${r.subject}` : nameOf(fini)}</small>}
+      {size !== "small" && <small>{away ? `${nameOf(fini)} is out` : r?.subject ? `${nameOf(fini)} · ${r.subject}` : link.config.label && link.source === "weather" ? `${nameOf(fini)} · ${link.config.label}` : nameOf(fini)}</small>}
       <b>{r?.headline ?? "Having a look"}</b>
       {size === "large" && <small>{r?.detail}</small>}
     </button>
@@ -163,18 +194,19 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
     setReact({ pose: ate ? "eat" : "happy", line: ate ? "Nom nom nom!" : treat ? "I'm full! Save it for later." : "The cupboard's empty! Come and see me." });
   };
   const per = size === "large" ? 6 : 4, pages = Math.ceil(g.finis.length / per), page = Math.min(menu, pages - 1);
+  const next = townsOf(link)[(townsOf(link).findIndex((t) => t.value === link.config.value) + 1) % Math.max(1, townsOf(link).length)], place = townsOf(link).length > 1 && <Pic icon="place" label="Next place" onClick={() => { desk.town = next.value; desk.changed(); }} />;
   const fed = <Pic icon="feed" label="Feed" onClick={feed} />, pick = <Pic icon="menu" label="Choose another Finiboo" onClick={() => setMenu(0)} />;
   const body = <button className="pat" aria-label={`Pat ${nameOf(fini)}`} onClick={pat}><Frames key={fini} fini={fini} pose={pose} late={0} fast={!!react} /></button>;
   return (
-    <section className={`widget ${size}`} aria-label="Finiboo widget">
+    <section className={`widget ${size}${place ? " travels" : ""}`} aria-label="Finiboo widget">
       <svg width="0" height="0" className="light"><filter id="lit" colorInterpolationFilters="sRGB"><feColorMatrix values={light.map((x, i) => [0, 1, 2, 3, 4].map((k) => (k === i ? x : 0)).join(" ")).join(" ") + " 0 0 0 1 0"} /></filter></svg>
       <World source={link.source} scene={scene} light={light} reading={r} phase={phase} finds={g.out.slice(0, size === "large" ? 4 : 2)} seen={desk.count(0, g.out[0] ?? "")} />
       {air && <Air key={air} kind={air} />}
-      {size === "large" ? <>{words}{say}<i className="tail" />{body}<div className="wicons">{fed}<Pic icon="play" label="Play" onClick={() => open(fini, "play")} /><Pic icon="chat" label="Chat" onClick={() => open(fini, "chat")} />{pick}</div></>
-        : size === "wide" ? <>{body}<div className="side"><div>{words}{say}</div><div className="wicons">{fed}{pick}</div></div></> : <>{words}{body}<div className="wicons">{fed}{pick}</div></>}
+      {size === "large" ? <>{words}{say}<i className="tail" />{body}<div className="wicons">{fed}<Pic icon="play" label="Play" onClick={() => open(fini, "play")} /><Pic icon="chat" label="Chat" onClick={() => open(fini, "chat")} />{pick}</div>{place && <div className="wplace">{place}</div>}</>
+        : size === "wide" ? <>{body}<div className="side"><div>{words}{say}</div><div className="wicons">{place}{fed}{pick}</div></div></> : <>{words}{body}<div className="wicons">{fed}{pick}</div>{place && <div className="wplace">{place}</div>}</>}
       {menu >= 0 && (
         <div className="picker">
-          <div>{g.finis.slice(page * per, page * per + per).map((id) => <button key={id} aria-pressed={id === fini} onClick={() => { desk.shown = id === g.favourite ? 0 : id; setMenu(-1); setReact(null); }}><Frames fini={id} pose="happy" late={0} still />{nameOf(id)}</button>)}</div>
+          <div>{g.finis.slice(page * per, page * per + per).map((id) => <button key={id} aria-pressed={id === fini} onClick={() => { desk.shown = id === g.favourite ? 0 : id; desk.town = ""; setMenu(-1); setReact(null); }}><Frames fini={id} pose="happy" late={0} still />{nameOf(id)}</button>)}</div>
           <nav><Btn icon="close" label="Close" onClick={() => setMenu(-1)} />{pages > 1 && <Btn icon="more" label="More Finiboos" onClick={() => setMenu((page + 1) % pages)} />}</nav>
         </div>
       )}

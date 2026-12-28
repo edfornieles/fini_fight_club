@@ -2,11 +2,12 @@
 import { clock } from "./clock";
 import type { Football, Game } from "../../../src/components/three/football/days";
 import type { Config, Reading } from "./native";
+import { SOMEWHERE } from "./places";
 
 const album = new Map<string, string[]>();
 /** The pretend phone around the app (Desk.tsx): its widget, and the pictures taken for it. */
 export const desk = {
-  on: false, widgets: 1, shown: 0, menu: -1, fini: 0, panel: "",
+  on: false, widgets: 1, shown: 0, /** The town the widget has been sent to. */ town: "", menu: -1, fini: 0, panel: "",
   /** Who the app is showing, and the weather or the kind of money or football day picked beside the phone. */
   looking: 0, sky: "", market: "", /** Or of football day. */ match: "",
   changed: () => {}, pinned: () => {},
@@ -124,5 +125,5 @@ export function news(source: string, config: Config): News {
 export function begin() {
   if (localStorage.getItem("fini")) { if (!JSON.parse(localStorage.getItem("fini")!).favourite) desk.widgets = 0; return; }
   const t = clock(), minute = Math.floor(t.getTime() / 60_000) - t.getTimezoneOffset(), finis = [1077, 1068, 1046, 1095, 1003], links = ["weather", "football", "investments", "countdown", "chess"];
-  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond"], out: [], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { value: i === 0 ? LEEDS : "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
+  localStorage.setItem("fini", JSON.stringify({ adult: true, finis, favourite: finis[0], met: minute - 3 * 1440, unwrapped: Math.floor(minute / 1440), finds: ["pond"], out: [], links: Object.fromEntries(finis.map((id, i) => [id, { source: links[i], config: { ...(i === 0 ? { towns: [{ value: LEEDS, label: "Leeds" }, ...SOMEWHERE.filter((t) => /York|Tokyo|Sydney/.test(t.label))] } : {}), value: i === 0 ? LEEDS : "1", label: i === 3 ? "The big day" : "Leeds" } }])) }));
 }

@@ -19,7 +19,7 @@ final class Bridge {
     private final Store store;
     private final ExecutorService net = Executors.newFixedThreadPool(3), files = Executors.newSingleThreadExecutor();
     private volatile int openFini, top, bottom, keyboard;
-    private volatile String openPanel = "", back = "";
+    private volatile String openPanel = "", openTown = "", back = "";
 
     Bridge(MainActivity activity, WebView web) {
         this.activity = activity;
@@ -31,6 +31,7 @@ final class Bridge {
         openFini = i == null ? 0 : i.getIntExtra("fini", 0);
         if (i != null && i.getData() != null && "finiboo".equals(i.getData().getScheme())) back = i.getDataString();
         openPanel = i == null || i.getStringExtra("panel") == null ? "" : i.getStringExtra("panel");
+        openTown = i == null || i.getStringExtra("town") == null ? "" : i.getStringExtra("town");
     }
 
     void insets(int top, int bottom, int keyboard) {
@@ -50,18 +51,22 @@ final class Bridge {
     @JavascriptInterface public String load() { return store.state(); }
 
     @JavascriptInterface public void save(String json) {
+        int[] ids = FiniWidget.ids(activity);
+        String was = ids.length == 1 ? Places.here(store.link(store.shown(ids[0]))) : "";
         try { store.saveState(json); } catch (JSONException e) { return; }
+        // With one widget, choosing a town in the app takes the widget there too. With several, each keeps the town it was put on.
+        if (ids.length == 1 && !was.equals(Places.here(store.link(store.shown(ids[0]))))) store.followTown(ids[0]);
         activity.runOnUiThread(() -> FiniWidget.drawAll(activity));
     }
 
     /** Which screen the widget asked for, the edges to keep clear, and what this phone can do. */
     @JavascriptInterface public String status() {
         try {
-            JSONObject o = new JSONObject().put("fini", openFini).put("panel", openPanel).put("top", top).put("bottom", bottom).put("keyboard", keyboard)
+            JSONObject o = new JSONObject().put("fini", openFini).put("panel", openPanel).put("town", openTown).put("top", top).put("bottom", bottom).put("keyboard", keyboard)
                 .put("widgets", FiniWidget.ids(activity).length).put("canPin", AppWidgetManager.getInstance(activity).isRequestPinAppWidgetSupported())
                 .put("chat", Chat.ready()).put("back", back);
             openFini = 0;
-            openPanel = back = "";
+            openPanel = openTown = back = "";
             return o.toString();
         } catch (JSONException e) {
             return "{}";
@@ -95,7 +100,7 @@ final class Bridge {
                         int fini = a.optInt("fini");
                         Reading r = Refresh.sources(activity).read(a.getString("source"), Refresh.config(a));
                         if (fini != 0) {
-                            store.saveReading(fini, r);
+                            store.saveReading(fini, a, r);
                             activity.runOnUiThread(() -> FiniWidget.drawAll(activity));
                         }
                         out = r.json().toString();

@@ -3,7 +3,8 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { type ThreeElements, useFrame } from "@react-three/fiber";
 import { AnimationMixer, Euler, type Group, LoopOnce, LoopRepeat, type Object3D, Quaternion, Vector3 } from "three";
 import { MOOD_CLIP } from "./clips";
-import { type FaceName, fit, finiBody, measure, move, wear } from "./models";
+import { bring } from "./coming";
+import { type FaceName, fit, measure, move, wear } from "./models";
 import type { Mood } from "./native";
 import { dress, type Dressed, type Pose, POSES } from "./props";
 
@@ -64,10 +65,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     const idle = useRef<ReturnType<AnimationMixer["clipAction"]> | null>(null);
 
     useEffect(() => {
-      let live = true;
       setRoot(null);
-      void finiBody(fini).then((b) => { if (live) setRoot(b); }, () => { /* the scene stays, without it */ });
-      return () => { live = false; };
+      return bring(fini, setRoot); // the scene stays without it until then
     }, [fini]);
 
     // Its mood decides how it stands.

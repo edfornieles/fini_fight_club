@@ -26,9 +26,9 @@ const BASE: Record<string, Pick<Reading, "mood" | "pose" | "say" | "headline">> 
 export async function liveReading(config: Config, look: Look): Promise<Reading> {
   const at = spotOf(config)!, out: Reading = { mood: "calm", pose: "", subject: config.label ?? "", headline: "", detail: "", say: "", sky: "", spell: "", series: [], at: Date.now(), problem: "" };
   try {
-    const w = (await look(`${FORECAST}latitude=${at.lat}&longitude=${at.lng}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=${PAST}&forecast_days=7&timezone=auto`)) as { current: { temperature_2m: number; weather_code: number }; daily: Daily };
+    const w = (await look(`${FORECAST}latitude=${at.lat}&longitude=${at.lng}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=${PAST}&forecast_days=7&timezone=auto`)) as { utc_offset_seconds: number; current: { temperature_2m: number; weather_code: number }; daily: Daily };
     const d = w.daily, today = Math.max(0, d.weather_code.length - 7), temp = Math.round(w.current.temperature_2m) || 0, sky = skyOf(w.current.weather_code), part = partAt(clock(), at), dark = part === "evening" || part === "night";
-    Object.assign(out, BASE[sky], { sky, headline: `${BASE[sky].headline}, ${temp}°C`, series: d.temperature_2m_max.slice(today), detail: `Tomorrow: ${NEXT[skyOf(d.weather_code[today + 1])] ?? skyOf(d.weather_code[today + 1])}, ${Math.round(d.temperature_2m_max[today + 1])}°C` });
+    Object.assign(out, BASE[sky], { sky, ahead: w.utc_offset_seconds, headline: `${BASE[sky].headline}, ${temp}°C`, series: d.temperature_2m_max.slice(today), detail: `Tomorrow: ${NEXT[skyOf(d.weather_code[today + 1])] ?? skyOf(d.weather_code[today + 1])}, ${Math.round(d.temperature_2m_max[today + 1])}°C` });
     if (sky === "clear" && dark) out.pose = "evening";
     if (temp <= 0 && sky !== "snow") Object.assign(out, { mood: "calm", pose: "cold", say: "It's freezing. Can I live in your sleeve?" });
     else if (temp >= 30) Object.assign(out, { mood: "calm", pose: "hot", say: "Too hot. I am mostly soup." });
