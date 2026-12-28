@@ -73,6 +73,22 @@ export const FAVE_HP = 1;
 export const BAG_SIZE = 5;
 export const MOST_OF_ONE = 2;
 
+/** Always on the packing shelf. Every other snack comes out of your own pantry, so nobody is ever stuck, and a treat
+ *  you bought is worth bringing. */
+export const FREE_SNACKS: SnackId[] = ["berry", "acorn"];
+export const isFree = (id: SnackId) => FREE_SNACKS.includes(id);
+/** How many more of a snack fit in a bag of this size, with these treats at home. The free ones alone can fill it. */
+export function canPack(id: SnackId, own: Partial<Record<string, number>>, bag: SnackId[], size = BAG_SIZE): number {
+  const most = isFree(id) ? Math.ceil(size / FREE_SNACKS.length) : Math.min(MOST_OF_ONE, own[id] ?? 0);
+  return Math.max(0, most - bag.filter((x) => x === id).length);
+}
+/** Fills the rest of the bag with free ones, evenly. Never touches what somebody bought. */
+export function fillFree(size: number, packed: SnackId[] = []): SnackId[] {
+  const bag = [...packed], left = (id: SnackId) => canPack(id, {}, bag, size);
+  while (bag.length < size) bag.push([...FREE_SNACKS].sort((a, b) => left(b) - left(a))[0]);
+  return bag;
+}
+
 export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> = {
   BTC: { item: "honey", why: "A feast fit for a castle" },
   ETH: { item: "fizzy_pop", why: "Fizzy rocket fuel" },

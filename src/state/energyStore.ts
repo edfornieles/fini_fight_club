@@ -1,6 +1,8 @@
 /** Energy, treats and gear: a view of the player's home (homeStore.ts). */
 import { create } from "zustand";
 import { GEAR, type GearId } from "../game/gear";
+import { isFree } from "../game/dojo/items";
+import type { SnackId } from "../game/dojo/types";
 import { PANTRY_SNACKS, energyNow, type EnergyMark, type SnackKind } from "../game/energy";
 import { useAccount } from "./accountStore";
 import { atHome, useHome } from "./homeStore";
@@ -23,6 +25,8 @@ type State = Seen & {
   /** The energy and closeness it gained, or null if there was no treat or it's too full. */
   feed: (tokenId: number, kind: SnackKind) => { energy: number; closer: number } | null;
   addSnacks: (list: SnackKind[]) => void;
+  /** Bought treats go into the bag for a cup. False if one of them isn't there any more. */
+  packForCup: (bag: SnackId[]) => boolean;
   claimBudGift: (budId: number | null) => SnackKind | null;
   addGear: (list: GearId[]) => void;
   /** Feed a team treat (picnic) to several at once. */
@@ -59,6 +63,10 @@ export const useEnergy = create<State>((_, get) => ({
     for (const id of ids) if (on[id]) taken[id] = on[id];
     if (Object.keys(taken).length) atHome({ do: "use", finis: ids });
     return taken;
+  },
+  packForCup: (bag) => {
+    const list = bag.filter((id) => !isFree(id));
+    return !list.length || atHome({ do: "pack", list }).ok;
   },
   claimBudGift: (budId) => (budId == null ? null : atHome({ do: "find" }).treats[0] ?? null),
 }));
