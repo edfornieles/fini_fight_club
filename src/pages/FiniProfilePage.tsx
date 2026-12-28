@@ -165,7 +165,7 @@ function Them({ tokenId }: { tokenId: number }) {
   const sky = linked.weather ? aboutWeather(linked.weather).word : "";
   return (
     <div className="home them" style={{ "--fb-theirs": clanColor(fini?.clan) } as CSSProperties}>
-      <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
+      <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} data-ground={life.source === "football" || undefined} data-board={!thinking && life.source === "football" && life.game?.foe ? (Math.max(...bubbles(words).map((b) => b.length), 0) > 64 ? "long" : "short") : undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
             <LivingScene tokenId={tokenId} life={life} land={town} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
