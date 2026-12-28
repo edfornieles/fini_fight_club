@@ -2,6 +2,7 @@ sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev
 F="node widget/scripts/film.mjs"
 case $1 in
   a) SIZE=540x960 $F film $OUT/paper.mp4 "sky=rain&pose=rain&where=london&phase=dusk&fini=1068" 0 13 ;;
+  b) SIZE=300x420 $F everyone $OUT/all-leap.jpg "sky=rain&pose=rain&where=london" 8.8 ;;
   c) SIZE=540x960 $F film $OUT/cloud.mp4 "sky=cloud&pose=toast&where=new-york&fini=1068" 9 19 ;;
   d) cat > /tmp/city/pose.mjs <<'J'
 import { chromium } from "playwright";
