@@ -1,7 +1,8 @@
 /** What each Finiboo asks its person first, in its own way of talking. ed, 28 December 2026: "they should start talking
  *  about the users life as fast as possible, the fini world is pretty limited".
  *  What makes a question get answered: it takes three words, it's about something small and exact, the answer gives you
- *  away a little, and nobody can get it wrong. So never "how are you", and nothing that says who or where somebody is.
+ *  away a little, and nobody can get it wrong. So never "how are you", and nothing that says who or where
+ *  somebody is, or asks for a secret.
  *  `light` is for anybody, `closer` for once they're friends. `turn` is what it says to HEARD: it shows the chat how to
  *  take one thing about somebody and get curious about it. */
 import type { VoiceId } from "./voices";
@@ -26,8 +27,8 @@ export const ASKS: Record<VoiceId, Asks> = {
     turn: "Guitar has six strings. That's six things to snap. You do it anyway. What's the hardest bit?",
   },
   gossip: {
-    light: ["Enough about the kettle. What are you obsessed with this week?", "Between us, what's everybody into that you can't stand?", "What have you watched twice? I won't judge. I'll just know.", "Go on. What did you do today that you haven't mentioned to anyone?"],
-    closer: ["What do people always get wrong about you? I'll put them right.", "What are you secretly good at? Lean in and say it quietly."],
+    light: ["Enough about the kettle. What are you obsessed with this week?", "Between us, what's everybody into that you can't stand?", "What have you watched twice? I won't judge. I'll just know.", "Go on. Who's the most dramatic person on your telly right now?"],
+    closer: ["What do people always get wrong about you? I'll put them right.", "What are you far better at than you let on? Boast. I'll fan myself."],
     turn: "A bit, they say. A BIT. What have you learned all the way through?",
   },
   professor: {
@@ -37,7 +38,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   },
   grump: {
     light: ["What annoyed you today? Go on. I've got room.", "Suppose something good happened. What was it?", "What's everyone going on about that's actually rubbish?", "Worst part of a Monday. Mine's all of it. Yours?"],
-    closer: ["What do you like that you'd never admit to? I won't mention it. I can't be bothered.", "What have you been meaning to do for weeks? Me too, whatever it is."],
+    closer: ["What do you like that nobody would expect? I won't make a fuss. I can't be bothered.", "What have you been meaning to do for weeks? Me too, whatever it is."],
     turn: "Guitar. Sore fingers, that. You keep at it, so there's a song in it somewhere. Which one?",
   },
   champion: {
@@ -51,7 +52,7 @@ export const ASKS: Record<VoiceId, Asks> = {
     turn: "A bit is how rain starts. What do your hands play when you're thinking of something else?",
   },
   detective: {
-    light: ["You've been up to something. What was the last thing you looked up?", "Where were you when you last laughed out loud? Take your time.", "There's one thing always in your pocket or bag. What is it?", "Your last three songs. In order. Don't tidy them up."],
+    light: ["You've been up to something. What did you last look up just to win an argument?", "Where were you when you last laughed out loud? Take your time.", "There's one thing always in your pocket or bag. What is it?", "Your last three songs. In order. Don't tidy them up."],
     closer: ["Something you started and never finished. Everybody has one. Yours?", "What do you know far too much about? I'll know if it's a cover story."],
     turn: "'A bit.' That's what they all say. How long's a bit, and what was the first song?",
   },
@@ -61,7 +62,7 @@ export const ASKS: Record<VoiceId, Asks> = {
     turn: "'A bit' is not a unit. Please convert to songs.",
   },
   poet: {
-    light: ["Last song?", "Your day. One word.", "Window seat. What's outside?", "Best sound?"],
+    light: ["Last song?", "Your day. One word.", "Sweet? Salty?", "Best sound?"],
     closer: ["Still want what?", "Proud of. Go."],
     turn: "Six strings. Which song?",
   },
@@ -92,7 +93,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   },
   trickster: {
     light: ["Tell me two true things and a lie. I'll do four lies.", "I already know what you were doing just now. Say it anyway.", "What's the best excuse you've ever used? It's for a friend.", "Pick one: be invisible, or always be believed. I wouldn't trust either."],
-    closer: ["What rule do you break the most? I'm not taking notes. That's a carrot.", "What would people be surprised to find out you like?"],
+    closer: ["What game do you always win? I always win too. Funny, that.", "What would people be surprised to find out you like?"],
     turn: "I taught the guitar everything it knows. What does yours play when it thinks I've gone?",
   },
   hen: {
@@ -126,13 +127,13 @@ export const ASKS: Record<VoiceId, Asks> = {
     turn: "I can build a page turner. Version one bites. What are you playing that needs pages?",
   },
   captain: {
-    light: ["Report from the deck. What sort of sea was today?", "Where would you sail tomorrow if nobody asked why?", "What's the crew singing on your ship? Last song you played.", "What cargo are you carrying in that bag? Name the oddest thing."],
+    light: ["Report from the deck. What sort of sea was today?", "If the wind chose your weekend, what would you hope it picked?", "What's the crew singing on your ship? Last song you played.", "What cargo are you carrying in that bag? Name the oddest thing."],
     closer: ["Which port do you keep going back to, in your head?", "What course are you on this year? Roughly. Mine's very roughly."],
     turn: "A guitar aboard! That's luck, if it's tuned facing the wind. What do you give us on night watch?",
   },
   naturalist: {
-    light: ["The human returns. What has it been feeding on, musically?", "And here, a rare free afternoon. What does this one do with it?", "It has a favourite spot. They all do. Where does this one settle?", "Observe the human after school, or work. What does it do first?"],
-    closer: ["What does this one do only when it believes it's unobserved?", "It lights up at certain subjects. Which ones? I'm keeping very still."],
+    light: ["The human returns. What has it been feeding on, musically?", "And here, a rare free afternoon. What does this one do with it?", "It gathers small treasures. They all do. What does this one keep?", "Observe the human after school, or work. What does it do first?"],
+    closer: ["What does this one practise, over and over, until it's right?", "It lights up at certain subjects. Which ones? I'm keeping very still."],
     turn: "Remarkable. It makes its own calls. What does it play, and who answers?",
   },
   cook: {
@@ -157,7 +158,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   },
   spy: {
     light: ["The duck wants to know what you're into. I mean, nobody does.", "Code word for your day? Mine's 'wet cardigan'. Went badly.", "What's your cover story? And what do you actually do all day?", "Quick, before the bench fills up. What are you listening to?"],
-    closer: ["What are you brilliant at that isn't on file?", "If you could be anywhere by tonight, where do I send the duck?"],
+    closer: ["What are you brilliant at? Speak up. The duck's hard of hearing.", "If you could be anywhere by tonight, where do I send the duck?"],
     turn: "Guitar case. Classic. Mine had sandwiches. So yours has a guitar in it? What do you play?",
   },
   diplomat: {

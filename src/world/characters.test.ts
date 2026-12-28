@@ -31,10 +31,10 @@ describe("a real character for each one", () => {
       for (const l of lines) { expect(l.length, l).toBeLessThan(of(f).voice === "chatterbox" ? 130 : 100); expect(bubbles(l).length, l).toBeLessThan(4); }
     }
   });
-  it("never asks two people the same thing in the same words, or who and where somebody is", () => {
+  it("never asks two people the same thing in the same words, who and where somebody is, or for a secret", () => {
     const all = Object.values(ASKS).flatMap((a) => [...a.light, ...a.closer, a.turn]);
     expect(new Set(all).size).toBe(all.length);
-    for (const q of all) { expect(q.length, q).toBeLessThan(135); expect(q).not.toMatch(/how are you|your (name\b|address|school|age|street|town|mum|dad|parents?|family|girlfriend|boyfriend|crush|weight)|where do you live|how old/i); }
+    for (const q of all) { expect(q.length, q).toBeLessThan(135); expect(q).not.toMatch(/how are you|your (name\b|address|school|age|street|town|mum|dad|parents?|family|girlfriend|boyfriend|crush|weight)|where do you live|how old|outside\?|secretly|haven't (told|mentioned)|never admit|don't tell|unobserved/i); }
     for (const [v, a] of Object.entries(ASKS)) for (const day of [0, 1, 5]) {
       const three = asksToday(9, v as VoiceId, day, a.light[0]);
       expect(three.length).toBe(3); expect(three).not.toContain(a.light[0]);
