@@ -39,6 +39,7 @@ import { useTouch, Warmth } from "./touch";
 import type { FindId } from "./trips";
 import type { Year } from "./seasons";
 import { Visitor } from "./Visitor";
+import { ToastCloud } from "./ToastCloud";
 import { YearLife } from "./YearLife";
 
 export type Panel = "" | "feed" | "play" | "chat";
@@ -225,7 +226,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   });
 
   const [seesIt, setSees] = useState(false);
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), gazing = pose === "toast" && !kind && !panel && !gift, wears: Pose | undefined = busy || pose === "toast" ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };
@@ -238,6 +239,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
     <>
       {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} eye={eye} />}
       <Place photo={empty} name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} game={game} gust={gust} season={year.season} />
+      {gazing && !empty && <ToastCloud actor={actor} phase={phase} sees={sees} />}
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}

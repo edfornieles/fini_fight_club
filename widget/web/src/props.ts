@@ -179,9 +179,6 @@ const can = () => group([0, 0, 0],
   m(lathe([[0, -0.12], [0.13, -0.12], [0.14, 0.09], [0.1, 0.11], [0, 0.11]]), skin("#46b7c9", 0.35)), m(ring(0.11, 0.02, Math.PI), skin("#46b7c9", 0.35), [0, 0.09, 0]),
   m(tube(0.026, [-0.12, -0.06, 0], [-0.22, 0, 0], [-0.31, 0.12, 0]), skin("#46b7c9", 0.35)), m(rod(0.055, 0.035, 0.025), skin("#46b7c9", 0.35), [-0.325, 0.14, 0], [0, 0, 0.85]));
 
-const toast = () => group([0, 0, 0.05],
-  m(cut((s) => { s.moveTo(-0.2, -0.2); s.lineTo(0.2, -0.2); s.quadraticCurveTo(0.22, -0.02, 0.2, 0.05); s.bezierCurveTo(0.34, 0.12, 0.24, 0.27, 0.1, 0.24); s.quadraticCurveTo(0, 0.28, -0.1, 0.24); s.bezierCurveTo(-0.24, 0.27, -0.34, 0.12, -0.2, 0.05); s.quadraticCurveTo(-0.22, -0.02, -0.2, -0.2); }, 0.12, 0.07), skin("#ffffff", 1, 0.3)),
-  ...[-0.07, 0.07].map((x) => m(ball(0.018), "#3a3346", [x, 0.03, 0.135])), m(tube(0.01, [-0.035, -0.03, 0.135], [0, -0.05, 0.138], [0.035, -0.03, 0.135]), "#3a3346"), ...[-0.13, 0.13].map((x) => m(ball(0.03), "#ffc2d4", [x, -0.02, 0.125], [0, 0, 0], [1, 0.65, 0.3])));
 export const lantern = () => group([0, 0, 0], m(ring(0.075, 0.012, Math.PI), "#5a4a63", [0, 0, 0]), m(new ConeGeometry(0.13, 0.08, 6), "#5a4a63", [0, -0.05, 0]), m(rod(0.1, 0.2), flat("#ffe39a", 0.55), [0, -0.19, 0]),
   m(ball(0.055), flat("#fff6d2"), [0, -0.2, 0], [0, 0, 0], [0.8, 1.2, 0.8]), ...[0, 1, 2, 3, 4, 5].map((i) => m(rod(0.01, 0.2), "#5a4a63", [Math.cos(i * 1.047) * 0.105, -0.19, Math.sin(i * 1.047) * 0.105])), m(rod(0.12, 0.035), "#5a4a63", [0, -0.3, 0]), glow(0.5, "#ffd97a"));
 function glow(size: number, colour: string) {
@@ -307,7 +304,6 @@ const P = {
   shades: { on: "head", make: shades },
   lolly: { on: "right", make: lolly },
   sunflower: { on: "right", make: () => group([0, 0, 0], flower("#ffc629", 0.24, 0.62)), tick: nodding },
-  toast: { on: "head", make: toast, above: 0.36, tick: (o, u) => { o.rotation.z = wobble(u) * 0.05; } },
   hearts: { on: "ground", make: hearts, tick: floating },
   lantern: { on: "right", make: () => group([0, 0, 0], lantern()), tick: nodding },
   lamp: { on: "left", make: () => group([0, 0, 0], lantern()), tick: nodding },
@@ -348,7 +344,8 @@ export const POSES = {
   frosty: { clip: "fin_custom_stamp", face: "smile", props: ["woolly"] },
   hot: { clip: "fin_neutral_idle", face: "smug", props: ["shades", "lolly"] },
   sun: { clip: "fin_happy_idle2", face: "happy", props: ["sunflower"] },
-  toast: { clip: "fin_neutral_idle", face: "smile", props: ["toast"] },
+  /** Looking at a cloud shaped like toast. The cloud is up in the sky (ToastCloud.tsx): it was a puzzle next to its head. */
+  toast: { clip: "fin_neutral_idle", face: "smile", props: [] },
   fog: { clip: "fin_custom_peer", face: "open", props: ["lamp"] },
   wind: { clip: "fin_custom_gale", face: "fierce", props: ["kite"] },
   win: { clip: "fin_happy_idle2", face: "laugh", props: ["trophy"] },
