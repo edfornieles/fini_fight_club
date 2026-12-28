@@ -1,6 +1,4 @@
 page: Failed to load resource: the server responded with a status of 404 (Not Found)
-haha 30 frames 21s
-sob 30 frames 21s
-haha: 30 frames, quality 86/70, 437 KB; gif 1071 KB
-sob: 30 frames, quality 86/70, 380 KB; gif 915 KB
+sob 30 frames 15s
+sob: 30 frames, quality 86/70, 394 KB; gif 979 KB
 30 in the pack
