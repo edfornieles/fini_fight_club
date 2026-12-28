@@ -23,6 +23,7 @@ import { isOnline, supabase } from "../lib/supabase";
 import { SignInDialog } from "./SignInDialog";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { roster } from "../game/run/roster";
+import { displayFiniName } from "../state/finiNamesStore";
 import { CUTE_FAMILY } from "../lib/familyTheme";
 import { ROLE_META } from "../game/familyRoles";
 import { rarityForFini } from "../lib/packRarity";
@@ -106,7 +107,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     setThinking(true);
     let reply = "";
     try {
-      const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }] = await Promise.all([import("../game/budLife"), import("../game/rally/records")]);
+      const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives")]);
       const now = Date.now(), won = rec?.won ?? 0;
       const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
       const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
@@ -146,6 +147,11 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             hope: hopeOf(tokenId),
             stand: standOf(tokenId),
             thinkers: thinkersOf(tokenId),
+            project: projectOf(tokenId, now),
+            past: pastOf(tokenId, levelFor(points).index),
+            others: othersOf(tokenId, [...new Set([...(useAccount.getState().starters ?? []), ...(useBestBud.getState().bestBud ? [useBestBud.getState().bestBud!] : [])])],
+              (id) => (id === tokenId ? name : displayFiniName({ tokenId: id, name: roster.find((x) => x.tokenId === id)?.name ?? "another Finiboo" })),
+              roster.filter((x) => new RegExp(`\\b${x.name}\\b`, "i").test(t)).map((x) => x.tokenId).slice(0, 3)),
             lore: loreOf(tokenId, f?.family, name),
             ...(() => {
               const seen = useFriendship.getState().lastSeen;
