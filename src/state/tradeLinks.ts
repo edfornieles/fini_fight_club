@@ -3,7 +3,14 @@
  * holding its link. The id travels after the `#`, so it is never sent to the web
  * server, analytics or another site as part of an address.
  */
-export type Offer = { id: string; mine: boolean; give: number; want: number };
+export type Offer = {
+  id: string;
+  mine: boolean;
+  give: number;
+  want: number;
+  /** The friend turned it down: a plain no, they own that card already, or the card asked for is their favourite. */
+  said?: "no" | "have" | "favourite";
+};
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const KEY = "fini.trade.link";
