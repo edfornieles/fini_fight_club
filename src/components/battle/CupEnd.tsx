@@ -8,7 +8,7 @@ import { cupPrize } from "../../game/dojo/cupPrize";
 import { cupFor } from "../../game/dojo/ladder";
 import { PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 import { GEAR } from "../../game/gear";
-import { shareOf } from "../../game/fullPay";
+import { LESS_WORDS, shareOf } from "../../game/fullPay";
 import { useNarrow } from "../../hooks/useNarrow";
 import { burstSound, chargeSound } from "../../lib/packSound";
 import { ItemIcon } from "../ItemIcon";
@@ -71,7 +71,9 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
             {treats.map(([k, n]) => <li key={k}><ItemIcon id={k} /><b>{n > 1 ? `${n} ` : ""}{PANTRY_SNACKS[k].name}</b></li>)}
           </ul>
         )}
-        {won && run.share !== undefined && run.share < 1 && <p className="cup-end__less">A quarter, after your first five today</p>}
+        {/* A cup saved before Stars were added up has no total to show. */}
+        {!won && run.earned !== undefined && <ul className="cup-end__prize" aria-label="What your battles paid"><li><Star /><b>{run.earned}</b>from this cup</li></ul>}
+        {run.share !== undefined && run.share < 1 && <p className="cup-end__less">{LESS_WORDS}</p>}
         <Link to="/start" className="fb-button fb-button--light">Back to My Guys</Link>
         <button type="button" className="fight-link" onClick={again}>{won ? "Choose another cup" : "Try again"}</button>
       </div>

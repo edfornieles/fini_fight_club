@@ -9,7 +9,7 @@ import { BATTLE_CAP, currentLeague, DRAW_PTS, RACE_PTS, seatName, standings, WIN
 import { courses, type Track } from "../game/rally/course";
 import { clock } from "../game/rally/race";
 import { standings as raceStandings } from "../game/rally/records";
-import { ordinary, roster } from "../game/run/roster";
+import { roster } from "../game/run/roster";
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { useNarrow } from "../hooks/useNarrow";
 import { clanColor } from "../lib/clanColor";
@@ -42,7 +42,7 @@ function useBattles(): Line[] {
 }
 function useRaces(track: Track): { races: Line[]; online: boolean; timed: boolean } {
   const { id, starters } = useAccount(), shared = useRallyBoard(track, KNOWN);
-  const mine = useMemo(() => raceStandings(starters?.length ? id ?? "guest" : "loaner", ordinary, track), [id, starters, track]);
+  const mine = useMemo(() => raceStandings(starters?.length ? id ?? "guest" : "loaner", roster, track), [id, starters, track]);
   // Everyone's best laps, or this device's own until they arrive.
   const rows = shared?.length ? shared.map((r) => ({ token: r.token, best: r.best, you: r.you })) : mine.map(({ f, book }) => ({ token: f.tokenId, best: book.best, you: true }));
   return { online: !!shared?.length, timed: !!starters?.length && mine.length > 0, races: rows.map((r, i) => { const f = BY_ID.get(r.token)!; return { key: `${r.token}-${i}`, ids: [r.token], name: r.you ? displayFiniName(f) : f.name, score: clock(r.best), you: r.you, value: r.best }; }) };

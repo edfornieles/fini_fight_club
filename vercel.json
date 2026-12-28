@@ -19,7 +19,7 @@
       "includeFiles": "widget/towns/towns.bin"
     },
     "api/card.js": {
-      "includeFiles": "{public/share/*.png,public/share/meadow.jpg,public/finiboo-logo.png,api/_lib/*.ttf}"
+      "includeFiles": "{public/share/*.png,public/cards/*.webp,public/share/meadow.jpg,public/finiboo-logo.png,api/_lib/*.ttf}"
     }
   },
   "rewrites": [

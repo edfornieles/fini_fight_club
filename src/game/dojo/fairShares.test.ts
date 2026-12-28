@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { newSpecials } from "../run/newSpecials";
 import { baseUnit, resolveDojoBattle, type DojoUnit } from "./index";
-import { ordinary, roster } from "../run/roster";
+import { firstThirty, roster } from "../run/roster";
 
 const marxboo = newSpecials.find((f) => f.name === "Marxboo")!;
 const shares = (frames: ReturnType<typeof resolveDojoBattle>["frames"]) => frames.filter((f) => f.notes.some((n) => n.includes("Fair Shares")));
 
 describe("Fair Shares", () => {
-  const rich = (hp: number): DojoUnit => ({ ...baseUnit(ordinary[0]), hp, held: null, move: "counter_pop" });
+  const rich = (hp: number): DojoUnit => ({ ...baseUnit(firstThirty[0]), hp, held: null, move: "counter_pop" });
   const me = { ...baseUnit(marxboo), move: "counter_pop" as const };
   it("splits the health of the two in front evenly, once, and makes none up", () => {
     const { frames } = resolveDojoBattle([me], [rich(20)], 0), [f] = shares(frames);

@@ -59,7 +59,7 @@ export function PrivacyPage() {
         <p>Finiboos are told never to note your full name, school, address or contact details, or anything about health, sexuality, religion, politics or other people's private business, and a filter checks each note. No filter catches everything, so please don't tell your Finiboo things you want kept private. Notes about plans are deleted two weeks after the day, and notes about what's going on lately after about six weeks, the next time you visit. The rest stay until you delete them or your account.</p>
         <p>You can send a few messages without an account. To keep that fair, we count how many come from your internet connection each day. We store the count under a scrambled code that changes every day, not your internet (IP) address, and delete it once the next day's chats begin.</p>
         <p>Before your first chat we ask roughly how old you are: 14 to 17, 18 to 29, or 30 and over. You don't have to say. Your answer changes how your Finiboo talks, not what is safe to talk about. It is kept in your browser, not in your account, and goes to Anthropic with your messages. You can change it on your Finiboo's page.</p>
-        <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
+        <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. On a computer, your browser then only checks how loud it is, so that you can talk over your Finiboo. That sound isn't kept or sent anywhere. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
       </PolicySection>
 
       <PolicySection title="If you ask to hear about the app">
@@ -103,7 +103,7 @@ export function PrivacyPage() {
 
       {/* The app stores are given this address, fini.boo/privacy#delete. */}
       <PolicySection id="delete" title="Delete your Finiboo account">
-        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. If that doesn't work yet, or you don't have the app, email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats. If you sent us a game, the button doesn't remove its pictures: email us and we'll delete those too. Shop orders may need to be kept longer for tax records.</p>
+        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. If that doesn't work yet, or you don't have the app, email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats, and any games you sent us with their pictures. Shop orders may need to be kept longer for tax records.</p>
       </PolicySection>
 
       <PolicySection title="How long we keep it, and your choices">

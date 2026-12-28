@@ -1,6 +1,6 @@
 import { createRng, type RNG } from "../rng";
 import { resolveBattle } from "./battle";
-import { ordinary, roster, skill, treats, level, type Treat, type Fini } from "./roster";
+import { firstThirty, roster, skill, treats, level, type Treat, type Fini } from "./roster";
 export * from "./roster";
 
 export type Offer = { item: Fini | Treat; frozen: boolean; free?: boolean };
@@ -38,7 +38,7 @@ export type Action =
   | { type: "buy" | "swap" | "merge"; i: number; to: number };
 export const tierAt = (turn: number) => Math.min(6, Math.ceil(turn / 2));
 const wildCount = (turn: number) => 3 + Number(turn >= 5) + Number(turn >= 9);
-const atTier = (tier: number) => ordinary.filter((f) => f.tier === tier);
+const atTier = (tier: number) => firstThirty.filter((f) => f.tier === tier);
 const active = (r: Run) => r.slots.slice(0, ACTIVE_SLOTS).filter((x): x is Fini => !!x);
 const nextSeed = (rng: RNG) => rng.int(1, 2147483647);
 const roles = ["tank", "striker", "healer"];
@@ -76,7 +76,7 @@ export function newRun(seed: number, previous?: Run, chosen?: number[] | null): 
 }
 function roll(r: Run, rng: RNG, previousTurn = r.turn) {
   const tier = tierAt(r.turn);
-  const pool = ordinary.filter((f) => f.tier <= tier);
+  const pool = firstThirty.filter((f) => f.tier <= tier);
   const matches = pool.filter((f) => r.slots.some((x) => x?.clan === f.clan && level(x) < 3));
   const items = treats.filter((t) => t.tier <= tier);
   const n = wildCount(r.turn);
@@ -100,7 +100,7 @@ function roll(r: Run, rng: RNG, previousTurn = r.turn) {
 
 export function ghostTeam(turn: number, rng: RNG) {
   const tier = tierAt(turn);
-  const pool = ordinary.filter((f) => f.tier <= tier);
+  const pool = firstThirty.filter((f) => f.tier <= tier);
   const team = Array.from({ length: ACTIVE_SLOTS }, () => ({ ...rng.pick(pool) }));
   // Calibrated from docs/design/trio-review.md (500-seed sweep): ~47% win rate
   // when scouting & adapting vs ~17-19% when locking one plan.

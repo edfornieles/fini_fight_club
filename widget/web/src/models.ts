@@ -4,6 +4,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { applyGhibliToon, hideGlazeShell } from "../../../src/lib/finiToon";
+import { mendPaint } from "../../../src/lib/mendPaint";
 import { measure } from "../../../src/lib/finiFit";
 import { type Look, wearLook } from "./faces";
 import type { Mood } from "./native";
@@ -28,6 +29,7 @@ function once<K, V>(kept: Map<K, Promise<V>>, key: K, get: () => Promise<V>): Pr
 export async function finiBody(id: number): Promise<Object3D> {
   const scene = await once(bodies, id, async () => {
     const g = (await loader().loadAsync(KEPT.body(id))).scene;
+    mendPaint(g, id);
     applyGhibliToon(g);
     hideGlazeShell(g);
     return g;

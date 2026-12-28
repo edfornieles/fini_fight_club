@@ -12,7 +12,7 @@ import { FiniCard } from "./cards/FiniCard";
 
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 /** Pressing another of the three in the room changes who it is about. */
-export function MoveTray({ who, onMoved, onClose }: { who: Fini; onMoved: (id: number) => void; onClose: () => void }) {
+export function MoveTray({ who, coming, team, onMoved, onClose }: { who: Fini; /** They want a place, and one of `team` has to make room. */ coming?: Fini; team: Fini[]; onMoved: (id: number) => void; onClose: () => void }) {
   const bench = useAccount((s) => s.bench), career = useDojoCareer(), { waiting, unreachable, moveIn } = useMoveIn(), energyOf = useEnergy((s) => s.energyOf);
   const [failed, setFailed] = useState(false), top = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -22,20 +22,20 @@ export function MoveTray({ who, onMoved, onClose }: { who: Fini; onMoved: (id: n
   }, []);
   const level = (id: number) => levelFromXp(career.xpByToken[id] ?? 0);
   // The order stays put while cards are swapped in and out.
-  const others = bench.flatMap((id) => byId.get(id) ?? []);
+  const others = coming ? team : bench.flatMap((id) => byId.get(id) ?? []);
   async function choose(id: number) {
     if (waiting) return;
     setFailed(false);
-    if (!(await moveIn(who.tokenId, id))) return setFailed(true);
-    onMoved(id);
+    if (!(await (coming ? moveIn(id, coming.tokenId) : moveIn(who.tokenId, id)))) return setFailed(true);
+    onMoved(coming?.tokenId ?? id);
   }
   return (
     <section className="guys-tray" role="dialog" aria-labelledby="move-in" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <header><h2 ref={top} id="move-in" tabIndex={-1}>Who moves in for {displayFiniName(who)}?</h2><button type="button" className="fb-button is-over" onClick={onClose}>Done</button></header>
+      <header><h2 ref={top} id="move-in" tabIndex={-1}>{coming ? `Who makes room for ${displayFiniName(coming)}?` : `Who moves in for ${displayFiniName(who)}?`}</h2><button type="button" className="fb-button is-over" onClick={onClose}>Done</button></header>
       {(failed || unreachable) && <p role="alert">{failed ? "That didn't go through. Try again in a moment." : "We can't reach your collection right now, so nobody can move in yet."}</p>}
       {others.length ? (
         <ul className="guys-others" aria-busy={waiting}>
-          {others.map((f) => <li key={f.tokenId}><button type="button" aria-disabled={waiting} aria-label={`${displayFiniName(f)} moves in, level ${level(f.tokenId)}`} onClick={() => void choose(f.tokenId)}><FiniCard fini={f} level={level(f.tokenId)} />{!energyOf(f.tokenId) && <small>Tired too</small>}</button></li>)}
+          {others.map((f) => <li key={f.tokenId}><button type="button" aria-disabled={waiting} aria-label={coming ? `${displayFiniName(f)} makes room for ${displayFiniName(coming)}` : `${displayFiniName(f)} moves in, level ${level(f.tokenId)}`} onClick={() => void choose(f.tokenId)}><FiniCard fini={f} level={level(f.tokenId)} />{!coming && !energyOf(f.tokenId) && <small>Tired too</small>}</button></li>)}
         </ul>
       ) : <p>Everyone you have already lives here. <Link to="/collection">Packs bring more</Link>.</p>}
     </section>

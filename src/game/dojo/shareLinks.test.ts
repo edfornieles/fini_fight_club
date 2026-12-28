@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { ordinary, roster } from "../run/roster";
+import { firstThirty, roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
@@ -15,7 +15,7 @@ const q = (s: string) => readShare(new URLSearchParams(s));
 
 describe("link previews", () => {
   it("knows every Fini in the game by the same name", () => {
-    expect(Object.keys(FINIS).map(Number).sort()).toEqual(ordinary.map((f) => f.tokenId).sort());
+    expect(Object.keys(FINIS).map(Number).sort()).toEqual(firstThirty.map((f) => f.tokenId).sort());
     for (const f of roster) expect(nameOf(f.tokenId)).toBe(f.name);
   });
   it("accepts any team the game can share", () => {
@@ -50,7 +50,7 @@ describe("link previews", () => {
     expect(page).not.toMatch(/refresh|location\.replace|noindex/);
   });
   it("has a cut-out of everyone for the pictures", () => {
-    for (const f of roster) expect(existsSync(`public/share/${f.tokenId}.png`)).toBe(true);
+    for (const f of roster) expect(existsSync(`public/share/${f.tokenId}.png`) || existsSync(`public/cards/${f.tokenId}.webp`)).toBe(true);
   });
   it("uses the same picture for the front page as index.html, and it is there", () => {
     const home = q("").image as string;

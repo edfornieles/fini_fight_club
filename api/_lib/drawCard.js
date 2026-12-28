@@ -15,13 +15,16 @@ const INK = "#1b1340";
 const ALONE = [{ x: 880, foot: 590, wide: 540, tall: 500 }];
 const ROW = [{ x: 235, foot: 578, wide: 340, tall: 330 }, { x: 600, foot: 604, wide: 390, tall: 372 }, { x: 965, foot: 578, wide: 340, tall: 330 }];
 
+/** The first thirty have their own. Everyone else is on their card, in a kind of file the drawing can't read. */
+const cutOut = (id) => file("public", "share", `${id}.png`).catch(async () => sharp(await file("public", "cards", `${id}.webp`)).png().toBuffer());
+
 /** 1200×630 picture: one Finiboo or three, standing in the meadow, with the words in the sky. */
 export async function drawCard({ ids, title, text }, headers) {
   const [font, logo, meadow, ...faces] = await Promise.all([
     file("api", "_lib", "FamiljenGrotesk-Bold.ttf"),
     file("public", "finiboo-logo.png"),
     file("public", "share", "meadow.jpg"),
-    ...ids.map((id) => file("public", "share", `${id}.png`)),
+    ...ids.map(cutOut),
   ]);
   const alone = ids.length === 1, places = alone ? ALONE : ROW;
   const stand = ({ x, foot, wide, tall }, i) => {

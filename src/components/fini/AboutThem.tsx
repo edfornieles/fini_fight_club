@@ -11,6 +11,7 @@ import { useAge } from "../../state/ageStore";
 import { useChatMemory } from "../../state/chatMemoryStore";
 import { kept } from "../../game/notes";
 import { useAwaken } from "../../state/awakenStore";
+import { BALLS_A_DAY, BALL_STARS } from "../../world/home";
 import { ALL_JOBS_BONUS, JOB_STARS, JOBS, useDaily } from "../../state/dailyStore";
 import { remember, useDiary } from "../../state/diaryStore";
 import { recordFor, useDojoCareer } from "../../state/dojoStore";
@@ -120,7 +121,7 @@ function Today({ name }: { name: string }) {
       <ul className="them__jobs">
         {jobs.map((j) => { const done = paid.includes(j); return <li key={j} className={done ? "is-done" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.500 5c5-.8 10-.6 15 0 .6 5 .5 9.500 0 14.500-5 .4-10 .5-15 0-.6-5-.5-9.500 0-14.500Z" />{done && <path className="is-tick" d="M7.500 12c1.500 1 2.500 2.300 3.500 4.500C13.500 11 17 6 22.500 2" />}</svg><span>{jobWords(JOBS[j].text)}</span><b>{done ? "Done" : JOBS[j].need > 1 ? `${progress[j] ?? 0} of ${JOBS[j].need}` : `${JOB_STARS} stars`}</b></li>; })}
       </ul>
-      <p className="them__quiet">All three get you {ALL_JOBS_BONUS} more stars and some honey.</p>
+      <p className="them__quiet">All three get you {ALL_JOBS_BONUS} more stars and some honey. Playing ball pays {BALL_STARS} stars a game, up to {BALLS_A_DAY} games a day.</p>
     </section>
   );
 }

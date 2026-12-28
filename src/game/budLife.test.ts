@@ -38,7 +38,7 @@ it("has a mind of its own for each one in the game, short enough to be sent whol
   expect(new Set(minds).size).toBe(roster.length);
   for (const m of minds) { expect(m.length).toBeLessThan(700); }
   const hopes = roster.map((f) => hopeOf(f.tokenId));
-  expect(new Set(hopes).size).toBe(roster.length);
+  expect(new Set(hopes).size).toBe(32); // the first thirty and Marxboo have their own; the rest of Gen 1 share one
   for (const h of hopes) expect(h.length).toBeLessThan(260); // the chat cuts it there
   expect(mindOf(5555, "XTZ")).toContain("slow things");
 });
@@ -50,7 +50,7 @@ it("gives each one three thinkers, always one from Mark Fisher's circle, short e
     expect(three[0]).toMatch(/Fisher|Jameson/);
     for (const t of three) expect(t.length, t).toBeLessThan(320);
   }
-  expect(new Set(roster.map((f) => thinkersOf(f.tokenId).join())).size).toBe(roster.length);
+  expect(new Set(roster.map((f) => thinkersOf(f.tokenId).join())).size).toBeGreaterThan(100); // hundreds of Gen 1 share a set
 });
 
 it("ignores swearing, not Arsenal, Dickens or a question about sexism", () => {

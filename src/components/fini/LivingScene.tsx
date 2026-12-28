@@ -22,7 +22,7 @@ KEPT.move = (name) => asset(`/anim/${name}.glb`);
 KEPT.draco = "https://www.gstatic.com/draco/versioned/decoders/1.5.5/"; // where the rest of the website gets it
 
 export type Doing = Exclude<Panel, "chat">;
-export type Rally = { score: number; word: string; hits: number; over: boolean; best: number; isBest: boolean; prize?: string };
+export type Rally = { score: number; word: string; hits: number; over: boolean; best: number; isBest: boolean; prize?: string; /** At the end: what it paid, or why nothing. */ pay?: string };
 
 /** The camera looks them in the eye, or a little down, but never up. */
 const EYE = 1.7;

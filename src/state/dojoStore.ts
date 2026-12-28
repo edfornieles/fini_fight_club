@@ -231,10 +231,11 @@ export const useDojoCareer = create<Store>((set, get) => ({
       if (fresh.length) next = { ...next, rewardSouvenir: fresh[next.seed % fresh.length] };
     }
     const share = shareFor(run, current.paid), begun = run.share !== undefined;
-    if (next) next = { ...next, share };
-    const scoredRun = next ? { ...run, phase: next.phase, rewardSouvenir: next.rewardSouvenir } : run;
-    const progress = award(current, scoredRun);
-    useAccount.getState().addStars(starsForBattle(scoredRun, share));
+    const scoredRun: DojoRun = next ? { ...run, phase: next.phase, rewardSouvenir: next.rewardSouvenir } : run;
+    const progress = award(current, scoredRun), stars = starsForBattle(scoredRun, share);
+    // A cup begun before these were added up has no honest total.
+    if (next) next = { ...next, share, ...(begun && run.earned === undefined ? {} : { earned: (run.earned ?? 0) + stars }) };
+    useAccount.getState().addStars(stars);
     atHome({ do: "fought", bonds: Object.fromEntries(yours(run).map((u) => [u.tokenId, 1])) });
     const rows = next ? completedGhosts(next, owner) : [];
     save({

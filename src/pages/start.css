@@ -2,7 +2,8 @@
 .guys { min-height: 100svh; background: var(--fb-paper); color: var(--fb-ink); font-family: var(--fb-font); }
 .guys :is(h1, h2) { margin: 0; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); text-wrap: balance; overflow-wrap: anywhere; }
 .guys p { margin: 0; font-size: 17px; line-height: 1.4; }
-.guys a:not(.fb-button, .guys-keys a) { color: inherit; text-underline-offset: 4px; }
+/* :where, so a link with a colour of its own keeps it: the words on the game buttons went black without it. */
+.guys :where(a:not(.fb-button, .guys-keys a)) { color: inherit; text-underline-offset: 4px; }
 .guys :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 
 /* --larder is how tall the shelves under the floor are. */
@@ -33,6 +34,10 @@
 
 /* What is happening, on a strip of the same paper as the tags on the table. It hangs from the beam, clear of their faces. */
 .guys .guys-note { position: absolute; z-index: 2; left: 50%; top: max(122px, (100% - var(--larder)) * 0.26); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: 9px 18px 10px; border-radius: 4px 5px 14px 12px; background: #fff4d9; color: #4a2413; font-size: 19px; font-weight: 500; line-height: 1.25; text-align: center; text-wrap: balance; box-shadow: 0 5px 10px rgba(40, 14, 20, 0.4); transform: translateX(-50%) rotate(-0.8deg); pointer-events: none; }
+.guys .guys-ask { pointer-events: auto; }
+.guys-ask > span { display: flex; justify-content: center; gap: 4px; margin-bottom: -6px; }
+.guys-ask button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.guys-ask button + button { font-weight: 500; }
 .guys-note small { display: block; margin-top: 3px; font-size: 16px; }
 .guys-on button { min-height: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .guys-note:empty { display: none; }

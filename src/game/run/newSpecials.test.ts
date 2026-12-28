@@ -7,7 +7,7 @@ import { wordsAbout } from "../../world/cards";
 import { hopeOf, mindOf, viewOf } from "../../world/minds";
 import { newSpecials } from "./newSpecials";
 import { existsSync } from "node:fs";
-import { ordinary } from "./roster";
+import { likeIt, ordinary } from "./roster";
 
 describe("new specials", () => {
   it("have numbers and names nobody else has, and a picture, and never turn up in an ordinary pack or a rival team", () => {
@@ -15,6 +15,7 @@ describe("new specials", () => {
       expect(f.tokenId).toBeGreaterThan(9_999);
       expect(existsSync(`public/characters/${f.tokenId}.glb`) && existsSync(`public/cards/${f.tokenId}.webp`) && existsSync(`public/og/${f.tokenId}.jpg`)).toBe(true);
       expect(nameOf(f.tokenId)).toBe(f.name);
+      expect(likeIt(f)).not.toContain(f);
       expect(ordinary.some((x) => x.tokenId === f.tokenId || x.name === f.name)).toBe(false);
       expect(f.ability).toBeTruthy();
     }

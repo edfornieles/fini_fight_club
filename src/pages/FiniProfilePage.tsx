@@ -32,6 +32,7 @@ import { remember } from "../state/diaryStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useFriendship } from "../state/friendshipStore";
 import { useHome } from "../state/homeStore";
+import { ballPay, ballsLeft } from "../world/ballPay";
 import { favouriteFood, feedsLeft } from "../world/home";
 import "../styles/finiboo.css";
 import "../components/home/home.css";
@@ -69,6 +70,7 @@ function Them({ tokenId }: { tokenId: number }) {
   const { bestBud, load, choose } = useBestBud();
   useEffect(() => load(accountId), [accountId, load]);
   const mine = !!accountId && [...(starters ?? []), ...bench].includes(tokenId), isBud = mine && bestBud === tokenId;
+  const [pickedNow, setPickedNow] = useState(false);
 
   const linked = useLinkedMood(tokenId);
   const [now, setNow] = useState(() => new Date());
@@ -140,9 +142,9 @@ function Them({ tokenId }: { tokenId: number }) {
   }
   const tired = mine && left < 2;
   const played = useCallback((r: Rally) => {
-    setRally(r);
-    if (!r.over) return;
-    if (mine && r.hits > 0) useFriendship.getState().play(tokenId);
+    if (!r.over) return setRally(r);
+    const stars = mine && r.hits > 0 ? useFriendship.getState().play(tokenId, r.hits) : 0;
+    setRally({ ...r, pay: ballPay({ mine, hits: r.hits, stars, left: ballsLeft(useHome.getState().home) }) });
     if (tired) return say(r.isBest && r.score > 5 ? "Our best ever. I'll celebrate lying down." : "That's my last bounce. Have you got a snack?");
     say(r.isBest && r.score > 5 ? "That's our best ever." : r.hits > 9 ? "I need a lie down." : r.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small.");
   }, [mine, tokenId, say, tired]);
@@ -180,10 +182,10 @@ function Them({ tokenId }: { tokenId: number }) {
           </div>
         )}
         {doing === "play" && (
-          <div className="them__score" aria-live="polite">
+          <div className={`them__score${rally?.over ? " is-over" : ""}`} aria-live="polite">
             <b key={rally?.score ?? 0}>{rally?.score ?? 0}</b>
             <small>{!rally ? "Tap the ball as the ring closes. Flick it for a trick."
-              : rally.over ? <>{rally.prize ? `You won the ${rally.prize.toLowerCase()}.` : rally.isBest ? "New best." : `Best ${rally.best}.`} Tap the ball to go again.</>
+              : rally.over ? <>{rally.prize ? `You won the ${rally.prize.toLowerCase()}.` : rally.isBest ? "New best." : `Best ${rally.best}.`} Tap the ball to go again.<span className="them__pay">{rally.pay}</span></>
               : rally.word || `Best ${rally.best}`}</small>
           </div>
         )}
@@ -191,10 +193,12 @@ function Them({ tokenId }: { tokenId: number }) {
         {/* One favourite at a time. White, so it isn't taken for a star to spend. */}
         {mine && (
           <button type="button" className="them__fav" aria-pressed={isBud} aria-label={isBud ? `${name} is your favourite` : `Make ${name} my favourite`} title={isBud ? "Your favourite" : "Make it my favourite"}
-            onClick={() => { if (isBud) return say("Still your favourite. I checked."); choose(accountId!, tokenId); say("Me? Your favourite? I'll need to sit down."); }}>
+            onClick={() => { if (isBud) return say("Still your favourite. I checked."); choose(accountId!, tokenId); say("Me? Your favourite? I'll need to sit down."); setPickedNow(true); }}>
             <svg viewBox="0 0 24 24" fill={isBud ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 3.200 2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17.200l-5.500 3 1.200-6.200L3.100 9.700l6.200-.8Z" /></svg>
           </button>
         )}
+
+        {pickedNow && isBud && bench.includes(tokenId) && <Link className="them__join" to={`/start?join=${tokenId}`}>Put {name} on the team</Link>}
 
         {town && <p className="town-credit">{creditFor(town)}</p>}
 
