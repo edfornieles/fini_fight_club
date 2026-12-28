@@ -62,7 +62,7 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
       </Suspense>
       <div className="fight-title is-big">
         <h1>{won ? "Champions!" : run.wins === 2 ? "So close" : "Not this time"}</h1>
-        <p>{won ? `The ${cup.name} Cup is yours.${run.share && run.share < 1 ? " It paid a quarter, after your first five today." : ""}` : `The ${cup.name} Cup stays with ${bossFor(run.tier).unit.name}. Your three keep all their XP.`}</p>
+        <p>{won ? `The ${cup.name} Cup is yours.` : `The ${cup.name} Cup stays with ${bossFor(run.tier).unit.name}. Your three keep all their XP.`}</p>
       </div>
       <div className="fight-foot">
         {won && (
@@ -72,6 +72,7 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
             {treats.map(([k, n]) => <li key={k}><ItemIcon id={k} /><b>{n > 1 ? `${n} ` : ""}{PANTRY_SNACKS[k].name}</b></li>)}
           </ul>
         )}
+        {won && run.share !== undefined && run.share < 1 && <p className="cup-end__less">A quarter, after your first five today</p>}
         <Link to="/start" className="fb-button fb-button--light">Back to My Guys</Link>
         <button type="button" className="fight-link" onClick={again}>{won ? "Choose another cup" : "Try again"}</button>
       </div>
