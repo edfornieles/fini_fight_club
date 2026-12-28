@@ -17,7 +17,7 @@ export const BOSSES: Record<Tier, Boss> = {
   meadow: {
     title: "Mossbeard the Forest Wizard",
     intro: `His tea gives him ${REGROW} ♥ back every round. Hit him hard.`,
-    unit: make({ tokenId: 4208, name: "Mossbeard", family: "XTZ", clan: "Wizards", role: "healer", atk: 4, hp: 13, move: "tea_time", held: "chamomile", rule: "regrow" }),
+    unit: make({ tokenId: 4208, name: "Mossbeard", family: "XTZ", clan: "Wizards", role: "healer", atk: 4, hp: 12, move: "tea_time", held: "chamomile", rule: "regrow" }),
   },
   sunset: {
     title: "Sugarwave the Sea Wizard",

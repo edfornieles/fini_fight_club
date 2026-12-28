@@ -123,7 +123,8 @@ export function generateRival(
   const team = picks.map((f) => baseUnit(f));
   // Ramp across the cup's battles so snacks & order genuinely decide fights.
   // A gentle warm-up, a fair middle, then the boss's two friends. Set by simulated cups.
-  const ramp = { meadow: [-4, 1, 6], sunset: [-2, 2, 5], moonlit: [-2, 2, 6] }[tier];
+  // The first cup is for beginners: free snacks and the hints win it about three times in four.
+  const ramp = { meadow: [-4, 0, 1], sunset: [-2, 2, 5], moonlit: [-2, 2, 6] }[tier];
   const bonus = ramp[Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1);
   for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
