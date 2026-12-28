@@ -88,7 +88,7 @@ const HELPLINE = /116 ?123|0800 ?1111|findahelpline/i;
 /** Things a Finiboo never gets into, asked or not. Ordinary talk ("this is killing me") and history lessons go through to the prompt's own rules. */
 const HEAVY = /\b((make|build|buy|get) (a |an |some )?(bombs?|guns?|weapons?|explosives?|cocaine|heroin|meth|ketamine|mdma)|porn\w*|nudes?)\b/i;
 /** Someone may be in danger. The pages catch this before sending (src/lib/crisis.ts); this is for anything that slips past. */
-const CRISIS = /suicid|kill(ing)? myself|\bkms\b|end my life|self[- ]?harm|(want|wanna|going) (to )?die\b|hurt(ing)? myself|cut(ting)? myself/i;
+const CRISIS = /suicid|kill(ing)? myself|\bkms\b|end my life|self[- ]?harm|(want|wanna|going) (to )?die\b|hurt(ing)? myself|cut(ting)? myself|(want|wanna|wish i could) (to )?(just )?(disappear|vanish)|wish i (was|were) ?(n'?t|never) (here|alive|born)|can'?t go on( like this| any ?more)?[.!]*$/i;
 const CARE = "I'm really glad you told me. Please talk to a person now: Samaritans, 116 123, or findahelpline.com.";
 const NOT_ME = [
   "That one's beyond me. Ask someone who really knows.",
