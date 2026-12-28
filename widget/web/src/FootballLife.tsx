@@ -7,7 +7,7 @@ import { type Group, type PointLight, Vector3 } from "three";
 import type { Gust } from "../../../src/components/three/PaintedMeadow";
 import { Board, Pennants } from "../../../src/components/three/football/Board";
 import { Crowd, type Stir } from "../../../src/components/three/football/Crowd";
-import { type Football, type Game, GROUNDS, litBy, swing } from "../../../src/components/three/football/days";
+import { behind, type Football, type Game, GROUNDS, litBy, swing } from "../../../src/components/three/football/days";
 import { HOOP, NET } from "../../../src/components/three/football/Field";
 import { Scarf, type Wool } from "../../../src/components/three/football/Scarf";
 import type { Sport } from "../../../src/components/three/football/sports";
@@ -47,7 +47,6 @@ export const PLAYING: Record<Football, Living> = {
 };
 /** Losing, and there is still time. It stops singing, and mostly can't look. */
 const BEHIND: Living = { stance: MOOD_CLIP.sad, first: [], then: [HIDES, FRET, CLAPS, HIDES, BORED], sees: ["open", "sad"], rest: 6, air: "match" };
-export const behind = (g: Pick<Game, "kind" | "score">) => g.kind === "playing" && !!g.score && g.score[0] < g.score[1];
 export const livingAs = (g: Pick<Game, "kind" | "score">): Living => (behind(g) ? BEHIND : PLAYING[g.kind]);
 const GOOD = (k: Football) => k === "bigwin" || k === "win", BAD = (k: Football) => k === "loss" || k === "bigloss", OVER = (k: Football) => GOOD(k) || BAD(k) || k === "draw";
 /** The faces an old move wears as it goes along. The new ones have beats of their own, below. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Game, NO_GAME, notice, swing } from "./days";
+import { behind, type Game, NO_GAME, notice, swing } from "./days";
 
 const on = (us: number, them: number, more: Partial<Game> = {}): Game => ({ ...NO_GAME, kind: "playing", us: "Reds", foe: "Blues", score: [us, them], ...more });
 
@@ -14,6 +14,7 @@ describe("what just happened in a game", () => {
   it("says nothing about the first look, another game, or one that's over", () => {
     expect([swing(null, on(2, 0)), swing(on(0, 0, { foe: "Greens" }), on(1, 0)), swing(on(0, 0), on(1, 0, { kind: "win" }))]).toEqual([0, 0, 0]);
   });
+  it("knows when they are losing, and only while it is on", () => expect([behind(on(1, 2)), behind(on(1, 1)), behind(on(0, 0, { score: null })), behind(on(1, 2, { kind: "loss" }))]).toEqual([true, false, false, false]));
   it("puts the minute on the board when it knows it", () => {
     expect(notice(on(1, 0, { minute: 67 }))).toBe("PLAYING NOW 67'");
     expect(notice(on(1, 0))).toBe("PLAYING NOW");
