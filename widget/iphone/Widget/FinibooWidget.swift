@@ -33,6 +33,10 @@ struct Teller: AppIntentTimelineProvider {
 
     func timeline(for i: Choose, in c: Context) async -> Timeline<Moment> {
         let (all, again) = await plan(i, look: true)
+        if !c.isPreview {
+            if let fini = all.first?.fini, fini != 0 { Store().shown(fini) }
+            await Store().count()
+        }
         return Timeline(entries: all.isEmpty ? [placeholder(in: c)] : all, policy: .after(again))
     }
 
@@ -93,6 +97,7 @@ struct Home: View {
                 VStack(spacing: 0) { feed; link("play", Icon.play, "Play"); link("chat", Icon.chat, "Chat") }.padding(.bottom, 6)
                 pin.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 4)
             }
+            credit.padding(.leading, 14).padding(.bottom, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 
@@ -105,7 +110,7 @@ struct Home: View {
                     Link(destination: open("")) { VStack(alignment: .leading, spacing: 1) { title; headline(18) } }
                     say(13).padding(.top, 6)
                     Spacer(minLength: 0)
-                    if now.fini != 0 { HStack(spacing: 0) { Spacer(minLength: 0); pin; feed; link("chat", Icon.chat, "Chat") } }
+                    if now.fini != 0 { HStack(spacing: 0) { credit; Spacer(minLength: 0); pin; feed; link("chat", Icon.chat, "Chat") } }
                 }
                 .padding(.top, 12).padding(.trailing, 8)
             }
@@ -118,7 +123,7 @@ struct Home: View {
                 headline(15).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 12).padding(.top, 12)
                 body(8).padding(.bottom, 10)
             }
-            if now.fini != 0 { HStack(spacing: 0) { feed; Spacer(minLength: 0); pin } }
+            if now.fini != 0 { HStack(spacing: 0) { feed; Spacer(minLength: 0); credit.padding(.trailing, 12); pin } }
         }
     }
 
@@ -148,6 +153,14 @@ struct Home: View {
     private var feed: some View { Button(intent: Feed(now.fini)) { Icon(d: Icon.feed) }.buttonStyle(.plain).accessibilityLabel("Feed") }
     @ViewBuilder private var pin: some View { if now.yes("travels") { Button(intent: NextTown(now.fini)) { Icon(d: Icon.place) }.buttonStyle(.plain).accessibilityLabel("Next place") } }
     private func link(_ panel: String, _ d: String, _ name: String) -> some View { Link(destination: open(panel)) { Icon(d: d) }.accessibilityLabel(name) }
+
+    /// SportScore asks for this wherever its scores are. The smallest widget is one big button, so there it only says it, and the app has the link.
+    @ViewBuilder private var credit: some View {
+        if now.yes("scores") {
+            let words = Text("Data by SportScore").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.8).shadow(color: Color.shade, radius: 2, y: 1)
+            if shape == .systemSmall { words } else { Link(destination: URL(string: "finiboo://scores")!) { words } }
+        }
+    }
 
     private func open(_ panel: String) -> URL {
         var c = URLComponents()
@@ -192,7 +205,7 @@ private struct Icon: View {
 
     var body: some View {
         ZStack {
-            Lines(d: d).stroke(Color.shade.opacity(0.7), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            Lines(d: d).stroke(Color(red: 0.094, green: 0.141, blue: 0.267).opacity(0.72), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             Lines(d: d).stroke(.white, style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
         }
         .frame(width: 20, height: 20).padding(12).contentShape(Rectangle())

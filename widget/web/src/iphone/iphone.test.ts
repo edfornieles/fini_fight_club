@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { spellOf } from "../spell";
 import type { Config, Done, Reading } from "../native";
 import { feed, pat } from "./care";
+import { count } from "./count";
 import { ahead, codeOf, type Fetch, forecast, merge, skyFrom } from "./norway";
 import { colours, covered, felt, look, type Net, read, search, steamPath, type Town, windy } from "./sources";
 import { paint } from "./paint";
@@ -240,6 +241,22 @@ describe("Norway's forecast", () => {
     expect(await look(net, "https://api.open-meteo.com/v1/forecast?latitude=53.8&longitude=-1.55&forecast_days=9", now)).toHaveProperty("current");
     expect(await look(net, "https://geocoding-api.open-meteo.com/v1/search?count=1&name=Leeds", now)).toMatchObject({ results: [{ country_code: "GB" }] });
     for (const bad of ["https://api.open-meteo.com.example.com/v1/forecast?latitude=1&longitude=1&forecast_days=9", "file:///etc/hosts", "https://api.open-meteo.com/v1/forecast?latitude=1"]) await expect(look(net, bad, now)).rejects.toThrow();
+  });
+});
+
+describe("totals", () => {
+  it("counts a widget once, the next day and a week later", () => {
+    const first = new Date(2026, 11, 28, 22).getTime(), day = 24 * 3_600_000, { kept, what } = count(null, first);
+    expect([kept.day, what]).toEqual(["2026-12-28", "widget"]);
+    const been = { ...kept, done: ["widget"] };
+    expect(count(been, first).what).toBeNull();
+    expect(count(been, first + 3 * 3_600_000).what).toBeNull(); // still up past midnight
+    expect(count(been, first + day).what).toBe("widget_next_day");
+    expect(count({ ...been, done: ["widget", "widget_next_day"] }, first + day).what).toBeNull();
+    expect(count(been, first + 5 * day).what).toBeNull();
+    expect(count(been, first + 8 * day).what).toBe("widget_week_later");
+    expect(count(kept, first + 20 * day).what).toBeNull();
+    expect(count({ day: "1970-01-01" }, first).what).toBeNull(); // they asked not to be
   });
 });
 

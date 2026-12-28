@@ -98,7 +98,7 @@ export const framesTaken = (fini: number, mood: string) => native.frames(fini, m
 export const pinWidget = () => native.pin();
 export const addStickers = () => native.stickers();
 
-export function call<T>(method: "read" | "search" | "frame" | "chat" | "look", args: object): Promise<T> {
+export function call<T>(method: "read" | "search" | "frame" | "chat" | "look" | "apple", args: object): Promise<T> {
   const id = next++;
   return new Promise((yes, no) => {
     waiting.set(id, (v) => {

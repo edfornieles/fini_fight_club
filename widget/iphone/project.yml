@@ -28,7 +28,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     entitlements:
       path: App/Finiboo.entitlements
-      properties: { com.apple.security.application-groups: [group.boo.fini.widget] }
+      properties: { com.apple.security.application-groups: [group.boo.fini.widget], com.apple.developer.applesignin: [Default] }
     info:
       path: App/Info.plist
       properties:

@@ -37,10 +37,13 @@ cd widget/iphone && xcodegen     # makes Finiboo.xcodeproj from project.yml
 ```
 
 - It shows the same page as Android (`App/Room.swift` answers what `native.ts` asks). Only the frame around it is Swift.
-- The rules the widget needs are the page's own TypeScript, made into one file by `scripts/iphone-bundle.mjs` and run without a page: `web/src/iphone/core.ts`. `sources.ts`, `care.ts` and `paint.ts` there are copies of `Sources.java`, `Care.java` and `World.java`, so change both together.
+- The rules the widget needs are the page's own TypeScript, made into one file by `scripts/iphone-bundle.mjs` and run without a page: `web/src/iphone/core.ts`. `sources.ts`, `norway.ts`, `care.ts`, `paint.ts` and `count.ts` there are copies of `Sources.java`, `Norway.java` with `Forecasts.java`, `Care.java`, `World.java` and `Totals.java`, and `Shared/Towns.swift` is `Towns.java`, so change both together.
 - An iPhone decides when a widget may look at the world: about every 15 to 60 minutes, less at night. `plan.ts` hands it the next eight hours in one go, so light, bedtime and adventures still happen on time.
 - Widgets can't play films. `Widget/Moving.swift` shows pictures in turn using clocks and two fonts of solid squares (`scripts/tick-fonts.py`). Apple allows the parts but doesn't promise the result: where the clocks stand still, the Finiboo does too.
 - An app can't add its own widget, so the page tells people how.
+- A widget can't tell whether anyone is looking, and Norway asks phones not to fetch while nobody is. So the widget uses a forecast for at least three hours; the app fetches as soon as there is a new one.
+- Signing in with Apple stands beside Google, because the App Store asks for a way that keeps the email address private. It needs the Apple provider switched on in Supabase, with `boo.fini.widget` as its client ID.
+- Only a copy from the App Store counts in the totals, never TestFlight or a simulator. Build the store's version with `STORE=1 npm run widget:iphone`, as on Android.
 
 GitHub does all this on a Mac (`.github/workflows/fini-iphone.yml`). It never signs in.
 

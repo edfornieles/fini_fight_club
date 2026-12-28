@@ -1,17 +1,19 @@
 /** The fini.boo account, in the settings. Everything works without one. */
 import { type FormEvent, useState } from "react";
 import { useGame } from "./game";
-import { deleteForGood, signOut, sync, useMember, withEmail, withGoogle } from "./member";
+import { deleteForGood, hasApple, signOut, sync, useMember, withApple, withEmail, withGoogle } from "./member";
 
 const TROUBLE = {
   offline: "I can't reach fini.boo just now. Nothing is lost, and I'll try again by myself.",
   "website-first": "You already play on fini.boo, but it hasn't saved your collection yet. Open fini.boo in the browser where you play, then try again here.",
   failed: "That didn't work. Please try again.",
   "by-email": "I can't do that from here yet. Email help@fini.boo from the address you sign in with, and we'll delete your account.",
+  // Apple keeps its own note of it, which only its owner can take away.
+  gone: "Your account is deleted. Your iPhone still lists Finiboo: to take it off, open Settings, tap your name, then Sign in with Apple, then Finiboo.",
 };
 export function SignIn() {
   const g = useGame(), { state, signed } = useMember(), [email, setEmail] = useState(""), [sure, setSure] = useState<"" | "out" | "delete">("");
-  const trouble = state === "offline" || state === "website-first" || state === "failed" || state === "by-email" ? <p role="alert">{TROUBLE[state]}</p> : null;
+  const trouble = state === "offline" || state === "website-first" || state === "failed" || state === "by-email" || state === "gone" ? <p role="alert">{TROUBLE[state]}</p> : null;
   if (signed) return (
     <>
       {g.account ? <p>Signed in as <b>{g.account.email}</b>. Your Finiboos, favourite, names, stars and treats are the same here and on fini.boo.</p> : <p>You're signed in.{!g.finis.length && " Open your first pack and it goes on your account."}</p>}
@@ -36,6 +38,7 @@ export function SignIn() {
       {trouble}
       {state === "sent" ? <p role="status">Check your email on this phone, and open the link in it.</p> : (
         <form className="ask" onSubmit={(e: FormEvent) => { e.preventDefault(); void withEmail(email.trim()); }}>
+          {hasApple() && <button type="button" className="go apple" disabled={state === "busy"} onClick={() => void withApple()}><span aria-hidden>{"\uf8ff"}</span> Continue with Apple</button>}
           <button type="button" className="go" onClick={() => void withGoogle()}>Continue with Google</button>
           <label className="when">Or get a link by email<input className="big" type="email" required autoComplete="email" autoCapitalize="none" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <button className="go pale" disabled={!email.trim() || state === "busy"}>{state === "busy" ? "One moment" : "Send me a link"}</button>

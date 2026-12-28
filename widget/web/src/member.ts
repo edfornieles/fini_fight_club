@@ -4,10 +4,10 @@ import { create } from "zustand";
 import { cashIn, chooseFavourite, deleteAccount, type Door, join, look, openPack, rename, WELCOME_STARS, type World, WorldError } from "../../../src/world/account";
 import { deed, emptyHome, type Home } from "../../../src/world/home";
 import { alone, joinHome, type Kept, leaveHome, noTable, saveHome, settle } from "../../../src/world/homeSync";
-import { type Attempt, attempt, emailLink, finish, googleUrl, keeper, type Session } from "../../../src/world/session";
+import { type Attempt, attempt, emailLink, finish, googleUrl, keeper, type Session, vouched } from "../../../src/world/session";
 import { homeOf, onAct } from "./care";
 import { FRESH, type Mine, useGame } from "./game";
-import { inApp } from "./native";
+import { call, inApp, onNative, status } from "./native";
 import server from "./server.json";
 
 const at = { url: server.url, key: server.key };
@@ -21,7 +21,7 @@ const put = (k: string, v: unknown) => (v ? localStorage.setItem(k, JSON.stringi
 const door: Door = { ...at, token: keeper(at, () => get<Session>("session"), (s) => put("session", s)) };
 export const signedIn = () => !!get("session");
 
-type Member = { state: "" | "busy" | "sent" | "offline" | "website-first" | "failed" | "by-email"; signed: boolean };
+type Member = { state: "" | "busy" | "sent" | "offline" | "website-first" | "failed" | "by-email" | "gone"; signed: boolean };
 export const useMember = create<Member>(() => ({ state: "", signed: canSignIn && signedIn() }));
 const say = (state: Member["state"]) => useMember.setState({ state, signed: signedIn() });
 
@@ -141,6 +141,19 @@ export async function packFromAccount(): Promise<number[] | null> {
 // ---- in and out
 const newTry = async () => { const a = await attempt(); put("attempt", a); return a; };
 export async function withGoogle() { location.href = googleUrl(at, BACK, await newTry()); }
+/** iPhones have a way of their own, where the email address can stay hidden (Room.swift). */
+export const hasApple = () => inApp && status().platform === "iphone";
+export async function withApple() {
+  say("busy");
+  try {
+    const { proof } = await attempt(), token = await call<string>("apple", { nonce: proof });
+    if (!token) return say(""); // they changed their mind
+    put("session", await vouched(at, "apple", token, proof));
+    put("apple", true);
+    await sync();
+  } catch (e) { say(e instanceof WorldError && e.trouble === "offline" ? "offline" : "failed"); }
+}
+onNative((what) => { if (what === "left-apple" && get("apple")) void signOut(); });
 export async function withEmail(email: string) {
   say("busy");
   try { await emailLink(at, email, BACK, await newTry()); say("sent"); } catch (e) { say(e instanceof WorldError && e.trouble === "offline" ? "offline" : "failed"); }
@@ -168,13 +181,14 @@ export async function deleteForGood() {
   say("busy");
   await running;
   try {
-    if (await deleteAccount(door)) leave();
+    if (await deleteAccount(door)) { const apple = get("apple"); leave(); if (apple) say("gone"); }
     else say("by-email");
   } catch (e) { say(e instanceof WorldError && e.trouble === "offline" ? "offline" : "failed"); }
 }
 function leave() {
   const g = useGame.getState(), was = homeOf(g.kept), { gift, today, found, trip } = was;
   put("session", null);
+  put("apple", null);
   g.set({ ...(g.aside ?? { finis: [], favourite: 0, names: {}, stars: FRESH.stars }), aside: null, account: null, unsent: {}, kept: alone({ ...nothing(), gift, today, found, trip }) });
   say("");
 }

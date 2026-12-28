@@ -2,7 +2,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Everything kept on the phone for the widget, in a folder the app and the widget share. Nothing in here is sent anywhere.
+/// Everything kept on the phone for the widget, in a folder the app and the widget share. Nothing in here is sent anywhere, apart from the day in count().
 struct Store {
     static let group = "group.boo.fini.widget"
     private let folder: URL
@@ -32,7 +32,10 @@ struct Store {
     var state: Json { read("state.json") as? Json ?? [:] }
     @discardableResult func saveState(_ text: String) -> Bool {
         guard (try? JSONSerialization.jsonObject(with: Data(text.utf8))) is Json else { return false } // refuse anything that would not load again
-        return (try? Data(text.utf8).write(to: file("state.json"), options: .atomic)) != nil
+        guard (try? Data(text.utf8).write(to: file("state.json"), options: .atomic)) != nil else { return false }
+        // They asked not to be counted: forget the day, and never count this phone's widget as new again.
+        if state["uncounted"] as? Bool == true { write("totals.json", ["day": "1970-01-01"]) }
+        return true
     }
     var finis: [Int] { (state["finis"] as? [NSNumber])?.map(\.intValue) ?? [] }
     var favourite: Int { (state["favourite"] as? NSNumber)?.intValue ?? 0 }
@@ -68,6 +71,43 @@ struct Store {
     }
     private func at(_ r: Json) -> Double { (r["at"] as? NSNumber)?.doubleValue ?? 0 }
 
+    // ---- The forecast for each town, as norway.ts keeps it.
+
+    private func sky(_ name: String) -> URL? { name.range(of: "^[A-Za-z0-9_.,-]{1,40}$", options: .regularExpression) == nil ? nil : folder.appendingPathComponent("sky/\(name)") }
+    func forecast(_ name: String) -> String? { sky(name).flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
+    func forecast(_ name: String, _ text: String) {
+        guard let to = sky(name) else { return }
+        try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data(text.utf8).write(to: to, options: .atomic)
+    }
+
+    // ---- Who the widget showed last, so the app opens on the same one even from its own icon.
+
+    var shown: Int { (read("shown.json") as? [NSNumber])?.first?.intValue ?? 0 }
+    func shown(_ fini: Int) { if shown != fini { write("shown.json", [fini]) } }
+
+    // ---- The day's totals: one is added when a widget is first put on the home screen, and if it is still there the next day and a
+    //      week later. Nothing about the phone or the person is sent. Totals.java does the same, and the reasons are in web/src/totals.ts.
+
+    /// Only an app from the App Store counts, so tests never reach the live totals. The app says so, because the widget can't tell.
+    var counts: Bool {
+        get { FileManager.default.fileExists(atPath: file("counts").path) }
+        nonmutating set { if newValue { try? Data().write(to: file("counts")) } else { try? FileManager.default.removeItem(at: file("counts")) } }
+    }
+    /// A widget is there.
+    func count() async {
+        let s = state
+        guard counts, s["adult"] as? Bool == true, s["uncounted"] as? Bool != true,
+              let server = (try? Data(contentsOf: Bundled.file("iphone/server.json"))).flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: String], let url = server["url"], let key = server["key"] else { return }
+        for _ in 0..<3 {
+            guard let out = Core.shared.now("count", ["kept": read("totals.json") ?? NSNull(), "now": Date().timeIntervalSince1970 * 1000]), var kept = out["kept"] as? Json else { return }
+            write("totals.json", kept) // the day stays right even if there is no signal until tomorrow
+            guard let what = out["what"] as? String, await Web.post("\(url)/rest/v1/rpc/app_count", ["what": what, "platform": "iphone", "day": kept["day"] ?? ""], ["apikey": key]) else { return }
+            kept["done"] = (kept["done"] as? [String] ?? []) + [what]
+            write("totals.json", kept)
+        }
+    }
+
     // ---- Pats and snacks on the home screen, for the app to count, and how it is reacting to the last one.
 
     func touched(_ what: String, _ fini: Int) {
@@ -97,7 +137,7 @@ struct Store {
     private func shot(_ fini: Int, _ mood: String, _ i: Int) -> URL { album(fini, mood).appendingPathComponent("\(i).pic") }
 
     func saveFrame(_ fini: Int, _ mood: String, _ i: Int, _ base64: String) throws {
-        guard mood.range(of: "^[a-z]{1,12}$", options: .regularExpression) != nil, (0...40).contains(i), let data = Data(base64Encoded: base64) else { throw Core.Trouble(why: "bad frame") }
+        guard mood.range(of: "^[a-z]{1,20}$", options: .regularExpression) != nil, (0...40).contains(i), let data = Data(base64Encoded: base64) else { throw Core.Trouble(why: "bad frame") }
         try FileManager.default.createDirectory(at: album(fini, mood), withIntermediateDirectories: true)
         try (Store.smaller(data) ?? data).write(to: shot(fini, mood, i), options: .atomic)
     }

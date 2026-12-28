@@ -41,6 +41,10 @@ export async function finish(at: Place, cameBack: string, a: Attempt): Promise<S
   return code ? session(await post(at, "/auth/v1/token?grant_type=pkce", { auth_code: code, code_verifier: a.proof })) : null;
 }
 
+/** Signed in by the phone itself, which vouches for them with a `token` made for this `nonce`. */
+export const vouched = async (at: Place, provider: "apple", token: string, nonce: string): Promise<Session> =>
+  session(await post(at, "/auth/v1/token?grant_type=id_token", { provider, id_token: token, nonce }));
+
 /** A `token` for a Door. Each refresh works once, so everything that needs one shares a single keeper. */
 export function keeper(at: Place, load: () => Session | null, save: (s: Session | null) => void): Door["token"] {
   let busy: Promise<string | null> | null = null;

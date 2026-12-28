@@ -16,6 +16,7 @@ button:disabled { opacity: .5; }
 .go { min-height: 52px; padding: 10px 24px; border-radius: var(--fb-radius-small); font-size: 17px; color: #fff; background: var(--ink); }
 .foot:not(.card) > .go, .reveal .go, .cover .go { color: var(--ink); background: var(--paper); }
 .go.small { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+.go.apple { color: #fff; background: #000; font-family: -apple-system, system-ui, sans-serif; font-weight: 600; }
 .go.pale { color: var(--ink); background: var(--wash); }
 .quiet { min-height: 48px; padding: 8px 20px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .round { flex: none; width: 48px; height: 48px; border-radius: var(--fb-radius-small); display: grid; place-items: center; background: var(--wash); }

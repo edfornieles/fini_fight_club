@@ -2,6 +2,7 @@
  *  nothing here can be half understood on the other side. Anything slow answers through `reply`. */
 import type { Done, Link, Reading } from "../native";
 import { feed, pat } from "./care";
+import { count, type KeptDay } from "./count";
 import { type Look, linkOf, nextTown, plan, REACT_MS, reacting, type State, whoIs } from "./plan";
 import { paint } from "./paint";
 import { type Fetch, skyFrom } from "./norway";
@@ -22,6 +23,7 @@ type Asks = {
   feed: { state: State; done: Done[]; fini: number; now: number };
   pat: { done: Done[]; fini: number; now: number };
   paint: { look: Look; w: number; h: number };
+  count: { kept: KeptDay | null; now: number };
 };
 const answers: { [K in keyof Asks]: (a: Asks[K]) => unknown } = {
   read: (a) => read(net(), a.phone, new Date(a.now), a.source, a.config ?? {}),
@@ -41,6 +43,7 @@ const answers: { [K in keyof Asks]: (a: Asks[K]) => unknown } = {
   },
   pat: (a) => ({ done: pat(a.done, a.fini, a.now), pose: "love", say: "Ooh. Left a bit." }),
   paint: (a) => paint(a.look, a.w, a.h),
+  count: (a) => count(a.kept, a.now),
 };
 /** Answers at once whenever it can. */
 export function ask(what: keyof Asks, json: string, reply: (json: string) => void) {

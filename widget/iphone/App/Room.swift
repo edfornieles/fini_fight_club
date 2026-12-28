@@ -1,16 +1,28 @@
 import AuthenticationServices
+import CryptoKit
 import UIKit
 import WebKit
 import WidgetKit
 
 /// The app itself: the same full-screen 3D page as on Android, and what it can ask the phone to do (native.ts, Bridge.java).
-final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate, ASWebAuthenticationPresentationContextProviding {
+final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate, ASWebAuthenticationPresentationContextProviding, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     private static let home = URL(string: "\(Files.scheme)://app/index.html")!
     private let store = Store(), files = Files(), album = DispatchQueue(label: "boo.fini.album")
     private lazy var web = makeWeb()
     private var widgets = 0, keyboard: CGFloat = 0, signing: ASWebAuthenticationSession?, redraw: DispatchWorkItem?
     /// Which screen the widget asked for, and where the browser came back to. The page is told once.
     private var openFini = 0, openPanel = "", openTown = "", back = ""
+
+    /// The page's question that Apple's sheet is answering.
+    private var asked: NSNumber?
+    /// From the App Store, and not a test on TestFlight or a simulator.
+    private static let released: Bool = {
+        #if DEBUG || targetEnvironment(simulator)
+        return false
+        #else
+        return Bundle.main.appStoreReceiptURL.map { $0.lastPathComponent != "sandboxReceipt" } ?? false
+        #endif
+    }()
 
     // ---- the page
 
@@ -63,6 +75,8 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(web)
         for n in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] { NotificationCenter.default.addObserver(self, selector: #selector(keys), name: n, object: nil) }
+        store.counts = Room.released
+        NotificationCenter.default.addObserver(self, selector: #selector(leftApple), name: ASAuthorizationAppleIDProvider.credentialRevokedNotification, object: nil)
         web.load(URLRequest(url: Room.home))
         countWidgets()
     }
@@ -103,6 +117,8 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
 
     func opened(_ url: URL) {
         guard url.scheme == "finiboo" else { return }
+        // A widget can only open its own app, so its credits come by here.
+        if url.host == "scores" { return UIApplication.shared.open(URL(string: "https://sportscore.com/")!) }
         if url.host == "open" {
             let asked = Dictionary((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
             openFini = Int(asked["fini"] ?? "") ?? 0
@@ -129,6 +145,31 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
         signing?.start()
     }
     func presentationAnchor(for s: ASWebAuthenticationSession) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
+
+    // Sign in with Apple. Only an email address is asked for, and Apple lets them hide the real one. The page swaps what comes back for a session.
+    private func apple(_ id: NSNumber, _ nonce: String) {
+        if let asked { answer(asked, "") }
+        asked = id
+        let r = ASAuthorizationAppleIDProvider().createRequest()
+        r.requestedScopes = [.email]
+        r.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        let c = ASAuthorizationController(authorizationRequests: [r])
+        c.delegate = self
+        c.presentationContextProvider = self
+        c.performRequests()
+    }
+    func presentationAnchor(for c: ASAuthorizationController) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization a: ASAuthorization) {
+        let token = (a.credential as? ASAuthorizationAppleIDCredential)?.identityToken.map { String(decoding: $0, as: UTF8.self) }
+        if let id = asked { answer(id, token ?? ["error": "no token"]) }
+        asked = nil
+    }
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError e: Error) {
+        if let id = asked { answer(id, (e as? ASAuthorizationError)?.code == .canceled ? "" : ["error": e.localizedDescription]) }
+        asked = nil
+    }
+    /// They took Finiboo off their Apple Account, in the phone's settings.
+    @objc private func leftApple() { DispatchQueue.main.async { self.event("left-apple") } }
 
     /// The phone stops a page that uses too much memory in the background.
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.load(URLRequest(url: Room.home)) }
@@ -168,9 +209,10 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
     }
 
     private func status() -> String {
-        let safe = view.safeAreaInsets
-        let out: Json = ["fini": openFini, "panel": openPanel, "town": openTown, "top": Int(safe.top), "bottom": Int(safe.bottom), "keyboard": Int(keyboard),
-                         "widgets": widgets, "canPin": false, "chat": false, "back": back, "platform": "iphone", "counts": false]
+        let safe = view.safeAreaInsets, about = widgets == 1 ? store.shown : 0
+        if openTown.isEmpty, about != 0 { openTown = store.town(about) } // opened from its icon: still what the widget shows
+        let out: Json = ["fini": openFini, "about": about, "panel": openPanel, "town": openTown, "top": Int(safe.top), "bottom": Int(safe.bottom), "keyboard": Int(keyboard),
+                         "widgets": widgets, "canPin": false, "chat": false, "back": back, "platform": "iphone", "counts": Room.released]
         openFini = 0
         openPanel = ""; openTown = ""; back = ""
         return (try? JSONSerialization.data(withJSONObject: out)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -197,6 +239,7 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
             }
             return
         }
+        if method == "apple" { return apple(id, a["nonce"] as? String ?? "") }
         Task {
             do {
                 switch method {
@@ -207,7 +250,7 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
                     let r = try await Core.shared.ask("read", ask) as? Json ?? [:], fini = (a["fini"] as? NSNumber)?.intValue ?? 0
                     if fini != 0 { store.save(reading: r, Store.key(fini, a)); await MainActor.run { redrawSoon() } }
                     answer(id, r)
-                case "search", "look": answer(id, try await Core.shared.ask(method, a))
+                case "search", "look": answer(id, try await Core.shared.ask(method, a.merging(["now": Date().timeIntervalSince1970 * 1000]) { $1 }))
                 default: throw Core.Trouble(why: "off")
                 }
             } catch { answer(id, ["error": error.localizedDescription]) }
