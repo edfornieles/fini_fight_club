@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    # Not macos-26: GitHub can go hours without one of those free. This one has the same Xcode.
-    strategy: { matrix: { mac: [macos-15] } }
+    # Two kinds of Mac with the same Xcode, because GitHub can go hours without one kind free.
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 115
     steps:
