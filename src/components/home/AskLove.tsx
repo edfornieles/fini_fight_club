@@ -21,7 +21,7 @@ export function AskLove({ tokenId, onSkip }: { tokenId: number; onSkip: () => vo
   }
   return (
     <>
-      <div className="home-says" aria-live="polite"><p key={love?.id ?? ""}>{love ? <>{love.ask!.question}<br />{love.says}</> : "What do you love? Then I'll feel it too."}</p></div>
+      <div className="home-says" aria-live="polite"><p key={love?.id ?? ""}>{love ? <>{love.ask!.question}<br />{love.says}</> : <>What do you love?<br />Its good and bad days will be mine too.</>}</p></div>
       <div ref={box} className="home-chat home-love" data-which={love ? "" : undefined}>
         <h2 ref={title} tabIndex={-1} className="sr-only">{love ? love.ask!.question : "What do you love?"}</h2>
         {love ? <Find key={love.id} ask={love.ask!} onPick={(c) => give({ sourceId: love.sourceId!, config: c.config })} />

@@ -9,6 +9,9 @@ it("offers only things that can really be linked", () => {
     expect(!!l.link || l.ask!.popular.length > 3, l.id).toBe(true);
   }
 });
+it("leaves out what is a day late or never has a bad day", () => {
+  for (const l of loves("Europe/London")) expect(["wonder", "moon"]).not.toContain(l.link?.sourceId ?? l.sourceId);
+});
 it("puts their own clock's city first, once", () => {
   const sky = (zone: string) => loves(zone).find((l) => l.id === "sky")!.ask!.popular.map((c) => c.label);
   expect(sky("Europe/London").filter((x) => x === "London")).toHaveLength(1);
