@@ -11,6 +11,16 @@ const empty: Book = { notes: [] };
 describe("what may be written down", () => {
   it.each(["Learning the drums", "Hates olives", "Has a maths exam", "Has a dog called Biscuit", "Wants to make films", "Best friend is called Maya", "In the school play", "Fell out with Maya", "Is reading Dune", "Goes to the cinema on Fridays", "Started a new job at a bakery", "Has a football trial"])("%s: yes", (t) => expect(mayKeep(t)).toBe(true));
   it.each(["Goes to Hill Park School", "Attends Leeds University", "Lives at 14 Elm Street", "Email is a@b.com", "Phone is 07700 900 123", "Lives in SW1A 1AA", "Has asthma", "Feels depressed", "On a diet", "Is gay", "Is Muslim", "Votes Labour", "Mum has cancer", "Parents are getting divorced", "Maya told them a secret", "On Instagram as @floss99", "", null])("%s: no", (t) => expect(mayKeep(t)).toBe(false));
+  it("leaves the weekday out of a dated note, and in a weekly habit", () => {
+    const read = (kind: string, text: string) => {
+      const note = readAnswer(JSON.stringify({ reply: "Ooh!", notes: [{ kind, text, day: kind === "day" ? "2026-12-31" : null, ask: null }] }), "2026-12-28")?.notes[0];
+      return note && "text" in note ? note.text : "";
+    };
+    expect(read("day", "Has a maths test on Thursday")).toBe("Has a maths test");
+    expect(read("day", "Has a test on Thursday morning in maths")).toBe("Has a test in maths");
+    expect(read("day", "Going to a party tomorrow.")).toBe("Going to a party");
+    expect(read("stays", "Plays drums on Thursdays")).toBe("Plays drums on Thursdays");
+  });
   it("keeps a thing with no usable day as something lately, and leaves out what is private", () => {
     const n = (text: string, kind = "lately", day: string | null = null) => ({ kind, text, day, ask: null });
     const r = readAnswer(JSON.stringify({ notes: [n("Has a test", "day", "2025-01-01"), n("Has asthma")], forget: [2, 0], confessed: false, reply: " Hm. " }), "2026-12-28");
