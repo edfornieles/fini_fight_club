@@ -29,7 +29,7 @@ final class Warning {
     }
     private static boolean in(double lat, double lon, double s, double n, double w, double e) { return lat >= s && lat <= n && lon >= w && lon <= e; }
 
-    static String url(double lat, double lon) { return String.format(Locale.ROOT, "https://api.weather.gov/alerts/active?point=%.4f,%.4f", lat, lon); }
+    static String url(double lat, double lon) { return String.format(Locale.ROOT, "https://api.weather.gov/alerts/active?point=%.2f,%.2f", lat, lon); }
 
     /** The most serious one going on now, or null. Watches, tests and things due later are left out. */
     static Warning worst(JSONObject alerts, Instant now) {
