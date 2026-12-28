@@ -138,7 +138,19 @@ public class SourcesTest {
         games(played("Fulham", "Arsenal", "\"1\"", "\"0\"", kick, "live"), chelsea); // a score so far is not a result
         r = arsenal();
         assertEquals("playing", r.pose);
-        assertTrue(r.game.isNull("score"));
+        assertEquals("0-1 down to Fulham", r.headline);
+        assertEquals("[0,1]", r.game.get("score").toString());
+        assertEquals("not in the last results yet", "L", r.game.getString("form"));
+        assertEquals(Reading.SAD, r.mood);
+        games(played("Fulham", "Arsenal", "\"1\"", "\"2\"", kick, "live").replace("\"status\"", "\"live_minute\":\"34\",\"status\""), chelsea);
+        assertEquals("2-1 up against Fulham", arsenal().headline);
+        assertEquals("After 34 minutes", arsenal().detail);
+        games(played("Fulham", "Arsenal", "null", "null", kick, "live"), chelsea);
+        assertEquals("Playing Fulham now", arsenal().headline);
+        assertTrue(arsenal().game.isNull("score"));
+        now = kick.plusMinutes(150);
+        games(played("Fulham", "Arsenal", "\"1\"", "\"1\"", kick, "live"), chelsea);
+        assertEquals("extra time", "1-1 with Fulham", arsenal().headline);
         now = kick.plusMinutes(125);
         games(played("Fulham", "Arsenal", "null", "null", kick, "unknown"), chelsea);
         r = arsenal();

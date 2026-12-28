@@ -225,6 +225,7 @@ try {
     note(`${it ? "ok  " : "SKIP"} team ${q}: ${JSON.stringify(it || team).slice(0, 200)}`);
     if (it) note(`     ${await page(`__ask('read',${JSON.stringify({ source: "football", config: it })})`)}`);
   }
+  note(`     Brighton, by its address: ${await page(`__ask('read',${JSON.stringify({ source: "football", config: { value: "brighton-hove-albion", label: "Brighton and Hove Albion", sport: "soccer" } })})`)}`);
   note(`     by number: ${await page(`__ask('read',${JSON.stringify({ source: "football", config: { value: "133604", label: "Arsenal", sport: "soccer" } })})`)}`);
   for (const [source, config] of Object.entries(real)) {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));

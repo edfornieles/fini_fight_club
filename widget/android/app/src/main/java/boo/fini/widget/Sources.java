@@ -307,6 +307,14 @@ final class Sources {
             r.headline = "Playing " + foe(live, id) + " now";
             r.detail = sport == Sport.soccer ? "Score at full time" : "Score when it's over";
             r.say = "I can't look. Tell me. No, don't.";
+            if (told(live)) { // it is about a minute behind, and a widget looks again only every half hour: so say when it was
+                int us = goals(live, id, true), them = goals(live, id, false);
+                String minute = live.optString("live_minute");
+                r.headline = us + "-" + them + (us > them ? " up against " : us < them ? " down to " : " with ") + foe(live, id);
+                r.detail = minute.matches("[1-9]\\d{0,2}") && sport == Sport.soccer ? "After " + minute + (minute.equals("1") ? " minute" : " minutes") : "Still playing";
+                if (us != them) r.mood = us > them ? Reading.HAPPY : Reading.SAD;
+                if (us != them) r.say = us > them ? "We're WINNING! Shh. Don't scare it off." : "We can still do this. I'm wearing both scarves.";
+            }
         } else if (waiting != null) {
             board = waiting;
             r.pose = "match";
@@ -352,7 +360,7 @@ final class Sources {
             }
         }
         r.game = new JSONObject().put("kind", r.pose).put("us", team).put("foe", board == null ? "" : foe(board, id)).put("home", board == null || id.equals(board.optString("home_slug")))
-            .put("score", board != null && board == last ? new JSONArray().put(goals(last, id, true)).put(goals(last, id, false)) : JSONObject.NULL)
+            .put("score", board != null && (board == last || (board == live && told(live))) ? new JSONArray().put(goals(board, id, true)).put(goals(board, id, false)) : JSONObject.NULL)
             .put("kick", millis(board)).put("next", millis(next)).put("sleeps", nights).put("form", form.substring(Math.max(0, form.length() - 5)))
             .put("colours", colours(c.optString("colours"))).put("sport", sport.name());
         return r;
@@ -400,10 +408,12 @@ final class Sources {
 
     private static boolean ended(JSONObject g) { return status(g).equals("finished"); }
 
-    /** Going on now, as far as the clock can tell. */
-    private boolean on(JSONObject g) { return !ended(g) && !now.isBefore(starts(g)) && now.isBefore(starts(g).plusMinutes(sport.minutes)); }
+    private static boolean told(JSONObject g) { return status(g).equals("live") && scored(g); }
 
-    private boolean over(JSONObject g) { return ended(g) || !now.isBefore(starts(g).plusMinutes(sport.minutes)); }
+    /** Going on now, as far as the clock can tell. Extra time and penalties can take another hour, when they say it is still live. */
+    private boolean on(JSONObject g) { return !ended(g) && !now.isBefore(starts(g)) && now.isBefore(starts(g).plusMinutes(sport.minutes + (status(g).equals("live") ? 60 : 0))); }
+
+    private boolean over(JSONObject g) { return ended(g) || (!on(g) && !now.isBefore(starts(g).plusMinutes(sport.minutes))); }
 
     private static String result(JSONObject g, String id) {
         int us = goals(g, id, true), them = goals(g, id, false);
