@@ -13,8 +13,8 @@ export const nextShare = (g: GamesPaid | undefined, at = Date.now()) => (fullLef
 export const countGame = (g: GamesPaid | undefined, at = Date.now()): GamesPaid => ({ day: dayOf(at), used: (g?.day === dayOf(at) ? g.used : 0) + 1 });
 export const shareOf = (stars: number, share = 1) => (stars > 0 ? Math.max(1, Math.round(stars * share)) : 0);
 
-/** Said before a game. */
 /** Said after a game that paid less, so nobody wonders where the rest went. */
 export const LESS_WORDS = "A quarter of the Stars, after your first five games today";
 
+/** Said before a game. */
 export const payWords = (left: number) => (left ? `Full Stars for ${left} more ${left === 1 ? "game" : "games"} today` : "A quarter of the Stars until tomorrow");
