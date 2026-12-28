@@ -4,15 +4,15 @@ const out = "look/out", WAIT = +(process.env.WAIT ?? 15000), STAND = process.env
 const TOWN = { London: "51.5085,-0.1257", "New York": "40.7143,-74.006", Shanghai: "31.2222,121.4581", Berlin: "52.5244,13.4105", Leeds: "53.7965,-1.5478" }, CODE = { clear: 0, cloud: 3, rain: 63, snow: 73, fog: 45 };
 // name: path, town, weather, time of day, phone?, someone else's?
 const SHOTS = {
-  "doodle-london": ["/fini/1081", "London", "cloud", "day"], "doodle-london-clear": ["/fini/1081", "London", "clear", "day"], "doodle-london-rain": ["/fini/1081", "London", "rain", "day"], "doodle-london-night": ["/", "London", "clear", "night"],
+  "doodle-london": ["/fini/1081", "London", "cloud", "day"], "doodle-london-clear": ["/fini/1081", "London", "clear", "day"], "doodle-london-rain": ["/fini/1081", "London", "rain", "day", 1], "doodle-london-night": ["/", "London", "clear", "night", 1],
   "doodle-london-phone": ["/fini/1081", "London", "cloud", "day", 1], "front-london": ["/", "London", "clear", "day"], "front-london-phone": ["/", "London", "clear", "golden", 1],
-  "front-new-york": ["/", "New York", "clear", "golden"], "shanghai": ["/fini/1081", "Shanghai", "clear", "night"], "berlin-snow": ["/fini/1081", "Berlin", "snow", "day"],
+  "front-new-york": ["/", "New York", "clear", "golden", 1], "shanghai": ["/fini/1081", "Shanghai", "clear", "night"], "berlin-snow": ["/fini/1081", "Berlin", "snow", "day"],
   "front-leeds": ["/", "Leeds", "clear", "day"], "not-mine": ["/fini/1081", "London", "clear", "day", 0, 1],
 };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 for (const [name, [path, town, sky, hour, phone, other]] of Object.entries(SHOTS)) {
   if (only.length && !only.includes(name)) continue;
-  const c = await b.newContext(phone ? { viewport: { width: 390, height: 788 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1600, height: 930 }, deviceScaleFactor: 1 }), p = await c.newPage();
+  const c = await b.newContext(phone ? { viewport: { width: 390, height: 788 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 744 }, deviceScaleFactor: 1 }), p = await c.newPage();
   p.on("pageerror", (e) => console.log(name, "ERR", e.message.slice(0, 200)));
   await p.clock.setFixedTime(new Date("2026-12-28T13:30:00Z")).catch(() => {});
   if (STAND) await p.route(/characters\/\d+\.glb/, (r) => r.fulfill({ path: STAND }));
@@ -28,8 +28,8 @@ for (const [name, [path, town, sky, hour, phone, other]] of Object.entries(SHOTS
   await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { if (!window.__still) f(t); }); });
   try {
     await p.goto(`http://localhost:5198${path}?sky=${hour}`); await p.waitForSelector("canvas", { timeout: 60000 }); await p.waitForTimeout(WAIT);
-    await p.evaluate(() => { window.__still = true; }); await p.waitForTimeout(3000);
-    await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 90, timeout: 90000 }); console.log(name, "ok", await p.evaluate(() => document.querySelector(".town-credit")?.textContent ?? "no credit"));
+    await p.evaluate(() => { window.__still = true; }); await p.waitForTimeout(+(process.env.REST ?? 3000));
+    await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 90, timeout: 300000 }); console.log(name, "ok", await p.evaluate(() => document.querySelector(".town-credit")?.textContent ?? "no credit"));
   } catch (e) { console.log("FAIL", name, e.message.slice(0, 200)); }
   await c.close();
 }

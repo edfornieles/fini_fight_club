@@ -9,7 +9,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { what: ["doodle-london doodle-london-phone", "doodle-london-clear doodle-london-night", "doodle-london-rain front-london", "front-london-phone front-new-york", "shanghai berlin-snow", "front-leeds not-mine"] } }
+    strategy: { fail-fast: false, matrix: { what: [doodle-london, doodle-london-clear, front-london, doodle-london-rain, front-london-phone, front-new-york, doodle-london-night] } }
     steps:
       - uses: actions/checkout@v4
         with: { path: tools }
@@ -23,7 +23,7 @@ jobs:
           npm ci && npx playwright install --with-deps chromium
           mkdir -p look && cp ../tools/.github/tmp/look.mjs look/
           npx vite --port 5198 & sleep 8
-          WAIT=60000 timeout 900 node look/look.mjs ${{ matrix.what }} || true
+          REST=40000 WAIT=60000 timeout 900 node look/look.mjs ${{ matrix.what }} || true
       - working-directory: tools
         run: |
           mkdir -p look-shots && cp ../site/look/out/*.jpg look-shots/
