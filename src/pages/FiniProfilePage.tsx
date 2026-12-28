@@ -98,14 +98,14 @@ function Them({ tokenId }: { tokenId: number }) {
 
   // ---- what it says
   const { hello } = useHello(tokenId, mine && !life.sleep && !fresh), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
-  const hush = useRef<number>(), chatting = useRef(false);
+  const hush = useRef<number>(), chatting = useRef(false), [nth, setNth] = useState(0);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
   const say = useCallback((text: string) => {
     window.clearTimeout(hush.current);
     setSaid(text);
-    speakCute(text, tokenId, "happy");
+    setNth((n) => n + 1);
     hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), bubbles(text).reduce((ms, b) => ms + readingTime(b), 2800));
-  }, [tokenId]);
+  }, []);
   const reply = useCallback((text: string) => { chatting.current = true; window.clearTimeout(hush.current); setSaid(text); }, []);
   useEffect(() => () => window.clearTimeout(hush.current), []);
   const words = said ?? fresh?.words ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
@@ -160,7 +160,7 @@ function Them({ tokenId }: { tokenId: number }) {
           </Suspense>
         </ArenaErrorBoundary>
 
-        <div className="home-says" aria-live="polite">{(!doing || said) && <Says name={name} words={words} thinking={thinking} />}</div>
+        <div className="home-says" aria-live="polite">{(!doing || said) && <Says name={name} words={words} thinking={thinking} voice={said ? tokenId : undefined} nth={nth} />}</div>
 
         {!doing && (
           <div className="home-hero__who">
