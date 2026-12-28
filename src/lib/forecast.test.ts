@@ -35,15 +35,25 @@ describe("the days ahead", () => {
   });
   it("knows tomorrow and when the rain comes", () => {
     expect(lines[0]).toBe("In London it's 4pm on Monday 28 December.");
-    expect(line(lines, "Tomorrow, Tuesday 29 December")).toMatch(/rain likely 2pm to 7pm \(up to 80%\).*Sunrise 08:0\d, sunset 1/);
-    expect(line(lines, "Tomorrow morning")).toMatch(/rain unlikely \(5% at most\)/);
-    expect(line(lines, "Tonight, 6pm to 6am")).toMatch(/feels as cold as/);
+    expect(line(lines, "Tomorrow, Tuesday 29 December")).toMatch(/: cold, for a proper coat; mostly cloudy when dry; rain likely 2pm to 7pm\. Sunrise 08:0\d, sunset 1/);
+    expect(line(lines, "Tomorrow morning")).toMatch(/cloudy; dry$/);
+    expect(line(lines, "Tonight, 6pm to 6am")).toMatch(/very cold, for a warm coat and gloves/);
   });
   it("marks the weekend, snow, thunder and days that aren't certain", () => {
     expect(line(lines, "Saturday 2 January (weekend), may still change:")).toMatch(/rain possible/);
-    expect(line(lines, "Sunday 3 January (weekend), may still change:")).toMatch(/rain unlikely/);
+    expect(line(lines, "Sunday 3 January (weekend), may still change:")).toMatch(/; dry$/);
     expect(line(lines, "Thursday 31 December:")).toMatch(/snow likely/);
-    expect(line(lines, "Monday 4 January, only a rough guess")).toMatch(/thunder possible.*gusts of 82 km\/h, dangerous wind/);
+    expect(line(lines, "Monday 4 January, only a rough guess")).toMatch(/thunder possible; dangerous wind all through/);
+  });
+  it("keeps the numbers out of the words", () => {
+    const words = lines.filter((l) => !l.startsWith("NUMBERS"));
+    expect(words.join()).not.toMatch(/°|%|km/);
+    expect(line(lines, "NUMBERS, only")).toMatch(/tomorrow 6°C to 9°C, feels as low as \d°C, wet 80%, gusts 15 km\/h; .*Saturday 2 \d/);
+  });
+  it("knows the top of a day that is only read every six hours", () => {
+    const raw = norway("2026-12-28T16:00Z", week);
+    for (const s of raw.properties.timeseries.slice(60)) Object.assign(s.data.next_6_hours.details, { air_temperature_max: 13, air_temperature_min: -2 });
+    expect(line(forecastLines(read(raw), "London", monday), "NUMBERS, only")).toMatch(/Saturday 2 -2°C to 13°C/);
   });
   it("goes by the place's own clock", () => {
     const tokyo = forecastLines(read(norway("2026-12-28T16:00Z", week, { offset: 9 }), { lat: 35.68, lng: 139.69, zone: "Asia/Tokyo" }), "Tokyo", monday);
@@ -54,8 +64,8 @@ describe("the days ahead", () => {
   it("manages where there is no chance of rain or gusts", () => {
     const l = forecastLines(read(norway("2026-12-28T16:00Z", week, { nordic: false })), "London", monday);
     expect(line(l, "Tomorrow, ")).toMatch(/rain likely 2pm to 7pm/);
-    expect(line(l, "Tomorrow morning")).toMatch(/no rain expected/);
-    expect(line(l, "Monday 4 January")).toMatch(/wind up to 55 km\/h, dangerous wind/);
+    expect(line(l, "Tomorrow morning")).toMatch(/; dry/);
+    expect(line(l, "Monday 4 January")).toMatch(/dangerous wind/);
     expect(l.join()).not.toMatch(/%|gusts/);
   });
   it("gives each day one word", () => {
@@ -68,7 +78,7 @@ describe("the days ahead", () => {
     expect(line(forecastLines(cold, "Oslo", monday), "Tonight")).toMatch(/sleet likely/);
   });
   it("says nothing rather than use an old forecast", () => expect(forecastLines(f, "London", monday + 20 * 864e5)).toEqual([]));
-  it("fits what the server takes", () => { expect(lines.length).toBeLessThanOrEqual(20); for (const l of lines) expect(l.length).toBeLessThanOrEqual(700); });
+  it("fits what the server takes", () => { expect(lines.length).toBeLessThanOrEqual(20); for (const l of lines) expect(l.length).toBeLessThanOrEqual(1000); });
   it("gives null when it can't be reached, and asks again next time", async () => {
     const get = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue({ ok: true, json: async () => readNorway(norway("2026-12-28T16:00Z", week), LONDON, monday) });
     vi.stubGlobal("fetch", get);
