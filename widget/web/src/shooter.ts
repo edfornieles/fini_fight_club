@@ -55,7 +55,7 @@ export function photograph(sitters: Sitter[], onDone?: () => void) {
 }
 
 /** Raise this when the pictures should look different. Phones take theirs again, and show the old ones until each new one is ready. */
-const LOOK = "2", SEEN = "look";
+const LOOK = "3", SEEN = "look";
 const taken = new Set<string>((() => { try { const k = JSON.parse(localStorage.getItem(SEEN) ?? "{}"); return k.look === LOOK ? k.taken : []; } catch { return []; } })());
 function took(fini: number, shot: Shot) {
   taken.add(`${fini}/${shot}`);
