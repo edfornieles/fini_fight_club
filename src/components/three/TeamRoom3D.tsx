@@ -154,7 +154,7 @@ function Guy({ fini, seat, to, asleep, mirror, clip, speed, ring, onPress }: { f
 /** `y`: how far down the screen the middle of them goes. `high`: how much of the room fits from top to bottom. */
 function frame(view: View, narrow: boolean) {
   if (view === "over-tray") return narrow ? { y: 0.34, high: 8 } : { y: 0.3, high: 6.5 };
-  if (view === "close") return narrow ? { y: 0.45, high: 5.7 } : { y: 0.6, high: 4.3 };
+  if (view === "close") return narrow ? { y: 0.41, high: 5.7 } : { y: 0.6, high: 4.3 };
   if (view === "leaving") return narrow ? { y: 0.6, high: 6.4 } : { y: 0.6, high: 5 };
   return narrow ? { y: 0.665, high: 5.7 } : { y: 0.66, high: 5.2 };
 }
