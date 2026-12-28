@@ -22,9 +22,9 @@ export function LandingPage() {
   return (
     <div className="home">
       <HomeHero favourite={myBud} />
+      <HomeSpecial />
       <HomeApp />
       <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
-      <HomeSpecial />
       <HomeMakers />
       <StoreSection />
       {!myBud && <ExploreSection />}
