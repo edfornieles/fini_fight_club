@@ -14,7 +14,9 @@
 import type { FiniLiveMood } from "./finiMood";
 import type { Game } from "../components/three/football/days";
 import { gameOf } from "./football";
-import { aboutWeather, weatherKind, type WeatherKind } from "./weather";
+import { aboutWeather, type WeatherKind } from "./weather";
+import { dayKind, findTowns, forecastFor, hourNow } from "./forecast";
+import { rememberSky } from "./pastSky";
 import type { Money } from "../components/three/money/moods";
 import { against, clamp } from "./form";
 import { MORE_SOURCES, type Quake } from "./moreSources";
@@ -124,31 +126,23 @@ function currentPosition(timeoutMs = 5000): Promise<{ latitude: number; longitud
 }
 
 const PLEASANT: Record<string, number> = { happy: 1, neutral: 0, sad: -1, angry: -1, sick: -1.5 };
+const niceness = (k: WeatherKind) => PLEASANT[aboutWeather(k).mood] + (/^(clear|partly)/.test(k) ? 0.5 : 0);
 async function fetchWeatherAt(latitude: number, longitude: number, placeName: string): Promise<MoodReading> {
-  const w = await getJson(
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max&past_days=6&forecast_days=1&timezone=auto`,
-  );
-  const cur = w?.current ?? {};
-  const temp = Math.round(cur.temperature_2m ?? 0);
-  const weather = weatherKind({
-    code: Number(cur.weather_code ?? 0), tempC: temp, isDay: cur.is_day !== 0,
-    windKmh: Number(cur.wind_speed_10m ?? 0), gustKmh: Number(cur.wind_gusts_10m ?? 0),
-  });
-  const { mood, icon, word } = aboutWeather(weather);
-  const days: string[] = w?.daily?.time ?? [];
+  const spot = { lat: latitude, lng: longitude }, f = await forecastFor(spot), is = hourNow(f);
+  if (!is) throw new Error("an old forecast");
+  const temp = Math.round(is.tempC) || 0, weather = is.sky, { mood, icon, word } = aboutWeather(weather);
+  const days = rememberSky(spot, f), coming = [1, 2, 3, 4, 5, 6].map((n) => dayKind(f, new Date(Date.parse(days[0].date) + n * 864e5).toISOString().slice(0, 10))).filter((k) => k != null);
   const diary: DiaryEntry[] = days.map((d, i) => {
-    const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
-    const kind = weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }), r = aboutWeather(kind);
-    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind, at: Date.parse(d) };
-  }).reverse();
-  // Only against its own week: a sunny town has no head start.
-  const week = diary.map((d) => PLEASANT[aboutWeather(d.weather!).mood] + (/^(clear|partly)/.test(d.weather!) ? 0.5 : 0)), today = PLEASANT[mood] + (/^(clear|partly)/.test(weather) ? 0.5 : 0);
-  return { form: against(week.slice(1), today), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+    const r = aboutWeather(d.kind);
+    return { when: fmtDay(d.date), emoji: r.icon, text: i === 0 ? `${r.word}, ${temp}°C` : d.high == null ? r.word : `${r.word}, high of ${d.high}°C`, mood: r.mood, weather: d.kind, at: Date.parse(d.date) };
+  });
+  // Only against the days around it: a sunny town has no head start.
+  return { form: against([...days.slice(1).map((d) => d.kind), ...coming].map(niceness), niceness(days[0].kind)), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {
   id: "weather",
-  credit: { words: "Weather by Open-Meteo", href: "https://open-meteo.com" },
+  credit: { words: "Weather from MET Norway", href: "https://www.met.no/en" },
   label: "Weather",
   emoji: "🌤️",
   blurb: "Mirrors the sky & temperature right where you are — or pick any city.",
@@ -158,13 +152,7 @@ const weatherSource: MoodSource = {
     placeholder: "Near me (leave blank) or a city",
     presets: ["Near me", "London", "Tokyo", "Lisbon", "New York"],
     async suggest(q) {
-      const geo = await getJson(
-        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6`,
-      );
-      return ((geo?.results ?? []) as any[]).map((p) => ({
-        value: p.name,
-        detail: [p.admin1, p.country].filter(Boolean).join(", "),
-      }));
+      return (await findTowns(q)).map((t) => ({ value: t.name, detail: t.where }));
     },
   }],
   async resolve(config) {
@@ -179,12 +167,10 @@ const weatherSource: MoodSource = {
       if (!raw) return neutral("Allow location or pick a city to feel its weather");
       return fetchWeatherAt(51.5072, -0.1276, "London");
     }
-    const geo = await getJson(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(raw)}&count=1`,
-    );
-    const place = geo?.results?.[0];
+    const place = (await findTowns(raw))[0];
     if (!place) return neutral(`Couldn't find "${raw}"`);
-    return fetchWeatherAt(place.latitude, place.longitude, place.name);
+    const [y, x] = place.at.split(",").map(Number);
+    return fetchWeatherAt(y, x, place.name);
   },
 };
 

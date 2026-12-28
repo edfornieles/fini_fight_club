@@ -143,15 +143,15 @@ export function seaReading(beach: string, w: any): MoodReading {
   const high = Number(w?.current?.wave_height), daily: number[] = (w?.daily?.wave_height_max ?? []).map(Number), days: string[] = w?.daily?.time ?? [];
   if (w?.current?.wave_height == null || !Number.isFinite(high)) return nothing(`Couldn't find any sea at ${beach}`, beach);
   const is = high >= 4 ? "huge" : high >= 1.5 ? "big" : high >= 0.5 ? "fair" : "flat", m = `${high.toFixed(1)} metres`, feel = against(daily.slice(0, -1), daily.at(-1) ?? NaN);
-  return { mood: is === "huge" ? "neutral" : is === "flat" ? "neutral" : "happy", subject: `The sea at ${beach}`, kind: is, headline: `Waves of ${m} at ${beach}`, now: `The waves at ${beach} are ${m} right now.${feel > 0.4 ? " Bigger than most days this week." : feel < -0.4 ? " Smaller than most days this week." : ""}`,
-    diary: days.map((d, i) => ({ when: dayName(Date.parse(d)), at: Date.parse(d), emoji: "", text: `Waves up to ${daily[i].toFixed(1)} metres at ${beach}`, mood: "neutral" as const, page: daily[i] >= 1.5 ? "sea" : "seaflat" })).filter((_, i) => Number.isFinite(daily[i])).slice(-6).reverse(), form: feel };
+  return { mood: is === "huge" ? "neutral" : is === "flat" ? "neutral" : "happy", subject: `The sea at ${beach}`, kind: is, headline: `Waves of ${m} off ${beach}`, now: `The waves off ${beach} are ${m} right now.${feel > 0.4 ? " Bigger than most days this week." : feel < -0.4 ? " Smaller than most days this week." : ""}`,
+    diary: days.map((d, i) => ({ when: dayName(Date.parse(d)), at: Date.parse(d), emoji: "", text: `Waves up to ${daily[i].toFixed(1)} metres off ${beach}`, mood: "neutral" as const, page: daily[i] >= 1.5 ? "sea" : "seaflat" })).filter((_, i) => Number.isFinite(daily[i])).slice(-6).reverse(), form: feel };
 }
 export const sea: MoodSource = {
-  id: "sea", label: "The sea", emoji: "", blurb: "The real waves at a beach you like.", fields: [], credit: { words: "Wave data by Open-Meteo", href: "https://open-meteo.com" },
+  id: "sea", label: "The sea", emoji: "", blurb: "The real waves at a beach you like.", fields: [], credit: { words: "Waves from PacIOOS", href: "https://www.pacioos.org" },
   async resolve({ beach, at }) {
     const [lat, lng] = (at ?? "").split(",").map(Number);
     if (!beach || !Number.isFinite(lat) || !Number.isFinite(lng)) return nothing("Pick a beach");
-    return seaReading(beach, await getJson(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}&current=wave_height&daily=wave_height_max&past_days=7&forecast_days=1&timezone=auto`));
+    return seaReading(beach, await getJson(`/api/sea?at=${lat.toFixed(2)},${lng.toFixed(2)}`)); // out at sea, so "off" the beach
   },
 };
 
