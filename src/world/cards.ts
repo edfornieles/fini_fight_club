@@ -177,7 +177,7 @@ const WORDS: Record<number, string> = {
   1034: "Hard to find, worth the trouble, and aware of both.",
   1039: "Uncurls a little more each time you visit.",
   1251: "Bends in every argument and is still standing at the end.",
-  11818: "Wants to know who made this biscuit, and what they were paid for it.",
+  11818: "Woofers of the world, unite! You have nothing to lose but your leads.",
   1: "Number one of ten thousand. Mentions it about once a day.",
 };
 export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? GEN_ONE_WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);
