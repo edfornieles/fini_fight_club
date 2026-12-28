@@ -78,8 +78,9 @@ public class Refresh extends JobService {
             }
             new Handler(Looper.getMainLooper()).post(() -> {
                 FiniWidget.drawAll(this);
-                jobFinished(params, false);
             });
+            if (params.getJobId() == EVERY && FiniWidget.ids(this).length > 0) Totals.widget(this, store);
+            jobFinished(params, false);
         }, "fini-refresh").start();
         return true;
     }

@@ -1,7 +1,7 @@
 /** What a Fini holds, wears or hides under, so its news can be read from across the room.
  *  Everything is modelled from simple shapes, for a Fini of size 1 standing at rest: every Fini shares one body. */
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial,
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, Quaternion, Shape, SphereGeometry, SRGBColorSpace, type SkinnedMesh, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { paintPaper } from "../../../src/components/three/weather/Paper";
@@ -166,14 +166,40 @@ const lolly = () => group([0, 0, 0], m(rod(0.018, 0.2), "#e8c592", [0, 0.05, 0])
   m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.2); s.absarc(0, 0.2, 0.085, 0, Math.PI, false); }, 0.07, 0.02), skin("#ff6f8d", 0.25), [0, 0.13, 0]),
   m(soft(0.2, 0.1, 0.115, 0.02), skin("#ffd257", 0.25), [0, 0.2, 0]), m(soft(0.2, 0.05, 0.116, 0.02), skin("#ffffff", 0.25), [0, 0.27, 0]));
 
+/** Petals or leaves that are really that shape: a sheet that swells, cups and curls, deep where it starts and pale at the tip. */
+const leafy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide });
+function blades(root: string, tip: string, each: { spin: number; long: number; wide: number; out: number; curl: number; from: number; lift?: number }[]) {
+  const at: number[] = [], paint: number[] = [], idx: number[] = [], a = new Color(root), b = new Color(tip), c = new Color(), NU = 9, NV = 6;
+  each.forEach((e, n) => {
+    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
+      const u = i / NU, v = (j / NV) * 2 - 1, w = Math.pow(u, 0.6) * Math.sqrt(Math.max(0, 1 - u ** 3)) * 1.1 * e.wide * v, r = e.from + u * e.long * Math.sin(e.out);
+      const z = (e.lift ?? 0) + u * e.long * Math.cos(e.out) - e.curl * u * u * e.long + (v * v - 0.5) * e.wide * 0.35 * (1 - u);
+      at.push(r * Math.cos(e.spin) - w * Math.sin(e.spin), r * Math.sin(e.spin) + w * Math.cos(e.spin), z);
+      c.lerpColors(a, b, Math.min(1, u * 1.15)).multiplyScalar(1.22 - 0.16 * Math.abs(v) ** 3 - 0.1 * Math.max(0, 1 - Math.abs(Math.abs(v) - 0.35) * 9) * (1 - u) - (n % 2) * 0.05);
+      paint.push(c.r, c.g, c.b);
+    }
+    const o = n * (NU + 1) * (NV + 1);
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const q = o + i * (NV + 1) + j; idx.push(q, q + NV + 1, q + 1, q + 1, q + NV + 1, q + NV + 2); }
+  });
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(paint), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return m(g, leafy);
+}
 export function flower(petal: string, big: number, tall: number, bend = 0) {
-  const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0];
-  const head = group(top, ...Array.from({ length: 12 }, (_, i) => m(ball(1), petal, [Math.cos((i / 12) * 6.283) * big * 0.72, Math.sin((i / 12) * 6.283) * big * 0.72, i % 2 ? 0 : -0.012], [0, 0, (i / 12) * 6.283], [big * 0.46, big * 0.21, big * 0.09])),
-    m(ball(big * 0.44), "#8a5230", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.45]), m(ball(big * 0.3), "#a96a3c", [0, 0, big * 0.14], [0, 0, 0], [1, 1, 0.3]));
+  const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0], sad = Math.abs(bend), root = `#${new Color(petal).offsetHSL(-0.03, 0.05, -0.06).getHexString()}`, tip = `#${new Color(petal).offsetHSL(0.018, 0.1, 0.03).getHexString()}`;
+  const lost = (i: number) => sad > 0.5 && i % 5 === 3; // a poor day costs it a petal or two
+  const row = (n: number, long: number, out: number, off: number, lift: number) => Array.from({ length: n }, (_, i) => ({ spin: ((i + off) / n) * 6.283, long: big * long * (0.94 + 0.06 * Math.sin(i * 7.3)), wide: big * 0.19, out: out + 0.08 * Math.sin(i * 4.1), curl: 0.1 + sad * 0.75 * (0.7 + 0.3 * Math.sin(i * 2.7)), from: big * 0.3, lift })).filter((_, i) => !lost(i));
+  const seeds = Array.from({ length: 34 }, (_, i) => { const r = Math.sqrt((i + 0.5) / 34) * big * 0.36, t = i * 2.39996; return m(new SphereGeometry(big * 0.042, 7, 5), i < 12 ? "#6d3f24" : i < 24 ? "#9a5f31" : "#c98a3c", [Math.cos(t) * r, Math.sin(t) * r, big * 0.2 - (r / big) ** 2 * big * 0.75]); });
+  const head = group(top, blades(root, petal, row(13, 0.78, 1.5, 0.5, -0.012)), blades(petal, tip, row(12, 0.7, 1.3, 0, 0.004)), m(ball(big * 0.4), "#7a4726", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.42]), ...seeds,
+    blades("#3f8f4a", "#7cc45e", Array.from({ length: 8 }, (_, i) => ({ spin: i * 0.785 + 0.2, long: big * 0.5, wide: big * 0.12, out: 1.45, curl: 0.1, from: big * 0.1, lift: -0.03 })))); // the green star behind it
   head.name = "bloom";
-  head.rotation.set(-0.12 + Math.abs(bend) * 0.9, 0, -bend * 1.6);
-  const leaf = (y: number, k: number) => m(ball(1), "#5cb85f", [k * 0.085 + bend * y * 0.8, y, 0.01], [0, 0, k * 0.6], [0.09, 0.022, 0.042]);
-  return group([0, 0, 0], m(tube(0.018, [0, 0, 0], [bend * tall * 0.05, tall * 0.5, 0], [bend * tall * 0.45, tall * (0.95 - Math.abs(bend) * 0.1), 0], top), "#4fa257"), leaf(tall * 0.35, 1), leaf(tall * 0.5, -1), head);
+  head.rotation.set(-0.12 + sad * 0.55, 0, -bend * 1.6);
+  const leaf = (y: number, k: number, long: number) => { const l = blades("#3f8f4a", "#8fd06a", [{ spin: 0, long, wide: long * 0.36, out: 1.15 + sad * 0.4, curl: 0.55 + sad * 0.7, from: 0, lift: 0 }]); l.position.set(bend * y * 0.55, y, 0.01); l.rotation.set(-1.2, 0, k > 0 ? 0.25 : Math.PI - 0.25); return l; };
+  const long = Math.min(0.24, 0.1 + tall * 0.12);
+  return group([0, 0, 0], m(tube(0.018, [0, 0, 0], [bend * tall * 0.05, tall * 0.5, 0], [bend * tall * 0.45, tall * (0.95 - Math.abs(bend) * 0.1), 0], top), "#4fa257"), leaf(tall * 0.3, 1, long), leaf(tall * 0.44, -1, long * 0.92), ...(tall > 1 ? [leaf(tall * 0.62, 1, long * 0.8), leaf(tall * 0.2, -1, long * 1.1)] : []), head);
 }
 const nodding = (g: Object3D, u: number) => { g.rotation.z = wobble(u) * 0.05; };
 const pot = (...grown: Object3D[]) => group([0, 0.33, 0.5],
@@ -328,7 +354,7 @@ const P = {
   giant: { on: "ground", make: () => group([0.62, 0, -0.1], flower("#ffc629", 0.36, 1.35)), tick: nodding },
   can: { on: "right", make: () => group([0, -0.06, 0.05], can()), tick: nodding },
   sprout: { on: "chest", make: () => pot(group([0, 0, 0], m(tube(0.016, [0, 0, 0], [0.01, 0.08, 0], [0, 0.16, 0]), "#5cb85f"), ...[-1, 1].map((k) => m(ball(1), "#7bd07a", [k * 0.075, 0.18, 0], [0, 0, k * 0.5], [0.085, 0.022, 0.05])))), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
-  droop: { on: "chest", make: () => pot(flower("#e0a83c", 0.17, 0.36, 0.75)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
+  droop: { on: "chest", make: () => pot(flower("#ffc23a", 0.18, 0.3, 0.72)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
   rocky: { on: "chest", make: () => pot(flower("#ffc629", 0.17, 0.4)), left: [0.19, 0, 0], right: [-0.19, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.32; } },
   bud: { on: "ground", make: () => { const o = pot(flower("#e8a9c4", 0.13, 0.5, 0.35)); o.position.set(0.8, 0.13, 0.1); return o; } },
   gamepad: { on: "chest", make: gamepad, left: [0.23, -0.02, -0.03], right: [-0.23, -0.02, -0.03], tick: (o, u) => { o.rotation.z = wobble(u) * 0.1; } },
@@ -382,6 +408,8 @@ export const POSES = {
   down: { clip: "fin_neutral_idle", face: "sad", props: ["droop"] },
   /** Hanging on to its flower in a gale, up again after a bad run, unsteady, and a shut market. */
   bigdown: { clip: "fin_neutral_littlecold", face: "poorly", props: ["droop"] },
+  /** A really big loss: the only thing that makes it cry. */
+  tears: { clip: "fin_neutral_littlecold", face: "crying", props: ["droop"] },
   rebound: { clip: "fin_dance", face: "love", props: ["bloom", "can"] },
   swing: { clip: "fin_neutral_idle", face: "open", props: ["rocky"] },
   shut: { clip: "fin_neutral_yawn", face: "smug", props: ["bud", "lantern"] },

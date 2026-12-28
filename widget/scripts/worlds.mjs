@@ -18,6 +18,40 @@ const jobs = (cities ? lands : scenes).flatMap(([name, ask]) => ["day", "dusk", 
 if (!cities) for (let bed = 0; bed < 6; bed++) for (const sad of ["", "-sad"]) jobs.push({ name: `flower-${bed}${sad}`, size: [240, 400], ask: `flower=${bed}${sad ? "&sad" : ""}` });
 const todo = jobs.filter((j) => j.name.includes(cities ? process.argv[3] ?? "" : only)); // `cities berlin` does just that one
 
+/** The last touch on every photograph, the way a film is graded: soft far away, deeper colour, light that spills, warm sun and cool shade. */
+const finish = async (url) => {
+  const i = new Image();
+  i.src = url;
+  await i.decode();
+  const w = i.width, h = i.height, sheet = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d"); };
+  const far = sheet(), all = sheet(), rich = sheet(), spill = sheet();
+  far.filter = "blur(3.2px)";
+  far.drawImage(i, 0, 0);
+  far.filter = "none";
+  far.globalCompositeOperation = "destination-in";
+  let l = far.createLinearGradient(0, h * 0.4, 0, h * 0.62);
+  l.addColorStop(0, "#000000"); l.addColorStop(1, "#00000000");
+  far.fillStyle = l;
+  far.fillRect(0, 0, w, h);
+  all.drawImage(i, 0, 0);
+  all.drawImage(far.canvas, 0, 0);
+  rich.filter = "contrast(1.2) saturate(1.12) brightness(.9)";
+  rich.drawImage(all.canvas, 0, 0);
+  spill.filter = "brightness(.8) contrast(2.3) blur(20px)";
+  spill.drawImage(rich.canvas, 0, 0);
+  rich.filter = "none";
+  rich.globalCompositeOperation = "screen";
+  rich.globalAlpha = 0.24;
+  rich.drawImage(spill.canvas, 0, 0);
+  rich.globalAlpha = 1;
+  rich.globalCompositeOperation = "soft-light";
+  l = rich.createLinearGradient(0, 0, w * 0.9, h);
+  l.addColorStop(0, "#ffd89a5c"); l.addColorStop(0.55, "#fff0c81c"); l.addColorStop(1, "#24508a70");
+  rich.fillStyle = l;
+  rich.fillRect(0, 0, w, h);
+  return rich.canvas.toDataURL("image/webp", 0.82);
+};
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const save = (file, url) => { writeFileSync(file, Buffer.from(url.split(",")[1], "base64")); console.log(file.split("/").pop(), Math.round(statSync(file).size / 1024) + " KB"); };
 await Promise.all([0, 1, 2].map(async () => {
@@ -28,7 +62,8 @@ await Promise.all([0, 1, 2].map(async () => {
       await page.waitForFunction(() => window.__to);
       if (cities) await page.waitForFunction(() => performance.getEntriesByName("place").length); // not before the painting is there
       await page.waitForTimeout(2000);
-      save(`${out}${job.name}.webp`, await page.evaluate(() => { for (let t = 0; t < 9; t += 1 / 15) window.__to(t, false); window.__to(9, true); return window.__shot("image/webp", 0.8); }));
+      const plain = await page.evaluate(() => { for (let t = 0; t < 9; t += 1 / 15) window.__to(t, false); window.__to(9, true); return window.__shot("image/png"); });
+      save(`${out}${job.name}.webp`, await page.evaluate(finish, plain));
     } else {
       await page.waitForSelector("canvas");
       await page.waitForTimeout(6000);

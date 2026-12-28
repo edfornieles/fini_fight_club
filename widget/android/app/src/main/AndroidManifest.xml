@@ -13,6 +13,8 @@
 
     <application android:label="Finiboo" android:icon="@mipmap/icon" android:theme="@style/Fini" android:allowBackup="true"
         android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/extraction">
+        <!-- Android 16 turns apps sideways on tablets whatever they ask. This keeps the app upright there. It stops working in Android 17. -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustNothing" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
             <intent-filter>

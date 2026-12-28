@@ -1820,6 +1820,40 @@ def cantlook(arm):
     for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (30, 80, 110))
     return P.act
 
+SOBS = [58, 74, 90, 106, 124, 142]
+def weep(arm):
+    """A really big loss. Holds it in, with a sniff and another (f16, 34), and can't (f50): paws to its chest, six sobs that shake
+    all of it (f58-142), one eye wiped and then the other (f168, 194), a long breath in and out (f226), and a brave little nod (f246)."""
+    n = 264
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, side, nod, turn, tilt, crouch
+        (0,   10,  -4, -10,  10,  -4, -10,   8,  0,  10,   0,  0,  .24),
+        (14,   6,  -8, -16,   6,  -8, -16,  -2,  0,  -8,   0,  2,  .02),   # chin up
+        (30,   4, -12, -24,   4, -12, -24,   0,  0,  -4,   0, -3,  .06),
+        (42,   2, -18, -34,   2, -18, -34,  -3,  0, -10,   0,  2,  .00),
+        (56, -26, -46, -86, -26, -46, -86,  15,  0,  15,   0,  0,  .42),   # oh
+        (100,-26, -48, -88, -26, -48, -88,  17,  3,  17,  -5,  4,  .48),
+        (150,-26, -46, -86, -26, -46, -86,  15, -3,  14,   5, -4,  .42),
+        (164, -8, -98, -62, -22, -40, -80,   9,  0,   6,   8,  8,  .30),   # this one
+        (182, -8, -98, -62, -22, -40, -80,   9,  0,   6,   8,  8,  .30),
+        (194,-20, -40, -76,  -8, -98, -62,   8,  0,   6,  -8, -8,  .28),   # and that one
+        (210,-20, -40, -76,  -8, -98, -62,   8,  0,   6,  -8, -8,  .28),
+        (226, 14, -10, -24,  14, -10, -24,  -7,  0, -11,   0,  0, -.05),   # in
+        (240, 10,  -4, -12,  10,  -4, -12,   7,  0,   4,   0,  0,  .20),   # and out
+        (264, 10,  -4, -10,  10,  -4, -10,   8,  0,  10,   0,  0,  .24),
+    ]
+    P = Pose(arm, "fin_custom_weep", n)
+    for f in range(n + 1):
+        sniff = bell(f, 13, 22) + bell(f, 31, 40)
+        sob = sum(bell(f, s - 3, s + 11) for s in SOBS)
+        brr = math.sin(f / 1.6 * math.pi) * (bell(f, 40, 58) * .7 + sob * .8 + bell(f, 212, 228) * .5)
+        rub = math.sin((f - 160) / 3.6 * math.pi)
+        l, r = rub * bell(f, 160, 186), rub * bell(f, 190, 214)
+        nod = bell(f, 242, 252)
+        fan(f, K, P, dict(sp=-sob * 7 - sniff * 4, hd=-sob * 8 - sniff * 9 + nod * 9, sq=sob * .05 + sniff * .03, side=brr * .8, tilt=brr * 1.1 + (l + r) * 2,
+                          lo=sob * 7 + l * 9, ro=sob * 7 + r * 9, lf=-sob * 5, rf=-sob * 5))
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (30, 80, 172, 202))
+    return P.act
+
 CLAPS = [30, 42, 54, 66, 78, 90, 102]
 def applaud(arm):
     """Claps them off, whatever the score: paws up in front of it, seven claps, the last ones the hardest, and a nod (f118-134)."""
@@ -2040,7 +2074,7 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
                    ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
                    ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter),
-                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
+                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("weep", weep), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
                    ("sneeze", sneeze), ("hum", hum), ("plop", plop)):
     if name in WANT:
         built[name] = make(arm)

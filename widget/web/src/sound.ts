@@ -112,6 +112,10 @@ export const sound = {
   choo: () => { hiss(0, 0.05, 0.3, 4200, 2600, 0.8); hiss(0.03, 0.4, 0.34, 2600, 620, 0.7); tone(760, 0, 0.32, 0.16, "triangle", 0.42); },
   /** Humming to itself. Each time you hear one, the tune has got a little further. */
   hum: (n = 0) => { const s = [4, 5, 7, 5, 4, 2, 4][n % 7]; tone(note(s, 262), 0, 0.42, 0.09, "triangle", 1.01); tone(note(s, 262) * 2, 0.01, 0.3, 0.016); },
+  /** A small sob, each a little different, and a sniff. */
+  sob: (n = 0) => { const f = [392, 349, 415, 370][n % 4]; hiss(0, 0.12, 0.05, 700, 1500, 1.2); tone(f, 0.08, 0.24, 0.055, "triangle", 0.8); tone(f * 0.86, 0.3, 0.22, 0.035, "triangle", 0.84); },
+  sniff: () => { hiss(0, 0.13, 0.08, 1500, 3600, 1.4); hiss(0.18, 0.16, 0.1, 1700, 4200, 1.4); },
+  tear: () => plip(0, 0.035),
   /** One long breath out. */
   sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
   /** A star going over. */
