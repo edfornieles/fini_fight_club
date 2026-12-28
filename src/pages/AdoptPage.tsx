@@ -5,6 +5,7 @@
  * Tap the tag → unwrap the box → meet the 3D digital twin → name it and pick
  * what it feels → open its live home-screen widget or take it to the clearing.
  */
+import { countOnce } from "../lib/visits";
 import { Suspense, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Fini3DPreview } from "../components/Fini3DPreview";
@@ -40,6 +41,7 @@ export function AdoptPage() {
     setName(fini.tokenId, clean === fini.name ? "" : clean);
     const picked = QUICK_LINKS.find((q) => q.id === chosenLink)?.link ?? edition.defaultLink;
     setLink(fini.tokenId, picked);
+    void countOnce("spark");
     navigate(`/widget/${fini.tokenId}`);
   }
 

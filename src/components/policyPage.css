@@ -8,3 +8,5 @@
 .policy section ul { list-style: disc; margin: 0 0 12px; padding-left: 22px; }
 .policy section li { margin-bottom: 6px; }
 .policy a { color: inherit; font-weight: 600; text-underline-offset: 4px; }
+.policy-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.policy-switch input { width: 22px; height: 22px; flex: none; accent-color: currentColor; }

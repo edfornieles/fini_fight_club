@@ -128,8 +128,10 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
   useEffect(() => { if (care) putAway(); }, [care]);
   // Asked once, when they first want to talk. What they were about to do waits for the answer.
   const age = useAge((s) => s.age), [wants, setWants] = useState<"send" | "listen" | null>(null);
+  const sent = useRef(0);
   const ask = async () => {
     const text = draft;
+    sent.current = performance.now();
     setDraft("");
     await answer(text);
   };
@@ -155,7 +157,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
             </button>
           ) : (
-            <button key="mic" type="button" onMouseDown={keep} onClick={() => { putAway(); if (heard) setDraft(heard); if (talking) listen(); else begin("listen"); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
+            <button key="mic" type="button" onMouseDown={keep} onClick={() => { if (performance.now() - sent.current < 700) return; /* a second tap on Send */ putAway(); if (heard) setDraft(heard); if (talking) listen(); else begin("listen"); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
           )}
         </form>}
       </div>
