@@ -84,6 +84,9 @@ const RARER: Record<RarityId, readonly [health: number, strength: number]> = { c
 /** The most each number can be. */
 export const FULL: Stats = { health: 120, strength: 99, speed: 99, wits: 99, luck: 99 };
 
+/** A new special whose numbers would be wrong for who it is has two of them changed round. The sum stays the same. */
+const CHANGED_ROUND: Record<number, readonly [Stat, Stat]> = { 11818: ["speed", "wits"] };
+
 /** Its five numbers. The same Finiboo always gets the same ones, and nobody needs to store them. */
 export function statsOf(f: { tokenId: number; family: Family; clan: string }, rarity: RarityId): Stats {
   const s = { ...EVEN[roleForClan(f.clan)] }, own = elementsOf(f);
@@ -99,6 +102,8 @@ export function statsOf(f: { tokenId: number; family: Family; clan: string }, ra
     if (more[at] < 9) { more[at]++; left--; }
   }
   for (const k of STATS) s[k] = Math.min(FULL[k], s[k] + more[k]);
+  const [a, b] = CHANGED_ROUND[f.tokenId] ?? [];
+  if (a && b) [s[a], s[b]] = [s[b], s[a]];
   return s;
 }
 
@@ -165,6 +170,7 @@ const WORDS: Record<number, string> = {
   1034: "Hard to find, worth the trouble, and aware of both.",
   1039: "Uncurls a little more each time you visit.",
   1251: "Bends in every argument and is still standing at the end.",
+  11818: "Wants to know who made this biscuit, and what they were paid for it.",
   1: "Number one of ten thousand. Mentions it about once a day.",
 };
 export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? GEN_ONE_WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);

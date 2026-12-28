@@ -29,3 +29,11 @@ To look: serve a folder holding `characters/*.glb` and `animations/all_animation
 - **White hair looked flat.** The site's light is bright: start whites at a light grey and make the creases much darker.
 - **Dark specks on reused pieces.** Their picture has black gaps. Plain cloth is painted new (`plain`); patterned pieces get their gaps filled.
 - **Most moves showed as standing still.** FiniModel only loads moves in its own list. Hand it the others as the main animation file.
+
+## From a model to a card, a voice and a month
+
+1. **Who they are:** a row in `src/game/run/newSpecials.ts` (number above 9,999, family, rarity, name). Not in `roster`, so nothing on the site deals or shows it yet.
+2. **Card:** the line in `src/world/cards.ts` (under 84 characters), and `CHANGED_ROUND` there if the numbers are wrong for who it is (Marx came out with the lowest wits of all). Picture: copy the model to the local model folder as `<number>.glb`, take it with `scripts/cards/bake.html?id=<number>&clip=fin_neutral_wave`, save as `public/cards/<number>.webp`. Look at the finished card at `scripts/new-fini/card.html?id=<number>`.
+3. **Voice:** a mind, a hope and, only if everything it says should come from one idea, a view in `src/world/minds.ts`; three thinkers in `src/world/thinkers.ts`.
+4. **Month:** `one-month.sql` (prepared, not applied), tried by `node scripts/new-fini/checkOneMonth.mjs`. It needs `@electric-sql/pglite`, which isn't in package.json.
+5. **Still by hand, and only after a yes:** the model into the model store, the link-preview picture, the name in `api/_lib/genOne.js`, the page that shows who is visiting, the dates and price, the release.

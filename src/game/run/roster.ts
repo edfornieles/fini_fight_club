@@ -63,6 +63,8 @@ export type Fini = {
   tokenId: number;
   /** Which generation it came out in. The original ten thousand are all the first. */
   gen: number;
+  /** A new special that could only be had for a while: what its card says instead of a number out of 10,000. */
+  only?: string;
   name: string;
   tier: number;
   ability: string;
@@ -74,7 +76,7 @@ export type Fini = {
   honey: boolean;
   boost: number;
 };
-function fini(family: Fini["family"], clan: string, tokenId: number, tier: number, name: string, ability: string): Fini {
+export function fini(family: Fini["family"], clan: string, tokenId: number, tier: number, name: string, ability: string): Fini {
   const role = roleForClan(clan);
   return {
     family,

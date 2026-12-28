@@ -49,6 +49,7 @@ const LOVES: Record<number, [keyof typeof CIRCLE, Idea, Idea]> = {
   1207: ["weird", "hume", "marx"], 112: ["sixties", "lafargue", "morris"], 1020: ["eerie", "jameson", "graeber"],
   2078: ["realism", "rawls", "kropotkin"], 1003: ["hyperstition", "wittgenstein", "hooks"], 1034: ["weird", "leguin", "hume"],
   1039: ["futures", "leguin", "lafargue"], 1251: ["eerie", "weil", "zhuangzi"], 1: ["weird", "kropotkin", "haraway"],
+  11818: ["realism", "marx", "lafargue"],
 };
 
 /** For the thousands without favourites of their own yet: always the same three for the same Finiboo. */

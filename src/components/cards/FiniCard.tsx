@@ -79,7 +79,7 @@ export function FiniCard({ fini, level, back = false, tilt = false, alive = fals
               <p>Weak to {EVERY.filter((e) => ELEMENTS[e].beats.includes(own[0])).map((e) => <ElementIcon key={e} of={e} />)}</p>
             </div>
             <p className="fc__words">{wordsAbout({ ...fini, name })}</p>
-            <footer><span className="fc__rarity">{rarity.label}</span><span className="fc__clan">{fini.clan}</span><span><span className="fc__number">Gen {fini.gen}, {fini.tokenId} of 10,000</span><RaritySign of={rarity.id} /></span></footer>
+            <footer><span className="fc__rarity">{rarity.label}</span><span className="fc__clan">{fini.clan}</span><span><span className="fc__number">{fini.only ?? `Gen ${fini.gen}, ${fini.tokenId} of 10,000`}</span><RaritySign of={rarity.id} /></span></footer>
           </div>
           <i className="fc__holo" />
         </div>
