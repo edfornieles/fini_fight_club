@@ -1,0 +1,34 @@
+name: Film stickers
+# Films the stickers named in widget/stickers/film.txt with the real Finiboos, and puts them back on the same branch in widget/stickers/filmed/.
+# How to add one: widget/stickers/README.md
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["widget/stickers/film.txt"]
+concurrency: { group: "film-stickers-${{ github.ref_name }}", cancel-in-progress: false }
+permissions:
+  contents: write
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1 }
+      - run: npm run widget:prepare && cp public/anim/*.glb widget/.public/anim/ && pip install -q pillow
+      - env: { BRANCH: "${{ github.ref_name }}", CHROMIUM: /usr/bin/google-chrome }
+        run: |
+          IDS=$(python3 widget/scripts/film_share.py ${{ matrix.part }} 6)
+          [ -n "$IDS" ] || exit 0
+          npm run widget:dev > /tmp/dev.txt & sleep 6
+          node widget/scripts/stickers.mjs "$IDS"
+          python3 widget/scripts/film_pack.py
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f widget/stickers/filmed && git commit -qm "Filmed: $IDS"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin "$BRANCH" && git push -q && exit 0; sleep $((RANDOM % 6 + 1)); done; exit 1

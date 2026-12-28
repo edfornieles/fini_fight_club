@@ -1,6 +1,6 @@
 /** The little things that fly about a Finiboo in a sticker. Everything is modelled, and every `tick` ends where it began, so a sticker loops without a jump. */
-import { Group, type Material, type Object3D, type Shape } from "three";
-import { ball, cut, flat, group, lathe, m, ring, rod, skin, soft, star, tube } from "./props";
+import { Group, type Material, MeshStandardMaterial, type Object3D, PlaneGeometry, type Shape } from "three";
+import { ball, cut, drawn, flat, group, lathe, m, ring, rod, skin, soft, star, tube } from "./props";
 
 /** `u` runs from 0 to 1 over the sticker. `on` is what it moves with: the head turns and nods, the ground doesn't. */
 export type Fx = { on: "head" | "ground"; make: () => Object3D; tick: (g: Object3D, u: number) => void };
@@ -16,6 +16,26 @@ const four = (r: number) => (s: Shape) => { s.moveTo(0, r); for (let i = 1; i <=
 const GOLDEN: Material = skin("#ffce3a", 0.3, 0.4);
 const bang = () => group([0, 0, 0], m(lathe([[0, 0.1], [0.035, 0.1], [0.075, 0.36], [0.06, 0.4], [0, 0.41]]), skin("#ff5a4e", 0.3, 0.35)), m(ball(0.052), skin("#ff5a4e", 0.3, 0.35), [0, 0.02, 0]));
 const ask = (c: string) => group([0, 0, 0], m(tube(0.04, [-0.1, 0.32, 0], [-0.07, 0.42, 0], [0.03, 0.45, 0], [0.11, 0.37, 0], [0.07, 0.27, 0], [0.005, 0.21, 0], [0, 0.13, 0]), skin(c, 0.3, 0.35)), m(ball(0.04), skin(c, 0.3, 0.35), [-0.1, 0.32, 0]), m(ball(0.04), skin(c, 0.3, 0.35), [0, 0.13, 0]), m(ball(0.052), skin(c, 0.3, 0.35), [0, 0.02, 0]));
+
+/** A sign for a door, with a Finiboo on it: a plain one, one in trousers, one in a skirt, or one with a heart for everybody. */
+const signFor = (who: "trousers" | "skirt" | "everyone", colour: string) => {
+  const map = drawn(256, 300, (c) => {
+    c.fillStyle = colour; c.fillRect(0, 0, 256, 300);
+    c.fillStyle = "#ffffff"; c.strokeStyle = "#ffffff"; c.lineCap = "round"; c.lineWidth = 26;
+    c.beginPath(); c.ellipse(128, 98, 66, 58, 0, 0, TAU); c.fill(); // the head: most of a Finiboo
+    c.beginPath(); c.moveTo(88, 176); c.lineTo(62, 206); c.moveTo(168, 176); c.lineTo(194, 206); c.stroke();
+    c.beginPath();
+    if (who === "skirt") { c.moveTo(104, 156); c.lineTo(152, 156); c.lineTo(188, 238); c.lineTo(68, 238); } else c.roundRect(92, 150, 72, 92, 22);
+    c.fill();
+    c.beginPath(); c.moveTo(110, 236); c.lineTo(110, 262); c.moveTo(146, 236); c.lineTo(146, 262); c.stroke();
+    if (who === "trousers") { c.strokeStyle = colour; c.lineWidth = 7; c.beginPath(); c.moveTo(128, 206); c.lineTo(128, 274); c.stroke(); }
+    c.fillStyle = colour;
+    for (const x of [106, 150]) { c.beginPath(); c.ellipse(x, 100, 7, 9, 0, 0, TAU); c.fill(); }
+    if (who === "everyone") { c.beginPath(); c.moveTo(128, 222); c.bezierCurveTo(84, 190, 104, 160, 128, 182); c.bezierCurveTo(152, 160, 172, 190, 128, 222); c.fill(); }
+  });
+  const face = new MeshStandardMaterial({ map, roughness: 0.5, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.16 });
+  return group([0, 0, 0], m(soft(0.5, 0.58, 0.05, 0.02), skin(colour, 0.4)), m(new PlaneGeometry(0.46, 0.54), face, [0, 0, 0.028]));
+};
 
 export const FX = {
   /** Sobbing: tears leap from both eyes. */
@@ -208,6 +228,29 @@ export const FX = {
     on: "ground",
     make: () => many(2, () => group([0, 0, 0], m(rod(0.01, 0.3), "#b8862b", [0, 0.31, 0]), m(ball(0.2), skin("#ee2f3f", 0.35, 0.35), [0, 0, 0], [0, 0, 0], [1.1, 0.85, 1.1]), ...[-1, 1].map((k) => m(rod(0.1, 0.04), GOLDEN, [0, k * 0.165, 0])), ...[-0.03, 0, 0.03].map((x) => m(rod(0.011, 0.17), GOLDEN, [x, -0.26, 0])))),
     tick: (g, u) => g.children.forEach((c, i) => { c.position.set(i ? 0.92 : -0.92, i ? 1.5 : 1.68, 0); c.rotation.z = Math.sin(u * TAU + i * 1.4) * 0.13; }),
+  },
+  /** Two door signs, each hoping to be picked. */
+  signs: {
+    on: "ground", make: () => group([0, 0, 0], signFor("trousers", "#1fa6a0"), signFor("skirt", "#f0803c")),
+    tick: (g, u) => g.children.forEach((c, i) => { const hop = Math.max(0, Math.sin(u * TAU * 2 + i * Math.PI)); c.position.set(i ? 0.98 : -0.98, 1.3 + hop * 0.12, 0); c.rotation.z = (i ? -1 : 1) * (0.06 + hop * 0.07); c.rotation.y = i ? -0.2 : 0.2; }),
+  },
+  /** One door for everybody. It opens and shuts, and there is light behind it. */
+  door: {
+    on: "ground",
+    make: () => group([1.05, 0, -0.35], m(soft(0.86, 1.62, 0.06, 0.03), skin("#5b3fe0", 0.5), [0, 0.81, -0.06]), m(soft(0.72, 1.5, 0.05, 0.02), skin("#fff0b0", 0.6, 0.7), [0, 0.76, -0.02]),
+      Object.assign(group([-0.36, 0, 0.03], m(soft(0.72, 1.5, 0.05, 0.02), skin("#ff8fb4", 0.5), [0.36, 0.76, 0]), Object.assign(signFor("everyone", "#5b3fe0"), { name: "sign" }), m(ball(0.04), GOLDEN, [0.63, 0.7, 0.05])), { name: "leaf" })),
+    tick: (g, u) => { g.getObjectByName("sign")!.position.set(0.36, 1.08, 0.035); g.getObjectByName("leaf")!.rotation.y = -0.34 - Math.sin(u * TAU) * 0.26; },
+  },
+  /** Sand: grains blowing by, and a small dune that has already swallowed its feet. */
+  sand: {
+    on: "ground",
+    make: () => group([0, 0, 0], m(ball(1), skin("#f0c27a", 0.95, 0.18), [0, -0.06, 0.12], [0, 0, 0], [1.05, 0.26, 0.55]), m(ball(1), skin("#e6b063", 0.95, 0.18), [0.62, -0.05, 0.3], [0, 0, 0], [0.6, 0.2, 0.36]), ...Array.from({ length: 16 }, (_, i) => m(ball(0.03 + (i % 3) * 0.009), skin(i % 2 ? "#e6a94f" : "#d8923a", 0.9, 0.25)))),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      if (i < 2) return;
+      const n = i - 2, v = frac(u * 2 + n * 0.618);
+      c.position.set(-1.1 + v * 2.2, 0.3 + ((n * 7) % 16) * 0.1 + Math.sin(v * 9 + n) * 0.05, n % 3 ? -0.5 : 0.62);
+      c.scale.setScalar(bump(v, 6, 6));
+    }),
   },
   /** Golden flames all round it: plenty of aura. */
   aura: {

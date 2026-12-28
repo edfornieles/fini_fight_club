@@ -13,7 +13,7 @@ export type Moment = {
   clip: string; /** Which seconds of the move, and how fast. */ from: number; secs: number; speed?: number;
   /** When each face starts, in seconds of the sticker. */ faces: [number, FaceName | Look][];
   /** The moment to stop on: WhatsApp plays a sticker a few times, then rests on its first frame. */ key?: number;
-  props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; tilts?: number; /** Show its feet, clear of the words. */ feet?: boolean; /** One paw in the air, making a point. */ point?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
+  props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; tilts?: number; /** Show its feet, clear of the words. */ feet?: boolean; /** One paw in the air, making a point. */ point?: boolean; /** Both paws up and out: who knows? */ shrug?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
 };
 const FPS = 15, S = 768, OUT = 512, BLEND = 0.4;
 /** For apps with rules of their own, such as WeChat: no words, and a thinner white edge because it is shown smaller. */
@@ -76,11 +76,13 @@ export async function stickerShot() {
     const _p = new Quaternion(), _q = new Quaternion(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), inv = new Matrix4();
     const turnNeck = (axis: Vector3, by: number) => { if (!neck?.parent) return; neck.parent.getWorldQuaternion(_p); neck.quaternion.premultiply(_p.clone().invert().multiply(_q.setFromAxisAngle(axis, by)).multiply(_p)); neck.updateWorldMatrix(false, true); };
 
-    const arm = body.getObjectByName("Fin_Bone_UpperArm_R"), paw = body.getObjectByName("Fin_Bone_Hand_R"), a = new Vector3(), b = new Vector3(), up = new Vector3();
-    const point = (by: number) => {
+    const arms = (["R", "L"] as const).map((k) => [body.getObjectByName(`Fin_Bone_UpperArm_${k}`), body.getObjectByName(`Fin_Bone_Hand_${k}`)] as const), a = new Vector3(), b = new Vector3(), up = new Vector3();
+    /** Turns a whole arm so that its paw lies this way from the shoulder. */
+    const reach = (which: 0 | 1, x: number, y: number, z: number) => {
+      const [arm, paw] = arms[which];
       if (!arm?.parent || !paw) return;
       paw.getWorldPosition(b).sub(arm.getWorldPosition(a)).normalize();
-      _q.setFromUnitVectors(b, up.set(-0.5, 0.85 + by, 0.35).normalize());
+      _q.setFromUnitVectors(b, up.set(x, y, z).normalize());
       arm.parent.getWorldQuaternion(_p);
       arm.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
       arm.updateWorldMatrix(false, true);
@@ -98,7 +100,8 @@ export async function stickerShot() {
       if (it.nods) turnNeck(X, 0.12 + Math.sin(u * Math.PI * 2 * it.nods) * 0.26);
       if (it.shakes) turnNeck(Y, Math.sin(u * Math.PI * 2 * it.shakes) * 0.55);
       if (it.tilts) turnNeck(Z, Math.sin(u * Math.PI * 2 * it.tilts) * 0.17);
-      if (it.point) point(Math.sin(u * Math.PI * 8) * 0.22);
+      if (it.point) reach(0, -0.5, 0.85 + Math.sin(u * Math.PI * 8) * 0.22, 0.35);
+      if (it.shrug) for (const k of [0, 1] as const) reach(k, k ? 1 : -1, 0.1 + Math.max(0, Math.sin(u * Math.PI * 2)) * 0.6, 0.35);
       let face = it.faces[0][1];
       for (const [from, f] of it.faces) if (t >= from) face = f;
       if (typeof face === "string") wear(body, face); else wearLook(body, face);
