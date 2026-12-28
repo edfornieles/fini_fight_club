@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { part: [la-day, la-golden, la-rain, la-night] }
+      matrix: { part: [pa-day, pa-golden, pa-rain, pa-night] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +23,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: npm run widget:prepare
       - run: |
-          L='"los-angeles"'
+          L='"paris"'
           sed -i "s|SHOWN: readonly LandName\[\] = \[\]|SHOWN: readonly LandName[] = [$L]|" src/components/three/landscapes/scenes.ts
           npm run widget:dev & npx vite --port 5198 &
           sleep 8

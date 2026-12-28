@@ -7,3 +7,4 @@ case $1 in
  *-rain) $F film shots/$1.mp4 "where=$l&sky=rain&phase=dusk&fini=1068" 2 8;;
  *-cup) node .github/tmp/cup.mjs 1280 760 1207 1068 1095; for f in shots/cup-*; do mv $f shots/$c-${f#shots/}; done;;
 esac
+# Mon Dec 28 20:19:39 UTC 2026

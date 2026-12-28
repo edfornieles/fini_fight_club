@@ -4,6 +4,7 @@ import berlinBox from "./berlin/layers.json";
 import londonBox from "./london/layers.json";
 import losAngelesBox from "./los-angeles/layers.json";
 import newYorkBox from "./new-york/layers.json";
+import parisBox from "./paris/layers.json";
 import shanghaiBox from "./shanghai/layers.json";
 
 const files = import.meta.glob<string>("./*/*.webp", { eager: true, import: "default" });
@@ -88,5 +89,11 @@ export const PICTURES: Partial<Record<LandName, PictureOf>> = {
     left: { tall: 2.8, foot: [[0, 1385], [130, 1380], [250, 1345], [360, 1340], [480, 1290], [600, 1285], [700, 1255]], stir: [[1150, 160, 640, 400, 5], [560, 200, 340, 330, 3.5], [110, 1120, 120, 130, 2.5], [640, 1130, 70, 100, 2.5]] },
     right: { tall: -2.45, foot: [[2260, 1325], [2350, 1410], [2520, 1465], [2660, 1515], [2760, 1560], [2880, 1580]], stir: [[2640, 400, 160, 520, 4], [2820, 130, 90, 220, 4], [2380, 1100, 130, 160, 3], [2780, 1250, 130, 260, 3]] },
     lamps: [[-4.4, 2.6, 0.2], [4, 3.4, -1.6]],
+  }),
+  paris: city("paris", {
+    boxes: parisBox, wall: 15, canopy: { cut: [610, 0, 1580, 560], tall: 1.9 },
+    left: { tall: 2.8, foot: [[0, 1565], [300, 1500], [370, 1480], [410, 1385], [560, 1350], [630, 1335], [690, 1240], [780, 1235]], stir: [[1150, 160, 640, 400, 5], [560, 300, 300, 260, 3.5], [560, 1050, 130, 170, 2.5], [700, 1040, 90, 110, 2.5]] },
+    right: { tall: -2.45, foot: [[2208, 1315], [2300, 1330], [2560, 1410], [2880, 1530]], stir: [[2400, 560, 170, 420, 3.5], [2320, 980, 140, 170, 3], [2620, 1060, 130, 130, 2.5]] },
+    lamps: [[-4.4, 2.4, 0.2], [3.2, 4.2, -1.6]],
   }),
 };
