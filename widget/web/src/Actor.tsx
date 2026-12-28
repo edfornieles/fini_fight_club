@@ -3,7 +3,8 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { type ThreeElements, useFrame } from "@react-three/fiber";
 import { AnimationMixer, Euler, type Group, LoopOnce, LoopRepeat, type Object3D, Quaternion, Vector3 } from "three";
 import { MOOD_CLIP } from "./clips";
-import { type FaceName, fit, finiBody, measure, move, wear } from "./models";
+import { bring } from "./coming";
+import { type FaceName, fit, measure, move, wear } from "./models";
 import type { Mood } from "./native";
 import { dress, type Dressed, type Pose, POSES } from "./props";
 
@@ -47,7 +48,7 @@ export type OnMove = (clip: string, from: number, to: number) => void;
 const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow", "wince"]);
 const _q = new Quaternion(), _p = new Quaternion(), _e = new Euler(), _v = new Vector3(), _w = new Vector3(), _u = new Vector3(), _i = new Quaternion();
 
-export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove; /** What it is holding or hiding under, and how it feels about it. */ pose?: Pose; /** Its team's two colours, for the scarf. */ team?: [string, string] }>(
+export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove; /** What it is holding or hiding under, and how it feels about it. */ pose?: Pose; /** Its team's colours, for the scarf. */ team?: readonly string[] }>(
   function Actor({ fini, mood = "happy", onReady, lively = true, stance, onMove, pose, team, ...group }, api) {
     const holder = useRef<Group>(null), body = useRef<Group>(null);
     const [root, setRoot] = useState<Object3D | null>(null);
@@ -64,10 +65,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
     const idle = useRef<ReturnType<AnimationMixer["clipAction"]> | null>(null);
 
     useEffect(() => {
-      let live = true;
       setRoot(null);
-      void finiBody(fini).then((b) => { if (live) setRoot(b); }, () => { /* the scene stays, without it */ });
-      return () => { live = false; };
+      return bring(fini, setRoot); // the scene stays without it until then
     }, [fini]);
 
     // Its mood decides how it stands.

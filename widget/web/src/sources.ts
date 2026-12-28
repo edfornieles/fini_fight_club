@@ -8,7 +8,7 @@ export type Source = {
 };
 export const SOURCES: Source[] = [
   { id: "weather", icon: "🌦️", name: "Weather", blurb: "Real rain, real sun", ask: "Which town or city?", hint: "Leeds, Tokyo, Lisbon…", kind: "search", note: "Weather by Open-Meteo.com. Not a warning service." },
-  { id: "football", icon: "⚽", name: "Football", blurb: "Your team's results", ask: "Which team?", hint: "Arsenal, Celtic…", kind: "search", note: "Results by TheSportsDB.com" },
+  { id: "football", icon: "🏟️", name: "My team", blurb: "Football, basketball, baseball…", ask: "Which team?", hint: "Arsenal, Lakers, Yankees…", kind: "search", note: "Results by TheSportsDB.com" },
   { id: "company", icon: "🏢", name: "A company", blurb: "One share price", ask: "Which company?", hint: "Tesco, Nintendo…", kind: "search", note: "Prices can be 15 minutes behind." },
   { id: "investments", icon: "🌱", name: "Investments", blurb: "Everything you own", ask: "What do you own?", hint: "Search for a share or fund", kind: "holdings", note: "What you own stays on this phone. Not financial advice." },
   { id: "steam", icon: "🎮", name: "Steam", blurb: "Hours and achievements", ask: "Your Steam name?", hint: "Profile link or custom name", kind: "text", note: "Your Steam profile and game details need to be public." },

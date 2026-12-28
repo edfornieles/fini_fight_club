@@ -12,8 +12,8 @@ import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
 import java.time.LocalDateTime;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.json.JSONObject;
 
 /** Looks at the world every half hour or so, and lets the widgets know. */
@@ -46,16 +46,35 @@ public class Refresh extends JobService {
     @Override public boolean onStartJob(JobParameters params) {
         new Thread(() -> {
             Store store = new Store(this);
-            Set<Integer> wanted = new LinkedHashSet<>();
-            for (int id : FiniWidget.ids(this)) wanted.add(store.shown(id));
-            wanted.remove(0);
+            // Two widgets may show the same Finiboo in two towns.
+            Map<String, JSONObject> links = new LinkedHashMap<>();
+            Map<String, Integer> who = new LinkedHashMap<>();
+            for (int id : FiniWidget.ids(this)) {
+                int fini = store.shown(id);
+                JSONObject link = store.linkOn(id);
+                if (fini == 0) continue;
+                links.put(fini + ":" + Places.here(link), link);
+                who.put(fini + ":" + Places.here(link), fini);
+            }
+            // Someone is looking: have its other towns ready too, so the next one shows at once.
+            if (params.getJobId() == ONCE) for (int id : FiniWidget.ids(this)) for (JSONObject town : Places.all(store.linkOn(id))) {
+                int fini = store.shown(id);
+                JSONObject link = Places.in(store.linkOn(id), town.optString("value"));
+                Reading old = store.reading(fini, link);
+                String key = fini + ":" + Places.here(link);
+                if (fini == 0 || links.containsKey(key) || (old != null && old.problem.isEmpty() && System.currentTimeMillis() - old.at < 30 * 60_000L)) continue;
+                links.put(key, link);
+                who.put(key, fini);
+            }
             Sources sources = sources(this);
-            for (int fini : wanted) {
-                JSONObject link = store.link(fini);
-                Reading fresh = sources.read(link.optString("source"), config(link)), old = store.reading(fini);
+            for (String key : links.keySet()) {
+                int fini = who.get(key);
+                JSONObject link = links.get(key);
+                Reading fresh = sources.read(link.optString("source"), config(link)), old = store.reading(fini, link);
                 // One bad signal should not wipe out a good reading from earlier today.
                 boolean keep = !fresh.problem.isEmpty() && old != null && old.problem.isEmpty() && fresh.at - old.at < 12 * 3600_000L;
-                if (!keep) store.saveReading(fini, fresh);
+                if (!keep) store.saveReading(fini, link, fresh);
+                if (links.size() > 1) new Handler(Looper.getMainLooper()).post(() -> FiniWidget.drawAll(this));
             }
             new Handler(Looper.getMainLooper()).post(() -> {
                 FiniWidget.drawAll(this);

@@ -32,9 +32,9 @@ export interface LinkedMood {
   weather: WeatherKind | null;
   /** Where that sky is. */
   spot: { lat: number; lng: number } | null;
-  /** Linked to a football team. */
+  /** Linked to a team whose sport has a ground of its own. */
   football: boolean;
-  /** What the football ground shows today. */
+  /** What that ground shows today. */
   game: Game | null;
   diary: DiaryEntry[];
 }
