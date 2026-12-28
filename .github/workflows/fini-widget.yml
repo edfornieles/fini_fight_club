@@ -46,8 +46,28 @@ jobs:
           name: fini-widget
           path: widget/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      # What Google Play takes. Unsigned: nobody can install it, it only shows that it still builds, and how big it is.
-      - run: gradle -p widget/android bundleRelease && ls -l widget/android/app/build/outputs/bundle/release/
+      # The release version, with only what a store lets us offer (OFFERED in sources.ts). Signed with the test key here, to try it on a phone.
+      - run: npm run widget:build
+        env: { STORE: 1 }
+      - run: gradle -p widget/android assembleRelease
+        env: { FINI_KEYSTORE: /home/runner/.android/debug.keystore, FINI_KEYSTORE_PASSWORD: android, FINI_KEY_ALIAS: androiddebugkey, FINI_KEY_PASSWORD: android, FINI_SPORTS_KEY: "${{ secrets.FINI_SPORTS_KEY }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: release-check, path: widget/android/app/build/outputs/apk/release/app-release.apk, if-no-files-found: error }
+      # What Google Play takes. The secret FINI_UPLOAD_KEY is "password:key file in base64" (../widget/README.md). Without it the bundle is unsigned, which only shows that it builds.
+      - id: bundle
+        run: |
+          if [ -n "$FINI_UPLOAD_KEY" ]; then
+            printf %s "${FINI_UPLOAD_KEY#*:}" | base64 -d > "$RUNNER_TEMP/upload.p12"
+            export FINI_KEYSTORE="$RUNNER_TEMP/upload.p12" FINI_KEYSTORE_PASSWORD="${FINI_UPLOAD_KEY%%:*}" FINI_KEY_PASSWORD="${FINI_UPLOAD_KEY%%:*}" FINI_KEY_ALIAS=upload
+          fi
+          gradle -p widget/android bundleRelease
+          rm -f "$RUNNER_TEMP/upload.p12"
+          ls -l widget/android/app/build/outputs/bundle/release/
+          if [ -n "$FINI_UPLOAD_KEY" ]; then jarsigner -verify widget/android/app/build/outputs/bundle/release/app-release.aab | grep "jar verified"; echo signed=yes >> "$GITHUB_OUTPUT"; fi
+        env: { FINI_UPLOAD_KEY: "${{ secrets.FINI_UPLOAD_KEY }}", FINI_SPORTS_KEY: "${{ secrets.FINI_SPORTS_KEY }}" }
+      - if: steps.bundle.outputs.signed == 'yes'
+        uses: actions/upload-artifact@v4
+        with: { name: finiboo-for-google-play, path: widget/android/app/build/outputs/bundle/release/app-release.aab, if-no-files-found: error }
       # The same app as one web page, to open on a computer straight from the run.
       - run: npm run widget:laptop
       - uses: actions/upload-artifact@v7
@@ -96,6 +116,8 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: fini-widget, path: /tmp/apk }
+      - uses: actions/download-artifact@v4
+        with: { name: release-check, path: /tmp/release }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -110,7 +132,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots quick
+          script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots quick && sh widget/scripts/release.sh /tmp/release/app-release.apk widget/shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-16-pictures, path: widget/shots }

@@ -226,7 +226,7 @@ final class Sources {
 
     // ----------------------------------------------------------------- a team
 
-    private static final String SPORTS = "https://www.thesportsdb.com/api/v1/json/123/";
+    private static final String SPORTS = "https://www.thesportsdb.com/api/v1/json/" + BuildConfig.SPORTS_KEY + "/";
 
     /** The ones with a ground of their own in the app. The names are sports.ts's, and so are the numbers and words. */
     enum Sport {

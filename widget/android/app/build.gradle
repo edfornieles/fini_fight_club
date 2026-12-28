@@ -14,9 +14,11 @@ android {
         minSdk 30
         targetSdk 36
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
-        versionName '0.1'
+        versionName '1.0'
         buildConfigField 'String', 'TOTALS_URL', '"' + server.url + '"'
         buildConfigField 'String', 'TOTALS_KEY', '"' + server.key + '"'
+        // TheSportsDB's shared test key unless there is our own. Theirs is not for apps in a store.
+        buildConfigField 'String', 'SPORTS_KEY', '"' + (System.getenv('FINI_SPORTS_KEY') ?: '123') + '"'
         buildConfigField 'String', 'CHAT_URL', setting('FINI_CHAT_URL')
         buildConfigField 'String', 'SUPABASE_URL', setting('FINI_SUPABASE_URL')
         buildConfigField 'String', 'SUPABASE_ANON_KEY', setting('FINI_SUPABASE_ANON_KEY')

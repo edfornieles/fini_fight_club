@@ -17,6 +17,10 @@ export const SOURCES: Source[] = [
   { id: "battery", icon: "🔋", name: "Battery", blurb: "Gets sleepy as it runs down" },
   { id: "daylight", icon: "🌙", name: "Day and night", blurb: "Up with the sun, off to bed" },
 ];
+/** The page inside the app for Google Play offers only what we may use in a store: no share prices, Steam or Chess.com yet. */
+declare const __STORE__: boolean;
+export const STORE = __STORE__, IN_STORE = ["weather", "football", "countdown", "battery", "daylight"];
+export const OFFERED = STORE ? SOURCES.filter((s) => IN_STORE.includes(s.id)) : SOURCES;
 export const sourceOf = (id: string) => SOURCES.find((s) => s.id === id) ?? SOURCES[SOURCES.length - 1];
 export const about = (id: string, c: Config) => (id === "investments" ? `${c.holdings?.length ?? 0} things you own` : c.label || (id === "steam" || id === "chess" ? c.value : "") || sourceOf(id).blurb);
 

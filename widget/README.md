@@ -82,3 +82,12 @@ Thirty moments, which is as many as WhatsApp allows in one pack, listed in `stic
 For WeChat, `node widget/scripts/stickers.mjs 0/1 plain` then `python3 widget/scripts/pack_wechat.py` make a pack of 24 without words, listed in `stickers/wechat.json`, into `stickers/out/wechat/`. Its Chinese is a draft.
 
 `Stickers.java` hands the pack over when the person presses "Add Finiboo stickers to WhatsApp" under the binder, which only shows on phones with WhatsApp. WhatsApp then asks them itself. It turns the whole pack away if one sticker breaks its rules, so `web/src/stickers.test.ts` checks them all. If you change a sticker people already have, raise `image_data_version` in the pack script, or WhatsApp keeps showing the old one.
+
+## For Google Play
+
+Every build also makes the release version, offering only what we may use in a store: weather, teams, countdown, battery and day and night (`OFFERED` in `web/src/sources.ts`). It is opened once on an emulated Android 16.
+
+Google keeps the key that signs the app people install. We sign what we send to Google with an upload key, which Google can replace if it is lost. Two repository secrets, set by the owner and never written down here:
+
+- `FINI_UPLOAD_KEY`: the password, a colon, and the PKCS12 file in base64, with the alias `upload`. With it the build has a signed bundle called `finiboo-for-google-play`.
+- `FINI_SPORTS_KEY`: our own TheSportsDB key. Without it the shared test key is used, which is not for apps in a store.
