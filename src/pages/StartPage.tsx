@@ -111,6 +111,14 @@ function Room({ starters }: { starters: number[] }) {
     setParams((p) => { p.delete("wear"); return p; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // `/start?move=1024`: from their card in Collection, to choose who gets their place.
+  useEffect(() => {
+    if (!params.has("move")) return;
+    const id = Number(params.get("move"));
+    if (starters.includes(id)) move(id);
+    setParams((p) => { p.delete("move"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function press(id: number) {
     if (leaving || flying) return;
     if (held) return give(id, held);
