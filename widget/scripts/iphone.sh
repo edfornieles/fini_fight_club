@@ -16,6 +16,8 @@ xcodebuild build-for-testing -project Finiboo.xcodeproj -scheme Finiboo -destina
 grep -q "TEST BUILD SUCCEEDED" "$out/build.txt" || exit 1
 [ "${1:-}" = build ] && exit
 fi
+# The store's pictures want an empty home screen.
+if [ "${1:-}" = store ]; then within 60 xcrun simctl shutdown "$phone"; within 120 xcrun simctl erase "$phone"; fi
 say "Starting the phone"
 within 60 xcrun simctl boot "$phone"; within 420 xcrun simctl bootstatus "$phone" -b | tail -3; say "Started"
 within 30 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true

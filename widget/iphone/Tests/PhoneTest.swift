@@ -90,6 +90,7 @@ final class PhoneTest: XCTestCase {
             self.wait(6)
         }
         let pat = home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pat '")).firstMatch
+        if !pat.waitForExistence(timeout: 5) { home.swipeLeft(); wait(2) } // that press may have gone to the first page
         XCTAssertTrue(pat.waitForExistence(timeout: 10))
         pat.tap()
         there("32-pat")

@@ -1,6 +1,7 @@
 /** The App Store's pictures, straight from a simulated iPhone: the app and its widget themselves, with real Finiboos, on made-up days
  *  (`iphone.sh store`, after `iphone.sh try` or on a phone with the app on it). iphone-cards.mjs puts them on their coloured cards. */
 import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { roster } from "../../src/game/run/roster";
 import { favouriteFood, newHome } from "../../src/world/home";
@@ -26,16 +27,19 @@ const scenes: Record<string, Scene> = {
   "6-play": { at: [16, 45], wait: 45, press: "0.935,0.677,5", ...sky(1077, { mood: "happy", pose: "sun", headline: "Clear, 12°C", say: "What a sky! Everybody out!", sky: "clear" }) },
   "7-collection": { at: [12, 0], wait: 40, press: "0.12,0.115,6 0.84,0.23,14", ...sky(1077, { mood: "happy", pose: "sun", headline: "Clear, 12°C", say: "What a sky! Everybody out!", sky: "clear" }) },
 };
+const log = `${process.env.TEST_RUNNER_SHOTS ?? "."}/store.txt`, tell = (words: string) => { const line = `${new Date().toISOString().slice(11, 19)} ${words}`; console.log(line); appendFileSync(log, `${line}\n`); };
+writeFileSync(log, "");
 const run = (test: string, env: Record<string, string>) => {
   const r = spawnSync("perl", ["-e", "alarm shift; exec @ARGV or exit 127", "300", "xcodebuild", "test-without-building", "-project", "Finiboo.xcodeproj", "-scheme", "Finiboo", "-destination", `id=${phone}`, "-derivedDataPath", "build", `-only-testing:FinibooTests/PhoneTest/${test}`],
-    { cwd: here, env: { ...process.env, ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, encoding: "utf8" });
-  console.log(new Date().toISOString().slice(11, 19), test, env.SCENE ?? "", r.status === 0 ? "ok" : `FAILED ${(r.stdout ?? "").split("\n").filter((l) => /error:/.test(l)).join("\n").slice(0, 600)}`);
+    { cwd: here, env: { ...process.env, ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, encoding: "utf8", maxBuffer: 64e6 });
+  tell(`${test} ${env.SCENE ?? ""} ${r.status === 0 ? "ok" : `FAILED ${r.status} ${r.signal} ${r.error} ${`${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /error:/.test(l)).join("\n").slice(0, 900)}`}`);
   if (r.status !== 0) process.exitCode = 1;
 };
 const only = process.argv.slice(2), two = (n: number) => String(n).padStart(2, "0");
-if (!only.length) run("test6Clean", {});
-for (const [name, s] of Object.entries(scenes)) {
-  if (only.length && !only.includes(name)) continue;
-  execFileSync("xcrun", ["simctl", "status_bar", phone, "override", "--time", s.at.map(two).join(":")]);
+function take(name: string, s: Scene) {
+  try { execFileSync("xcrun", ["simctl", "status_bar", phone, "override", "--time", s.at.map(two).join(":")], { timeout: 30_000 }); } catch (e) { tell(`the clock wouldn't change: ${e}`); }
   run("test7Scene", { SCENE: name, ON: s.on ?? "", WAIT: String(s.wait ?? 75), PRESS: s.press ?? "", FINI_STATE: JSON.stringify(s.state), FINI_READINGS: JSON.stringify(s.readings ?? {}), FINI_SHIFT: String(new Date(2027, 1, 17, ...s.at).getTime() - Date.now()) });
 }
+// A phone only offers the widgets of an app that has been opened once.
+if (!only.length) { take("first", scenes["1-widget"]); run("test6Clean", {}); }
+for (const [name, s] of Object.entries(scenes)) if (!only.length || only.includes(name)) take(name, s);

@@ -33,7 +33,7 @@ jobs:
         timeout-minutes: 35
       - run: widget/scripts/iphone.sh store
         if: always() && steps.build.outcome == 'success'
-        timeout-minutes: 25
+        timeout-minutes: 32
       # Pictures and a short film only. No signature, so there is nothing here anyone could put on a phone.
       - uses: actions/upload-artifact@v4
         if: always()
