@@ -1,0 +1,63 @@
+/* ── The notebook of team-ups ── */
+.matchups .pairs ul { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.matchups .pairs li { display: flex; align-items: center; gap: 12px; min-height: 96px; box-sizing: border-box; padding: 8px 14px 8px 8px; overflow: hidden; background: var(--fb-wash); }
+.pairs li > div { flex: none; display: flex; align-items: flex-end; width: 112px; height: 88px; }
+.pairs li img { width: 62px; height: 88px; object-fit: contain; object-position: bottom; }
+.pairs li img + img { margin-left: -12px; }
+.pairs li strong { display: block; font-size: 19px; line-height: 1.1; letter-spacing: -0.02em; }
+.matchups .pairs li b { color: inherit; }
+.pairs .is-shadow { color: var(--fb-quiet); font-weight: 600; }
+.pairs .is-shadow img { filter: brightness(0); opacity: 0.32; }
+.pairs .is-shadow div b { align-self: center; margin-left: 8px; font-size: 40px; opacity: 0.35; }
+
+/* ── In a battle ── */
+.fight-pair { position: absolute; z-index: 5; left: 0; right: 0; bottom: max(25%, 226px); padding: 0 16px; pointer-events: none; text-align: center; text-shadow: 0 2px 22px rgba(22, 18, 29, 0.65); animation: mega-name 2.3s 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.fight-pair b { display: block; color: var(--fb-star); font-size: clamp(42px, 12vw, 100px); font-weight: 700; line-height: 0.92; letter-spacing: -0.045em; text-wrap: balance; }
+.fight-pair small { display: inline-block; margin-top: 10px; font-size: 20px; font-weight: 700; }
+.fight-pair em { display: inline-block; margin-bottom: 10px; padding: 5px 12px; border-radius: 8px; background: var(--fb-star); color: var(--fb-ink); font-size: 17px; font-style: normal; font-weight: 700; text-shadow: none; }
+/* Before a battle: two neighbours whose team-up you already know. */
+.coach-row { position: relative; }
+.coach-pair { position: absolute; z-index: 2; bottom: -11px; inset-inline-start: calc(33.333% - 21%); width: 42%; pointer-events: none; text-align: center; }
+.coach-pair.is-1 { inset-inline-start: calc(66.667% - 21%); }
+.coach-pair span { padding: 3px 9px; border-radius: 7px; background: var(--fb-star); color: var(--fb-ink); font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+
+/* Your one big move. */
+.big-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; min-height: 68px; }
+.big-moves button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 68px; padding: 6px 10px; border: 0; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 700 22px/1 var(--fb-font); letter-spacing: -0.02em; text-align: left; cursor: pointer; animation: note-in 0.25s ease-out; }
+.big-moves button small { display: block; margin-top: 4px; color: var(--fb-quiet); font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.big-moves .item-icon { width: 46px; height: 46px; margin: 0; }
+.big-moves button:active { scale: 0.96; }
+.big-moves > p { grid-column: 1 / -1; align-self: center; font-size: 18px; font-weight: 700; text-align: center; animation: note-in 0.25s ease-out; }
+.big-moves > .is-set { color: var(--fb-star); }
+/* Someone's Mega is ready: now it matters. */
+.big-moves.is-now button { background: var(--fb-star); animation: coach-ask 0.5s ease-in-out infinite alternate; }
+.big-moves.is-now button small { color: inherit; }
+
+/* The moment that decided it, again and slowly. */
+.fight-replay::before, .fight-replay::after { content: ""; position: absolute; z-index: 3; left: 0; right: 0; height: 9dvh; background: #000; pointer-events: none; animation: replay-bar 0.3s ease-out; }
+.fight-replay::before { top: 0; }
+.fight-replay::after { bottom: 0; }
+@keyframes replay-bar { from { height: 0; } }
+.fight-replay { position: absolute; z-index: 3; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px rgba(22, 18, 29, 0.75); }
+.fight-turn { position: relative; width: 100%; margin-bottom: 9dvh !important; font-size: 21px; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; text-shadow: 0 1px 12px rgba(22, 18, 29, 0.7); animation: note-in 0.3s ease-out; }
+.fight-turn b { display: block; margin-bottom: 4px; color: var(--fb-star); font-size: 34px; line-height: 1; letter-spacing: -0.035em; }
+.fight-title .is-turn { width: fit-content; margin-top: 12px; padding: 7px 14px; border-radius: var(--fb-radius-small); background: var(--fb-over); font-weight: 600; }
+
+/* ── The cup of the day ── */
+.cup-more { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; width: 100%; }
+.cup-more > button { display: grid; align-content: center; gap: 3px; min-height: 58px; padding: 6px 8px; border: 0; border-radius: var(--fb-radius); background: var(--fb-over); color: #fff; font: 600 15px/1.15 var(--fb-font); text-align: center; cursor: pointer; }
+.cup-more > button b { font-size: 17px; letter-spacing: -0.02em; }
+.cup-more > .is-today { background: var(--fb-star); color: var(--fb-ink); }
+.daily-left { list-style: none; display: flex; justify-content: center; gap: 22px; margin: 0; padding: 0; }
+.daily-left li { display: grid; justify-items: center; gap: 4px; font-size: 16px; font-weight: 600; }
+.daily-left div { display: flex; gap: 2px; }
+.daily-left svg { width: 26px; height: 26px; }
+.daily-left svg path { fill: rgba(22, 18, 29, 0.4); stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.5; stroke-linejoin: round; }
+.daily-left .is-on path { fill: var(--fb-star); stroke: var(--fb-star); }
+@media (max-height: 640px) {
+  .cup-more > button { min-height: 48px; font-size: 14px; }
+  .cup-more > button b { font-size: 15px; }
+  .daily-left li { gap: 0; font-size: 0; }
+  .fight-pair { bottom: 218px; }
+}
+@media (min-aspect-ratio: 94/100) { .fight-pair b { font-size: 64px; } }

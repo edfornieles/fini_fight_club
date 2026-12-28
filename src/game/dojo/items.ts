@@ -38,17 +38,17 @@ export const MOVES: Record<MoveId, MoveDef> = {
 export const MOVE_LIST = Object.values(MOVES);
 
 export const SNACKS: Record<SnackId, SnackDef> = {
-  berry: { id: "berry", name: "Berry", summary: "+6 ♥ at half health", eat: { when: "low", hp: 6 } },
-  chili: { id: "chili", name: "Chili", summary: "+4 ⚔ as it steps in", eat: { when: "enter", atk: 4 } },
-  honey: { id: "honey", name: "Honey", summary: "+5 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 5, atk: 2 } },
+  berry: { id: "berry", name: "Berry", summary: "+7 ♥ at half health", eat: { when: "low", hp: 7 } },
+  chili: { id: "chili", name: "Chili", summary: "+3 ⚔ as it steps in", eat: { when: "enter", atk: 3 } },
+  honey: { id: "honey", name: "Honey", summary: "+4 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 4, atk: 2 } },
   acorn: { id: "acorn", name: "Acorn", summary: "Blocks the first hit" },
   chamomile: {
     id: "chamomile",
     name: "Chamomile",
    
    
-    summary: "+3 ♥ when hurt. Steady Mega bar",
-    eat: { when: "hurt", hp: 3 },
+    summary: "+5 ♥ when hurt. Steady Mega bar",
+    eat: { when: "hurt", hp: 5 },
   },
   lucky_charm: {
     id: "lucky_charm",
@@ -62,7 +62,8 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     name: "Fizzy Pop",
    
    
-    summary: "Mega bar starts nearly full",
+    summary: "Full Mega bar and +1 ⚔ as it steps in",
+    eat: { when: "enter", atk: 1, mega: true },
   },
 };
 export const SNACK_LIST = Object.values(SNACKS);

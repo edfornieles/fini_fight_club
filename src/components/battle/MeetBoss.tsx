@@ -10,7 +10,7 @@ const HomeScene = lazy(() => import("../home/HomeScene"));
 const Rays = lazy(() => import("../three/Magic").then((m) => ({ default: m.Rays })));
 const PROUD = ["fin_neutral_wave", "fin_happy_idle2", "fin_superhappy_jumpwave", "fin_neutral_idle2"];
 
-export function MeetBoss({ tier, go }: { tier: Tier | undefined; go: () => void }) {
+export function MeetBoss({ tier, go, say = "Pack your snacks" }: { tier: Tier | undefined; go: () => void; say?: string }) {
   const narrow = useNarrow();
   const cup = cupFor(tier), boss = bossFor(tier), light = roundLight(cup.id, 3);
   return (
@@ -25,7 +25,7 @@ export function MeetBoss({ tier, go }: { tier: Tier | undefined; go: () => void 
         <p>{boss.intro}</p>
       </div>
       <div className="fight-foot">
-        <button type="button" className="fb-button fb-button--light" onClick={go}>Pack your snacks</button>
+        <button type="button" className="fb-button fb-button--light" onClick={go}>{say}</button>
       </div>
     </main>
   );
