@@ -37,6 +37,7 @@ import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpee
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import type { DayPart } from "../../lib/dayparts";
 import { familyColor } from "../../lib/familyTheme";
+import { teamUp } from "../../game/dojo/teamups";
 import { familyMultiplier } from "../../game/dojo/matchups";
 import { Impact, Rays } from "./Magic";
 import { stunt, TeamUpShow } from "./TeamUpShow";
@@ -95,11 +96,14 @@ function BattleCamera({
   impactKey,
   power,
   winner,
+  pair,
 }: {
   mode: "camp" | "battle";
   impactKey: string;
   power: number;
   winner: Side | null;
+  /** Two doing something together: they get the middle of the picture, unless it is aimed at the rival. */
+  pair: { side: Side; aimed: boolean } | null;
 }) {
   const { dist, camY, lookY, fov, tall } = useStaging(mode === "camp");
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -127,14 +131,15 @@ function BattleCamera({
     since.current += dt;
     const hit = calm || !impactKey ? 0 : power * Math.exp(-since.current * 5.5);
     const side = winner === "you" ? -1 : winner === "them" ? 1 : 0;
-    const focusX = side * (tall ? 0.8 : 1.6);
-    const goalDist = side ? dist * 0.78 : dist;
+    const two = pair ? (pair.side === "you" ? -1 : 1) * (tall ? 1.05 : 1.9) * (pair.aimed ? 0.45 : 1) : 0;
+    const focusX = side ? side * (tall ? 0.8 : 1.6) : two;
+    const goalDist = side ? dist * 0.78 : pair && !pair.aimed && !tall ? dist * 0.9 : pair && tall ? dist * 1.1 : dist;
     // Camp opens already framed. Easing out from the middle of the scene cut off the outer two at first.
     if (!ready.current && mode === "camp") {
       base.current.set(focusX, camY, goalDist);
       look.current.set(focusX, lookY, tall ? 0.4 : 0);
     }
-    const k = ready.current ? 1.9 : 60;
+    const k = !ready.current ? 60 : pair ? 5 : 1.9;
     ready.current = true;
     base.current.x = MathUtils.damp(base.current.x, focusX, k, dt);
     base.current.y = MathUtils.damp(base.current.y, camY, k, dt);
@@ -715,6 +720,7 @@ export default function DojoArena3D({
           impactKey={landed ? `${frameIdx}-${landed}` : ""}
           power={hits[landed - 1] && windsUp(hits[landed - 1]) ? 2.4 : 1}
           winner={done && outcome !== "draw" ? outcome : null}
+          pair={!isCamp && frame.teamUp ? { side: frame.teamUp.side, aimed: !!teamUp(frame.teamUp.id).hurt } : null}
         />
         {isCamp && onMoveUnit && <Finger along={along} />}
         {isCamp && <Opposite you={line} them={frame.them} />}

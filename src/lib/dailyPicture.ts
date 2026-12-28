@@ -35,8 +35,8 @@ export async function dailyPicture(go: DailyGo, picture: (id: number) => string)
   const date = new Date(`${go.day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   c.fillText(`${date}. ${won ? `${cup.name} trophy won` : "The boss won this one"}`, W / 2, 216);
   [0, 2, 1].forEach((i) => {
-    const face = faces[i], h = i === 1 ? 560 : 480, w = (h * face.width) / face.height;
-    c.drawImage(face, W / 2 + (i - 1) * 310 - w / 2, 800 - h, w, h);
+    const face = faces[i], h = i === 1 ? 520 : 450, w = (h * face.width) / face.height;
+    c.drawImage(face, W / 2 + (i - 1) * 310 - w / 2, 806 - h, w, h);
   });
   go.left.forEach((left, i) => {
     const x = W / 2 + (i - (go.left.length - 1) / 2) * 320;

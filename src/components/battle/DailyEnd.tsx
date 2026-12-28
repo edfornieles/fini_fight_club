@@ -34,6 +34,8 @@ export function DailyEnd({ go, back }: { go: DailyGo; back: () => void }) {
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
   }, [go]);
 
+  const opens = new Date(Date.parse(go.day) + 864e5).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
   async function send() {
     const url = dailyLink(go);
     try {
@@ -48,13 +50,13 @@ export function DailyEnd({ go, back }: { go: DailyGo; back: () => void }) {
   return (
     <main className={`fight cup-end is-${go.run.phase}`} data-phase={light}>
       <Suspense fallback={null}>
-        <HomeScene phase={light} world={cup.id} cast={inARow(three, won ? DANCE : WEARY, growth)} aim={underSky(narrow)}>
+        <HomeScene phase={light} world={cup.id} cast={inARow(three, won ? DANCE : WEARY, growth)} aim={narrow ? { ...underSky(true), y: 0.62 } : underSky(false)}>
           <Suspense fallback={null}><Podium tier={cup.id} phase={light} growth={growth} /></Suspense>
         </HomeScene>
       </Suspense>
       <div className="fight-title is-big">
         <h1>{won ? "You won it" : "Not today"}</h1>
-        <p>{won ? `+${DAILY_STARS.won} Stars.` : `${bossFor(cup.id).unit.name} keeps the trophy. +${DAILY_STARS.lost} Stars for turning up.`} A new cup at midnight UTC.</p>
+        <p>{won ? `+${DAILY_STARS.won} Stars.` : `${bossFor(cup.id).unit.name} keeps the trophy. +${DAILY_STARS.lost} Stars for turning up.`} The next one opens at {opens}.</p>
       </div>
       <div className="fight-foot">
         <ol className="daily-left">

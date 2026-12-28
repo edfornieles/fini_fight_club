@@ -1,0 +1,41 @@
+name: Temporary film of the battles
+on:
+  push:
+    branches: [claude/project-thread-5ic0ph]
+concurrency: { group: look, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { part: [pairs1, pairs2, move, daily] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium && sudo apt-get install -y ffmpeg
+      - run: |
+          npx vite --port 5199 &
+          sleep 6
+          node scripts/look/look.mjs ${{ matrix.part }}
+      - if: always()
+        run: ffmpeg -y -framerate 20 -i frames/%04d.jpg -c:v libx264 -crf 21 -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -movflags +faststart shots/${{ matrix.part }}.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "look-${{ matrix.part }}", path: shots }
+  collect:
+    needs: look
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/project-thread-5ic0ph }
+      - uses: actions/download-artifact@v4
+        with: { path: look-shots, merge-multiple: true }
+      - run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add look-shots && git commit -qm "Temporary: film to look at" && git push

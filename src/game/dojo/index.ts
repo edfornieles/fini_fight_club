@@ -442,7 +442,7 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
         if (t.all) for (const x of line) if (x.hp > 0) grow(x, t.all);
         if (t.hurt?.front) hurt(foe, t.hurt.front);
         if (t.hurt?.all) for (const x of foes) hurt(x, t.hurt.all);
-        notes.push(`${t.story}. ${t.does}`);
+        notes.push(`${t.story}.`);
         pushFrame(undefined, { side: sideOf(u), id: t.id, front: u.tokenId, back: back.tokenId });
       }
       // Defences must be in place before either side fires First Bounce.
