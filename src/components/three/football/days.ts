@@ -68,6 +68,9 @@ export function swing(was: Game | null, is: Game): -1 | 0 | 1 {
   return (by > 0 && ((before <= 0 && after > 0) || (before < big && after >= big))) || (by < 0 && ((before >= 0 && after < 0) || (before > -big && after <= -big))) ? by : 0;
 }
 
+/** It is on, and they are losing. */
+export const behind = (g: Pick<Game, "kind" | "score">) => g.kind === "playing" && !!g.score && g.score[0] < g.score[1];
+
 /** The plate along the top of the scoreboard. Times are on this phone's clock. */
 export function notice(g: Game): string {
   const over = FACTS[g.sport ?? "soccer"].over;
