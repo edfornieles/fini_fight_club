@@ -252,6 +252,72 @@ export const FX = {
       c.scale.setScalar(bump(v, 6, 6));
     }),
   },
+  /** A small robot getting on with the sweeping. */
+  robot: {
+    on: "ground",
+    make: () => {
+      const shell = () => skin("#4fd0c0", 0.35, 0.22), dark = "#3b3350";
+      const broom = group([-0.27, 0.3, 0.16], m(rod(0.016, 0.66), "#b9804e", [0, 0.1, 0]), m(soft(0.2, 0.13, 0.08, 0.03), skin("#ffce3a", 0.6, 0.25), [0, -0.24, 0]));
+      return group([1.12, 0, 0.1], m(ball(0.13), dark, [0, 0.13, 0], [0, 0, 0], [0.7, 1, 1]), m(soft(0.42, 0.36, 0.32, 0.1), shell(), [0, 0.42, 0]),
+        Object.assign(group([0, 0.8, 0], m(soft(0.5, 0.38, 0.34, 0.12), shell()), m(soft(0.38, 0.25, 0.04, 0.06), dark, [0, 0, 0.165]), ...[-0.08, 0.08].map((x) => m(ball(1), flat("#9dfcff"), [x, 0.02, 0.19], [0, 0, 0], [0.03, 0.042, 0.012])), m(tube(0.011, [-0.045, -0.055, 0.192], [0, -0.075, 0.192], [0.045, -0.055, 0.192]), flat("#9dfcff")), m(rod(0.014, 0.14), dark, [0, 0.25, 0]), m(ball(0.045), skin("#ff5f9e", 0.3, 0.5), [0, 0.34, 0])), { name: "head" }),
+        m(ball(0.05), dark, [-0.24, 0.46, 0.1]), Object.assign(broom, { name: "broom" }));
+    },
+    tick: (g, u) => { g.position.x = 1.12 + Math.sin(u * TAU) * 0.05; g.getObjectByName("broom")!.rotation.z = Math.sin(u * TAU * 2) * 0.3; g.getObjectByName("head")!.rotation.z = Math.sin(u * TAU) * 0.08; },
+  },
+  /** A rainbow behind it, with a cloud at each end. */
+  rainbow: {
+    on: "ground",
+    make: () => group([0, 0.72, -0.55], ...["#f0364a", "#ff8a2b", "#ffd23a", "#2fbf71", "#2f7df0", "#8a4be0"].map((c, i) => m(ring(1.3 - i * 0.066, 0.036, Math.PI), skin(c, 0.4, 0.4))), ...[-1, 1].flatMap((k) => [[0, 0, 0.2], [-0.17, -0.03, 0.14], [0.17, -0.03, 0.14]].map(([x, y, r]) => m(ball(r), skin("#d9e8ff", 0.6, 0.3), [k * 1.13 + x, y, 0.1])))),
+    tick: (g, u) => g.children.forEach((c, i) => { if (i < 6) c.scale.setScalar(1 + Math.sin(u * TAU * 2 - i * 0.7) * 0.012); else c.position.y = (i % 3 ? -0.03 : 0) + Math.sin(u * TAU + (i > 8 ? 2 : 0)) * 0.03; }),
+  },
+  /** Out among the planets. */
+  space: {
+    on: "ground",
+    make: () => group([0, 0, 0], group([0.98, 1.72, -0.3], m(ball(0.2), skin("#ff8a5c", 0.5, 0.3)), m(ring(0.31, 0.03), skin("#ffce3a", 0.4, 0.45), [0, 0, 0], [1.25, 0.25, 0])), group([-0.98, 1.22, -0.3], m(ball(0.14), skin("#5cc3ff", 0.5, 0.3)), m(ball(0.05), "#3a93e0", [0.05, 0.04, 0.105]), m(ball(0.035), "#3a93e0", [-0.06, -0.03, 0.115])),
+      ...[[-0.88, 1.86], [0.98, 1.08], [-1.05, 0.62], [0.95, 0.5], [-0.62, 2.12]].map(([x, y], i) => m(cut(four(0.13), 0.04, 0.012), skin(i % 2 ? "#ffce3a" : "#b48cff", 0.3, 0.5), [x, y, 0]))),
+    tick: (g, u) => g.children.forEach((c, i) => { if (i < 2) { c.position.y = (i ? 1.22 : 1.72) + Math.sin(u * TAU + i * 2) * 0.05; c.rotation.z = Math.sin(u * TAU + i) * 0.12; } else { c.scale.setScalar(0.85 + Math.sin(u * TAU * 2 + i * 1.7) * 0.4); c.rotation.z = Math.sin(u * TAU + i) * 0.3; } }),
+  },
+  /** Enough for everybody: doughnuts, biscuits and pizza coming down on both sides. */
+  snacks: {
+    on: "ground",
+    make: () => many(8, (i) => [
+      () => group([0, 0, 0], m(ring(0.095, 0.055), skin("#e2a35c", 0.6, 0.25)), m(ring(0.095, 0.05), skin("#ff6fa5", 0.25, 0.35), [0, 0, 0.018])),
+      () => group([0, 0, 0], m(rod(0.135, 0.045), skin("#dd9d55", 0.7, 0.2), [0, 0, 0], [Math.PI / 2, 0, 0]), ...[[0.05, 0.05], [-0.06, 0.03], [0.01, -0.06], [0.075, -0.03]].map(([x, y]) => m(ball(0.022), "#5a3420", [x, y, 0.025]))),
+      () => group([0, 0, 0], m(cut((s) => { s.moveTo(-0.13, 0.11); s.lineTo(0.13, 0.11); s.lineTo(0, -0.16); }, 0.03, 0.012), skin("#ffc94a", 0.5, 0.3)), m(soft(0.29, 0.06, 0.07, 0.025), skin("#d98b45", 0.6, 0.2), [0, 0.125, 0.015]), ...[[-0.04, 0.05], [0.05, 0.02], [0, -0.06]].map(([x, y]) => m(ball(1), skin("#f0453a", 0.4, 0.25), [x, y, 0.045], [0, 0, 0], [0.032, 0.032, 0.012]))),
+    ][i % 3]()),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const side = i % 2 ? 1 : -1, v = frac(u + i * 0.375);
+      c.position.set(side * (0.86 + ((i * 5) % 8) * 0.035), 2.0 - v * 1.75, i % 4 < 2 ? 0.3 : -0.3);
+      c.rotation.z = Math.sin(v * TAU + i) * 0.6;
+      c.scale.setScalar(bump(v, 7, 7) * 1.15);
+    }),
+  },
+  /** A heap of gold that keeps hopping about. */
+  gold: {
+    on: "ground",
+    make: () => many(26, () => group([0, 0, 0], m(rod(0.105, 0.035), GOLDEN), m(rod(0.075, 0.041), skin("#ffb01f", 0.3, 0.35)))),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const side = i % 2 ? 1 : -1, n = Math.floor(i / 2), row = n < 6 ? 0 : n < 10 ? 1 : 2, along = n < 6 ? n : n < 10 ? n - 6 + 0.5 : n - 10 + 1, hop = n > 9 ? Math.abs(Math.sin(u * TAU * 2 + i)) * 0.22 : 0;
+      c.position.set(side * (0.5 + along * 0.13), 0.04 + row * 0.11 + hop, 0.35 + ((i * 7) % 5) * 0.05);
+      c.rotation.set(0.35 + ((i * 3) % 7) * 0.12 + hop * 4, 0, ((i * 5) % 9 - 4) * 0.08);
+    }),
+  },
+  /** Two small ghosts, friendly ones, drifting by. */
+  ghosts: {
+    on: "ground",
+    make: () => many(2, (i) => { const c = () => skin(i ? "#a9c4ff" : "#c9b2ff", 0.4, 0.4); return group([0, 0, 0], m(ball(0.17), c(), [0, 0.08, 0]), m(rod(0.17, 0.2), c(), [0, -0.02, 0]), ...[-0.112, 0, 0.112].map((x) => m(ball(0.062), c(), [x, -0.13, 0.04])), ...[-0.055, 0.055].map((x) => m(ball(1), "#3b3350", [x, 0.09, 0.165], [0, 0, 0], [0.018, 0.026, 0.012])), m(ball(1), "#3b3350", [0, 0.03, 0.172], [0, 0, 0], [0.02, 0.014, 0.008])); }),
+    tick: (g, u) => g.children.forEach((c, i) => { const a = u * TAU + i * 2.2; c.position.set((i ? 1 : -1) * (0.98 + Math.sin(a) * 0.05), (i ? 0.95 : 1.5) + Math.cos(a) * 0.12, 0.1); c.rotation.z = Math.sin(a) * 0.16; c.rotation.y = i ? -0.35 : 0.35; }),
+  },
+  /** Coming apart into bright little squares, and back together. */
+  glitch: {
+    on: "ground",
+    make: () => many(18, (i) => m(soft(0.11, 0.11, 0.07, 0.012), skin(["#22d3c5", "#ff3fa4", "#7a5cf0", "#ffce3a"][i % 4], 0.3, 0.55))),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const side = i % 2 ? 1 : -1, v = frac(u + i * 0.29);
+      c.position.set(side * (0.68 + Math.round(v * 4) * 0.12), 0.3 + ((i * 5) % 9) * 0.19, -0.15);
+      c.scale.setScalar(bump(v, 5, 3) * (0.7 + (i % 3) * 0.35));
+    }),
+  },
   /** Golden flames all round it: plenty of aura. */
   aura: {
     on: "ground",

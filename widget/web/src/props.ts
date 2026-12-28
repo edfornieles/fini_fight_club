@@ -349,18 +349,54 @@ export const candle = () => group([0, 0.4, 0.52], m(rod(0.075, 0.3), skin("#fff6
   Object.assign(group([0, 0.19, 0], m(lathe([[0, -0.01], [0.045, 0.03], [0.052, 0.065], [0.03, 0.125], [0, 0.18]]), flat("#ffae2e")), m(lathe([[0, 0], [0.024, 0.025], [0.027, 0.05], [0, 0.105]]), flat("#fff3b8"), [0, 0, 0.034])), { name: "flame" }));
 const lit = (g: Object3D, u: number) => { const f = g.getObjectByName("flame"); if (f) { f.scale.set(1 + wobble(u * 3) * 0.05, 1 + wobble(u * 2 + 0.2) * 0.1, 1); f.rotation.z = wobble(u) * 0.09; } };
 /** A heart in the colours of Cuba's flag. */
-export const heartForCuba = () => {
-  const flag = drawn(256, 256, (c) => {
-    for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#1d4fb8"; c.fillRect(0, 26 + i * 41, 256, 42); }
-    c.fillStyle = "#1d4fb8"; c.fillRect(0, 0, 256, 27); c.fillRect(0, 230, 256, 26);
-    c.fillStyle = "#d8202f"; c.beginPath(); c.moveTo(0, 0); c.lineTo(150, 122); c.lineTo(0, 246); c.fill();
-    c.fillStyle = "#ffffff"; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 31, a = (i * Math.PI) / 5; c.lineTo(66 + Math.sin(a) * r, 112 - Math.cos(a) * r); } c.fill();
-  });
+const heartWith = (paint: (c: CanvasRenderingContext2D) => void) => {
+  const flag = drawn(256, 256, paint);
   flag.wrapS = flag.wrapT = RepeatWrapping;
   flag.repeat.set(1 / 0.5, 1 / 0.5); // the shape's own measurements, 0.5 across
   flag.offset.set(0.5, 0.5);
   const shape = cut((s) => { s.moveTo(0, -0.23); s.bezierCurveTo(-0.4, 0.04, -0.2, 0.33, 0, 0.13); s.bezierCurveTo(0.2, 0.33, 0.4, 0.04, 0, -0.23); }, 0.06, 0.028);
   return group([0, 0.42, 0.54], m(shape, new MeshStandardMaterial({ map: flag, roughness: 0.45, emissiveMap: flag, emissive: "#ffffff", emissiveIntensity: 0.18 })));
+};
+export const heartForCuba = () => heartWith((c) => {
+  for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#1d4fb8"; c.fillRect(0, 26 + i * 41, 256, 42); }
+  c.fillStyle = "#1d4fb8"; c.fillRect(0, 0, 256, 27); c.fillRect(0, 230, 256, 26);
+  c.fillStyle = "#d8202f"; c.beginPath(); c.moveTo(0, 0); c.lineTo(150, 122); c.lineTo(0, 246); c.fill();
+  c.fillStyle = "#ffffff"; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 31, a = (i * Math.PI) / 5; c.lineTo(66 + Math.sin(a) * r, 112 - Math.cos(a) * r); } c.fill();
+});
+/** A heart in stripes, for the trans flag. */
+const heartForTrans = () => heartWith((c) => {
+  const bands = ["#4fc3f0", "#ff9fbb", "#ffffff", "#ff9fbb", "#4fc3f0"];
+  c.fillStyle = bands[0]; c.fillRect(0, 0, 256, 256);
+  bands.forEach((b, i) => { c.fillStyle = b; c.fillRect(0, 26 + i * 41, 256, 42); });
+});
+/** Two stars on springs, for going to space in. */
+const boppers = () => group([0, 0, 0.05], ...[-1, 1].flatMap((k) => [m(tube(0.018, [k * 0.1, -0.06, 0], [k * 0.2, 0.12, 0], [k * 0.24, 0.3, 0]), "#7a5cf0"), m(cut(star(0.11), 0.05, 0.02), skin("#ffce3a", 0.3, 0.5), [k * 0.25, 0.37, -0.02], [0, 0, -k * 0.2])]));
+/** A rich man's hat, served on a plate. */
+const hatOnPlate = () => group([0, 0.4, 0.56], m(lathe([[0, -0.13], [0.2, -0.13], [0.31, -0.085], [0.3, -0.075], [0.19, -0.11], [0, -0.11]]), skin("#ffffff", 0.3, 0.2)), m(rod(0.2, 0.02), skin("#3b3350", 0.5, 0.2), [0, -0.09, 0]), m(rod(0.125, 0.26), skin("#3b3350", 0.5, 0.2), [0, 0.04, 0]), m(rod(0.129, 0.055), skin("#ff3f5e", 0.4, 0.3), [0, -0.045, 0]));
+const yacht = () => group([0, 0.42, 0.54], m(cut((s) => { s.moveTo(-0.27, -0.03); s.lineTo(0.33, 0.01); s.quadraticCurveTo(0.24, -0.16, 0.14, -0.16); s.lineTo(-0.21, -0.16); s.quadraticCurveTo(-0.26, -0.11, -0.27, -0.03); }, 0.1, 0.02), skin("#2467c9", 0.35, 0.2), [0, 0, -0.05]), m(soft(0.34, 0.09, 0.1, 0.03), skin("#ffffff", 0.3, 0.25), [-0.05, 0.03, 0]), m(soft(0.2, 0.08, 0.08, 0.025), skin("#ffffff", 0.3, 0.25), [-0.07, 0.11, 0]), ...[-0.15, -0.05, 0.05].map((x) => m(ball(0.02), "#3b3350", [x, 0.03, 0.05])), m(rod(0.01, 0.16), GOLD, [-0.08, 0.2, 0]), m(cut((s) => { s.moveTo(0, 0); s.lineTo(-0.11, 0.035); s.lineTo(0, 0.07); }, 0.008, 0.003), skin("#ff3f5e", 0.4, 0.3), [-0.085, 0.2, 0]));
+/** The bill for a home: a very long one. */
+const rentBill = () => {
+  const map = drawn(256, 420, (c) => {
+    c.fillStyle = "#fffaf0"; c.fillRect(0, 0, 256, 420);
+    c.fillStyle = "#e5484d"; c.beginPath(); c.moveTo(128, 24); c.lineTo(196, 84); c.lineTo(176, 84); c.lineTo(176, 140); c.lineTo(80, 140); c.lineTo(80, 84); c.lineTo(60, 84); c.fill();
+    c.fillStyle = "#fffaf0"; c.fillRect(114, 100, 28, 40);
+    c.fillStyle = "#b8aecb"; for (let i = 0; i < 6; i++) { c.fillRect(28, 170 + i * 25, 100 + (i % 3) * 18, 9); c.fillRect(190, 170 + i * 25, 38, 9); }
+    c.fillStyle = "#e5484d"; c.font = "900 66px sans-serif"; c.textAlign = "center"; c.fillText("9,999", 128, 386);
+  });
+  return group([0, 0.42, 0.56], m(soft(0.4, 0.64, 0.02, 0.008), "#fffaf0"), m(new PlaneGeometry(0.38, 0.62), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.2, roughness: 0.7 }), [0, 0, 0.013]));
+};
+/** A placard with three Finiboos side by side. */
+const placard = () => {
+  const map = drawn(384, 256, (c) => {
+    c.fillStyle = "#ff3f5e"; c.fillRect(0, 0, 384, 256);
+    [82, 192, 302].forEach((x, i) => {
+      c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(x, 104, 47, 42, 0, 0, 7); c.fill(); c.beginPath(); c.roundRect(x - 26, 140, 52, 66, 16); c.fill();
+      c.strokeStyle = "#ffffff"; c.lineWidth = 17; c.lineCap = "round"; c.beginPath(); c.moveTo(x - 24, 164); c.lineTo(x - 56, 178); c.moveTo(x + 24, 164); c.lineTo(x + 56, 178); c.stroke();
+      c.fillStyle = "#3b3350"; for (const k of [-15, 15]) { c.beginPath(); c.ellipse(x + k, 104, 5, 7, 0, 0, 7); c.fill(); }
+      c.strokeStyle = "#3b3350"; c.lineWidth = 4; c.beginPath(); c.arc(x, 112, 7 + i, 0.3, 2.84); c.stroke();
+    });
+  });
+  return group([0, 0, 0.04], m(rod(0.022, 0.8), WOOD, [0, 0.24, 0]), m(soft(0.72, 0.5, 0.04, 0.02), skin("#ff3f5e", 0.5), [0, 0.82, 0]), m(new PlaneGeometry(0.68, 0.46), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.2, roughness: 0.6 }), [0, 0.82, 0.023]));
 };
 
 const hearts = () => {
@@ -416,6 +452,12 @@ const P = {
   popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
   candle: { on: "chest", make: candle, left: [0.1, -0.06, 0], right: [-0.1, -0.06, 0], tick: lit },
   cuba: { on: "chest", make: heartForCuba, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
+  trans: { on: "chest", make: heartForTrans, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
+  boppers: { on: "head", make: boppers, above: 0, tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.07; } },
+  hatplate: { on: "chest", make: hatOnPlate, left: [0.27, -0.09, 0], right: [-0.27, -0.09, 0] },
+  yacht: { on: "chest", make: yacht, left: [0.24, -0.1, 0], right: [-0.24, -0.1, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.09; } },
+  bill: { on: "chest", make: rentBill, left: [0.21, 0.05, 0], right: [-0.21, 0.05, 0], tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.05; } },
+  placard: { on: "right", make: placard, tick: (o, u) => { o.rotation.z = 0.08 + wobble(u, 2) * 0.09; } },
   letter: { on: "chest", make: loveLetter, left: [0.25, -0.02, 0], right: [-0.25, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.06; } },
   envelope: { on: "chest", make: redEnvelope, left: [0.17, -0.02, 0], right: [-0.17, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   plumes: { on: "head", make: plumes, tick: swaying },

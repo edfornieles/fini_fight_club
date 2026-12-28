@@ -1,5 +1,6 @@
 /** Photographs stickers, one frame at a time: a real Finiboo on nothing, with a white edge and a word or two. See widget/scripts/stickers.mjs. */
 import { AnimationMixer, DirectionalLight, HemisphereLight, type Object3D, OrthographicCamera, Quaternion, Scene, type SkinnedMesh, Vector3, WebGLRenderer, Matrix4 } from "three";
+import bold from "../../stickers/bold.json";
 import events from "../../stickers/events.json";
 import moments from "../../stickers/moments.json";
 import fredoka from "../../../api/_lib/Fredoka-SemiBold.ttf?url";
@@ -57,7 +58,7 @@ export async function stickerShot() {
   }
 
   async function load(name: string) {
-    const [id, tongue] = name.split("."), found = [...(moments as unknown as Moment[]), ...(events as unknown as Moment[])].find((x) => x.id === id)!, it = PLAIN ? { ...found, words: "" } : tongue ? { ...found, words: found.also![tongue as "es" | "pt"]! } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
+    const [id, tongue] = name.split("."), found = [...(moments as unknown as Moment[]), ...(events as unknown as Moment[]), ...(bold as unknown as Moment[])].find((x) => x.id === id)!, it = PLAIN || tongue === "bare" ? { ...found, words: "" } : tongue ? { ...found, words: found.also![tongue as "es" | "pt"]! } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
     const body = await finiBody(it.fini), mixer = new AnimationMixer(body), clip = await move(it.clip);
     // The end of the move melts into the bit just before its start, so it goes round without a jump.
     const one = mixer.clipAction(clip), two = mixer.clipAction(clip.clone());
@@ -125,7 +126,7 @@ export async function stickerShot() {
       for (let y = 0, p = 3; y < LOOK; y++) for (let x = 0; x < LOOK; x++, p += 4) if (d[p] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     }
     const per = WIDE / LOOK, left = (x0 - 1) * per - WIDE / 2, right = (x1 + 2) * per - WIDE / 2, top = 1 + WIDE / 2 - (y0 - 1) * per, bottom = 1 + WIDE / 2 - (y1 + 2) * per;
-    const wordsTall = it.words ? 140 : 0, over = !it.words ? 0 : it.feet ? -8 : 34; // the words stand on its toes
+    const lines = it.words.split("\n"), wordsTall = !it.words ? 0 : lines.length > 1 ? 212 : 140, over = !it.words ? 0 : it.feet ? -8 : 34; // the words stand on its toes
     const across = S - EDGE * 2 - 6, tall = S - EDGE * 2 - 6 - wordsTall + over, unit = Math.max((right - left) / across, (top - bottom) / tall);
     const slack = Math.max(0, tall - (top - bottom) / unit) / 2, under = wordsTall - over + EDGE + 3 + slack; // what is left over goes above and below
     const midX = (left + right) / 2, midY = bottom - under * unit + (S * unit) / 2;
@@ -134,22 +135,22 @@ export async function stickerShot() {
     /** Its words: fat, with their own white edge. They bob a little. */
     const say = (g: CanvasRenderingContext2D, i: number, edge: string) => {
       if (!it.words) return;
-      let px = 118;
+      let px = lines.length > 1 ? 92 : 118;
       const font = () => { g.font = `600 ${px}px Sticker`; };
       font();
-      while (g.measureText(it.words).width > S - 62) { px -= 2; font(); }
+      while (lines.some((l) => g.measureText(l).width > S - 62)) { px -= 2; font(); }
       const t = ((i + key) % frames) / frames;
       g.save();
-      g.translate(S / 2, S - 44 - (118 - px) * 0.32 - slack);
+      g.translate(S / 2, S - 44 - ((lines.length > 1 ? 92 : 118) - px) * 0.32 - slack);
       g.rotate(Math.sin(t * Math.PI * 2) * 0.018);
       g.scale(1 + Math.sin(t * Math.PI * 4) * 0.012, 1 + Math.sin(t * Math.PI * 4) * 0.012);
       g.textAlign = "center";
       g.lineJoin = "round";
       g.strokeStyle = edge;
       g.lineWidth = px * 0.17 + EDGE * 1.5;
-      g.strokeText(it.words, 0, 0);
+      lines.forEach((l, k) => g.strokeText(l, 0, (k + 1 - lines.length) * px * 0.96));
       g.fillStyle = it.ink ?? "#2b1f4d";
-      g.fillText(it.words, 0, 0);
+      lines.forEach((l, k) => g.fillText(l, 0, (k + 1 - lines.length) * px * 0.96));
       g.restore();
     };
     const plain = page(S), edge = page(S), whole = page(S), out = page(OUT);
