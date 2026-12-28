@@ -17,7 +17,13 @@ import { useDojoCareer } from "../../state/dojoStore";
 import { useFriendship } from "../../state/friendshipStore";
 import { AGES, type Age } from "../../world/ages";
 import { roster } from "../../game/run/roster";
-import { openingLine } from "../../world/characters";
+import { rivalOf } from "../../game/rivals";
+import { firstWords } from "../../game/firstWords";
+import { houseOf, newcomer } from "../../state/householdStore";
+import { seenEpisodes } from "../../state/dramaStore";
+import { displayFiniName } from "../../state/finiNamesStore";
+import { characterOf, openingLine } from "../../world/characters";
+import { unseen } from "../../world/drama";
 import { pagesAbout } from "../../world/lore";
 import { questionFor } from "../../world/questions";
 import { Helplines, MicIcon, SignInToChat, useBudChat, type BudEnv } from "../TalkToBud";
@@ -28,8 +34,8 @@ const openedOf = (tokenId: number): { n: number; at: number } => {
   try { const o = JSON.parse(localStorage.getItem(openedKey(tokenId)) ?? "null"); if (o && Number.isInteger(o.n) && Number.isFinite(o.at)) return o; } catch { /* blocked */ }
   return { n: 0, at: Date.now() };
 };
-/** The first thing they say when you turn up, each in its own way (world/characters.ts). Something you told them comes back
- *  once; a battle that has just been fought comes before that. `heard`: they are awake, so it counts as said. */
+/** The first thing they say when you turn up, each in its own way. What has just happened to the two of you comes first
+ *  (game/firstWords.ts), then something you told them, once, then whatever is on its mind (world/characters.ts). `heard`: they are awake, so it counts as said. */
 export function useHello(tokenId: number, heard = true) {
   const [due] = useState(() => toAsk(useChatMemory.getState().byFini[tokenId], Date.now()));
   useEffect(() => {
@@ -38,7 +44,7 @@ export function useHello(tokenId: number, heard = true) {
     const t = window.setTimeout(() => useChatMemory.getState().asked(tokenId, due), 2500);
     return () => window.clearTimeout(t);
   }, [due, heard, tokenId]);
-  const nickname = useFriendship((s) => s.nickname), history = useDojoCareer((s) => s.history), [opened] = useState(() => openedOf(tokenId));
+  const nickname = useFriendship((s) => s.nickname), { history, races, rivals } = useDojoCareer(), [opened] = useState(() => openedOf(tokenId));
   useEffect(() => {
     if (!heard) return;
     const t = window.setTimeout(() => { try { localStorage.setItem(openedKey(tokenId), JSON.stringify({ n: opened.n + 1, at: Date.now() })); } catch { /* blocked */ } }, 2500);
@@ -46,10 +52,15 @@ export function useHello(tokenId: number, heard = true) {
   }, [heard, tokenId, opened]);
   return useMemo(() => {
     const f = roster.find((x) => x.tokenId === tokenId), fought = history.find((b) => b.ids.includes(tokenId));
-    const greeting = fought && fought.at > opened.at ? line(fought.outcome === "you" ? "won" : fought.outcome === "draw" ? "draw" : "lost", fought.at)
-      : due?.ask ?? openingLine(tokenId, f?.family, f?.clan, opened.n);
-    return { hello: nickname ? `Hi ${nickname}. ${greeting}` : greeting, asks: !!due };
-  }, [nickname, due, history, opened, tokenId]);
+    const now = Date.now(), nameOf = (id: number) => displayFiniName(roster.find((x) => x.tokenId === id) ?? { tokenId: id });
+    const first = firstWords({
+      tokenId, voice: characterOf(tokenId, f?.family, f?.clan).voice, nth: opened.n, since: opened.at, nameOf, history, races,
+      rival: rivalOf(rivals, tokenId, now), newcomer: newcomer(houseOf(), tokenId, now), episode: unseen(now, seenEpisodes()),
+    });
+    const greeting = first?.news ? first.words : fought && fought.at > opened.at ? line(fought.outcome === "you" ? "won" : fought.outcome === "draw" ? "draw" : "lost", fought.at)
+      : due?.ask ?? first?.words ?? openingLine(tokenId, f?.family, f?.clan, opened.n);
+    return { hello: nickname ? `Hi ${nickname}. ${greeting}` : greeting, asks: !!due && greeting === due.ask, news: !!first?.news };
+  }, [nickname, due, history, races, rivals, opened, tokenId]);
 }
 /** So that the chat knows what it opened with. */
 export function useOpened(tokenId: number, words: string | null) {
@@ -60,7 +71,7 @@ export function useOpened(tokenId: number, words: string | null) {
 const toldKey = (tokenId: number) => `fini.account.${useAccount.getState().id ?? "guest"}.told.${tokenId}`;
 /** On a new day, what has happened since the last one. Otherwise just hello. */
 function useNews(tokenId: number, linked: LinkedMood) {
-  const { hello, asks } = useHello(tokenId), career = useDojoCareer();
+  const { hello, asks, news: happened } = useHello(tokenId), career = useDojoCareer();
   const [came] = useState(() => {
     const now = Date.now();
     let told = 0;
@@ -69,15 +80,15 @@ function useNews(tokenId: number, linked: LinkedMood) {
   });
   const fresh = isNewDay(came.lastSeen, came.now);
   // What it is linked to has to be looked up first. If that takes too long, it says something else.
-  const [late, setLate] = useState(false), waiting = fresh && !asks && linked.linked && !linked.reading && !linked.error && !late;
+  const [late, setLate] = useState(false), waiting = fresh && !asks && !happened && linked.linked && !linked.reading && !linked.error && !late;
   useEffect(() => { const t = window.setTimeout(() => setLate(true), 4000); return () => window.clearTimeout(t); }, []);
   useEffect(() => { if (fresh) try { localStorage.setItem(toldKey(tokenId), String(came.now)); } catch { /* blocked */ } }, [fresh, tokenId, came]);
   const [news, setNews] = useState<string | null>(null);
   // Settled once: a bubble shouldn't start again because a score came in.
   useEffect(() => {
     if (waiting || news !== null) return;
-    setNews(asks ? hello : sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
-  }, [waiting, news, tokenId, came, linked, hello, asks]);
+    setNews(asks || happened ? hello : sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
+  }, [waiting, news, tokenId, came, linked, hello, asks, happened]);
   return news;
 }
 

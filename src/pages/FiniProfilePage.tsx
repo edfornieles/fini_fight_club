@@ -146,6 +146,7 @@ function Them({ tokenId }: { tokenId: number }) {
     if (!r.over) return setRally(r);
     const stars = mine && r.hits > 0 ? useFriendship.getState().play(tokenId, r.hits) : 0;
     setRally({ ...r, pay: ballPay({ mine, hits: r.hits, stars, left: ballsLeft(useHome.getState().home) }) });
+    if (mine && r.hits > 2) remember("ball", "", `Played ball. ${r.hits} hits${r.isBest ? ", our best ever" : ""}. I meant nearly all of them.`, [tokenId]);
     if (tired) return say(r.isBest && r.score > 5 ? "Our best ever. I'll celebrate lying down." : "That's my last bounce. Have you got a snack?");
     say(r.isBest && r.score > 5 ? "That's our best ever." : r.hits > 9 ? "I need a lie down." : r.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small.");
   }, [mine, tokenId, say, tired]);

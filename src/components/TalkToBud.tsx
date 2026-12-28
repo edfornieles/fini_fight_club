@@ -8,6 +8,11 @@ import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
 import { turnedTo } from "../../api/_lib/turns.js";
 import { characterWords } from "../world/characters";
+import { rivalOf } from "../game/rivals";
+import { houseOf, newcomer } from "../state/householdStore";
+import { seenEpisodes } from "../state/dramaStore";
+import { dramaWords } from "../world/drama";
+import { feelingFor, housemateWords, NEW_FOR, newcomerWords } from "../world/household";
 import { habitOf, hopeOf, mindOf, standOf, viewOf } from "../world/minds";
 import { thinkersOf } from "../world/thinkers";
 import { notesOf, useChatMemory } from "../state/chatMemoryStore";
@@ -18,6 +23,8 @@ import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipSto
 import { useAge } from "../state/ageStore";
 import { useDiary } from "../state/diaryStore";
 import { useEnergy } from "../state/energyStore";
+import { useHome } from "../state/homeStore";
+import { FEEDS_A_DAY, feedsLeft } from "../world/home";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
@@ -46,6 +53,7 @@ const micTrouble = (why = "", name: string) =>
   : why === "quiet" ? "It went quiet, so the microphone is off. Press it to carry on."
   : `${name} didn't catch that. Try again?`;
 
+const fedToday = (id: number, now: number) => FEEDS_A_DAY - feedsLeft(useHome.getState().home, id, now);
 /** The daily limit in api/bud-chat.js. */
 const ENOUGH = "That's us talked out for today. Same time tomorrow?";
 
@@ -153,12 +161,15 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     let reply = "";
     const mine = { first: "", dropped: false };
     try {
-      const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }, { courses }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives"), import("../game/rally/course")]);
+      const [{ battlesOf, racesOf, rivalName, rivalWords, togetherWords }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }, { courses }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives"), import("../game/rally/course")]);
       const { forecastAt, forecastLines } = await import("../lib/forecast");
       const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot, turnedTo("sky", t) ? 3500 : 300));
       const now = Date.now(), won = rec?.won ?? 0;
       const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
       const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
+      const nameOf = (id: number) => (id === tokenId ? name : displayFiniName({ tokenId: id, name: roster.find((x) => x.tokenId === id)?.name ?? "another Finiboo" }));
+      const house = houseOf(), rival = rivalOf(career.rivals, tokenId, now), came = newcomer(house, tokenId, now);
+      const spokenOf = roster.filter((x) => x.tokenId !== tokenId && [x.name, nameOf(x.tokenId)].some((n) => new RegExp(`\\b${n.replace(/[^\p{L}\p{N} ]/gu, ".")}\\b`, "iu").test(t))).map((x) => x.tokenId).slice(0, 3);
       const { data: auth } = await supabase.auth.getSession();
       const r = await fetch("/api/bud-chat", {
         method: "POST",
@@ -172,7 +183,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             rarity: f ? rarityForFini(f).label : "",
             friendship: levelFor(points).level.name,
             bond: levelFor(points).index,
-            life: [...racesOf(book, now), ...battlesOf(tokenId, career.history, rec, now)],
+            life: [...racesOf(book, now), ...battlesOf(tokenId, career.history, rec, now), ...togetherWords(career.cupsByToken?.[tokenId] ?? 0, fedToday(tokenId, now))],
             energy: Math.floor(energyNow(energy, Date.now())),
             memories: isBestBud ? memories.slice(0, 8).map((m) => `${ago(now - m.at)} ago: ${retold(m.text, won)}`) : [],
             notes: shown.map((n) => readOut(n, now)),
@@ -200,17 +211,22 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             project: projectOf(tokenId, now) ?? `You've been trying to ${character.want}.`,
             past: pastOf(tokenId, levelFor(points).index),
             others: othersOf(tokenId, [...new Set([...(useAccount.getState().starters ?? []), ...(useBestBud.getState().bestBud ? [useBestBud.getState().bestBud!] : [])])],
-              (id) => (id === tokenId ? name : displayFiniName({ tokenId: id, name: roster.find((x) => x.tokenId === id)?.name ?? "another Finiboo" })),
-              roster.filter((x) => new RegExp(`\\b${x.name}\\b`, "i").test(t)).map((x) => x.tokenId).slice(0, 3)),
+              nameOf, spokenOf).concat(spokenOf.filter((id) => house?.[id] !== undefined && id !== came?.id).map((id) => (now - house![id] < NEW_FOR ? newcomerWords(tokenId, id, nameOf(id), house![id], now) : housemateWords(tokenId, id, nameOf(id))))),
+            rival: rivalWords(rival, rival ? nameOf(rival.id) : "", !!rival && house?.[rival.id] !== undefined, now),
+            newcomer: came ? newcomerWords(tokenId, came.id, nameOf(came.id), came.at, now) : "",
+            drama: dramaWords(tokenId, seenEpisodes(), now, nameOf),
             lore: loreOf(tokenId, f?.family, name),
             ...(() => {
               const race = book?.last && now - book.last.at < 864e5 * 2 && book.last.at > (lastBattle?.at ?? 0) ? book.last : null;
+              const raced = career.races.find((x) => x.fini === tokenId);
               const m = moodFor({
                 tokenId,
                 energy: Math.floor(energyNow(energy, Date.now())),
                 lostLast: !race && lastBattle?.outcome === "them" ? rivalName(lastBattle.rival) : null,
                 wonLast: !race && lastBattle?.outcome === "you" ? rivalName(lastBattle.rival) : null,
                 race: race && { place: race.place, course: courses[race.track].name },
+                beatenBy: race ? (raced?.by && raced.at >= race.at - 5000 ? nameOf(raced.by) : null) : lastBattle?.by?.[tokenId] ? nameOf(lastBattle.by[tokenId]) : null,
+                jealousOf: came && now - came.at < 864e5 * 2 && feelingFor(tokenId, came.id) === "jealous" ? nameOf(came.id) : null,
                 daysAway: last ? (now - last.at) / 864e5 : null,
                 sky: linked.sourceId === "weather" ? linked.weather : null,
               });

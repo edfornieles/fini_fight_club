@@ -9,6 +9,7 @@ import { roster } from "../game/run/roster";
 import { awaken } from "../game/dojo";
 import { BudSpeech } from "../components/BudSpeech";
 import { useBestBud } from "../state/bestBud";
+import { displayFiniName } from "../state/finiNamesStore";
 import { line, type Moment } from "../game/budTalk";
 import { cupPrize } from "../game/dojo/cupPrize";
 import { applyGear } from "../game/gear";
@@ -692,7 +693,10 @@ function Tournament() {
     const rival = run.matched === "boss" ? bossFor(run.tier).unit.name : run.rivalLabel;
     if (next.phase === "won") remember("cup", "🏆", `We won the ${cupFor(run.tier).name} Cup. I've slept in the ribbon ever since.`, ids);
     else if (run.battle.outcome === "you") remember(run.matched === "boss" ? "boss" : "win", run.matched === "boss" ? "👑" : "⚔️", run.matched === "boss" ? `We beat ${rival}! My knees were knocking so loudly that it thought there were two of me.` : `We beat ${rival} today. I did the squeak. It works.`, ids);
-    else if (run.battle.outcome === "them") remember("loss", "🌧️", `We lost to ${rival}. I sulked for a while. Then I had an idea, so now I want another go.`, ids);
+    else if (run.battle.outcome === "them") {
+      const bud = useBestBud.getState().bestBud, by = roster.find((f) => f.tokenId === useDojoCareer.getState().history[0]?.by?.[bud ?? 0]);
+      remember("loss", "🌧️", `We lost to ${rival}. ${by ? `It was mostly ${displayFiniName(by)}, and it knows what it did. ` : ""}I sulked for a while. Then I had an idea, so now I want another go.`, ids);
+    }
     if (next.phase === "won") {
       const prize = cupPrize(run.tier, run.seed);
       pantry.addSnacks(prize.snacks);
