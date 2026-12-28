@@ -283,7 +283,7 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
         });
       }
       c.filter = lit;
-      beds.forEach(({ bed }, j) => { const f = flowers[j], [x, y] = BEDS[bed]; if (f) c.drawImage(f, x - 142, y - 451, 285, 513); });
+      beds.forEach(({ bed }, j) => { const f = flowers[j], [x, y] = BEDS[bed]; if (f) c.drawImage(f, x - 142 + (/down/.test(mood) ? 22 : 0), y - 451, 285, 513); });
       for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], [x, y, z] = SPOTS[i]; if (q) c.drawImage(q, x - z / 2, y - z, z, z); }
       c.restore();
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 44; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); const far = 0.5 + rnd() * 0.6; c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 2.6 * far * unit, 1.4 * far * unit); c.restore(); }

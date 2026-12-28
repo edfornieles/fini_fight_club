@@ -204,7 +204,8 @@ final class World {
             Bitmap b = span == 0 ? null : picture(c, "flower-" + mood + "-" + Math.round((0.5 + (v[v.length - n + i] - (hi + lo) / 2) / span) * 4));
             if (b == null) continue;
             int[] at = BEDS[7 - n + i];
-            g.drawBitmap(b, null, new RectF(at[0] - 142, at[1] - 451, at[0] + 143, at[1] + 62), light);
+            int x = at[0] + (mood.endsWith("down") ? 22 : 0); // a bowed head reaches to the left, and has to stay in the picture
+            g.drawBitmap(b, null, new RectF(x - 142, at[1] - 451, x + 143, at[1] + 62), light);
         }
     }
 
