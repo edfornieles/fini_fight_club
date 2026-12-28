@@ -51,7 +51,8 @@ const SHOTS = {
   "2-weather": ["Your weather is their weather", "#ffd95f", async () => { const p = await phone(home(1207)); await pick(p, "Weather", "Snow"); await pick(p, "Time of day", "Midday"); await p.waitForTimeout(14_000); return p; }],
   "3-team": ["When your team wins, so do they", "#9fdc8b", async () => { const p = await phone(home(1068, "football")); await pick(p, "Kind of day", "Win"); await pick(p, "Time of day", "Midday"); await widget(p); return p; }],
   "4-pack": ["Rip open a pack to meet yours", "#ff9ec0", async () => { const p = await phone({ ...home(1077), finis: [], favourite: 0, links: {} }); await p.waitForTimeout(4000); return p; }],
-  "5-night": ["At night they curl up and sleep", "#a99bf0", async () => { const p = await phone(home(1095)); await pick(p, "Weather", "Clear"); await pick(p, "Time of day", "Asleep"); await p.waitForTimeout(120_000); return p; }],
+  // on the widget, because in the app they wake up when you look in
+  "5-night": ["At night they curl up and sleep", "#a99bf0", async () => { const p = await phone(home(1095)); await pick(p, "Weather", "Clear"); await pick(p, "Time of day", "Asleep"); await widget(p); await p.waitForSelector('.pat img[data-pose="asleep"]'); return p; }],
   "6-play": ["Play ball together", "#ffb48a", async () => { const p = await phone(home(1077)); await pick(p, "Weather", "Clear"); await pick(p, "Time of day", "Golden hour"); await p.waitForTimeout(8000); await p.click('[aria-label="Play"]'); await p.waitForTimeout(5000); return p; }],
   "7-collection": ["Every one is somebody", "#8fdcd0", async () => { const p = await phone(home(1077)); await pick(p, "Weather", "Clear"); await p.waitForTimeout(3000); await p.click(".inside .who"); await p.waitForTimeout(4000); await p.getByText("Only mine").click(); await p.waitForTimeout(12_000); return p; }],
 };

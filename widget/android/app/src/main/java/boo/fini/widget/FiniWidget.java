@@ -148,7 +148,7 @@ public class FiniWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.name, away ? name + " is out" : r != null && !r.subject.isEmpty() ? name + " · " + r.subject : town.isEmpty() ? name : name + " · " + link.optJSONObject("config").optString("label"));
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
-        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : r.say);
+        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : pose(r, hour).equals("asleep") ? "Zzz." : r.say);
 
         String pose = doing != null ? doing : warn ? pose(r, hour) : away || packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
         String phase = Sun.painting(Sun.part(now, store.town(link))), scene = World.scene(source, r), air = store.still() ? "" : World.air(scene, phase);

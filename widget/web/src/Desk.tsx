@@ -184,7 +184,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   const packing = trip?.state === "packing", parcel = trip?.state === "back" && minute < trip.back + 180;
   const told = r?.warn ? null : away ? `Off exploring! Back about ${clockTime(trip.back)}.` : packing ? "I'm off on an adventure! Got my socks." : parcel ? "I'm home! I found something. Come and see!" : null;
   const night = (hour >= 23 || hour < 6) && !r?.warn && (r?.mood !== "thrilled" || !!r.sky), pose = react?.pose ?? (r?.warn ? r.pose : away || packing ? "packed" : parcel ? "parcel" : !r ? "calm" : night ? "asleep" : r.pose || "calm");
-  const phase = PAINTING[lightAt(now, link, g.links)], scene = sceneOf(link.source, r), air = airIn(scene, phase), light = lightIn(scene, phase), line = react?.line ?? told ?? (r ? r.say : "Ooh. Let me look.");
+  const phase = PAINTING[lightAt(now, link, g.links)], scene = sceneOf(link.source, r), air = airIn(scene, phase), light = lightIn(scene, phase), line = react?.line ?? told ?? (!r ? "Ooh. Let me look." : night ? "Zzz." : r.say);
   const say = <button className="say" onClick={() => open(fini, "")}>{line}</button>;
   const words = (
     <button className="words" onClick={() => open(fini, "")}>
