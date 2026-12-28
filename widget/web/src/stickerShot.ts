@@ -14,7 +14,9 @@ export type Moment = {
   /** The moment to stop on: WhatsApp plays a sticker a few times, then rests on its first frame. */ key?: number;
   props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; tilts?: number; /** Show its feet, clear of the words. */ feet?: boolean; /** One paw in the air, making a point. */ point?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
 };
-const FPS = 15, S = 768, OUT = 512, BLEND = 0.4, EDGE = 13;
+const FPS = 15, S = 768, OUT = 512, BLEND = 0.4;
+/** For apps with rules of their own, such as WeChat: no words, and a thinner white edge because it is shown smaller. */
+const PLAIN = new URLSearchParams(location.search).has("plain"), EDGE = PLAIN ? 8 : 13;
 
 export async function stickerShot() {
   await new FontFace("Sticker", `url(${fredoka})`).load().then((f) => document.fonts.add(f));
@@ -54,7 +56,7 @@ export async function stickerShot() {
   }
 
   async function load(id: string) {
-    const it = (moments as unknown as Moment[]).find((x) => x.id === id)!, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
+    const found = (moments as unknown as Moment[]).find((x) => x.id === id)!, it = PLAIN ? { ...found, words: "" } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
     const body = await finiBody(it.fini), mixer = new AnimationMixer(body), clip = await move(it.clip);
     // The end of the move melts into the bit just before its start, so it goes round without a jump.
     const one = mixer.clipAction(clip), two = mixer.clipAction(clip.clone());
@@ -147,11 +149,12 @@ export async function stickerShot() {
       g.restore();
     };
     const plain = page(S), edge = page(S), whole = page(S), out = page(OUT);
-    const shoot = (i: number, kind: "sticker" | "gif") => {
+    const shoot = (i: number, kind: "sticker" | "gif" | "bare") => {
       at(i);
       const p = plain.getContext("2d")!, e = edge.getContext("2d")!, w = whole.getContext("2d")!, o = out.getContext("2d")!;
       p.clearRect(0, 0, S, S);
       p.drawImage(draw(S), 0, 0);
+      if (kind === "bare") return plain.toDataURL("image/png"); // no edge at all, and full size
       e.globalCompositeOperation = "source-over";
       e.clearRect(0, 0, S, S);
       for (let a = 0; a < 32; a++) e.drawImage(plain, Math.cos((a / 16) * Math.PI) * EDGE, Math.sin((a / 16) * Math.PI) * EDGE);
@@ -178,5 +181,5 @@ export async function stickerShot() {
     return { frames, shoot };
   }
   let now: Awaited<ReturnType<typeof load>>;
-  Object.assign(window, { __survey: survey, __load: async (id: string) => (now = await load(id)).frames, __shoot: (i: number, kind: "sticker" | "gif") => now.shoot(i, kind) });
+  Object.assign(window, { __survey: survey, __load: async (id: string) => (now = await load(id)).frames, __shoot: (i: number, kind: "sticker" | "gif" | "bare") => now.shoot(i, kind) });
 }

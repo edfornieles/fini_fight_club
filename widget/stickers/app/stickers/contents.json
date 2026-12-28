@@ -3,7 +3,7 @@
  "name": "Finiboo",
  "publisher": "Finiboo",
  "tray_image_file": "tray.png",
- "image_data_version": "2",
+ "image_data_version": "3",
  "avoid_cache": false,
  "publisher_email": "",
  "publisher_website": "https://fini.boo",
@@ -55,7 +55,7 @@
    "emojis": [
     "😭"
    ],
-   "accessibility_text": "Nimbus the cloud sobs, tears flying everywhere"
+   "accessibility_text": "Nimbus the cloud sobs so hard it makes puddles"
   },
   {
    "image_file": "night.webp",

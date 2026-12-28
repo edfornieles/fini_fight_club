@@ -10,32 +10,48 @@ const many = (n: number, f: (i: number) => Object3D) => group([0, 0, 0], ...Arra
 /** Springs up from nothing, a little too big, and settles. */
 const pop = (v: number) => (v <= 0 ? 0.001 : v >= 1 ? 1 : 1 + Math.pow(2, -9 * v) * Math.sin((v * 8 - 0.75) * (TAU / 3)));
 
-const DROP = lathe([[0, -0.075], [0.04, -0.066], [0.066, -0.035], [0.068, 0], [0.045, 0.05], [0.018, 0.1], [0, 0.125]]);
-const TEAR = () => skin("#5cc3ff", 0.15, 0.35);
+const DROP = lathe([[0, -0.085], [0.045, -0.076], [0.077, -0.047], [0.087, -0.005], [0.075, 0.04], [0.048, 0.085], [0.02, 0.125], [0, 0.145]]);
+const TEAR = () => skin("#4fb8ff", 0.12, 0.4);
+/** Plump, with a shine on it so it looks wet. */
+const drop = () => group([0, 0, 0], m(DROP, TEAR()), m(ball(0.024), flat("#ffffff"), [-0.032, 0.012, 0.074], [0, 0, 0.5], [0.8, 1.35, 0.5]));
+/** Thrown out from an eye. Round end first, with its point trailing back along the way it came. */
+const fling = (c: Object3D, side: number, v: number, [x, y, z]: readonly [number, number, number], [out, up, fall]: readonly [number, number, number], size: number) => {
+  c.position.set(side * (x + out * v), y + up * v - fall * v * v, z);
+  c.rotation.z = Math.atan2(side * out, 2 * fall * v - up);
+  c.scale.setScalar(bump(v, 7, 9) * size);
+};
 const four = (r: number) => (s: Shape) => { s.moveTo(0, r); for (let i = 1; i <= 4; i++) { const a = (i * Math.PI) / 2; s.quadraticCurveTo(0, 0, Math.sin(a) * r, Math.cos(a) * r); } };
 const GOLDEN: Material = skin("#ffce3a", 0.3, 0.4);
 const bang = () => group([0, 0, 0], m(lathe([[0, 0.1], [0.035, 0.1], [0.075, 0.36], [0.06, 0.4], [0, 0.41]]), skin("#ff5a4e", 0.3, 0.35)), m(ball(0.052), skin("#ff5a4e", 0.3, 0.35), [0, 0.02, 0]));
 const ask = (c: string) => group([0, 0, 0], m(tube(0.04, [-0.1, 0.32, 0], [-0.07, 0.42, 0], [0.03, 0.45, 0], [0.11, 0.37, 0], [0.07, 0.27, 0], [0.005, 0.21, 0], [0, 0.13, 0]), skin(c, 0.3, 0.35)), m(ball(0.04), skin(c, 0.3, 0.35), [-0.1, 0.32, 0]), m(ball(0.04), skin(c, 0.3, 0.35), [0, 0.13, 0]), m(ball(0.052), skin(c, 0.3, 0.35), [0, 0.02, 0]));
 
 export const FX = {
-  /** Sobbing: tears leap from both eyes. */
+  /** Sobbing: big drops pour out of both eyes, one after another. */
   sobs: {
-    on: "head", make: () => many(12, () => m(DROP, TEAR())),
+    on: "head", make: () => many(6, drop),
     tick: (g, u) => g.children.forEach((c, i) => {
-      const side = i % 2 ? 1 : -1, v = frac(u * 2 + Math.floor(i / 2) / 6), far = 0.24 + (i % 3) * 0.07;
-      c.position.set(side * (0.27 + v * far * 1.7), 0.96 + 0.55 * v - 1.45 * v * v, 0.42 - v * 0.05);
-      c.rotation.z = -side * Math.min(2.7, 0.7 + v * 2.2);
-      c.scale.setScalar(bump(v, 7, 7) * 1.15);
+      const n = i >> 1;
+      fling(c, i % 2 ? 1 : -1, frac(u * 2 + n / 3 + (i % 2) / 6), [0.36, 0.92, 0.46], [0.4, 0.42, 1.24], 1.25);
     }),
   },
-  /** Laughing so much it cries. */
-  joy: {
-    on: "head", make: () => many(2, () => m(DROP, TEAR())),
+  /** And what they land in: it stands in the middle of it. */
+  puddles: {
+    on: "ground", make: () => group([0, 0, 0], ...[0, 1, 2].map(() => m(ball(0.3), TEAR()))),
     tick: (g, u) => g.children.forEach((c, i) => {
-      const side = i ? 1 : -1;
-      c.position.set(side * 0.36, 1.0, 0.37);
-      c.rotation.z = side * 0.95;
-      c.scale.setScalar(1.15 + Math.sin(u * TAU * 4 + i * 2) * 0.22);
+      const side = i - 1, wide = (side ? 1.15 : 2.5) + Math.sin(u * TAU * 4 + i * 1.7) * 0.05;
+      c.position.set(side * 0.62, -0.02, side ? 0.12 : 0);
+      c.scale.set(wide, side ? 0.17 : 0.22, side ? 0.9 : 1.3);
+    }),
+  },
+  /** Laughing so much it cries: a fat tear at each eye, and more shaken loose. */
+  joy: {
+    on: "head", make: () => many(6, drop),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const side = i % 2 ? 1 : -1, n = i >> 1;
+      if (n) return fling(c, side, frac(u * 2 + n / 2 + (i % 2) / 4), [0.44, 1.0, 0.44], [0.5, 0.75, 1.35], 0.85);
+      c.position.set(side * 0.38, 0.97, 0.47);
+      c.rotation.z = side * 0.8;
+      c.scale.setScalar(1.35 + Math.sin(u * TAU * 4 + i * 2) * 0.16);
     }),
   },
   bangs: {
