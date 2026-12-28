@@ -23,6 +23,7 @@ import { FiniModel } from "./FiniModel";
 import { FiniPose, FiniPoseReset, newMotion } from "./FiniPose";
 import { FiniFaces } from "./FiniFaces";
 import { MegaCharge } from "./MegaCharge";
+import { MatchLines } from "./MatchLines";
 import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
 import type { Tier } from "../../game/dojo/ladder";
@@ -31,7 +32,7 @@ import { PaintedMeadow } from "./PaintedMeadow";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { itemModel } from "./itemModels";
 import { ItemIcon } from "../ItemIcon";
-import { type DojoFrame, type DojoUnit, isShaky, type SnackId } from "../../game/dojo";
+import { type DojoFrame, type DojoUnit, isShaky, MEGA_FULL, slide, type SnackId } from "../../game/dojo";
 import { ATTACKS, beatClock, EAT_TIME, isEaten, LAND_AT, MEGA_WIND, playbackSpeed, shotAt, WALK_IN } from "../../game/dojo/beats";
 import type { DojoBeat } from "../../hooks/useDojoBeat";
 import type { DayPart } from "../../lib/dayparts";
@@ -56,7 +57,7 @@ function useStaging(camp: boolean) {
       turn: 0,
       fov: 50,
       dist: camp ? Math.max(7.7, 2.28 / (0.466 * aspect)) : Math.max(6.9, 1.9 / (0.466 * aspect)),
-      camY: camp ? 5.1 : 2.9,
+      camY: camp ? (aspect > 0.52 ? 5.1 : 6.1) : 2.9,
       // A short phone has the cards higher up, so everyone moves up too.
       lookY: camp ? (aspect > 0.52 ? 0.45 : 1.35) : 1.45,
     };
@@ -75,7 +76,7 @@ function spotFor(side: Side, index: number, camp: boolean, tall: boolean): Spot 
   // Upright phones: close enough in that the biggest mushroom hat still fits.
   if (!camp) return tall ? [d * 0.8, -d * 0.8] : [d * 1.6, 0.2];
   // Before a battle on a phone the rivals wait further back, over your team's heads.
-  if (tall) return side === "you" ? [(index - 1) * 1.36, index === 1 ? 0.5 : 0.2] : [(index - 1) * 2, index === 1 ? -4.9 : -4.6];
+  if (tall) return side === "you" ? [(index - 1) * 1.36, index === 1 ? 0.5 : 0.2] : [(index - 1) * 2, index === 1 ? -5.1 : -4.8];
   return [d * [1.58, 3.28, 4.65][index], [0.42, -0.89, 0.32][index]];
 }
 function wingsFor(side: Side, spot: Spot, tall: boolean): Spot {
@@ -220,6 +221,8 @@ function ArenaFighter({
   shooters,
   selected,
   onSelect,
+  onGrab,
+  heldX,
   snack,
   strong = 1,
 }: {
@@ -239,6 +242,9 @@ function ArenaFighter({
   shooters: Shooters;
   selected?: boolean;
   onSelect?: () => void;
+  onGrab?: (e: PointerEvent) => void;
+  /** Being slid along the line: where the finger is. */
+  heldX?: MutableRefObject<number>;
   /** What it is eating right now, if anything. */
   snack?: SnackId;
   /** Before a battle: how hard the one of yours facing this rival hits it. Over 1 is strong. */
@@ -287,8 +293,14 @@ function ArenaFighter({
     // Both teammates share the same mark. Only the first pair walks in.
     const walking = intro && isFront && !calm && t < WALK_IN;
     const p = walking ? 1 - (1 - t / WALK_IN) ** 1.6 : 1;
-    g.position.x = MathUtils.lerp(wings[0], spot[0], p);
-    g.position.z = spot[1];
+    // Before a battle they shuffle along to a new place in line, and one that is held follows the finger.
+    if (campMode && !calm) {
+      g.position.x = MathUtils.damp(g.position.x, heldX ? heldX.current : spot[0], heldX ? 30 : 11, dt);
+      g.position.z = MathUtils.damp(g.position.z, spot[1] + (heldX ? 0.35 : 0), 11, dt);
+    } else {
+      g.position.x = MathUtils.lerp(wings[0], spot[0], p);
+      g.position.z = spot[1];
+    }
 
     // Each side changes independently, including simultaneous knockouts.
     if (isFront && !wasFront.current && !intro && !calm) popStart.current = performance.now();
@@ -314,9 +326,9 @@ function ArenaFighter({
     // Keep reserves mounted for portraits and instant swaps, but never show
     // the outgoing and incoming fighter together on the same side.
     g.visible = !offstage;
-    const goal = campMode ? (selected ? 1.02 : 0.86) : 1.14;
+    const goal = campMode ? (selected || heldX ? 1.02 : 0.86) : 1.14;
     g.position.y =
-      !calm && (talent || helped) ? Math.max(0, Math.sin(Math.min(1, t / 0.58) * Math.PI)) * 0.25 : 0;
+      heldX && !calm ? MathUtils.damp(g.position.y, 0.24, 14, dt) : !calm && (talent || helped) ? Math.max(0, Math.sin(Math.min(1, t / 0.58) * Math.PI)) * 0.25 : 0;
     g.scale.setScalar(MathUtils.damp(g.scale.x, goal, 8, dt));
 
     const m = motion.current;
@@ -385,10 +397,21 @@ function ArenaFighter({
         onSelect
           ? (e) => {
               e.stopPropagation();
-              onSelect();
+              // Letting go after a slide is not a press.
+              if (e.delta < 8) onSelect();
             }
           : undefined
       }
+      onPointerDown={
+        onGrab
+          ? (e) => {
+              e.stopPropagation();
+              onGrab(e.nativeEvent);
+            }
+          : undefined
+      }
+      onPointerOver={onGrab && (() => { document.body.style.cursor = "grab"; })}
+      onPointerOut={onGrab && (() => { document.body.style.cursor = ""; })}
     >
       <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
         <ringGeometry args={[0.52, selected ? 0.68 : 0.58, 40]} />
@@ -408,6 +431,7 @@ function ArenaFighter({
       {isFront && !battleWon && unit.hp > 0 && !campMode && (
         <MegaCharge charge={unit.sparks} shaky={unit.sparks > 0 && isShaky(unit)} calm={calm} start={beat.start} fireAt={acts.find((a) => a.mega)?.at} />
       )}
+      {campMode && unit.charged && <MegaCharge charge={MEGA_FULL} shaky={false} calm={calm} start={beat.start} />}
       {side === "you" && !ko && <Friendship id={unit.tokenId} />}
       <group ref={glints} visible={false}>
         {Array.from({ length: 7 }, (_, i) => (
@@ -515,6 +539,72 @@ function Formation({ camp, children }: { camp: boolean; children: React.ReactNod
   return <group rotation-y={useStaging(camp).turn}>{children}</group>;
 }
 
+/** Sliding one of yours along the line. Gives the grab handler, and works out where the finger is in the scene. */
+function useSlide(team: number, onMove?: (from: number, to: number) => void) {
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const x = useRef(0);
+  /** Turns a spot on the screen into a place along the line. Set from inside the scene. */
+  const along = useRef<((clientX: number, clientY: number) => { x: number; to: number }) | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => { stop.current?.(); document.body.style.cursor = ""; }, []);
+  const grab = (from: number) => (down: PointerEvent) => {
+    if (!onMove || stop.current) return;
+    let to = from, moving = false;
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      if (!moving && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 8) return;
+      const at = along.current!(e.clientX, e.clientY);
+      x.current = at.x;
+      if (!moving || at.to !== to) setDrag({ from, to: (to = Math.min(team - 1, at.to)) });
+      moving = true;
+    };
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      stop.current!();
+      if (moving && e.type === "pointerup" && to !== from) onMove(from, to);
+    };
+    stop.current = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      stop.current = null;
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+  return { drag, x, along, grab };
+}
+
+function Finger({ along }: { along: ReturnType<typeof useSlide>["along"] }) {
+  const { camera, gl } = useThree();
+  const { tall } = useStaging(true);
+  useEffect(() => {
+    along.current = (cx, cy) => {
+      const box = gl.domElement.getBoundingClientRect();
+      const ray = new Vector3(((cx - box.x) / box.width) * 2 - 1, 1 - ((cy - box.y) / box.height) * 2, 0.5).unproject(camera).sub(camera.position);
+      const spots = [0, 1, 2].map((i) => spotFor("you", i, true, tall)[0]);
+      const x = camera.position.x + (ray.x / ray.z) * (0.3 - camera.position.z);
+      const to = spots.reduce((best, s, i) => (Math.abs(s - x) < Math.abs(spots[best] - x) ? i : best), 0);
+      return { x: MathUtils.clamp(x, Math.min(...spots) - 0.3, Math.max(...spots) + 0.3), to };
+    };
+  }, [along, camera, gl, tall]);
+  return null;
+}
+
+/** A line from each of yours to the rival opposite, brightest for the two who begin. */
+function Opposite({ you, them }: { you: DojoUnit[]; them: DojoUnit[] }) {
+  const { tall } = useStaging(true);
+  return (
+    <>
+      {you.map((u, i) => (
+        <MatchLines key={i} from={spotFor("you", i, true, tall)} to={spotFor("them", i, true, tall)} bend={tall ? 0 : 0.7 + i * 0.95} lead={i === 0} good={familyMultiplier(u.family, them[i].family)} />
+      ))}
+    </>
+  );
+}
+
 export default function DojoArena3D({
   frame,
   beat,
@@ -527,6 +617,7 @@ export default function DojoArena3D({
   mode = "battle",
   selectedSlot = null,
   onSelectUnit,
+  onMoveUnit,
   onFace,
 }: {
   frame: DojoFrame;
@@ -542,6 +633,8 @@ export default function DojoArena3D({
   mode?: "camp" | "battle";
   selectedSlot?: number | null;
   onSelectUnit?: (index: number) => void;
+  /** Slid along the line to a new place. */
+  onMoveUnit?: (from: number, to: number) => void;
   /** Called with a picture of each Fini's face once its model is ready. */
   onFace: (tokenId: number, url: string) => void;
 }) {
@@ -553,6 +646,8 @@ export default function DojoArena3D({
   const lead = beat.lead;
   const hits = isCamp ? [] : frame.hits;
   const done = battleDone && settled;
+  const { drag, x, along, grab } = useSlide(frame.you.length, isCamp ? onMoveUnit : undefined);
+  const line = drag ? slide(frame.you, drag.from, drag.to) : frame.you;
 
   const fighters = (side: Side, units: DojoUnit[]) =>
     units.map((u, i) => (
@@ -560,7 +655,7 @@ export default function DojoArena3D({
         key={`${side}-${u.tokenId}`}
         unit={u}
         side={side}
-        index={i}
+        index={side === "you" && drag ? line.findIndex((v) => v.tokenId === u.tokenId) : i}
         isFront={!isCamp && i === lead[side] && (!done || outcome === side || outcome === "draw")}
         entering={!isCamp && !!frame.entrants?.some((e) => e.side === side && e.tokenId === u.tokenId)}
         acts={hits.flatMap((h, n) =>
@@ -574,7 +669,7 @@ export default function DojoArena3D({
         beat={beat}
         beatIdx={frameIdx}
         battleWon={done && outcome === side}
-        strong={isCamp && side === "them" ? familyMultiplier(frame.you[selectedSlot ?? i].family, u.family) : 1}
+        strong={isCamp && side === "them" ? familyMultiplier((drag || selectedSlot === null ? line[i] : line[selectedSlot]).family, u.family) : 1}
         campMode={isCamp}
         shooters={shooters}
         selected={side === "you" && isCamp && selectedSlot === i}
@@ -585,6 +680,8 @@ export default function DojoArena3D({
                 .map((x) => x.item as SnackId)[0]
             : undefined
         }
+        onGrab={side === "you" && isCamp && onMoveUnit ? grab(i) : undefined}
+        heldX={side === "you" && drag?.from === i ? x : undefined}
         onSelect={side === "you" && isCamp && onSelectUnit ? () => onSelectUnit(i) : undefined}
       />
     ));
@@ -607,6 +704,8 @@ export default function DojoArena3D({
           power={hits[landed - 1]?.mega ? 2.4 : 1}
           winner={done && outcome !== "draw" ? outcome : null}
         />
+        {isCamp && onMoveUnit && <Finger along={along} />}
+        {isCamp && <Opposite you={line} them={frame.them} />}
         <Formation camp={isCamp}>
           {fighters("you", shown.you)}
           {fighters("them", shown.them)}

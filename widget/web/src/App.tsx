@@ -24,11 +24,13 @@ import { dayOf } from "../../../src/world/home";
 import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
 import type { RipApi } from "../../../src/components/home/RipPack";
+import { onTheWay, useComing } from "./coming";
+import { ahead, drop, goTo, hourAt, readingKey, type Place, SOMEWHERE, townsOf } from "./places";
 import { PackScene } from "./PackScene";
 import { arrange, type Slot, type Sort } from "../../../src/components/cards/arrange";
 import { Binder } from "../../../src/components/cards/Binder";
 import { CardOpen } from "../../../src/components/cards/CardOpen";
-import { roster } from "../../../src/game/run/roster";
+import { firstThirty, roster } from "../../../src/game/run/roster";
 import { useFiniNames } from "../../../src/state/finiNamesStore";
 import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
@@ -41,6 +43,7 @@ import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
+import { ours, withOthers } from "./teams";
 import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow } from "./trips";
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
@@ -77,8 +80,8 @@ export function App() {
   const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
   const showing = wanted, home = showing === g.favourite ? trip.state : "home";
 
-  const link = g.links[showing] ?? NO_LINK, reading = readings[showing] ?? null, name = nameOf(showing, g.names);
-  const mood = reading?.mood ?? "happy", hour = now.getHours(), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
+  const link = g.links[showing] ?? NO_LINK, reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
+  const mood = reading?.mood ?? "happy", hour = hourAt(now, link, reading), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
   const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | Soul | undefined = (isPose(doing) || isSoul(doing)) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
@@ -88,6 +91,9 @@ export function App() {
   const care = homeOf(g.kept), stars = starsOf(g), treats = treatsFor(care, showing), full = !hungry(care, showing, now.getTime());
   const [opening, setOpening] = useState(false), giftReady = giftNow(care, now.getTime()).ready, packReady = stars >= PACK_STARS && g.finis.length < 30 && !opening;
 
+  // The time there, when it is another time than here.
+  const apart = ahead(now, link, reading), there = reading?.ahead !== undefined && Math.abs(apart) >= 15 ? clockTime(((minute + Math.round(apart)) % 1440 + 1440) % 1440) : "";
+  const far = useComing((s) => s.on[showing]), farSay = !say && far && screen === "home" ? onTheWay(far) : "";
   const speaking = useRef<ReturnType<typeof setTimeout>>();
   const talk = useCallback((text: string, hold = 4200) => {
     clearTimeout(speaking.current);
@@ -111,7 +117,10 @@ export function App() {
       useGame.getState().reload();
       catchUp(doneOutside());
       void sync();
-      if (s.fini && useGame.getState().favourite) { setShowing(s.fini); setScreen("home"); setSheet(""); }
+      if (s.fini && useGame.getState().favourite) {
+        const { links, set } = useGame.getState(), there = townsOf(links[s.fini]).find((t) => t.value === s.town); // where the widget was looking
+        if (there && links[s.fini].config.value !== s.town) set({ links: { ...links, [s.fini]: { source: "weather", config: goTo(links[s.fini], there) } } });
+        setShowing(s.fini); setScreen("home"); setSheet(""); }
       if (s.panel) setPanel(s.panel as Panel);
       setFresh((n) => n + 1);
       setVisit((n) => n + 1);
@@ -167,7 +176,7 @@ export function App() {
     let live = true;
     const look = () => call<Reading>("read", { fini: showing, ...(JSON.parse(key) as Link) }).then((r) => {
       if (!live) return;
-      setReadings((all) => ({ ...all, [showing]: r }));
+      setReadings((all) => ({ ...all, [readingKey(showing, JSON.parse(key) as Link)]: r }));
       return r;
     }).catch(() => undefined);
     void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk((!r.warn && !r.spell && Math.random() < 0.6 && opinion(showing, lifeFor(link.source, r.sky, phase))) || r.say); });
@@ -222,10 +231,10 @@ export function App() {
   // Widget pictures: whoever you are with first, then your best pal.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[fini]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[readingKey(fini, g.links[fini])]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.favourite, g.finis.length, screen === "pack", key, showing, reading?.pose, readings[g.favourite]?.pose]);
+  }, [g.favourite, g.finis.length, screen === "pack", key, showing, !far, reading?.pose, readings[readingKey(g.favourite, g.links[g.favourite])]?.pose]);
   const put = g.out.join();
   useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
   useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);
@@ -270,7 +279,7 @@ export function App() {
 
   function setLink(source: string, config: Config) {
     g.set({ links: { ...g.links, [showing]: { source, config } } });
-    setReadings(({ [showing]: _, ...rest }) => rest);
+    if (source !== "weather") setReadings(({ [showing]: _, ...rest }) => rest);
     setLinking(null);
     haptic("click");
     setScreen(status().widgets === 0 && !g.links[showing] && status().canPin ? "pin" : "home");
@@ -353,6 +362,7 @@ export function App() {
       )}
 
       {at === "home" && say && screen !== "link" && <p className={say.length > 100 ? "bubble long" : "bubble"} key={say} role="status">{say}</p>}
+      {at === "home" && farSay && <p className="bubble" role="status">{farSay}</p>}
       {at === "home" && aside && guest > 0 && <p className="bubble theirs" key={aside} role="status">{aside}</p>}
 
       {screen === "link" && (
@@ -366,7 +376,7 @@ export function App() {
           </div>
         </Sheet>
       )}
-      {linking && <Ask source={linking} old={link.source === linking.id ? link.config : {}} onBack={() => setLinking(null)} onDone={(c) => setLink(linking.id, c)} />}
+      {linking && <Ask source={linking} old={link.source === linking.id ? link.config : {}} onBack={() => setLinking(null)} onDone={(c) => setLink(linking.id, linking.id === "weather" ? goTo(link, { value: c.value!, label: c.label! }) : c)} towns={linking.id === "weather" ? townsOf(link) : []} onDrop={(v) => g.set({ links: { ...g.links, [showing]: { source: "weather", config: drop(link, v) } } })} />}
 
       {screen === "pin" && (
         <section className="foot card">
@@ -385,11 +395,15 @@ export function App() {
             <button className="round" aria-label="Settings" onClick={() => { sound.tap(); setSheet("settings"); }}><Icon d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 1 0 0-.01M8 17a2 2 0 1 0 0-.01" /></button>
           </header>
           {panel !== "chat" && panel !== "play" && !gift && (
-            <button className="fact" data-warn={reading?.warn || undefined} onClick={() => { sound.tap(); setScreen("link"); }}>
+            <div className="news"><button className="fact" data-warn={reading?.warn || undefined} onClick={() => { sound.tap(); setScreen("link"); }}>
               <span aria-hidden="true">{sourceOf(link.source).icon}</span>
-              <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [reading.subject, reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
+              <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [[reading.subject, there].filter(Boolean).join(", "), reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
               <em>Change</em>
             </button>
+            {link.source === "weather" && <div className="towns" role="group" aria-label="Places">
+              {townsOf(link).length > 1 && townsOf(link).map((t) => <button key={t.value} aria-pressed={t.value === link.config.value} onClick={() => { sound.tap(); haptic("tick"); g.set({ links: { ...g.links, [showing]: { source: "weather", config: goTo(link, t) } } }); }}>{t.label}</button>)}
+              <button className="add" onClick={() => { sound.tap(); setLinking(sourceOf("weather")); }}>{townsOf(link).length > 1 ? "Edit" : "Add a place"}</button>
+            </div>}</div>
           )}
           {panel === "play" && !rally?.over && (
             <div className="score"><b key={rally?.score ?? 0}>{rally?.score ?? 0}</b><small>{rally?.score ? `Best ${Math.max(g.best, rally.score)}` : "Tap as the ring closes. Flick for a trick."}</small>{rally?.word && <i key={`${rally.hits} ${rally.word}`}>{rally.word}</i>}</div>
@@ -434,7 +448,7 @@ export function App() {
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
-          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Football by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
+          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
         </Sheet>
       )}
@@ -487,13 +501,15 @@ function Ready() {
 /** Your binder, the same one as on the website: a pocket for every Finiboo there is. Take a card out to read it and to do things with whoever is on it. */
 function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
   const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
+  // Packs hold only the first thirty until there is an account to keep the others on.
+  const all = g.account ? roster : firstThirty;
   const { pockets, groups } = useMemo(() => {
     const own = new Set(g.finis);
-    return arrange(roster.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
-  }, [g.finis, g.favourite, by, only]);
+    return arrange(all.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
+  }, [g.finis, g.favourite, by, only, all]);
   const yours = pockets.filter((s): s is Slot => !!s?.have), at = yours.findIndex((s) => s.fini.tokenId === chosen);
   return (
-    <Sheet title={`Your binder, ${g.finis.length} of ${roster.length}`} className="tall is-binder" onClose={onClose}>
+    <Sheet title={`Your binder, ${g.finis.length} of ${all.length}`} className="tall is-binder" onClose={onClose}>
       <div className="sort">
         <div role="group" aria-label="Group by">
           {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}
@@ -573,15 +589,17 @@ function FindPicture({ id }: { id: FindId }) {
   return src ? <img src={src} alt="" /> : <span className="missing" aria-hidden="true" />;
 }
 
-function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onBack: () => void; onDone: (c: Config) => void }) {
-  const [text, setText] = useState(source.kind === "holdings" ? "" : source.kind === "text" ? old.value ?? "" : old.label ?? ""), [day, setDay] = useState(source.kind === "date" ? old.value ?? "" : "");
+function Ask({ source, old, towns, onBack, onDone, onDrop }: { source: Source; old: Config; /** Weather: where it goes already. */ towns: Place[]; onBack: () => void; onDone: (c: Config) => void; onDrop: (town: string) => void }) {
+  const [text, setText] = useState(source.kind === "holdings" || source.id === "weather" ? "" : source.kind === "text" ? old.value ?? "" : old.label ?? ""), [day, setDay] = useState(source.kind === "date" ? old.value ?? "" : "");
   const [found, setFound] = useState<Suggestion[] | null>(null), [bad, setBad] = useState(""), [own, setOwn] = useState<Holding[]>(old.holdings ?? []);
   const searching = source.kind === "search" || source.kind === "holdings";
   useEffect(() => {
     setBad("");
     if (!searching || text.trim().length < 2) { setFound(null); return; }
     let live = true;
-    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(r); }, () => { if (live) { setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
+    const known = source.id === "football" ? ours(text) : null;
+    if (known?.length) setFound(known);
+    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(known ? withOthers(known, r) : r); }, () => { if (live) { if (!known?.length) setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
     return () => { live = false; clearTimeout(t); };
   }, [text, searching, source.id]);
   function done(e: FormEvent) {
@@ -606,12 +624,16 @@ function Ask({ source, old, onBack, onDone }: { source: Source; old: Config; onB
           <ul className="found">{found.map((f) => (
             <li key={f.value}><button type="button" onClick={() => {
               sound.tap();
-              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}) });
+              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}), ...(f.sport ? { sport: f.sport } : {}) });
               if (!own.some((h) => h.value === f.value)) setOwn([...own, { value: f.value, label: f.label, shares: 1 }]);
               setText("");
             }}><b>{f.label}</b><small>{f.detail}</small></button></li>
           ))}</ul>
         ) : <p className="fine">Nothing by that name. Try another spelling.</p>)}
+        {source.id === "weather" && !found && !bad && <>
+          {towns.length > 1 && towns.map((t) => <div className="own" key={t.value}><b>{t.label}</b><button type="button" className="round" aria-label={`Remove ${t.label}`} onClick={() => { sound.tap(); onDrop(t.value); }}><Icon d="M6 6l12 12M18 6L6 18" /></button></div>)}
+          <ul className="found">{SOMEWHERE.filter((s) => !towns.some((t) => t.label === s.label)).map((t) => <li key={t.value}><button type="button" onClick={() => { sound.tap(); onDone(t); }}><b>{t.label}</b></button></li>)}</ul>
+        </>}
         {source.kind !== "search" && <button className="go" disabled={!ready}>That's it</button>}
         {source.note && <p className="fine">{source.note}</p>}
       </form>

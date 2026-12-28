@@ -1,0 +1,6 @@
+/* One of three after a battle. The names sit under the bubbles they belong to. */
+.surprises__three .coach { align-content: start; min-height: 108px; padding-top: 12px; text-align: center; }
+.surprises__three .coach span { font-size: 15px; line-height: 1.2; white-space: normal; text-wrap: balance; }
+.surprises__three .coach strong { white-space: normal; line-height: 1.1; }
+/* Your first look at who waits at the end of the cup. */
+.meet-boss .fight-title p { font-weight: 600; }

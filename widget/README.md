@@ -32,7 +32,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 | --- | --- | --- |
 | Weather warnings, US only | National Weather Service (api.weather.gov) | Free for any use |
 | Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
-| Football | TheSportsDB, shared test key | Needs their paid key |
+| My team (football, American football, basketball, baseball, ice hockey) | TheSportsDB, shared test key | Needs their paid key |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |
@@ -55,6 +55,14 @@ A Finiboo linked to the weather answers questions about it from the real forecas
 Everything else is written by hand and picked on the phone (`chat.ts`), so it costs nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
 
 `Chat.java` can ask an AI instead. It needs a server that checks the anonymous pass, limits each phone, and repeats the helpline check. That server isn't built yet, and it must not be the website's open `/api/bud-chat`. Build with `FINI_CHAT_URL`, `FINI_SUPABASE_URL` and `FINI_SUPABASE_ANON_KEY` to use it.
+
+## Places
+
+A Finiboo that watches the weather can go to six towns (`web/src/places.ts`, `Places.java`). The app has them in a row under the news. The widget has a pin that goes to the next one, and two widgets can look at two towns. The weather, the light and whether it's asleep are all the town's own. Adventures keep this phone's time.
+
+## Finiboos that aren't in the app
+
+Thirty are packed in it. Any other is fetched from fini.boo the first time it's needed (`Fetched.java`), checked to be a whole file, and kept in the app's cache, which Android may clear. Only its number is sent. Until it's here, `web/src/coming.ts` keeps trying and says so in the Finiboo's bubble. On the widget, it joins the menu once it has been photographed. Only the one on screen, the favourite and those already on the phone are photographed, so owning hundreds doesn't download hundreds.
 
 ## Fonts
 

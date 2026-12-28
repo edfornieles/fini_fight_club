@@ -1,5 +1,6 @@
 /** Everyone has a weather they love and one they could do without. It shows in how often they go off and enjoy it, how they take the news, and what they say.
  *  Minding is always funny, never miserable. */
+import type { Fini } from "../../../src/game/run/roster";
 import { byId } from "./game";
 import type { Weather } from "./sound";
 
@@ -36,7 +37,20 @@ export const TASTE: Record<string, Taste> = {
   Reedies: { loves: "fog", yes: "This is what home looks like, in the morning.", minds: "storm", no: "I bend. I don't like it, but I bend." },
   Stickies: { loves: "sun", yes: "Warm bark. You wouldn't understand.", minds: "storm", no: "I'm the tallest stick here. I'd like to sit down." },
 };
-const tasteOf = (fini: number): Taste | undefined => TASTE[byId.get(fini)?.clan ?? ""];
+/** The clans without a taste of their own take after their family. */
+export const FAMILY_TASTE: Record<Fini["family"], Taste> = {
+  BTC: { loves: "frost", yes: "Good hard ground. You know where you are.", minds: "storm", no: "I've locked the door. Twice. Locking it again." },
+  ETH: { loves: "stars", yes: "There's a new one. I'm naming it after us.", minds: "wind", no: "I float, remember. Somebody hold a foot." },
+  SOL: { loves: "storm", yes: "Free electricity. Don't tell anyone.", minds: "rain", no: "I'm not rusting. That's a tan." },
+  DOGE: { loves: "wind", yes: "I can smell four dinners from here.", minds: "storm", no: "It started it. I only barked back." },
+  BNB: { loves: "hot", yes: "Everyone else is melting. I've put a jumper on.", minds: "snow", no: "I keep sinking. I melt where I stand." },
+  UNI: { loves: "rain", yes: "Sun plus this equals me. It's only physics.", minds: "fog", no: "I'm glowing as hard as I can. Is it helping?" },
+  LINK: { loves: "stars", yes: "Some of that light is older than soup.", minds: "sun", no: "Ruins the view. There's a whole galaxy behind that." },
+  AVAX: { loves: "snow", yes: "Technically, this is icing.", minds: "hot", no: "I was a different shape this morning." },
+  MATIC: { loves: "fog", yes: "Damp, dim, nobody about. Ideal.", minds: "sun", no: "I do my best thinking under a log." },
+  XTZ: { loves: "rain", yes: "Lunch!", minds: "frost", no: "I'll be a seed about this until spring." },
+};
+const tasteOf = (fini: number): Taste | undefined => { const f = byId.get(fini); return f && (TASTE[f.clan] ?? FAMILY_TASTE[f.family]); };
 /** 1 when it loves this weather, -1 when it minds, otherwise 0. */
 export const fondOf = (fini: number, weather: Weather | null): -1 | 0 | 1 => { const t = tasteOf(fini); return !t || !weather ? 0 : t.loves === weather ? 1 : t.minds === weather ? -1 : 0; };
 /** What it has to say about this weather in particular, if it cares either way. */

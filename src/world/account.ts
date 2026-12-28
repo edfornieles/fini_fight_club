@@ -3,6 +3,7 @@
  *  Plain fetch and no stored state, so an app can keep the session wherever suits it. */
 import { cleanBond, MAX_NAME, mergeNames } from "../game/bond";
 import { roster } from "../game/run/roster";
+import { START } from "./packs";
 
 /** `token` gives a fresh access token, or null when signed out. `key` is the public one the website uses. */
 export type Door = { url: string; key: string; token: () => Promise<string | null>; fetch?: typeof fetch };
@@ -28,7 +29,7 @@ export class WorldError extends Error {
 
 export const PACK_STARS = 250;
 export const WELCOME_STARS = 100;
-const TEAM = 3, MOST_CARDS = 60;
+const TEAM = 3;
 const known = new Set(roster.map((f) => f.tokenId));
 /** Real Finiboos, each once, in order. */
 export const cleanCards = (ids: unknown): number[] => (Array.isArray(ids) ? [...new Set(ids as number[])].filter((id) => known.has(id)) : []);
@@ -103,7 +104,7 @@ export async function join(door: Door, phone: Phone): Promise<{ world: World; br
     if (cleanCards(p.about.starters).length) throw new WorldError("website-first");
     if (mine.length < TEAM) return { world: world(p, { cards: [], stars: 0 }), brought };
     const first = favouriteOf(phone.favourite, mine);
-    c = await club(door, p.id, { initial: [first, ...mine.filter((id) => id !== first)].slice(0, MOST_CARDS), balance: WELCOME_STARS });
+    c = await club(door, p.id, { initial: [first, ...mine.filter((id) => id !== first)].slice(0, START.cards), balance: WELCOME_STARS });
     brought = mine.every((id) => c!.cards.includes(id));
   }
   const names = mergeNames(cleanNames(phone.names), cleanNames(p.about.names), null, c.cards.map(String));

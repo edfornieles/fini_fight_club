@@ -7,12 +7,12 @@
  */
 import { cupFor, type Tier } from "./ladder";
 import { signature } from "./signatures";
-import { bossFor } from "./bosses";
+import { BOSSES, bossFor, CHARGE, REGROW } from "./bosses";
+import { offerFor, takeSurprise } from "./surprises";
 import { giveSnack, MOVE_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
-import { roster, type Fini } from "../run/roster";
-import { BROKEN } from "../meet";
+import { firstThirty, likeIt, roster, type Fini } from "../run/roster";
 import type {
   DojoBattleResult,
   DojoFrame,
@@ -27,10 +27,10 @@ import type {
 
 export * from "./types";
 export * from "./items";
+export { needsOne, PICNIC_HP, STAR_ATK, yours } from "./surprises";
 
 export const TOTAL_ROUNDS = 3;
 export const START_HEARTS = 3;
-/** Attack this many times without being knocked out and the next attack is a Mega. */
 /** The Mega bar runs from 0 to this. Full means the next attack is a Mega. */
 export const MEGA_FULL = 100;
 /** What each attack adds to it. */
@@ -113,16 +113,21 @@ export function generateRival(
   tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
   // `yours` keeps out copies of your own Finis, and anyone already met in this cup.
-  const pool = roster.filter((f) => f.tokenId !== BROKEN && !yours.includes(f.tokenId));
+  // How strong the team is comes from the first thirty. Who turns up can be anyone just as strong.
+  const pool = firstThirty.filter((f) => !yours.includes(f.tokenId));
   const picks: Fini[] = [];
   while (picks.length < 3) {
     const f = rng.pick(pool);
     if (!picks.some((p) => p.tokenId === f.tokenId)) picks.push(f);
   }
+  // A boss keeps for the last battle of its cup.
+  const bosses = Object.values(BOSSES).map((b) => b.unit.tokenId);
+  const free = (f: Fini, i: number) => !bosses.includes(f.tokenId) && !yours.includes(f.tokenId) && !picks.some((p, k) => k !== i && p.tokenId === f.tokenId);
+  for (let i = 0; i < 3; i++) picks[i] = rng.pick(likeIt(picks[i]).filter((f) => free(f, i)));
   const team = picks.map((f) => baseUnit(f));
   // Ramp across the cup's battles so snacks & order genuinely decide fights.
   // A gentle warm-up, a fair middle, then the boss's two friends. Set by simulated cups.
-  const ramp = { meadow: [-4, -1, 3], sunset: [-2, 1, 3], moonlit: [-2, 1, 5] }[tier];
+  const ramp = { meadow: [-4, 1, 6], sunset: [-2, 2, 5], moonlit: [-2, 2, 6] }[tier];
   const bonus = ramp[Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1);
   for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
@@ -151,7 +156,7 @@ export function newDojoRun(
   const squad =
     chosen.length === 3
       ? chosen
-      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(roster.filter((f) => f.role === role)));
+      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(firstThirty.filter((f) => f.role === role)));
   const rival = generateRival(
     1,
     createRng(seed ^ 0x5f37),
@@ -196,7 +201,7 @@ function hydrate(team: DojoUnit[]): RuntimeUnit[] {
     charmReady: u.held === "lucky_charm",
     steady: u.held === "chamomile",
     damageDealt: 0,
-    sparks: u.held === "fizzy_pop" ? MEGA_HEAD_START : 0,
+    sparks: u.charged || u.rule === "wave" ? MEGA_FULL : u.held === "fizzy_pop" ? MEGA_HEAD_START : 0,
   }));
 }
 
@@ -334,6 +339,11 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     if (charmed) used(target, "lucky_charm", "Saved from a knockout");
     if (dealt > 0) eat(target, "hurt");
     if (target.hp <= target.maxHp / 2) eat(target, "low");
+    if (target.hp <= 0 && attacker.rule === "charge" && attacker.hp > 0) {
+      attacker.atk += CHARGE;
+      notes.push(`${attacker.name} grew stronger (+${CHARGE} ⚔)`);
+      used(attacker, "rule", `Knockout! +${CHARGE} ⚔`);
+    }
     return dealt;
   };
 
@@ -485,6 +495,13 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     }
     handleFaint(a);
     handleFaint(b);
+    for (const u of [a, b]) {
+      if (u.rule !== "regrow" || u.hp <= 0 || u.hp >= u.maxHp) continue;
+      const hp = Math.min(REGROW, u.maxHp - u.hp);
+      u.hp += hp;
+      notes.push(`${u.name} sipped his tea (+${hp} ♥)`);
+      used(u, "rule", `Sipped his tea: +${hp} ♥`);
+    }
     pushFrame();
   }
 
@@ -531,10 +548,21 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
   return { frames, outcome, mvpIndex, mvpName: mvp.name, summary, grade: { letter, notes: gNotes } };
 }
 
+/** The list with one moved to a new place. */
+export function slide<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
 export type DojoAction =
   | { type: "pack"; bag: SnackId[] }
   | { type: "give"; snack: SnackId; targetIndex: number }
   | { type: "swap"; from: number; to: number }
+  /** Slides one to a new place in line; the others shuffle along. */
+  | { type: "move"; from: number; to: number }
+  /** One of the three surprises, and which of yours it is for if it needs one. */
+  | { type: "take"; index: number; target?: number }
   | { type: "fight" }
   | { type: "continue" };
 
@@ -570,16 +598,19 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
     // A snack is gone only if it was actually used.
     const team = state.team.map((u, i) => {
       const fin = endFrame?.you[i];
-      return fin?.spent ? { ...u, held: null, treated: false, spent: false } : { ...u, spent: false };
+      const after = { ...u, spent: false };
+      delete after.charged;
+      return fin?.spent ? { ...after, held: null, treated: false } : after;
     });
     // Nobody you have already fought comes back in the same cup.
     const met = [...(state.met ?? []), ...state.rival.map((u) => u.tokenId)];
     const generated = generateRival(
       round,
       createRng(state.seed ^ 0x5f37),
-      [...team.map((u) => u.tokenId), ...met],
+      [...team.map((u) => u.tokenId), ...(state.resting ? [state.resting.tokenId] : []), ...met],
       state.tier,
     );
+    const offer = offerFor(state, team);
     // The last battle of a cup is against the island's boss, who leads two more rivals.
     const boss = round >= TOTAL_ROUNDS ? bossFor(state.tier) : null;
     const rival = boss
@@ -599,6 +630,8 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       rivalLabel: rival.label,
       seed: nextSeed(rng),
       battle: undefined,
+      offer,
+      seen: [...(state.seen ?? []), ...offer.map((s) => s.kind)],
     };
   }
 
@@ -612,6 +645,10 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       if (!team[action.from] || !team[action.to]) return state;
       [team[action.from], team[action.to]] = [team[action.to], team[action.from]];
       return { ...state, team };
+    }
+    case "move": {
+      if (action.from === action.to || !state.team[action.from] || !state.team[action.to]) return state;
+      return { ...state, team: slide(state.team, action.from, action.to) };
     }
     case "pack": {
       if (!state.packing) return state;
@@ -627,9 +664,11 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       if (given.back) bag.push(given.back);
       return { ...state, team, bag };
     }
+    case "take":
+      return takeSurprise(state, action.index, action.target) ?? state;
     case "fight": {
       const battle = resolveDojoBattle(state.team, state.rival, nextSeed(rng));
-      return { ...state, phase: "battle", battle, seed: nextSeed(rng) };
+      return { ...state, offer: undefined, phase: "battle", battle, seed: nextSeed(rng) };
     }
     default:
       return state;

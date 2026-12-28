@@ -43,3 +43,5 @@
   .pack-bag .shelf__name small, .pack-bag .shelf__name em { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .basket .item-icon { transition: none; } }
+/* The boss has just said it, and a short phone needs the room for the shelves. */
+@media (max-height: 700px) and (max-width: 820px) { .pack-bag header p span { display: none; } }

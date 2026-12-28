@@ -80,6 +80,8 @@ async function goHome() {
 }
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
 
+// This phone draws everything without a graphics card, so it can stop answering for a few seconds. Android's box about that would swallow the next taps. It is still counted at the end.
+sh("settings put global hide_error_dialogs 1");
 try {
   sh(`am start -W -n ${APP}/.MainActivity`);
   await attach();
@@ -87,7 +89,7 @@ try {
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
-  await press("14 or over");
+  await press("14 or over", "/Press the pack/.test(document.body.innerText)");
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
   shot("01-pack");
@@ -109,33 +111,39 @@ try {
     await wait(1500);
   }
   check("five Finis", (await state()).finis.length === 5);
+  // One that isn't packed in the app comes from fini.boo and stays on the phone, and one that doesn't exist is an error rather than a web page.
+  const bytes = (id) => page(`fetch('/characters/${id}.glb').then(r=>r.arrayBuffer()).then(b=>b.byteLength,()=>0)`);
+  const far = await bytes(2149);
+  check("fetches a Finiboo that isn't in the app", far > 100000, `${far} bytes`);
+  check("keeps it", await page("fetch('/here.json').then(r=>r.json()).then(l=>l.includes(2149)&&l.length===31)"));
+  check("knows when there is no such Finiboo", (await bytes(99999)) === 0);
   await wait(6000);
   shot("04-choose");
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Pick ");
+  await press("Pick ", "/What should/.test(document.body.innerText)");
   await wait(8000);
   shot("06-link");
-  await press("Weather");
+  await press("Weather", "!!document.querySelector('input')");
   for (let i = 0; i < 4 && !(await page("document.querySelector('.sheet input, input')?.value")); i++) { // a busy phone can take a while to put the cursor there
     await until("!!document.querySelector('input')", 15000);
     const box = await page("(()=>{const r=document.querySelector('input')?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2]})()");
-    if (!box) { await press("Weather"); continue; }
+    if (!box) { await press("Weather", "!!document.querySelector('input')"); continue; }
     await wait(1200);
     touch(...box);
     await wait(1500);
     sh("input text London");
     await wait(1500);
   }
-  await until("!!document.querySelector('.found button')", 25000);
+  await until("!!document.querySelector('.found small')", 25000); // what was looked up, not the towns suggested before typing
   await wait(500);
   shot("07-search");
-  check("finds places", await page("!!document.querySelector('.found button')"));
-  await page("document.querySelector('.found button')?.click()");
+  check("finds places", await page("!!document.querySelector('.found small')"));
+  await page("document.querySelector('.found small')?.closest('button').click()");
   await wait(2500);
   shot("08-pin");
-  await press("Add the widget");
+  await press("Add the widget", "!/on your home screen/.test(document.body.innerText)");
   await wait(3500);
   shot("09-ask-to-add");
   await tapScreen("Android offers to add it", /text="(Add automatically|Add to home screen|Add)"/i);
@@ -156,6 +164,12 @@ try {
   await page("window.__ask=(m,a)=>new Promise(r=>{const o=window.__finiReply,id=9e5+Math.floor(Math.random()*1e5);window.__finiReply=(i,v)=>{if(i===id){window.__finiReply=o;r(v)}else o(i,v)};FiniNative.call(id,m,JSON.stringify(a));setTimeout(()=>r({error:'no answer'}),30000)}).then(JSON.stringify)");
   for (const [source, q] of [["football", "Leeds United"], ["company", "Nintendo"], ["company", "bitcoin"]]) note(`search ${source} ${q}: ${(await page(`__ask('search',{source:'${source}',q:'${q}'})`)).slice(0, 400)}`);
   real.football = JSON.parse(await page("__ask('search',{source:'football',q:'Leeds United'})"))[0] ?? {};
+  // One team from every other sport: found by name, then its last game, its next, and what the scoreboard is told.
+  for (const [sport, q] of [["gridiron", "Kansas City Chiefs"], ["basketball", "Los Angeles Lakers"], ["baseball", "New York Yankees"], ["hockey", "Toronto Maple Leafs"], ["basketball", "Las Vegas Aces"], ["gridiron", "Alabama"]]) {
+    const team = JSON.parse(await page(`__ask('search',{source:'football',q:'${q}'})`)), it = Array.isArray(team) && team.find((t) => t.sport === sport);
+    note(`${it ? "ok  " : "SKIP"} team ${q}: ${JSON.stringify(it || team).slice(0, 200)}`);
+    if (it) note(`     ${await page(`__ask('read',${JSON.stringify({ source: "football", config: it })})`)}`);
+  }
   for (const [source, config] of Object.entries(real)) {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
     note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);
@@ -168,16 +182,17 @@ try {
   shot("11-feed");
   // A snack stands in a different place when somebody is visiting, because the camera steps back.
   const fed = "Object.values(JSON.parse(FiniNative.load()).kept.home.today.fed).reduce((a,b)=>a+b,0)", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
-  for (const [x, y] of [[0.214, 0.65], [0.357, 0.65], [0.643, 0.65], [0.44, 0.65]]) {
-    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * 0.13, 1500);
+  // Under a tall hat the mouth is further down, so a second round drops them lower. The five in a pack are different every time.
+  feeding: for (const down of [0.13, 0.21]) for (const [x, y] of [[0.357, 0.65], [0.643, 0.65], [0.214, 0.65], [0.44, 0.65]]) {
+    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * down, 1500);
     await wait(1500);
-    if ((await page(fed)) > 0) break;
+    if ((await page(fed)) > 0) { note(`fed ${(await state()).favourite} from ${x}, ${down} below the top of its head`); break feeding; }
   }
   shot("12-eat");
   await wait(5000);
   check("a treat is eaten", (await page(fed)) === 1);
   const purse = async () => (await state()).stars, before = await purse();
-  await press("stars. Today");
+  await press("stars. Today", "/Open today's gift/.test(document.body.innerText)");
   await wait(1200);
   await press("Open today's gift", `JSON.parse(FiniNative.load()).stars>${before}`);
   await wait(1200);
@@ -202,7 +217,7 @@ try {
   await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
   await wait(7000);
   shot("15-family");
-  await press("Clan");
+  await press("Clan", "[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')");
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
@@ -223,18 +238,25 @@ try {
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
   // Give it some history, so there are things about the place and it is home for now.
   const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
-  const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
+  // Written behind the page's back, then opened afresh. A page that saves something of its own in between puts back how things were, so look, and do it again.
+  const change = async (o) => {
+    for (let i = 0; i < 3; i++) {
+      await page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}));delete document.documentElement.dataset.ready;setTimeout(()=>location.reload(),0)`);
+      await wait(3000);
+      const open = await until(ready), now = await state();
+      if (Object.keys(o).every((k) => JSON.stringify(now[k]) === JSON.stringify(o[k]))) return open;
+      note("the page saved over the change, trying again");
+    }
+    return false;
+  };
   const has = ["pond", "gnome", "robot", "goal"];
-  await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
-  await page("setTimeout(()=>location.reload(),50)");
-  await wait(3000);
-  check("the app opens again", await until(ready, 60000));
+  check("the app opens again", await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has }));
   check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 240000)); // a slow phone finishes its pictures of the others first
   await wait(4000);
   shot("16-home-with-finds");
 
   // Android can only list what is on a screen that holds still, so the widget does for the taps.
-  await press("Settings");
+  await press("Settings", "!!document.querySelector('[role=switch]')");
   check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
   await wait(800);
   shot("17-settings");
@@ -259,18 +281,32 @@ try {
   await wait(6000);
   check("the app counts what was eaten on the widget", (await page(fed)) === 2, String(await page(fed)));
   shot("24-opened");
+  // Two towns: the pin on the widget goes to the next one, and the app opens in the same place.
+  const title = () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "", traveller = Object.entries((await state()).called).find(([, n]) => n === then?.split(" ·")[0])?.[0];
+  if (traveller) {
+    const london = { value: "51.5,-0.12", label: "London" }, tokyo = { value: "35.69,139.69", label: "Tokyo" };
+    await change({ links: { ...(await state()).links, [traveller]: { source: "weather", config: { ...london, towns: [london, tokyo] } } } });
+    await goHome();
+    const before = title();
+    check("the widget says which town", /· London/.test(before), before);
+    await tapScreen("next place on the widget", /widget:id\/place"/);
+    await wait(9000);
+    shot("24-widget-tokyo");
+    const news = onScreen(/widget:id\/headline"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
+    check("the widget goes to the next town", /· Tokyo/.test(title()) && /°C|warning|check/i.test(news), `${title()}: ${news}`);
+    await tapScreen("open from Tokyo", /widget:id\/words"/);
+    await wait(6000);
+    check("the app is in the same town", await until("document.querySelector('.towns [aria-pressed=true]')?.innerText==='Tokyo'", 20000));
+    shot("24-app-tokyo");
+  }
   // The daily adventure: out, then home with a parcel. The first one is soon after you meet, unless it is late.
   const hour = (minute % 1440) / 60, thinks = async () => onScreen(/widget:id\/name"/)?.node.match(/text="([^"]*)/)?.[1] ?? "";
   if (hour > 11.5 && hour < 20) {
     // The widget is showing the Fini picked from its menu, so make that one the favourite: only the favourite goes out.
     const called = (await state()).called, shown = Number(Object.keys(called).find((id) => called[id] === then?.split(" ·")[0]));
     check("know who is on the widget", shown > 0, then);
-    await change({ favourite: shown });
-    await page("setTimeout(()=>location.reload(),50)");
-    await wait(3000);
-    check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
-    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); await goHome(); };
+    check("pictures for its outings", (await change({ favourite: shown })) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
+    const home = async (o) => { await change(o); await wait(2000); await goHome(); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
@@ -305,6 +341,7 @@ try {
 let log = "";
 try { log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n"); } catch { check("the phone is still running", false); }
 note("---- errors in the phone's log\n" + log);
+note(`stopped answering for a moment ${(log.match(/ANR in/g) ?? []).length} times`);
 check("no crash", !/FATAL EXCEPTION/.test(log));
 note(failed.length ? `${failed.length} FAILED: ${failed.join("; ")}` : "ALL PASSED");
 process.exit(failed.length ? 1 : 0);

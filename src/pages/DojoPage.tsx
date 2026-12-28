@@ -14,6 +14,8 @@ import { cupPrize } from "../game/dojo/cupPrize";
 import { applyGear } from "../game/gear";
 import { ItemIcon } from "../components/ItemIcon";
 import { Basket } from "../components/battle/Basket";
+import { MeetBoss } from "../components/battle/MeetBoss";
+import { Surprises } from "../components/battle/Surprises";
 import { CupEnd } from "../components/battle/CupEnd";
 import { PackBag } from "../components/battle/PackBag";
 import { roundLight } from "../components/battle/stage";
@@ -40,6 +42,8 @@ import {
   stepDojo,
   TOTAL_ROUNDS,
   SNACKS,
+  yours,
+  type MoveId,
   isShaky,
   MEGA_FULL,
   MOVES,
@@ -146,14 +150,14 @@ function DuelHud({
       </div>
       {use && (
         <div className={`duel__use${use.worked ? "" : " is-dud"}`} key={use.item + use.text}>
-          <ItemIcon id={use.item} /> {use.text}
+          {use.item === "rule" ? "✦" : <ItemIcon id={use.item} />} {use.text}
         </div>
       )}
     </section>
   );
 }
 
-const itemName = (id: ItemUse["item"]) =>
+const itemName = (id: SnackId | MoveId) =>
   (id in SNACKS ? SNACKS[id as keyof typeof SNACKS] : MOVES[id as keyof typeof MOVES]).name;
 
 /** One of your three between battles: name, strength, and the snack they carry. */
@@ -179,7 +183,7 @@ function CoachCard({
       className={`coach${selected ? " is-selected" : ""}${offered ? " is-asked" : ""}`}
       aria-pressed={offered ? undefined : selected}
       disabled={!!offered && unit.held === offered}
-      aria-label={offered ? `Give ${SNACKS[offered].name} to ${unit.name}${held ? `, and take ${held.name} back` : ""}` : `${unit.name}, ${unit.atk} attack, ${unit.hp} health${held ? `, carrying ${held.name}` : ""}`}
+      aria-label={offered ? `Give ${SNACKS[offered].name} to ${unit.name}${held ? `, and take ${held.name} back` : ""}` : `${unit.name}, ${unit.atk} attack, ${unit.hp} health${unit.charged ? ", Mega bar full" : ""}${held ? `, carrying ${held.name}` : ""}`}
       onClick={onClick}
     >
       <small>{order}</small>
@@ -288,8 +292,16 @@ function ItemGuide({ mine }: { mine: DojoUnit["family"][] }) {
     <>
       <p>
         A cup is three battles. The last is against the boss, and beating or drawing with them wins the trophy. A loss costs
-        a heart, and the cup ends early if you run out. Select a teammate to see their
-        signature and tap another to swap. A ✦ predicts a matching condition against the displayed rival.
+        a heart, and the cup ends early if you run out. Slide your three along the line to change who fights first, or
+        select one to see their signature and tap another to swap. A ✦ predicts a matching condition against the
+        displayed rival.
+      </p>
+      <p>
+        <b>Bosses:</b> each one has a rule of its own. You see it before you pack, so bring something for it.
+      </p>
+      <p>
+        <b>Surprises:</b> after the first and second battles, three things float down and you take one. It could be a
+        snack, a full Mega bar, a fallen star, a picnic, or a rival who wants to join you until the cup ends.
       </p>
       <p>
         <b>Your bag:</b> you pack it once, before the cup, and it has to last until the end. Between battles you
@@ -481,7 +493,7 @@ function Tournament() {
   const teamName = useTeamStore((s) => s.teamName);
   const { owner, cup, save, recordBattleResult, unsaved, best, resting } = useDojoCareer();
   const [initial] = useState(() => newDojoRun(Math.floor(Math.random() * 2147483647), starters, names));
-  const compatible = cup && (!starters || starters.every((id) => cup.team.some((u) => u.tokenId === id)));
+  const compatible = cup && (!starters || starters.every((id) => yours(cup).some((u) => u.tokenId === id)));
   const [practice, practiceWith] = useState<Practice | null>(null);
   const chosen = compatible ? cup : (resting[squadKey(initial)] ?? initial);
   const run = practice?.run ?? chosen;
@@ -509,6 +521,8 @@ function Tournament() {
   useCupGhosts(run, !practice && !ladder && !!compatible);
   useLeagueGroup();
   const [recap, expand] = useState(false);
+  /** Has seen who waits at the end of this cup, so can go on to pack. */
+  const [met, meet] = useState(false);
   /** The snack lifted out of the basket, by its place in it. */
   const [lifted, lift] = useState<number | null>(null);
   /** The last thing given, until the next change: one tap gives, so one tap must take it back. */
@@ -606,7 +620,7 @@ function Tournament() {
       useDaily.getState().bump("win1");
       useDaily.getState().bump("win2");
     }
-    const ids = run.team.map((u) => u.tokenId);
+    const ids = yours(run).map((u) => u.tokenId);
     const rival = run.matched === "boss" ? bossFor(run.tier).unit.name : run.rivalLabel;
     if (next.phase === "won") remember("cup", "🏆", `We won the ${cupFor(run.tier).name} Cup. I've slept in the ribbon ever since.`, ids);
     else if (run.battle.outcome === "you") remember(run.matched === "boss" ? "boss" : "win", run.matched === "boss" ? "👑" : "⚔️", run.matched === "boss" ? `We beat ${rival}! My knees were knocking so loudly that it thought there were two of me.` : `We beat ${rival} today. I did the squeak. It works.`, ids);
@@ -691,7 +705,7 @@ function Tournament() {
         : frameIdx === 0
           ? `${run.rivalLabel} would like to battle!`
           : treats.length
-            ? treats.map((x) => `${x.name} had some ${itemName(x.item)}! ${x.text.replace("Yum! ", "")}`).join(" · ")
+            ? treats.map((x) => `${x.name} had some ${itemName(x.item as SnackId)}! ${x.text.replace("Yum! ", "")}`).join(" · ")
           : beat.landed > 0 && !(beat.settled && frame.notes.length)
             ? frame.hits[beat.landed - 1].note
             : opener && !beat.settled
@@ -723,7 +737,13 @@ function Tournament() {
     );
   const tournament = cupFor(run.tier);
   if (!practice && run.packing)
-    return <PackBag team={run.team} size={run.packing} go={(bag) => setRun(stepDojo(run, { type: "pack", bag }))} />;
+    return met ? (
+      <PackBag team={run.team} size={run.packing} boss={bossFor(run.tier)} go={(bag) => setRun(stepDojo(run, { type: "pack", bag }))} />
+    ) : (
+      <MeetBoss tier={run.tier} go={() => meet(true)} />
+    );
+  if (!practice && run.phase === "camp" && run.offer)
+    return <Surprises key={run.round} run={run} take={(index, target) => setRun(stepDojo(run, { type: "take", index, target }))} />;
   if (!practice && run.phase === "camp" && !run.matched && isOnline)
     return (
       <main className="fight is-waiting" role="status">
@@ -742,7 +762,7 @@ function Tournament() {
       : run.hearts === 1
         ? "Lose this one and the cup is over."
         : run.round === 1
-          ? "First of three."
+          ? "Slide yours into order. The first in line begins."
           : "Second of three.";
   const scored = run.battle?.outcome;
 
@@ -762,6 +782,10 @@ function Tournament() {
           mode={run.phase === "battle" ? "battle" : "camp"}
           selectedSlot={selectedSlot}
           onSelectUnit={handleUnitClick}
+          onMoveUnit={(from, to) => {
+            setSelectedSlot(null);
+            setRun(stepDojo(run, { type: "move", from, to }));
+          }}
         />
       </Suspense>
       {watching && <div className="fight-tap" aria-hidden="true" onClick={nextBeat} />}
