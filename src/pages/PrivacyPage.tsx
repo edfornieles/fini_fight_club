@@ -81,6 +81,7 @@ export function PrivacyPage() {
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
           <li><b>Open-Meteo</b> (weather and waves), <b>TheSportsDB</b> (teams), <b>Yahoo Finance</b> (companies), <b>CoinGecko</b> (coin prices), <b>Wikipedia</b> (what people are reading about), <b>NOAA</b> (northern lights), the <b>US Geological Survey</b> (earthquakes) and <b>wheretheiss.at</b> (the Space Station) are only contacted if you link a Finiboo to them, or look at them while choosing. They receive what you typed or chose, such as a city, a team or a company, but not your name or email.</li>
+          <li>The day's news that Finiboos talk about comes from Wikipedia's <a href="https://en.wikipedia.org/wiki/Portal:Current_events">current events pages</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), told in their own words. Our server fetches it, and sends nothing about you.</li>
           <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>
           <li>Discord is only contacted if you’re an adult and choose to link your account. We tell it your Finiboo’s family, check once whether you have our original holder role, and don’t keep your Discord details.</li>
         </ul>
