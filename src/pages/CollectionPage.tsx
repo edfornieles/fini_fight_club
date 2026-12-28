@@ -85,7 +85,8 @@ export function CollectionPage() {
   const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
-  const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked;
+  const foundAll = !!starters && roster.every((f) => bench.includes(f.tokenId) || starters.includes(f.tokenId));
+  const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked && !foundAll;
 
   function flash(msg: string) {
     setToast(msg);
@@ -198,9 +199,10 @@ export function CollectionPage() {
       {/* The inside of the back cover, where the next pack is kept. The pack is the button. */}
       <section id="next-pack" className="pack-band">
         <div className="pack-band__words">
-          <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
+          <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : foundAll ? "You found them all" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
+              : foundAll ? "Every Finiboo there is lives in your binder. Your Stars are safe."
               : benchFull ? (serverOwnsCards(accountId ?? null) ? "Swap or retire someone to open another pack." : "This device is full. Sign in and there is room for everyone.")
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
               : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
@@ -213,7 +215,7 @@ export function CollectionPage() {
         ) : (
           <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut aim={aim} /></Suspense></div>
         )}
-        {!packBlocked && (
+        {!packBlocked && !foundAll && (
           <div className="star-bar" role="progressbar" aria-label="Stars towards the next pack" aria-valuemin={0} aria-valuemax={PACK_COST_STARS} aria-valuenow={Math.min(stars, PACK_COST_STARS)}>
             <i style={{ width: `${Math.min(1, stars / PACK_COST_STARS) * 100}%` }} />
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.700l-6.100 3.400 1.200-6.900-5-4.800 6.900-.9z" /></svg>

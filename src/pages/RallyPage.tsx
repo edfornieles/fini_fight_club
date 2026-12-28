@@ -759,7 +759,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               <button className="race-go" disabled={tired} onClick={start}>
                 <span className="race-loud">Race again</span>
               </button>
-              <button className="race-plain" onClick={leave}>
+              <button className="race-plain" onClick={() => { leave(); if (justOpened) selectTrack(justOpened); }}>
                 {justOpened ? `See ${COURSE[justOpened].name}` : "Done"}
               </button>
             </div>
