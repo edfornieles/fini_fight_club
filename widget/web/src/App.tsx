@@ -35,6 +35,7 @@ import { useFiniNames } from "../../../src/state/finiNamesStore";
 import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
 import { paintedLand } from "./painted";
+import { goesToTown, poseIn, sayIn } from "./town";
 import { lightAt, townOf } from "./light";
 import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
@@ -179,7 +180,7 @@ export function App() {
       setReadings((all) => ({ ...all, [readingKey(showing, JSON.parse(key) as Link)]: r }));
       return r;
     }).catch(() => undefined);
-    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk((!r.warn && !r.spell && Math.random() < 0.6 && opinion(showing, lifeFor(link.source, r.sky, phase))) || r.say); });
+    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk((!r.warn && !r.spell && Math.random() < 0.6 && opinion(showing, lifeFor(link.source, r.sky, phase))) || sayIn(r.say, paintedLand(townOf(link)))); });
     const every = setInterval(() => void look(), 10 * 60_000);
     return () => { live = false; clearInterval(every); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,7 +232,7 @@ export function App() {
   // Widget pictures: whoever you are with first, then your best pal.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[readingKey(fini, g.links[fini])]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, city: goesToTown(g.links[fini] ?? NO_LINK), now: poseIn(readings[readingKey(fini, g.links[fini])]?.pose ?? "", paintedLand(townOf(g.links[fini] ?? NO_LINK))) })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.favourite, g.finis.length, screen === "pack", key, showing, !far, reading?.pose, readings[readingKey(g.favourite, g.links[g.favourite])]?.pose]);
@@ -664,6 +665,7 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
       return { text: notMySky(who ? { name: nameOf(who, g.names), place: g.links[who].config.label! } : undefined) };
     }
     const own = reply(asked, { name, reading, told: g.told, full, hour: clock().getHours(), date: clock().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), hearts, last: said.current.filter((l) => !l.me).pop()?.text });
+    own.text = sayIn(own.text, paintedLand(townOf(link)));
     if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
     if (online) {
       try {

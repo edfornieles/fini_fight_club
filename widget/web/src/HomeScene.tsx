@@ -23,12 +23,12 @@ import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, HUM, LEAF, PEER, PLOP, SNEEZE, STAMP, SWELTER, TILTS, WILT } from "./clips";
+import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, HUM, LEAF, PAPER, PEER, PLOP, SNEEZE, STAMP, SWELTER, TILTS, WILT } from "./clips";
 import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
 import { Skyline } from "../../../src/components/three/weather/kit";
-import type { LandName } from "../../../src/components/three/landscapes/scenes";
+import { isCity, type LandName } from "../../../src/components/three/landscapes/scenes";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
 import { Finds, Unwrapped } from "./Found";
@@ -41,6 +41,7 @@ import { useTouch, Warmth } from "./touch";
 import type { FindId } from "./trips";
 import type { Year } from "./seasons";
 import { Visitor } from "./Visitor";
+import { ToastCloud } from "./ToastCloud";
 import { YearLife } from "./YearLife";
 
 export type Panel = "" | "feed" | "play" | "chat";
@@ -227,7 +228,7 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
   });
 
   const [seesIt, setSees] = useState(false);
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), gazing = pose === "toast" && !kind && !panel && !gift, wears: Pose | undefined = busy || pose === "toast" ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, city = isCity(land), stands = kind ? (spell === "long" && WORN[kind]) || (kind === "rain" && city ? PAPER.clip : LIVES[kind].clip) : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };
@@ -235,11 +236,12 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
   if ((!kind && !money && !game) || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
   if (kind !== "wind" && kind !== "storm" && kind !== "tornado" && !money && !game) gust.value = 0;
-  const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
+  const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, city, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
   return (
     <Skyline.Provider value={!!land && !money && !game}>
       {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} eye={eye} />}
       <Place land={money || game ? null : land} name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} game={game} gust={gust} season={year.season} />
+      {gazing && !empty && <ToastCloud actor={actor} phase={phase} sees={sees} />}
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}

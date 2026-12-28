@@ -9,6 +9,8 @@ import { css, mix, rgb } from "./light";
 
 export const LANDS = ["seaside", "mountains", "old-town", "big-city", "london", "new-york", "shanghai", "berlin", "los-angeles", "paris"] as const;
 export type LandName = (typeof LANDS)[number];
+/** Streets, not fields. */
+export const isCity = (land?: LandName | null) => !!land && land !== "seaside" && land !== "mountains";
 
 /* ------------------------------------------------------------------ seaside */
 const cape = (x: number) => 0.3 + 1.45 * smooth(0.9, 1.75, x) ** 0.6 + 4.4 * smooth(1.2, 11, x) + (noise(x * 0.8, 3) - 0.5) * 0.7 * smooth(1, 4, x) + 2 * smooth(14, 30, x);

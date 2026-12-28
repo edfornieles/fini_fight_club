@@ -203,6 +203,20 @@ describe("places", () => {
   });
 });
 
+describe("rain in a city", () => {
+  it("is for hiding under a newspaper, and says so", async () => {
+    const { poseIn, sayIn } = await import("./town");
+    expect(poseIn("rain", "london")).toBe("paper");
+    expect(sayIn("It's raining! I found a leaf AND a puddle!", "new-york")).toBe("It's raining! I found a newspaper AND a puddle!");
+    expect(sayIn("I stand under a big leaf. It mostly works.", "berlin")).toBe("I stand under a big newspaper. It mostly works.");
+    expect(poseIn("snow", "london")).toBe("snow");
+  });
+  it("is still for leaves everywhere else", async () => {
+    const { poseIn, sayIn } = await import("./town");
+    for (const land of [null, "seaside", "mountains"] as const) { expect(poseIn("rain", land)).toBe("rain"); expect(sayIn("I found a leaf.", land)).toBe("I found a leaf."); }
+  });
+});
+
 describe("a Finiboo that isn't in the app yet", () => {
   it("is tried again soon, then once a minute, and says why it isn't here", async () => {
     const { onTheWay, pause } = await import("./coming");
