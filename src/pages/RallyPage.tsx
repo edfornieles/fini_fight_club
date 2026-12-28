@@ -7,6 +7,7 @@ import { ItemIcon as GearPicture } from "../components/ItemIcon";
 import { formatWait, MAX_ENERGY, msToNext, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
+import { keepAwake } from "../lib/audio";
 import { altitude } from "../components/rally/Kart";
 import { careers, raced, readRecord, recordKey } from "../game/rally/records";
 import { sendTimes } from "../lib/rallyBoard";
@@ -189,6 +190,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     score.current ??= createScore(audio.current);
     void audio.current.resume();
   }
+  useEffect(() => keepAwake(() => audio.current), []);
   function ping(freq: number, time = 0.14, delay = 0) {
     const c = audio.current;
     if (!sound || !c) return;
