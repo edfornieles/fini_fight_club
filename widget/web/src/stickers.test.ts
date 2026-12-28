@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import moments from "../../stickers/moments.json";
-import more from "../../stickers/more.json";
 import { roster } from "../../../src/game/run/roster";
 
 const at = (f: string) => new URL(`../../stickers/app/stickers/${f}`, import.meta.url);
@@ -44,12 +43,9 @@ describe("the stickers for WhatsApp", () => {
     expect(s.emojis.length).toBeLessThanOrEqual(3);
     expect(s.accessibility_text.length).toBeLessThanOrEqual(255);
   });
-  it("star real Finiboos, a different one each time", () => {
-    expect(new Set(moments.map((m) => m.fini)).size).toBe(moments.length);
+  it("star real Finiboos, none of them more than three times", () => {
+    expect(new Set(moments.map((m) => m.id)).size).toBe(moments.length);
+    for (const m of moments) expect(moments.filter((x) => x.fini === m.fini).length).toBeLessThanOrEqual(3);
     for (const m of moments) expect(roster.some((f) => f.tokenId === m.fini)).toBe(true);
-  });
-  it("have more to come, all real Finiboos, none of them twice", () => {
-    expect(new Set([...moments, ...more].map((m) => m.id)).size).toBe(moments.length + more.length);
-    for (const m of more) expect(roster.some((f) => f.tokenId === m.fini)).toBe(true);
   });
 });

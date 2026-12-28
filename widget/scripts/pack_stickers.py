@@ -1,6 +1,5 @@
 """Turns the frames from stickers.mjs into what WhatsApp takes. Needs Pillow and ffmpeg.
    python3 widget/scripts/pack_stickers.py
-   python3 widget/scripts/pack_stickers.py more    the ones in more.json, into out/more/ and out/gifs/, leaving the pack alone
 Writes widget/stickers/app/stickers/ (the stickers, their tray picture and contents.json, as the app and WhatsApp read them), out/gifs/, and
 out/finiboo.wastickers, the same pack as one file for sticker apps.
 WhatsApp's rules (github.com/WhatsApp/stickers): 512x512, 500 KB at most when moving, 10 seconds at most, 3 to 30 in a pack, a still 96x96 tray picture under 50 KB."""
@@ -10,12 +9,10 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent.parent / "stickers"
-extra = sys.argv[1:] == ["more"]
-OUT, GIFS = HERE / "out", HERE / "out" / "gifs"
-PACK = OUT / "more" if extra else HERE / "app" / "stickers"
+OUT, PACK, GIFS = HERE / "out", HERE / "app" / "stickers", HERE / "out" / "gifs"
 FPS, MOST = 15, 480_000
-moments = json.loads((HERE / ("more.json" if extra else "moments.json")).read_text())
-only = set(sys.argv[1].split(",")) if len(sys.argv) > 1 and not extra else None
+moments = json.loads((HERE / "moments.json").read_text())
+only = set(sys.argv[1].split(",")) if len(sys.argv) > 1 else None
 for d in (PACK, GIFS): d.mkdir(parents=True, exist_ok=True)
 
 
@@ -38,7 +35,6 @@ def sticker(m):
 with ThreadPoolExecutor() as pool:
     for line in pool.map(sticker, [m for m in moments if not only or m["id"] in only]): print(line)
 
-if extra: sys.exit()
 made = [m for m in moments if (PACK / f"{m['id']}.webp").exists()]
 if "hi" not in [m["id"] for m in made]: sys.exit("Some are still missing, so no pack yet")
 tray = Image.open(PACK / "hi.webp").convert("RGBA")
@@ -47,7 +43,7 @@ tray.thumbnail((96, 96), Image.LANCZOS)
 icon = Image.new("RGBA", (96, 96))
 icon.paste(tray, ((96 - tray.width) // 2, (96 - tray.height) // 2))
 icon.save(PACK / "tray.png")
-(PACK / "contents.json").write_text(json.dumps({"identifier": "finiboo_moments_1", "name": "Finiboo", "publisher": "Finiboo", "tray_image_file": "tray.png", "image_data_version": "1", "avoid_cache": False,
+(PACK / "contents.json").write_text(json.dumps({"identifier": "finiboo_moments_1", "name": "Finiboo", "publisher": "Finiboo", "tray_image_file": "tray.png", "image_data_version": "2", "avoid_cache": False,
     "publisher_email": "", "publisher_website": "https://fini.boo", "privacy_policy_website": "", "license_agreement_website": "", "animated_sticker_pack": True,
     "stickers": [{"image_file": f"{m['id']}.webp", "emojis": m["emoji"], "accessibility_text": m["alt"]} for m in made]}, ensure_ascii=False, indent=1) + "\n")
 with zipfile.ZipFile(OUT / "finiboo.wastickers", "w", zipfile.ZIP_STORED) as z:

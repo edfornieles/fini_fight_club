@@ -3,7 +3,7 @@
  "name": "Finiboo",
  "publisher": "Finiboo",
  "tray_image_file": "tray.png",
- "image_data_version": "1",
+ "image_data_version": "2",
  "avoid_cache": false,
  "publisher_email": "",
  "publisher_website": "https://fini.boo",
@@ -167,6 +167,86 @@
     "💨"
    ],
    "accessibility_text": "Nova runs so fast it leaves dust behind"
+  },
+  {
+   "image_file": "morning.webp",
+   "emojis": [
+    "☀️",
+    "🌅"
+   ],
+   "accessibility_text": "Fern has a long morning stretch"
+  },
+  {
+   "image_file": "tired.webp",
+   "emojis": [
+    "🥱",
+    "😩"
+   ],
+   "accessibility_text": "Fern gives a huge yawn"
+  },
+  {
+   "image_file": "birthday.webp",
+   "emojis": [
+    "🎂",
+    "🥳"
+   ],
+   "accessibility_text": "Wags the fox dances in a party hat, holding a cake"
+  },
+  {
+   "image_file": "congrats.webp",
+   "emojis": [
+    "👏",
+    "🎊"
+   ],
+   "accessibility_text": "Wags the fox claps as fast as it can"
+  },
+  {
+   "image_file": "missyou.webp",
+   "emojis": [
+    "🥺",
+    "💕"
+   ],
+   "accessibility_text": "Floss leans out, looking for you"
+  },
+  {
+   "image_file": "monday.webp",
+   "emojis": [
+    "😑",
+    "📅"
+   ],
+   "accessibility_text": "Ember the fire dragon is fed up already"
+  },
+  {
+   "image_file": "hungry.webp",
+   "emojis": [
+    "😋",
+    "🍽️"
+   ],
+   "accessibility_text": "Nimbus the cloud holds a rumbling tummy, dreaming of a doughnut"
+  },
+  {
+   "image_file": "welcome.webp",
+   "emojis": [
+    "🙇",
+    "😌"
+   ],
+   "accessibility_text": "Bolt takes a deep and very pleased bow"
+  },
+  {
+   "image_file": "happened.webp",
+   "emojis": [
+    "👀",
+    "❓"
+   ],
+   "accessibility_text": "Scout peers forward, eyes wide"
+  },
+  {
+   "image_file": "okay.webp",
+   "emojis": [
+    "👌",
+    "🙂"
+   ],
+   "accessibility_text": "Button the mushroom gives a small, happy nod"
   }
  ]
 }
