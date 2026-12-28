@@ -265,4 +265,4 @@ export const SCENES: Record<LandName, Scene> = { seaside, mountains: alps, "old-
 /** The places ed has agreed to. Only these are ever shown; without any, everyone stays in the meadow. */
 export const SHOWN: readonly LandName[] = [];
 /** Painted, but only to be judged: this art may not be released. Shown in the simulated phone and nowhere else. */
-export const SAMPLES: readonly LandName[] = ["london", "new-york", "shanghai"];
+export const SAMPLES: readonly LandName[] = ["london", "new-york", "shanghai", "berlin"];

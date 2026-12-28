@@ -13,10 +13,10 @@ const SKIES = ["clear", "cloud", "fog", "rain", "storm", "tornado", "snow", "win
 const GAMES = { matchday: "Match day", playing: "Playing now", bigwin: "Big win", win: "Win", draw: "Draw", loss: "Loss", bigloss: "Big loss", match: "Between games", rest: "Summer break" }; // the names are pretend.ts's
 const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${source}&sky=`]), ...SKIES.map((s) => [`meadow-${s}`, `source=weather&sky=${s}`]), ...MONEY.map((m) => [`garden-${m}`, `source=company&sky=&pose=${m}&series=1,2,3,4,5,6,7,8`]), ...Object.entries(GAMES).map(([k, name]) => [`pitch-${k}`, `source=football&sky=&game=${name}`])];
 // `cities` photographs the painted ones, which are samples: they go in widget/samples, for the simulated phone only.
-const cities = only === "cities", lands = ["london", "new-york", "shanghai"].flatMap((l) => SKIES.map((s) => [`${l}-${s}`, `source=weather&where=${l}&sky=${s}`]));
+const cities = only === "cities", lands = ["london", "new-york", "shanghai", "berlin"].flatMap((l) => SKIES.map((s) => [`${l}-${s}`, `source=weather&where=${l}&sky=${s}`]));
 const jobs = (cities ? lands : scenes).flatMap(([name, ask]) => ["day", "dusk", "night"].map((phase) => ({ name: `${name}-${phase}`, size: [1200, 800], ask: `film=1&fini=0&${ask}&phase=${phase}` })));
 if (!cities) for (let bed = 0; bed < 6; bed++) for (const sad of ["", "-sad"]) jobs.push({ name: `flower-${bed}${sad}`, size: [240, 400], ask: `flower=${bed}${sad ? "&sad" : ""}` });
-const todo = jobs.filter((j) => cities || j.name.includes(only));
+const todo = jobs.filter((j) => j.name.includes(cities ? process.argv[3] ?? "" : only)); // `cities berlin` does just that one
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const save = (file, url) => { writeFileSync(file, Buffer.from(url.split(",")[1], "base64")); console.log(file.split("/").pop(), Math.round(statSync(file).size / 1024) + " KB"); };

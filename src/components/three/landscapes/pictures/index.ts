@@ -1,5 +1,6 @@
 /** Places painted as pictures: how each was cut, and where its pieces stand. All positions are in the picture's own pixels. */
 import type { LandName } from "../scenes";
+import berlinBox from "./berlin/layers.json";
 import londonBox from "./london/layers.json";
 import newYorkBox from "./new-york/layers.json";
 import shanghaiBox from "./shanghai/layers.json";
@@ -74,5 +75,11 @@ export const PICTURES: Partial<Record<LandName, PictureOf>> = {
     left: { tall: 2.55, foot: [[0, 1580], [160, 1570], [340, 1490], [520, 1435], [740, 1380], [880, 1300]], stir: [[1100, 160, 560, 380, 5], [500, 180, 420, 380, 3.5], [190, 640, 90, 120, 2.5], [654, 690, 60, 100, 2.5]] },
     right: { tall: -2.45, foot: [[2130, 1290], [2220, 1300], [2440, 1390], [2640, 1450], [2880, 1540]], stir: [[2620, 300, 260, 300, 4], [2760, 620, 130, 160, 5], [2700, 1050, 200, 240, 3]] },
     lamps: [[-3.6, 2.4, 0.6], [3.4, 2.7, -1.2]],
+  }),
+  berlin: city("berlin", {
+    boxes: berlinBox, wall: 14.3, canopy: { cut: [610, 0, 1580, 560], tall: 1.9 },
+    left: { tall: 3, foot: [[0, 1738], [170, 1716], [330, 1575], [470, 1490], [560, 1385], [680, 1315], [800, 1300]], stir: [[1150, 160, 560, 380, 5], [560, 260, 300, 300, 3.5], [360, 920, 150, 130, 2.5], [620, 1080, 130, 160, 2.5], [120, 1380, 140, 140, 2]] },
+    right: { tall: -2.45, foot: [[2270, 1440], [2390, 1480], [2510, 1510], [2590, 1590], [2880, 1730]], stir: [[2380, 350, 130, 480, 4], [2720, 720, 180, 220, 3], [2470, 1020, 130, 200, 3], [2560, 1290, 160, 110, 2.5]] },
+    lamps: [[-4, 3.6, 0.6], [4.2, 3.8, -1.6]],
   }),
 };
