@@ -1,4 +1,5 @@
 /** One living Fini: it breathes, blinks, looks at things, squashes when it lands and plays its moves. */
+import { type Wings, wingsOf } from "./wings";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { type ThreeElements, useFrame } from "@react-three/fiber";
 import { AnimationMixer, Euler, type Group, LoopOnce, LoopRepeat, type Object3D, Quaternion, Vector3 } from "three";
@@ -84,6 +85,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         if (st.done) next.fadeOut(0); // mid-move: it comes in when the move ends
         else st.now = { clip: stands, action: next, at: 0 };
         if (!first) return;
+        wings.current ??= wingsOf(root);
         mixer.update(0.01);
         const box = measure(root);
         st.scale = fit(box);
@@ -106,6 +108,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       return () => { things.current = null; d.off(); };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [root, pose, team?.join()]);
+    const wings = useRef<Wings | null>(null);
+    useEffect(() => () => { wings.current?.fold(); wings.current = null; }, [root]);
     useEffect(() => () => { mixer?.stopAllAction(); idle.current = null; st.now = null; st.done?.(); st.done = null; }, [mixer, st]);
 
     useImperativeHandle(api, () => ({
@@ -204,6 +208,8 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         arm.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
       }
 
+      wings.current?.beat(d, st.t);
+
       // Turn the head towards whatever it is watching.
       let yaw = 0, pitch = 0;
       if (st.look && holder.current) {
@@ -231,7 +237,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       if (st.face && st.t > st.faceUntil) st.face = null;
       if (st.hand && st.t > st.handUntil) st.hand = null;
       if (st.t > st.blinkAt + 0.13) st.blinkAt = st.t + 1.8 + Math.random() * 3.6;
-      const face = st.hand ?? st.face ?? (pose && pose !== "fan" ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
+      const face = st.hand ?? st.face ?? (pose && pose !== "fan" && pose !== "wrapped" ? POSES[pose].face : mood), blink = lively && st.t > st.blinkAt && !SHUT.has(face), key = face + blink;
       if (key !== st.worn) { wear(root, face, blink); st.worn = key; }
     });
 

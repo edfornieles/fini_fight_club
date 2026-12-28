@@ -69,6 +69,25 @@ function hiss(at: number, len: number, vol: number, from: number, to: number, q 
   s.stop(t + len + 0.02);
 }
 
+/** Air that comes and goes softly: louder to the middle, then away. */
+function swell(at: number, len: number, vol: number, from: number, to: number, peak = 0.6) {
+  const a = audio();
+  if (!a) return;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at;
+  s.buffer = noise;
+  s.loop = true;
+  f.type = "bandpass";
+  f.Q.value = 0.7;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.linearRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + len * peak);
+  g.gain.linearRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(out);
+  s.start(t);
+  s.stop(t + len + 0.05);
+}
+
 /** A wooden thumb-piano note. */
 const pluck = (f: number, at = 0, vol = 0.18) => {
   tone(f, at, 0.9, vol);
@@ -98,6 +117,14 @@ export const sound = {
   miss: () => { tone(300, 0, 0.4, 0.16, "sine", 0.45); },
   heart: (n = 0) => { pluck(note(5 + (n % 6)), 0, 0.09); },
   purr: () => { hiss(0, 0.18, 0.16, 110, 90, 4); },
+  /** One quick breath, in or out. */
+  pant: (out: boolean) => { hiss(0, 0.17, out ? 0.075 : 0.045, out ? 1150 : 700, out ? 520 : 1300, 1.1); if (out) tone(300, 0, 0.12, 0.018, "triangle", 0.8); },
+  /** Pulling at something much too heavy. `n` is how hard. */
+  strain: (n = 1) => { for (let i = 0; i < 9; i++) tone(210 + n * 22 + i * 5, i * 0.045, 0.06, 0.05 + n * 0.012, "triangle", 1.04); },
+  /** Something very heavy, landing. */
+  drop: () => { tone(92, 0, 0.42, 0.42, "sine", 0.42); hiss(0, 0.12, 0.34, 900, 240, 0.8); tone(520, 0.01, 0.5, 0.05, "triangle", 0.98); tone(505, 0.17, 0.4, 0.03, "triangle", 0.98); tone(105, 0.17, 0.2, 0.16, "sine", 0.6); },
+  /** A stiff back, or an old gate. */
+  creak: (n = 0) => { for (let i = 0; i < 7; i++) tone(330 + n * 60 + i * 24 + (i % 2) * 30, i * 0.034, 0.045, 0.05, "sawtooth", 1.08); },
   /** Two soft beats of a heart. */
   pulse: () => { tone(74, 0, 0.16, 0.2, "sine", 0.7); tone(62, 0.19, 0.2, 0.13, "sine", 0.7); },
   /** Jumping in a puddle. `hard` is 0 to 1. */
@@ -113,6 +140,28 @@ export const sound = {
   /** Humming to itself. Each time you hear one, the tune has got a little further. */
   hum: (n = 0) => { const s = [4, 5, 7, 5, 4, 2, 4][n % 7]; tone(note(s, 262), 0, 0.42, 0.09, "triangle", 1.01); tone(note(s, 262) * 2, 0.01, 0.3, 0.016); },
   /** One long breath out. */
+  /** One foot of a march: a little drum, and the tune it has in its head. */
+  march: (n = 0) => { tone(118, 0, 0.13, 0.22, "sine", 0.55); hiss(0, 0.05, 0.1, 1900, 1200, 0.8); if (n % 2) hiss(0.2, 0.035, 0.05, 2600, 1800, 0.8); pluck(note([4, 4, 5, 7, 5, 4, 2, 4][n % 8]), 0.01, 0.12); },
+  /** One light foot of a run. */
+  step: (n = 0) => { tone(150 + (n % 2) * 18, 0, 0.07, 0.13, "sine", 0.6); hiss(0, 0.04, 0.06, 1700, 900, 0.9); },
+  /** Standing very straight. */
+  salute: () => { pluck(note(4), 0, 0.12); pluck(note(4), 0.12, 0.1); pluck(note(9), 0.24, 0.16); },
+  /** Blowing on something hot. */
+  blow: () => { swell(0, 0.55, 0.09, 900, 1500, 0.4); },
+  /** A long sip. */
+  sip: () => { for (let i = 0; i < 7; i++) hiss(i * 0.1, 0.09, 0.035, 2400 + i * 160, 3300 + i * 160, 3); },
+  gulp: (n = 0) => { tone(240 + n * 26, 0, 0.12, 0.17, "sine", 0.6); plip(0.07, 0.05); },
+  hic: () => { tone(430, 0, 0.09, 0.2, "triangle", 2.1); hiss(0, 0.04, 0.09, 2200, 1400, 1); },
+  /** A paw on the inside of the glass. */
+  knock: (n = 0) => { tone(1180 + (n % 2) * 90, 0, 0.09, 0.15, "triangle", 0.82); tone(330, 0, 0.07, 0.2, "sine", 0.7); hiss(0, 0.02, 0.12, 3000, 2000, 1); },
+  /** In, and out again: as long as its breath is. */
+  breath: (way: "in" | "out") => { if (way === "in") { swell(0, 4, 0.05, 420, 1100, 0.75); [0, 2, 4].forEach((s, i) => tone(note(s, 196), i * 1.1, 3.4, 0.022, "sine", 1)); } else { swell(0, 5.6, 0.055, 900, 300, 0.18); [5, 2, 0].forEach((s, i) => tone(note(s, 196), i * 1.5, 3.6, 0.018, "sine", 1)); } },
+  /** Something very old and very light, in your paws. */
+  moon: () => { [0, 4, 7, 9, 12].forEach((s, i) => tone(note(s, 523), i * 0.13, 1.7, 0.035)); tone(note(0, 131), 0, 2.4, 0.05, "triangle", 1); },
+  /** A page coming off. */
+  tear: () => { for (let i = 0; i < 6; i++) hiss(i * 0.028, 0.045, 0.2, 2300 + i * 380, 3600 + i * 380, 0.8); },
+  /** The lights, going by overhead. */
+  shimmer: () => { for (let i = 0; i < 9; i++) tone(note(5 + Math.floor(Math.random() * 8), 392), i * 0.23, 1.5, 0.012); },
   sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
   /** A star going over. */
   shoot: () => { for (let i = 0; i < 14; i++) tone(note(14 - (i % 7)) * 1.5, i * 0.085, 0.5, 0.02 * (1 - i / 18)); hiss(0, 1.3, 0.03, 5200, 1500, 0.8); },
