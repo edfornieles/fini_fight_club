@@ -28,7 +28,7 @@ const pack = async (p) => { await tap(btn(p, "Pack your snacks")); await tap(btn
 const give = async (p) => { for (let i = 0; i < 3; i++) { const g = btn(p, "Give"); if (!(await g.count())) break; await tap(g); await p.waitForTimeout(400); } };
 const now = (p) => p.evaluate((K) => JSON.parse(localStorage.getItem(K)).cup, K);
 const quick = async (p) => { await give(p); await tap(btn(p, "Battle")); await tap(btn(p, /Skip/)); await p.locator(".is-over").waitFor(); await tap(p.locator(".is-over .fight-foot .fb-button--light").last()); await p.waitForTimeout(600); return now(p); };
-const pick = (p, c) => p.locator(".cup-pick .fight-choice button", { hasText: c }).click();
+const pick = (p, c) => tap(p.locator(".cup-pick .fight-choice button", { hasText: c }));
 try {
   const p = await page(11);
   await p.goto("http://localhost:5199/run"); await p.locator(".cup-pick").waitFor(); await settle(p, 12000);
