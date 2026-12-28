@@ -21,6 +21,10 @@ android {
         buildConfigField 'String', 'SUPABASE_URL', setting('FINI_SUPABASE_URL')
         buildConfigField 'String', 'SUPABASE_ANON_KEY', setting('FINI_SUPABASE_ANON_KEY')
     }
+    // The key for Google Play is never in this repository. Without FINI_KEYSTORE the release comes out unsigned, which is enough to check that it builds.
+    def keystore = System.getenv('FINI_KEYSTORE')
+    if (keystore) signingConfigs { release { storeFile file(keystore); storePassword System.getenv('FINI_KEYSTORE_PASSWORD'); keyAlias System.getenv('FINI_KEY_ALIAS'); keyPassword System.getenv('FINI_KEY_PASSWORD') } }
+    buildTypes { release { if (keystore) signingConfig signingConfigs.release } }
     buildFeatures { buildConfig true }
     // The built page (npm run widget:build) goes in as assets/web.
     // The stickers for WhatsApp go in as assets/stickers, unsqueezed so they can be handed over as they are.

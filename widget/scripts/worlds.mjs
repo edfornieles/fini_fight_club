@@ -15,7 +15,7 @@ const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${sou
 // `cities` photographs the painted ones, which are samples: they go in widget/samples, for the simulated phone only.
 const cities = only === "cities", lands = ["london", "new-york", "shanghai", "berlin"].flatMap((l) => SKIES.map((s) => [`${l}-${s}`, `source=weather&where=${l}&sky=${s}`]));
 const jobs = (cities ? lands : scenes).flatMap(([name, ask]) => ["day", "dusk", "night"].map((phase) => ({ name: `${name}-${phase}`, size: [1200, 800], ask: `film=1&fini=0&${ask}&phase=${phase}` })));
-if (!cities) for (let bed = 0; bed < 6; bed++) for (const sad of ["", "-sad"]) jobs.push({ name: `flower-${bed}${sad}`, size: [240, 400], ask: `flower=${bed}${sad ? "&sad" : ""}` });
+if (!cities) for (const mood of ["up", "shut", "down", "bigdown"]) for (let step = 0; step < 5; step++) jobs.push({ name: `flower-${mood}-${step}`, size: [300, 540], ask: `flower=${step}&mood=${mood}` }); // open, shut, bowed and hanging, at five heights
 const todo = jobs.filter((j) => j.name.includes(cities ? process.argv[3] ?? "" : only)); // `cities berlin` does just that one
 
 /** The last touch on every photograph, the way a film is graded: soft far away, deeper colour, light that spills, warm sun and cool shade. */
@@ -67,7 +67,7 @@ await Promise.all([0, 1, 2].map(async () => {
     } else {
       await page.waitForSelector("canvas");
       await page.waitForTimeout(6000);
-      save(`${out}${job.name}.webp`, await page.evaluate(() => document.querySelector("canvas").toDataURL("image/webp", 0.86)));
+      save(`${out}${job.name}.webp`, await page.evaluate(() => { const c = document.createElement("canvas"), g = c.getContext("2d"), from = document.querySelector("canvas"); c.width = from.width; c.height = from.height; g.filter = "contrast(1.1) saturate(1.1)"; g.drawImage(from, 0, 0); return c.toDataURL("image/webp", 0.86); }));
     }
     await page.close();
   }

@@ -255,7 +255,7 @@ const lightIn = (scene: string, phase: DayPhase) => {
   const by = phase === "night" && /^(pitch-(playing|bigwin|win|draw|loss|bigloss)|(gridiron|basketball|baseball|hockey)-(win|loss))$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
   return ({ day: [1, 1, 1], dusk: [1, 0.9, 0.86], night: [0.7, 0.74, 0.96] } as Record<DayPhase, number[]>)[phase].map((x, i) => x * by[i]);
 };
-const BEDS = [[112, 722, 276], [84, 668, 243], [222, 622, 214], [176, 590, 194], [578, 590, 192], [598, 656, 223]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
+const BEDS = [[112, 664], [158, 660], [204, 664], [250, 660], [590, 660], [642, 664]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
 
 function World({ source, scene, light, reading: r, phase, finds, seen }: { source: string; scene: string; light: number[]; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
   const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = /-(storm|tornado)$/.test(scene) ? "" : finds.join(), hung = specialAt(clock()) === "lights";
@@ -266,8 +266,8 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
     const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, load = (src: string) => new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
     c.fillStyle = phase === "night" ? "#33509a" : phase === "dusk" ? "#eda8b4" : "#8fd0f4";
     c.fillRect(0, 0, w, h);
-    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, before = r?.series[r.series.length - n - 1], sorted = [3, 4, 2, 5, 1, 0];
-    const beds = sorted.map((bed) => ({ bed, i: bed - 7 + n })).filter(({ i }) => i >= 0 && n > 1).map(({ bed, i }) => ({ bed, i, src: `/worlds/flower-${bed}${v[i] < (i ? v[i - 1] : before ?? v[i]) ? "-sad" : ""}.webp` }));
+    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, lo = Math.min(...v), hi = Math.max(...v), span = Math.max(hi - lo, Math.abs(hi) * 0.02), mood = /bigdown|tears/.test(r?.pose ?? "") ? "bigdown" : /down|shut/.test(r?.pose ?? "") ? r!.pose : "up";
+    const beds = v.slice(0, -1).map((p, i) => ({ bed: i + 7 - n, src: `/worlds/flower-${mood}-${Math.round((0.5 + (p - (hi + lo) / 2) / span) * 4)}.webp` }));
     void Promise.all([load(`/worlds/${scene}-${phase}.webp`), Promise.all(beds.map((b) => load(b.src))), Promise.all(put.split(",").map((id) => { const f = id && desk.frames(0, id); return f ? load(f[0]) : null; }))]).then(([b, flowers, things]) => {
       if (!live) return;
       const shape = w / h, wide = shape > 1.4;
@@ -278,19 +278,6 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
       c.scale(k, k);
       c.translate(-x0, -y0);
       if (b) c.drawImage(b, 0, 0, W, H);
-      if (place === "garden" && r && r.series.length > 7) {
-        const m = r.series.slice(-22), lo = Math.min(...m), hi = Math.max(...m), glow = phase !== "day" || r.pose === "shut", top = y0 + high * (wide ? 0.04 : 0.25);
-        const spot = (p: number, i: number) => [x0 + across * (-0.01 + (1.02 * i) / (m.length - 1)), top + high * 0.11 * (1 - (hi === lo ? 0.5 : (p - lo) / (hi - lo)))];
-        c.strokeStyle = "#5a4a48cc"; c.lineWidth = 2.5; c.beginPath(); m.forEach((p, i) => { const [x, y] = spot(p, i); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
-        const round = (x: number, y: number, q: number, a: string, z: string) => { const l = c.createRadialGradient(x, y, 0, x, y, q); l.addColorStop(0, a); l.addColorStop(1, z); return l; };
-        m.forEach((p, i) => {
-          const [x, y] = spot(p, i), last = i === m.length - 1, on = glow || last, q = last ? 17 : 11, cy = y + 5 + q;
-          if (on) { c.fillStyle = round(x, cy, q * 3, "#ffc46a70", "#ffc46a00"); c.beginPath(); c.arc(x, cy, q * 3, 0, 7); c.fill(); }
-          c.fillStyle = round(x - q * 0.25, cy - q * 0.3, q * 1.3, on ? "#fff6cf" : ["#ff99a8", "#ffe09e", "#b8a8ff"][i % 3], on ? "#ffb65c" : ["#e0708a", "#eab95c", "#8f7be0"][i % 3]);
-          c.beginPath(); c.ellipse(x, cy, q, q * 0.92, 0, 0, 7); c.fill();
-          c.fillStyle = "#5a4450"; c.fillRect(x - q * 0.36, y + 2, q * 0.72, 5);
-        });
-      }
       if (!/garden|pitch/.test(place) && hung) {
         const spans = wide ? 4 : 3, top = y0 + high * (wide ? 0.03 : 0.25), step = (across * 1.04) / spans / 20, sag = high * 0.075;
         const wire = Array.from({ length: spans * 20 + 1 }, (_, i) => { const u = (i % 20) / 20; return [x0 - across * 0.02 + step * i, top + sag * 4 * u * (1 - u)]; });
@@ -303,8 +290,7 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
         });
       }
       c.filter = lit;
-      const lo = Math.min(...v), hi = Math.max(...v);
-      beds.forEach(({ bed, i }, j) => { const f = flowers[j], [x, y, size] = BEDS[bed], q = (size / 250) * (0.75 + 0.75 * (hi === lo ? 0.5 : (v[i] - lo) / (hi - lo))); if (f) c.drawImage(f, x - 120 * q, y - 320 * q, 240 * q, 400 * q); });
+      beds.forEach(({ bed }, j) => { const f = flowers[j], [x, y] = BEDS[bed]; if (f) c.drawImage(f, x - 142 + (/down/.test(mood) ? 22 : 0), y - 451, 285, 513); });
       for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], [x, y, z] = SPOTS[i]; if (q) c.drawImage(q, x - z / 2, y - z, z, z); }
       c.restore();
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 44; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); const far = 0.5 + rnd() * 0.6; c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 2.6 * far * unit, 1.4 * far * unit); c.restore(); }
