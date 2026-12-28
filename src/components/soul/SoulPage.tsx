@@ -11,27 +11,34 @@ import { displayFiniName, useFiniNames } from "../../state/finiNamesStore";
 import { useFiniRecords } from "../../state/finiRecords";
 import { recordFor, useDojoCareer } from "../../state/dojoStore";
 import { moodLinkFor, useMoodLinks, type MoodLink } from "../../state/moodLinkStore";
+import { skip } from "../../state/askLove";
 import { keepEdge } from "../../world/edge";
 import { inkOf } from "../../world/soul";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { arrive, keepPicture, settled } from "./arrival";
 import { SoulScene, timesFor, type Step } from "./SoulScene";
-import { SOULS, under, type Choice } from "./souls";
+import { SOULS, under } from "./souls";
+import { askFor } from "../three/football/teams";
+import { Find } from "./Find";
 import "./soul.css";
 
 const HOLD = 1500; // ms
+/** With nothing to hold: long enough to see what today is, then it goes in by itself. */
+const GLANCE = 900, GOES_IN = 1100;
 const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-export default function SoulPage({ tokenId }: { tokenId: number }) {
+/** `given`: they have already said what they love, so there is no ring and nothing to hold. */
+export default function SoulPage({ tokenId, given }: { tokenId: number; given?: MoodLink }) {
   useFiniNames((s) => s.namesByToken);
   const fini = roster.find((f) => f.tokenId === tokenId), name = displayFiniName(fini ?? { tokenId, name: `Finiboo ${tokenId}` }), home = `/fini/${tokenId}`, go = useNavigate();
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   // Starts at what it has now.
-  const [front, setFront] = useState(() => Math.max(0, SOULS.findIndex((s) => s.id === moodLinkFor(tokenId)?.sourceId)));
+  const [front, setFront] = useState(() => Math.max(0, SOULS.findIndex((s) => s.id === (given ?? moodLinkFor(tokenId))?.sourceId)));
   const turn = useRef(front), hold = useRef(0);
-  const [step, setStep] = useState<"choose" | "ask" | "hold" | "moment">("choose"), [all, setAll] = useState(false);
+  const [step, setStep] = useState<"choose" | "ask" | "hold" | "moment">(given ? "hold" : "choose"), [all, setAll] = useState(false);
   const [link, setLink] = useState<MoodLink | null>(null), [reading, setReading] = useState<MoodReading | null>(null), [failed, setFailed] = useState(false);
-  const souls = useMemo(() => SOULS.map((s) => under(s, reading?.weather)), [reading?.weather]), soul = souls[front];
+  const team = (link ?? given)?.config.team, sport = (team ? askFor(team).sport : null) ?? reading?.game?.sport; // known before the scores are in, for the teams we know
+  const souls = useMemo(() => SOULS.map((s) => under(s, reading?.weather, sport)), [reading?.weather, sport]), soul = souls[front];
   const [seen, setSeen] = useState(""), [leaving, setLeaving] = useState(false), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (step !== "choose") heading.current?.focus({ preventScroll: true }); }, [step]);
 
@@ -81,7 +88,7 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
     const t = window.setTimeout(() => resolve({ sourceId: soul.id, config: {} }).then((r) => { if (live && !linkFailed(r.headline)) setPeek({ id: soul.id, r }); }, () => {}), 260);
     return () => { live = false; window.clearTimeout(t); };
   }, [soul, step, resolve]);
-  const told = reading ?? (peek?.id === soul.id ? peek.r : null);
+  const told = reading ?? (peek?.id === soul.id ? peek.r : null), shown = useMemo(() => ({ ...told, sport }), [told, sport]);
 
   const asked = useRef(0);
   const look = (config: Record<string, string>) => {
@@ -92,7 +99,9 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
     setStep("hold");
     resolve(l).then((r) => { if (mine === asked.current) { setReading(r); setFailed(linkFailed(r.headline)); } }, () => { if (mine === asked.current) setFailed(true); });
   };
-  const again = () => { asked.current++; hold.current = 0; setReading(null); setLink(null); setFailed(false); setStep(step === "hold" && soul.ask ? "ask" : "choose"); };
+  const [itself, setItself] = useState(!!given);
+  useEffect(() => { if (given) look(given.config); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const again = () => { setItself(false); asked.current++; hold.current = 0; setReading(null); setLink(null); setFailed(false); setStep(step === "hold" && soul.ask ? "ask" : "choose"); };
 
   // ---- the moment
   const left = useRef(false);
@@ -100,18 +109,32 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
     if (left.current) return;
     left.current = true;
     setLeaving(true);
-    window.setTimeout(() => go(home), still ? 200 : 650);
-  }, [go, home, still]);
+    window.setTimeout(() => go(home, { replace: !!given }), still ? 200 : 650); // Back must not play it again
+  }, [go, home, still, given]);
   const begin = () => {
     if (!link || !reading || failed || step === "moment") return;
     hold.current = 1;
     useMoodLinks.getState().setLink(tokenId, link);
     void countOnce("spark");
+    skip(); // answered
     keepEdge(tokenId, link, reading);
     remember("link", "", inkOf(link.sourceId, reading), [tokenId]);
     arrive(tokenId, link.sourceId, reading, clanColor(fini?.clan));
     setStep("moment");
   };
+  const start = useRef(begin);
+  start.current = begin;
+  useEffect(() => {
+    if (!itself || step !== "hold" || !reading || failed) return;
+    const from = performance.now() + GLANCE;
+    let frame = 0;
+    const tick = (t: number) => {
+      hold.current = still ? 0 : Math.max(0, Math.min(1, (t - from) / GOES_IN));
+      if (t - from >= GOES_IN) start.current(); else frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [itself, step, reading, failed, still]);
   // However the picture is getting on, nobody waits here for ever.
   useEffect(() => {
     if (step !== "moment") return;
@@ -121,12 +144,12 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
   // Walked away half way through, by the browser's own button: there is no arriving.
   useEffect(() => () => { if (!left.current) settled(); }, []);
 
-  const credit = moodSourceById(soul.id)?.credit, scene: Step = step === "ask" ? "hold" : step;
+  const credit = reading?.credit ?? moodSourceById(soul.id)?.credit, scene: Step = step === "ask" ? "hold" : step;
   return (
     <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--mid": soul.sky[1], "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0], "--line": `color-mix(in srgb, ${soul.sky[0]} 45%, #0b1030)` } as CSSProperties} onKeyDown={keys}>
       <div className="soul__scene" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
-          <SoulScene tokenId={tokenId} souls={souls} front={front} turn={turn} step={scene} hold={hold} told={told ?? NOTHING} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />
+          <SoulScene tokenId={tokenId} souls={souls} front={front} turn={turn} step={scene} hold={hold} told={shown} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />
         </ArenaErrorBoundary>
       </div>
       <div className="soul__bank" aria-hidden="true" />
@@ -165,7 +188,7 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
       {step === "hold" && (
         <section className="soul__panel" aria-live="polite">
           <h2 ref={heading} tabIndex={-1}>{failed ? "I looked everywhere. Nothing." : reading ? brief(reading.now ?? plain(reading.headline)) : `${name} is looking`}</h2>
-          {failed ? <button type="button" className="fb-button soul__go" onClick={again}>Try another</button> : <Hold hold={hold} still={still} ready={!!reading} label={`Hold to let ${soul.ask ? "it" : soul.it} in`} onDone={begin} />}
+          {failed ? <button type="button" className="fb-button soul__go" onClick={again}>Try another</button> : !itself && <Hold hold={hold} still={still} ready={!!reading} label={`Hold to let ${soul.ask ? "it" : soul.it} in`} onDone={begin} />}
           <div className="soul__quiet">{!failed && <button type="button" onClick={again}>Something else</button>}{credit && <a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a>}</div>
         </section>
       )}
@@ -180,7 +203,6 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
     </main>
   );
 }
-const NOTHING = {};
 /** Room for two lines under the glass. The rest comes home with it. */
 const brief = (said: string) => said.length > 70 ? said.match(/^.+?[.!?](?= )/)?.[0] ?? said : said;
 const shortly = (r: MoodReading | null) => (r?.subject ?? "it").replace(/^The /, "the ");
@@ -210,25 +232,6 @@ function Hold({ hold, ready, still, label, onDone }: { hold: { current: number }
       onClick={(e) => { if (e.detail === 0 || still) done.current(); }}>
       <span>{!ready ? "One second" : early ? "Keep holding" : label}</span>
     </button>
-  );
-}
-
-function Find({ ask, onPick }: { ask: NonNullable<(typeof SOULS)[number]["ask"]>; onPick: (c: Choice) => void }) {
-  const [q, setQ] = useState(""), [found, setFound] = useState<Choice[] | null>(null), [looking, setLooking] = useState(false), typed = q.trim();
-  useEffect(() => {
-    if (!ask.find || typed.length < 2) { setFound(null); setLooking(false); return; }
-    let live = true;
-    setLooking(true);
-    const t = window.setTimeout(() => ask.find!(typed).then((f) => { if (live) { setFound(f); setLooking(false); } }, () => { if (live) { setFound([]); setLooking(false); } }), 280);
-    return () => { live = false; window.clearTimeout(t); };
-  }, [typed, ask]);
-  const list = found ?? ask.popular;
-  return (
-    <form className="soul__find" onSubmit={(e) => { e.preventDefault(); if (found?.[0] && !looking) onPick(found[0]); }}>
-      {ask.find && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ask.hint} aria-label={ask.question} autoComplete="off" enterKeyHint="search" maxLength={60} />}
-      {found?.length === 0 && !looking ? <p role="status">{ask.none}</p>
-        : <ul data-found={!!found || undefined}>{list.map((c) => <li key={`${c.label} ${c.detail ?? ""}`}><button type="button" onClick={() => onPick(c)}>{c.label}{found && c.detail && <small>{c.detail}</small>}</button></li>)}</ul>}
-    </form>
   );
 }
 

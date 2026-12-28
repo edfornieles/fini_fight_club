@@ -3,6 +3,7 @@ import { type MutableRefObject, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, type Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector3 } from "three";
 import { useDrawn } from "../weather/kit";
+import type { Colours } from "./days";
 
 export type Wool = {
   how: "" | "held" | "whirled" | "knitted";
@@ -12,18 +13,19 @@ export type Wool = {
 };
 const N = 34, WIDE = 0.19, v = new Vector3(), w = new Vector3(), mid = new Vector3(), was = new Vector3();
 
-export function Scarf({ wool, colours: [a, b] }: { wool: MutableRefObject<Wool>; colours: [string, string] }) {
+export function Scarf({ wool, colours: [a, b, c = b] }: { wool: MutableRefObject<Wool>; colours: Colours }) {
   const mesh = useRef<Mesh>(null), pins = useRef<(Mesh | null)[]>([]);
   const map = useDrawn(() => {
-    const c = document.createElement("canvas"), g = c.getContext("2d")!;
-    c.width = 128; c.height = 64;
-    g.fillStyle = a; g.fillRect(0, 0, 64, 64);
+    const cv = document.createElement("canvas"), g = cv.getContext("2d")!;
+    cv.width = 128; cv.height = 64;
+    g.fillStyle = a; g.fillRect(0, 0, 128, 64);
     g.fillStyle = b; g.fillRect(64, 0, 64, 64);
+    if (c !== b) { g.fillStyle = c; g.fillRect(86, 0, 20, 64); }
     for (let x = 0; x < 128; x += 8) for (let y = 0; y < 64; y += 8) { g.fillStyle = (x / 8 + y / 8) % 2 ? "rgba(40,20,50,.07)" : "rgba(255,255,255,.1)"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 5); g.lineTo(x + 8, y); g.lineTo(x + 8, y + 3); g.lineTo(x + 4, y + 8); g.lineTo(x, y + 3); g.fill(); } // stitches
-    const t = new CanvasTexture(c);
+    const t = new CanvasTexture(cv);
     t.wrapS = RepeatWrapping; t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
     return t;
-  }, [a, b]);
+  }, [a, b, c]);
   const m = useDrawn(() => new MeshStandardMaterial({ map, roughness: 0.95, side: DoubleSide, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.14 }), [map]);
   const needle = useDrawn(() => new MeshStandardMaterial({ color: "#e9c48c", roughness: 0.5 }), []);
   const g = useDrawn(() => {

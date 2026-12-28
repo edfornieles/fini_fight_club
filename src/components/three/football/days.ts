@@ -2,6 +2,8 @@
  *  readings do that. This only says what a kind of day looks and feels like. */
 import type { DayPhase } from "../../../lib/daylight";
 import { blend, type DayPart } from "../../../lib/dayparts";
+import { FACTS, type Sport } from "./sports";
+import { kitOf, type Look, teamCalled } from "./teams";
 
 /** The names Sources.java gives. "match" is an ordinary day between games, "rest" is when there are none for weeks. */
 export const FOOTBALL = ["matchday", "playing", "bigwin", "win", "draw", "loss", "bigloss", "match", "rest"] as const;
@@ -12,13 +14,20 @@ export const isFootball = (s: string | undefined): s is Football => (FOOTBALL as
 export type Game = {
   kind: Football;
   /** The team's name, and who they are playing. */ us: string; foe: string; home: boolean;
-  /** Goals, once it is over: ours, theirs. */ score: [number, number] | null;
+  /** Goals: ours, theirs. While it is on too, when somebody tells us. */ score: [number, number] | null; /** How far in it is, in minutes. */ minute?: number;
   /** The game on the board: when it starts, in milliseconds. 0 when only the day is known, or nothing is. */ kick: number;
   /** The next one after that, the same way, and the nights until it (-1: none known). */ next: number; sleeps: number;
   /** The last few results, oldest first, from W, D and L. */ form: string;
-  /** Two colours to paint things. */ colours: [string, string];
+  /** What to paint things in: the home shirt, what goes with it, and a third. */ colours: Colours;
+  /** Football, when it doesn't say. */ sport?: Sport; /** How the shirt is made up. */ look?: Look;
 };
-export const COLOURS: [string, string] = ["#e5395c", "#ffffff"];
+export type Colours = readonly string[];
+export const COLOURS: Colours = ["#e5395c", "#ffffff", "#33283f"];
+/** The game in its team's real colours. Sources only knows what TheSportsDB says, which is often the badge's. */
+export function dressed(g: Game): Game {
+  const sport = g.sport ?? "soccer", kit = kitOf(g.us, teamCalled(g.us, sport) ? sport : null, g.colours);
+  return { ...g, sport, colours: kit.colours, look: kit.look };
+}
 export const NO_GAME: Game = { kind: "rest", us: "", foe: "", home: true, score: null, kick: 0, next: 0, sleeps: -1, form: "", colours: COLOURS };
 
 export type Ground = {
@@ -50,14 +59,24 @@ export function litBy(k: Football, phase: DayPart): string {
   return "#" + [0, 1, 2].map((i) => Math.round((at(a, i) * at(b, i)) / 255).toString(16).padStart(2, "0")).join("");
 }
 
-/** The plate along the bottom of the scoreboard. Times are on this phone's clock. */
+/** Did something just happen? 1 a cheer, -1 a groan. A goal always is. A basket only is when it changes who is ahead, or gets a team a long way clear. */
+export function swing(was: Game | null, is: Game): -1 | 0 | 1 {
+  if (!was?.score || !is.score || was.kind !== "playing" || is.kind !== "playing" || was.us !== is.us || was.foe !== is.foe) return 0;
+  const ours = is.score[0] - was.score[0], theirs = is.score[1] - was.score[1], by = Math.sign(ours - theirs) as -1 | 0 | 1;
+  if (is.sport !== "basketball") return ours + theirs > 0 ? by : 0; // one taken back is nobody's cheer
+  const before = was.score[0] - was.score[1], after = is.score[0] - is.score[1], big = FACTS.basketball.big;
+  return (by > 0 && ((before <= 0 && after > 0) || (before < big && after >= big))) || (by < 0 && ((before >= 0 && after < 0) || (before > -big && after <= -big))) ? by : 0;
+}
+
+/** The plate along the top of the scoreboard. Times are on this phone's clock. */
 export function notice(g: Game): string {
+  const over = FACTS[g.sport ?? "soccer"].over;
   const time = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   if (g.kind === "matchday") return g.kick ? `TODAY ${time(g.kick)}` : "TODAY";
-  if (g.kind === "playing") return "PLAYING NOW";
+  if (g.kind === "playing") return g.minute ? `PLAYING NOW ${g.minute}'` : "PLAYING NOW";
   if (g.kind === "rest") return g.sleeps > 0 ? `${g.sleeps} SLEEPS TO GO` : "SEE YOU SOON";
-  if (g.kind === "match") return !g.score && g.foe && g.kick && g.kick < g.next ? "FULL TIME" : g.sleeps > 1 ? `${g.sleeps} SLEEPS TO GO` : g.sleeps === 1 ? "TOMORROW!" : "FULL TIME";
-  return "FULL TIME";
+  if (g.kind === "match") return !g.score && g.foe && g.kick && g.kick < g.next ? over : g.sleeps > 1 ? `${g.sleeps} SLEEPS TO GO` : g.sleeps === 1 ? "TOMORROW!" : over;
+  return over;
 }
 /** Black or white, whichever can be read on it. */
 export function inkOn(c: string) {

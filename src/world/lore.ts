@@ -78,6 +78,7 @@ const MATCHES = {
   Beat: ["Ran round the garden with my arms out. Still am, as I write this.", "Shouted so loud that a bird fell off its branch. It's fine. It supports us too.", "I kicked every kick from the sofa. You're welcome, everyone."],
   "Lost to": ["We don't talk about it. I've been under the scarf since the whistle.", "I've written to the referee. In crayon. In capitals.", "Had one long sigh. A door closed by itself."],
   "Drew with": ["Nobody won, so I hugged both ends of the scarf.", "One point. I've put it somewhere safe."],
+  "Playing now": ["It's ON. This page is wobbly because I'm jumping.", "Writing this with one eye. The other one's on the ball."],
   "Next up": ["Already wearing the scarf. In bed. In the bath.", "Can't sleep. Practised my celebration eleven times."],
 } as const;
 /** Everything else it can be linked to. The keys are DiaryEntry.page. */

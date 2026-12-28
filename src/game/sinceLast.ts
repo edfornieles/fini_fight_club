@@ -38,7 +38,7 @@ export function sinceLast({ tokenId, now, lastSeen, told, battles, races, pages 
   const recent = (at: number) => at > told && at <= now && now - at < 7 * DAY;
   const battle = battles.find((b) => b.ids.includes(tokenId) && recent(b.at)), race = races.find((r) => r.fini === tokenId && recent(r.at));
   // A page is dated from the start of its day, so today's own page (which has only just begun) waits for tomorrow.
-  const page = pages.find((p) => p.at !== undefined && p.fact && !/^Next up/.test(p.fact) && daysApart(pageDay(p.at), now) >= 1 && daysApart(lastSeen, pageDay(p.at)) >= 0);
+  const page = pages.find((p) => p.at !== undefined && p.fact && !/^(Next up|Playing now)/.test(p.fact) && daysApart(pageDay(p.at), now) >= 1 && daysApart(lastSeen, pageDay(p.at)) >= 0);
   if (page) said.push(`${daysApart(pageDay(page.at!), now) === 1 ? "Yesterday" : page.when}: ${page.fact!.replace(/[.\s]+$/, "")}.`, page.words);
   else if (battle && (!race || battle.at > race.at)) {
     const who = rivalName(battle.rival);

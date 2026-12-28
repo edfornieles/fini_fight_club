@@ -4,7 +4,7 @@ import type { MoodReading } from "../lib/moodSources";
 import type { WeatherKind } from "../lib/weather";
 
 type Felt = { felt: string; /** After the fact. */ after: string; card: string };
-type Read = Pick<MoodReading, "mood" | "headline" | "subject" | "kind" | "pose" | "weather" | "moon" | "now">;
+type Read = Pick<MoodReading, "mood" | "headline" | "subject" | "kind" | "pose" | "weather" | "moon" | "now" | "game">;
 
 const SKY = (k: WeatherKind | undefined): [string, string] => {
   switch (k) {
@@ -26,8 +26,10 @@ export function feltOf(sourceId: string, r: Read): Felt {
   switch (sourceId) {
     case "weather": { const [after, card] = SKY(r.weather); return { felt: "Oh. That felt like swallowing the sky.", after, card }; }
     case "sports": {
+      if (r.game?.kind === "playing") return { felt: "Oh. They're PLAYING. Right now. My feet are running and I'm not.", after: / winning /.test(r.headline) ? "I daren't breathe. We're winning." : / losing /.test(r.headline) ? "There's still time. There's always still time." : "Anything could happen. I might be sick.",
+        card: `${it} are on right now. Shh.` };
       const beat = / beat /i.test(r.headline), lost = / lost to /i.test(r.headline);
-      return { felt: "Oh. Forty thousand people just shouted, and it was all in my chest.", after: beat ? "So that's what winning is. I need to run somewhere." : lost ? "So that's what losing is. I'd like a snack and no questions." : "I can't sit still until the next one.",
+      return { felt: `Oh. ${/basketball|hockey/.test(r.game?.sport ?? "") ? "Twenty" : "Forty"} thousand people just shouted, and it was all in my chest.`, after: beat ? "So that's what winning is. I need to run somewhere." : lost ? "So that's what losing is. I'd like a snack and no questions." : "I can't sit still until the next one.",
         card: beat ? `${it} won. I haven't sat down since.` : lost ? `${it} lost. Please send snacks.` : `I'm with ${it} now. Scarf on.` };
     }
     case "company": case "coin": {

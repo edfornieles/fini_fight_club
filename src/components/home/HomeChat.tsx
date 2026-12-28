@@ -92,13 +92,13 @@ function useNews(tokenId: number, linked: LinkedMood) {
   return news;
 }
 
-/** Your favourite at the top of the home page. `gift`: it has something for you. `tell`: what it says as you open that. */
-export function HomeChat({ tokenId, name, linked, gift, tell }: { tokenId: number; name: string; linked: LinkedMood; gift: boolean; tell: string | null }) {
+/** Your favourite at the top of the home page. `gift`: it has something for you. `tell`: what it says as you open that. `wonders`: it still doesn't know what they love. */
+export function HomeChat({ tokenId, name, linked, gift, tell, wonders }: { tokenId: number; name: string; linked: LinkedMood; gift: boolean; tell: string | null; wonders: boolean }) {
   const [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false), [aloud, setAloud] = useState(false);
   const reply = useCallback((text: string) => { setAloud(true); setSaid(text); }, []);
   const news = useNews(tokenId, linked), [offers] = useState(gift);
   useOpened(tokenId, news);
-  const words = said ?? (news === null ? "" : offers ? `${news} I got you something. Press the bubble.` : news);
+  const words = said ?? (news === null ? "" : offers ? `${news} I got you something. Press the bubble.` : wonders ? `${news} I still don't know what you love, by the way.` : news);
   useEffect(() => { if (tell) { setAloud(false); setSaid(tell); } }, [tell]);
   return (
     <>

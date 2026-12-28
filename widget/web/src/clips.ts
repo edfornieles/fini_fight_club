@@ -73,6 +73,11 @@ export const KICK = { clip: "fin_custom_kick", back: 24 / 30, thump: 34 / 30, wo
 export const CANTLOOK = { clip: "fin_custom_cantlook", hides: 12 / 30, peeps: 64 / 30, no: 94 / 30, breath: 132 / 30 };
 export const APPLAUD = { clip: "fin_custom_applaud", claps: [30, 42, 54, 66, 78, 90, 102].map((f) => f / 30), nods: 122 / 30 };
 export const KNIT = { clip: "fin_custom_knit", clicks: [0, 12, 24, 36, 48, 60, 72, 84, 154].map((f) => (f + 3) / 30), lifts: 100 / 30, nods: 118 / 30 };
+/** At the other sports, with the ball, the bat or the stick. */
+export const SHOOT = { clip: "fin_custom_shoot", takes: 15 / 30, bounce: 34 / 30, dips: 50 / 30, lets: 58 / 30, yes: 92 / 30 };
+export const THROW = { clip: "fin_custom_throw", takes: 14 / 30, back: 28 / 30, lets: 42 / 30, looks: 68 / 30 };
+export const SWING = { clip: "fin_custom_swing", ready: 12 / 30, pitch: 26 / 30, hits: 44 / 30, over: 52 / 30, looks: 70 / 30 };
+export const SLAP = { clip: "fin_custom_slap", taps: [18 / 30, 26 / 30], back: 38 / 30, hits: 46 / 30, over: 54 / 30, yes: 72 / 30 };
 /** In between, when nothing in particular is happening. */
 export const SNEEZE = { clip: "fin_custom_sneeze", ahs: [10 / 30, 30 / 30, 44 / 30], choo: 51 / 30, who: 70 / 30, wipes: 95 / 30 };
 export const HUM = { clip: "fin_custom_hum", notes: [22, 38, 52, 68, 82, 134, 148].map((f) => f / 30), twirls: 100 / 30, oh: 156 / 30, shy: 165 / 30 };

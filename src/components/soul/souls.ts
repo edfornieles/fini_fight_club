@@ -4,6 +4,7 @@ import { findTowns } from "../../lib/forecast";
 import { moodSourceById } from "../../lib/moodSources";
 import { tooHeavy } from "../../lib/tooHeavy";
 import type { WeatherKind } from "../../lib/weather";
+import type { Sport } from "../three/football/sports";
 
 export type Choice = { label: string; detail?: string; config: Record<string, string> };
 /** Top of the sky, middle, low down, its light, and the sparks it is made of. */
@@ -30,14 +31,15 @@ const ALL: Soul[] = [
   { id: "moon", name: "The Moon", it: "the Moon", line: "Grows, shrinks, and drags the sea about.", wants: "Is it heavy?", sky: ["#0c1138", "#33418f", "#a9b4ee", "#fff3cf", "#fff8e2"] },
   { id: "weather", name: "The weather", it: "the weather", line: "The real sky over any town on Earth.", wants: "Will I get wet? I don't mind.", sky: ["#2f7fe0", "#7cc6ff", "#fff0c9", "#ffe58a", "#ffffff"],
     ask: { question: "Whose sky?", hint: "Any town or city", none: "I can't find that town.", find: async (q) => (await findTowns(q)).map((t) => town(t.name, t.where, t.at)), popular: [town("London", "", "51.507,-0.128"), town("Tokyo", "", "35.690,139.692"), town("New York", "", "40.714,-74.006"), town("Reykjavík", "", "64.135,-21.895"), town("Lagos", "", "6.454,3.395"), town("Sydney", "", "-33.868,151.207")] } },
-  { id: "wonder", name: "Anything you love", it: "it", line: "A band, a game, an animal, a black hole. It feels it when the world is thinking about it.", wants: "Anything? ANYTHING?", sky: ["#3b1a6e", "#a24bd6", "#ffc4e6", "#ffd9f6", "#ffe066"],
+  // Off since 28 Dec 2026: Wikipedia's counts come a day late and nothing in them is ever sad. Finiboos already linked to a page keep it.
+  { id: "wonder", off: true, name: "Anything you love", it: "it", line: "A band, a game, an animal, a black hole. It feels it when the world is thinking about it.", wants: "Anything? ANYTHING?", sky: ["#3b1a6e", "#a24bd6", "#ffc4e6", "#ffd9f6", "#ffe066"],
     ask: { question: "What do you love?", hint: "Anything at all", none: "I can't find that, or it's too heavy for me.", popular: [page("Minecraft"), page("Taylor Swift"), page("Octopus"), page("Studio Ghibli"), page("Black holes", "Black hole"), page("Formula One"), page("Pizza"), page("BTS")],
       find: async (q) => {
         const r = await json(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=prefixsearch&gpssearch=${encodeURIComponent(q)}&gpslimit=10&prop=description|pageprops&ppprop=disambiguation&redirects=1`);
         return (Object.values(r?.query?.pages ?? {}) as any[]).filter((p) => !p.pageprops && !tooHeavy(p.title, p.description)).sort((a, b) => a.index - b.index).slice(0, 6).map((p) => ({ label: p.title, detail: p.description, config: { page: p.title } }));
       } } },
   { id: "sports", name: "A team", it: "the team", line: "Every win. Every loss. Every referee.", wants: "Do I get a scarf?", sky: ["#0d4a3c", "#2f9d63", "#d8f5b0", "#fff6c9", "#ffffff"],
-    ask: { question: "Which team?", hint: "Any team, any sport", none: "I can't find that team.", popular: ["Arsenal", "Liverpool", "Manchester City", "Celtic", "Barcelona", "Los Angeles Lakers", "Kansas City Chiefs"].map((team) => ({ label: team, config: { team } })),
+    ask: { question: "Which team?", hint: "Football, NBA, NFL, NHL, MLB", none: "I can't find that team.", popular: ["Arsenal", "Liverpool", "Manchester City", "Celtic", "Barcelona", "Los Angeles Lakers", "Kansas City Chiefs"].map((team) => ({ label: team, config: { team } })),
       find: async (q) => (await moodSourceById("sports")!.fields[0].suggest!(q)).map((s) => ({ label: s.value, detail: s.detail, config: { team: s.value } })) } },
   { id: "lights", name: "The northern lights", it: "the northern lights", line: "Storms on the Sun, felt here two days later.", wants: "Will it tickle?", sky: ["#04122e", "#0b4a5e", "#2fbf94", "#7dffc8", "#d49bff"] },
   { id: "company", name: "A company", it: "the company", line: "Millions of people, one wobbly line.", wants: "Do they have a canteen?", sky: ["#1f7a6d", "#6fcf97", "#fff2b8", "#fff0a8", "#ff9ec4"],
@@ -57,4 +59,6 @@ export const SOULS = ALL.filter((s) => !s.off);
 const NIGHT: Sky = ["#0b1440", "#2f4596", "#b4c1f2", "#fff3cf", "#fff8e2"], GREY: Sky = ["#3d5680", "#7f9dc4", "#dfe8f5", "#e3efff", "#ffffff"];
 const DARK: Sky = ["#1d2547", "#4b5a8c", "#c2cbe8", "#fff0a8", "#ffffff"], WHITE: Sky = ["#4a6fa8", "#a3c4e8", "#f2f7ff", "#ffffff", "#ffffff"];
 const OVER: Partial<Record<WeatherKind, Sky>> = { "clear-night": NIGHT, grey: GREY, fog: GREY, drizzle: GREY, rain: GREY, ice: GREY, downpour: DARK, storm: DARK, hail: DARK, snow: WHITE, "heavy-snow": WHITE };
-export const under = (soul: Soul, weather?: WeatherKind): Soul => { const sky = soul.id === "weather" && weather && OVER[weather]; return sky ? { ...soul, sky } : soul; };
+/** A team's is what it plays on: grass, a wooden floor, an evening under lights, a summer afternoon, ice. */
+const PLAYED: Partial<Record<Sport, Sky>> = { basketball: ["#5b2414", "#d9772f", "#ffe2b0", "#ffe7b8", "#fff3d6"], gridiron: ["#122a4d", "#2f6f8f", "#cfe9b8", "#fff6c9", "#ffffff"], baseball: ["#1f63b8", "#79bdf2", "#f3e2b4", "#fff6c9", "#ffffff"], hockey: ["#12386b", "#5aa7dc", "#eaf8ff", "#ffffff", "#dff4ff"] };
+export const under = (soul: Soul, weather?: WeatherKind, sport?: Sport): Soul => { const sky = soul.id === "weather" ? weather && OVER[weather] : soul.id === "sports" && sport && PLAYED[sport]; return sky ? { ...soul, sky } : soul; };

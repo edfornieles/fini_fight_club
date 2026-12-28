@@ -203,6 +203,8 @@ function Them({ tokenId }: { tokenId: number }) {
         {pickedNow && isBud && bench.includes(tokenId) && <Link className="them__join" to={`/start?join=${tokenId}`}>Put {name} on the team</Link>}
 
         {town && <p className="town-credit">{creditFor(town)}</p>}
+        {/* The scoreboard is in the picture, so whose scores they are is too. */}
+        {linked.football && linked.reading?.credit && <p className="town-credit"><a href={linked.reading.credit.href} target="_blank" rel="noreferrer">{linked.reading.credit.words}</a></p>}
 
         {/* Small and quiet, on the edge, as in the app. */}
         <div className="them__dock" role="toolbar" aria-label={`Things to do with ${name}`}>
