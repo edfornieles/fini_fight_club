@@ -1,0 +1,26 @@
+name: Temporary pictures
+on:
+  push:
+    branches: [claude/project-thread-tdgcbc]
+    paths: [look/pay.mjs, .github/workflows/tmp-back.yml]
+concurrency: { group: back, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy: { fail-fast: false, matrix: { what: [393x780x2_2, 393x780x2_5, 320x568x2_5, 1440x860x1_2] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          bash look/patch.sh
+          VITE_SUPABASE_URL=http://sb.test VITE_SUPABASE_ANON_KEY=x npx vite --port 5200 &
+          sleep 6
+          timeout 400 node look/pay.mjs ${{ matrix.what }}
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look/out; git commit -qm "Temporary pictures"; for i in 1 2 3 4 5 6; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 5 + 1)); done
