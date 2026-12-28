@@ -87,7 +87,7 @@ export function CollectionPage() {
   }, [pockets, find]);
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
-  const openOffers = mat.offers.filter((o) => o.mine).length;
+  const openOffers = mat.offers.filter((o) => o.mine && !o.said).length;
   const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
