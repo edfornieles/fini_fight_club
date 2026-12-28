@@ -7,7 +7,6 @@ import EXPRESSIONS from "../../../public/face/expressions.json";
 import type { Fini } from "../../game/run/roster";
 import { clanColor } from "../../lib/clanColor";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
-import type { GearId } from "../../game/gear";
 import type { LarderId, Owned, shelves } from "../../lib/larder";
 import { favouriteFood } from "../../world/home";
 import { applyExpression, applyMoodFace } from "../../lib/finiFaceMood";
@@ -15,7 +14,7 @@ import { BannerCloth } from "../TeamBanner";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { DojoHall, GRASS, point, SEAT, unpoint } from "./DojoHall";
 import { FiniModel } from "./FiniModel";
-import { type Flight, Larder, Worn } from "./Larder";
+import { type Flight, Larder } from "./Larder";
 
 type Place = { x: number; z: number; turn: number };
 const AWAKE: Record<"wide" | "narrow", Place[]> = {
@@ -50,7 +49,6 @@ type Props = {
   /** What you have picked up. */
   held: LarderId | null;
   flying: Flight | null;
-  wearing: Partial<Record<number, GearId>>;
   onPick: (id: number) => void;
   /** The board is being written on. */
   naming: boolean;
@@ -61,7 +59,6 @@ type Props = {
   onThing: (id: LarderId) => void;
   onGrab: (id: LarderId) => void;
   onDrop: (id: LarderId, to: number | null) => void;
-  onTakeOff: (id: number) => void;
   onPantry: () => void;
   /** Pressed on nothing in particular. */
   onNothing: () => void;
@@ -82,7 +79,7 @@ export default function TeamRoom3D(props: Props) {
   );
 }
 
-function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, things, layout, held, flying, wearing, onPick, naming, onName, onNamed, onBanner, onThing, onGrab, onDrop, onTakeOff, onPantry, onNothing }: Props) {
+function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, things, layout, held, flying, onPick, naming, onName, onNamed, onBanner, onThing, onGrab, onDrop, onPantry, onNothing }: Props) {
   const seats = team.map((f, i) => (narrow && asleep(f.tokenId) ? ASLEEP_NARROW : AWAKE[narrow ? "narrow" : "wide"])[i]);
   const near = seats[team.findIndex((f) => f.tokenId === picked)];
   const { camera, size } = useThree(), open = view === "all", showing = useRef(open ? layout.high : 0), [aim, setAim] = useState<number | null>(null);
@@ -110,7 +107,6 @@ function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, nam
           </Suspense>
         </ArenaErrorBoundary>
       ))}
-      {(view === "all" || view === "close") && team.map((f, i) => { const on = wearing[f.tokenId]; return on && !(flying?.to === f.tokenId && flying.item === on) && <group key={f.tokenId} position={[seats[i].x + (asleep(f.tokenId) && !(narrow && i === 0) ? -0.5 : 0.5), SEAT, seats[i].z + 0.42]}><Worn key={on} id={on} onPress={() => onTakeOff(f.tokenId)} /></group>; })}
       <Larder things={things} {...layout} showing={showing} held={held} flying={flying} whoIsAt={whoIsAt} mouthOf={mouthOf} onPress={onThing} onGrab={onGrab} onAim={setAim} onDrop={onDrop} onPantry={onPantry} onNothing={onNothing} />
     </>
   );

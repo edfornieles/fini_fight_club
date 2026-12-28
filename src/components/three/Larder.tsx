@@ -215,15 +215,3 @@ function Sign({ at, size, empty, onPress }: { at: [number, number, number]; size
     </group>
   );
 }
-
-/** What someone has on, standing at the corner of their cushion, away from their face. Press it and they take it off. */
-export function Worn({ id, onPress }: { id: Owned["id"]; onPress: () => void }) {
-  const g = useRef<Group>(null), model = useItem(id), s = useRef(0.001);
-  useFrame(({ clock }, delta) => { s.current = MathUtils.damp(s.current, 1, 9, Math.min(delta, 0.05)); g.current!.scale.setScalar(s.current * 0.44); g.current!.position.y = 0.24 + Math.sin(clock.elapsedTime * 1.8) * 0.015; g.current!.rotation.y = Math.sin(clock.elapsedTime * 0.9) * 0.35; });
-  return (
-    <group onClick={(e) => { e.stopPropagation(); onPress(); }} onPointerOver={(e) => { e.stopPropagation(); point(); }} onPointerOut={unpoint}>
-      <mesh position-y={0.27}><boxGeometry args={[0.56, 0.6, 0.3]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
-      <group ref={g}><primitive object={model} /></group>
-    </group>
-  );
-}
