@@ -37,6 +37,7 @@ import { yearAt } from "./seasons";
 import { lightAt } from "./light";
 import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
+import { isSoul, type Soul } from "../../../src/components/three/soul/states";
 import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
@@ -81,7 +82,7 @@ export function App() {
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = hourAt(now, link, reading), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | Soul | undefined = (isPose(doing) || isSoul(doing)) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
