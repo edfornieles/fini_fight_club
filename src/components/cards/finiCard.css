@@ -7,6 +7,11 @@
 .fc.is-back { --turn: 180deg; }
 .fc--tilt .fc__body { transition-duration: 0.5s; transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
 .fc--tilt[style*="--rx"] .fc__body { transition-duration: 0.12s; }
+/* iPhones go on drawing the moving Finiboo through the back of the card, so the front goes away by itself as the card passes edge on. */
+.fc__face:not(.fc__face--back) { transition: visibility 0s var(--edge-on, 0.06s); }
+.fc--tilt { --edge-on: 0.07s; }
+.fc--tilt[style*="--rx"] { --edge-on: 0.02s; }
+.fc.is-back .fc__face:not(.fc__face--back) { visibility: hidden; }
 .fc__face { position: absolute; inset: 0; box-sizing: border-box; padding: var(--edge); border-radius: 5.2cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: color-mix(in srgb, var(--element) 88%, #fff); box-shadow: 0 0.6cqw 2.4cqw rgba(30, 18, 70, 0.26), inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.6); }
 /* The rarer it is, the more its edge does: plain colour, silver, foil, foil, gold. */
 .fc[data-rarity="uncommon"] .fc__face { background: linear-gradient(115deg, #b9bccb, #f7f8fc 28%, #a9adc0 46%, #eef0f7 66%, #b3b7c8); background-size: 180% 180%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
@@ -91,4 +96,4 @@
   .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { top: 124cqw; }
   .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { background: linear-gradient(rgba(255, 255, 255, 0.6), transparent 34cqw 118cqw, color-mix(in srgb, var(--element) 50%, #fff) 142cqw); }
 }
-@media (prefers-reduced-motion: reduce) { .fc__body { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fc__body, .fc__face:not(.fc__face--back) { transition: none; } }
