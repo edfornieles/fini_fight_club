@@ -2,6 +2,7 @@
  *  What a Finiboo has really done, in plain sentences for the chat (api/bud-chat.js). Everything here happened;
  *  where something hasn't, it says so, or the chat would make it up. */
 import type { BattleLog, FiniRecord } from "../state/dojoStore";
+import type { Rival } from "./rivals";
 import { trackBook, type Career } from "./rally/career";
 import { courses, cups, type Track } from "./rally/course";
 
@@ -28,6 +29,20 @@ export function racesOf(book: Career | null, now: number): string[] {
   }
   if (!last) said.push("You don't remember which race was the latest.");
   return said;
+}
+
+/** What else the two of you have done. */
+export const togetherWords = (cups: number, fed: number): string[] => [
+  ...(cups ? [`You and your friend have won ${cups === 1 ? "a cup" : `${cups} cups`} together.`] : []),
+  ...(fed > 0 ? [`Your friend has fed you ${times(fed)} today.`] : []),
+];
+
+/** The one it can't stop talking about, told to "you", the Finiboo. */
+export function rivalWords(r: Rival | null, name: string, livesHere: boolean, now: number): string {
+  if (!r) return "";
+  const where = r.on === "battle" ? "in a Fight Club battle" : `in a race on ${courses[r.on].name}`;
+  const score = `${name} has beaten you ${times(r.lost)}, and you've beaten ${name} ${r.won ? times(r.won) : "never"}. The last time was ${agoWords(now - r.at)}, ${where}.`;
+  return `${score} ${r.settled ? `You've got your own back, and you're unbearable about it.` : `It isn't settled, and you can't leave it alone.`}${livesHere ? ` ${name} also lives with you now, which makes breakfast awkward.` : ""}`;
 }
 
 export function battlesOf(tokenId: number, history: readonly BattleLog[], record: FiniRecord, now: number): string[] {

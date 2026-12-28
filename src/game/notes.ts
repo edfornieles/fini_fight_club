@@ -6,7 +6,7 @@ export type Note = {
   id: string; kind: "fact" | "now" | "day"; text: string; at: number;
   /** When it last changed: the newer copy wins when two devices disagree. */
   edited: number;
-  day?: string; /** What to ask once that day is over. */ ask?: string; asked?: true;
+  day?: string; /** What to say about it another time: how the day went, or how the thing is going. */ ask?: string; asked?: true;
   /** Deleted. Its words are gone too; only this is left, so another device doesn't bring it back. */
   gone?: true;
 };
@@ -50,9 +50,12 @@ export const forget = (b: Book, id: string, now: number): Book => ({ ...b, notes
 export const correct = (b: Book, id: string, text: string, now: number): Book => ({ ...b, notes: b.notes.map((n) => { if (n.id !== id) return n; const { ask: _, ...rest } = n; return { ...rest, text, edited: now }; }) });
 export const markAsked = (b: Book, id: string, now: number): Book => ({ ...b, notes: b.notes.map((n) => (n.id === id ? { ...n, asked: true, edited: now } : n)) });
 
-/** The one thing to ask about when they turn up: its day is over, and nobody has asked yet. */
-export const toAsk = (b: Book | undefined, now: number): Note | undefined =>
-  kept(b, now).filter((n) => n.kind === "day" && n.ask && !n.asked && daysTo(n.day!, now) < 0).sort((a, c) => (a.day! < c.day! ? 1 : -1))[0];
+/** Something they told it that is worth bringing back when they turn up, once each: a day that's over, then what was going on
+ *  some days ago, then what it has known for a week or more. */
+export const toAsk = (b: Book | undefined, now: number): Note | undefined => {
+  const open = kept(b, now).filter((n) => n.ask && !n.asked), after = (kind: Note["kind"], days: number) => open.filter((n) => n.kind === kind && now - n.edited >= days * DAY).sort((a, c) => a.edited - c.edited)[0];
+  return open.filter((n) => n.kind === "day" && daysTo(n.day!, now) < 0).sort((a, c) => (a.day! < c.day! ? 1 : -1))[0] ?? after("now", 2) ?? after("fact", 6);
+};
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /** A note as the Finiboo reads it, with how long ago or how soon worked out for it. */

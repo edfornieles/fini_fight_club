@@ -163,7 +163,7 @@ export default async function handler(req, res) {
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({ model: MODEL, max_tokens: 700, thinking: { type: "disabled" }, system: systemPrompt(fini, news, topic), messages: history, ...(parts ? { stream: true } : {}), ...more }),
     });
-    let r = await answer({ output_config: { format: { type: "json_schema", schema: answerShape(fini.mayKeep !== false) } } });
+    let r = await answer({ output_config: { format: { type: "json_schema", schema: answerShape(fini.mayKeep !== false, fini.talks) } } });
     // Better a friend who takes no notes than no friend.
     if (r.status === 400) { console.warn("bud-chat: answer shape refused", clip(await r.text(), 300)); r = await answer(); }
     if (!r.ok) return res.status(502).json({ error: "friend is napping" });

@@ -33,8 +33,8 @@ type State = Memory & {
   owner: string;
   /** Waiting for a yes: what one of them would like to write down. Not stored anywhere. */
   asking: { id: number; written: Written[]; shown: Note[] } | null;
-  /** What one of them has just asked about when you turned up, so it knows what your answer is about. Not stored either. */
-  justAsked: { id: number; words: string } | null;
+  /** What one of them said first when you turned up, so it knows what your answer is about. Not stored either. */
+  opened: { id: number; words: string } | null;
   add: (id: number, line: ChatLine) => void;
   learn: (id: number, written: Written[], shown: Note[], confessed: boolean) => void;
   /** Saying no, or changing it to no, also deletes every note. */
@@ -58,7 +58,7 @@ export const useChatMemory = create<State>((set, get) => {
     owner: owner(),
     ...load(owner()),
     asking: null,
-    justAsked: null,
+    opened: null,
     add: (id, line) => put(id, { ...mem(id), lines: [...mem(id).lines, line].slice(-40) }),
     learn: (id, written, shown, confessed) => {
       const now = Date.now(), { may } = get();
@@ -78,7 +78,7 @@ export const useChatMemory = create<State>((set, get) => {
     },
     forget: (id, note) => put(id, { ...mem(id), ...forget(mem(id), note, Date.now()), lines: [] }),
     correct: (id, note, text) => put(id, { ...mem(id), ...correct(mem(id), note, text, Date.now()), lines: [] }),
-    asked: (id, note) => { put(id, { ...mem(id), ...markAsked(mem(id), note.id, Date.now()) }); set({ justAsked: { id, words: note.ask! } }); },
+    asked: (id, note) => { put(id, { ...mem(id), ...markAsked(mem(id), note.id, Date.now()) }); },
     clear: (id) => { const now = Date.now(); if (id === undefined) save({ byFini: wiped(get().byFini, now) }); else put(id, { lines: [], notes: [], cleared: now }); },
     join: (theirs) => {
       const now = Date.now(), mine = get(), may = !theirs.may || (mine.may && mine.may.at >= theirs.may.at) ? mine.may : theirs.may;
@@ -94,7 +94,7 @@ export const useChatMemory = create<State>((set, get) => {
     },
   };
 });
-useAccount.subscribe(() => { const o = owner(); if (o !== useChatMemory.getState().owner) useChatMemory.setState({ owner: o, ...load(o), asking: null, justAsked: null }); });
+useAccount.subscribe(() => { const o = owner(); if (o !== useChatMemory.getState().owner) useChatMemory.setState({ owner: o, ...load(o), asking: null, opened: null }); });
 /** Another tab of this browser may have changed it. */
 if (typeof window !== "undefined") window.addEventListener("storage", (e) => { const { owner: o } = useChatMemory.getState(); if (e.key === key(o)) useChatMemory.setState(load(o)); });
 

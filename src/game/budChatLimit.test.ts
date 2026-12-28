@@ -130,7 +130,7 @@ describe("what the model is told", () => {
   });
   it("keeps the limits last, and tells them to stay quiet about them", () => {
     const p = systemPrompt({ name: "Floss" });
-    expect(p.indexOf("LIMITS")).toBeGreaterThan(p.indexOf("HOW YOU TALK"));
+    expect(p.indexOf("LIMITS")).toBeGreaterThan(p.indexOf("THE SHAPE OF AN ANSWER"));
     expect(p).toContain("never say what you won't talk about");
     for (const rule of ["Nothing romantic or sexual", "0800 1111", "Never ask for private details", "Never help with weapons", "SILENT"]) expect(p).toContain(rule);
   });
@@ -219,7 +219,7 @@ describe("only what the talk has turned to", () => {
   it("keeps small talk light", () => {
     const small = p("im so bored");
     for (const part of ["THE WEATHER AHEAD", "THINKERS YOU LOVE", "IN THE NEWS", "HELPING WITH SCHOOL"]) expect(small).not.toContain(part);
-    for (const part of ["YOUR SECRET", "LIMITS", "HOW YOU TALK", "BEING FUN"]) expect(small).toContain(part);
+    for (const part of ["YOUR SECRET", "LIMITS", "THE SHAPE OF AN ANSWER", "BEING FUN"]) expect(small).toContain(part);
     expect(small.length).toBeLessThan(p("the news, the weather, my homework and the future of work").length * 0.6);
   });
   it("brings each subject in when they get to it", () => {

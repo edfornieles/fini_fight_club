@@ -32,26 +32,26 @@ const undated = (s) => s.replace(/,? ((on|this|next|coming) )+(mon|tues|wednes|t
 /** What the model must fill in with every reply (structured outputs). Asked for as extra lines under the reply, it left
  *  the notes out on the live site, and still said it would remember. The reply comes first, so it can be shown while the
  *  notes are still being written; a promise to remember waits for them (PROMISE below). */
-export const answerShape = (mayWrite) => {
+export const answerShape = (mayWrite, talks = "") => {
   const text = (description) => ({ type: "string", description });
   const notes = {
     notes: {
       type: "array",
-      description: "What the newest message tells you about your friend or their life that a good friend would still know next week: plans, tests, hobbies, tastes, pets, projects, people by first name. One thing in each, two at most. Empty if it tells you nothing new, or only things you must never write down.",
+      description: "What the newest message tells you about your friend or their life that a good friend would still know next week: plans, tests, hobbies, tastes, pets, projects, people by first name. Also a joke the two of you keep coming back to. One thing in each, two at most. Empty if it tells you nothing new, or only things you must never write down.",
       items: {
         type: "object", additionalProperties: false, required: ["kind", "text", "day", "ask"],
         properties: {
           kind: { type: "string", enum: ["stays", "lately", "day"], description: "stays: likely true for years. lately: going on now, will change. day: happens on a day you can work out." },
           text: text("Third person, starting with a verb, under 15 words, clear on its own in a month's time. No date, no weekday, no 'today'."),
           day: { type: ["string", "null"], description: "Only for kind day: the date, as YYYY-MM-DD. Otherwise null." },
-          ask: { type: ["string", "null"], description: "Only for kind day: the short, warm question to ask them once it's over. Otherwise null." },
+          ask: { type: ["string", "null"], description: "What you'll open with some other day to bring this back: for kind day, how it went; otherwise how it's going, or a new turn on the joke. One short question or remark, in your own way of talking, that makes sense by itself. Null if there's nothing good." },
         },
       },
     },
     forget: { type: "array", items: { type: "integer" }, description: "Numbers of your old notes that are wrong now, finished, or that they want gone. Usually empty." },
   };
   const properties = {
-    reply: text("What you say out loud, and nothing else. Short: chat and play, two to 20 words. A real question: two or three short sentences, 35 words at most in all, unless your instructions allow more. At most one question."),
+    reply: text(`What you say out loud, and nothing else. ${talks ? `Built the way only you talk: ${String(talks).slice(0, 400)} ` : ""}Short: chat and play, two to 20 words. A real question: two or three short sentences, 35 words at most in all, unless your instructions allow more. At most one question.`),
     confessed: { type: "boolean", description: "True only if this reply told them your secret for the first time." },
     ...(mayWrite ? notes : {}),
   };
@@ -67,10 +67,9 @@ export function readAnswer(raw, today) {
   let dropped = 0;
   for (const n of (Array.isArray(a.notes) ? a.notes : []).slice(0, 3)) {
     if (!mayKeep(n?.text)) { dropped++; continue; }
-    const text = neat(n.text), days = /^\d{4}-\d\d-\d\d$/.test(n.day ?? "") ? (Date.parse(n.day) - Date.parse(today)) / 864e5 : NaN;
-    if (n.kind !== "day" || !(days >= 0 && days <= 370)) { notes.push({ do: "keep", kind: n.kind === "stays" ? "fact" : "now", text }); continue; }
-    const ask = tidy(n.ask, 90);
-    notes.push({ do: "keep", kind: "day", day: n.day, text: neat(undated(text)), ...(ask.endsWith("?") && mayKeep(ask) ? { ask } : {}) });
+    const text = neat(n.text), ask = tidy(n.ask, 90), later = /[.?!]$/.test(ask) && mayKeep(ask) ? { ask } : {}, days = /^\d{4}-\d\d-\d\d$/.test(n.day ?? "") ? (Date.parse(n.day) - Date.parse(today)) / 864e5 : NaN;
+    if (n.kind !== "day" || !(days >= 0 && days <= 370)) { notes.push({ do: "keep", kind: n.kind === "stays" ? "fact" : "now", text, ...later }); continue; }
+    notes.push({ do: "keep", kind: "day", day: n.day, text: neat(undated(text)), ...later });
   }
   return { said: a.reply.trim(), notes, dropped, confessed: a.confessed === true };
 }

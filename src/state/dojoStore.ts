@@ -11,6 +11,7 @@ import { atHome } from "./homeStore";
 import type { DailyGo } from "../game/dojo/daily";
 import type { TeamUpId } from "../game/dojo/teamups";
 import type { Track } from "../game/rally/course";
+import { afterBattle, afterRace, beatenBy, type Rivals } from "../game/rivals";
 import type { DojoCareer, DojoRun } from "../game/dojo/types";
 
 type Journal = DojoCareer & {
@@ -32,14 +33,16 @@ type Journal = DojoCareer & {
   history: BattleLog[];
   /** Races, newest first. */
   races: RaceLog[];
+  /** Who has beaten each of yours, and whether it got its own back. */
+  rivals?: Rivals;
   /** How many cups and races have been paid today. */
   paid?: GamesPaid;
   /** This week's league season. */
   league?: LeagueState;
 };
 export interface FiniRecord { fought: number; won: number; knockouts: number; damage: number; best: number; megas: number; fainted: number }
-export interface BattleLog { at: number; outcome: "you" | "them" | "draw"; rival: string; round: number; star: number; ids: number[]; ko: Record<number, number> }
-export interface RaceLog { at: number; fini: number; track: Track; cup: number; place: number; time: number }
+export interface BattleLog { at: number; outcome: "you" | "them" | "draw"; rival: string; round: number; star: number; ids: number[]; ko: Record<number, number>; /** For each of yours, who beat it, or who it beat. */ by?: Record<number, number> }
+export interface RaceLog { at: number; fini: number; track: Track; cup: number; place: number; time: number; /** Whoever finished just ahead of it, or second when it won. */ by?: number }
 const emptyRecord = (): FiniRecord => ({ fought: 0, won: 0, knockouts: 0, damage: 0, best: 0, megas: 0, fainted: 0 });
 export const recordFor = (j: { record?: Record<number, FiniRecord> }, id: number) => ({ ...emptyRecord(), ...j.record?.[id] });
 const blank = (): Journal => ({
@@ -111,6 +114,8 @@ export function starsForBattle(run: DojoRun, share = 1): number {
   else if (grade === "A") total += 8;
   return shareOf(total, share) + (run.phase === "won" ? shareOf(cupPrize(run.tier, run.seed).stars, share) : 0);
 }
+/** Of those it has beaten, whoever had beaten it before. Otherwise the first. */
+const scoreWith = (s: Journal, fini: number, beaten: readonly number[]) => beaten.find((r) => { const x = s.rivals?.[fini]?.[r]; return x && x.lost > x.won; }) ?? beaten[0];
 export function award(s: Journal, run: DojoRun): Journal {
   const battle = run.battle!;
   const { outcome } = battle;
@@ -149,7 +154,10 @@ export function award(s: Journal, run: DojoRun): Journal {
   }
   const star = run.team[battle.mvpIndex];
   const id = (star.guest ? team.reduce((a, b) => ((stats[b.name]?.damage ?? 0) > (stats[a.name]?.damage ?? 0) ? b : a)) : star).tokenId;
-  const log: BattleLog = { at: Date.now(), outcome, rival: run.rivalLabel, round: run.round, star: id, ids: team.map((u) => u.tokenId), ko };
+  const log: BattleLog = { at: Date.now(), outcome, rival: run.rivalLabel, round: run.round, star: id, ids: team.map((u) => u.tokenId), ko, by: Object.fromEntries(team.flatMap((u) => {
+    const who = outcome === "them" ? beatenBy(run, u.name) : outcome === "you" ? scoreWith(s, u.tokenId, battle.frames?.[0]?.them.map((r) => r.tokenId) ?? []) : undefined;
+    return who && who !== u.tokenId ? [[u.tokenId, who]] : [];
+  })) };
   starsByToken[id] = (starsByToken[id] ?? 0) + 1;
   const prize = run.phase === "won" && run.rewardSouvenir?.id;
   return {
@@ -163,19 +171,21 @@ export function award(s: Journal, run: DojoRun): Journal {
     starsByToken,
     bonds,
     record,
+    rivals: afterBattle(s.rivals ?? {}, run, team, log.at),
     history: [log, ...(s.history ?? [])].slice(0, 12),
     league: addBattle(currentLeague(s.league), outcome, tier, run.phase === "won", Date.now(), Object.fromEntries(team.map((u) => [u.tokenId, stats[u.name]?.damage ?? 0]))),
     souvenirs: prize && !s.souvenirs.includes(prize) ? [...s.souvenirs, prize] : s.souvenirs,
   };
 }
 
-/** A race counts for its driver as a battle does for a team: experience, closeness and points for the week. */
-export function awardRace(s: Journal, race: RaceLog): Journal {
-  const id = race.fini;
+/** `order`: everyone in it, first to last. A race counts for its driver as a battle does for a team: experience, closeness and points for the week. */
+export function awardRace(s: Journal, run: RaceLog, order: readonly number[] = []): Journal {
+  const id = run.fini, at = order.indexOf(id), by = at > 0 ? order[at - 1] : scoreWith(s, id, order.slice(1)), race: RaceLog = at >= 0 && by ? { ...run, by } : run;
   return {
     ...s,
     xpByToken: { ...s.xpByToken, [id]: (s.xpByToken[id] ?? 0) + (race.place === 1 ? 30 : race.place <= 3 ? 15 : 10) },
     bonds: { ...s.bonds, [id]: (s.bonds[id] ?? 0) + 1 },
+    rivals: afterRace(s.rivals ?? {}, id, order, race.at, race.track),
     races: [race, ...(s.races ?? [])].slice(0, 12),
     league: addRace(currentLeague(s.league, race.at), race.place, race.cup, race.at),
   };
@@ -187,7 +197,7 @@ type Store = Journal & {
   save: (patch: Partial<Journal>) => void;
   recordBattleResult: (run: DojoRun, next?: DojoRun) => void;
   /** Writes a finished race down and returns the week's points it earned. */
-  recordRace: (race: RaceLog) => number;
+  recordRace: (race: RaceLog, order?: readonly number[]) => number;
   /** Counts a finished race towards today's and returns the share of its Stars it pays. */
   payRace: () => number;
 };
@@ -207,10 +217,10 @@ export const useDojoCareer = create<Store>((set, get) => ({
     }
     set({ ...data, unsaved: failed });
   },
-  recordRace: (race) => {
+  recordRace: (race, order) => {
     const { owner, unsaved, save, recordBattleResult, recordRace, payRace, ...current } = get();
     if (owner !== accountId()) return 0;
-    const next = awardRace(current, race), before = currentLeague(current.league, race.at).points;
+    const next = awardRace(current, race, order), before = currentLeague(current.league, race.at).points;
     save(next);
     atHome({ do: "fought", bonds: { [race.fini]: 1 } });
     return next.league!.points - before;

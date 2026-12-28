@@ -322,7 +322,7 @@ function bringGames(id: string) {
 /** Playing first and signing in later must not cost anyone their Fini: move the rest of what
  *  this device kept for the guest to the new account. Returns the guest's best bud. */
 function bringGuestThings(id: string): number | null {
-  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner", "age"]) {
+  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner", "age", "episodes"]) {
     const from = `fini.account.${GUEST}.${thing}`, to = `fini.account.${id}.${thing}`;
     const saved = read(from);
     if (saved !== null && read(to) === null) write(to, saved);

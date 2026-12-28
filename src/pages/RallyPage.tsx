@@ -405,11 +405,14 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       clear();
       const ghostTime = replay.current.length ? replay.current[replay.current.length - 1][0] : 0;
       const { book: result, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime, careers(owner));
+      // Anyone still on the road comes in behind, in the order they are on it.
+      const finished = race.cars.map((kart, i) => ({ kart, id: ids[i] })).sort((a, b) => (a.kart.finishTime || Infinity) - (b.kart.finishTime || Infinity) || b.kart.distance - a.kart.distance).map((x) => x.id);
+      const ahead = displayFiniName(roster.find((f) => f.tokenId === finished[finished.indexOf(driver.tokenId) - 1]) ?? {});
       const account = useAccount.getState();
       const counts = paid.current && account.id === owner && !!account.starters?.includes(driver.tokenId),
         share = counts ? useDojoCareer.getState().payRace() : 0,
         earned = share ? racePay(pay.lines, share) : 0;
-      setPoints(counts ? useDojoCareer.getState().recordRace({ at: Date.now(), fini: driver.tokenId, track, cup, place: race.place, time: race.elapsed }) : 0);
+      setPoints(counts ? useDojoCareer.getState().recordRace({ at: Date.now(), fini: driver.tokenId, track, cup, place: race.place, time: race.elapsed }, finished) : 0);
       if (counts) {
         if (race.place === 1) {
           useDaily.getState().bump("win1");
@@ -417,8 +420,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         }
         const where = COURSE[track].name;
         if (race.place === 1) remember("race-win", "🏁", `I won the race at ${where} today. I had my eyes open for most of it.`, [driver.tokenId]);
-        else if (race.place <= 3) remember("race", "🏁", `Came ${race.place === 2 ? "second" : "third"} at ${where}. The kart wanted to go left. I wanted to go right. We talked it over.`, [driver.tokenId]);
-        else remember("race-loss", "🏁", `Came ${race.place === 4 ? "fourth" : "last"} at ${where}. I saw more of the scenery than anyone.`, [driver.tokenId]);
+        else if (race.place <= 3) remember("race", "🏁", `Came ${race.place === 2 ? "second" : "third"} at ${where}. ${ahead} got there before me. I've written its name down twice, once in capitals.`, [driver.tokenId]);
+        else remember("race-loss", "🏁", `Came ${race.place === 4 ? "fourth" : "last"} at ${where}. ${ahead} went past me and WAVED. I'm not letting that go.`, [driver.tokenId]);
         void syncLeague();
         account.addStars(earned);
         if (pay.snack) useEnergy.getState().addSnacks([pay.snack]);
