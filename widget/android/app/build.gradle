@@ -18,7 +18,9 @@ android {
     }
     buildFeatures { buildConfig true }
     // The built page (npm run widget:build) goes in as assets/web.
-    sourceSets.main.assets.srcDirs = ["$rootDir/../dist"]
+    // The stickers for WhatsApp go in as assets/stickers, unsqueezed so they can be handed over as they are.
+    sourceSets.main.assets.srcDirs = ["$rootDir/../dist", "$rootDir/../stickers/app"]
+    androidResources { noCompress 'webp' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
