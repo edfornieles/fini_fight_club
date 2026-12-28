@@ -1,5 +1,5 @@
 /** Pictures that many cards share, drawn once. */
-import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
+import { PACK_H, PACK_W, paintCardBack, paintPack } from "../../lib/packWrapper";
 import type { Fini } from "../../game/run/roster";
 import { getCosmosBackdrop } from "../three/RunPortraits";
 
@@ -23,4 +23,21 @@ export function backdropUrl(f: Pick<Fini, "clan" | "family">) {
   const at = getCosmosBackdrop("rare", f.clan, f.family)!;
   if (!scenes.has(at)) scenes.set(at, `url(${(at.image as HTMLCanvasElement).toDataURL("image/webp", 0.9)})`);
   return scenes.get(at)!;
+}
+
+let back = false;
+/** Paints the back every card has, once, and leaves it in --fb-card-back. */
+export function readyBack() {
+  if (back) return;
+  back = true;
+  const logo = new Image();
+  logo.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = 560;
+    c.height = 980;
+    paintCardBack(c.getContext("2d")!, c.width, c.height, logo);
+    document.documentElement.style.setProperty("--fb-card-back", `url(${c.toDataURL("image/webp", 0.92)})`);
+  };
+  logo.onerror = () => { back = false; };
+  logo.src = "/finiboo-logo.svg";
 }
