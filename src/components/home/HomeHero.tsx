@@ -1,6 +1,6 @@
 /** The top of the home page. Without a Finiboo: a sealed pack to rip, five on their cards, one to pick and name.
  *  With a favourite: they're standing there, ready to talk. One scene all the way through, so nothing blinks. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { drawSnacks } from "../../game/energy";
 import { firstPack, friendsFor } from "../../game/meet";
@@ -102,6 +102,13 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
 
 function PickOne({ pack, turned, focus, all, isNew, onFocus, onTurn, onPick }: { pack: number[]; turned: number[]; focus: number; all: boolean; isNew: boolean; onFocus: (i: number) => void; onTurn: () => void; onPick: () => void }) {
   const f = turned.includes(focus) ? byId.get(pack[focus]) : undefined;
+  function along(e: KeyboardEvent<HTMLButtonElement>) {
+    const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0, to = Math.min(pack.length - 1, Math.max(0, focus + by));
+    if (!by) return;
+    e.preventDefault();
+    onFocus(to);
+    (e.currentTarget.parentElement?.children[to] as HTMLElement | undefined)?.focus();
+  }
   return (
     <>
       <div className="home-hero__found" aria-live="polite">
@@ -112,10 +119,11 @@ function PickOne({ pack, turned, focus, all, isNew, onFocus, onTurn, onPick }: {
         <p>{all ? `${isNew ? "You keep all five. " : ""}Press your favourite.` : turned.length ? `${turned.length} of ${pack.length}` : "Turn them over, one at a time."}</p>
         {/* You press the Finiboos themselves. This is the same choice for a keyboard or a screen reader. */}
         {all && <div className="sr-only" role="group" aria-label="Your Finiboos">
-          {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} onFocus={() => onFocus(i)} onClick={() => onFocus(i)}>{byId.get(id)?.name}</button>)}
+          {/* One stop for Tab: the arrows go along the row, so going on to the button below keeps the choice. */}
+          {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} tabIndex={i === focus ? 0 : -1} onClick={() => onFocus(i)} onKeyDown={along}>{byId.get(id)?.name}</button>)}
         </div>}
-        {all ? <button type="button" className="fb-button fb-button--light" onClick={onPick}>Pick {f?.name}</button>
-          : <button type="button" className="fb-button fb-button--light" disabled={turned.length === pack.length} onClick={onTurn}>Turn it over</button>}
+        {/* One button throughout, never disabled, so a keyboard keeps its place. */}
+        <button type="button" className="fb-button fb-button--light" aria-disabled={!all && turned.length === pack.length} onClick={all ? onPick : turned.length < pack.length ? onTurn : undefined}>{all ? `Pick ${f?.name}` : "Turn it over"}</button>
       </div>
     </>
   );
