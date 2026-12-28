@@ -149,3 +149,14 @@ export async function openPack(door: Door, now: World): Promise<{ world: World; 
 export async function cashIn(door: Door, now: World, owed: { id: string; amount: number }[]): Promise<World> {
   return owed.length ? { ...now, ...(await club(door, now.id, { credits: owed })) } : now;
 }
+
+/** The whole account, on every device and for good (supabase/migrations/0051). False when the server can't do it yet. */
+export async function deleteAccount(door: Door): Promise<boolean> {
+  try {
+    await ask(door, "POST", "/rest/v1/rpc/delete_my_account", {});
+    return true;
+  } catch (e) {
+    if (e instanceof WorldError && e.code === "PGRST202") return false;
+    throw e;
+  }
+}

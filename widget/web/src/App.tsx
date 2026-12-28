@@ -447,8 +447,9 @@ export function App() {
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
-          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
+          <p className="fine">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a>, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by <a href="https://www.thesportsdb.com/">TheSportsDB.com</a>. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
+          <a className="row" href="https://fini.boo/privacy" target="_top"><b>Privacy</b><small>What we keep, and how to ask for it or delete it</small></a>
         </Sheet>
       )}
       {!inApp && !desk.on && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}

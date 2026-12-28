@@ -5,11 +5,11 @@ def setting = { name -> '"' + (project.findProperty(name) ?: System.getenv(name)
 
 android {
     namespace 'boo.fini.widget'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'boo.fini.widget'
         minSdk 30
-        targetSdk 35
+        targetSdk 36
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         versionName '0.1'
         buildConfigField 'String', 'CHAT_URL', setting('FINI_CHAT_URL')
