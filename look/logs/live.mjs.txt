@@ -1,0 +1,9 @@
+open | Five in a pack. One of them gets you. / Pick your favourite and it lives through your team, your weather and your games with you. Press the pack to open your first. It's free. / Rip the pack open
+out | Turn them over, one at a time. / Turn it over
+turned | Floss / Gumdrops, rare / You keep all five. Press your favourite. / JellyScoutEmberDoodleFloss / Pick Floss
+name | Me? Good choice. What are you calling me? / That's the one / Carrying on means you're 14 or over and OK with the terms. No account needed. Look at the others again
+named | Floss / Link Floss to something you love / Take today's gift from Floss / I was about to start talking to the trees. I got you something. Press the bubble.
+named-later | Floss / Link Floss to something you love / Take today's gift from Floss / I was about to start talking to the trees. I got you something. Press the bubble.
+where linking is [{"words":"Link Floss to something you love","x":80,"y":492.5,"width":230,"height":21,"top":492.5,"right":310,"bottom":513.5,"left":80,"size":"17px"}]
+gift | Floss / Link Floss to something you love / Now, I've been wondering. Could you invent a colour? What would you need?
+ring | Give Floss a spark / Is it heavy? / The Moon / The Moon is 72% lit. Full in 25 days. / This one / See all 12 / Not now
