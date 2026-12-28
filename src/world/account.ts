@@ -12,6 +12,8 @@ export type World = {
   email: string;
   /** The first three are the battle team. */
   cards: number[];
+  /** Theirs too, but newer than this version of the app or page knows. */
+  newer?: number[];
   stars: number;
   /** One of `cards`, or 0 with no cards yet. */
   favourite: number;
@@ -68,10 +70,10 @@ async function person(door: Door): Promise<Person> {
 /** Only the parts named are replaced; the rest of the account stays as it is. */
 const note = (door: Door, data: Record<string, unknown>) => ask(door, "PUT", "/auth/v1/user", { data });
 
-type Club = { cards: number[]; stars: number };
+type Club = { cards: number[]; newer?: number[]; stars: number };
 const club = async (door: Door, id: string, args: Record<string, unknown> = {}): Promise<Club> => {
   const r = await ask(door, "POST", "/rest/v1/rpc/dojo_mat", { account: id, action: "view", ...args });
-  return { cards: cleanCards(r.cards), stars: r.stars };
+  return { cards: cleanCards(r.cards), newer: (r.cards as number[]).filter((id) => !known.has(id)), stars: r.stars };
 };
 /** Null when the account has no collection yet. */
 async function clubIfAny(door: Door, id: string): Promise<Club | null> {
@@ -109,7 +111,7 @@ export async function join(door: Door, phone: Phone): Promise<{ world: World; br
   }
   const names = mergeNames(cleanNames(phone.names), cleanNames(p.about.names), null, c.cards.map(String));
   // `starters` tells the website this player has already opened their first pack.
-  const about = { starters: c.cards.slice(0, TEAM), bestBud: favouriteOf(p.about.bestBud, c.cards, phone.favourite), names };
+  const about = { starters: c.cards.slice(0, TEAM), bestBud: c.newer?.includes(p.about.bestBud as number) ? p.about.bestBud : favouriteOf(p.about.bestBud, c.cards, phone.favourite), names };
   await note(door, about);
   return { world: world({ ...p, about }, c), brought };
 }

@@ -15,6 +15,7 @@ import org.junit.Test;
 public class FetchedTest {
     @Test public void onlyFinibooFilesMayBeFetched() {
         assertEquals("https://fini.boo/fini-assets/characters/1666.glb", Fetched.address("/characters/1666.glb"));
+        assertEquals("https://fini.boo/characters/11818.glb", Fetched.address("/characters/11818.glb"));
         assertEquals("https://fini.boo/cards/7.webp", Fetched.address("/cards/7.webp"));
         for (String no : new String[] {"/characters/../x.glb", "/characters/1.glb/x", "/characters/123456.glb", "/characters/a.glb", "/cards/1.png", "/index.html", "//evil.com/cards/1.webp", "/cards/1.webp\n"})
             assertNull(no, Fetched.address(no));

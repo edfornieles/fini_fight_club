@@ -169,6 +169,8 @@ try {
   const far = await bytes(2149);
   check("fetches a Finiboo that isn't in the app", far > 100000, `${far} bytes`);
   check("keeps it", await page("fetch('/here.json').then(r=>r.json()).then(l=>l.includes(2149)&&l.length===31)"));
+  const [special, newest, face] = [await bytes(11818), await bytes(1111), await page("fetch('/cards/11818.webp').then(r=>r.arrayBuffer()).then(b=>b.byteLength,()=>0)")];
+  check("fetches Marxboo and the newest of Gen 1", special > 100000 && newest > 100000 && face > 3000, `${special}, ${newest}, ${face} bytes`);
   check("knows when there is no such Finiboo", (await bytes(99999)) === 0);
   await wait(6000);
   shot("04-choose");

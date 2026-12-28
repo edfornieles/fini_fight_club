@@ -137,3 +137,11 @@ it("deletes the account for good, and nothing on the phone unless that worked", 
   expect(now()).toMatchObject({ finis: [], favourite: 0, account: null });
   expect(kept.has("session")).toBe(false);
 });
+
+it("knows everyone on fini.boo, and says so when someone is newer than the app", async () => {
+  expect(roster.some((x) => x.name === "Marxboo")).toBe(true);
+  Object.assign(server, { cards: [a, b, c, 99998], stars: 300, about: { bestBud: 99998, names: { 99998: "Newbie" } } });
+  await signIn();
+  expect(now()).toMatchObject({ finis: [a, b, c], newer: 1 });
+  expect(server.about).toMatchObject({ bestBud: 99998, names: { 99998: "Newbie" } }); // still so on the website
+});

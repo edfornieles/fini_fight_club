@@ -13,7 +13,7 @@ import type { BallNews } from "./BallGame";
 import { clock, jump } from "./clock";
 import { desk } from "./pretend";
 import { ROOM } from "./Found";
-import { byId, drawPack, nameOf, NEXT_PACK, PACK, PACK_STARS, useGame } from "./game";
+import { byId, drawPack, everyone, nameOf, NEXT_PACK, PACK, PACK_STARS, useGame } from "./game";
 import { HomeScene, lifeFor, type Panel } from "./HomeScene";
 import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, starsOf, type Treat, treatsFor } from "./care";
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
@@ -32,7 +32,6 @@ import { PackScene } from "./PackScene";
 import { arrange, type Slot, type Sort } from "../../../src/components/cards/arrange";
 import { Binder } from "../../../src/components/cards/Binder";
 import { CardOpen } from "../../../src/components/cards/CardOpen";
-import { firstThirty, roster } from "../../../src/game/run/roster";
 import { useFiniNames } from "../../../src/state/finiNamesStore";
 import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
@@ -98,7 +97,7 @@ export function App() {
   desk.looking = showing;
   const guest = screen === "home" && home !== "away" && !sleep && !reading?.warn ? guestOf(showing, g.finis, now) : 0, bond: Bond = guest ? bondOf(showing, guest) : 0, guestName = guest ? nameOf(guest, g.names) : "";
   const care = homeOf(g.kept), stars = starsOf(g), treats = treatsFor(care, showing), full = !hungry(care, showing, now.getTime());
-  const [opening, setOpening] = useState(false), giftReady = giftNow(care, now.getTime()).ready, packReady = stars >= PACK_STARS && g.finis.length < 30 && !opening;
+  const [opening, setOpening] = useState(false), giftReady = giftNow(care, now.getTime()).ready, packReady = stars >= PACK_STARS && g.finis.length < everyone(g.account).length && !opening;
 
   // The time there, when it is another time than here.
   const apart = ahead(now, link, reading), there = reading?.ahead !== undefined && Math.abs(apart) >= 15 ? clockTime(((minute + Math.round(apart)) % 1440 + 1440) % 1440) : "";
@@ -282,7 +281,8 @@ export function App() {
       cards = drawPack(g.finis, NEXT_PACK);
       g.set({ finis: g.finis, stars: g.stars - PACK_STARS });
     }
-    if (!cards?.length) { setOpening(false); setSheet(""); return talk("I can't reach the pack shop. Are we online?"); }
+    if (cards && !cards.length) { setOpening(false); setSheet(""); return talk("Somebody brand new came out! Update the app to meet them."); }
+    if (!cards) { setOpening(false); setSheet(""); return talk("I can't reach the pack shop. Are we online?"); }
     setPack(cards);
     setSheet("");
     setCard({ step: -1, up: false });
@@ -524,8 +524,7 @@ function Ready() {
 /** Your binder, the same one as on the website: a pocket for every Finiboo there is. Take a card out to read it and to do things with whoever is on it. */
 function Collection({ stickers, showing, stars, onClose, onShow, onOpen }: { /** There is a WhatsApp on this phone. */ stickers?: boolean; showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
   const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
-  // Packs hold only the first thirty until there is an account to keep the others on.
-  const all = g.account ? roster : firstThirty;
+  const all = everyone(g.account);
   const { pockets, groups } = useMemo(() => {
     const own = new Set(g.finis);
     return arrange(all.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
@@ -540,9 +539,10 @@ function Collection({ stickers, showing, stars, onClose, onShow, onOpen }: { /**
         <button aria-pressed={only} onClick={() => { sound.tap(); setOnly(!only); }}>Only mine</button>
       </div>
       <Binder key={`${by}${only}`} slots={pockets} groups={groups} narrow onOpen={(id) => { sound.swish(); haptic("click"); setChosen(id); }} />
-      {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < 30 && (
+      {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < all.length && (
         <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} stars to your next pack</small></div>
       )}
+      {g.newer > 0 && <p>{g.newer === 1 ? "One more of yours is" : `${g.newer} more of yours are`} too new for this version of the app. Update it to meet {g.newer === 1 ? "them" : "them all"}.</p>}
       {stickers && <button className="quiet" onClick={() => { sound.tap(); addStickers(); }}>Add Finiboo stickers to WhatsApp</button>}
       {at >= 0 && (
         <CardOpen slot={yours[at]} onClose={() => setChosen(0)} onStep={yours.length > 1 ? (n) => { sound.swish(); setChosen(yours[(at + n + yours.length) % yours.length].fini.tokenId); } : undefined}>

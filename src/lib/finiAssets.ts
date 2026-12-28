@@ -5,7 +5,8 @@
 // Override with VITE_FINI_ASSETS_URL to point at a CORS-enabled CDN directly.
 const BASE = ((import.meta.env.VITE_FINI_ASSETS_URL as string | undefined) ??
   "/fini-assets").replace(/\/$/, "");
-export const finiModelUrl = (t: number | string) => `${BASE}/characters/${t}.glb`;
+/** New specials (numbers above 9,999) come with the website, in public/characters. */
+export const finiModelUrl = (t: number | string) => (Number(t) > 9_999 ? asset(`/characters/${t}.glb`) : `${BASE}/characters/${t}.glb`);
 export const finiCharacterInfoUrl = (t: number | string) => `${BASE}/characters_info/${t}.json`;
 export type FiniCharacterInfo = { family?: string; frequency?: string; clan?: string; background?: string };
 export const FINI_ANIMATIONS_URL = `${BASE}/animations/all_animations-opt.glb`;
