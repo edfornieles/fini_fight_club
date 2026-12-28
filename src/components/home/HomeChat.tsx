@@ -140,7 +140,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
   useEffect(() => { if (care) putAway(); }, [care]);
   // Asked once, when they first want to talk. What they were about to do waits for the answer.
   const age = useAge((s) => s.age), [wants, setWants] = useState<"send" | "listen" | null>(null);
-  const sent = useRef(0);
+  const sent = useRef(-Infinity);
   const ask = async () => {
     const text = draft;
     sent.current = performance.now();

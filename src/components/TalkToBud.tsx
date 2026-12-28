@@ -6,7 +6,7 @@ import { moodFor } from "../game/budMood";
 import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
 import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
-import { hopeOf, mindOf } from "../world/minds";
+import { hopeOf, mindOf, standOf } from "../world/minds";
 import { thinkersOf } from "../world/thinkers";
 import { notesOf, useChatMemory } from "../state/chatMemoryStore";
 import { dayOf, readOut, weekAhead } from "../game/notes";
@@ -143,6 +143,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             ].filter(Boolean).join(" "),
             mind: mindOf(tokenId, f?.family),
             hope: hopeOf(tokenId),
+            stand: standOf(tokenId),
             thinkers: thinkersOf(tokenId),
             lore: loreOf(tokenId, f?.family, name),
             ...(() => {

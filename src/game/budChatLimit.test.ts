@@ -116,6 +116,12 @@ describe("how long a reply may be", () => {
 });
 
 describe("what the model is told", () => {
+  it("keeps the battle job for talk about battles, and never as what it is", () => {
+    const p = systemPrompt({ name: "Floss", role: "Tank", stand: "The cup stays on a shelf." });
+    expect(p.match(/Tank/g)).toHaveLength(1);
+    expect(p).toContain("use it only when you're talking about a battle");
+    expect(p).toContain("The cup stays on a shelf.");
+  });
   it("gets their real life and their own mind", () => {
     const p = systemPrompt({ name: "Floss", mind: "You think about ships.", life: ["Your latest race: just now."], mood: "low", moodWhy: "you lost" });
     expect(p).toContain("You think about ships.");
