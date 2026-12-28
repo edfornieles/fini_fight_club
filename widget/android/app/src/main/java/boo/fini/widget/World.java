@@ -42,6 +42,7 @@ final class World {
     static String scene(String source, Reading r) {
         String place = place(source), sky = r == null ? "" : r.sky, pose = r == null ? "" : r.pose;
         if (place.equals("meadow") && sky.matches("clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost")) return place + "-" + sky;
+        if (place.equals("garden") && pose.equals("tears")) return place + "-bigdown"; // the same garden, with somebody crying in it
         if (place.equals("garden") && pose.matches("bigup|up|level|down|bigdown|rebound|swing|shut")) return place + "-" + pose;
         if (place.equals("pitch") && pose.matches("matchday|playing|bigwin|win|draw|loss|bigloss|match|rest")) {
             Sources.Sport sport = Sources.Sport.of(r.game == null ? "" : r.game.optString("sport"));
@@ -224,16 +225,18 @@ final class World {
     }
 
     /** Where the six days before today grow: across, down, and how big a metre is there. Oldest on the left; today's flower is the one it is holding. */
-    private static final int[][] BEDS = {{100, 690, 263}, {190, 613, 206}, {300, 575, 182}, {520, 575, 182}, {622, 613, 206}, {702, 686, 251}};
+    private static final int[][] BEDS = {{112, 722, 276}, {84, 668, 243}, {222, 622, 214}, {176, 590, 194}, {578, 590, 192}, {598, 656, 223}};
+    /** The ones at the back first. */
+    private static final int[] BACK_FIRST = {3, 4, 2, 5, 1, 0};
 
     private static void flowers(Context c, Canvas g, double[] v, Paint light) {
         int n = Math.min(7, v.length);
         if (n < 2) return;
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
         for (int i = v.length - n; i < v.length; i++) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
-        for (int far = 0; far < 3; far++) for (int i = 0; i < n - 1; i++) { // the ones at the back first
-            int bed = 7 - n + i, at = v.length - n + i;
-            if (Math.min(bed, 5 - bed) != 2 - far) continue;
+        for (int bed : BACK_FIRST) {
+            int at = v.length - 7 + bed;
+            if (bed < 7 - n) continue;
             Bitmap b = picture(c, "flower-" + bed + (at > 0 && v[at] < v[at - 1] ? "-sad" : ""));
             if (b == null) continue;
             float k = BEDS[bed][2] / 250f * (0.75f + 0.75f * (hi == lo ? 0.5f : (float) ((v[at] - lo) / (hi - lo)))), x = BEDS[bed][0], y = BEDS[bed][1];

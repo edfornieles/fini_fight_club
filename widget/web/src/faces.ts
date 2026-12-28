@@ -1,9 +1,9 @@
 /** A Fini's face, drawn sharp at any size. Every Fini has the same face in the same place, with cheeks of its own colour.
  *  The website draws it in big pixels (public/face); up close, on a phone, those look like blocks. */
-import { CanvasTexture, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace } from "three";
+import { CanvasTexture, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace, type Vector3 } from "three";
 
-export type Eyes = "own" | "happy" | "closed" | "sleepy" | "wide" | "hearts" | "stars" | "sad" | "asleep" | "cross";
-export type Mouth = "smile" | "grin" | "open" | "munch" | "flat" | "frown" | "o" | "wavy" | "smug" | "snooze";
+export type Eyes = "own" | "happy" | "closed" | "sleepy" | "wide" | "hearts" | "stars" | "sad" | "asleep" | "cross" | "welling" | "weeping";
+export type Mouth = "smile" | "grin" | "open" | "munch" | "flat" | "frown" | "o" | "wavy" | "smug" | "snooze" | "wobble" | "sob";
 export type Brows = "none" | "raised" | "worried" | "cross";
 export type Look = { eyes: Eyes; mouth: Mouth; brows: Brows };
 
@@ -25,6 +25,17 @@ const blob = (c: Pen, x: number, y: number, rx: number, ry: number, colour = INK
   c.beginPath();
   c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   c.fill();
+};
+
+/** Where the wet track under each eye comes to, on the face picture, from its eye down. */
+const TRACK = 128;
+export const CHEEK = { L: [RIGHT + 4, EYE + TRACK], R: [LEFT - 4, EYE + TRACK] } as const;
+/** The track itself: thin at the eye, and rounded where the next tear is gathering. */
+const track = (c: Pen, side: number, from: number, to: number) => {
+  const run = () => { c.moveTo(0, from); c.bezierCurveTo(side * 9, from + (to - from) * 0.35, side * -3, from + (to - from) * 0.7, side * 4, to); };
+  line(c, 21, run, "#5ba6ea");
+  line(c, 14, run, "#a9dcff");
+  line(c, 4.5, () => { c.moveTo(-3, from + 16); c.quadraticCurveTo(side * 5 - 3, (from + to) / 2, side - 2, to - 12); }, "#ffffff");
 };
 
 /** One eye, drawn around 0,0. `side` is -1 for the left one. */
@@ -83,6 +94,21 @@ const EYE_ART: Record<Eyes, (c: Pen, side: number) => void> = {
     blob(c, -9, -2, 7.5, 8, "#fff");
     blob(c, 8, 17, 11, 5, "#8fc8ff");
   },
+  welling: (c, side) => { // trying very hard not to
+    EYE_ART.sad(c, side);
+    c.save();
+    c.beginPath();
+    c.ellipse(0, 2, 29, 32, 0, 0, Math.PI * 2);
+    c.clip();
+    blob(c, 0, 33, 34, 17, "#8fd0ff");
+    c.restore();
+    blob(c, side * 15, 33, 9, 10, "#a9dcff");
+    blob(c, side * 15 - 3, 30, 3, 3.5, "#fff");
+  },
+  weeping: (c, side) => {
+    track(c, side, 14, TRACK);
+    line(c, 15, () => { c.moveTo(-29, side < 0 ? 12 : -4); c.quadraticCurveTo(0, 25, 29, side < 0 ? -4 : 12); });
+  },
   cross: (c, side) => {
     c.save();
     c.beginPath();
@@ -118,6 +144,8 @@ const MOUTH_ART: Record<Mouth, (c: Pen) => void> = {
   munch: (c) => line(c, 13, () => { c.moveTo(-54, -10); c.quadraticCurveTo(-30, 22, -2, -4); c.quadraticCurveTo(28, 22, 54, -10); }),
   flat: (c) => line(c, 13, () => { c.moveTo(-42, 1); c.quadraticCurveTo(0, 5, 42, 1); }),
   frown: (c) => line(c, 13, () => { c.moveTo(-48, 18); c.bezierCurveTo(-28, -14, 28, -14, 48, 18); }),
+  wobble: (c) => line(c, 13, () => { c.moveTo(-42, 16); c.bezierCurveTo(-34, -8, -22, -10, -12, -2); c.bezierCurveTo(-4, 4, 4, 4, 12, -2); c.bezierCurveTo(22, -10, 34, -8, 42, 16); }),
+  sob: (c) => inside(c, () => { c.moveTo(-40, 22); c.bezierCurveTo(-34, -30, 34, -30, 40, 22); c.bezierCurveTo(22, 12, -22, 12, -40, 22); }, [0, 21, 22, 11]),
   o: (c) => { blob(c, 0, 2, 21, 25); blob(c, 0, 15, 12, 8, TONGUE); },
   snooze: (c) => { blob(c, 0, 2, 14, 12); },
   wavy: (c) => line(c, 13, () => { c.moveTo(-54, 8); c.bezierCurveTo(-38, -20, -28, -14, -18, 4); c.bezierCurveTo(-8, 20, 6, 16, 16, 0); c.bezierCurveTo(28, -18, 40, -10, 54, 8); }),
@@ -192,6 +220,21 @@ function cheeksOf(image: CanvasImageSource & { width: number; height: number }):
     colours.set(image, c);
   }
   return c;
+}
+
+/** The spot on its face where a tear leaves it. It goes wherever the face goes. */
+export function cheekSpots(root: Object3D): ((side: "L" | "R", out: Vector3) => Vector3) | null {
+  let found: Mesh | null = null;
+  root.traverse((o) => { const m = o as Mesh; if (m.isMesh && (m.material as MeshStandardMaterial)?.name === "faceMesh") found ??= m; });
+  const mesh = found as Mesh | null, uv = mesh?.geometry.attributes.uv;
+  if (!mesh || !uv) return null;
+  const near = ([x, y]: readonly [number, number]) => {
+    let best = 0, least = Infinity;
+    for (let i = 0; i < uv.count; i++) { const d = (uv.getX(i) * 512 - x) ** 2 + (uv.getY(i) * 512 - y) ** 2; if (d < least) { least = d; best = i; } }
+    return best;
+  };
+  const at = { L: near(CHEEK.L), R: near(CHEEK.R) };
+  return (side, out) => mesh.localToWorld(mesh.getVertexPosition(at[side], out));
 }
 
 type Face = Mesh & { __cheeks?: string };

@@ -38,6 +38,7 @@ export function litBy(m: Money, phase: DayPart): string {
 /** What the news says it is doing. When it is only asleep, or the news hasn't said, the last two prices do. */
 export function moneyOf(pose: string | undefined, series: number[]): Money {
   if (isMoney(pose)) return pose;
+  if (pose === "tears") return "bigdown";
   const [b, a] = [series[series.length - 2] ?? 1, series[series.length - 1] ?? 1], c = (a / b - 1) * 100;
   return c >= 3 ? "bigup" : c >= 0.3 ? "up" : c > -0.3 ? "level" : c > -3 ? "down" : "bigdown";
 }

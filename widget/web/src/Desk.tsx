@@ -235,6 +235,7 @@ const W = 1200, H = 800, STAND = 400, FEET = 696;
 const sceneOf = (source: string, r: Reading | null) => {
   const place = placeFor(source);
   if (place === "meadow" && /^(clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost)$/.test(r?.sky ?? "")) return `${place}-${r!.sky}`;
+  if (place === "garden" && r?.pose === "tears") return "garden-bigdown";
   if (place === "garden" && /^(bigup|up|level|down|bigdown|rebound|swing|shut)$/.test(r?.pose ?? "")) return `${place}-${r!.pose}`;
   if (place === "pitch" && isFootball(r?.pose)) {
     const sport = r!.game?.sport ?? "soccer"; // only football has a photograph for every kind of day
@@ -247,7 +248,7 @@ const lightIn = (scene: string, phase: DayPhase) => {
   const by = phase === "night" && /^(pitch-(playing|bigwin|win|draw|loss|bigloss)|(gridiron|basketball|baseball|hockey)-(win|loss))$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
   return ({ day: [1, 1, 1], dusk: [1, 0.9, 0.86], night: [0.7, 0.74, 0.96] } as Record<DayPhase, number[]>)[phase].map((x, i) => x * by[i]);
 };
-const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
+const BEDS = [[112, 722, 276], [84, 668, 243], [222, 622, 214], [176, 590, 194], [578, 590, 192], [598, 656, 223]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
 
 function World({ source, scene, light, reading: r, phase, finds, seen }: { source: string; scene: string; light: number[]; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
   const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = /-(storm|tornado)$/.test(scene) ? "" : finds.join(), hung = specialAt(clock()) === "lights";
@@ -258,7 +259,7 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
     const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, load = (src: string) => new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
     c.fillStyle = phase === "night" ? "#33509a" : phase === "dusk" ? "#eda8b4" : "#8fd0f4";
     c.fillRect(0, 0, w, h);
-    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, before = r?.series[r.series.length - n - 1], sorted = [0, 5, 1, 4, 2, 3].reverse();
+    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, before = r?.series[r.series.length - n - 1], sorted = [3, 4, 2, 5, 1, 0];
     const beds = sorted.map((bed) => ({ bed, i: bed - 7 + n })).filter(({ i }) => i >= 0 && n > 1).map(({ bed, i }) => ({ bed, i, src: `/worlds/flower-${bed}${v[i] < (i ? v[i - 1] : before ?? v[i]) ? "-sad" : ""}.webp` }));
     void Promise.all([load(`/worlds/${scene}-${phase}.webp`), Promise.all(beds.map((b) => load(b.src))), Promise.all(put.split(",").map((id) => { const f = id && desk.frames(0, id); return f ? load(f[0]) : null; }))]).then(([b, flowers, things]) => {
       if (!live) return;

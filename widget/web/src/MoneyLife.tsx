@@ -1,7 +1,7 @@
 /** Your money, as a garden your Finiboo looks after. Seven plants are the last seven days and a string of lanterns is the last month.
  *  Today's plant stands right beside it, still as it was yesterday; then the price arrives, and it sees what happened.
  *  Tap a plant and it rustles; tap the can and it waters. */
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type PointLight, Vector3 } from "three";
 import type { Gust } from "../../../src/components/three/PaintedMeadow";
@@ -10,7 +10,8 @@ import { Drift, type Drifting } from "../../../src/components/three/money/Drift"
 import { Lanterns } from "../../../src/components/three/money/Lanterns";
 import { days, FEELS, litBy, type Money } from "../../../src/components/three/money/moods";
 import { Brood, Fireworks } from "../../../src/components/three/money/Sky";
-import { Plants, type Today } from "../../../src/components/three/money/Plants";
+import { Tears } from "../../../src/components/three/money/Tears";
+import { Border, Plants, type Today } from "../../../src/components/three/money/Plants";
 import { Blooms } from "../../../src/components/three/weather/AtLast";
 import { Mist, type PuffApi, Puffs } from "../../../src/components/three/weather/kit";
 import { Starry } from "../../../src/components/three/weather/Starry";
@@ -18,7 +19,7 @@ import { Butterfly, type Flight, Sunny } from "../../../src/components/three/wea
 import { Windy } from "../../../src/components/three/weather/Windy";
 import { blend, isDark } from "../../../src/lib/dayparts";
 import type { ActorApi } from "./Actor";
-import { ATLAST, BORED, BRACE, CHEER, COUGH, CROSS, DROWSY, FRET, GIGGLE, HELLO, HOPELESS, HUNGRY, INSPECT, MOOD_CLIP, SHIVER, SURPRISE, TEND, TILTS, TWIRL, WATER, WAVE, YAWN } from "./clips";
+import { ATLAST, BORED, BRACE, CHEER, COUGH, CROSS, DROWSY, FRET, GIGGLE, HELLO, HOPELESS, HUNGRY, INSPECT, MOOD_CLIP, SHIVER, SURPRISE, TEND, TILTS, TWIRL, WATER, WAVE, WEEP, YAWN } from "./clips";
 import { calm, type Life, partyBeats, passed } from "./life";
 import type { FaceName } from "./models";
 import { haptic } from "./native";
@@ -44,6 +45,12 @@ export const LIVING: Record<Money, Living> = {
   swing: { stance: TILTS, first: [FRET], then: [SHIELDS, LOOKS, BORED], sees: ["open", "poorly"], drift: "torn", air: ["wind", "wind"] },
   shut: { stance: DROWSY, first: [YAWN], then: [HELLO, LOOKS, YAWN], sees: ["calm", "sleepy"], drift: "seeds", air: ["sun", "stars"] },
 };
+/** A really big loss, in the same gale. It cries until somebody holds its paw or strokes its head. */
+const WEEPS: Living = { ...LIVING.bigdown, first: [WEEP], then: [HOLDS, SHIVER, WEEP], sees: ["open", "welling"] };
+/** Being comforted, in seconds of a paw held. A good stroke counts for one. */
+const COMFORT = 2.2;
+/** Who has been comforted today: they don't start again each time you look. */
+const eased = new Set<string>();
 /** The faces an old move wears as it goes along. The new ones have beats of their own, below. */
 const FACES: Record<string, [at: number, face: FaceName, ms: number, also?: () => void][]> = {
   [SURPRISE]: [[0.1, "wow", 2400]],
@@ -64,13 +71,15 @@ const CLOUD = (m: Money, phase: Life["phase"]) => { const c = FEELS[m].cloud!; r
 /** 0 before `a`, 1 after `b`, and smooth between. */
 const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
-export function MoneyLife(life: Life & { money: Money; series: number[]; gust: Gust; /** It has seen, or there is something it hasn't seen yet. */ onSeen: (seen: boolean) => void; /** Somebody is stood where today's plant goes, so it grows on the other side. */ company: boolean; /** Only the garden: the widget draws the prices itself. */ empty: boolean }) {
-  const { actor, phase, holding, tucked, still, living, burst, sees, money, series, gust, company, onSeen } = life, is = LIVING[money], dark = isDark(phase), lit = litBy(money, phase);
+export function MoneyLife(life: Life & { money: Money; series: number[]; gust: Gust; /** It has seen, or there is something it hasn't seen yet. */ onSeen: (seen: boolean) => void; /** Somebody is stood where today's plant goes, so it grows on the other side. */ company: boolean; /** Only the garden: the widget draws the prices itself. */ empty: boolean;
+  /** The loss is a really big one. */ tears: boolean; who: number; /** You have hold of its paw. */ held: boolean; /** Told while it needs somebody. */ upset: MutableRefObject<boolean>; /** How many times it has been stroked. */ soothed: MutableRefObject<number> }) {
+  const { actor, phase, holding, tucked, still, living, burst, sees, money, series, gust, company, onSeen, tears, who, held, upset, soothed } = life, day = `${who} ${new Date().toDateString()}`, [better, setBetter] = useState(() => eased.has(day)), weeps = tears && !better, is = weeps ? WEEPS : LIVING[money], dark = isDark(phase), lit = litBy(money, phase);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null);
   const week = useMemo(() => days(series), [series]), month = useMemo(() => series.slice(-22), [series]);
   const today = useRef<Today>({ root: new Vector3(0.9, 0, 0.06), head: new Vector3(0.9, 1, 0.1), lift: 0, nudge: () => {}, told: false, wet: 0 });
   const can = useRef<CanPose>({ grip: new Vector3(...REST), tip: 0, shown: true }), fly = useRef<Flight>({ to: new Vector3(1.6, 2, 0), sits: false });
-  const st = useRef({ age: 0, wait: 5, on: false, queue: [] as Play[], turn: 0, now: "", at: 0, push: 0, held: 0, was: "", eyes: { at: new Vector3(), now: false }, other: 0, pick: new Vector3(), rest: new Vector3(...REST) }).current;
+  const flow = useRef(0), cheek = useCallback((side: "L" | "R", out: Vector3) => actor.current?.cheek(side, out) ?? false, [actor]);
+  const st = useRef({ comfort: 0, strokes: 0, age: 0, wait: 5, on: false, queue: [] as Play[], turn: 0, now: "", at: 0, push: 0, held: 0, was: "", eyes: { at: new Vector3(), now: false }, other: 0, pick: new Vector3(), rest: new Vector3(...REST) }).current;
   useEffect(() => ambience(is.air[dark ? 1 : 0]), [is, dark]);
 
   /** Free to do something about it? With somebody stood in the way it can't get at the plant, so it does its other things. */
@@ -80,8 +89,23 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
     const a = actor.current;
     if (!a || st.on) return;
     st.on = true;
-    void a.act(p.clip, 1, p.secs).then(() => { st.on = false; st.now = ""; });
-  }, [actor, st]);
+    void a.act(p.clip, 1, p.secs).then(() => { st.on = false; st.now = ""; if (upset.current) actor.current?.face("welling"); });
+  }, [actor, st, upset]);
+  useEffect(() => () => { if (upset.current) { upset.current = false; actor.current?.face(null); } }, [actor, upset]);
+  /** Somebody came. The crying stops, it breathes out, and it goes to see to its flower. */
+  const comforted = (a: ActorApi) => {
+    eased.add(day);
+    setBetter(true);
+    upset.current = false;
+    a.face("smile", 3200);
+    void a.act(TILTS, 1, 2.4).then(() => { st.on = false; st.now = ""; });
+    Object.assign(st, { on: true, now: TILTS, queue: able([HOLDS]), wait: 0.4 });
+    sound.sigh();
+    sound.heart(4);
+    haptic("double");
+    burst.current?.("heart", a.top(v), 7, 0.8);
+    today.current.nudge(0.6, 1.2);
+  };
 
   // A new price. Yesterday's plant, a moment to look, and then it happens.
   const price = `${money} ${series[series.length - 1]}`;
@@ -94,7 +118,9 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
     st.queue = able(is.first);
     st.wait = money === "bigdown" ? 0.9 : bad ? 1.5 : 0.75;
     a.face(is.sees[0], 1100);
-    setTimeout(() => { if (t.told) actor.current?.face(is.sees[1], 2200); }, 1150);
+    upset.current = weeps;
+    if (weeps) { st.strokes = soothed.current; st.comfort = 0; }
+    setTimeout(() => { if (t.told && (!weeps || upset.current)) actor.current?.face(is.sees[1], weeps ? 0 : 2200); }, 1150);
     if (good) {
       t.nudge(money === "bigup" ? 1.4 : 0.8, money === "bigup" ? 5 : 2.5);
       sound.grow(money === "bigup" ? 1 : 0.4);
@@ -149,6 +175,14 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       TEND.tells.forEach((n, i) => { if (on(n)) { sound.heart(i); if (i === 1) burst.current?.("heart", v.copy(t.head), 3, 0.5); } });
       if (on(TEND.down)) { a.face("sad", 900); t.nudge(0.3); }
       TEND.pats.forEach((n) => { if (on(n)) { a.face("munch", 260); sound.crunch(); haptic("tick"); t.nudge(0.25, -0.6); puff.current?.(v.copy(t.root).setY(0.05), { count: 5, size: 0.09, power: 0.5, up: 0.3, life: 0.6, fall: 2, spread: 0.1 }); } });
+    } else if (clip === WEEP.clip && upset.current) {
+      WEEP.sniffs.forEach((n) => { if (on(n)) { a.face("welling"); sound.sniff(); } });
+      if (on(WEEP.gives)) a.face("crying");
+      WEEP.sobs.forEach((n, i) => { if (on(n)) { a.face("sobbing", 0); sound.sob(i); haptic("tick"); } if (on(n + 0.3)) a.face("crying"); });
+      WEEP.wipes.forEach((n) => { if (on(n)) sound.sniff(); });
+      if (on(WEEP.dry)) a.face("welling");
+      if (on(WEEP.breath)) sound.sigh();
+      if (on(WEEP.brave)) { a.face("smile", 1100); a.boing(0.06); }
     } else if (clip === BRACE.clip) {
       if (on(BRACE.blown)) { a.face("open", 700); st.push = 1.2; sound.gust(); }
       if (on(BRACE.blown + 0.7)) a.face("cross", 700);
@@ -198,6 +232,12 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
     st.eyes.now = !tucked && holding && !st.on && (st.other > 0 || (st.age > 0.35 && st.age < 3.2));
     sees.current = st.eyes;
 
+    if (upset.current) {
+      const crying = st.on && c === WEEP.clip && at > WEEP.gives && at < WEEP.dry;
+      flow.current += ((crying ? (at < WEEP.wipes[0] ? 1 : 0.45) : quiet || (st.on && c === WEEP.clip) ? 0 : 0.12) - flow.current) * Math.min(1, d * 3);
+      if ((st.comfort += held ? d : 0) + (soothed.current - st.strokes) > COMFORT) comforted(a);
+    } else flow.current = 0;
+
     st.age += d;
     if (!t.told && !tucked) a.face("calm", 200);
     if (!t.told) { if (st.age > (quiet || !holding ? 0.3 : 1.6)) lands(a); return; }
@@ -219,10 +259,12 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       {money === "rebound" && <Blooms time={time} />}
       {money === "bigup" && dark && !quiet && <Fireworks time={time} from={show} />}
       {is.drift && <Drift key={is.drift} what={is.drift} time={time} gust={gust} lit={lit} calm={quiet || money === "swing" || (money === "bigup" && dark)} />}
+      <Border x={life.empty ? 0.7 : 0} money={money} phase={phase} time={time} gust={gust} />
       {!life.empty && <><Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />
       <Plants days={week} money={money} phase={phase} time={time} gust={gust} today={today} onTouch={touched} />
       <Can pose={can} onto={today} onDrop={wet} /></>}
       <mesh position={[REST[0], 0.2, REST[2] + 0.1]} visible={false} onPointerDown={(e) => { e.stopPropagation(); sound.clank(); if (free && !company && today.current.told) play(WATERS); }}><sphereGeometry args={[0.22, 8, 6]} /></mesh>
+      {tears && !life.empty && <Tears flow={flow} cheek={cheek} onLand={sound.tear} />}
       <pointLight ref={glow} color={FEELS[money].glow[0]} intensity={0} distance={3.6} decay={1.4} />
       {fair && !dark && <Butterfly flight={fly} colours={money === "rebound" ? ["#ff9ac0", "#ffe0ee", "#a8456b"] : ["#5aa9ff", "#bfe6ff", "#3357b8"]} size={0.14} time={time} seed={0.7} />}
       <Puffs ref={puff} colour={dark ? "#8a7a86" : "#c9a583"} opacity={0.6} />

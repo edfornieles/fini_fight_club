@@ -1,12 +1,12 @@
 /** One flower from the money garden, on nothing at all, for the widget to plant (scripts/worlds.mjs). Never reached in the app. */
 import { useMemo } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Plant } from "../../../src/components/three/money/Plants";
+import { BEDS, Plant } from "../../../src/components/three/money/Plants";
 import { Camera } from "./camera";
 
 function One({ bed, sad }: { bed: number; sad: boolean }) {
   const time = useMemo(() => ({ value: 0 }), []), gust = useMemo(() => ({ value: 0 }), []);
-  const x = [-1.22, -1.62, -1.02, -1.5, 1.5, 1.42][bed], z = [0.3, -0.75, -1.2, -2.5, -2.5, -1.1][bed];
+  const [x, z] = BEDS[bed];
   useFrame((_, dt) => { time.value += dt; });
   return (
     <>
