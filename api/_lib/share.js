@@ -3,8 +3,9 @@
  * Vercel does not bundle these. src/game/dojo/shareLinks.test.ts keeps the
  * list in step with the game's roster.
  */
+import { GEN_ONE } from "./genOne.js";
 
-/** tokenId → [name, a line for Fini of the day] */
+/** The first thirty: tokenId → [name, a line for Fini of the day] */
 export const FINIS = {
   1077: ["Pip", "Guarding the biscuit tin. Nobody asked, but somebody has to."],
   1029: ["Toast", "Has made breakfast for everyone, including the moon."],
@@ -41,9 +42,12 @@ export const FINIS = {
 const TEAM =
   /^v1(?:[.~]\d{1,4}\.[1-9]\d?\.[1-9]\d?\.[a-z_]{1,24}\.[123]\.(?:-|[a-z_]{1,24})){3}$/;
 
+/** What anyone in the game is called, or undefined. */
+export const nameOf = (id) => (Object.hasOwn(FINIS, id) ? FINIS[id][0] : Object.hasOwn(GEN_ONE, id) ? GEN_ONE[id] : undefined);
+
 /** Three different Finis we have pictures of, or null. */
 export function trio(ids) {
-  return ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => Object.hasOwn(FINIS, id))
+  return ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => nameOf(id))
     ? ids
     : null;
 }
@@ -59,7 +63,7 @@ export function readShare(params) {
   const code = params.get("code") ?? "";
   const team = teamIds(code);
   if (team) {
-    const names = team.map((id) => FINIS[id][0]);
+    const names = team.map(nameOf);
     return {
       ids: team,
       title: "Can you beat this team?",
@@ -91,10 +95,10 @@ export function readShare(params) {
   if (params.has("visit")) {
     // Only which Fini it is. The note stays after the # and never reaches us.
     const id = params.get("visit") ?? "";
-    const known = Object.hasOwn(FINIS, id);
+    const known = nameOf(id);
     return {
       ids: ["1077", "1207", "1034"],
-      title: known ? `${FINIS[id][0]} is at your door` : "A Finiboo is at your door",
+      title: known ? `${known} is at your door` : "A Finiboo is at your door",
       text: "They've brought you a note.",
       to: "/visit",
       query: "",

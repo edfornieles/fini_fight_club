@@ -3,7 +3,8 @@
 .makers__words { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 56px 24px 56px 40px; }
 .home .makers h2 { font-size: clamp(44px, 4.8vw, 104px); letter-spacing: -0.045em; line-height: 0.92; }
 .home .makers p { margin-top: 24px; max-width: 24em; font-size: 20px; line-height: 1.4; font-weight: 500; }
-.home .makers .makers__soon { color: var(--fb-star); font-weight: 700; }
+.makers__apply { min-height: 58px; margin-top: 32px; padding: 0 28px; background: var(--fb-star); color: var(--fb-ink); font-size: 19px; }
+.makers__apply:hover { background: #fff; }
 .makers__stage { position: relative; min-height: 540px; overflow: hidden; }
 .makers__scene { position: absolute; inset: 0; }
 /* No edge where the picture starts. */

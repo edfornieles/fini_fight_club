@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "@vercel/og";
-import { FINIS } from "./share.js";
+import { nameOf } from "./share.js";
 
 const file = (...p) => readFile(path.join(process.cwd(), ...p));
 const uri = (buf, type) => `data:${type};base64,${buf.toString("base64")}`;
@@ -20,7 +20,7 @@ export async function drawCard({ ids, title, text }, headers) {
       el(
         "div",
         { position: "absolute", left: 20, top: 20, display: "flex", padding: "6px 22px", borderRadius: 99, background: "#fff", color: "#111", fontSize: 32 },
-        FINIS[id][0],
+        nameOf(id),
       ),
     ]);
   return new ImageResponse(

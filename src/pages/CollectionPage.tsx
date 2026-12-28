@@ -21,9 +21,9 @@ import { useNarrow } from "../hooks/useNarrow";
 import { rarityForFini } from "../lib/packRarity";
 import {
   BONUS_PACK_SIZE,
-  MAX_BENCH,
   PACK_COST_STARS,
   STARS_BY_RARITY,
+  roomFor,
   serverOwnsCards,
   useAccount,
 } from "../state/accountStore";
@@ -87,7 +87,7 @@ export function CollectionPage() {
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
-  const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
+  const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
   const foundAll = !!starters && roster.every((f) => bench.includes(f.tokenId) || starters.includes(f.tokenId));
@@ -194,6 +194,7 @@ export function CollectionPage() {
             <option value="rarity">Rarest first</option>
             <option value="level">Highest level first</option>
             <option value="number">By number</option>
+            <option value="generation">By generation</option>
           </select>
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
         </div>
@@ -208,7 +209,7 @@ export function CollectionPage() {
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
               : foundAll ? "Every Finiboo there is lives in your binder. Your Stars are safe."
-              : benchFull ? "Swap or retire someone to open another pack."
+              : benchFull ? (serverOwnsCards(accountId ?? null) ? "Swap or retire someone to open another pack." : "This device is full. Sign in and there is room for everyone.")
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
               : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
           </p>

@@ -3,6 +3,7 @@
  *  Written to "you", the Finiboo. Names are left out, because people rename them. */
 import type { Family } from "./cards";
 import { personality } from "../game/budMood";
+import { GEN_ONE_WORDS } from "./genOneWords";
 
 const EACH: Record<number, string> = {
   1077: "You guard a gate nobody uses, so you've had years to think about rules: which are worth keeping, and who gets to make them. You think a promise counts most when nobody is checking. You're chewing on whether a good guard should ever disobey. You talk like a loyal sentry with a dry streak: clipped, precise, quietly funny.",
@@ -37,7 +38,7 @@ const EACH: Record<number, string> = {
   1: "You look like a stick, so camouflage and evolution are personal. You love cuckoos, liars, orchids that pretend to be bees. You think nature isn't cruel or kind, only busy. You're chewing on whether a disguise can become who you are. You're deadpan and still, and very pleased when someone notices you.",
 };
 
-/** For the thousands without lines of their own yet. */
+/** For the thousands without lines of their own yet. The first wave adds what its card says. */
 const FAMILY: Record<Family, string> = {
   BTC: "You like how things are built to last: castles, bridges, promises. You trust what has been tested.",
   ETH: "You think about space and about places nobody has been. You'd rather have a good question than an answer.",
@@ -52,4 +53,4 @@ const FAMILY: Record<Family, string> = {
 };
 
 export const mindOf = (tokenId: number, family?: Family): string =>
-  EACH[tokenId] ?? `You're ${personality(tokenId)}. ${family ? FAMILY[family] : "You're curious about nearly everything."}`;
+  EACH[tokenId] ?? `You're ${personality(tokenId)}. ${family ? FAMILY[family] : "You're curious about nearly everything."}${GEN_ONE_WORDS[tokenId] ? ` Your card says this about you: "${GEN_ONE_WORDS[tokenId].replaceAll("{name}", "This one")}"` : ""}`;

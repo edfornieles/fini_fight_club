@@ -7,13 +7,12 @@
  */
 import { cupFor, type Tier } from "./ladder";
 import { between } from "./teamups";
-import { bossFor, CHARGE, REGROW } from "./bosses";
+import { BOSSES, bossFor, CHARGE, REGROW } from "./bosses";
 import { offerFor, takeSurprise } from "./surprises";
 import { giveSnack, MOVE_LIST, SNACKS } from "./items";
 import { familyMultiplier } from "./matchups";
 import { createRng, type RNG } from "../rng";
-import { roster, type Fini } from "../run/roster";
-import { BROKEN } from "../meet";
+import { firstThirty, likeIt, roster, type Fini } from "../run/roster";
 import type {
   DojoBattleResult,
   DojoFrame,
@@ -115,12 +114,17 @@ export function generateRival(
   tier: Tier = "meadow",
 ): { team: DojoUnit[]; label: string } {
   // `yours` keeps out copies of your own Finis, and anyone already met in this cup.
-  const pool = roster.filter((f) => f.tokenId !== BROKEN && !yours.includes(f.tokenId));
+  // How strong the team is comes from the first thirty. Who turns up can be anyone just as strong.
+  const pool = firstThirty.filter((f) => !yours.includes(f.tokenId));
   const picks: Fini[] = [];
   while (picks.length < 3) {
     const f = rng.pick(pool);
     if (!picks.some((p) => p.tokenId === f.tokenId)) picks.push(f);
   }
+  // A boss keeps for the last battle of its cup.
+  const bosses = Object.values(BOSSES).map((b) => b.unit.tokenId);
+  const free = (f: Fini, i: number) => !bosses.includes(f.tokenId) && !yours.includes(f.tokenId) && !picks.some((p, k) => k !== i && p.tokenId === f.tokenId);
+  for (let i = 0; i < 3; i++) picks[i] = rng.pick(likeIt(picks[i]).filter((f) => free(f, i)));
   const team = picks.map((f) => baseUnit(f));
   // Ramp across the cup's battles so snacks & order genuinely decide fights.
   // A gentle warm-up, a fair middle, then the boss's two friends. Set by simulated cups.
@@ -154,7 +158,7 @@ export function newDojoRun(
   const squad =
     chosen.length === 3
       ? chosen
-      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(roster.filter((f) => f.role === role)));
+      : (["tank", "striker", "healer"] as const).map((role) => rng.pick(firstThirty.filter((f) => f.role === role)));
   const rival = generateRival(
     1,
     createRng(seed ^ 0x5f37),
