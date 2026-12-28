@@ -25,13 +25,15 @@ type Till = { id: Thing; ok: boolean; words: string; n: number };
 
 export function PantryPage() {
   const { starters } = useAccount(), e = useEnergy(), [open, setOpen] = useState<Thing | null>(null), [till, setTill] = useState<Till | null>(null);
-  const team = (starters ?? []).flatMap((id) => byId.get(id) ?? []), page = useRef<HTMLElement>(null);
+  const team = (starters ?? []).flatMap((id) => byId.get(id) ?? []), page = useRef<HTMLElement>(null), bought = useRef(0);
   const have = (id: Thing) => (isGear(id) ? e.gear[id] : e.pantry[id]) ?? 0;
 
   function get(id: Thing) {
+    if (performance.now() - bought.current < 500) return; // a double tap buys one
     const { name, price } = thing(id), short = price - useAccount.getState().stars, n = (till?.n ?? 0) + 1;
     if (short > 0) return setTill({ id, ok: false, words: `${short} more ${short === 1 ? "Star" : "Stars"} to get the ${name}.`, n });
     if (!(isGear(id) ? e.buyGear(id) : e.buySnack(id))) return setTill({ id, ok: false, words: "That didn't go through. Try again.", n });
+    bought.current = performance.now();
     setTill({ id, ok: true, words: !team.length ? "It's yours." : isGear(id) ? "Put it on them in My Guys." : "On the shelf in My Guys.", n });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     page.current?.querySelector(`[data-thing="${id}"] .item-icon`)?.animate(

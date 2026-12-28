@@ -78,7 +78,7 @@ export function TreatPacks() {
         <i style={{ width: `${Math.min(100, (league.points / last) * 100)}%` }} />
         {PACK_POINTS.map((n) => <span key={n} style={{ left: `${(n / last) * 100}%` }}><Pack got={league.points >= n} /><small>{n}</small></span>)}
       </div>
-      <p>{next ? `${next - league.points} more points for ${next === PACK_POINTS[0] ? "a pack" : "another one"}. They arrive on Monday.` : "All three earned this week. They arrive on Monday."}</p>
+      <p>{next ? `${next - league.points} more ${next - league.points === 1 ? "point" : "points"} for ${next === PACK_POINTS[0] ? "a pack" : "another one"}. They arrive on Monday.` : "All three earned this week. They arrive on Monday."}</p>
     </section>
   );
 }

@@ -147,7 +147,7 @@ function NameThem({ tokenId, pack, onBack, onKept }: { tokenId: number; pack: nu
           <input value={draft} maxLength={24} autoComplete="off" aria-label="Their name" onChange={(e) => setDraft(e.target.value)} onFocus={(e) => e.target.select()} />
           <button className="fb-button">That's the one</button>
         </div>
-        <p>Carrying on means you're 14 or over and OK with <Link to="/terms">the terms</Link>. No account needed. <button type="button" onClick={onBack}>Look at the others again</button></p>
+        <p>Carrying on means you're 14 or over and OK with <Link to="/terms" target="_blank">the terms</Link>. No account needed. <button type="button" onClick={onBack}>Look at the others again</button></p>
       </form>
     </>
   );

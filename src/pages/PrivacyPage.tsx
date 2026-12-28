@@ -59,9 +59,8 @@ export function PrivacyPage() {
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
 
-      <PolicySection title="If you apply to make a game">
-        <p>We keep the name or nickname, email address and idea you send us, whether you're 14 to 17 or 18 and over, and, if you're under 18, that a parent or guardian is fine with it. We use this to choose who gets a pack and to write to you about it, and we delete it within a year. If you're under 18 and we'd like to send you a pack, a parent or guardian has to agree to its rules with you first. Email <HelpEmail /> to have your application deleted sooner.</p>
-        <p>If you send us a game, we keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
+      <PolicySection title="If you send us a game">
+        <p>We keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
       </PolicySection>
 
       <PolicySection title="Your location">
@@ -71,7 +70,7 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, applications to make a game, and the visit totals, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games people send us, and the visit totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
