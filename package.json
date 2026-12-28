@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --noEmit",
+    "pack": "node scripts/pack/pack.mjs",
     "index:ownership": "node scripts/index-ownership.mjs",
     "index:ownership:sample": "START=0 COUNT=200 OUT=data/ownership.sample.json PUBLIC= node scripts/index-ownership.mjs",
     "index:taxonomy": "node scripts/index-taxonomy.mjs",
@@ -30,6 +31,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.16.0",
+    "sharp": "^0.35.6",
     "three": "^0.169.0",
     "zustand": "^4.5.5"
   },

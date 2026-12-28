@@ -16,7 +16,13 @@ import type { Game } from "../components/three/football/days";
 import { FACTS, type Sport, sportOf } from "../components/three/football/sports";
 import { askFor, look, teamCalled } from "../components/three/football/teams";
 import { gameOf } from "./football";
-import { aboutWeather, weatherKind, type WeatherKind } from "./weather";
+import { fromSportScore, SPORTSCORE } from "./sportscore";
+import { aboutWeather, type WeatherKind } from "./weather";
+import { dayKind, findTowns, forecastFor, hourNow } from "./forecast";
+import { rememberSky } from "./pastSky";
+import type { Money } from "../components/three/money/moods";
+import { against, clamp } from "./form";
+import { MORE_SOURCES, type Quake } from "./moreSources";
 
 export interface DiaryEntry {
   when: string;   // "Sat 20 Dec"
@@ -25,6 +31,8 @@ export interface DiaryEntry {
   mood: FiniLiveMood;
   /** What the sky did that day, for a page about the weather. */
   weather?: WeatherKind;
+  /** Which lines in lore.ts it is written with, when it isn't weather or a match. */
+  page?: string;
   /** The day it is written about, for putting pages in order. */
   at?: number;
 }
@@ -47,6 +55,19 @@ export interface MoodReading {
   /** Recent important events for the diary, newest first. */
   diary?: DiaryEntry[];
   detail?: string;
+  /** Who these numbers came from, when it isn't who the source always asks. */
+  credit?: { words: string; href: string };
+  /** Today's truth in a whole sentence, for the Finiboo to say. */
+  now?: string;
+  /** Which kind of day it is having, in the source's own words. */
+  kind?: string;
+  /** How today compares with what is usual for it, -1 to 1. See form.ts. */
+  form?: number;
+  /** Prices, oldest first, and the garden's kind of day. */
+  series?: number[];
+  pose?: Money;
+  moon?: { lit: number; growing: boolean };
+  quakes?: Quake[];
 }
 
 const fmtDay = (iso: string) =>
@@ -81,6 +102,8 @@ export interface MoodSource {
   blurb: string;
   /** User-filled config fields (empty = connect with one tap). */
   fields: MoodSourceField[];
+  /** Who has to be thanked for the numbers, where they are shown. */
+  credit?: { words: string; href: string };
   resolve: (config: Record<string, string>, ctx: ResolveCtx) => Promise<MoodReading>;
 }
 
@@ -107,28 +130,24 @@ function currentPosition(timeoutMs = 5000): Promise<{ latitude: number; longitud
   });
 }
 
+const PLEASANT: Record<string, number> = { happy: 1, neutral: 0, sad: -1, angry: -1, sick: -1.5 };
+const niceness = (k: WeatherKind) => PLEASANT[aboutWeather(k).mood] + (/^(clear|partly)/.test(k) ? 0.5 : 0);
 async function fetchWeatherAt(latitude: number, longitude: number, placeName: string): Promise<MoodReading> {
-  const w = await getJson(
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max&past_days=6&forecast_days=1&timezone=auto`,
-  );
-  const cur = w?.current ?? {};
-  const temp = Math.round(cur.temperature_2m ?? 0);
-  const weather = weatherKind({
-    code: Number(cur.weather_code ?? 0), tempC: temp, isDay: cur.is_day !== 0,
-    windKmh: Number(cur.wind_speed_10m ?? 0), gustKmh: Number(cur.wind_gusts_10m ?? 0),
-  });
-  const { mood, icon, word } = aboutWeather(weather);
-  const days: string[] = w?.daily?.time ?? [];
+  const spot = { lat: latitude, lng: longitude }, f = await forecastFor(spot), is = hourNow(f);
+  if (!is) throw new Error("an old forecast");
+  const temp = Math.round(is.tempC) || 0, weather = is.sky, { mood, icon, word } = aboutWeather(weather);
+  const days = rememberSky(spot, f), coming = [1, 2, 3, 4, 5, 6].map((n) => dayKind(f, new Date(Date.parse(days[0].date) + n * 864e5).toISOString().slice(0, 10))).filter((k) => k != null);
   const diary: DiaryEntry[] = days.map((d, i) => {
-    const hi = Math.round(w.daily.temperature_2m_max?.[i] ?? 0);
-    const kind = weatherKind({ code: Number(w.daily.weather_code?.[i] ?? 0), tempC: hi }), r = aboutWeather(kind);
-    return { when: fmtDay(d), emoji: r.icon, text: `${r.word}, high of ${hi}°C`, mood: r.mood, weather: kind, at: Date.parse(d) };
-  }).reverse();
-  return { mood, weather, spot: { lat: latitude, lng: longitude }, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+    const r = aboutWeather(d.kind);
+    return { when: fmtDay(d.date), emoji: r.icon, text: i === 0 ? `${r.word}, ${temp}°C` : d.high == null ? r.word : `${r.word}, high of ${d.high}°C`, mood: r.mood, weather: d.kind, at: Date.parse(d.date) };
+  });
+  // Only against the days around it: a sunny town has no head start.
+  return { form: against([...days.slice(1).map((d) => d.kind), ...coming].map(niceness), niceness(days[0].kind)), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {
   id: "weather",
+  credit: { words: "Weather from MET Norway", href: "https://www.met.no/en" },
   label: "Weather",
   emoji: "🌤️",
   blurb: "Mirrors the sky & temperature right where you are — or pick any city.",
@@ -138,17 +157,12 @@ const weatherSource: MoodSource = {
     placeholder: "Near me (leave blank) or a city",
     presets: ["Near me", "London", "Tokyo", "Lisbon", "New York"],
     async suggest(q) {
-      const geo = await getJson(
-        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6`,
-      );
-      return ((geo?.results ?? []) as any[]).map((p) => ({
-        value: p.name,
-        detail: [p.admin1, p.country].filter(Boolean).join(", "),
-      }));
+      return (await findTowns(q)).map((t) => ({ value: t.name, detail: t.where }));
     },
   }],
   async resolve(config) {
-    const raw = (config.city || "").trim();
+    const raw = (config.city || "").trim(), [lat, lng] = (config.at ?? "").split(",").map(Number);
+    if (raw && Number.isFinite(lat) && Number.isFinite(lng)) return fetchWeatherAt(lat, lng, raw); // exactly the one they picked, not the first of that name
     const wantsLocal = !raw || /^near\s*me$/i.test(raw);
     if (wantsLocal) {
       const coords = await currentPosition();
@@ -158,12 +172,10 @@ const weatherSource: MoodSource = {
       if (!raw) return neutral("Allow location or pick a city to feel its weather");
       return fetchWeatherAt(51.5072, -0.1276, "London");
     }
-    const geo = await getJson(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(raw)}&count=1`,
-    );
-    const place = geo?.results?.[0];
+    const place = (await findTowns(raw))[0];
     if (!place) return neutral(`Couldn't find "${raw}"`);
-    return fetchWeatherAt(place.latitude, place.longitude, place.name);
+    const [y, x] = place.at.split(",").map(Number);
+    return fetchWeatherAt(y, x, place.name);
   },
 };
 
@@ -193,6 +205,7 @@ function pickBestTeam(teams: any[] | undefined, query: string, sport?: Sport | n
 
 const sportsSource: MoodSource = {
   id: "sports",
+  credit: { words: "Results from TheSportsDB", href: "https://www.thesportsdb.com" },
   label: "Sports team",
   emoji: "⚽",
   blurb: "Your Finiboo is a superfan — it celebrates when your team wins and sulks when they lose.",
@@ -221,7 +234,9 @@ const sportsSource: MoodSource = {
   async resolve(config) {
     const team = (config.team || "").trim();
     if (!team) return neutral("Pick a team to cheer for");
-    const { q, sport: want, id } = askFor(team), ours = want && teamCalled(q, want);
+    const { value, q, sport: want, id } = askFor(team), ours = want && teamCalled(q, want);
+    // Football and basketball come from SportScore, which knows away games too, and sooner. The rest, and anything it can't answer, from TheSportsDB.
+    const found = await fromSportScore(value, want).catch(() => null), credit = found ? SPORTSCORE : undefined;
     // Prefer the edge-cached /api/sports proxy so fans of the same club share
     // one upstream fetch. Fall back to direct TheSportsDB when /api/sports is
     // unavailable (e.g. a static preview without Functions).
@@ -237,7 +252,11 @@ const sportsSource: MoodSource = {
     } | null = null;
     let results: any[] = [];
     let nextEvent: any = null;
-    try {
+    if (found) {
+      teamRow = { idTeam: found.id, strTeam: q, strSport: FACTS[want!].db };
+      results = found.results;
+      nextEvent = found.next;
+    } else try {
       const proxied = await getJson(`/api/sports?team=${encodeURIComponent(q)}${want ? `&sport=${encodeURIComponent(FACTS[want].db)}` : ""}${id ? `&id=${id}` : ""}`);
       teamRow = proxied?.team ?? null;
       standing = proxied?.standing ?? null;
@@ -269,7 +288,6 @@ const sportsSource: MoodSource = {
     if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
     const sport = t.strSport ?? results[0]?.strSport, football = !!sportOf(sport), called = ours?.name ?? t.strTeam;
     const game = football ? gameOf({ ...t, strSport: sport, called }, results, nextEvent) : undefined;
-    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game };
     const atHome = (ev: any) => (ev.idHomeTeam && t.idTeam ? String(ev.idHomeTeam) === String(t.idTeam) : ev.strHomeTeam === t.strTeam);
     const read = (ev: any) => {
       const home = atHome(ev);
@@ -283,6 +301,17 @@ const sportsSource: MoodSource = {
       }
       return { mood, icon, verb, us, them, margin: us - them, rest: `${foe} ${us}–${them}`, line: `${verb} ${foe} ${us}–${them}`, when: ev.dateEvent ? fmtDay(ev.dateEvent) : "" };
     };
+    // It is on now: it feels the score as it stands, and nothing counts for the games until it is over.
+    if (game?.kind === "playing" && game.score) {
+      const [us, them] = game.score, lead = us - them, line = `${us}–${them}`;
+      return {
+        credit, football, game, subject: called, mood: lead > 0 ? "happy" : lead < 0 ? "sad" : "neutral",
+        now: `${called} ${lead > 0 ? `winning ${line} against` : lead < 0 ? `losing ${line} to` : `level ${line} with`} ${game.foe} right now.`,
+        headline: `${FACTS[game.sport ?? "soccer"].emoji} ${called} ${lead > 0 ? "winning" : lead < 0 ? "losing" : "level"} ${line} ${lead < 0 ? "to" : lead > 0 ? "against" : "with"} ${game.foe} right now`,
+        diary: [{ when: fmtDay(new Date().toISOString()), emoji: "📅", text: `Playing now: ${game.foe}`, mood: "neutral", at: Date.now() }, ...results.map((ev) => { const r = read(ev); return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood, at: Date.parse(ev.dateEvent) || undefined }; })],
+      };
+    }
+    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game, credit };
     const latest = read(results[0]);
     const diary: DiaryEntry[] = results.map((ev) => {
       const r = read(ev);
@@ -315,7 +344,10 @@ const sportsSource: MoodSource = {
         mood: mood === "happy" ? "happy" : mood === "sad" ? "sad" : "neutral",
       });
     }
-    return { mood, football, game, subject: called, headline: `${latest.icon} ${called} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+    // Against how they usually do, so a team that always wins is no better to have than one that never does. Old news counts for nothing.
+    const points = recentParsed.map((r) => (r.mood === "happy" ? 1 : r.mood === "sad" ? -1 : 0)), rest = points.slice(1), fresh = Date.now() - Date.parse(results[0].dateEvent) < 8 * 864e5;
+    const form = fresh ? clamp((points[0] - (rest.length ? rest.reduce<number>((a, b) => a + b, 0) / rest.length : 0)) / 1.5) : 0;
+    return { credit, form, now: `${called} ${latest.verb.toLowerCase()} ${latest.rest}${latest.when ? ` on ${latest.when}` : ""}.`, mood, football, game, subject: called, headline: `${latest.icon} ${called} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
   },
 };
 
@@ -377,8 +409,28 @@ export const MOOD_SOURCES: MoodSource[] = [
   weatherSource,
   sportsSource,
   gameSource,
+  ...MORE_SOURCES,
 ];
 
 export function moodSourceById(id: string): MoodSource | undefined {
   return MOOD_SOURCES.find((s) => s.id === id);
+}
+
+type Kept = { at: number; reading: Promise<MoodReading>; lively?: boolean };
+const kept = new Map<string, Kept>();
+const FRESH = 9 * 60_000, SOON = 50_000;
+/** Changing by the minute: its game is on, or about to be. */
+export const lively = (r: MoodReading | null | undefined, now = Date.now()) => !!r?.game && (r.game.kind === "playing" || (r.game.kick > now && r.game.kick - now < 10 * 60_000));
+/** What a link says today. Asked at most once every nine minutes, however many places want to know. */
+export function readLink(link: { sourceId: string; config: Record<string, string> }, ctx: ResolveCtx): Promise<MoodReading> {
+  const source = moodSourceById(link.sourceId);
+  if (!source) return Promise.reject(new Error("Unknown source"));
+  if (source.id === "game" || source.id === "daycycle") return source.resolve(link.config, ctx);
+  const key = JSON.stringify([link.sourceId, link.config]), was = kept.get(key);
+  if (was && Date.now() - was.at < (was.lively ? SOON : FRESH)) return was.reading;
+  const reading = source.resolve(link.config, ctx), forget = () => { if (kept.get(key)?.reading === reading) kept.delete(key); };
+  const now: Kept = { at: Date.now(), reading };
+  kept.set(key, now);
+  reading.then((r) => { now.lively = lively(r); if (/^couldn't/i.test(r.headline)) forget(); }, forget);
+  return reading;
 }

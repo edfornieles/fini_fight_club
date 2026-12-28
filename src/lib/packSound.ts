@@ -1,18 +1,19 @@
 /** The sound of foil tearing, made as it plays: nothing to download. Quiet when voices are muted. */
-import { voiceMuted } from "./finiBabble";
+import { rouse } from "./audio";
+import { voiceAudio } from "./finiBabble";
 
-let ctx: AudioContext | null = null, noise: AudioBuffer;
+let noise: AudioBuffer | undefined;
 
 function hiss(len: number, vol: number, from: number, to: number) {
-  if (voiceMuted()) return;
   try {
-    if (!ctx) {
-      ctx = new AudioContext();
+    const ctx = voiceAudio();
+    if (!ctx) return;
+    if (!noise) {
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const n = noise.getChannelData(0);
       for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     }
-    if (ctx.state === "suspended") void ctx.resume();
+    rouse(ctx);
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
     s.buffer = noise;
     f.type = "bandpass";
@@ -37,7 +38,8 @@ export const burstSound = () => {
 };
 /** One small bell, a moment from now. */
 function ring(hz: number, wait: number) {
-  if (voiceMuted() || !ctx) return;
+  const ctx = voiceAudio();
+  if (!ctx) return;
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + wait;
   o.type = "triangle";
   o.frequency.value = hz;

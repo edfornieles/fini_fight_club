@@ -20,6 +20,7 @@ import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount
 import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
+import { ballPay, ballsLeft } from "../../../src/world/ballPay";
 import { dayOf } from "../../../src/world/home";
 import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
@@ -37,6 +38,7 @@ import { yearAt } from "./seasons";
 import { lightAt } from "./light";
 import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
+import { isSoul, type Soul } from "../../../src/components/three/soul/states";
 import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
@@ -67,7 +69,7 @@ export function App() {
   const [card, setCard] = useState({ step: -1, up: false });
   const [picked, setPicked] = useState(0);
   const [readings, setReadings] = useState<Record<string, Reading>>({});
-  const [rally, setRally] = useState<(BallNews & { best: boolean; prize?: string }) | null>(null);
+  const [rally, setRally] = useState<(BallNews & { best: boolean; prize?: string; pay?: string }) | null>(null);
   const [gift, setGift] = useState<{ find: FindId | null; treats: Treat[] } | null>(null);
   const [aside, setAside] = useState(""); // what the visitor is saying
   const [fresh, setFresh] = useState(0); // counts the times to look at everything again
@@ -81,7 +83,7 @@ export function App() {
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = hourAt(now, link, reading), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | Soul | undefined = (isPose(doing) || isSoul(doing)) && !gift ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
@@ -310,9 +312,9 @@ export function App() {
             }}
             onBall={(n) => {
               const best = n.over && n.score > g.best, prize = best ? BALLS.find((b) => b.at > g.best && b.at <= n.score) : undefined;
-              setRally({ ...n, best, prize: prize?.name });
+              const stars = n.over && n.hits > 0 ? act({ do: "play", fini: showing, hits: n.hits }).stars : 0;
+              setRally({ ...n, best, prize: prize?.name, pay: n.over ? ballPay({ hits: n.hits, stars, left: ballsLeft(homeOf(useGame.getState().kept), clock().getTime()) }) : undefined });
               if (!n.over) { if (n.hits > 0 && n.hits % 5 === 0 && n.word) remark("cheer"); return; }
-              if (n.hits > 0) act({ do: "play", fini: showing });
               if (best) { g.set({ best: n.score, ...(prize ? { ball: won(n.score).at(-1)!.id } : {}) }); sound.cheer(); }
               remark("missed");
               talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
@@ -422,7 +424,7 @@ export function App() {
               <button className="go" onClick={() => { sound.cheer(); setGift(null); }}>{gift.find ? "Put it in our home" : "Lovely"}</button>
             </section>
           )}
-          {panel === "feed" && <p className="tip">{!treats.length ? "No treats left. Your stars at the top show how to get more." : full ? `${name} is full. Try again tomorrow.` : <>Drag a treat to {name}<small>{treats.map((t) => `${PANTRY_SNACKS[t].name} ${care.treats[t]}`).join(", ")}</small></>}</p>}
+          {panel === "feed" && <p className="tip">{!treats.length ? "No treats left. Your stars at the top show how to get more." : full ? `${name} is full. Try again tomorrow.` : <>Tap a treat, or drag it to {name}<small>{treats.map((t) => `${PANTRY_SNACKS[t].name} ${care.treats[t]}`).join(", ")}</small></>}</p>}
           {panel === "chat" && <Chat key={showing} name={name} link={link} reading={reading} full={fullness(care, showing)} hearts={closeness(care, showing)} online={phone.chat} onSay={talk} actor={actor} />}
           {!(panel === "chat" && phone.keyboard > 0) && !gift && (
             <nav className="dock">
@@ -504,11 +506,11 @@ function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: numb
   const all = g.account ? roster : firstThirty;
   const { pockets, groups } = useMemo(() => {
     const own = new Set(g.finis);
-    return arrange(all.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
+    return arrange(all.filter((f) => (!only && !f.only) || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
   }, [g.finis, g.favourite, by, only, all]);
   const yours = pockets.filter((s): s is Slot => !!s?.have), at = yours.findIndex((s) => s.fini.tokenId === chosen);
   return (
-    <Sheet title={`Your binder, ${g.finis.length} of ${all.length}`} className="tall is-binder" onClose={onClose}>
+    <Sheet title={`Your binder, ${g.finis.length} of ${all.filter((f) => !f.only || g.finis.includes(f.tokenId)).length}`} className="tall is-binder" onClose={onClose}>
       <div className="sort">
         <div role="group" aria-label="Group by">
           {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}
@@ -542,12 +544,13 @@ function CardMenu({ id, here, onShow }: { id: number; here: boolean; onShow: () 
   );
 }
 /** How it went, what you've won, and what's next. */
-function Result({ rally, best, ball, onBall }: { rally: BallNews & { best: boolean; prize?: string }; best: number; ball: BallId; onBall: (b: BallId) => void }) {
+function Result({ rally, best, ball, onBall }: { rally: BallNews & { best: boolean; prize?: string; pay?: string }; best: number; ball: BallId; onBall: (b: BallId) => void }) {
   const have = won(best), next = nextBall(best), from = have[have.length - 1].at;
   return (
     <section className="result" aria-live="polite">
       <div><b>{rally.score}</b><small>{rally.best ? "New best!" : `Best ${best}`}</small></div>
       {rally.prize && <h1>You won the {rally.prize.toLowerCase()}!</h1>}
+      {rally.pay && <p>{rally.pay}</p>}
       {next && <div className="next"><progress max={next.at - from} value={best - from} /><small>{next.name} at {next.at}</small></div>}
       {have.length > 1 && <div className="balls" role="group" aria-label="Your balls">{have.map((b) => <button key={b.id} aria-pressed={ball === b.id} onClick={() => onBall(b.id)}>{b.name}</button>)}</div>}
       <small>Tap the ball to go again</small>

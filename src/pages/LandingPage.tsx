@@ -5,8 +5,10 @@ import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEffect } from "react";
 import { HomeHero } from "../components/home/HomeHero";
+import { HomeSpecial } from "../components/home/HomeSpecial";
 import { HomeApp } from "../components/home/HomeApp";
 import { HomeGames } from "../components/home/HomeGames";
+import { HomeMakers } from "../components/home/HomeMakers";
 import "../styles/finiboo.css";
 import "../components/home/home.css";
 
@@ -20,8 +22,10 @@ export function LandingPage() {
   return (
     <div className="home">
       <HomeHero favourite={myBud} />
+      <HomeSpecial />
       <HomeApp />
       <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
+      <HomeMakers />
       <StoreSection />
       {!myBud && <ExploreSection />}
       <FooterSection />

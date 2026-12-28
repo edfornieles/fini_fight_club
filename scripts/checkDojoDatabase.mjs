@@ -11,7 +11,7 @@ try {
     "create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;",
   );
   for (let id of ids) await q("insert into auth.users values($1)", [id]);
-  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home", "0044_first_wave"])
+  for (const file of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home", "0044_first_wave", "0053_say_no_to_a_swap", "0053_say_no_to_a_swap"])
     await db.exec(fs.readFileSync(`supabase/migrations/${file}.sql`, "utf8"));
   const user = async (i) =>
     db.exec("set role " + (i === null ? "anon" : "authenticated") + ";set test.uid='" + (ids[i] || "") + "'");
@@ -89,6 +89,25 @@ try {
   await assert.rejects(mat(2, "accept", 1068, 1077, offer));
   assert.equal((await mat(0)).cards[0], 1068);
   assert.equal((await mat(0)).activity.length, 1);
+  // A friend can turn an offer down. Its owner is told why, the link stops working and the card is free again.
+  const turned = async (give, want, action, by = 1) => {
+    const id = (await mat(0, "list", give, want)).offers.find((o) => o.give === give).id;
+    await mat(0, "decline", null, null, id);
+    assert.equal((await mat(0)).offers.find((o) => o.id === id).said, undefined); // not by its own owner
+    const cards = (await mat(by)).cards;
+    assert.deepEqual((await mat(by, action, null, null, id)).cards, cards);
+    assert.deepEqual((await mat(2, "view", null, null, id)).offers, []);
+    await assert.rejects(mat(by, "accept", want, give, id), /Offer already taken|Check your cards/);
+    return (await mat(0)).offers.find((o) => o.id === id).said;
+  };
+  assert.equal(await turned(1029, 1046, "decline"), "no");
+  assert.equal(await turned(1029, 1046, "favourite"), "favourite"); // offered again without clearing the old answer
+  const answered = (await mat(0)).offers;
+  assert.equal(answered.length, 1);
+  assert.equal((await mat(0, "cancel", null, null, answered[0].id)).offers.length, 0);
+  assert.equal(await turned(1068, 10, "favourite", 2), "have");
+  await mat(0, "cancel", null, null, (await mat(0)).offers[0].id);
+  await mat(1, "decline", null, null, ids[0]); // no such offer, and nothing is given away
   let c = (await mat(2, "list", 10, 1077)).offers[0].id;
   await mat(2, "cancel", null, null, c);
   await assert.rejects(mat(1, "accept", 1077, 10, c));

@@ -24,8 +24,8 @@ export type Home = {
   close: PerFini<number>;
   fought: PerFini<number>;
   visited: PerFini<string>;
-  /** Today's treats and cuddles. */
-  today: { day: string; fed: PerFini<number>; cuddled: PerFini<number>; jobs: Count<JobId>; paid: JobId[]; bonus: boolean };
+  /** Today's treats, cuddles and games. */
+  today: { day: string; fed: PerFini<number>; cuddled: PerFini<number>; /** Games of ball that paid. */ balls: number; jobs: Count<JobId>; paid: JobId[]; bonus: boolean };
   gift: { day: string; streak: number };
   /** The last day the favourite found a treat at home, and the last adventure that brought treats back. */
   found: string;
@@ -37,7 +37,7 @@ export type Home = {
   counted: string[];
 };
 
-const EMPTY_DAY = { fed: {}, cuddled: {}, jobs: {}, paid: [], bonus: false };
+const EMPTY_DAY = { fed: {}, cuddled: {}, balls: 0, jobs: {}, paid: [], bonus: false };
 export const emptyHome = (): Home => ({
   begun: false, treats: {}, gear: {}, wearing: {}, worn: {}, energy: {}, close: {}, fought: {}, visited: {},
   today: { day: "", ...EMPTY_DAY }, gift: { day: "", streak: 0 }, found: "", trip: "", seen: null, owed: [], counted: [],
@@ -48,7 +48,9 @@ export const newHome = (): Home => ({ ...emptyHome(), begun: true, treats: { ...
 export type Act =
   | { do: "feed"; fini: number; treat: SnackKind }
   | { do: "picnic"; finis: number[] }
-  | { do: "cuddle" | "play" | "visit"; fini: number }
+  | { do: "cuddle" | "visit"; fini: number }
+  /** A finished game of ball, and how many times it was hit. */
+  | { do: "play"; fini: number; hits?: number }
   /** The favourite is back from its adventure. `day` is the day it went. */
   | { do: "welcome"; fini: number; day: string }
   | { do: "find" | "gift" | "seen" }
@@ -56,6 +58,8 @@ export type Act =
   | { do: "cup" | "lose"; finis: number[] }
   | { do: "fought"; bonds: PerFini<number> }
   | { do: "treats"; list: SnackKind[] }
+  /** Bought treats go into the bag for a cup, and are used up. */
+  | { do: "pack"; list: SnackKind[] }
   | { do: "gear"; list: GearId[] }
   | { do: "wear"; fini: number; gear: GearId | null }
   | { do: "use"; finis: number[] }
@@ -105,6 +109,10 @@ export const JOBS: Record<JobId, { icon: string; text: string; need: number }> =
 };
 export const JOB_STARS = 20;
 export const ALL_JOBS_BONUS = 30;
+/** A game of ball pays a little, whoever you play with, for the first few of the day. Dropping it at once pays nothing. */
+export const BALL_STARS = 5;
+export const BALLS_A_DAY = 5;
+export const BALL_HITS = 3;
 /** The day's three, the same for everyone. All can be done on the website or in the app. */
 export function jobsFor(day: string): JobId[] {
   let h = 0;
@@ -201,7 +209,14 @@ export function apply(before: Home, d: Deed): Outcome {
       job("feed");
       break;
     case "cuddle": cuddle(d.fini); break;
-    case "play": cuddle(d.fini); job("play"); break;
+    case "play":
+      cuddle(d.fini);
+      if (!late && (d.hits ?? 0) >= BALL_HITS && h.today.balls < BALLS_A_DAY) {
+        h = { ...h, today: { ...h.today, balls: h.today.balls + 1 } };
+        out.stars += BALL_STARS;
+      }
+      job("play");
+      break;
     case "visit":
       if ((h.visited[d.fini] ?? "") < day) { h = { ...h, visited: { ...h.visited, [d.fini]: day } }; closer(d.fini, 1); }
       job("bud");
@@ -238,6 +253,15 @@ export function apply(before: Home, d: Deed): Outcome {
     case "lose": tire(d.finis, LOSS_COST); break;
     case "fought": h = { ...h, fought: plus(h.fought, d.bonds) }; break;
     case "treats": give(d.list); break;
+    case "pack": {
+      let treats = h.treats;
+      for (const t of d.list) {
+        if (!treats[t]) return out;
+        treats = add(treats, t, -1);
+      }
+      h = { ...h, treats };
+      break;
+    }
     case "gear": for (const x of d.list) h = { ...h, gear: add(h.gear, x, 1) }; out.gear.push(...d.list); break;
     case "wear": {
       const old = h.wearing[d.fini], { [d.fini]: _, ...rest } = h.wearing;
@@ -286,7 +310,7 @@ function together(a: Home, b: Home, at: number): Home {
     return out;
   };
   const today = old.day !== now.day ? now : {
-    day: now.day, fed: most(now.fed, old.fed) as PerFini<number>, cuddled: most(now.cuddled, old.cuddled) as PerFini<number>,
+    day: now.day, fed: most(now.fed, old.fed) as PerFini<number>, cuddled: most(now.cuddled, old.cuddled) as PerFini<number>, balls: Math.max(now.balls, old.balls),
     jobs: most(now.jobs, old.jobs), paid: [...new Set([...now.paid, ...old.paid])], bonus: now.bonus || old.bonus,
   };
   const later = (x: string, y: string) => (x > y ? x : y);
@@ -334,7 +358,7 @@ export function cleanHome(raw: unknown): Home {
     fought: pick(r.fought, isFini, isCount),
     visited: pick(r.visited, isFini, isDay),
     today: {
-      day: isDay(t.day) ? t.day : "", fed: pick(t.fed, isFini, isCount), cuddled: pick(t.cuddled, isFini, isCount),
+      day: isDay(t.day) ? t.day : "", fed: pick(t.fed, isFini, isCount), cuddled: pick(t.cuddled, isFini, isCount), balls: isCount(t.balls) ? t.balls : 0,
       jobs: pick(t.jobs, isJob, isCount), paid: Array.isArray(t.paid) ? [...new Set(t.paid.filter(isJob))] : [], bonus: t.bonus === true,
     },
     gift: isDay(g.day) && isCount(g.streak) && g.streak <= 7 ? { day: g.day, streak: g.streak } : { day: "", streak: 0 },

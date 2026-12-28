@@ -7,7 +7,7 @@ import { type Group, type PointLight, Vector3 } from "three";
 import type { Gust } from "../../../src/components/three/PaintedMeadow";
 import { Board, Pennants } from "../../../src/components/three/football/Board";
 import { Crowd, type Stir } from "../../../src/components/three/football/Crowd";
-import { type Football, type Game, GROUNDS, litBy } from "../../../src/components/three/football/days";
+import { behind, type Football, type Game, GROUNDS, litBy, swing } from "../../../src/components/three/football/days";
 import { HOOP, NET } from "../../../src/components/three/football/Field";
 import { Scarf, type Wool } from "../../../src/components/three/football/Scarf";
 import type { Sport } from "../../../src/components/three/football/sports";
@@ -45,6 +45,9 @@ export const PLAYING: Record<Football, Living> = {
   match: { stance: KNIT.clip, first: [], then: [KICKS, HELLO], sees: ["open", "smile"], rest: 17, air: "sun" },
   rest: { stance: DROWSY, first: [YAWN], then: [KICKS, BORED, KICKS, YAWN], sees: ["calm", "sleepy"], rest: 9, drift: "seeds", air: "sun" },
 };
+/** Losing, and there is still time. It stops singing, and mostly can't look. */
+const BEHIND: Living = { stance: MOOD_CLIP.sad, first: [], then: [HIDES, FRET, CLAPS, HIDES, BORED], sees: ["open", "sad"], rest: 6, air: "match" };
+export const livingAs = (g: Pick<Game, "kind" | "score">): Living => (behind(g) ? BEHIND : PLAYING[g.kind]);
 const GOOD = (k: Football) => k === "bigwin" || k === "win", BAD = (k: Football) => k === "loss" || k === "bigloss", OVER = (k: Football) => GOOD(k) || BAD(k) || k === "draw";
 /** The faces an old move wears as it goes along. The new ones have beats of their own, below. */
 const FACES: Record<string, [at: number, face: FaceName, ms: number, also?: () => void][]> = {
@@ -73,7 +76,7 @@ const SPOT = new Vector3(-0.34, 0.17, 0.56), v = new Vector3(), BOARD = new Vect
 const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 export function FootballLife(life: Life & { game: Game; fini: number; guest: number; gust: Gust; /** Nobody is here: it is being photographed for the widget, which is about any team. */ empty?: boolean; onSeen: (seen: boolean) => void }) {
-  const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, empty, onSeen } = life, k = game.kind, is = PLAYING[k], ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
+  const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, empty, onSeen } = life, k = game.kind, is = livingAs(game), ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
   const sport = game.sport ?? "soccer", own = OWN[sport], gear = GEAR[sport], tool = useRef<Group>(null);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null), ballAt = useRef<Group>(null);
   const who = useMemo(() => (empty ? [] : firstThirty).map((f, i) => ({ id: f.tokenId, i })).filter((f) => f.id !== fini && f.id !== guest).sort((a, b) => ((a.i * 7) % 30) - ((b.i * 7) % 30)).map((f) => f.i), [fini, guest, empty]);
@@ -93,11 +96,26 @@ export function FootballLife(life: Life & { game: Game; fini: number; guest: num
   }, [actor, st]);
 
   // Something new on the board. A moment to look up at it, and then it knows.
-  const news = `${k} ${game.foe} ${game.score?.join()} ${game.kick}`;
+  const news = `${k} ${game.foe} ${k === "playing" ? "" : game.score?.join()} ${game.kick}`;
   useEffect(() => { onSeen(false); shownUp.current = false; Object.assign(st, { age: 0, told: false, queue: [], turn: 0, wait: 7 }); }, [news, st, onSeen]);
+  // A goal, while it is on: it looks up, and then it knows that too.
+  const was = useRef<Game | null>(null), goal = useRef<-1 | 0 | 1>(0);
+  useEffect(() => { const by = swing(was.current, game); was.current = game; if (by) { goal.current = by; onSeen(false); Object.assign(st, { age: 0, told: false, queue: [] }); } }, [game, st, onSeen]);
   const lands = (a: ActorApi) => {
     st.told = shownUp.current = true;
     onSeen(true);
+    const by = goal.current;
+    goal.current = 0;
+    if (by && k === "playing") {
+      st.queue = by > 0 ? [WHIRLS] : [HIDES];
+      st.wait = 0.9;
+      a.face(by > 0 ? "wow" : "open", 1100);
+      setTimeout(() => { if (st.told) actor.current?.face(by > 0 ? "thrilled" : "sad", 2200); }, 1150);
+      if (by > 0) { show.value = time.value + 0.9; stir.current.leap = 1.3; sound.roar(0.9); a.boing(0.3); burst.current?.("confetti", v.set(0, 2.4, -0.6), 24, 1.6); }
+      else { sound.groan(); a.boing(-0.16); }
+      haptic("heavy");
+      return;
+    }
     st.queue = [...is.first];
     st.wait = BAD(k) ? 1.8 : OVER(k) ? 0.9 : 1.4;
     a.face(is.sees[0], 1100);
@@ -117,7 +135,7 @@ export function FootballLife(life: Life & { game: Game; fini: number; guest: num
   const flies = () => { st.ball = 0; st.bounced = 0; st.from.copy(ballAt.current!.position); };
 
   living.current = (clip, from, to) => {
-    const a = actor.current, on = passed(from, to), glum = BAD(k);
+    const a = actor.current, on = passed(from, to), glum = BAD(k) || behind(game);
     if (!a) return;
     st.now = clip;
     st.at = to;

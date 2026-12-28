@@ -1,16 +1,14 @@
 import { Coachwork } from "./Coachwork";
 import { Grip } from "./Grip";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Mesh, type Group, type Material, type Object3D } from "three";
-import type { GearId } from "../../game/gear";
-import { itemModel } from "../three/itemModels";
+import type { Group, Object3D } from "three";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { applyExpression } from "../../lib/finiFaceMood";
 import { slope, ramp, courses, wrap } from "../../game/rally/course";
-import { clamp, type Race } from "../../game/rally/race";
+import { clamp, lost, type Race } from "../../game/rally/race";
 
 const paints = ["#fb2441", "#13adc4", "#f99222", "#a46ae3", "#65c628"];
 export const hopHeight = (car: Race["cars"][number]) =>
@@ -29,6 +27,7 @@ const faces = {
   happy: [1, 7, 0],
   ready: [7, 1, 1],
   blink: [2, 0, 0],
+  sad: [8, 4, 3],
 };
 function SpareDriver() {
   return (
@@ -56,7 +55,6 @@ export function Kart({
   id,
   preview,
   paint,
-  gear,
   chase = false,
 }: {
   race: Race;
@@ -64,7 +62,6 @@ export function Kart({
   id: number;
   preview: boolean;
   paint?: string;
-  gear?: GearId;
   chase?: boolean;
 }) {
   const base = useRef<Group>(null),
@@ -97,8 +94,9 @@ export function Kart({
       drift = !index && race.drifting,
       boost = index ? car.turbo > 0 : race.boost > 0;
     const alarm = (!index && chase) || race.shots.some((s) => s.target === index);
-    // A racer who has finished bounces in the seat until they are asked to go again.
-    const cheer = index ? 0 : race.finished ? Math.abs(Math.sin(t * 5.2)) * 1.4 : Math.sin((race.passed / 0.7) * Math.PI);
+    // Somebody who did well bounces in the seat until they are asked to go again. Somebody who didn't slumps in it.
+    const down = !index && lost(race);
+    const cheer = index || down ? 0 : race.finished ? Math.abs(Math.sin(t * 5.2)) * 1.4 : Math.sin((race.passed / 0.7) * Math.PI);
     wheel.current!.rotation.z = car.slide * 0.024 - car.rack * 0.48 + (chase ? 0.42 * Math.sin(t * 5) : 0);
     b.position.y = height + 0.012 * Math.sin(t * 27);
     b.rotation.set(
@@ -107,10 +105,10 @@ export function Kart({
       -car.slide * 0.009 + (index === 0 && race.bump ? Math.sin(t * 35) * 0.08 : 0),
     );
     driver.current!.rotation.z =
-      car.slide * 0.031 + Math.sin(t * 3) * 0.023 + cheer * 0.16 + (alarm ? 0.06 * Math.sin(t * 19) : 0);
-    driver.current!.position.y = 0.34 + cheer * 0.13;
+      car.slide * 0.031 + Math.sin(t * (down ? 1.1 : 3)) * 0.023 + cheer * 0.16 + (alarm ? 0.06 * Math.sin(t * 19) : 0);
+    driver.current!.position.y = 0.34 + cheer * 0.13 - (down ? 0.05 : 0);
     driver.current!.rotation.y = alarm ? 0.27 * Math.sin(t * 6) : car.slide * -0.018;
-    driver.current!.rotation.x = alarm ? -0.19 : boost ? -0.12 : drift ? 0.12 : 0;
+    driver.current!.rotation.x = down ? 0.1 : alarm ? -0.19 : boost ? -0.12 : drift ? 0.12 : 0;
     wheels.current!.children.forEach((w) =>
       w.rotation.set(chase ? t * 17 : car.distance / 0.324, w.position.z > 0 ? -car.rack * 0.29 : 0, 0, "YXZ"),
     );
@@ -118,7 +116,7 @@ export function Kart({
     fire.current!.scale.z = (boost ? 1.9 : 0.48) * (0.94 + 0.16 * Math.sin(t * 49));
     if (index === 0 && rig.current) {
       const expression = race.finished
-        ? "happy"
+        ? !down ? "happy" : race.place === race.cars.length ? "sad" : "focused"
         : alarm
           ? "whoa"
           : race.bump
@@ -322,7 +320,6 @@ export function Kart({
             <meshBasicMaterial color="#ff485b" />
           </mesh>
         ))}
-        {gear && <CarriedGear key={gear} id={gear} />}
         <group ref={fire} position-z={-1.2}>
           {[-1, 1].map((n) => (
             <group key={n} position={[n * 0.45, 0.49, 0]}>
@@ -338,31 +335,6 @@ export function Kart({
           ))}
         </group>
       </group>
-    </group>
-  );
-}
-
-/** Gear rides on the back of the kart, where it shows from behind all race long. Finiboos' heads and feet are too different to dress alike. */
-function CarriedGear({ id }: { id: GearId }) {
-  const model = useMemo(() => itemModel(id), [id]),
-    sway = useRef<Group>(null);
-  useEffect(
-    () => () =>
-      model.traverse((o) => {
-        if (!(o instanceof Mesh)) return;
-        o.geometry.dispose();
-        (o.material as Material).dispose();
-      }),
-    [model],
-  );
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    sway.current!.rotation.set(0, Math.PI + 0.3 * Math.sin(t * 1.7), 0.07 * Math.sin(t * 6));
-    sway.current!.position.y = 1.28 + 0.03 * Math.sin(t * 8);
-  });
-  return (
-    <group ref={sway} position={[0, 1.28, -1.02]} scale={0.66}>
-      <primitive object={model} />
     </group>
   );
 }

@@ -78,8 +78,25 @@ const MATCHES = {
   Beat: ["Ran round the garden with my arms out. Still am, as I write this.", "Shouted so loud that a bird fell off its branch. It's fine. It supports us too.", "I kicked every kick from the sofa. You're welcome, everyone."],
   "Lost to": ["We don't talk about it. I've been under the scarf since the whistle.", "I've written to the referee. In crayon. In capitals.", "Had one long sigh. A door closed by itself."],
   "Drew with": ["Nobody won, so I hugged both ends of the scarf.", "One point. I've put it somewhere safe."],
+  "Playing now": ["It's ON. This page is wobbly because I'm jumping.", "Writing this with one eye. The other one's on the ball."],
   "Next up": ["Already wearing the scarf. In bed. In the bath.", "Can't sleep. Practised my celebration eleven times."],
 } as const;
+/** Everything else it can be linked to. The keys are DiaryEntry.page. */
+const PAGES: Record<string, readonly string[]> = {
+  up: ["Went up today. I stood on a chair to keep up.", "Woke up taller. Measured twice. Told the wall.", "Something good happened to a lot of people at once and I got the crumbs."],
+  down: ["Went down today. I walked everywhere slowly, to match.", "My ears wouldn't stand up. I let them have the day off.", "A droopy one. I watered it anyway."],
+  level: ["Nothing moved. I respect that.", "A flat day. I had it with jam."],
+  moon: ["The Moon looked in. I looked back. Neither of us blinked.", "Asked the Moon what it does all day. It said nights.", "Left a biscuit on the windowsill for it. Gone by morning.", "It was hiding behind a chimney. I could see it the whole time."],
+  moonfull: ["Too bright to sleep. I read a whole book by my own ears."],
+  lights: ["The sky did its big curtain. I clapped at every fold.", "Went green for an hour. It suits me."],
+  lightsquiet: ["The Sun kept to itself. I hummed so it wasn't lonely.", "Only a faint one tonight. I waved at it in case.", "Sat up for the lights. They sat up for me. We both nodded off."],
+  sea: ["Big waves. I said 'ooh' at every one, and it takes a while.", "The sea shouted my name wrong all day."],
+  seaflat: ["The sea was flat enough to iron on.", "Small waves. They came all that way just to tickle my feet.", "Counted waves until I ran out of numbers. There were more waves."],
+  ground: ["Felt the Earth roll over. Told it to go back to sleep.", "Put my ear on the floor. It's never quite silent down there.", "Stood very still so I could tell which of us was moving."],
+  groundloud: ["The planet fidgeted all day. So did I."],
+  wonder: ["So many people thought about it at once that my head hummed.", "A crowd came through. One of them left a hat."],
+  wonderquiet: ["Just a few of us thinking about it today. The good ones.", "A quiet day. I thought about it extra, to make up the numbers.", "I kept the light on in case anybody else wanted to come and think."],
+};
 const HOURS: Record<string, readonly string[]> = {
   Morning: ["Woke up before my legs did."], Afternoon: ["Chased a thing. Never found out what it was. Good chase."],
   Evening: ["Sat and watched the light go. It does it every day and I still clap."], Bedtime: ["Lay down for one minute. That's the last thing I remember."],
@@ -91,6 +108,7 @@ export type Page = { when: string; at?: number; words: string; /** What really h
 export function pageAbout(tokenId: number, e: DiaryEntry): Page {
   const seed = `${e.when} ${tokenId}`;
   if (e.weather) return { when: e.when, at: e.at, words: pick(SKIES[e.weather], seed), fact: e.text };
+  if (e.page && PAGES[e.page]) return { when: e.when, at: e.at, words: pick(PAGES[e.page], seed), fact: e.text };
   const match = (Object.keys(MATCHES) as (keyof typeof MATCHES)[]).find((k) => e.text.startsWith(k));
   if (match) return { when: e.when, at: e.at, words: pick(MATCHES[match], seed), fact: match === "Next up" ? `${e.text}, ${e.when}` : e.text };
   return HOURS[e.when] ? { when: e.when, words: pick(HOURS[e.when], seed) } : { when: e.when, words: e.text };
@@ -100,7 +118,7 @@ export function pagesAbout(tokenId: number, diary: readonly DiaryEntry[]): Page[
   const used = new Set<string>();
   return diary.filter((e) => !/^(League|Form)/.test(e.when)).flatMap((e) => {
     let page = pageAbout(tokenId, e);
-    const lines: readonly string[] = e.weather ? SKIES[e.weather] : [];
+    const lines: readonly string[] = e.weather ? SKIES[e.weather] : PAGES[e.page ?? ""] ?? [];
     if (used.has(page.words)) { const fresh = lines.find((l) => !used.has(l)); if (fresh) page = { ...page, words: fresh }; else return []; }
     used.add(page.words);
     return [page];
@@ -109,13 +127,13 @@ export function pagesAbout(tokenId: number, diary: readonly DiaryEntry[]): Page[
 
 /** Pages written before the words were redone, in today's words. `won`: how many battles it came on in and won. */
 export function retold(text: string, won: number): string {
-  const rival = /^We (beat|lost to) (.+?)(?: together\.| today\.|\. |!)/.exec(text), who = rival?.[2].replace(/^Player team$/, "another player's team");
+  const rival = /^We (beat|lost to) (.+?)(?: together\.| today\.|\. |!)/.exec(text), who = rival?.[2].replace(/^(Player|Another player's) team$/, "another player's team");
   if (rival?.[1] === "beat" && !won) return `The team beat ${who}. I stayed on the bench and shouted advice. You're welcome.`;
   if (/getting braver/.test(text)) return `We beat ${who} today. I did the squeak. It works.`;
   if (/even harder/.test(text)) return `We lost to ${who}. I'd like it written down that I bounced beautifully.`;
   const fed = /^You gave me (.+?) at the offering tray/.exec(text);
   if (fed) return `You gave me ${fed[1]}. Gone in four seconds. A personal best.`;
-  return text.replace("Player team", "another player's team");
+  return text.replace(/Player team|Another player's team/, "another player's team");
 }
 /** One diary from both, newest first. Pages with no day of their own are about today. */
 export const inOrder = (pages: readonly Page[], now: number) => pages.map((p) => ({ ...p, at: p.at ?? now })).sort((a, b) => b.at - a.at);

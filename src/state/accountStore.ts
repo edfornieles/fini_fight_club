@@ -9,7 +9,7 @@
 import { create } from "zustand";
 import { isBestBud, restoreBestBud, clearBestBud } from "./bestBud";
 import type { User } from "@supabase/supabase-js";
-import { roster } from "../game/run/roster";
+import { ordinary, roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
 import { drawCards, drawOnDevice, MOST_CARDS, START } from "../world/packs";
 import { supabase, isOnline } from "../lib/supabase";
@@ -62,8 +62,8 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 /** Ten random Finis, with at least two of each role so any team is possible. */
 export function dealHand(): number[] {
-  const sure = (["tank", "striker", "healer"] as const).flatMap((role) => drawCards(roster.filter((f) => f.role === role), 2));
-  const rest = drawCards(roster.filter((f) => !sure.includes(f)), HAND_SIZE - sure.length);
+  const sure = (["tank", "striker", "healer"] as const).flatMap((role) => drawCards(ordinary.filter((f) => f.role === role), 2));
+  const rest = drawCards(ordinary.filter((f) => !sure.includes(f)), HAND_SIZE - sure.length);
   return shuffle([...sure, ...rest]).map((f) => f.tokenId);
 }
 
@@ -240,7 +240,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     if (id && id !== GUEST)
       write(
         creditKey(id),
-        JSON.stringify([...pendingCredits(id), { id: crypto.randomUUID(), amount: Math.round(amount) }]),
+        JSON.stringify([...pendingCredits(id), ...inParts(Math.round(amount)).map((part) => ({ id: crypto.randomUUID(), amount: part }))]),
       );
     const nextStars = stars + Math.round(amount);
     if (id) write(recordKey(id), JSON.stringify({ hand, starters, bench, stars: nextStars }));
@@ -299,15 +299,36 @@ async function saveToUser(starters: number[], bestBud?: number) {
   if (error) console.warn("[account] starters not saved to the account yet:", error.message);
 }
 
+/** Battles, the week's points, trophies and the cup they're in the middle of (dojoStore.ts), and what each driver has
+ *  done in races (game/rally). The account store reads them again when it switches player, so this runs before that. */
+function bringGames(id: string) {
+  const move = (from: string, to: string, change = (saved: string) => saved) => {
+    const saved = read(from);
+    if (saved === null) return;
+    if (read(to) === null) write(to, change(saved));
+    write(from, null);
+  };
+  move(`fini.dojo.v2.${GUEST}`, `fini.dojo.v2.${id}`, (saved) => {
+    // Teams still waiting to be shared were a guest's, and the server only takes a player's own.
+    try { return JSON.stringify({ ...JSON.parse(saved), pendingGhosts: [] }); } catch { return saved; }
+  });
+  move(`fini.rally.closet.v1.${GUEST}`, `fini.rally.closet.v1.${id}`);
+  let kept: string[] = [];
+  try { kept = Object.keys(localStorage); } catch { /* blocked */ }
+  for (const start of ["fini.rally.v1.", "fini.diary."])
+    for (const k of kept) if (k.startsWith(`${start}${GUEST}.`)) move(k, start + id + k.slice(start.length + GUEST.length));
+}
+
 /** Playing first and signing in later must not cost anyone their Fini: move the rest of what
  *  this device kept for the guest to the new account. Returns the guest's best bud. */
 function bringGuestThings(id: string): number | null {
-  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner"]) {
+  for (const thing of ["home", "friendship", "diary", "daily", "energy", "chatmemory", "awakened", "banner", "age", "episodes"]) {
     const from = `fini.account.${GUEST}.${thing}`, to = `fini.account.${id}.${thing}`;
     const saved = read(from);
     if (saved !== null && read(to) === null) write(to, saved);
     write(from, null);
   }
+  bringGames(id);
   const bud = Number(read(`fini.account.${GUEST}.bestBud`));
   clearBestBud(GUEST);
   return bud || null;
@@ -338,6 +359,8 @@ function signedIn(user: User) {
   const bud = user.user_metadata?.bestBud;
   if (account.starters?.includes(bud) || account.bench?.includes(bud)) restoreBestBud(user.id, bud); // otherwise worldSync does, once the cards arrive
   useAccount.setState({ id: user.id, email: user.email, ...account });
+  // Race times from before they logged in belong on the shared board too.
+  setTimeout(() => void import("../lib/rallyBoard").then((board) => board.sendTimes(user.id)).catch(() => {}), 0);
 }
 
 if (isOnline) {
@@ -347,6 +370,11 @@ if (isOnline) {
 }
 
 type Credit = { id: string; amount: number };
+/** The most Stars the server takes in one credit (0040_bigger_star_rewards.sql). It refuses the whole sync over a bigger one. */
+export const MOST_AT_ONCE = 400;
+/** A reward as credits the server takes: a first win in a Hard race pays more than one can hold. */
+const inParts = (amount: number) =>
+  Array.from({ length: Math.ceil(amount / MOST_AT_ONCE) }, (_, i) => Math.min(MOST_AT_ONCE, amount - i * MOST_AT_ONCE));
 const creditKey = (id: string) => recordKey(id) + ".credits";
 const syncedKey = (id: string) => recordKey(id) + ".synced";
 /** True once the server has taken over this account's cards; after that, packs must open on the server. */

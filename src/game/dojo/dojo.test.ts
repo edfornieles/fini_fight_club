@@ -84,8 +84,8 @@ describe("Cozy Dojo", () => {
     const plain = fight({});
     expect(megas(plain).slice(0, 2)).toEqual([MEGA_AT, MEGA_AT * 2 + 1]);
     expect(plain[MEGA_AT].damage).toBe(2 * MEGA_POWER);
-    // Fizzy Pop starts it nearly full, and faster filling needs one attack.
-    expect(megas(fight({ held: "fizzy_pop" }))[0]).toBe(1);
+    // Fizzy Pop fills it before the first attack, and faster filling needs one.
+    expect(megas(fight({ held: "fizzy_pop" }))[0]).toBe(0);
     expect(megas(fight({ fill: MEGA_FULL })).slice(0, 2)).toEqual([1, 3]);
     // Lucky Charm survives one.
     expect(fight({ atk: 5 }, { hp: 16, held: "lucky_charm" })[MEGA_AT].damage).toBe(5);

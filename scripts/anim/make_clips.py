@@ -1940,6 +1940,376 @@ def plop(arm):
     checks(arm, "Fin_Bone_Hand_L", (24, 60, 145)); checks(arm, "Fin_Bone_Foot_L", (0, 60, 190, 212)); checks(arm, "Fin_Bone_Pelvis", (0, 60, 212))
     return P.act
 
+def upright(lo, lf, le, ro, rf, re, sp, nod, turn, tilt, cr, extra=None, hip=0.0):
+    """Standing, however it is asked to. Below 0 it goes up on its toes."""
+    cp = max(cr, 0)
+    r = {
+        "Fin_Bone_UpperArm_L": [(Y, -D(lo)), (X, D(lf))], "Fin_Bone_ForeArm_L": [(X, D(le))],
+        "Fin_Bone_UpperArm_R": [(Y, D(ro)), (X, D(rf))], "Fin_Bone_ForeArm_R": [(X, D(re))],
+        "Fin_Bone_Pelvis": [(Y, D(hip))],
+        "Fin_Bone_Spine001": [(X, D(sp)), (Z, D(turn) * .3), (Y, -D(hip) * .5)],
+        "Fin_Bone_Head": [(X, D(nod)), (Z, D(turn)), (Y, D(tilt))],
+        **legs(cp, extra),
+    }
+    for k in "LR": r[f"Fin_Bone_Ankle_{k}"] = [(X, -cp * D(28) - min(cr, 0) * D(60))]
+    return r
+
+def stood(P, f, rots, cr, up=0.0, x=0.0, y=0.0, sq=0.0):
+    """Keys it with its feet on the ground, and a body that gives a little."""
+    q = 1 - max(cr, 0) * .10 - min(cr, 0) * .18 + sq
+    P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((x, y, up - max(cr, 0) * .065 - min(cr, 0) * .07))}, scales={"Fin_Bone_Spine001": (1 + (1 - q) * .6, 1, q)})
+
+def march(arm):
+    """Off it goes on the spot, knees up, eight proud steps of 12 frames (feet land f20, f32 ... f104), stamps to a halt (f114), salutes (f124-148),
+    and stands there with its paws on its hips and its chest out (f156-176)."""
+    n = 190
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, crouch, how much it marches
+        (0,    10,   0, -10,  10,   0, -10,   2,  -4,  0,  0, .10, 0),
+        (8,    16,   0, -40,  16,   0, -40,  -6, -10,  0,  0, .04, .4),
+        (16,   16,   0, -52,  16,   0, -52,  -7, -11,  0,  0, .04, 1),
+        (54,   16,   0, -52,  16,   0, -52,  -7, -11, 12,  0, .04, 1),
+        (92,   16,   0, -52,  16,   0, -52,  -7, -11, -8,  0, .04, 1),
+        (106,  12,   0, -20,  12,   0, -20,  -5,  -8,  0,  0, .04, .7),
+        (114,   8,   6,  -4,   8,   6,  -4,  -4,  -6,  0,  0, .26, 0),    # halt!
+        (119,   6,   4,  -4,   6,   4,  -4,  -8, -10,  0,  0, -.10, 0),
+        (126,   6,   4,  -4,  -10, -108, -44, -8, -10,  0, -9, -.06, 0),   # salute
+        (146,   6,   4,  -4,  -10, -108, -44, -8, -10,  0, -9, -.06, 0),
+        (151,   8,   0,  -8,  40, -40, -30,  -3,  -6,  0,  0, .14, 0),
+        (159,  52,  20, -78,  52,  20, -78, -10, -13,  0,  7, -.12, 0),   # look at that
+        (176,  52,  20, -78,  52,  20, -78, -10, -13,  0, -5, -.12, 0),
+        (190,  10,   0, -10,  10,   0, -10,   2,  -4,  0,  0, .10, 0),
+    ]
+    P = Pose(arm, "fin_custom_march", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, nod, turn, tilt, cr, much = keyed(K, f)
+        s = math.sin((f - 8) / 12 * math.pi) * much                    # left knee, right knee
+        air = abs(s)
+        land = (1 - abs(math.sin((f - 8) / 12 * math.pi))) ** 2 * much
+        rots = upright(lo, lf + s * 46, le, ro, rf - s * 46, re, sp, nod + land * 5, turn, tilt - s * 4, cr + land * .16, {"L": max(0, s) * 1.15, "R": max(0, -s) * 1.15}, hip=s * 3)
+        rots["Fin_Bone_Spine001"].append((Z, s * D(7)))
+        rots["Fin_Bone_Belly_001"] = [(X, land * D(4))]
+        stood(P, f, rots, cr + land * .16, up=air * .035 + bell(f, 107, 115) * .03, sq=air * .02 - bell(f, 113, 120) * .05)
+    checks(arm, "Fin_Bone_Hand_R", (14, 26, 136, 166)); checks(arm, "Fin_Bone_Foot_L", (14, 20, 26, 114))
+    return P.act
+
+HOLD = (-24, -56, -58, -24, -56, -58)          # a mug, in both paws, in its lap
+def cosy(arm):
+    """Sat down with something warm in its paws. Rocks a little, wriggles its toes, looks at you now and then. Loops."""
+    n = 150
+    K = [  # frame, spine, nod, turn, tilt
+        (0,    2,   5,   0,  5),
+        (36,   0,   3,   6,  7),
+        (62,  -3,  -7,   0, -4),    # still here?
+        (92,  -3,  -7,   0, -4),
+        (116,  2,   6,  -6,  0),
+        (150,  2,   5,   0,  5),
+    ]
+    P = Pose(arm, "fin_custom_cosy", n)
+    for f in range(n + 1):
+        sp, nod, turn, tilt = keyed(K, f)
+        br, rock = sin(f / n * 3), sin(f / n * 2)
+        r = sat(*HOLD, sp - br * 1.2, nod, turn, tilt + rock * 2, sin(f / n * 6) * .5)
+        r["Fin_Bone_Belly_001"] = [(X, br * D(2.5))]
+        sq = 1 + br * .013
+        P.key(f, r, locs={"Fin_Bone_Pelvis": Vector((rock * .008, 0, -SEAT))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_L", (0, 75)); checks(arm, "Fin_Bone_Hand_R", (0,)); checks(arm, "Fin_Bone_Head", (0,))
+    return P.act
+
+def cocoa(arm):
+    """Still sat. Smells it (f14), blows on it twice (f34, f54), sips (f78-104), and there it goes, all the way down to its toes (f118).
+    Then it looks at you, and pats the grass beside it, twice (f150, f160)."""
+    n = 220
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt
+        (0,   -24, -56, -58, -24, -56, -58,  2,   5,   0,  5),
+        (14,  -26, -74, -60, -26, -74, -60,  8,  12,   0,  0),    # mmm
+        (24,  -26, -72, -58, -26, -72, -58,  1,   0,   0,  4),
+        (34,  -26, -72, -58, -26, -72, -58,  9,  12,   0,  0),    # fff
+        (44,  -26, -72, -58, -26, -72, -58,  0,  -1,   0, -4),
+        (54,  -26, -72, -58, -26, -72, -58,  9,  12,   0,  0),    # fff
+        (64,  -26, -74, -58, -26, -74, -58,  2,   4,   0,  0),
+        (78,  -30, -98, -56, -30, -98, -56, -4,  -9,   0,  0),    # sip
+        (104, -30, -100, -56, -30, -100, -56, -8, -15, 0,  0),
+        (118, -24, -60, -58, -24, -60, -58,  5,   3,   0,  8),    # ahh
+        (136, -24, -60, -58, -24, -60, -58,  3,   2,   0, -5),
+        (146,  58, -14,  -6, -20, -58, -60, -1,  -3,  26, 10),    # come and sit
+        (166,  58, -14,  -6, -20, -58, -60, -1,  -5,  12, 12),
+        (184,  30, -30, -30, -20, -58, -60, -3,  -8,   0, 10),
+        (200, -24, -56, -58, -24, -56, -58,  0,  -4,   0,  7),
+        (220, -24, -56, -58, -24, -56, -58,  2,   5,   0,  5),
+    ]
+    P = Pose(arm, "fin_custom_cocoa", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, nod, turn, tilt = keyed(K, f)
+        pat = (bell(f, 146, 153) + bell(f, 156, 163)) * 18
+        warm = math.sin((f - 108) / 3 * math.pi) * bell(f, 107, 128)
+        r = sat(lo + pat, lf, le, ro, rf, re, sp, nod, turn, tilt + warm * 2.5, warm * 1.6)
+        r["Fin_Bone_Belly_001"] = [(X, warm * D(4))]
+        sq = 1 + bell(f, 22, 34) * .03 + bell(f, 42, 54) * .03 - bell(f, 106, 124) * .05
+        P.key(f, r, locs={"Fin_Bone_Pelvis": Vector((0, 0, -SEAT + abs(warm) * .008))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_L", (34, 90, 150)); checks(arm, "Fin_Bone_Hand_R", (90, 150)); checks(arm, "Fin_Bone_Head", (90,))
+    return P.act
+
+def nod(arm):
+    """Trying very hard to stay awake. Down goes its head (f10-56), jerks up again (f61): wasn't asleep! Looks left, looks right (f74-98). And over it
+    goes, sideways this time (f112-154), catches itself with one foot (f159), and gives you a small, found-out wave (f176-196)."""
+    n = 214
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, crouch, lean over
+        (0,    10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10, 0),
+        (22,    8,  -6, -10,   8,  -6, -10,   8,  12,   0,  4, .16, 1),
+        (30,    8,  -6, -10,   8,  -6, -10,   6,   6,   0,  3, .14, 1),     # no...
+        (56,    6, -14,  -8,   6, -14,  -8,  20,  34,   0,  8, .36, 3),
+        (62,   44, -20, -30,  44, -20, -30,  -8, -18,   0,  0, -.28, 0),    # WHAT
+        (69,   20,  -6, -20,  20,  -6, -20,  -2,  -7,   0,  0, .12, 0),
+        (78,   12,   0, -14,  12,   0, -14,  -1,  -5,  28,  4, .10, 0),
+        (88,   12,   0, -14,  12,   0, -14,  -1,  -5, -28, -4, .10, 0),
+        (98,   12,   0, -14,  12,   0, -14,  -2,  -7,   0,  0, .10, 0),
+        (122,   8,  -4, -10,   8,  -4, -10,   6,  10,   0, 12, .16, 6),
+        (130,   8,  -4, -10,   8,  -4, -10,   4,   6,   0,  8, .14, 5),
+        (154,   4,  -8,  -8,  16,  -8,  -8,  12,  24,   4, 26, .30, 19),    # timber
+        (160,  70, -10, -10,  84, -20, -10,  -4, -12,   0, -8, .46, -5),    # caught it
+        (170,  20,  -4, -14,  20,  -4, -14,   0,  -4,   0,  0, .12, 0),
+        (180,  -6, -40, -50,  70, -60, -76,   4,   2,  -4,  9, .18, 0),     # hello
+        (196,  -6, -40, -50,  70, -60, -76,   4,   2,  -4,  9, .18, 0),
+        (214,  10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10, 0),
+    ]
+    P = Pose(arm, "fin_custom_nod", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, hd, turn, tilt, cr, over = keyed(K, f)
+        wave = math.sin((f - 178) / 4 * math.pi) * bell(f, 178, 198) ** .5 if 178 < f < 198 else 0
+        breath = math.sin(f / 26 * math.pi) * (bell(f, 6, 60) + bell(f, 104, 156))
+        rots = upright(lo, lf, le, ro + wave * 9, rf, re + wave * 5, sp + breath * 1.5, hd, turn, tilt, cr, {"R": bell(f, 150, 161) * .5}, hip=over)
+        rots["Fin_Bone_Belly_001"] = [(X, breath * D(4))]
+        stood(P, f, rots, cr, up=bell(f, 57, 67) * .05, x=over * .0028, sq=breath * .015)
+    checks(arm, "Fin_Bone_Hand_R", (56, 186)); checks(arm, "Fin_Bone_Head", (0, 56, 154)); checks(arm, "Fin_Bone_Foot_L", (0, 154))
+    return P.act
+
+def welcome(arm):
+    """Looking the other way (f0-14). Is that... (f20)? It IS (f28)! Two great big jumps (off f36-50 and f58-72), arms out as wide as they go (f82-116),
+    and it hugs the air as if you were in it (f124-156)."""
+    n = 184
+    HOPS = ((36, 50, .24), (58, 72, .30))
+    K = [  # frame, arms out, fwd, fore, spine, nod, turn, tilt, crouch
+        (0,    10,   0, -10,   2,  -4,   0,  0, .10),
+        (10,   10,   0, -12,   0,  -8, -32, -6, .08),    # la la
+        (16,   10,   0, -12,   0,  -8, -30, -6, .08),
+        (21,   14, -10, -22,   4,   0,   8,  4, .16),    # hm?
+        (28,   40, -40, -66,  -9, -15,   0,  0, -.30),   # YOU
+        (34,   30,  34, -14,  18, -14,   0,  0, .90),
+        (43,  122, -50,   0, -10, -20,   0,  0, .0),
+        (54,   46,  30, -14,  16, -14,   0,  0, .85),
+        (65,  134, -56,   0, -12, -22,   0,  0, .0),
+        (75,   60, -10, -14,  12,  -4,   0,  0, .80),
+        (84,   88, -44,  -4,  -5, -13,   0,  8, .02),    # come here
+        (100,  88, -44,  -4,  -5, -13,   0, -8, .02),
+        (114,  92, -40,  -4,  -7, -15,   0,  6, -.04),
+        (126, -34, -66, -56,   8,   7,   0,  9, .22),    # mmmf
+        (140, -36, -66, -60,   8,   8,   0, -9, .22),
+        (154, -34, -66, -56,   8,   7,   0,  9, .22),
+        (184,  10,   0, -10,   2,  -4,   0,  0, .10),
+    ]
+    P = Pose(arm, "fin_custom_welcome", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, hd, turn, tilt, cr = keyed(K, f)
+        air = tuck = 0
+        for a, b, h in HOPS:
+            if a < f < b: u = (f - a) / (b - a); air = 4 * u * (1 - u) * h; tuck = bell(f, a, b)
+        eee = math.sin((f - 80) / 3 * math.pi) * bell(f, 78, 120)
+        sway = math.sin((f - 118) / 14 * math.pi) * bell(f, 118, 170) ** .5 if 118 < f < 170 else 0
+        rots = upright(out + eee * 6, fwd, fore, out - eee * 6, fwd, fore, sp, hd, turn, tilt + eee * 2, cr + tuck * .25 + abs(eee) * .10, hip=sway * 5 + eee * 2)
+        rots["Fin_Bone_Belly_001"] = [(X, eee * D(4) + bell(f, 72, 82) * D(9))]
+        stood(P, f, rots, cr + abs(eee) * .10, up=air + abs(eee) * .012, y=-ease((f - 74) / 20) * .10 * (1 - ease((f - 158) / 24)), sq=tuck * .06 - bell(f, 50, 57) * .05 - bell(f, 72, 80) * .06)
+    checks(arm, "Fin_Bone_Hand_L", (28, 43, 95, 140)); checks(arm, "Fin_Bone_Foot_L", (0, 43, 65, 95))
+    return P.act
+
+def speech(arm):
+    """A speech to a crowd: chest out and a breath (f0-16), a paw swept across all of you on one side (f22-54) and the other (f60-92), three
+    thumps to drive it home (f104, f118, f132), leans in to say the quiet part (f146-176), then up on its toes with one paw thrown at the
+    sky (f190-222). The arms stay wide, because a beard may be in the way. Loops."""
+    n = 246
+    K = [  # frame, armL out, fwd, fore, long, armR out, fwd, fore, long, spine, nod, turn, tilt, crouch. "Long": how big the arm grows, so the paw clears a beard or a mane.
+        (0,    62,   0, -60, 1.15,  62,   0, -60, 1.15,  -6, -10,   0,   0, -.04),
+        (12,   66,   0, -66, 1.15,  66,   0, -66, 1.15, -12, -17,   0,   0, -.16),   # breathes in
+        (24,  112,  24,   0, 1.60,  62,   0, -60, 1.15,   2,  -6,  16,   5, .10),    # all of you over there
+        (50,   92,  10,   0, 1.60,  62,   0, -60, 1.15,   4,  -4,  -8,  -3, .10),
+        (62,   62,   0, -60, 1.15, 112,  24,   0, 1.60,   2,  -6, -16,  -5, .10),    # and all of you
+        (88,   62,   0, -60, 1.15,  92,  10,   0, 1.60,   4,  -4,   8,   3, .10),
+        (97,   62,   0, -60, 1.15, 118,  14,   0, 1.65,  -7, -14,   0,   8, -.10),   # one
+        (104,  62,   0, -60, 1.15,  84, -20,   0, 1.55,   9,   0,   0,  -3, .30),
+        (111,  62,   0, -60, 1.15, 118,  14,   0, 1.65,  -6, -13,   4,   8, -.10),   # two
+        (118,  62,   0, -60, 1.15,  84, -20,   0, 1.55,  10,   1,   4,  -3, .32),
+        (125,  62,   0, -60, 1.15, 122,  14,   0, 1.80,  -9, -16,  -4,  10, -.20),   # three
+        (132,  62,   0, -60, 1.15,  84, -20,   0, 1.60,  13,   3,   0,  -3, .42),
+        (147,  92,   6,   0, 1.50,  92,   6,   0, 1.50,  15, -10, -12,  -7, .28),    # between you and me
+        (163,  98,  10,   0, 1.50,  98,  10,   0, 1.50,  16, -10,  12,   7, .28),
+        (177,  60,  10, -20, 1.15,  60,  10, -20, 1.15,  13,   2,   0,   0, .66),    # gathers itself
+        (190,  72,   0, -50, 1.20, 122,  14,   0, 1.95, -11, -18,   0,  13, -.62),   # up!
+        (220,  72,   0, -50, 1.20, 122,  14,   0, 1.95, -11, -18,   0,  16, -.62),
+        (246,  62,   0, -60, 1.15,  62,   0, -60, 1.15,  -6, -10,   0,   0, -.04),
+    ]
+    P = Pose(arm, "fin_custom_speech", n)
+    for f in range(n + 1):
+        lo, lf, le, ll, ro, rf, re, rl, sp, nod, turn, tilt, cr = keyed(K, f)
+        # Its head bobs on the words, except while it holds its paw up.
+        word = math.sin(f / 7.5 * math.pi) * (bell(f, 16, 98) ** .4 + bell(f, 138, 176) ** .4)
+        thump = sum(bell(f, a, a + 9) for a in (103, 117, 131))
+        shake = math.sin((f - 188) / 4 * math.pi) * bell(f, 188, 224) ** .5
+        rots = upright(lo, lf, le, ro + shake * 6, rf, re, sp + thump * 2, nod + word * 3.5, turn, tilt + shake, cr + thump * .10, hip=turn * .16)
+        rots["Fin_Bone_Belly_001"] = [(X, thump * D(8) + word * D(1.5))]
+        up, q = bell(f, 180, 192) * .07, -thump * .05 + bell(f, 4, 20) * .03
+        crouch = cr + thump * .10
+        body = 1 - max(crouch, 0) * .10 - min(crouch, 0) * .18 + q
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((turn * .0012, 0, up - max(crouch, 0) * .065 - min(crouch, 0) * .07))},
+              scales={"Fin_Bone_Spine001": (1 + (1 - body) * .6, 1, body), "Fin_Bone_UpperArm_L": (ll, ll, ll), "Fin_Bone_UpperArm_R": (rl, rl, rl)})
+    checks(arm, "Fin_Bone_Hand_R", (0, 72, 97, 104, 160, 205)); checks(arm, "Fin_Bone_Foot_L", (0, 104, 177, 205))
+    return P.act
+
+def knock(arm):
+    """Tiptoes up to the glass (steps f8-40), low down, and peeps up at you (f48). Knock knock (f70, f79). Waits, head on one side.
+    Knock knock knock (f112, f120, f128). A little wave (f144-168), and it steps back to give you room (f172-196)."""
+    n = 206
+    TAPS = (70, 79, 112, 120, 128)
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, crouch, how near
+        (0,    10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10, 0),
+        (10,   14, -30, -50,  14, -30, -50,  10,  -6,   0,  0, .34, .1),
+        (40,   14, -30, -50,  14, -30, -50,  12, -14,   0,  0, .42, 1),
+        (50,    4, -30, -56,   4, -40, -60,  14, -28,   0, -7, .70, 1),     # are you in there?
+        (62,    4, -30, -56,  14, -92, -40,  12, -24,   0, -4, .56, 1),
+        (84,    4, -30, -56,  14, -92, -40,  12, -24,   0, -4, .56, 1),
+        (92,    4, -30, -56,  10, -60, -60,  10, -22,   0, 14, .50, 1),     # hm
+        (102,   4, -30, -56,  10, -60, -60,  10, -22,   0, 14, .50, 1),
+        (109,   4, -30, -56,  14, -96, -38,   8, -20,   0,  0, .36, 1),
+        (132,   4, -30, -56,  14, -96, -38,   8, -20,   0,  0, .36, 1),
+        (142,  10,  -8, -20, 116, -34, -10,   0, -12,   0,  9, .10, 1),     # hello
+        (166,  10,  -8, -20, 116, -34, -10,   0, -12,   0,  9, .10, 1),
+        (178,  12, -10, -20,  12, -10, -20,   1,  -8,   0,  0, .14, .6),
+        (206,  10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10, 0),
+    ]
+    P = Pose(arm, "fin_custom_knock", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, hd, turn, tilt, cr, near = keyed(K, f)
+        tap = max(bell(f, t - 5, t + 4) ** 2 for t in TAPS)
+        pull = max(bell(f, t - 9, t - 1) for t in TAPS)
+        wave = math.sin((f - 142) / 4 * math.pi) * bell(f, 141, 169) ** .5 if 141 < f < 169 else 0
+        step = math.sin((f - 8) / 8 * math.pi) * (bell(f, 7, 42) ** .4 if 7 < f < 42 else 0) + math.sin((f - 170) / 7 * math.pi) * (bell(f, 170, 199) ** .4 if 170 < f < 199 else 0)
+        rots = upright(lo, lf, le, ro + wave * 13, rf - tap * 10 + pull * 8, re + tap * 26 - pull * 14, sp + tap * 1.5, hd + tap * 2, turn, tilt - step * 3, cr, {"L": max(0, step) * .45, "R": max(0, -step) * .45}, hip=step * 3 + wave * 2)
+        stood(P, f, rots, cr, up=abs(step) * .02, y=-near * 1.0, sq=-tap * .012)
+    checks(arm, "Fin_Bone_Hand_R", (66, 70, 120, 154)); checks(arm, "Fin_Bone_Head", (0, 50)); checks(arm, "Fin_Bone_Foot_L", (0, 24, 70))
+    return P.act
+
+def breathe(arm):
+    """Breathing with you. In for four seconds as its paws float up (f0-120), out for six as they come down (f120-300). Nothing else happens, slowly. Loops."""
+    n = 300
+    P = Pose(arm, "fin_custom_breathe", n)
+    for f in range(n + 1):
+        u = ease(f / 120) if f < 120 else 1 - ease((f - 120) / 180)                    # how full it is
+        up, wide = u, math.sin(u * math.pi)
+        coming = f >= 120
+        out = lerp(6, 30, up) + wide * (44 if not coming else 12)                      # up round the sides, down the middle
+        fwd = lerp(-24, -150, up) + wide * (18 if not coming else -4)
+        fore = lerp(-30, -6, up) - wide * (6 if not coming else 40)
+        cr = lerp(.34, -.20, u)
+        rots = upright(out, fwd, fore, out, fwd, fore, lerp(4, -8, u), lerp(7, -15, u), 0, sin(f / n) * 2.5, cr)
+        rots["Fin_Bone_Belly_001"] = [(X, -u * D(8))]
+        stood(P, f, rots, cr, sq=u * .035)
+    checks(arm, "Fin_Bone_Hand_L", (0, 60, 120, 200))
+    return P.act
+
+def sip(arm):
+    """Reaches down beside it for its glass (f12), up (f26), and drinks (f40-86, a gulp every 12). Ahh (f96). Then: hic (f122). Oh. And hic (f146)!
+    Laughs at itself, and puts the glass back (f176)."""
+    n = 200
+    GULPS, HICS = (46, 58, 70, 82), (122, 146)
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, crouch
+        (0,    10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10),
+        (12,   44, -30,  -6,  14, -10, -20,  12,   8,  28,  4, .62),
+        (26,  -26, -62, -56, -26, -62, -56,  -1,  -2,   0,  4, .10),    # got it
+        (40,  -30, -98, -56, -30, -98, -56,  -4, -10,   0,  0, .08),
+        (62,  -30, -102, -56, -30, -102, -56, -8, -18,  0,  0, .04),
+        (86,  -30, -106, -56, -30, -106, -56, -13, -27, 0,  0, -.04),   # to the last drop
+        (97,  -24, -58, -58, -24, -58, -58,   5,   0,   0,  7, .22),    # ahh
+        (114, -24, -58, -58, -24, -58, -58,   1,  -4,   0, -4, .10),
+        (138, -24, -58, -58, -24, -58, -58,   0,  -4,  -8,  6, .10),
+        (158, -24, -58, -58, -24, -58, -58,   3,   0,   0,  8, .14),
+        (166, -24, -58, -58, -24, -58, -58,   2,  -2,   0,  0, .10),
+        (177,  44, -30,  -6,  14, -10, -20,  12,   8,  28,  4, .62),
+        (200,  10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10),
+    ]
+    P = Pose(arm, "fin_custom_sip", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, hd, turn, tilt, cr = keyed(K, f)
+        gulp = max(bell(f, g - 5, g + 6) for g in GULPS)
+        hic = max(bell(f, h - 1, h + 7) for h in HICS)
+        gig = math.sin((f - 150) / 2.8 * math.pi) * bell(f, 150, 170)
+        rots = upright(lo + hic * 6, lf, le, ro + hic * 6, rf, re, sp - hic * 7, hd - gulp * 3 - hic * 9 + gig * 2, turn, tilt + gig * 2.5, cr, hip=gig)
+        rots["Fin_Bone_Belly_001"] = [(X, -gulp * D(5) - hic * D(12) + gig * D(4))]
+        stood(P, f, rots, cr, up=hic * .045, sq=hic * .06 + gulp * .012)
+    checks(arm, "Fin_Bone_Hand_L", (12, 26, 60, 86, 105)); checks(arm, "Fin_Bone_Hand_R", (60, 105))
+    return P.act
+
+def mooncup(arm):
+    """Looks up at the moon, goes up on its toes and reaches for it with both paws (f18-52), and it comes (f58)! Brings it down very carefully (f62-88)
+    and looks, and looks (f88-138). Then lifts it (f156), lets it go (f160), and watches it all the way home (f160-206)."""
+    n = 226
+    K = [  # frame, arms out, fwd, fore, spine, nod, turn, tilt, crouch
+        (0,    10,   0, -10,   2,  -4,   0,  0, .10),
+        (12,   12,  -8, -20,  -4, -20,   0, -5, .10),
+        (22,   14, -60, -30,   2, -18,   0,  0, .44),
+        (36,   10, -158,  -6, -9, -26,   0,  3, -.44),    # nearly
+        (52,    8, -162,  -4, -11, -28,  0, -3, -.56),
+        (60,   -8, -156, -14, -9, -26,   0,  0, -.48),    # got you
+        (74,  -20, -112, -36,  0, -10,   0,  0, .06),
+        (88,  -22, -64, -52,   6,  10,   0,  0, .16),     # oh...
+        (106, -22, -64, -52,   8,  13,   0,  9, .20),
+        (126, -22, -64, -52,   8,  13,   0, -8, .20),
+        (138, -22, -62, -52,   9,  12,   0,  0, .34),
+        (152,   2, -146, -10, -7, -22,   0,  0, -.30),    # home you go
+        (160,  26, -152,  -4, -9, -26,   0,  0, -.34),
+        (182,  34, -96, -20,  -6, -24,   0,  6, .02),
+        (204,  14, -30, -26,  -4, -20,   0, -4, .08),
+        (226,  10,   0, -10,   2,  -4,   0,  0, .10),
+    ]
+    P = Pose(arm, "fin_custom_mooncup", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, hd, turn, tilt, cr = keyed(K, f)
+        strain = math.sin((f - 34) / 3 * math.pi) * bell(f, 32, 58)
+        br = math.sin((f - 88) / 12 * math.pi) * bell(f, 86, 140)
+        rots = upright(out, fwd + strain * 2.5, fore, out, fwd - strain * 2.5, fore, sp + br * 1.2, hd, turn, tilt + strain * 1.5, cr, hip=strain * 1.4)
+        rots["Fin_Bone_Belly_001"] = [(X, br * D(2.5))]
+        stood(P, f, rots, cr, up=0, sq=br * .012)
+    checks(arm, "Fin_Bone_Hand_L", (52, 60, 88, 120, 160)); checks(arm, "Fin_Bone_Head", (120,)); checks(arm, "Fin_Bone_Foot_L", (0, 52))
+    return P.act
+
+def cantwait(arm):
+    """Paws balled up, bouncing on its toes (f8-58, a bounce every 10). Looks at the calendar at its left (f66). Can I? Reaches up (f82), rips today off (f90)
+    and flings it over its head (f100)! Then it dances on the spot, too excited for words (f112-156)."""
+    n = 184
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, crouch, bounce, wiggle
+        (0,    10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10, 0, 0),
+        (10,    2, -56, -84,   2, -56, -84,   2,  -8,   0,  0, .10, 1, 0),
+        (56,    2, -56, -84,   2, -56, -84,   2,  -8,   0,  0, .10, 1, 0),
+        (66,    8, -30, -60,   0, -56, -84,   3,  -4,  36,  6, .12, .2, 0),     # look
+        (74,    8, -30, -60,   0, -56, -84,  -2,  -8,   0, -8, .10, .2, 0),     # can I?
+        (84,   52, -78, -10,   4, -40, -60,   4,  -2,  34,  0, .06, 0, 0),      # paw on the corner
+        (88,   52, -78, -10,   4, -40, -60,   6,   0,  34,  0, .14, 0, 0),
+        (93,  -10, -30, -20,  20, -10, -30,   6,   6,   4,  0, .34, 0, 0),      # RIP
+        (100,  40, -150,  0,  60, -80, -20,  -9, -22,   0,  0, -.40, 0, 0),     # whee
+        (110,  70, -110, -10, 70, -110, -10,  -6, -20,   0,  0, .10, 0, .4),
+        (122,  40, -70, -80,  40, -70, -80,   0, -10,   0,  0, .22, .6, 1),
+        (152,  40, -70, -80,  40, -70, -80,   0, -10,   0,  0, .22, .6, 1),
+        (184,  10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10, 0, 0),
+    ]
+    P = Pose(arm, "fin_custom_cantwait", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, hd, turn, tilt, cr, bounce, wig = keyed(K, f)
+        b = abs(math.sin((f - 8) / 10 * math.pi)) * bounce
+        low = (1 - abs(math.sin((f - 8) / 10 * math.pi))) ** 2 * bounce
+        w = math.sin((f - 110) / 5 * math.pi) * wig
+        rots = upright(lo + b * 6, lf - b * 5, le, ro + b * 6, rf - b * 5, re, sp, hd + low * 4, turn, tilt + w * 7, cr + low * .30, {"L": max(0, w) * .5, "R": max(0, -w) * .5}, hip=w * 9)
+        rots["Fin_Bone_Belly_001"] = [(X, low * D(6))]
+        stood(P, f, rots, cr + low * .30, up=b * .055 + bell(f, 95, 107) * .06, x=w * .02, sq=b * .025)
+    checks(arm, "Fin_Bone_Hand_L", (20, 66, 84, 100, 130)); checks(arm, "Fin_Bone_Foot_L", (0, 13, 100))
+    return P.act
+
 def checks(arm, bone, frames):
     for f in frames:
         bpy.context.scene.frame_set(f)
@@ -1997,7 +2367,9 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
                    ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter),
                    ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
-                   ("sneeze", sneeze), ("hum", hum), ("plop", plop)):
+                   ("sneeze", sneeze), ("hum", hum), ("plop", plop),
+                   ("march", march), ("cosy", cosy), ("cocoa", cocoa), ("nod", nod), ("welcome", welcome), ("knock", knock), ("breathe", breathe),
+                   ("sip", sip), ("mooncup", mooncup), ("cantwait", cantwait), ("speech", speech)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

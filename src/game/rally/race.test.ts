@@ -62,7 +62,7 @@ describe("Acornwood Circuit", () => {
     drive(r, 25);
     expect(r.draft).toBeGreaterThan(0);
     drive(r, 40);
-    expect(r.message).toBe("Slipstream boost!");
+    expect(r.message).toBe("Boost!");
     expect(r.boost).toBeGreaterThan(1);
   });
   it("grants turbo for three stars and on landing", () => {

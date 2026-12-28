@@ -24,9 +24,6 @@ export function StoreSection() {
       <style>{CSS}</style>
       <div className="fini-shop__head">
         <h2 className="fini-shop__title">Shop</h2>
-        <p className="fini-shop__sub">
-          The plush and the tees. You need to be 18 or over to buy.
-        </p>
       </div>
       <div className="fini-shop__grid">
         {products.map((p, i) => {
@@ -58,9 +55,8 @@ export function StoreSection() {
 
 const CSS = `
 .fini-shop { position: relative; z-index: 1; background: #f5f5f5; padding: 72px 70px 96px; display: flex; flex-direction: column; align-items: center; }
-.fini-shop__head { width: 100%; max-width: 1040px; display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+.fini-shop__head { width: 100%; max-width: 1040px; margin-bottom: 40px; }
 .fini-shop__title { margin: 0; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 48px; line-height: 1.25; color: #000; }
-.fini-shop__sub { margin: 0; max-width: 592px; font-family: "Inter", system-ui, sans-serif; font-size: 16px; line-height: 20px; color: #6f7174; }
 .fini-shop__grid { width: 100%; max-width: 1040px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .fini-shop__card { display: flex; flex-direction: column; text-decoration: none; color: inherit; cursor: pointer; }
 .fini-shop__media { background: var(--bg); transition: background .35s ease; position: relative; aspect-ratio: 421 / 503; border-radius: 24px; overflow: hidden; }

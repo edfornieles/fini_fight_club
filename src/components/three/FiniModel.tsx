@@ -6,7 +6,7 @@ import { clipUrl, loadClips } from "../../lib/clipCache";
 import { SkeletonUtils } from "three-stdlib";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { FINI_ANIMATIONS_URL, FINI_IDLE_CLIP, WORKOUT_MOOD_CLIP, pickMoodClip, finiModelUrl } from "../../lib/finiAssets";
-import { applyMoodFace, applyExpression, readExpression } from "../../lib/finiFaceMood";
+import { applyMoodFace, applyExpression, readExpression, type FaceExpression } from "../../lib/finiFaceMood";
 import { useFrame } from "@react-three/fiber";
 import { applyGhibliToon, hideGlazeShell } from "../../lib/finiToon";
 import { mendPaint } from "../../lib/mendPaint";
@@ -22,6 +22,8 @@ type FiniModelProps = {
   timeScale?: number;
   /** Live price mood — swaps the face texture's mouth (frown/flat/squiggle). */
   mood?: FiniLiveMood;
+  /** Holds this face, whatever the move or the mood would show. */
+  face?: FaceExpression;
   /** Small thumbnails: keep the mood FACE but use an upright body clip — the
    *  dramatic prone clips (near-dead collapse) read as a crumpled speck in a
    *  120px card. The big viewer / arena leave this off for the full drama. */
@@ -37,7 +39,7 @@ type FiniModelProps = {
   fit?: boolean | "measure";
 };
 
-export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compact = false, workout = false, rigRef, fit = false }: FiniModelProps) {
+export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, face, compact = false, workout = false, rigRef, fit = false }: FiniModelProps) {
   const groupRef = useRef<Group>(null);
   const char = useGLTF(finiModelUrl(tokenId), true);
   const anims = useGLTF(FINI_ANIMATIONS_URL);
@@ -86,18 +88,19 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, compa
     fitted.current = shape;
   });
 
+  const shownExpr = useRef("0.0.0");
   // Mood face: redraw the mouth on this clone's face texture (and restore the
   // original when the mood returns to happy). applyMoodFace clones the face
   // material first, so the shared GLTF cache is never mutated.
   useEffect(() => {
     sceneClone.userData.finiMood = mood ?? "happy";
     applyMoodFace(sceneClone, mood ?? "happy");
+    shownExpr.current = "0.0.0";
   }, [sceneClone, mood]);
 
   // Rig-made clips carry facial expressions in the face control bones; follow them.
-  const shownExpr = useRef("0.0.0");
   useFrame(() => {
-    const ex = readExpression(sceneClone);
+    const ex = face ?? readExpression(sceneClone);
     const key = `${ex.eyes}.${ex.mouth}.${ex.brows}`;
     if (key === shownExpr.current) return;
     if (key === "0.0.0") {

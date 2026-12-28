@@ -17,7 +17,8 @@ export function TermsPage() {
       </PolicySection>
 
       <PolicySection title="Your Finiboos">
-        <p>Your Finiboos are digital friends that live in the game. You can name them, care for them and play with them. We own the characters and artwork, so please don't sell them or use them to make things to sell.</p>
+        <p>Your Finiboos are digital friends that live in the game. You can name them, care for them and play with them. We own the characters and artwork, so please don't sell them or use them to make things to sell. If you'd like to make a game with them, <Link to="/make">get the pack</Link> and follow the rules inside it.</p>
+        <p>The paintings of London, New York, Shanghai and Berlin were made with elevenlabs.io.</p>
         <p>If you play without an account, your Finiboos are only saved in your browser. Clearing your browser can lose them.</p>
       </PolicySection>
 
@@ -38,7 +39,7 @@ export function TermsPage() {
 
       <PolicySection title="When things change">
         <p>Finiboo is still growing. We may change, fix or remove parts of the game, and sometimes it might not work. We'll try not to lose your Finiboos, but we can't promise it will never happen.</p>
-        <p>Weather and sports scores come from other companies and can be late or wrong.</p>
+        <p>Weather, scores, prices and everything else a Finiboo can be linked to come from other people and can be late or wrong. Share and coin prices are there so a Finiboo can feel them. They aren't advice, and you can't buy anything with them here.</p>
         <p>If we change these rules, we'll update this page and the date at the top.</p>
       </PolicySection>
 

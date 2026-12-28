@@ -40,12 +40,12 @@ function useBattles(): Line[] {
     .filter((r) => !r.you || league.battles > 0)
     .map((r, i) => ({ key: r.name + i, ids: r.finis, name: r.name, score: points(r.points), you: !!r.you, value: r.points }));
 }
-function useRaces(track: Track): { races: Line[]; online: boolean } {
+function useRaces(track: Track): { races: Line[]; online: boolean; timed: boolean } {
   const { id, starters } = useAccount(), shared = useRallyBoard(track, KNOWN);
   const mine = useMemo(() => raceStandings(starters?.length ? id ?? "guest" : "loaner", roster, track), [id, starters, track]);
   // Everyone's best laps, or this device's own until they arrive.
   const rows = shared?.length ? shared.map((r) => ({ token: r.token, best: r.best, you: r.you })) : mine.map(({ f, book }) => ({ token: f.tokenId, best: book.best, you: true }));
-  return { online: !!shared?.length, races: rows.map((r, i) => { const f = BY_ID.get(r.token)!; return { key: `${r.token}-${i}`, ids: [r.token], name: r.you ? displayFiniName(f) : f.name, score: clock(r.best), you: r.you, value: r.best }; }) };
+  return { online: !!shared?.length, timed: !!starters?.length && mine.length > 0, races: rows.map((r, i) => { const f = BY_ID.get(r.token)!; return { key: `${r.token}-${i}`, ids: [r.token], name: r.you ? displayFiniName(f) : f.name, score: clock(r.best), you: r.you, value: r.best }; }) };
 }
 
 export function FiniLeaderboardPage() {
@@ -53,7 +53,7 @@ export function FiniLeaderboardPage() {
   const [params, setParams] = useSearchParams(), narrow = useNarrow(), mine = useRef<HTMLLIElement>(null), top = useRef<HTMLElement>(null);
   const asked = params.get("track") as Track | null, racing = params.get("board") === "race" || !!asked || location.hash === "#rally";
   const track = asked && asked in courses ? asked : "wood";
-  const battles = useBattles(), { races, online } = useRaces(track), lines = racing ? races : battles;
+  const battles = useBattles(), { races, online, timed } = useRaces(track), lines = racing ? races : battles;
   // The week's points are the Acorn League's, and each track has a world of its own.
   const world: World = racing && track !== "wood" ? track : "acorn";
   const go = (to: Record<string, string>) => setParams(to, { replace: true, preventScrollReset: true });
@@ -112,7 +112,7 @@ export function FiniLeaderboardPage() {
             {you.ids[0] && <img src={cardPicture(you.ids[0])} alt="" />}<span><strong>You're {nth(at + 1)}</strong><small>{chase}</small></span><em>{you.score}</em>
           </button>
         ) : (
-          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? "One finished race puts you on." : "One battle or race puts you on."}</small></span><em>{racing ? "Race" : "Play"}</em></Link>
+          <Link to={game}><span><strong>You're not up here yet</strong><small>{racing ? (online && !signedIn ? timed ? "Log in and your best time goes up." : "Log in, then one finished race puts you on." : "One finished race puts you on.") : "One battle or race puts you on."}</small></span><em>{racing ? "Race" : "Play"}</em></Link>
         )}
       </div>
     </main>

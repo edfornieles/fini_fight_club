@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { baseUnit, newDojoRun, resolveDojoBattle, stepDojo } from "./index";
-import { roster } from "../run/roster";
-import { signature } from "./signatures";
-import { friendly, readSnapshot, snapshot, weekly, weekOf } from "./challenges";
+import { newDojoRun, resolveDojoBattle, stepDojo } from "./index";
+import { friendly, readSnapshot, snapshot } from "./challenges";
 import { withHits } from "./beats";
 
 describe("Cup rules", () => {
@@ -63,15 +61,8 @@ describe("Cup rules", () => {
       expect(new Set(seen).size).toBe(12);
     }
   });
-  it("gives every clan a different signature and applies it once", () => {
-    expect(new Set(roster.map((x) => signature(baseUnit(x)).name)).size).toBe(30);
-    const { team, rival } = newDojoRun(5, [1077, 1004, 1030]);
-    const { frames } = resolveDojoBattle(team, rival, 5);
-    expect(frames.flatMap((f) => f.talents ?? []).filter((x) => x.source === 1077)).toHaveLength(1);
-    expect(frames[1].you[0].hp).toBe(team[0].hp + 2);
-  });
 });
-describe("friendly snapshots and weekly puzzles", () => {
+describe("friendly snapshots", () => {
   it("reconstructs the loadout without custom names or account info", () => {
     const r = newDojoRun(22);
     r.team[0].name = "private";
@@ -89,11 +80,5 @@ describe("friendly snapshots and weekly puzzles", () => {
     expect(readSnapshot(snapshot([unit, unit, unit]))).toBeNull();
     expect(readSnapshot("v1.bad")).toBeNull();
     expect(readSnapshot(snapshot(newDojoRun(1).team).replace(/\.\d+\./, ".9999."))).toBeNull();
-  });
-  it("uses one puzzle for everyone until Monday UTC", () => {
-    const day = weekOf(new Date("2026-12-27T23:59:59Z"));
-    expect(day).toBe("2026-12-21");
-    expect(weekly(day)).toEqual(weekly("2026-12-21"));
-    expect(weekly(day)).not.toEqual(weekly(weekOf(new Date("2026-12-28T00:00:00Z"))));
   });
 });

@@ -1,7 +1,8 @@
 /** Every sound is made on the phone as it plays, so there is nothing to download and no two are quite alike. */
+import { keepAwake, rouse } from "../../../src/lib/audio";
 import { babble, setVoiceMuted } from "../../../src/lib/finiBabble";
 
-let ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, quiet = false, noise: AudioBuffer;
+let ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, quiet = false, paused = false, noise: AudioBuffer;
 
 function audio(): AudioContext | null {
   if (quiet) return null;
@@ -25,16 +26,19 @@ function audio(): AudioContext | null {
     wet.gain.value = 0.22;
     room.connect(wet).connect(out);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  paused = false;
+  rouse(ctx);
   return ctx;
 }
+// Only once something has asked for sound, and not while it is meant to be still.
+keepAwake(() => (quiet || paused ? null : ctx));
 
 export function setQuiet(q: boolean) {
   quiet = q;
   setVoiceMuted(q);
   if (q) void ctx?.suspend();
 }
-export const pauseSound = () => void ctx?.suspend();
+export const pauseSound = () => { paused = true; void ctx?.suspend(); };
 
 function tone(freq: number, at: number, len: number, vol: number, type: OscillatorType = "sine", slide = 1) {
   const a = audio();
@@ -67,6 +71,25 @@ function hiss(at: number, len: number, vol: number, from: number, to: number, q 
   s.connect(f).connect(g).connect(out);
   s.start(t, Math.random());
   s.stop(t + len + 0.02);
+}
+
+/** Air that comes and goes softly: louder to the middle, then away. */
+function swell(at: number, len: number, vol: number, from: number, to: number, peak = 0.6) {
+  const a = audio();
+  if (!a) return;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at;
+  s.buffer = noise;
+  s.loop = true;
+  f.type = "bandpass";
+  f.Q.value = 0.7;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.linearRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + len * peak);
+  g.gain.linearRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(out);
+  s.start(t);
+  s.stop(t + len + 0.05);
 }
 
 /** A wooden thumb-piano note. */
@@ -113,6 +136,26 @@ export const sound = {
   /** Humming to itself. Each time you hear one, the tune has got a little further. */
   hum: (n = 0) => { const s = [4, 5, 7, 5, 4, 2, 4][n % 7]; tone(note(s, 262), 0, 0.42, 0.09, "triangle", 1.01); tone(note(s, 262) * 2, 0.01, 0.3, 0.016); },
   /** One long breath out. */
+  /** One foot of a march: a little drum, and the tune it has in its head. */
+  march: (n = 0) => { tone(118, 0, 0.13, 0.22, "sine", 0.55); hiss(0, 0.05, 0.1, 1900, 1200, 0.8); if (n % 2) hiss(0.2, 0.035, 0.05, 2600, 1800, 0.8); pluck(note([4, 4, 5, 7, 5, 4, 2, 4][n % 8]), 0.01, 0.12); },
+  /** Standing very straight. */
+  salute: () => { pluck(note(4), 0, 0.12); pluck(note(4), 0.12, 0.1); pluck(note(9), 0.24, 0.16); },
+  /** Blowing on something hot. */
+  blow: () => { swell(0, 0.55, 0.09, 900, 1500, 0.4); },
+  /** A long sip. */
+  sip: () => { for (let i = 0; i < 7; i++) hiss(i * 0.1, 0.09, 0.035, 2400 + i * 160, 3300 + i * 160, 3); },
+  gulp: (n = 0) => { tone(240 + n * 26, 0, 0.12, 0.17, "sine", 0.6); plip(0.07, 0.05); },
+  hic: () => { tone(430, 0, 0.09, 0.2, "triangle", 2.1); hiss(0, 0.04, 0.09, 2200, 1400, 1); },
+  /** A paw on the inside of the glass. */
+  knock: (n = 0) => { tone(1180 + (n % 2) * 90, 0, 0.09, 0.15, "triangle", 0.82); tone(330, 0, 0.07, 0.2, "sine", 0.7); hiss(0, 0.02, 0.12, 3000, 2000, 1); },
+  /** In, and out again: as long as its breath is. */
+  breath: (way: "in" | "out") => { if (way === "in") { swell(0, 4, 0.05, 420, 1100, 0.75); [0, 2, 4].forEach((s, i) => tone(note(s, 196), i * 1.1, 3.4, 0.022, "sine", 1)); } else { swell(0, 5.6, 0.055, 900, 300, 0.18); [5, 2, 0].forEach((s, i) => tone(note(s, 196), i * 1.5, 3.6, 0.018, "sine", 1)); } },
+  /** Something very old and very light, in your paws. */
+  moon: () => { [0, 4, 7, 9, 12].forEach((s, i) => tone(note(s, 523), i * 0.13, 1.7, 0.035)); tone(note(0, 131), 0, 2.4, 0.05, "triangle", 1); },
+  /** A page coming off. */
+  tear: () => { for (let i = 0; i < 6; i++) hiss(i * 0.028, 0.045, 0.2, 2300 + i * 380, 3600 + i * 380, 0.8); },
+  /** The lights, going by overhead. */
+  shimmer: () => { for (let i = 0; i < 9; i++) tone(note(5 + Math.floor(Math.random() * 8), 392), i * 0.23, 1.5, 0.012); },
   sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
   /** A star going over. */
   shoot: () => { for (let i = 0; i < 14; i++) tone(note(14 - (i % 7)) * 1.5, i * 0.085, 0.5, 0.02 * (1 - i / 18)); hiss(0, 1.3, 0.03, 5200, 1500, 0.8); },
@@ -140,7 +183,7 @@ export const sound = {
   thunder: (near: number) => { hiss(0, 1.4 + near, 0.1 + near * 0.4, 190, 46, 0.6); hiss(0.12, 2.2, 0.08 + near * 0.16, 95, 40, 0.8); if (near > 0.6) { hiss(0, 0.16, 0.22, 1500, 280, 0.6); tone(62, 0, 1.3, 0.3, "sine", 0.6); } },
   /** A string pulled tight. */
   twang: (n = 0) => { tone(note(2 + n, 196), 0, 0.5, 0.12, "triangle", 1.06); },
-  rustle: () => { for (let i = 0; i < 5; i++) hiss(i * 0.07, 0.06, 0.09, 2600 + Math.random() * 1500, 1400, 1.2); },
+  rustle: (hard = 1) => { for (let i = 0; i < 5; i++) hiss(i * 0.07 * (0.6 + 0.4 * hard), 0.06, 0.09 * hard, 2600 + Math.random() * 1500, 1400, 1.2); },
   /** Something green going up, and the flower opening at the top. */
   grow: (high = 1) => { const n = 5 + Math.round(high * 5); for (let i = 0; i < n; i++) pluck(note(i, 294), i * 0.06, 0.09); hiss(0, 0.5, 0.05, 700, 2600, 1.4); for (let i = 0; i < 5 * high; i++) tone(2100 + Math.random() * 2200, n * 0.06 + i * 0.06, 0.4, 0.022); },
   /** Something green coming down. */
@@ -209,6 +252,8 @@ const AIR = {
   /** Fog swallows everything: a hush, a drip, and an owl who can't see either. */
   fog: { from: 100, to: 360, loud: 0.016, every: [2600, 6000], also: () => { if (Math.random() < 0.6) plip(0, 0.02); else { tone(392, 0, 0.32, 0.012, "sine", 0.94); tone(370, 0.42, 0.6, 0.014, "sine", 0.9); } } },
   /** A crowd finding its place: a murmur, and somebody starting to clap. */
+  /** Rain on paving, and drops drumming on newspaper. */
+  streets: { from: 900, to: 6000, loud: 0.026, every: [110, 300], also: () => { for (let i = 0; i < 2; i++) hiss(Math.random() * 0.2, 0.035, 0.014 + Math.random() * 0.02, 1300 + Math.random() * 700, 900, 2.2); } },
   terrace: { from: 220, to: 720, loud: 0.028, every: [2600, 5200], also: () => { if (Math.random() < 0.45) for (const t of CHANT) hiss(t, 0.07, 0.02, 1400, 800, 0.8); else tone(note(Math.floor(Math.random() * 4), 220), 0, 0.7, 0.006, "triangle", 1.03); } },
   /** The same crowd with something to shout about. */
   match: { from: 200, to: 1050, loud: 0.05, every: [2000, 4400], also: () => { if (Math.random() < 0.5) hiss(0, 1.5, 0.035, 480, 850, 0.8); else [4, 5, 7, 5].forEach((s, i) => tone(note(s, 220), i * 0.4, 0.5, 0.011, "triangle", 1.01)); } },
@@ -216,7 +261,7 @@ const AIR = {
   after: { from: 180, to: 460, loud: 0.02, every: [3200, 6800], also: () => { if (Math.random() < 0.5) hiss(0, 0.9, 0.012, 500, 260, 0.9); else [4, 2, 0].forEach((s, i) => tone(note(s, 196), i * 0.6, 0.8, 0.007, "triangle", 0.99)); } },
 } satisfies Record<string, Bed>;
 export type Air = keyof typeof AIR;
-export type Weather = Exclude<Air, "terrace" | "match" | "after">;
+export type Weather = Exclude<Air, "streets" | "terrace" | "match" | "after">;
 /** Returns a way to stop it. */
 export function ambience(kind: Air) {
   const air: Bed = AIR[kind];

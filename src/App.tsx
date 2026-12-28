@@ -5,6 +5,7 @@ import { sharePath } from "./game/dojo/shareLinks";
 import { useAccount } from "./state/accountStore";
 import { SiteNav } from "./components/SiteNav";
 import { TermsGate } from "./components/TermsGate";
+import { NoSignal } from "./components/NoSignal";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
 const ErrandPage = lazy(() => import("./pages/ErrandPage").then(m => ({ default: m.ErrandPage })));
@@ -15,6 +16,9 @@ const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ 
 const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m.AdoptPage })));
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
+const MemoryPage = lazy(() => import("./pages/MemoryPage").then(m => ({ default: m.MemoryPage })));
+const MakePage = lazy(() => import("./pages/MakePage").then(m => ({ default: m.MakePage })));
+const SubmitGamePage = lazy(() => import("./pages/SubmitGamePage").then(m => ({ default: m.SubmitGamePage })));
 const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ default: m.ProductPage })));
 
 // Lazy-loaded so the initial mobile / plushie QR load stays tiny.
@@ -30,13 +34,17 @@ const Fini3DTestPage = lazy(() => import("./pages/Fini3DTestPage").then(m => ({ 
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
 const AnimLabPage = lazy(() => import("./pages/AnimLabPage").then(m => ({ default: m.AnimLabPage })));
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
-  state = { error: null };
+class ErrorBoundary extends Component<{ children: ReactNode; page?: string }, { error: string | null }> {
+  state: { error: string | null } = { error: null };
+  // One broken page must not take the others with it.
+  componentDidUpdate(was: { page?: string }) { if (this.state.error !== null && was.page !== this.props.page) this.setState({ error: null }); }
   static getDerivedStateFromError(e: unknown) {
-    if (e instanceof Error && STALE.test(e.message)) reloadForNewVersion();
+    // A part that couldn't be fetched: an empty page for now, and NoSignal says why.
+    if (e instanceof Error && STALE.test(e.message)) { void reloadForNewVersion(); return { error: "" }; }
     return { error: e instanceof Error ? e.message + "\n" + (e as Error).stack : String(e) };
   }
   render() {
+    if (this.state.error === "") return <div style={{ minHeight: "80vh" }} />;
     if (this.state.error) return (
       <div style={{ fontFamily: "monospace", padding: 24, background: "#fff", color: "#c00", whiteSpace: "pre-wrap", fontSize: 13, maxHeight: "100vh", overflow: "auto" }}>
         <strong>Runtime error:</strong>
@@ -48,6 +56,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
 }
 
 export default function App() {
+  return <><Site /><NoSignal /></>;
+}
+
+function Site() {
   const { pathname, hash } = useLocation(), how = useNavigationType();
   // A new page starts at its top. Going back keeps your place.
   useLayoutEffect(() => { if (how !== "POP" && !hash) window.scrollTo({ top: 0, behavior: "instant" }); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -79,7 +91,7 @@ function MainApp() {
       {!isWidget && <SiteNav />}
       {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves. */}
       {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
-      <ErrorBoundary>
+      <ErrorBoundary page={pathname}>
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -91,8 +103,11 @@ function MainApp() {
             <Route path="/collection" element={<CollectionPage />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/discord" element={<DiscordPage />} />
+            <Route path="/make" element={<MakePage />} />
+            <Route path="/make/submit" element={<SubmitGamePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/memory" element={<MemoryPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Pages that no longer exist: old links and bookmarks still land somewhere. */}
             {["/crypto/*", "/battle/*", "/claim"].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

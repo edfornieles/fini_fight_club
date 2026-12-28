@@ -76,9 +76,9 @@ export function look(q: string, most = 6): (typeof PICKS)[number][] {
   return PICKS.map((p) => ({ p, s: score(p) })).filter((x) => x.s < 9).sort((a, b) => a.s - b.s).slice(0, most).map((x) => x.p);
 }
 /** What was saved when a team was picked, as something to ask TheSportsDB. */
-export function askFor(saved: string): { q: string; sport: Sport | null; id: string } {
+export function askFor(saved: string): { /** As it is in PICKS. */ value: string; q: string; sport: Sport | null; id: string } {
   const p = PICKS.find((x) => plain(x.value) === plain(saved));
-  return p ? { q: p.team.ask ?? p.name, sport: p.sports[0], id: p.id } : { q: saved.trim(), sport: null, id: "" };
+  return p ? { value: p.value, q: p.team.ask ?? p.name, sport: p.sports[0], id: p.id } : { value: "", q: saved.trim(), sport: null, id: "" };
 }
 
 /** The colour that stands for a team on the scoreboard, and the one beside it. Grey when we don't know them. */

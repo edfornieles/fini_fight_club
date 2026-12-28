@@ -110,7 +110,7 @@ function scarf(...[a = TEAM[0], b = TEAM[1], c3 = b]: readonly string[]) {
   return group([0, 0, 0], round, tail(0.15, 0.36, 0.1), tail(0.05, 0.27, -0.12), m(ball(0.078), wool(stripes), [0.11, 0.6, 0.41], [0, 0, 0], [1.1, 0.9, 0.7]));
 }
 
-const mug = (colour = "#5fb7e8") => group([0, 0.41, 0.5],
+export const mug = (colour = "#5fb7e8") => group([0, 0.41, 0.5],
   m(lathe([[0, -0.14], [0.12, -0.14], [0.14, -0.12], [0.145, 0.13], [0.135, 0.145], [0.122, 0.13], [0.12, 0.09], [0, 0.09]]), skin(colour, 0.3)),
   m(rod(0.12, 0.01), "#7a4a2e", [0, 0.095, 0]), m(soft(0.075, 0.05, 0.075, 0.018), "#fff4f0", [-0.03, 0.115, 0.02], [0.2, 0.5, 0.1]), m(soft(0.065, 0.045, 0.065, 0.018), "#ffd9e3", [0.045, 0.115, -0.01], [0, 1, -0.15]),
   m(cut((s) => { s.moveTo(0, -0.055); s.bezierCurveTo(-0.1, 0.01, -0.05, 0.08, 0, 0.03); s.bezierCurveTo(0.05, 0.08, 0.1, 0.01, 0, -0.055); }, 0.008, 0.004), "#ffffff", [0, 0, 0.146]),
@@ -124,7 +124,7 @@ function steam(n: number, y: number) {
     return o;
   });
 }
-const steaming = (g: Object3D, u: number) => g.children.forEach((c) => {
+export const steaming = (g: Object3D, u: number) => g.children.forEach((c) => {
   if (!c.name.startsWith("steam")) return;
   const v = (u + Number(c.name.slice(5)) * 0.37) % 1;
   c.position.y = 0.16 + v * 0.16;
@@ -286,6 +286,30 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
   c.rotation.z = -k * 0.2 + Math.sin(v * 5) * 0.2;
 });
 
+/** A patchwork blanket pulled round it, with its paws out over the top. Open at the back, where wings and tails are. */
+function blanket() {
+  const wide = Math.PI * 1.46, g = new LatheGeometry([[0.17, 0.735], [0.25, 0.715], [0.335, 0.655], [0.4, 0.55], [0.445, 0.42], [0.47, 0.28], [0.495, 0.13], [0.51, 0.055]].map(([x, y]) => new Vector2(x, y)), 72, Math.PI - wide / 2 + Math.PI, wide);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { // it hangs in folds, more of them the lower it gets
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), low = clamp((0.72 - y) / 0.66, 1), k = 1 + Math.sin(a * 9 + 1) * 0.055 * Math.max(0, low) + Math.sin(a * 17) * 0.018 * Math.max(0, low);
+    p.setXYZ(i, x * k, y + Math.sin(a * 9 + 1) * 0.012 * Math.max(0, low), z * k - 0.01 + (z > 0 ? (z / 0.5) * 0.09 * clamp((0.62 - y) / 0.2, 1) : 0)); // and stands out over knees and aprons
+  }
+  g.computeVertexNormals();
+  const map = drawn(512, 256, (c) => {
+    const cloth = ["#f3a78f", "#ffe0ae", "#8cc3dc", "#c3a8e6", "#f7c6d6", "#a5d3a4"];
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) {
+      const x = (i * 512) / 12, y = (j * 256) / 5, w = 512 / 12, h = 256 / 5, k = (i * 5 + j * 7 + (i * j) % 3) % 6;
+      c.fillStyle = cloth[k]; c.fillRect(x, y, w + 1, h + 1);
+      c.fillStyle = "rgba(255,255,255,.55)";
+      if (k === 0) for (const [a, b] of [[0.3, 0.3], [0.7, 0.3], [0.5, 0.68]]) { c.beginPath(); c.arc(x + w * a, y + h * b, 3.6, 0, 7); c.fill(); }
+      if (k === 2) for (let q = 1; q < 4; q++) c.fillRect(x + 4, y + (h * q) / 4 - 1.5, w - 8, 3);
+      if (k === 3) { c.beginPath(); for (let q = 0; q < 10; q++) { const r = q % 2 ? 4.5 : 11, t = (q * Math.PI) / 5; c[q ? "lineTo" : "moveTo"](x + w / 2 + Math.sin(t) * r, y + h / 2 - Math.cos(t) * r); } c.fill(); }
+      c.strokeStyle = "rgba(120,70,80,.35)"; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    }
+  });
+  return group([0, 0, 0], m(g, new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.12, roughness: 0.95, side: DoubleSide })), m(tube(0.03, ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - wide / 2 + (wide * i) / 12 + Math.PI; return [Math.sin(a) * 0.25, 0.715, Math.cos(a) * 0.25 - 0.01]; })), "#fff1dc"));
+}
+
 // ------------------------------------------------------------------- poses
 
 const P = {
@@ -324,6 +348,7 @@ const P = {
   suitcase: { on: "chest", make: suitcase, left: [0.25, 0.02, 0], right: [-0.25, 0.02, 0] },
   cake: { on: "chest", make: cake, left: [0.27, -0.08, 0], right: [-0.27, -0.08, 0], tick: burning },
   parcel: { on: "chest", make: parcel, left: [0.2, 0, 0], right: [-0.2, 0, 0] },
+  blanket: { on: "chest", make: blanket },
   hat: { on: "head", make: partyHat, above: -0.05 },
   strawberry: { on: "chest", make: strawberry, left: [0.14, -0.1, 0], right: [-0.14, -0.1, 0] },
 } satisfies Record<string, Prop>;
@@ -353,6 +378,8 @@ export const POSES = {
   rest: { clip: "fin_neutral_yawn", face: "sleepy", props: ["football"] },
   /** At the ground, with its paws free and its mood its own. */
   fan: { clip: "fin_happy_idle2", face: "smile", props: ["scarf"] },
+  /** Under a blanket, with its paws free and its mood its own. */
+  wrapped: { clip: "fin_custom_cosy", face: "smile", props: ["blanket"] },
   up: { clip: "fin_happy_idle2", face: "happy", props: ["bloom", "can"] },
   bigup: { clip: "fin_dance", face: "thrilled", props: ["giant", "can", "hat"] },
   level: { clip: "fin_neutral_idle", face: "smile", props: ["sprout"] },

@@ -29,7 +29,7 @@ describe("teams", () => {
     expect(look("lakers")[0].value).toBe("Los Angeles Lakers");
     expect(look("alabama").map((p) => p.value)).toEqual(["Alabama Crimson Tide football", "Alabama Crimson Tide basketball"]);
     expect(askFor("Alabama Crimson Tide basketball")).toMatchObject({ q: "Alabama", sport: "basketball" });
-    expect(askFor("Some Village FC")).toEqual({ q: "Some Village FC", sport: null, id: "" });
+    expect(askFor("Some Village FC")).toEqual({ value: "", q: "Some Village FC", sport: null, id: "" });
     expect(new Set(PICKS.map((p) => p.id)).size).toBe(PICKS.length);
     for (const p of PICKS) expect(askFor(p.value).sport, p.value).toBe(p.sports[0]);
   });

@@ -1,25 +1,31 @@
+import { countOnce } from "../lib/visits";
 import { useRef, useState, useEffect } from "react";
-import { friendly, readSnapshot, weekly, weekOf } from "../game/dojo/challenges";
+import { friendly, readSnapshot } from "../game/dojo/challenges";
 import { teamLink } from "../game/dojo/shareLinks";
 import { useDojoCareer } from "../state/dojoStore";
 import type { DojoRun } from "../game/dojo";
 
-export type Practice = { run: DojoRun; week?: string };
-export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => void }) {
+/** A battle outside your own cup. */
+export type Practice = {
+  run: DojoRun;
+  /** The cup of the day. */
+  daily?: true;
+  /** A battle just lost, once more, for nothing. */
+  retry?: true;
+};
+export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Practice) => void; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { friends, save, best } = useDojoCareer();
+  const { friends, save } = useDojoCareer();
   const [input, edit] = useState(() => (location.hash.startsWith("#v1.") ? location.hash.slice(1) : ""));
   const [label, name] = useState("");
   const [copied, copy] = useState(false);
   const code = input.trim().split(/[#/]/).at(-1) ?? "";
   const team = readSnapshot(code);
   const link = teamLink(cup.team);
-  const week = weekOf();
   useEffect(() => {
     const open = () => {
-      const invite = location.hash.startsWith("#v1.");
-      if (invite || location.hash === "#weekly") {
-        if (invite) edit(location.hash.slice(1));
+      if (location.hash.startsWith("#v1.")) {
+        edit(location.hash.slice(1));
         dialog.current?.showModal();
         history.replaceState(history.state, "", location.pathname + location.search);
       }
@@ -34,8 +40,8 @@ export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => v
   }
   return (
     <>
-      <button className="fight-link" onClick={() => dialog.current?.showModal()}>
-        Play a friend, or this week's puzzle
+      <button type="button" className={className} onClick={() => dialog.current?.showModal()}>
+        Play a friend
       </button>
       <dialog className="matchups club" ref={dialog}>
         <div className="matchups__in">
@@ -46,17 +52,6 @@ export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => v
             </button>
           </header>
           <p>One friendly battle. Your cup stays saved.</p>
-          <section>
-            <h3>This week's puzzle</h3>
-            <p>
-              Everyone gets the same trio, the same 3 snacks and the same rival. Win for 100 points plus health left, or
-              draw for 50. Resets Monday at midnight UTC.
-            </p>
-            <button className="fb-button" onClick={() => play({ run: weekly(week), week })}>
-              Play weekly
-            </button>{" "}
-            Best here · {best[week] ?? "—"}
-          </section>
           <h3>Challenge a friend</h3>
           <p>
             Copy your current order, stats, moves and gear. Names stay private. Friends can paste the code on
@@ -68,6 +63,7 @@ export function DojoClub({ cup, play }: { cup: DojoRun; play: (p: Practice) => v
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(link);
+                void countOnce("link");
                 copy(true);
               } catch {
                 dialog.current?.querySelector("input")?.focus();

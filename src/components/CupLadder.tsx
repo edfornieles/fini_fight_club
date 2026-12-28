@@ -1,8 +1,9 @@
 /** Choosing a cup: your three look up at its island, with the trophy on top. One cup at a time. */
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { bossFor } from "../game/dojo/bosses";
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
+import { fullLeft, payWords } from "../game/fullPay";
 import { roster } from "../game/run/roster";
 import { useNarrow } from "../hooks/useNarrow";
 import { useAccount } from "../state/accountStore";
@@ -10,6 +11,7 @@ import { useDojoCareer } from "../state/dojoStore";
 import { useEnergy } from "../state/energyStore";
 import { displayFiniName } from "../state/finiNamesStore";
 import { CUP_LIGHT, inARow, underSky } from "./battle/stage";
+import { Growth } from "./three/Growing";
 import { StarsChip } from "./StarsChip";
 
 const HomeScene = lazy(() => import("./home/HomeScene"));
@@ -17,15 +19,22 @@ const Podium = lazy(() => import("./battle/Podium"));
 const CupIsland = lazy(() => import("./three/CupIsland").then((m) => ({ default: m.CupIsland })));
 const EXCITED = [["fin_happy_idle2", "fin_neutral_wave"], ["fin_happy_jumpwave", "fin_happy_idle2"], ["fin_happy_idle2", "fin_happy_jump"]];
 
-export function CupLadder({ enter, children }: { enter: (tier: Tier) => void; children?: ReactNode }) {
+/** `first` is the cup to open on, such as the one just lost. */
+export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => void; first?: Tier; children?: ReactNode }) {
   const won = useDojoCareer((s) => s.tierWins);
   const team = useAccount((s) => s.starters) ?? [];
   const teamXp = useDojoCareer((s) => team.reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
+  const left = useDojoCareer((s) => fullLeft(s.paid));
   const energy = useEnergy();
   const narrow = useNarrow();
-  // Opens on the hardest one you can enter.
-  const [at, setAt] = useState(() => cups.reduce((best, _, i) => (unlocked(teamXp, i) ? i : best), 0));
+  // Otherwise the easiest one you haven't won yet, or the hardest you can enter.
+  const [at, setAt] = useState(() => {
+    const can = cups.map((_, i) => i).filter((i) => i === 0 || unlocked(teamXp, i));
+    return can.find((i) => cups[i].id === first) ?? can.find((i) => !won[cups[i].id]) ?? can[can.length - 1];
+  });
   const cup = cups[at];
+  // Each cup grows its own place to stand.
+  const growth = useMemo(() => new Growth(), [cup.id]);
   const open = unlocked(teamXp, at);
   const nameOf = (id: number) => {
     const f = roster.find((x) => x.tokenId === id);
@@ -40,9 +49,9 @@ export function CupLadder({ enter, children }: { enter: (tier: Tier) => void; ch
   return (
     <main className="fight cup-pick" data-phase={CUP_LIGHT[cup.id]}>
       <Suspense fallback={null}>
-        <HomeScene phase={CUP_LIGHT[cup.id]} world={cup.id} cast={inARow(team, EXCITED, true)} aim={underSky(narrow)}>
+        <HomeScene phase={CUP_LIGHT[cup.id]} world={cup.id} cast={inARow(team, EXCITED, growth)} aim={underSky(narrow)}>
           <Suspense fallback={null}>
-            <Podium tier={cup.id} phase={CUP_LIGHT[cup.id]} />
+            <Podium tier={cup.id} phase={CUP_LIGHT[cup.id]} growth={growth} />
             <group position={narrow ? [0, 3.95, -0.9] : [-4.4, 2.9, -0.9]} scale={narrow ? 0.95 : 0.8}>
               <CupIsland key={cup.id} theme={cup.theme} />
             </group>
@@ -78,8 +87,9 @@ export function CupLadder({ enter, children }: { enter: (tier: Tier) => void; ch
             {tired.length === 1 ? `${nameOf(tired[0])} is asleep` : `${tired.length} of them are asleep`}. Wake them with a treat
           </Link>
         ) : (
-          <button type="button" className="fb-button fb-button--light" onClick={go}>
-            Enter the {cup.name} Cup
+          <button type="button" className="fb-button fb-button--light cup-pick__go" onClick={go}>
+            <span>Enter the {cup.name} Cup</span>
+            <small>{payWords(left)}</small>
           </button>
         )}
         {children}

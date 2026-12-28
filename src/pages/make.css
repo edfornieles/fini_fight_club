@@ -1,0 +1,78 @@
+/* /make: the words on one side, the download on the other with a few Finiboos looking over the top of it. */
+.make { background: var(--fb-club); color: #fff; font-family: var(--fb-font); }
+.make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
+.make h1 { margin: 0; font-size: clamp(52px, 7.6vw, 128px); font-weight: 700; line-height: 0.88; letter-spacing: -0.045em; text-wrap: balance; }
+.make h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+.make p { margin: 0; text-wrap: pretty; }
+.make__apply { grid-area: apply; }
+.make__more { grid-area: more; font-size: 19px; line-height: 1.45; font-weight: 500; }
+.make__top p { margin-top: 24px; max-width: 24em; font-size: 22px; line-height: 1.35; font-weight: 500; }
+.make__more h2 { margin-top: 44px; color: var(--fb-star); }
+.make__more ul { display: grid; gap: 10px; max-width: 34em; margin: 14px 0 0; padding: 0; list-style: none; }
+.make__crowd { display: flex; justify-content: space-evenly; align-items: flex-end; height: 170px; padding: 0 12px; }
+.make__crowd img { flex: 0 1 auto; min-width: 0; height: 190px; max-width: 27%; object-fit: contain; object-position: 50% 100%; margin-bottom: -26px; }
+.make__form { position: relative; display: grid; gap: 20px; padding: 32px; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font-size: 17px; line-height: 1.4; }
+.make__form > label, .make legend { display: grid; gap: 8px; padding: 0; font-weight: 600; }
+.make__form :is(textarea, input:not([type="radio"], [type="checkbox"])) { width: 100%; min-height: 54px; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: var(--fb-ink); font: 500 17px/1.4 var(--fb-font); resize: vertical; }
+.make__form ::placeholder { color: var(--fb-quiet); opacity: 1; }
+.make fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.make legend { margin-bottom: 8px; }
+.make fieldset input { position: absolute; opacity: 0; }
+.make fieldset span { display: grid; place-items: center; min-height: 50px; border-radius: var(--fb-radius-small); background: var(--fb-wash); font-weight: 600; font-size: 16px; text-align: center; cursor: pointer; }
+.make fieldset input:checked + span { background: var(--fb-ink); color: #fff; }
+.make__form > .make__tick { grid-template-columns: 24px 1fr; gap: 12px; font-weight: 500; font-size: 16px; }
+.make__tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--fb-ink); }
+.make__example { display: block; width: 100%; height: auto; border-radius: var(--fb-radius-small); }
+.make__form .fb-button { min-height: 56px; font-size: 19px; background: var(--fb-star); color: var(--fb-ink); }
+.make__form .fb-button:hover { background: var(--fb-ink); color: #fff; }
+.make__form .fb-button:disabled { background: var(--fb-wash); color: var(--fb-quiet); cursor: default; }
+.make__form [role="alert"] { color: #b3261e; font-weight: 600; }
+.make__small { color: var(--fb-quiet); font-size: 15px; }
+.make__small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.make :is(input, textarea, button, a):focus-visible, .make fieldset input:focus-visible + span { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+@media (max-width: 1000px) {
+  .make__main { grid-template: "top" auto "apply" auto "more" auto / minmax(0, 1fr); padding: 44px 20px 64px; }
+  .make__apply { margin-top: 28px; }
+  .make__form { padding: 24px 18px; }
+  .make__crowd { height: 130px; }
+  .make__crowd img { height: 146px; margin-bottom: -20px; }
+}
+
+/* /make/submit */
+.make__main--submit { grid-template: "top apply" auto "more apply" 1fr / minmax(0, 5fr) minmax(0, 6fr); }
+.make__main--submit .make__apply { display: grid; gap: 28px; }
+.make__more ol { display: grid; gap: 10px; max-width: 34em; margin: 14px 0 0; padding: 0 0 0 1.3em; list-style: decimal; }
+.make__more > p { margin-top: 32px; }
+.make__more a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+/* The same buttons as in My Guys, with the new one at the front. */
+.make__games { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 16px; margin: 0; padding: 36px 0 0; list-style: none; }
+.make__game { position: relative; height: 170px; border-radius: 22px; background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.5), transparent 46%), repeating-conic-gradient(from 4deg at 50% 46%, var(--ray) 0 9deg, var(--ray2) 9deg 18deg); }
+.make__game img { position: absolute; left: 3%; bottom: 10%; width: 94%; height: 104%; object-fit: contain; object-position: 50% 100%; }
+.make__game b { position: absolute; left: 14px; bottom: 18px; font-size: 48px; font-weight: 700; line-height: 0.8; letter-spacing: -0.05em; white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 100%; -webkit-text-stroke: 9px var(--fb-ink); paint-order: stroke fill; stroke-linejoin: round; }
+.make__game--yours { grid-column: 1 / -1; grid-row: 1; height: 320px; border-radius: 28px; container-type: inline-size; }
+.make__game--yours b { left: 20px; bottom: 48px; font-size: min(96px, calc(150cqw / var(--letters))); -webkit-text-stroke-width: 14px; }
+.make__game--yours small { position: absolute; right: 16px; bottom: 14px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 5px 12px; border-radius: 14px; background: var(--fb-ink); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.make__game--yours.is-photo img { inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.make__game img.is-waiting { filter: brightness(0); opacity: 0.22; }
+.make__file { position: relative; }
+.make__file input { position: absolute; opacity: 0; width: 1px !important; min-height: 0 !important; height: 1px; }
+.make__file span { display: grid; place-items: center; min-height: 54px; border: 2px dashed #bdb7c9; border-radius: var(--fb-radius-small); cursor: pointer; }
+.make__file span:hover { border-color: var(--fb-ink); }
+.make__file input:focus-visible + span { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+.make__file small { color: var(--fb-quiet); font-size: 15px; font-weight: 500; }
+.make .make__rays { grid-template-columns: repeat(5, 1fr); }
+.make__rays legend { grid-column: 1 / -1; }
+.make .make__rays input:checked + span { box-shadow: 0 0 0 3px #fff inset, 0 0 0 3px var(--fb-ink); }
+.make__more .make__entries { gap: 0; }
+.make__entries li { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.make__entries b { font-size: 24px; line-height: 1.1; }
+.make__entries button { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-star); font: 600 18px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+@media (max-width: 1000px) {
+  .make__main--submit { grid-template: "top" auto "apply" auto "more" auto / minmax(0, 1fr); }
+  .make__game { height: 116px; border-radius: 18px; }
+  .make__game b { left: 10px; bottom: 13px; font-size: 34px; -webkit-text-stroke-width: 7px; }
+  .make__game--yours { height: 230px; border-radius: 22px; }
+  .make__game--yours b { left: 14px; bottom: 50px; font-size: min(72px, calc(150cqw / var(--letters))); -webkit-text-stroke-width: 10px; }
+}
+/* The browser scrolls to a box that needs filling in: clear of the menu. */
+.make__form :is(input, textarea) { scroll-margin: 130px 0 90px; }

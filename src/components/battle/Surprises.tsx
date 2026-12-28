@@ -4,6 +4,9 @@ import { needsOne, PICNIC_HP, SNACKS, STAR_ATK, type DojoRun, type Surprise } fr
 import { cupFor } from "../../game/dojo/ladder";
 import { useNarrow } from "../../hooks/useNarrow";
 import { burstSound, chargeSound } from "../../lib/packSound";
+import { DETERMINED } from "../../lib/sulks";
+import { useDojoCareer } from "../../state/dojoStore";
+import { Growth } from "../three/Growing";
 import { inARow, roundLight, underSky } from "./stage";
 import "./surprises.css";
 
@@ -26,8 +29,11 @@ const words = (s: Surprise): [name: string, does: string] => {
 export function Surprises({ run, take }: { run: DojoRun; take: (index: number, target?: number) => void }) {
   const narrow = useNarrow();
   const offer = run.offer!;
+  const [growth] = useState(() => new Growth());
   const [chosen, choose] = useState<number | null>(null);
   const [taken, setTaken] = useState<{ index: number; target?: number } | null>(null);
+  // After a lost battle they look set on the next one, until something nice lands.
+  const [lost] = useState(() => useDojoCareer.getState().history[0]?.outcome === "them");
   const s = chosen === null ? null : offer[chosen];
   const asking = !!s && needsOne(s) && !taken;
   const light = roundLight(run.tier, run.round - 1);
@@ -51,7 +57,8 @@ export function Surprises({ run, take }: { run: DojoRun; take: (index: number, t
   };
   const give = (target: number) => { if (asking) setTaken({ index: chosen!, target }); };
 
-  const row = inARow(run.team.map((u) => u.tokenId), LOOK, true);
+  const low = lost && !taken;
+  const row = inARow(run.team.map((u) => u.tokenId), low ? LOOK.map(() => ["fin_neutral_idle"]) : LOOK, growth).map((c) => ({ ...c, face: low ? DETERMINED : undefined }));
   const spot = taken && row[taken.target ?? 1];
   const over: [number, number, number][] = narrow ? [[-1.36, 3.85, 0], [0, 4.2, 0], [1.36, 3.85, 0]] : [[-2.5, 3.2, 0], [0, 3.6, 0], [2.5, 3.2, 0]];
   return (
@@ -59,7 +66,7 @@ export function Surprises({ run, take }: { run: DojoRun; take: (index: number, t
       <Suspense fallback={null}>
         <HomeScene phase={light} world={tier} aim={narrow ? underSky(true) : { x: 0.5, y: 0.65, tall: 0.23, across: 8 }} cast={row.map((c, i) => ({ ...c, onPress: asking ? () => give(i) : undefined }))}>
           <Suspense fallback={null}>
-            <Podium tier={tier} phase={light} />
+            <Podium tier={tier} phase={light} growth={growth} />
             <Bubbles offer={offer} at={over} size={narrow ? 0.62 : 0.72} chosen={chosen} landing={spot && [spot.x, taken!.target === undefined ? 2.2 : 1.6, 0.7]} onPress={pick} />
           </Suspense>
         </HomeScene>

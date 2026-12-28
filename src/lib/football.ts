@@ -4,7 +4,7 @@ import { FACTS, sportOf } from "../components/three/football/sports";
 import { kitOf } from "../components/three/football/teams";
 
 /** One game, as TheSportsDB tells it. */
-type Event = { idHomeTeam?: string; strHomeTeam?: string; strAwayTeam?: string; intHomeScore?: string | number | null; intAwayScore?: string | number | null; dateEvent?: string; strTime?: string; strTimestamp?: string; strPostponed?: string; strStatus?: string | null; dateEventLocal?: string | null; strTimeLocal?: string | null };
+export type Event = { idHomeTeam?: string; strHomeTeam?: string; strAwayTeam?: string; intHomeScore?: string | number | null; intAwayScore?: string | number | null; dateEvent?: string; strTime?: string; strTimestamp?: string; strPostponed?: string; strStatus?: string | null; dateEventLocal?: string | null; strTimeLocal?: string | null; /** Minutes gone, while it is on. */ minute?: number };
 type Team = { idTeam?: string; strTeam: string; strSport?: string | null; /** What we call it. */ called?: string; strColour1?: string | null; strColour2?: string | null };
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
@@ -23,6 +23,8 @@ const nights = (from: number, to: number) => Math.round((new Date(to).setHours(0
 /** What to paint its ground in: the shirt it really plays in when we know it, or else TheSportsDB's colours, made easy to tell apart. */
 export const coloursOf = (t: Team) => kitOf(t.called ?? t.strTeam, sportOf(t.strSport), [t.strColour1, t.strColour2]).colours;
 
+/** Somebody is watching it, and says it is still on. */
+export const LIVE = "LIVE";
 const ENDED = /^(FT|AET|AOT|AP|PEN|FINAL|MATCH FINISHED|FINISHED|GAME FINISHED|AFTER (EXTRA TIME|OVER ?TIME|PENALTIES))$/i;
 export function gameOf(team: Team, results: readonly Event[], coming: Event | null, now = Date.now()): Game {
   const sport = sportOf(team.strSport) ?? "soccer", { big, long } = FACTS[sport];
@@ -35,7 +37,7 @@ export function gameOf(team: Team, results: readonly Event[], coming: Event | nu
   const played = results.flatMap((e) => { const s = score(e), at = starts(e); return s && at && at.at <= now && (ENDED.test(e.strStatus ?? "") || !at.timed || now >= at.at + long * HOUR) ? [{ e, s, at: at.at }] : []; }).sort((a, b) => a.at - b.at);
   const last = played.at(-1), next = coming && !/^yes$/i.test(coming.strPostponed ?? "") ? starts(coming) : null;
   const sleeps = next ? nights(now, next.at) : -1, since = last ? nights(last.at, now) : Infinity;
-  const under = !!next?.timed && now >= next.at, live = under && now < next!.at + long * HOUR && !ENDED.test(coming?.strStatus ?? ""), over = !!next && (sleeps < 0 || (under && !live));
+  const under = !!next?.timed && now >= next.at, live = under && (now < next!.at + long * HOUR || coming?.strStatus === LIVE) && !ENDED.test(coming?.strStatus ?? ""), over = !!next && (sleeps < 0 || (under && !live));
 
   let kind: Football, about: "last" | "next" = "next";
   if (live) kind = "playing";
@@ -46,7 +48,7 @@ export function gameOf(team: Team, results: readonly Event[], coming: Event | nu
 
   const board = about === "last" ? last?.e : coming ?? undefined, kick = board ? starts(board) : null;
   return {
-    kind, us: team.called ?? team.strTeam, foe: board ? foe(board) : "", home: !board || home(board), score: about === "last" && last ? last.s : null,
+    kind, us: team.called ?? team.strTeam, foe: board ? foe(board) : "", home: !board || home(board), score: live ? (coming!.strStatus === LIVE ? score(coming!) : null) : about === "last" && last ? last.s : null, minute: live ? coming!.minute : undefined,
     kick: kick?.timed ? kick.at : 0, next: next?.timed && !over ? next.at : 0, sleeps: over ? -1 : sleeps,
     form: played.slice(-5).map(({ s }) => (s[0] > s[1] ? "W" : s[0] < s[1] ? "L" : "D")).join(""), colours: coloursOf(team), sport,
   };

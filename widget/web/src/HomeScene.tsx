@@ -5,13 +5,18 @@ import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type DayPart, isDark } from "../../../src/lib/dayparts";
 import { type Colours, dressed, type Game, isFootball, NO_GAME } from "../../../src/components/three/football/days";
 import { isMoney, type Money, moneyOf } from "../../../src/components/three/money/moods";
+import { Skyline } from "../../../src/components/three/weather/kit";
+import { isCity } from "../../../src/components/three/landscapes/named";
+import type { LandName } from "../../../src/components/three/landscapes/scenes";
+import { isSoul, type Soul, soulPhase, STATES } from "../../../src/components/three/soul/states";
 import { Actor, type ActorApi, type OnMove } from "./Actor";
 import { FogLife } from "./FogLife";
-import { FootballLife, PLAYING } from "./FootballLife";
+import { FootballLife, livingAs } from "./FootballLife";
 import { FrostLife } from "./FrostLife";
 import { LIVING, MoneyLife } from "./MoneyLife";
 import { HeatLife } from "./HeatLife";
 import { RainLife } from "./RainLife";
+import { DAYS, isWrapped, SoulLife } from "./SoulLife";
 import { SnowLife } from "./SnowLife";
 import { StarLife } from "./StarLife";
 import { StormLife } from "./StormLife";
@@ -23,7 +28,7 @@ import { type Sleep, useBedtime } from "./bedtime";
 import { BallGame, type BallNews } from "./BallGame";
 import type { BallId } from "./balls";
 import { Camera } from "./camera";
-import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, HUM, LEAF, PEER, PLOP, SNEEZE, STAMP, SWELTER, TILTS, WILT } from "./clips";
+import { BASK, EAT, FEDUP, FLAKE, GALE, GAZE, HUDDLE, HUM, LEAF, PAPER, PEER, PLOP, SNEEZE, STAMP, SWELTER, TILTS, WILT } from "./clips";
 import type { Sees, Spell } from "./life";
 import { haptic, type Mood } from "./native";
 import { Place, placeFor } from "./Place";
@@ -43,7 +48,7 @@ import { YearLife } from "./YearLife";
 
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
-  fini: number; mood: Mood; source: string; sky: string; series: number[]; game?: Game; panel: Panel; lift: number; /** The camera never goes lower than this. The website's wide screens show the ground, where a low one looks up at them. */ eye?: number;
+  fini: number; mood: Mood; source: string; /** The painted place its town looks like, if it watches a town. */ land?: LandName | null; sky: string; series: number[]; game?: Game; panel: Panel; lift: number; /** The camera never goes lower than this. The website's wide screens show the ground, where a low one looks up at them. */ eye?: number;
   phase: DayPart; year: Year;
   /** How long the weather has lasted. */
   spell: Spell;
@@ -54,7 +59,7 @@ type Props = {
   /** Returns false when it's too full. */
   onFeed: (what: Treat, visitor: boolean) => boolean;
   /** What it is doing about its news. Put down while you feed it or play. */
-  pose?: Pose;
+  pose?: Pose | Soul;
   /** Who has dropped in, if anyone. */
   guest: number; guestMood: Mood; guestActor: React.MutableRefObject<ActorApi | null>; onPoke: () => void;
   ball: BallId; onBall: (n: BallNews) => void;
@@ -86,6 +91,12 @@ export const moneyFor = (source: string, sky: string, pose: string | undefined, 
 const GARDEN = { at: [0.34, 1.35, 6.8] as [number, number, number], look: [0.34, 1.22, 0] as [number, number, number], across: 3.05 }, TALL = { ...GARDEN, look: [0.34, 1.32, 0] as [number, number, number], across: 3.3 };
 /** So is football: a small ground at the edge of the meadow. */
 export const gameFor = (source: string, sky: string, game?: Game): Game | null => (source === "football" && sky !== "rain" ? dressed(game ?? NO_GAME) : null);
+/** A day its link has given it, when nothing is falling on it. Lower down for the moon and the lights, so there is more sky; room at the side for whatever it needs. */
+const soulView = (s: Soul): { at: [number, number, number]; look: [number, number, number]; across: number } => {
+  const { setting } = STATES[s];
+  return setting === "moon" || setting === "lights" || setting === "station" ? { at: [0.1, 0.85, 6.8], look: [0.1, 1.3, 0], across: 3 } : setting === "trail" ? { at: [0.2, 2, 6.8], look: [0.2, 1.06, 0], across: 3 }
+    : setting === "nook" || s === "grave" ? { at: [0.16, 1.5, 6.6], look: [0.16, 0.92, 0], across: 2.9 } : setting === "glass" ? { at: [0.1, 1.45, 6.6], look: [0.1, 1.05, 0], across: 2.75 } : { at: [0.16, 1.4, 6.7], look: [0.16, 1.1, 0], across: 2.95 };
+};
 /** The logo's yellow, for the widget's backgrounds: they are for any team. */
 const PLAIN: Colours = ["#ffd95f", "#fffaf0", "#fffaf0"];
 /** Room for the steps behind it, and the scoreboard over its shoulder. */
@@ -105,23 +116,29 @@ const INDOORS: FindId[] = [];
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky: above, series: told, game: match, panel, lift, eye, phase: light, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+export function HomeScene({ fini, mood, source, land = null, sky: above, series: told, game: match, panel, lift, eye, phase: hour, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const played = useMemo(() => { const m = gameFor(source, above, match); return m && !fini ? { ...m, colours: PLAIN, look: "plain" as const } : m; }, [source, above, JSON.stringify(match), !fini]);
-  const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices, game: played }), [light, above, lasted, cash, prices, played]);
+  // While a game is on only the score and the clock move, and the place stays as it is: no melting every minute.
+  const ground = useRef(played);
+  if (!(ground.current?.kind === "playing" && played?.kind === "playing" && ground.current.us === played.us && ground.current.foe === played.foe)) ground.current = played;
+  const pitch = ground.current;
+  const given = above !== "rain" && isSoul(news) ? news : null, light = given ? soulPhase(given, hour) : hour;
+  const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices, game: pitch, soul: given }), [light, above, lasted, cash, prices, pitch, given]);
   // The evening comes on slowly. Weather turns while you watch.
-  const { phase, sky, spell, money, series, game } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.game !== b.game || a.money !== b.money || a.series !== b.series ? 1.2 : a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
+  const { phase, sky, spell, money, series, game, soul } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.game !== b.game || a.soul !== b.soul || a.money !== b.money || a.series !== b.series ? 1.2 : a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
+  const now = useMemo(() => (game && game === pitch && played ? { ...game, score: played.score, minute: played.minute } : game), [game, pitch, played]);
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
     const r = gl.domElement.getBoundingClientRect();
     ray.setFromCamera(ndc.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
     return ray.ray.intersectPlane(finger, hit);
   };
-  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
-  const kindNow = lifeFor(source, sky, phase), fond = fondOf(fini, kindNow);
-  const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at, pastimes: panel || gift || !bed.up ? NONE : kindNow ? (LIVES[kindNow].news.includes(pose) && PASTIMES[kindNow]) || NONE : pose ? NONE : ANYTIME });
+  const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" || isSoul(news) ? undefined : news) : bed.pose;
+  const kindNow = soul ? null : lifeFor(source, sky, phase), fond = fondOf(fini, kindNow);
+  const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at, pastimes: panel || gift || !bed.up ? NONE : kindNow ? (LIVES[kindNow].news.includes(pose) && PASTIMES[kindNow]) || NONE : pose || soul ? NONE : ANYTIME });
   const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: onStroke, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
   handHeld.current = touch.held;
 
@@ -137,12 +154,14 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
     meal.pos.copy(foods.current[kind]!.position);
     sound.swish();
     haptic("click");
-    const move = (ev: PointerEvent) => { const p = at(ev.clientX, ev.clientY); if (p) meal.pos.set(p.x, Math.max(0.2, p.y + 0.18), p.z); };
-    const up = () => {
+    const x0 = e.nativeEvent.clientX, y0 = e.nativeEvent.clientY;
+    let tap = true; // pressed and let go in one place: it goes to the one who lives here
+    const move = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) tap = false; const p = at(ev.clientX, ev.clientY); if (p) meal.pos.set(p.x, Math.max(0.2, p.y + 0.18), p.z); };
+    const up = (ev: PointerEvent) => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", up);
-      const a = nearest(meal.pos);
+      const a = tap && ev.type === "pointerup" ? actor.current : nearest(meal.pos);
       meal.held = meal.near = null;
       for (const x of [actor.current, guestActor.current]) { x?.look(null); x?.face(null); }
       if (!a) return;
@@ -215,19 +234,19 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   });
 
   const [seesIt, setSees] = useState(false);
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
-  const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : soul ? soulView(soul) : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (soul ? true : game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (soul ? (isWrapped(soul) ? "wrapped" : undefined) : kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, city = isCity(land), stands = soul ? DAYS[soul].stance : kind ? (spell === "long" && WORN[kind]) || (kind === "rain" && city ? PAPER.clip : LIVES[kind].clip) : game ? (seesIt ? livingAs(now ?? game).stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
+  const feels: Mood = soul ? DAYS[soul].mood : sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };
   const body = useMemo(() => <Actor key={fini} ref={actor} fini={fini} mood={feels} pose={wears} team={game?.colours} stance={living ? stands : undefined} onMove={(...m) => { bedside.current(...m); beats.current(...m); }} />, [fini, feels, actor, living, stands, wears, game]);
-  if ((!kind && !money && !game) || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
+  if ((!kind && !money && !game && !soul) || kind === "rain" || kind === "snow" || kind === "stars") sees.current = null;
   const gust = useRef({ value: 0 }).current;
-  if (kind !== "wind" && kind !== "storm" && kind !== "tornado" && !money && !game) gust.value = 0;
-  const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
+  if (kind !== "wind" && kind !== "storm" && kind !== "tornado" && !money && !game && !soul) gust.value = 0;
+  const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, city, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
   return (
-    <>
+    <Skyline.Provider value={!!land && !money && !game && !soul}>
       {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} eye={eye} />}
-      <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={money} game={game} gust={gust} season={year.season} />
+      <Place land={money || game || soul ? null : land} name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={soul ? null : money} game={soul ? null : game} soul={soul} gust={gust} season={year.season} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}
       {kind === "stars" && <StarLife key={`${visit} ${spell}`} {...its} />}
@@ -238,9 +257,10 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
       {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
       {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
-      {money && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} />}
-      <YearLife year={money || game ? gardenYear(year) : year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={kind ? kind === "sun" || kind === "stars" || kind === "wind" : money ? money === "up" || money === "level" || money === "shut" : game ? game.kind !== "loss" && game.kind !== "bigloss" : source !== "weather"} />
-      {game && <FootballLife key={visit} {...its} game={game} fini={fini} guest={guest} gust={gust} empty={empty} onSeen={setSees} />}
+      {soul && <SoulLife key={`${visit} ${soul}`} {...its} soul={soul} gust={gust} company={two} empty={empty} />}
+      {money && !soul && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} />}
+      <YearLife year={money || game ? gardenYear(year) : year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={soul ? !STATES[soul].hush && STATES[soul].setting !== "nook" : kind ? kind === "sun" || kind === "stars" || kind === "wind" : money ? money === "up" || money === "level" || money === "shut" : game ? game.kind !== "loss" && game.kind !== "bigloss" : source !== "weather"} />
+      {game && !soul && <FootballLife key={visit} {...its} game={now ?? game} fini={fini} guest={guest} gust={gust} empty={empty} onSeen={setSees} />}
       <group onPointerDown={touch.down}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
@@ -257,6 +277,6 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
       {gift && <Unwrapped key={gift} id={gift} burst={burst} />}
       <Warmth of={touch.st} />
       <Bursts ref={burst} />
-    </>
+    </Skyline.Provider>
   );
 }

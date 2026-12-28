@@ -17,6 +17,13 @@ function devApiFunctions(): PluginOption {
       server.middlewares.use(async (req, res, next) => {
         const url = req.url || "";
         const pathname = url.split("?")[0];
+        if (pathname === "/api/company" || pathname === "/api/weather" || pathname === "/api/sea") { // three of Vercel's (api/*)
+          const { GET } = await server.ssrLoadModule(path.join(server.config.root, `${pathname.slice(1)}.js`));
+          const r: Response = await GET(new Request(`http://localhost${url}`));
+          res.statusCode = r.status;
+          res.setHeader("content-type", "application/json");
+          return void res.end(await r.text());
+        }
         const fn = ROUTES[pathname];
         if (!fn) return next();
         try {

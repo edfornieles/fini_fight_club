@@ -1,5 +1,5 @@
 /** A Finiboo as a trading card. The same on every page and at any size: small ones keep the picture, the name and the numbers that matter. */
-import { lazy, Suspense, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { Fini } from "../../game/run/roster";
 import { asset } from "../../lib/assetUrl";
 import { clanColor } from "../../lib/clanColor";
@@ -9,14 +9,14 @@ import { displayFiniName } from "../../state/finiNamesStore";
 import { ELEMENTS, elementsOf, powersOf, statsOf, wordsAbout, type Element } from "../../world/cards";
 import { ItemIcon } from "../ItemIcon";
 import { ElementIcon } from "./ElementIcon";
-import { backdropUrl, foilUrl } from "./cardArt";
+import { backdropUrl, foilUrl, readyBack } from "./cardArt";
 import { SIGNS } from "./signs";
 import "../../styles/finiboo.css";
 import "./finiCard.css";
 
 const Alive = lazy(() => import("./CardAlive"));
 const EVERY = Object.keys(ELEMENTS) as Element[];
-const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown" };
+const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown", share: "share" };
 
 function RaritySign({ of }: { of: RarityId }) {
   const [path, at] = SIGNS[of], w = at.length * 11;
@@ -42,6 +42,7 @@ export function FiniCard({ fini, level, back = false, tilt = false, alive = fals
   const look = useMemo(() => ({
     "--foil": foilUrl(), "--scene": backdropUrl(fini), "--theirs": clanColor(fini.clan), "--element": ELEMENTS[elementsOf(fini)[0]].color,
   }) as CSSProperties, [fini]);
+  useEffect(readyBack, []);
   const lean = (e: PointerEvent) => {
     const b = box.current!, r = b.getBoundingClientRect();
     b.style.setProperty("--rx", String(Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))));
@@ -78,13 +79,11 @@ export function FiniCard({ fini, level, back = false, tilt = false, alive = fals
               <p>Weak to {EVERY.filter((e) => ELEMENTS[e].beats.includes(own[0])).map((e) => <ElementIcon key={e} of={e} />)}</p>
             </div>
             <p className="fc__words">{wordsAbout({ ...fini, name })}</p>
-            <footer><span className="fc__rarity">{rarity.label}</span><span className="fc__clan">{fini.clan}</span><span><span className="fc__number">Gen {fini.gen}, {fini.tokenId} of 10,000</span><RaritySign of={rarity.id} /></span></footer>
+            <footer><span className="fc__rarity">{rarity.label}</span><span className="fc__clan">{fini.clan}</span><span><span className="fc__number">{fini.only ?? `Gen ${fini.gen}, ${fini.tokenId} of 10,000`}</span><RaritySign of={rarity.id} /></span></footer>
           </div>
           <i className="fc__holo" />
         </div>
-        <div className="fc__face fc__face--back" aria-hidden={!back}>
-          <div className="fc__sheet"><img src="/finiboo-logo.svg" alt="Finiboo" /></div>
-        </div>
+        <div className="fc__face fc__face--back" role="img" aria-label="The back of the card" aria-hidden={!back} />
       </div>
     </div>
   );
