@@ -31,12 +31,15 @@ begin
 end $patch$;
 
 -- Every visitor so far, with its dates. ed, 28 December 2026: they are only found at random in packs, never for a price.
-create function public.fini_visitors() returns jsonb language sql stable security definer set search_path='' as $$
+create or replace function public.fini_visitors() returns jsonb language sql stable security definer set search_path='' as $$
   select coalesce(jsonb_agg(jsonb_build_object('token',token,'opens',opens,'closes',closes,'here',now()<closes) order by opens desc),'[]')
   from public.fini_cards where now()>=opens
 $$;
 revoke all on function public.fini_visitors() from public;
 grant execute on function public.fini_visitors() to anon, authenticated;
+
+-- The dates kept for the version with only the first thirty (one-month-thirty.sql), if that came first.
+drop table if exists public.fini_visits;
 
 -- Marxboo (Karl Marx). ed, 28 December 2026: from the day he is published until the end of 31 January. Later ones go by
 -- calendar months.
