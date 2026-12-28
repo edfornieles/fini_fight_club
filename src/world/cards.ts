@@ -114,7 +114,7 @@ export function rate(s: Stats, asks: Partial<Stats>): number {
   return all ? sum / all : 0;
 }
 
-export interface Power { id: string; name: string; when: "start" | "once"; does: "block" | "first" | "recover" | "double" | "cheer"; words: string }
+export interface Power { id: string; name: string; when: "start" | "once"; does: "block" | "first" | "recover" | "double" | "cheer" | "share"; words: string }
 const POWERS: Record<FamilyRole, Power> = {
   tank: { id: "shell_up", name: "Shell Up", when: "start", does: "block", words: "Shrugs off the first thing that hits it." },
   striker: { id: "first_bounce", name: "First Bounce", when: "start", does: "first", words: "Gets its move in before anyone is ready." },
@@ -125,7 +125,14 @@ const SPECIALS: Partial<Record<RarityId, Power>> = {
   ultra: { id: "rainbow", name: "Rainbow Burst", when: "once", does: "double", words: "Once a game, does something twice as hard." },
   mythic: { id: "crown", name: "Crown Cheer", when: "once", does: "cheer", words: "Once a game, picks up the whole team." },
 };
-export const powersOf = (f: { clan: string }, rarity: RarityId): Power[] => [POWERS[roleForClan(f.clan)], ...(SPECIALS[rarity] ? [SPECIALS[rarity]!] : [])];
+/** A few new specials have a power nobody else has, in place of the one their rarity brings. */
+const OWN: Record<number, Power> = {
+  11818: { id: "share", name: "Fair Shares", when: "once", does: "share", words: "Once a game, evens things out with someone who has more." },
+};
+export const powersOf = (f: { clan: string; tokenId?: number }, rarity: RarityId): Power[] => {
+  const own = OWN[f.tokenId ?? -1] ?? SPECIALS[rarity];
+  return [POWERS[roleForClan(f.clan)], ...(own ? [own] : [])];
+};
 
 const FAMILY_WORDS: Record<Family, string> = {
   BTC: "Keeplings lock the door, check it, then go back and check it again.",

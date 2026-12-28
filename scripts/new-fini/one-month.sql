@@ -1,7 +1,7 @@
 -- PREPARED, NOT APPLIED, and not in supabase/migrations on purpose. New specials that can be had for one month.
 -- Goes after 0044 (and 0047, if that is in by then): it changes two rules inside dojo_mat and stops if it can't find them.
 -- opens and closes are on the server's clock, so changing the date on a phone does nothing.
--- Run it on the day he is published: his month starts that moment.
+-- Run it on the day he is published: he is out from that moment.
 alter table public.fini_cards add column opens timestamptz, add column closes timestamptz, add column price int,
   add constraint fini_cards_month check ((opens is null and closes is null and price is null)
     or (opens is not null and closes is not null and price is not null and opens < closes and price > 0));
@@ -52,5 +52,6 @@ end $$;
 revoke all on function public.fini_visitors(int) from public;
 grant execute on function public.fini_visitors(int) to anon, authenticated;
 
--- Marxboo (Karl Marx). ed, 28 December 2026: his month starts the day he is published. The price is a suggestion: ed decides.
-insert into public.fini_cards (token,tier,opens,closes,price) values (11818,5,now(),now()+interval '1 month',2500);
+-- Marxboo (Karl Marx). ed, 28 December 2026: from the day he is published until the end of 31 January. Later ones go by
+-- calendar months. The price is a suggestion: ed decides.
+insert into public.fini_cards (token,tier,opens,closes,price) values (11818,5,now(),'2027-02-01 00:00+00',2500);

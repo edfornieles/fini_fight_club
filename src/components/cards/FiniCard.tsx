@@ -16,7 +16,7 @@ import "./finiCard.css";
 
 const Alive = lazy(() => import("./CardAlive"));
 const EVERY = Object.keys(ELEMENTS) as Element[];
-const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown" };
+const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown", share: "share" };
 
 function RaritySign({ of }: { of: RarityId }) {
   const [path, at] = SIGNS[of], w = at.length * 11;
