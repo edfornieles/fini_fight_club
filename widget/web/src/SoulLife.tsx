@@ -392,6 +392,7 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
         const grip = BELL.tall * KETTLE_GRIP * s, way = has > 0 && Math.hypot(mid.x, mid.z) > 0.03 ? Math.atan2(mid.x, mid.z) : 0;
         mid.y -= 0.02 * s; mid.x += Math.sin(way) * 0.1 * s; mid.z += Math.cos(way) * 0.1 * s;
         g.position.set(0, BELL.up * s, BELL.out * s).lerp(v.set(mid.x + Math.sin(a0) * Math.sin(way) * grip, mid.y - Math.cos(a0) * grip, mid.z + Math.sin(a0) * Math.cos(way) * grip), has);
+        g.position.y = Math.max(g.position.y, BELL.up * s); // never through the grass, however low it crouches
         g.rotation.set(-a0 * has, way * has, 0, "YXZ");
         g.scale.setScalar(pop("bell") * BELL.tall);
       }
