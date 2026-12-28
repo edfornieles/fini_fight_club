@@ -64,7 +64,7 @@ export function ProductPage() {
             ) : (
               <span className="pdp__buy is-off">Coming soon</span>
             )}
-            <p className="pdp__fine">Secure checkout by Stripe. UK delivery only for now. Questions? <a href="mailto:help@fini.boo">help@fini.boo</a></p>
+            <p className="pdp__fine">Secure checkout. UK delivery only for now. Questions? <a href="mailto:help@fini.boo">help@fini.boo</a></p>
           </section>
         </div>
 

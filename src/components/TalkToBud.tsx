@@ -225,10 +225,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
 }
 
 /** Real people to talk to, in place of a cute answer. Stays until closed: nobody should have to hurry. */
-export function Helplines({ onClose }: { onClose: () => void }) {
+export function Helplines({ onClose, says = CARE_LINE }: { onClose: () => void; says?: string }) {
   return (
     <div className="helplines" role="alert">
-      <p>{CARE_LINE}</p>
+      <p>{says}</p>
       <a href="tel:116123">Call Samaritans, 116 123</a>
       <small>Free, day and night, in the UK and Ireland. If you're in danger now, call 999.</small>
       <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">Help in other countries</a>
@@ -239,10 +239,12 @@ export function Helplines({ onClose }: { onClose: () => void }) {
 
 /** After a few free messages, chatting needs a free account, so there can be a fair daily limit. */
 export function SignInToChat({ name, className }: { name: string; className?: string }) {
-  const [open, setOpen] = useState(false), met = useFreeChats((s) => s.used > 0);
+  const [open, setOpen] = useState(false), [help, setHelp] = useState(false), met = useFreeChats((s) => s.used > 0);
   return (
     <>
       <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{met ? "Log in to keep talking" : `Log in to talk to ${name}`}</button>
+      {/* Nothing they type is read from here on, so the way to a person can't wait for a word. */}
+      {met && (help ? <Helplines says="You don't need an account for this. These people are good to talk to." onClose={() => setHelp(false)} /> : <button type="button" className="talk-person" onClick={(e) => { e.stopPropagation(); setHelp(true); }}>Having a hard time? Talk to a person</button>)}
       {open && <SignInDialog why={`Log in and ${name} can ${met ? "carry on" : "talk back"}. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
     </>
   );

@@ -1,5 +1,5 @@
 /** Sign in with Google or an email link, over whatever page you are on. */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as KeyboardEventOf } from "react";
 import { createPortal } from "react-dom";
 import { useAccount } from "../state/accountStore";
 import "../styles/finiboo.css";
@@ -14,9 +14,25 @@ export function SignInDialog({ onClose, why }: { onClose: () => void; why?: stri
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // The keyboard goes into the box, stays in it, and goes back to where it was.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const was = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    return () => was?.focus?.({ preventScroll: true });
+  }, []);
+  function stay(e: KeyboardEventOf<HTMLDivElement>) {
+    if (e.key !== "Tab" || !box.current) return;
+    const all = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), a[href]")];
+    const at = document.activeElement, end = e.shiftKey ? all[0] : all[all.length - 1];
+    if (at !== end && !(e.shiftKey && at === box.current)) return;
+    e.preventDefault();
+    (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
+  }
+
   return createPortal(
     <div className="sign-in" onClick={onClose}>
-      <div className="sign-in__box" role="dialog" aria-modal="true" aria-label="Log in or sign up" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} tabIndex={-1} onKeyDown={stay} className="sign-in__box" role="dialog" aria-modal="true" aria-label="Log in or sign up" onClick={(e) => e.stopPropagation()}>
         <h2>Log in or sign up</h2>
         <p>{why ?? "Your Finiboos, Stars and chats, on every device. It's free."}</p>
         {starters && !email && <p>New here? The Finiboos on this device come with you. If you already have an account, you'll get the ones on it, and these stay behind.</p>}

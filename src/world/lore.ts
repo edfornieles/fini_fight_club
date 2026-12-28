@@ -126,13 +126,13 @@ export function pagesAbout(tokenId: number, diary: readonly DiaryEntry[]): Page[
 
 /** Pages written before the words were redone, in today's words. `won`: how many battles it came on in and won. */
 export function retold(text: string, won: number): string {
-  const rival = /^We (beat|lost to) (.+?)(?: together\.| today\.|\. |!)/.exec(text), who = rival?.[2].replace(/^Player team$/, "another player's team");
+  const rival = /^We (beat|lost to) (.+?)(?: together\.| today\.|\. |!)/.exec(text), who = rival?.[2].replace(/^(Player|Another player's) team$/, "another player's team");
   if (rival?.[1] === "beat" && !won) return `The team beat ${who}. I stayed on the bench and shouted advice. You're welcome.`;
   if (/getting braver/.test(text)) return `We beat ${who} today. I did the squeak. It works.`;
   if (/even harder/.test(text)) return `We lost to ${who}. I'd like it written down that I bounced beautifully.`;
   const fed = /^You gave me (.+?) at the offering tray/.exec(text);
   if (fed) return `You gave me ${fed[1]}. Gone in four seconds. A personal best.`;
-  return text.replace("Player team", "another player's team");
+  return text.replace(/Player team|Another player's team/, "another player's team");
 }
 /** One diary from both, newest first. Pages with no day of their own are about today. */
 export const inOrder = (pages: readonly Page[], now: number) => pages.map((p) => ({ ...p, at: p.at ?? now })).sort((a, b) => b.at - a.at);

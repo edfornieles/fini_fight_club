@@ -409,7 +409,7 @@ export function App() {
               <button className="go" onClick={() => { sound.cheer(); setGift(null); }}>{gift.find ? "Put it in our home" : "Lovely"}</button>
             </section>
           )}
-          {panel === "feed" && <p className="tip">{!treats.length ? "No treats left. Your stars at the top show how to get more." : full ? `${name} is full. Try again tomorrow.` : <>Drag a treat to {name}<small>{treats.map((t) => `${PANTRY_SNACKS[t].name} ${care.treats[t]}`).join(", ")}</small></>}</p>}
+          {panel === "feed" && <p className="tip">{!treats.length ? "No treats left. Your stars at the top show how to get more." : full ? `${name} is full. Try again tomorrow.` : <>Tap a treat, or drag it to {name}<small>{treats.map((t) => `${PANTRY_SNACKS[t].name} ${care.treats[t]}`).join(", ")}</small></>}</p>}
           {panel === "chat" && <Chat key={showing} name={name} link={link} reading={reading} full={fullness(care, showing)} hearts={closeness(care, showing)} online={phone.chat} onSay={talk} actor={actor} />}
           {!(panel === "chat" && phone.keyboard > 0) && !gift && (
             <nav className="dock">

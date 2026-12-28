@@ -1,14 +1,16 @@
 /** The top of the home page. Without a Finiboo: a sealed pack to rip, five on their cards, one to pick and name.
  *  With a favourite: they're standing there, ready to talk. One scene all the way through, so nothing blinks. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { drawSnacks } from "../../game/energy";
 import { firstPack, friendsFor } from "../../game/meet";
 import { roster } from "../../game/run/roster";
 import { useNarrow } from "../../hooks/useNarrow";
-import { useLinkedMood } from "../../hooks/useLinkedMood";
+import { type LinkedMood, useLinkedMood } from "../../hooks/useLinkedMood";
 import { clanColor } from "../../lib/clanColor";
 import { currentPhase } from "../../lib/daylight";
+import { partAt } from "../../lib/dayparts";
+import { creditFor, homeTown } from "../../lib/homeTown";
 import { CUTE_FAMILY } from "../../lib/familyTheme";
 import { rarityForFini } from "../../lib/packRarity";
 import { useAccount } from "../../state/accountStore";
@@ -38,8 +40,11 @@ const SOLO = (narrow: boolean, at: number): Aim => narrow ? { x: 0.5, y: 0.5, ta
 
 /** `favourite`: who to show, or null for a visitor. `onKept`: after they are named (the home page needs nothing more). */
 export function HomeHero({ favourite, onKept }: { favourite: number | null; onKept?: (tokenId: number) => void }) {
-  const narrow = useNarrow(), phase = currentPhase();
+  const narrow = useNarrow(), now = useMemo(() => new Date(), []);
   const { hand, starters, playOnThisDevice } = useAccount();
+  // Only ever your own favourite is here. In its city it is that city's time of day.
+  const linked = useLinkedMood(favourite ?? 0), town = homeTown(favourite !== null, linked);
+  const phase = town && linked.spot && !new URLSearchParams(location.search).has("sky") ? partAt(now, linked.spot) : currentPhase();
   const [step, setStage] = useState<"sealed" | "ripping" | "out" | "name">("sealed");
   // Someone who already has a team but never chose a favourite picks from the team, with no pack to open.
   const stage = starters && step === "sealed" ? "out" : step;
@@ -68,7 +73,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
       {/* If the picture can't be drawn there is no pack to press, so a plain button leads to who's inside. */}
       <ArenaErrorBoundary fallback={stage === "sealed" && chosen === null ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={openAnyway}>Open the pack</button> : null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
-          <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
+          <HomeScene phase={phase} land={town} cast={cast} aim={aim} plain={chosen === null}>
             {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
             {/* Beside them at paw height, clear of the face and the words. */}
             {gift.thing && (
@@ -85,7 +90,8 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
           </HomeScene>
         </Suspense>
       </ArenaErrorBoundary>
-      {favourite !== null ? <Favourite tokenId={favourite} gift={gift} />
+      {town && <p className="town-credit">{creditFor(town)}</p>}
+      {favourite !== null ? <Favourite tokenId={favourite} linked={linked} gift={gift} />
         : stage === "name" ? <NameThem tokenId={pack[focus]} pack={pack} onBack={() => setStage("out")} onKept={onKept} />
         : stage === "out" ? <PickOne pack={pack} turned={turned} focus={focus} all={all} isNew={!starters} onFocus={setFocus} onTurn={turnNext} onPick={() => setStage("name")} />
         : (
@@ -102,6 +108,13 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
 
 function PickOne({ pack, turned, focus, all, isNew, onFocus, onTurn, onPick }: { pack: number[]; turned: number[]; focus: number; all: boolean; isNew: boolean; onFocus: (i: number) => void; onTurn: () => void; onPick: () => void }) {
   const f = turned.includes(focus) ? byId.get(pack[focus]) : undefined;
+  function along(e: KeyboardEvent<HTMLButtonElement>) {
+    const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0, to = Math.min(pack.length - 1, Math.max(0, focus + by));
+    if (!by) return;
+    e.preventDefault();
+    onFocus(to);
+    (e.currentTarget.parentElement?.children[to] as HTMLElement | undefined)?.focus();
+  }
   return (
     <>
       <div className="home-hero__found" aria-live="polite">
@@ -112,10 +125,11 @@ function PickOne({ pack, turned, focus, all, isNew, onFocus, onTurn, onPick }: {
         <p>{all ? `${isNew ? "You keep all five. " : ""}Press your favourite.` : turned.length ? `${turned.length} of ${pack.length}` : "Turn them over, one at a time."}</p>
         {/* You press the Finiboos themselves. This is the same choice for a keyboard or a screen reader. */}
         {all && <div className="sr-only" role="group" aria-label="Your Finiboos">
-          {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} onFocus={() => onFocus(i)} onClick={() => onFocus(i)}>{byId.get(id)?.name}</button>)}
+          {/* One stop for Tab: the arrows go along the row, so going on to the button below keeps the choice. */}
+          {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} tabIndex={i === focus ? 0 : -1} onClick={() => onFocus(i)} onKeyDown={along}>{byId.get(id)?.name}</button>)}
         </div>}
-        {all ? <button type="button" className="fb-button fb-button--light" onClick={onPick}>Pick {f?.name}</button>
-          : <button type="button" className="fb-button fb-button--light" disabled={turned.length === pack.length} onClick={onTurn}>Turn it over</button>}
+        {/* One button throughout, never disabled, so a keyboard keeps its place. */}
+        <button type="button" className="fb-button fb-button--light" aria-disabled={!all && turned.length === pack.length} onClick={all ? onPick : turned.length < pack.length ? onTurn : undefined}>{all ? `Pick ${f?.name}` : "Turn it over"}</button>
       </div>
     </>
   );
@@ -153,9 +167,9 @@ function NameThem({ tokenId, pack, onBack, onKept }: { tokenId: number; pack: nu
   );
 }
 
-function Favourite({ tokenId, gift }: { tokenId: number; gift: ReturnType<typeof useTodaysGift> }) {
+function Favourite({ tokenId, linked, gift }: { tokenId: number; linked: LinkedMood; gift: ReturnType<typeof useTodaysGift> }) {
   useFiniNames((s) => s); // re-render when a name changes
-  const linked = useLinkedMood(tokenId), fini = byId.get(tokenId);
+  const fini = byId.get(tokenId);
   const name = fini ? displayFiniName(fini) : "Your favourite";
   useEffect(() => {
     const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);

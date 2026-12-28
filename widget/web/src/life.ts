@@ -14,6 +14,8 @@ export type Life = {
   actor: MutableRefObject<ActorApi | null>; phase: DayPart;
   /** Living in the weather. Otherwise its paws are busy, and the weather carries on without it. */
   holding: boolean;
+  /** Among streets and houses. */
+  city: boolean;
   /** Lying down: whatever keeps the weather off should be over all of it. */
   tucked: boolean;
   /** Stay put: someone is talking to it. */

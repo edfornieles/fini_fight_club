@@ -1,9 +1,10 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour, or on a plain colour around a pack. */
-import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera, Vector3 } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
 import { CupWorld } from "../three/CupWorld";
+import type { LandName } from "../three/landscapes/scenes";
 import type { Tier } from "../../game/dojo/ladder";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
@@ -26,16 +27,18 @@ export type Standing = {
  *  two-unit Finiboo fills. `across`: world width that must always fit. `at`: which spot in the meadow is in the middle. */
 export type Aim = { x: number; y: number; tall: number; across?: number; at?: number };
 
+/** Fetched only for those who live in a city. */
+const Landscape = lazy(() => import("../three/landscapes/Landscape").then((m) => ({ default: m.Landscape })));
 const IDLE_MS = 9000;
 
-export default function HomeScene({ cast, phase, aim, plain = false, world, children }: { cast: Standing[]; phase: DayPart; /** A cup's own world instead of the meadow. */ world?: Tier; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
+export default function HomeScene({ cast, phase, aim, plain = false, world, land, children }: { cast: Standing[]; phase: DayPart; /** A cup's own world instead of the meadow. */ world?: Tier; /** The painted city they live in, instead of the meadow. */ land?: LandName | null; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
   const light = partLight(plain ? "day" : phase), dim = !plain && isDark(phase) ? 0.7 : 1;
   const [box, onScreen] = useOnScreen(), alone = cast.length === 1 && !cast[0].onPress && !cast[0].clips ? cast[0] : null;
   return (
     <div ref={box} className="home-scene" style={{ position: "absolute", inset: 0 }}><Canvas shadows gl={{ stencil: true }} frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
       {plain ? <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 30]} /><shadowMaterial color="#1a0f4a" opacity={0.32} /></mesh>
-        : <Suspense fallback={null}><Meadow phase={phase} world={world} /></Suspense>}
+        : <Suspense fallback={null}>{land && !world ? <Landscape name={land} phase={phase} light /> : <Meadow phase={phase} world={world} />}</Suspense>}
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.3} color={light.rim} />

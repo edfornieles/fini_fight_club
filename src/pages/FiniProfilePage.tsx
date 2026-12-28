@@ -9,6 +9,7 @@ import { TheirName } from "../components/fini/TheirName";
 import { lifeOf } from "../components/fini/life";
 import { arrivalOf, settled } from "../components/soul/arrival";
 import { Keepsake } from "../components/soul/Keepsake";
+import { creditFor, homeTown } from "../lib/homeTown";
 import type { Doing, Rally } from "../components/fini/LivingScene";
 import { ChatBox, Says, useHello } from "../components/home/HomeChat";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
@@ -73,6 +74,7 @@ function Them({ tokenId }: { tokenId: number }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const spot = linked.spot ?? guessSpot(now), year = { season: seasonAt(now, spot.lat), special: specialAt(now) };
+  const town = homeTown(mine, linked);
   // `?sky=` shows another time of day, as on the home page.
   const phase = new URLSearchParams(location.search).has("sky") ? currentPhase() : partAt(now, spot);
 
@@ -151,7 +153,7 @@ function Them({ tokenId }: { tokenId: number }) {
       <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
-            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
+            <LivingScene tokenId={tokenId} life={life} land={town} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
               onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
               onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
           </Suspense>
@@ -174,7 +176,7 @@ function Them({ tokenId }: { tokenId: number }) {
             <Stitches left={left} />
             {full && !closer ? <p>{name} is full<small>Keep your treats for later.</small></p>
               : !treats.length ? <p>The cupboard's empty<small><Link to="/pantry">Get treats with your stars</Link>, or win some in a cup.</small></p>
-              : <p>{full ? `${name} is full` : `Drag a treat to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
+              : <p>{full ? `${name} is full` : `Tap a treat, or drag it to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
           </div>
         )}
         {doing === "play" && (
@@ -193,6 +195,8 @@ function Them({ tokenId }: { tokenId: number }) {
             <svg viewBox="0 0 24 24" fill={isBud ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 3.200 2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17.200l-5.500 3 1.200-6.200L3.100 9.700l6.200-.8Z" /></svg>
           </button>
         )}
+
+        {town && <p className="town-credit">{creditFor(town)}</p>}
 
         {/* Small and quiet, on the edge, as in the app. */}
         <div className="them__dock" role="toolbar" aria-label={`Things to do with ${name}`}>
