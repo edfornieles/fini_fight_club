@@ -1,0 +1,14 @@
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+congrats 36 frames 24s
+happened 39 frames 20s
+['congrats', 'happened']
+morning: no frames
+tired: no frames
+birthday: no frames
+congrats: 36 frames, quality 50/15, 450 KB; gif 1575 KB
+missyou: no frames
+monday: no frames
+hungry: no frames
+welcome: no frames
+happened: 39 frames, quality 50/15, 446 KB; gif 1279 KB
+okay: no frames
