@@ -12,7 +12,7 @@
 .special__do:hover { background: #fff; }
 @media (min-width: 821px) and (max-height: 800px) { .special__words { top: 24px; } .special__do { min-height: 54px; margin-top: 16px; font-size: 20px; } }
 
-@media (min-width: 821px) and (max-width: 1100px) { .special__words { width: 38vw; } } /* clear of the one in the middle */
+@media (min-width: 821px) and (max-width: 950px) { .special__words { width: 38vw; } } /* clear of the one in the middle */
 /* On a phone the words and the button stand above the film, so nothing written is ever on top of anyone. */
 @media (max-width: 820px) {
   .special { display: flex; flex-direction: column-reverse; height: auto; min-height: 0; }
