@@ -1,9 +1,14 @@
+import { keepAwake, rouse } from "./audio";
+
 /** A cute babble voice made on the device (no recordings, no server): each syllable of a line
  *  becomes a tiny sung chirp. Every Fini has its own pitch and wobble, so Nimbus always sounds like Nimbus. */
 let ctx: AudioContext | null = null;
 const MUTE_KEY = "fini.voice.muted";
 export const voiceMuted = () => { try { return localStorage.getItem(MUTE_KEY) === "1"; } catch { return false; } };
 export const setVoiceMuted = (m: boolean) => { try { localStorage.setItem(MUTE_KEY, m ? "1" : "0"); } catch { /* blocked */ } };
+/** The one the voice and the packs share. Made at the first tap, so that later sounds are allowed. */
+export const voiceAudio = () => (voiceMuted() || typeof AudioContext === "undefined" ? null : (ctx ??= new AudioContext()));
+keepAwake(voiceAudio);
 
 /** A Fini's voice: base pitch 330–620 Hz and a little personality, all from the token id. */
 export function voiceFor(tokenId: number) {
@@ -22,7 +27,7 @@ export function babble(text: string, tokenId: number, mood: "happy" | "calm" | "
   if (voiceMuted() || !n) return ms;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    rouse(ctx);
     const out = ctx.createGain();
     out.gain.value = 0.16;
     out.connect(ctx.destination);
