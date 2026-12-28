@@ -260,7 +260,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       {money === "bigup" && dark && !quiet && <Fireworks time={time} from={show} />}
       {is.drift && <Drift key={is.drift} what={is.drift} time={time} gust={gust} lit={lit} calm={quiet || money === "swing" || (money === "bigup" && dark)} />}
       <Border x={life.empty ? 0.7 : 0} money={money} phase={phase} time={time} gust={gust} />
-      {!life.empty && <><Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />
+      {!life.empty && <>{location.search.includes("garden=old") && <Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />}
       <Plants days={week} money={money} phase={phase} time={time} gust={gust} today={today} onTouch={touched} />
       <Can pose={can} onto={today} onDrop={wet} /></>}
       <mesh position={[REST[0], 0.2, REST[2] + 0.1]} visible={false} onPointerDown={(e) => { e.stopPropagation(); sound.clank(); if (free && !company && today.current.told) play(WATERS); }}><sphereGeometry args={[0.22, 8, 6]} /></mesh>

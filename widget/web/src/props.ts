@@ -172,7 +172,7 @@ function blades(root: string, tip: string, each: { spin: number; long: number; w
       const u = i / NU, v = (j / NV) * 2 - 1, w = Math.pow(u, 0.6) * Math.sqrt(Math.max(0, 1 - u ** 3)) * 1.1 * e.wide * v, r = e.from + u * e.long * Math.sin(e.out);
       const z = (e.lift ?? 0) + u * e.long * Math.cos(e.out) - e.curl * u * u * e.long + (v * v - 0.5) * e.wide * 0.35 * (1 - u);
       at.push(r * Math.cos(e.spin) - w * Math.sin(e.spin), r * Math.sin(e.spin) + w * Math.cos(e.spin), z);
-      c.lerpColors(a, b, Math.min(1, u * 1.15)).multiplyScalar(1.22 - 0.16 * Math.abs(v) ** 3 - 0.1 * Math.max(0, 1 - Math.abs(Math.abs(v) - 0.35) * 9) * (1 - u) - (n % 2) * 0.05);
+      c.lerpColors(a, b, Math.min(1, u * 1.15)).multiplyScalar(1.22 - (n % 2) * 0.05);
       paint.push(c.r, c.g, c.b);
     }
     const o = n * (NU + 1) * (NV + 1);
@@ -186,11 +186,10 @@ function blades(root: string, tip: string, each: { spin: number; long: number; w
   return m(g, leafy);
 }
 export function flower(petal: string, big: number, tall: number, bend = 0) {
-  const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0], sad = Math.abs(bend), root = `#${new Color(petal).offsetHSL(-0.03, 0.05, -0.06).getHexString()}`, tip = `#${new Color(petal).offsetHSL(0.018, 0.1, 0.03).getHexString()}`;
+  const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0], sad = Math.abs(bend), tip = `#${new Color(petal).offsetHSL(0.018, 0.1, 0.03).getHexString()}`;
   const lost = (i: number) => sad > 0.5 && i % 5 === 3; // a poor day costs it a petal or two
-  const row = (n: number, long: number, out: number, off: number, lift: number) => Array.from({ length: n }, (_, i) => ({ spin: ((i + off) / n) * 6.283, long: big * long * (0.94 + 0.06 * Math.sin(i * 7.3)), wide: big * 0.19, out: out + 0.08 * Math.sin(i * 4.1), curl: 0.1 + sad * 0.75 * (0.7 + 0.3 * Math.sin(i * 2.7)), from: big * 0.3, lift })).filter((_, i) => !lost(i));
-  const seeds = Array.from({ length: 34 }, (_, i) => { const r = Math.sqrt((i + 0.5) / 34) * big * 0.36, t = i * 2.39996; return m(new SphereGeometry(big * 0.042, 7, 5), i < 12 ? "#6d3f24" : i < 24 ? "#9a5f31" : "#c98a3c", [Math.cos(t) * r, Math.sin(t) * r, big * 0.2 - (r / big) ** 2 * big * 0.75]); });
-  const head = group(top, blades(root, petal, row(13, 0.78, 1.5, 0.5, -0.012)), blades(petal, tip, row(12, 0.7, 1.3, 0, 0.004)), m(ball(big * 0.4), "#7a4726", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.42]), ...seeds,
+  const row = (n: number, long: number, out: number, off: number, lift: number) => Array.from({ length: n }, (_, i) => ({ spin: ((i + off) / n) * 6.283, long: big * long * (0.94 + 0.06 * Math.sin(i * 7.3)), wide: big * 0.235, out: out + 0.08 * Math.sin(i * 4.1), curl: 0.1 + sad * 0.75 * (0.7 + 0.3 * Math.sin(i * 2.7)), from: big * 0.3, lift })).filter((_, i) => !lost(i));
+  const head = group(top, blades(petal, tip, row(12, 0.74, 1.4, 0, 0)), m(ball(big * 0.41), "#80502f", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.42]), m(ball(big * 0.27), "#a06a3c", [-big * 0.03, big * 0.03, big * 0.1], [0, 0, 0], [1, 1, 0.36]),
     blades("#3f8f4a", "#7cc45e", Array.from({ length: 8 }, (_, i) => ({ spin: i * 0.785 + 0.2, long: big * 0.5, wide: big * 0.12, out: 1.45, curl: 0.1, from: big * 0.1, lift: -0.03 })))); // the green star behind it
   head.name = "bloom";
   head.rotation.set(-0.12 + sad * 0.55, 0, -bend * 1.6);
