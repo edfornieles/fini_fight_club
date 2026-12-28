@@ -12,7 +12,7 @@ export const LEVELS: Level[] = [
   { at: 10, name: "Best friends", icon: "💖", unlock: "A happy dance in their room" },
   { at: 20, name: "Soulmates", icon: "✨", unlock: "Can Awaken: rise one rarity and wake a hidden talent" },
 ];
-type State = { owner: string; lastSeen: number | null; nickname: string; cuddle: (id: number) => void; play: (id: number) => void; visit: (id: number) => void; seen: () => void; setNickname: (n: string) => void };
+type State = { owner: string; lastSeen: number | null; nickname: string; cuddle: (id: number) => void; /** Returns the Stars it earned. */ play: (id: number, hits: number) => number; visit: (id: number) => void; seen: () => void; setNickname: (n: string) => void };
 
 const owner = () => useAccount.getState().id ?? "guest";
 const key = (o: string) => `fini.account.${o}.friendship`;
@@ -24,7 +24,7 @@ export const useFriendship = create<State>((set, get) => ({
   lastSeen: useHome.getState().home.seen,
   nickname: nicknameOf(owner()),
   cuddle: (fini) => void atHome({ do: "cuddle", fini }),
-  play: (fini) => void atHome({ do: "play", fini }),
+  play: (fini, hits) => atHome({ do: "play", fini, hits }).stars,
   visit: (fini) => void atHome({ do: "visit", fini }),
   seen: () => void atHome({ do: "seen" }),
   setNickname: (n) => {

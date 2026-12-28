@@ -153,6 +153,8 @@ export interface DojoRun {
   entered?: boolean;
   /** The share of its Stars this cup pays, set by its first battle (game/fullPay.ts). */
   share?: number;
+  /** Stars its battles have paid so far. */
+  earned?: number;
   seed: number;
   round: number; // Attempts, including draws and losses
   hearts: number; // 3, 2 or 1 depending on Cup

@@ -26,6 +26,7 @@ import { cupFor, type Tier } from "../game/dojo/ladder";
 import { useCupGhosts } from "../hooks/useCupGhosts";
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { DojoClub, type Practice } from "../components/DojoClub";
+import { LESS_WORDS } from "../game/fullPay";
 import { DAILY_STARS, dayOf, goOn, isOver, newGo } from "../game/dojo/daily";
 import { teamUp, teamUpsIn } from "../game/dojo/teamups";
 import { turningPoint } from "../game/dojo/turning";
@@ -878,7 +879,7 @@ function Tournament() {
         : run.round === 1
           ? "Slide yours into order. The first in line begins."
           : "Second of three.";
-  const scored = run.battle?.outcome;
+  const scored = run.battle?.outcome, share = shareFor(run, paid), won = starsForBattle(run, share);
 
   const light = inCup ? roundLight(run.tier, run.round) : currentPhase();
   const known = teamUpsIn(run.team).filter(({ t }) => teamUps[t.id]);
@@ -993,8 +994,9 @@ function Tournament() {
         <div className="fight-title is-big" role="status">
           <h1>{scored === "you" ? "You won!" : scored === "them" ? "They won" : "A draw"}</h1>
           <p>
-            {practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run, shareFor(run, paid))} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
+            {practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice. No Stars for these.") : `+${won} ${won === 1 ? "Star" : "Stars"}, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
           </p>
+          {!practice && share < 1 && <p>{LESS_WORDS}</p>}
           {turn && <p className="is-turn">Where it turned: {turn.line}</p>}
         </div>
       )}
