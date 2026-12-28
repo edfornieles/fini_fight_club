@@ -10,3 +10,4 @@ case $1 in
   d) all all-jog "pose=setoff" 2.0 3.1 & all all-limber "pose=limbered" 6.8 & wait ;;
   e) big curl2 "pose=setoff&fini=1095" 0.9 7.4 & big heart "pose=limbered&phase=golden&fini=1068" 0.9 9.0 & wait ;;
 esac
+# again

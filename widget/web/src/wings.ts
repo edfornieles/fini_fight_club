@@ -42,7 +42,7 @@ export function wingsOf(root: Object3D): Wings | null {
         for (const j of w.joints) {
           j.bone.quaternion.copy(j.rest);
           if (w.insect) { if (!j.tip) { turn(j, j.upright, w.side * (0.1 + 0.16 * Math.min(1, w.up)) * Math.sin(t * (5 + 16 * Math.min(1, w.up)))); turn(j, j.ahead, w.side * w.up * 0.16); } }
-          else turn(j, j.ahead, w.side * (j.tip ? lag * 0.45 : w.up * 0.68 + Math.sin(t * 1.7) * 0.025));
+          else turn(j, j.ahead, w.side * (j.tip ? lag * 0.45 : 1.2 * Math.tanh(w.up * 0.6) + Math.sin(t * 1.7) * 0.025));
         }
       }
     },

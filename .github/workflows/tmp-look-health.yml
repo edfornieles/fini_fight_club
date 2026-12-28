@@ -9,7 +9,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { part: [a, b, c, d, e] } }
+    strategy: { fail-fast: false, matrix: { part: [a, b] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,5 +25,5 @@ jobs:
           export CHROMIUM=/usr/bin/google-chrome
           bash .github/tmp/look-health.sh ${{ matrix.part }} > widget/shots/log-${{ matrix.part }}.txt 2>&1 || true
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f widget/shots && git commit -m "Temporary look"
+          git checkout -- widget/web && git add -f widget/shots && git commit -m "Temporary look"
           for i in 1 2 3 4 5 6; do git pull --rebase && git push && break; sleep $((i * 4)); done
