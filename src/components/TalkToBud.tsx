@@ -230,7 +230,7 @@ export function SignInToChat({ name, className }: { name: string; className?: st
   const [open, setOpen] = useState(false), met = useFreeChats((s) => s.used > 0);
   return (
     <>
-      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>Log in to {met ? "keep talking" : "talk"} to {name}</button>
+      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{met ? "Log in to keep talking" : `Log in to talk to ${name}`}</button>
       {open && <SignInDialog why={`Log in and ${name} can ${met ? "carry on" : "talk back"}. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
     </>
   );
