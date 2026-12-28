@@ -28,19 +28,19 @@ const ask = (c: string) => group([0, 0, 0], m(tube(0.04, [-0.1, 0.32, 0], [-0.07
 export const FX = {
   /** Sobbing: big drops pour out of both eyes, one after another. */
   sobs: {
-    on: "head", make: () => many(8, drop),
+    on: "head", make: () => many(6, drop),
     tick: (g, u) => g.children.forEach((c, i) => {
       const n = i >> 1;
-      fling(c, i % 2 ? 1 : -1, frac(u * 2 + n / 4 + (i % 2) / 8), [0.3, 0.95, 0.46], [n % 2 ? 0.62 : 0.46, n % 2 ? 0.62 : 0.4, 1.5], n % 2 ? 0.95 : 1.3);
+      fling(c, i % 2 ? 1 : -1, frac(u * 2 + n / 3 + (i % 2) / 6), [0.36, 0.92, 0.46], [0.4, 0.42, 1.24], 1.25);
     }),
   },
-  /** And what they land in. */
+  /** And what they land in: it stands in the middle of it. */
   puddles: {
-    on: "ground", make: () => many(4, () => m(ball(0.2), TEAR())),
+    on: "ground", make: () => group([0, 0, 0], ...[0, 1, 2].map(() => m(ball(0.3), TEAR()))),
     tick: (g, u) => g.children.forEach((c, i) => {
-      const side = i % 2 ? 1 : -1, far = i > 1, wide = (far ? 0.6 : 1.05) + Math.sin(u * TAU * 4 + i * 1.7) * 0.06;
-      c.position.set(side * (far ? 0.92 : 0.66), 0.02, far ? 0.42 : 0.3);
-      c.scale.set(wide, 0.2, wide * 0.6);
+      const side = i - 1, wide = (side ? 1.15 : 2.5) + Math.sin(u * TAU * 4 + i * 1.7) * 0.05;
+      c.position.set(side * 0.62, -0.02, side ? 0.12 : 0);
+      c.scale.set(wide, side ? 0.17 : 0.22, side ? 0.9 : 1.3);
     }),
   },
   /** Laughing so much it cries: a fat tear at each eye, and more shaken loose. */
