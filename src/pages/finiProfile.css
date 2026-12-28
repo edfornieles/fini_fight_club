@@ -90,6 +90,7 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
   .them__dock { right: 4px; bottom: 96px; }
   /* The way to a person adds a line under the button. */
   .them__place:has(.talk-person) .them__dock { bottom: 140px; }
+  .them__place:has(.talk-person) .home-hero__who { bottom: 138px; }
   .them__fav { right: 4px; top: 68px; }
   .home .them__tip { bottom: 28px; right: 40px; text-align: center; }
   .them__score { top: 72px; }
