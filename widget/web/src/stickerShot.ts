@@ -14,6 +14,7 @@ export type Moment = {
   clip: string; /** Which seconds of the move, and how fast. */ from: number; secs: number; speed?: number;
   /** When each face starts, in seconds of the sticker. */ faces: [number, FaceName | Look][];
   /** The moment to stop on: WhatsApp plays a sticker a few times, then rests on its first frame. */ key?: number;
+  /** Others in the picture with it: where they stand, their size, and what they do. */ friends?: { fini: number; at: [number, number]; size: number; turn?: number; clip: string; from: number; face: FaceName | Look; props?: PropName[] }[];
   props?: PropName[]; fx?: FxName[]; turn?: number; nods?: number; shakes?: number; tilts?: number; /** Show its feet, clear of the words. */ feet?: boolean; /** One paw in the air, making a point. */ point?: boolean; /** Both paws up and out: who knows? */ shrug?: boolean; /** Less light, for the white ones. */ dim?: number; /** Behind it in the GIF. */ sky: string; ink?: string;
 };
 const FPS = 15, S = 768, OUT = 512, BLEND = 0.4;
@@ -73,6 +74,19 @@ export async function stickerShot() {
     let head: Object3D | undefined;
     body.traverse((o) => { const s = (o as SkinnedMesh).skeleton, i = s?.bones.findIndex((b) => b.name === "Fin_Bone_Head") ?? -1; if (i >= 0 && !head) { head = s.bones[i]; rest.copy(s.boneInverses[i]); } });
     for (const f of fx) { if (f.fx.on === "head" && head) { f.hold.matrixAutoUpdate = false; body.add(f.hold); } else scene.add(f.hold); }
+    const friends = await Promise.all((it.friends ?? []).map(async (f) => {
+      const who = await finiBody(f.fini), mix = new AnimationMixer(who), does = await move(f.clip), a = mix.clipAction(does), b = mix.clipAction(does.clone());
+      a.play(); b.play(); a.setEffectiveTimeScale(1); b.setEffectiveTimeScale(1);
+      who.position.set(f.at[0], 0, f.at[1]); who.scale.multiplyScalar(f.size); who.rotation.y = f.turn ?? 0;
+      scene.add(who); mix.setTime(0);
+      const things = f.props ? dress(who, f.props) : null;
+      return (t: number, u: number, k: number) => {
+        a.time = Math.min(does.duration - 0.001, f.from + t * speed); b.time = Math.max(0, f.from + (t - secs) * speed);
+        a.setEffectiveWeight(1 - k); b.setEffectiveWeight(k); mix.update(0); who.updateWorldMatrix(true, true);
+        if (typeof f.face === "string") wear(who, f.face); else wearLook(who, f.face);
+        things?.tick(u, u);
+      };
+    }));
     const neck = body.getObjectByName("Fin_Bone_Neck"), was = neck?.quaternion.clone();
     const _p = new Quaternion(), _q = new Quaternion(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), inv = new Matrix4();
     const turnNeck = (axis: Vector3, by: number) => { if (!neck?.parent) return; neck.parent.getWorldQuaternion(_p); neck.quaternion.premultiply(_p.clone().invert().multiply(_q.setFromAxisAngle(axis, by)).multiply(_p)); neck.updateWorldMatrix(false, true); };
@@ -107,6 +121,7 @@ export async function stickerShot() {
       for (const [from, f] of it.faces) if (t >= from) face = f;
       if (typeof face === "string") wear(body, face); else wearLook(body, face);
       worn?.tick(u, u);
+      for (const f of friends) f(t, u, k);
       for (const f of fx) {
         f.fx.tick(f.object, u);
         f.object.traverse((o) => { if (o !== f.object) o.visible = Math.abs(o.scale.x) > 0.25; }); // or a speck would get a white edge of its own

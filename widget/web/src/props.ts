@@ -373,6 +373,12 @@ const heartForTrans = () => heartWith((c) => {
 const boppers = () => group([0, 0, 0.05], ...[-1, 1].flatMap((k) => [m(tube(0.018, [k * 0.1, -0.06, 0], [k * 0.2, 0.12, 0], [k * 0.24, 0.3, 0]), "#7a5cf0"), m(cut(star(0.11), 0.05, 0.02), skin("#ffce3a", 0.3, 0.5), [k * 0.25, 0.37, -0.02], [0, 0, -k * 0.2])]));
 /** A rich man's hat, served on a plate. */
 const hatOnPlate = () => group([0, 0.4, 0.56], m(lathe([[0, -0.13], [0.2, -0.13], [0.31, -0.085], [0.3, -0.075], [0.19, -0.11], [0, -0.11]]), skin("#ffffff", 0.3, 0.2)), m(rod(0.2, 0.02), skin("#3b3350", 0.5, 0.2), [0, -0.09, 0]), m(rod(0.125, 0.26), skin("#3b3350", 0.5, 0.2), [0, 0.04, 0]), m(rod(0.129, 0.055), skin("#ff3f5e", 0.4, 0.3), [0, -0.045, 0]));
+/** The same hat, worn. */
+const topHat = () => group([0.05, 0, 0.06], m(rod(0.27, 0.03), skin("#3b3350", 0.5, 0.2)), m(rod(0.175, 0.32), skin("#3b3350", 0.5, 0.2), [0, 0.17, 0]), m(rod(0.18, 0.07), skin("#ff3f5e", 0.4, 0.3), [0, 0.06, 0]));
+const broom = () => group([0, 0.1, 0.05], m(rod(0.02, 0.95), WOOD, [0, 0.05, 0]), m(rod(0.05, 0.05), skin("#ff5f9e", 0.4, 0.3), [0, -0.4, 0]), m(lathe([[0, 0], [0.06, 0], [0.16, -0.24], [0, -0.24]]), skin("#ffce3a", 0.7, 0.25), [0, -0.42, 0], [0, 0, 0], [1.2, 1, 0.6]));
+/** The washing-up, done. */
+const dishes = () => group([0, 0.34, 0.56], ...[0, 1, 2, 3].map((i) => m(lathe([[0, 0], [0.13, 0], [0.26, 0.045], [0.25, 0.06], [0.12, 0.02], [0, 0.02]]), skin(["#5cc3ff", "#ffffff", "#ff8fb4", "#ffffff"][i], 0.25, 0.25), [i % 2 ? 0.01 : -0.01, i * 0.052, 0])), m(lathe([[0, 0], [0.06, 0], [0.085, 0.05], [0.09, 0.15], [0.075, 0.15], [0.07, 0.06], [0, 0.03]]), skin("#ffce3a", 0.3, 0.3), [0, 0.2, 0]));
+const redHeart = () => heartWith((c) => { c.fillStyle = "#ff3f6e"; c.fillRect(0, 0, 256, 256); });
 const yacht = () => group([0, 0.42, 0.54], m(cut((s) => { s.moveTo(-0.27, -0.03); s.lineTo(0.33, 0.01); s.quadraticCurveTo(0.24, -0.16, 0.14, -0.16); s.lineTo(-0.21, -0.16); s.quadraticCurveTo(-0.26, -0.11, -0.27, -0.03); }, 0.1, 0.02), skin("#2467c9", 0.35, 0.2), [0, 0, -0.05]), m(soft(0.34, 0.09, 0.1, 0.03), skin("#ffffff", 0.3, 0.25), [-0.05, 0.03, 0]), m(soft(0.2, 0.08, 0.08, 0.025), skin("#ffffff", 0.3, 0.25), [-0.07, 0.11, 0]), ...[-0.15, -0.05, 0.05].map((x) => m(ball(0.02), "#3b3350", [x, 0.03, 0.05])), m(rod(0.01, 0.16), GOLD, [-0.08, 0.2, 0]), m(cut((s) => { s.moveTo(0, 0); s.lineTo(-0.11, 0.035); s.lineTo(0, 0.07); }, 0.008, 0.003), skin("#ff3f5e", 0.4, 0.3), [-0.085, 0.2, 0]));
 /** The bill for a home: a very long one. */
 const rentBill = () => {
@@ -452,6 +458,10 @@ const P = {
   popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
   candle: { on: "chest", make: candle, left: [0.1, -0.06, 0], right: [-0.1, -0.06, 0], tick: lit },
   cuba: { on: "chest", make: heartForCuba, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
+  tophat: { on: "head", make: topHat, above: -0.04 },
+  broom: { on: "right", make: broom, tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.28; } },
+  dishes: { on: "chest", make: dishes, left: [0.24, 0.02, 0], right: [-0.24, 0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.04; } },
+  heart: { on: "chest", make: redHeart, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.04); } },
   trans: { on: "chest", make: heartForTrans, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
   boppers: { on: "head", make: boppers, above: 0, tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.07; } },
   hatplate: { on: "chest", make: hatOnPlate, left: [0.27, -0.09, 0], right: [-0.27, -0.09, 0] },

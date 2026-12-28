@@ -15,7 +15,7 @@ for w in asked:
     if name not in known: sys.exit(f"{name} is not in events.json, bold.json or moments.json")
     names += [name if tongue in ("", "en") else w] + ([] if tongue else [f"{name}.{t}" for t in known[name].get("also", {})])
 mine = list(dict.fromkeys(names))[part::of]
-for fini in {known[n.split(".")[0]]["fini"] for n in mine}:
+for fini in {f["fini"] for n in mine for f in [known[n.split(".")[0]], *known[n.split(".")[0]].get("friends", [])]}:
     at = HERE / f".public/characters/{fini}.glb"
     if not at.exists():
         ask = urllib.request.Request(f"{STORE}/{fini}.glb", headers={"User-Agent": "Mozilla/5.0"})

@@ -318,6 +318,12 @@ export const FX = {
       c.scale.setScalar(bump(v, 5, 3) * (0.7 + (i % 3) * 0.35));
     }),
   },
+  /** A bar that fills up, gets there, and starts again. */
+  loading: {
+    on: "ground",
+    make: () => group([0, 2.28, 0.2], m(soft(1.5, 0.26, 0.08, 0.1), skin("#3b3350", 0.4, 0.2)), ...Array.from({ length: 9 }, (_, i) => m(soft(0.125, 0.16, 0.05, 0.035), skin(["#ff3f5e", "#ff6a3d", "#ffce3a"][Math.floor(i / 3)], 0.3, 0.5), [-0.608 + i * 0.152, 0, 0.05]))),
+    tick: (g, u) => g.children.forEach((c, i) => { if (i) c.scale.setScalar(u > 0.96 ? 0.001 : pop(Math.max(0, (u - (i - 1) * 0.085) * 9))); }),
+  },
   /** Golden flames all round it: plenty of aura. */
   aura: {
     on: "ground",

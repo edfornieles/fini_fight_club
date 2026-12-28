@@ -12,7 +12,7 @@ jobs:
   film:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5] } }
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,7 +24,7 @@ jobs:
       - run: npm run widget:prepare && cp public/anim/*.glb widget/.public/anim/ && pip install -q pillow
       - env: { BRANCH: "${{ github.ref_name }}", CHROMIUM: /usr/bin/google-chrome }
         run: |
-          IDS=$(python3 widget/scripts/film_share.py ${{ matrix.part }} 6)
+          IDS=$(python3 widget/scripts/film_share.py ${{ matrix.part }} 12)
           [ -n "$IDS" ] || exit 0
           npm run widget:dev > /tmp/dev.txt & sleep 6
           node widget/scripts/stickers.mjs "$IDS"
