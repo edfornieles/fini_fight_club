@@ -12,3 +12,4 @@ try {
 const log = sh("adb logcat -d -s STANDIN:* AndroidRuntime:E"); out.push(log);
 for (const f of readdirSync("widget/stickers/app/stickers").filter((f) => f !== "contents.json")) out.push((log.includes(createHash("md5").update(readFileSync("widget/stickers/app/stickers/" + f)).digest("hex") + " " + f) ? "same " : "DIFFERENT ") + f);
 writeFileSync("look/phone.txt", out.join("\n")); console.log(out.join("\n"));
+process.exit(0);
