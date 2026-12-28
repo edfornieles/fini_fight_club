@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BattleLog, FiniRecord } from "../state/dojoStore";
 import { isRude } from "../lib/rude";
 import { roster } from "./run/roster";
-import { hopeOf, mindOf } from "../world/minds";
+import { hopeOf, mindOf, standOf } from "../world/minds";
 import { thinkersOf } from "../world/thinkers";
 import { agoWords, battlesOf, racesOf } from "./budLife";
 
@@ -56,4 +56,10 @@ it("gives each one three thinkers, always one from Mark Fisher's circle, short e
 it("ignores swearing, not Arsenal, Dickens or a question about sexism", () => {
   for (const t of ["did Arsenal win?", "Dickens is so long", "is sexism worse in sport", "how do cockroaches survive", "sex cells in biology", "what does a cocktail party effect mean", "crap, I failed"]) expect(isRude(t), t).toBe(false);
   for (const t of ["you dickhead", "fuck off", "send nudes", "kys", "suck my cock"]) expect(isRude(t), t).toBe(true);
+});
+
+it("gives each of the first 30 its own thought about who does the work, short enough to be sent whole", () => {
+  const own = [1077, 1029, 1081, 1068, 1046, 1045, 121, 1083, 1024, 1179, 1095, 10, 1214, 1004, 1052, 1075, 1145, 1030, 1563, 1071, 1565, 1207, 112, 1020, 2078, 1003, 1034, 1039, 1251, 1].map(standOf);
+  expect(new Set(own).size).toBe(30);
+  for (const s of [...own, standOf(9999)]) { expect(s).toContain("Your doubt:"); expect(s.length).toBeLessThanOrEqual(320); }
 });
