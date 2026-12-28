@@ -44,7 +44,7 @@ export function PrivacyPage() {
 
       <PolicySection title="Counting visits">
         <p>We want to know whether people who try Finiboo come back, so we can make it better. To do that, we save a small note on your device: when you first came, and what you've already been counted for.</p>
-        <p>Your browser then tells us to add one to a daily total, up to five times in all: when you first come, give your first spark, send your first link, return the next day, and return a week later. Each message says which total to add to and the day you first came. It doesn't include your name, account, internet (IP) address or a code for your device, and we keep only the totals.</p>
+        <p>Your browser then tells us to add one to a daily total, up to five times in all: when you first come, give your first spark, send your first link, return the next day, and return a week later. Each message says which total to add to and the day you first came. It doesn't include your name, your account or a code for your device. Our servers see your internet (IP) address, as any website's do, but we don't store it with the totals.</p>
         <p>We only use this to improve Finiboo. We don't count you if your browser asks websites not to track you.</p>
         <VisitSwitch />
       </PolicySection>
