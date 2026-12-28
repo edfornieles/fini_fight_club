@@ -137,7 +137,7 @@ export function CollectionPage() {
     return (
       <main className="cards-page cards-page--empty">
         <h1>Nobody here yet</h1>
-        <p>Open your first pack and they'll all live here. It's free.{here && ` ${byId.get(here.token)!.name} is around until ${lastDay(here)}, and you can bring him home once you have a team.`}</p>
+        <p>Open your first pack and they'll all live here. It's free.{here && ` ${byId.get(here.token)!.name} is in packs until ${lastDay(here)}.`}</p>
         <Link to="/" className="fb-button">Open a pack</Link>
       </main>
     );
@@ -182,7 +182,7 @@ export function CollectionPage() {
           <i className="cards-found" aria-hidden="true"><i style={{ width: `max(12px, ${(have.size / all.length) * 100}%)` }} /></i>
         </div>
         <div>
-          {here && !have.has(here.token) && <a href="#special">{byId.get(here.token)!.name} is here until {lastDay(here)}</a>}
+          {here && !have.has(here.token) && <a href="#special">{byId.get(here.token)!.name} is in packs until {lastDay(here)}</a>}
           {canBuyPack && <a href="#next-pack">A pack is waiting</a>}
         </div>
       </header>
@@ -209,7 +209,7 @@ export function CollectionPage() {
           : <p className="binder__none">Nobody like that in here.</p>}
       </section>
 
-      {here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} stars={stars} signed={mat.signed} />}
+      {here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} signed={mat.signed} />}
 
       {/* The inside of the back cover, where the next pack is kept. The pack is the button. */}
       <section id="next-pack" className="pack-band">
