@@ -10,8 +10,8 @@ it("offers only things that can really be linked", () => {
     expect(!!l.link || l.ask!.popular.length > 3, l.id).toBe(true);
   }
 });
-it("leaves out what is a day late or never has a bad day", () => {
-  for (const l of loves("Europe/London")) expect(["wonder", "moon"]).not.toContain(l.link?.sourceId ?? l.sourceId);
+it("leaves out what is a day late or never has a bad day, and prices we may not sell on", () => {
+  for (const l of loves("Europe/London")) expect(["wonder", "moon", "company", "coin"]).not.toContain(l.link?.sourceId ?? l.sourceId);
 });
 it("starts with teams from where they are, all of them ones it has scores for", () => {
   const teams = (zone: string) => loves(zone)[0].ask!.popular.map((c) => c.config.team);
