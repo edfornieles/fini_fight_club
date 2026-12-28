@@ -38,6 +38,14 @@ export const FINIS = {
   1: ["Twiggy", "Found a good stick. The best one so far."],
 };
 
+/** The picture for fini.boo itself, also in index.html. Chat apps keep a picture for weeks, so a new one needs a new name. */
+const HOME = "/share/home-1.jpg";
+
+const PAGES = {
+  make: { ids: ["1068", "1095", "1052"], title: "Make a game with Finiboos", text: "Real 3D characters, moves and an example game. Free to download." },
+  trade: { ids: ["1024", "1563", "1003"], title: "Swap Finiboos with a friend", text: "One of yours for one of theirs." },
+};
+
 const TEAM =
   /^v1(?:[.~]\d{1,4}\.[1-9]\d?\.[1-9]\d?\.[a-z_]{1,24}\.[123]\.(?:-|[a-z_]{1,24})){3}$/;
 
@@ -93,20 +101,29 @@ export function readShare(params) {
     const id = params.get("visit") ?? "";
     const known = Object.hasOwn(FINIS, id);
     return {
-      ids: ["1077", "1207", "1034"],
+      ids: [known ? id : "1207"],
       title: known ? `${FINIS[id][0]} is at your door` : "A Finiboo is at your door",
       text: "They've brought you a note.",
       to: "/visit",
-      query: "",
-      image: known ? `/og/${id}.jpg` : "/og/home.png",
+      query: known ? "visit=" + id : "",
+      image: known ? undefined : HOME,
       keepHash: true,
     };
   }
+  // The rest are ordinary pages of the site. vercel.json sends only chat apps here, never people.
+  const fini = params.get("fini") ?? "";
+  if (Object.hasOwn(FINIS, fini)) {
+    return { ids: [fini], title: `This is ${FINIS[fini][0]}`, text: FINIS[fini][1], to: "/fini/" + fini, query: "fini=" + fini, stay: true };
+  }
+  const page = params.get("page") ?? "";
+  if (Object.hasOwn(PAGES, page)) return { ...PAGES[page], to: "/" + page, query: "page=" + page, stay: true };
   return {
     ids: ["1077", "1207", "1034"],
-    title: "Open a pack. Pick your three.",
-    text: "Then take them to Fight Club.",
+    title: "Tell it what you love. It feels what happens.",
+    text: "Open a free pack, pick your Finiboo and link it to your team, your weather or the Moon.",
     to: "/",
     query: "",
+    image: HOME,
+    stay: true,
   };
 }
