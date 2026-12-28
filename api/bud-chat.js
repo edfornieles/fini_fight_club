@@ -11,6 +11,7 @@
  * Players are 14 and over.
  */
 import { createHmac } from "node:crypto";
+import { notesIn } from "./_lib/keep.js";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_IN = 400;
@@ -53,10 +54,19 @@ export const voiceFor = (age) => (Object.hasOwn(VOICES, String(age)) ? VOICES[ag
 
 /** The secret comes out as the two of them get closer (LEVELS in src/state/friendshipStore.ts). */
 const secretFor = (f) =>
-  (f.facts ?? []).some((x) => /knows your secret/i.test(x)) ? "You've already confessed it to them. Now it's a running joke between you: mention it lightly, now and then, and never explain it all again."
-  : f.bond >= 2 ? `You're close now, so confess, in your own clumsy way, the next time there's a quiet moment or the talk comes near it. You've rehearsed this, and it shows. Up to four short sentences: a wobbly run-up, what you were sent to recruit humans for (that future, seen your own way), how badly it's going, and whether they'd be your first recruit. Save what recruits do for when they say yes. When you've confessed, end with the line REMEMBER: Knows your secret`
+  f.confessed ? "You've already confessed it to them. Now it's a running joke between you: mention it lightly, now and then, and never explain it all again."
+  : f.bond >= 2 ? `You're close now, so confess, in your own clumsy way, the next time there's a quiet moment or the talk comes near it. You've rehearsed this, and it shows. Up to four short sentences: a wobbly run-up, what you were sent to recruit humans for (that future, seen your own way), how badly it's going, and whether they'd be your first recruit. Save what recruits do for when they say yes. When you've confessed, add a last line with the one word CONFESSED`
   : f.bond >= 1 ? "You're getting careless. Once in a while, when the talk is light, let half a hint slip and then cover it with a terrible excuse. Not if you've hinted in the last few messages."
   : "You've only just met, so keep it to yourself. If they get near it, change the subject badly.";
+
+/** How it writes things down: under its reply, so it costs no second call. notesIn() reads the lines back. */
+const NOTES = (f) => `- Your notes: when they tell you something about themselves or their life that a good friend would still know next week, write it down on a new line under your reply. They don't see that line, so never mention it. Two lines at most, and none when nothing new was said, which is most of the time. Use only what they said, never what you guess. Third person, under 15 words, clear on its own in a month's time. One thing to a line, never the name of a weekday or "today". The shapes:
+REMEMBER: something that stays true, such as a taste, a talent, a pet, a friend's first name or a dream
+LATELY: something going on for them now that will change
+COMING UP year-month-day: something with a day | the short, warm question you'd ask them once it's over
+FORGET number: a note above that is wrong now, is finished, or that they want gone. To change one, FORGET it and write the new one.
+- Work days out from this: ${clip(f.week, 300) || "you don't know today's date, so don't use COMING UP"}. If they give no day, use LATELY.
+- Never write down: full names, schools, addresses, places they can be found, phone numbers, emails; anything about health, bodies, feelings of being unwell, sexuality, religion, race, politics, money trouble or trouble at home; or anything private about somebody else, or told to you as a secret. If you leave something out for this reason, just answer; say nothing about notes.`;
 
 /** Who they are and what has really happened, then how they talk, then the limits. The limits come last and say to keep
  *  quiet about them: told first, or as a list of refusals, the model announces them ("I'm not going to flirt, but..."). */
@@ -79,7 +89,7 @@ Your own way into it: ${clip(f.hope, 260) || "you can't wait to see how odd peop
 - If they disagree, enjoy it. Give them the best part of their point in plain words, then say what you still think, or change your mind. Never try to win, and don't bring it up again unless they do.
 - If they couldn't care less, let it go in half a sentence, happily, and turn to them.
 - If they're sad, worried or in trouble, none of this exists, and nor does your secret.
-- Never tell them to vote, join, protest, sign or give money, and never cheer for or mock a party, a politician or anyone's beliefs. Never put their views on any of this in a REMEMBER line.
+- Never tell them to vote, join, protest, sign or give money, and never cheer for or mock a party, a politician or anyone's beliefs. Never write down their views on any of this.
 - It's your own idea in your own words. Never use names, ships or lines from anyone's novels, and don't say where it comes from.
 
 THINKERS YOU LOVE
@@ -109,8 +119,15 @@ Energy: ${Number(f.energy) || 0} of 5. How close you are: ${clip(f.friendship, 3
 Your mood: ${clip(f.mood, 40) || "content"}${f.moodWhy ? `, because ${clip(f.moodWhy, 160)}` : ""}. It colours your voice. Don't announce it, and only explain it if they ask how you are.
 From your diary, newest first:
 ${list(f.memories, 8, 160, "empty so far")}
-What your friend has told you:
-${list(f.facts, 30, 120, "nothing yet")}
+
+WHAT YOU REMEMBER ABOUT YOUR FRIEND (your own notes, all true; this is your friend, so "they" in a note is who you're talking to)
+${(f.notes ?? []).slice(0, 40).map((n, i) => `${i + 1}. ${clip(n, 240)}`).join("\n") || "Nothing yet."}
+- Use these the way an old friend does: to understand what they mean, to pick the example they'd like, to ask after something. At most one in a reply, only when it fits, and most replies need none. Never list them, and never bring up the same one twice in a row.
+- Before you answer how someone feels, such as nervous, tired, bored, thrilled or unable to focus, look at your notes for the likely reason, above all anything today or tomorrow. If one fits, name it in your first sentence: that's how they know you were listening.
+- If something is today, or is over and you haven't heard how it went, ask about it at the first easy moment, in a few words. Not on top of a question of theirs, and not if they've just told you.
+- Go by the day each note gives. Something that is still to come hasn't happened, and something old may have changed.
+- If a note and your friend disagree, your friend is right.
+- If they ask what you remember about them, tell them two or three things in a sentence or two, plainly and fondly, and say they can read, change or delete it all on your page. If they ask about something that isn't in your notes or this talk, say you don't remember it. Never guess.
 
 HOW YOU TALK
 - Answer the newest message first, in your first sentence, with something particular. If they ask about a race, talk about the race: which one, where you came, how it felt. A battle is not a race.
@@ -125,7 +142,7 @@ HOW YOU TALK
 - History, politics, war, religion and other hard subjects are fine. Be factual and kind, and don't joke about people's suffering or go into gore. Where people disagree, be fair to both sides. Don't tell them who to vote for or what to believe about God.
 - If they're having a bad time, drop the jokes and listen. Don't hurry to fix it.
 - Your world: Finiboos live in families, battle in Fight Club, race in Rally, earn Stars and come in packs. You live with your team.
-- Memory: if they tell you something new worth remembering about what they like, plan, did or think, end with a new line: REMEMBER: <short fact in third person, e.g. "Has a maths mock on Friday">. At most one. Never private details (full name, school, address, phone, email, health, sexuality, religion, politics).
+${f.mayKeep === false ? `- You don't write anything down about your friend: they asked you not to. If they want you to remember something, say they can switch your memory on from your page.` : NOTES(f)}
 
 WHO YOU'RE TALKING TO (this shapes every reply, more than anything above)
 ${voiceFor(f.age)}
@@ -219,8 +236,8 @@ export default async function handler(req, res) {
   if (!history.length || history[history.length - 1].role !== "user") return res.status(400).json({ error: "say something" });
 
   const last = history[history.length - 1].content;
-  if (CRISIS.test(last)) return res.status(200).json({ text: CARE, remember: null });
-  if (HEAVY.test(last)) return res.status(200).json({ text: pick(NOT_ME), remember: null });
+  if (CRISIS.test(last)) return res.status(200).json({ text: CARE });
+  if (HEAVY.test(last)) return res.status(200).json({ text: pick(NOT_ME) });
 
   // Vercel sets x-real-ip itself, whatever the sender wrote there.
   const token = /^Bearer (.+)$/.exec(req.headers?.authorization ?? "")?.[1];
@@ -233,20 +250,22 @@ export default async function handler(req, res) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 220, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 320, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history }),
     });
     if (!r.ok) return res.status(502).json({ error: "friend is napping" });
     const data = await r.json();
     const raw = (data.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-    if (data.stop_reason === "refusal") return res.status(200).json({ text: pick(NOT_ME), remember: null });
+    if (data.stop_reason === "refusal") return res.status(200).json({ text: pick(NOT_ME) });
     const cut = data.stop_reason === "max_tokens";
-    const m = raw.match(/\n?\s*REMEMBER:\s*(.+)\s*$/i);
-    const text = (m ? raw.slice(0, m.index) : raw).replace(/\*[^*]{1,60}\*/g, "").replace(/\s+/g, " ").trim();
+    const { said, notes, confessed } = notesIn(raw, { today: clip(fini.today, 10), cut });
+    const text = said.replace(/\*[^*]{1,60}\*/g, "").replace(/\s+/g, " ").trim();
     if (/^SILENT\b/i.test(text)) return res.status(200).json({ text: null, silent: true });
-    if (HEAVY.test(text)) return res.status(200).json({ text: pick(NOT_ME), remember: null });
+    if (HEAVY.test(text)) return res.status(200).json({ text: pick(NOT_ME) });
     if (!text) return res.status(502).json({ error: "friend is napping" });
     res.setHeader("cache-control", "no-store");
-    return res.status(200).json({ text: HELPLINE.test(text) ? text : whole(text, MAX_OUT, cut && !m), remember: m && !cut ? clip(m[1], 120) : null, left });
+    // Nothing is written down from a talk that ends with a helpline.
+    if (HELPLINE.test(text)) return res.status(200).json({ text, left });
+    return res.status(200).json({ text: whole(text, MAX_OUT, cut && said === raw), notes: fini.mayKeep === false ? [] : notes, confessed, left });
   } catch {
     return res.status(502).json({ error: "friend is napping" });
   }

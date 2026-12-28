@@ -16,6 +16,7 @@ const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ 
 const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m.AdoptPage })));
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
+const MemoryPage = lazy(() => import("./pages/MemoryPage").then(m => ({ default: m.MemoryPage })));
 const MakePage = lazy(() => import("./pages/MakePage").then(m => ({ default: m.MakePage })));
 const SubmitGamePage = lazy(() => import("./pages/SubmitGamePage").then(m => ({ default: m.SubmitGamePage })));
 const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ default: m.ProductPage })));
@@ -106,6 +107,7 @@ function MainApp() {
             <Route path="/make/submit" element={<SubmitGamePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/memory" element={<MemoryPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Pages that no longer exist: old links and bookmarks still land somewhere. */}
             {["/crypto/*", "/battle/*", "/claim"].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

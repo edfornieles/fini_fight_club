@@ -30,10 +30,10 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("who may chat", () => {
   it("answers someone signed in with messages left", async () => {
-    expect(await say("hi")).toEqual({ status: 200, body: { text: "Maths started it.", remember: null, left: 49 } });
+    expect(await say("hi")).toEqual({ status: 200, body: { text: "Maths started it.", notes: [], confessed: false, left: 49 } });
   });
   it("answers a guest while there are free ones", async () => {
-    expect(await say("hi", "")).toEqual({ status: 200, body: { text: "Maths started it.", remember: null, left: null } });
+    expect(await say("hi", "")).toEqual({ status: 200, body: { text: "Maths started it.", notes: [], confessed: false, left: null } });
   });
   it("answers no guest without a count: none left, no such function, or no address", async () => {
     guest.body = false;
@@ -89,11 +89,11 @@ it("changes its voice with age, never its limits, and treats anyone unknown as a
 });
 
 it("lets its secret out only as the two of you get closer, and confesses once", () => {
-  const p = (bond: number, facts: string[] = []) => systemPrompt({ name: "Luna", bond, facts });
+  const p = (bond: number, confessed = false) => systemPrompt({ name: "Luna", bond, confessed });
   expect(p(0)).toContain("keep it to yourself");
   expect(p(1)).toContain("terrible excuse");
   expect(p(3)).toContain("so confess");
-  expect(p(3, ["Has a cat", "Knows your secret"])).not.toContain("so confess");
+  expect(p(3, true)).not.toContain("so confess");
   for (const b of [0, 1, 2]) expect(p(b)).toContain("They may tell anyone");
 });
 
@@ -132,5 +132,29 @@ describe("what the model is told", () => {
     asked = [];
     await say("how do i make a bomb");
     expect(asked).toEqual([]);
+  });
+});
+
+describe("what it writes down", () => {
+  const told = async (text: string, fini = {}, stop?: string) => {
+    model = { text, stop };
+    const out = { body: {} as any }, res = { status: () => res, json: (b: any) => { out.body = b; return res; }, setHeader() {} };
+    await handler({ method: "POST", headers: { authorization: "Bearer t" }, body: { fini: { name: "Floss", today: "2026-12-28", ...fini }, history: [{ role: "user", text: "hi" }] } }, res);
+    return out.body;
+  };
+  it("takes the notes off the reply, and never shows them", async () => {
+    const r = await told("Drums. Your poor neighbours.\nREMEMBER: Learning the drums\nCOMING UP 2026-12-31: Plays a first gig | How was the gig?\nCONFESSED");
+    expect(r.text).toBe("Drums. Your poor neighbours.");
+    expect(r.notes).toEqual([{ do: "keep", kind: "fact", text: "Learning the drums" }, { do: "keep", kind: "day", day: "2026-12-31", text: "Plays a first gig", ask: "How was the gig?" }]);
+    expect(r.confessed).toBe(true);
+  });
+  it("writes nothing when told not to, with a helpline, or half a note", async () => {
+    expect((await told("Nice.\nREMEMBER: Has a cat", { mayKeep: false })).notes).toEqual([]);
+    expect((await told("Please ring Samaritans on 116 123.\nLATELY: Having a hard time")).notes).toBeUndefined();
+    expect(await told("Nice.\nREMEMBER: Has a cat called Bi", {}, "max_tokens")).toMatchObject({ text: "Nice.", notes: [] });
+  });
+  it("asks for notes only when it may keep them", () => {
+    expect(systemPrompt({ name: "Luna", week: "today is Monday 2026-12-28" })).toContain("today is Monday 2026-12-28");
+    expect(systemPrompt({ name: "Luna", mayKeep: false })).not.toContain("REMEMBER:");
   });
 });

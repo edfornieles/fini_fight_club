@@ -94,7 +94,7 @@ function Them({ tokenId }: { tokenId: number }) {
   }, [hour, tokenId]);
 
   // ---- what it says
-  const hello = useHello(), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
+  const { hello } = useHello(tokenId, mine && !life.sleep && !fresh), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
   const hush = useRef<number>(), chatting = useRef(false);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
   const say = useCallback((text: string) => {
