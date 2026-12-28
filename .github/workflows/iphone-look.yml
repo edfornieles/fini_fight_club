@@ -12,10 +12,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: echo "id=$(cat look/run.txt)" >> "$GITHUB_OUTPUT"
+      - run: read -r id mac < look/run.txt || true; { echo "id=$id"; echo "mac=$mac"; } >> "$GITHUB_OUTPUT"
         id: run
       - uses: actions/download-artifact@v4
-        with: { name: finiboo-iphone-pictures, path: /tmp/shots, run-id: '${{ steps.run.outputs.id }}', github-token: '${{ github.token }}' }
+        with: { pattern: 'finiboo-iphone-pictures-${{ steps.run.outputs.mac }}*', merge-multiple: true, path: /tmp/shots, run-id: '${{ steps.run.outputs.id }}', github-token: '${{ github.token }}' }
       - run: |
           pip install -q pillow
           rm -rf look/shots; mkdir -p look/shots

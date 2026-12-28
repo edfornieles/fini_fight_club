@@ -10,7 +10,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-26
+    # Two kinds of Mac, because GitHub often has none of one kind free for hours.
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +24,9 @@ jobs:
         with: { path: widget/.models, key: fini-models-1, enableCrossOsArchive: true }
       - run: npm run widget:prepare
       - run: npm run widget:iphone
+      # The older one starts on an older Xcode.
+      - if: matrix.mac == 'macos-15'
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
       - run: which xcodegen || brew install xcodegen
       - run: xcodegen
         working-directory: widget/iphone
@@ -37,4 +42,4 @@ jobs:
       # Pictures and a short film only. No signature, so there is nothing here anyone could put on a phone.
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: finiboo-iphone-pictures, path: widget/shots-iphone }
+        with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}', path: widget/shots-iphone }
