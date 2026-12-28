@@ -47,10 +47,9 @@ function Banner({ visitor, fini }: { visitor: Visitor; fini: Fini }) {
       <div className="special__words">
         <h2 id="special">{fini.name}</h2>
         <p className="special__line">{wordsAbout(fini)}</p>
-        <p>Limited edition. In packs until {lastDay(visitor)}.</p>
-        <p className="special__left">{left(visitor, Date.now())}</p>
+        <p>Limited edition. In packs until {lastDay(visitor)}. <span>{left(visitor, Date.now())}.</span></p>
+        <Link className="fb-button special__do" to={mine ? `/fini/${token}` : "/collection"}>{mine ? `Visit ${fini.name}` : "Open a pack"}</Link>
       </div>
-      <Link className="fb-button special__do" to={mine ? `/fini/${token}` : "/collection"}>{mine ? `Visit ${fini.name}` : "Open a pack"}</Link>
     </section>
   );
 }
