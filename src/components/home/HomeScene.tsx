@@ -31,7 +31,7 @@ export default function HomeScene({ cast, phase, aim, plain = false, world, chil
   const light = partLight(plain ? "day" : phase), dim = !plain && isDark(phase) ? 0.7 : 1;
   const [box, onScreen] = useOnScreen();
   return (
-    <div ref={box} style={{ position: "absolute", inset: 0 }}><Canvas shadows gl={{ stencil: true }} frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
+    <div ref={box} className="home-scene" style={{ position: "absolute", inset: 0 }}><Canvas shadows gl={{ stencil: true }} frameloop={onScreen ? "always" : "never"} dpr={[1, 1.75]} camera={{ fov: 30, position: [0, 1.15, 8] }} style={{ position: "absolute", inset: 0, touchAction: "pan-y" }}>
       <Framing {...aim} />
       {plain ? <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 30]} /><shadowMaterial color="#1a0f4a" opacity={0.32} /></mesh>
         : <Suspense fallback={null}><Meadow phase={phase} world={world} /></Suspense>}

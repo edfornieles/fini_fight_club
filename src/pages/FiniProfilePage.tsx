@@ -163,8 +163,9 @@ function Them({ tokenId }: { tokenId: number }) {
         {!doing && (
           <div className="home-hero__who">
             <TheirName tokenId={tokenId} name={name} given={fini?.name} mine={mine} />
+            {linked.tempC != null && <p className="them__temp"><b>{Math.round(linked.tempC)}°C</b>{sky && ` ${sky.toLowerCase()}`}</p>}
             {mine && <p className="them__fed"><Stitches left={left} />{full ? "Full" : left > 2 ? "Could eat" : left ? "Hungry" : "Worn out. Needs a treat"}</p>}
-            {/* What they're linked to is told by the place, the diary and what they say, not by a headline here. */}
+            {/* Apart from the temperature, what they're linked to is told by the place, the diary and what they say, not by a headline here. */}
             {fresh ? <Keepsake of={fresh} name={name} /> : mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
           </div>
         )}

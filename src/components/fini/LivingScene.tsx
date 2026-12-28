@@ -54,7 +54,7 @@ export default function LivingScene({ tokenId, life, phase, year, doing, treats,
   }, [best, onRally, tired]);
 
   return (
-    <div ref={box} style={{ position: "absolute", inset: 0 }}>
+    <div ref={box} className="home-scene" style={{ position: "absolute", inset: 0 }}>
       {/* A swipe up or down still scrolls the page, unless there is something in your hand. */}
       <Canvas flat shadows="soft" frameloop={onScreen ? "always" : "never"} resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ position: [0, 1.5, 6.6], fov: 40 }} style={{ position: "absolute", inset: 0, touchAction: doing ? "none" : "pan-y" }}>

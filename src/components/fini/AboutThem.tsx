@@ -68,7 +68,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
         <div><dt>Loves</dt><dd>{PANTRY_SNACKS[loves].name}</dd></div>
         <div><dt>Battles</dt><dd>{record.fought ? `${record.won} won of ${record.fought}` : "None yet"}</dd></div>
         <div><dt>Races</dt><dd>{races ? `${races.wins} won of ${races.races}` : "None yet"}</dd></div>
-        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}{credit && <small><a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a></small>}
+        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}{linked.tempC != null && `, ${Math.round(linked.tempC)}°C`}{credit && <small><a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a></small>}
           <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
         {index >= 1 && <div className="is-wide"><dt>Calls you</dt><dd>{editing ? (
           <form onSubmit={save}>
