@@ -83,11 +83,10 @@ final class PhoneTest: XCTestCase {
         XCUIDevice.shared.press(.home)
         wait(2)
         let there = { (_ what: String) in
-            self.wait(1)
-            self.shot(what)
+            for i in 1...4 { self.wait(1); self.shot("\(what)-\(i)") } // its answer lasts under three seconds, and may take a while to come
             XCTAssertEqual(self.app.state == .runningForeground, false, "\(what) opened the app")
             if self.app.state == .runningForeground { XCUIDevice.shared.press(.home) }
-            self.wait(6)
+            self.wait(5)
         }
         let pat = home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pat '")).firstMatch
         if !pat.waitForExistence(timeout: 5) { home.swipeLeft(); wait(2) } // that press may have gone to the first page
@@ -111,7 +110,19 @@ final class PhoneTest: XCTestCase {
     func test6Clean() {
         add(2)
         add(2)
+        emptyPage()
         shot("store-page")
+    }
+
+    /// Turns to the page that has only the widget on it.
+    private func emptyPage() {
+        for _ in 0..<4 {
+            let apps = home.icons.matching(NSPredicate(format: "label IN {'Files', 'Contacts', 'Maps', 'Calendar'}")).allElementsBoundByIndex.contains { $0.isHittable }
+            if !apps { return }
+            home.swipeLeft()
+            wait(2)
+        }
+        XCTFail("every page has apps on it")
     }
 
     /// One of the store's pictures (scripts/iphone-store.ts).
@@ -124,7 +135,7 @@ final class PhoneTest: XCTestCase {
             press(p[0], p[1])
             wait(p.count > 2 ? p[2] : 4)
         }
-        if given["ON"] == "widget" { XCUIDevice.shared.press(.home); wait(12) }
+        if given["ON"] == "widget" { XCUIDevice.shared.press(.home); wait(4); emptyPage(); wait(8) }
         shot("store-\(given["SCENE"] ?? "")")
     }
 }

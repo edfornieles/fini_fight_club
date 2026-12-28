@@ -51,6 +51,7 @@ struct Store {
             var all = read("towns.json") as? Json ?? [:]
             all[String(fini)] = town
             write("towns.json", all)
+            try? FileManager.default.removeItem(at: file("touched.json")) // that is news, and the last pat is over
         }
     }
 
@@ -129,7 +130,7 @@ struct Store {
         }
     }
     func touch(_ fini: Int) -> Json? {
-        guard let t = read("touched.json") as? Json, (t["fini"] as? NSNumber)?.intValue == fini, Date().timeIntervalSince1970 * 1000 - at(t) < 3000 else { return nil }
+        guard let t = read("touched.json") as? Json, (t["fini"] as? NSNumber)?.intValue == fini, Date().timeIntervalSince1970 * 1000 - at(t) < 12_000 else { return nil }
         return t
     }
     /// What was done on the home screen, once.

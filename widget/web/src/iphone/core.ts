@@ -18,7 +18,7 @@ type Asks = {
   read: { source: string; config: Link["config"]; phone: Phone; now: number };
   search: { source: string; q: string };
   look: { url: string; now: number };
-  plan: { state: State; fini: number; town: string; reading: Reading | null; now: number; touched?: { pose: string; say: string; at: number } | null };
+  plan: { state: State; fini: number; town: string; reading: Reading | null; now: number; touched?: { pose: string; say: string } | null };
   link: { state: State; fini: number; town: string };
   feed: { state: State; done: Done[]; fini: number; now: number };
   pat: { done: Done[]; fini: number; now: number };
@@ -30,8 +30,9 @@ const answers: { [K in keyof Asks]: (a: Asks[K]) => unknown } = {
   search: (a) => search(net(), a.source, a.q),
   look: (a) => look(net(), a.url, new Date(a.now)),
   async plan(a) {
-    const fini = whoIs(a.state, a.fini), out = await plan(a.state, fini, a.town, a.reading, new Date(a.now)), t = a.touched, first = out.entries[0], left = t ? t.at + REACT_MS - a.now : 0;
-    if (t && first && left > 0) out.entries.splice(0, 1, { at: a.now, look: reacting(first.look, t.pose, t.say) }, { at: a.now + left, look: first.look });
+    const fini = whoIs(a.state, a.fini), out = await plan(a.state, fini, a.town, a.reading, new Date(a.now)), t = a.touched, first = out.entries[0];
+    // From now, not from the touch: a busy phone can take seconds to draw it.
+    if (t && first) out.entries.splice(0, 1, { at: a.now, look: reacting(first.look, t.pose, t.say) }, { at: a.now + REACT_MS, look: first.look });
     return out;
   },
   /** Who this widget shows, what they are linked to, and the town after this one. */
