@@ -78,7 +78,7 @@ enum Bundled {
 
 /// Small web requests, with nothing about the player or the phone in them.
 enum Web {
-    private static let agent = "Mozilla/5.0 (iPhone) FiniWidget/1.0"
+    static let agent = "Mozilla/5.0 (iPhone) FiniWidget/1.0"
     /// The forecast comes from people who want to know which app is asking.
     private static let says = "Finiboo/1.0 fini.boo"
     /// `text` is nil if it hasn't changed. `next` is when there may be a new one, in milliseconds.
