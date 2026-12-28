@@ -4,7 +4,7 @@ import { FACTS, sportOf } from "../components/three/football/sports";
 import { kitOf } from "../components/three/football/teams";
 
 /** One game, as TheSportsDB tells it. */
-type Event = { idHomeTeam?: string; strHomeTeam?: string; strAwayTeam?: string; intHomeScore?: string | number | null; intAwayScore?: string | number | null; dateEvent?: string; strTime?: string; strTimestamp?: string; strPostponed?: string; strStatus?: string | null; dateEventLocal?: string | null; strTimeLocal?: string | null };
+export type Event = { idHomeTeam?: string; strHomeTeam?: string; strAwayTeam?: string; intHomeScore?: string | number | null; intAwayScore?: string | number | null; dateEvent?: string; strTime?: string; strTimestamp?: string; strPostponed?: string; strStatus?: string | null; dateEventLocal?: string | null; strTimeLocal?: string | null };
 type Team = { idTeam?: string; strTeam: string; strSport?: string | null; /** What we call it. */ called?: string; strColour1?: string | null; strColour2?: string | null };
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 

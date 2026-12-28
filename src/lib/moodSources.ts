@@ -16,6 +16,7 @@ import type { Game } from "../components/three/football/days";
 import { FACTS, type Sport, sportOf } from "../components/three/football/sports";
 import { askFor, look, teamCalled } from "../components/three/football/teams";
 import { gameOf } from "./football";
+import { fromSportScore, SPORTSCORE } from "./sportscore";
 import { aboutWeather, type WeatherKind } from "./weather";
 import { dayKind, findTowns, forecastFor, hourNow } from "./forecast";
 import { rememberSky } from "./pastSky";
@@ -54,6 +55,8 @@ export interface MoodReading {
   /** Recent important events for the diary, newest first. */
   diary?: DiaryEntry[];
   detail?: string;
+  /** Who these numbers came from, when it isn't who the source always asks. */
+  credit?: { words: string; href: string };
   /** Today's truth in a whole sentence, for the Finiboo to say. */
   now?: string;
   /** Which kind of day it is having, in the source's own words. */
@@ -231,7 +234,9 @@ const sportsSource: MoodSource = {
   async resolve(config) {
     const team = (config.team || "").trim();
     if (!team) return neutral("Pick a team to cheer for");
-    const { q, sport: want, id } = askFor(team), ours = want && teamCalled(q, want);
+    const { value, q, sport: want, id } = askFor(team), ours = want && teamCalled(q, want);
+    // Football and basketball come from SportScore, which knows away games too, and sooner. The rest, and anything it can't answer, from TheSportsDB.
+    const found = await fromSportScore(value, want).catch(() => null), credit = found ? SPORTSCORE : undefined;
     // Prefer the edge-cached /api/sports proxy so fans of the same club share
     // one upstream fetch. Fall back to direct TheSportsDB when /api/sports is
     // unavailable (e.g. a static preview without Functions).
@@ -247,7 +252,11 @@ const sportsSource: MoodSource = {
     } | null = null;
     let results: any[] = [];
     let nextEvent: any = null;
-    try {
+    if (found) {
+      teamRow = { idTeam: found.id, strTeam: q, strSport: FACTS[want!].db };
+      results = found.results;
+      nextEvent = found.next;
+    } else try {
       const proxied = await getJson(`/api/sports?team=${encodeURIComponent(q)}${want ? `&sport=${encodeURIComponent(FACTS[want].db)}` : ""}${id ? `&id=${id}` : ""}`);
       teamRow = proxied?.team ?? null;
       standing = proxied?.standing ?? null;
@@ -279,7 +288,7 @@ const sportsSource: MoodSource = {
     if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
     const sport = t.strSport ?? results[0]?.strSport, football = !!sportOf(sport), called = ours?.name ?? t.strTeam;
     const game = football ? gameOf({ ...t, strSport: sport, called }, results, nextEvent) : undefined;
-    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game };
+    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game, credit };
     const atHome = (ev: any) => (ev.idHomeTeam && t.idTeam ? String(ev.idHomeTeam) === String(t.idTeam) : ev.strHomeTeam === t.strTeam);
     const read = (ev: any) => {
       const home = atHome(ev);
@@ -328,7 +337,7 @@ const sportsSource: MoodSource = {
     // Against how they usually do, so a team that always wins is no better to have than one that never does. Old news counts for nothing.
     const points = recentParsed.map((r) => (r.mood === "happy" ? 1 : r.mood === "sad" ? -1 : 0)), rest = points.slice(1), fresh = Date.now() - Date.parse(results[0].dateEvent) < 8 * 864e5;
     const form = fresh ? clamp((points[0] - (rest.length ? rest.reduce<number>((a, b) => a + b, 0) / rest.length : 0)) / 1.5) : 0;
-    return { form, now: `${called} ${latest.verb.toLowerCase()} ${latest.rest}${latest.when ? ` on ${latest.when}` : ""}.`, mood, football, game, subject: called, headline: `${latest.icon} ${called} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
+    return { credit, form, now: `${called} ${latest.verb.toLowerCase()} ${latest.rest}${latest.when ? ` on ${latest.when}` : ""}.`, mood, football, game, subject: called, headline: `${latest.icon} ${called} ${latest.verb.toLowerCase()} ${latest.rest}${rankTxt}`, diary };
   },
 };
 
