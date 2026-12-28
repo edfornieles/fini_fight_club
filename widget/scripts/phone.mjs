@@ -377,7 +377,7 @@ try {
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
     shot("25-widget-out");
     sh(`am start -n ${APP}/.MainActivity`);
-    await wait(2000);
+    await wait(12000); // the scene is drawn without a graphics chip here: starting it twice at once can hold the phone up for the five seconds after which Android closes an app
     await home({ met: minute - 60, unwrapped: 0 });
     { const l = await lines(); check("the widget says it is back", /I'm home!/.test(l), l); }
     shot("26-widget-back");
