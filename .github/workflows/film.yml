@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: git fetch -q --depth 1 origin 7b5be8a46dffdc1507c16307fb3f2625f74430e6 && git restore --source FETCH_HEAD --worktree $(git ls-tree --name-only FETCH_HEAD | grep -v "^.github$")
+      - run: git fetch -q --depth 1 origin 00c884a0c6162f59eadad920bf049b1d48dbc888 && git restore --source FETCH_HEAD --worktree $(git ls-tree --name-only FETCH_HEAD | grep -v "^.github$")
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - env: { VITE_ASSET_CDN: "https://fini.boo", VITE_SUPABASE_URL: "http://sb.test", VITE_SUPABASE_ANON_KEY: "none", WHAT: "${{ matrix.what }}" }
