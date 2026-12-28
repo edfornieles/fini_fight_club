@@ -1,4 +1,4 @@
-/** The front of a FiniCard painted on a canvas, for the cards that fly out of a pack. Laid out like the small card, without the Finiboo: the real one stands in front of it. */
+/** The front of a FiniCard painted on a canvas, for the cards that fly out of a pack. Laid out like the small card. */
 import type { Fini } from "../../game/run/roster";
 import { clanColor } from "../../lib/clanColor";
 import { PACK_H, PACK_W, paintPack } from "../../lib/packWrapper";
@@ -35,10 +35,22 @@ export function paintFoil(g: G, w: number, h: number) {
   g.drawImage(foil, (PACK_W - across) / 2, 190, across, 800, 0, 0, w, h);
 }
 
-/** `who`: its picture. Left out where the Finiboo itself steps out of the card. */
+const EDGE = 3.4, WHOLE_EDGE = 2.6, PAD = 3, HEAD = 18, FOOT = 32;
+const isWhole = (fini: Fini) => ["ultra", "mythic"].includes(rarityForFini(fini).id);
+
+/** Where the Finiboo stands on a card, clear of the frame and the words: the middle of its feet, and the most room it may take. */
+export function standsAt(w: number, h: number, fini: Fini) {
+  const u = w / 100, whole = isWhole(fini), edge = (whole ? WHOLE_EDGE : EDGE) * u, tall = h - edge * 2;
+  const top = HEAD * u, high = tall - top - FOOT * u, low = top + high * (whole ? 1 : 0.97);
+  // `frame`: what may be seen of it. Its picture, or on a card that is all picture, everything between the name and the words.
+  const side = edge + (whole ? 0.6 : PAD + 0.6) * u;
+  return { x: w / 2, y: edge + low, wide: (w - edge * 2) * 0.92, high: low - top - (whole ? 0 : high * 0.02), frame: { x: side, y: edge + top + (whole ? 0 : 0.6 * u), w: w - side * 2, h: high - (whole ? 0 : 1.2 * u) } };
+}
+
+/** `who`: its picture. Left out where it moves about on the card by itself. */
 export function paintCard(g: G, w: number, h: number, fini: Fini, who?: HTMLImageElement | null) {
-  const u = w / 100, rarity = rarityForFini(fini).id, own = elementsOf(fini), color = ELEMENTS[own[0]].color, whole = rarity === "ultra" || rarity === "mythic";
-  const edge = (whole ? 2.6 : 3.4) * u, in_ = w - edge * 2, tall = h - edge * 2;
+  const u = w / 100, rarity = rarityForFini(fini).id, own = elementsOf(fini), color = ELEMENTS[own[0]].color, whole = isWhole(fini);
+  const edge = (whole ? WHOLE_EDGE : EDGE) * u, in_ = w - edge * 2, tall = h - edge * 2;
 
   // Its edge says how rare it is, as on the page.
   if (rarity === "rare" || rarity === "ultra") paintFoil(g, w, h);
@@ -57,7 +69,7 @@ export function paintCard(g: G, w: number, h: number, fini: Fini, who?: HTMLImag
   g.save();
   g.clip();
 
-  const pad = 3 * u, head = 18 * u, foot = 32 * u;
+  const pad = PAD * u, head = HEAD * u, foot = FOOT * u;
   const art = whole ? { x: 0, y: 0, w: in_, h: tall } : { x: pad, y: head, w: in_ - pad * 2, h: tall - head - foot };
   const scene = getCosmosBackdrop("rare", fini.clan, fini.family)?.image as HTMLCanvasElement | undefined;
   g.save();
@@ -80,12 +92,12 @@ export function paintCard(g: G, w: number, h: number, fini: Fini, who?: HTMLImag
     g.fillRect(0, 0, in_, tall);
   }
   if (who) {
-    const top = whole ? head : art.y + art.h * 0.02, low = whole ? tall - foot : art.y + art.h * 0.97, k = Math.min((in_ * 0.92) / who.width, (low - top) / who.height);
+    const at = standsAt(w, h, fini), k = Math.min(at.wide / who.width, at.high / who.height);
     g.save();
     g.shadowColor = "rgba(30,10,60,.4)";
     g.shadowBlur = 3 * u;
     g.shadowOffsetY = u;
-    g.drawImage(who, (in_ - who.width * k) / 2, low - who.height * k, who.width * k, who.height * k);
+    g.drawImage(who, at.x - edge - (who.width * k) / 2, at.y - edge - who.height * k, who.width * k, who.height * k);
     g.restore();
   }
 

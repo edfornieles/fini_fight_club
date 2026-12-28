@@ -5,7 +5,8 @@
  */
 import { useMemo } from "react";
 import { ContactShadows, Environment, Lightformer, Sparkles } from "@react-three/drei";
-import { currentPhase, PHASE_LIGHT } from "../../lib/daylight";
+import { currentPhase } from "../../lib/daylight";
+import { type DayPart, partLight } from "../../lib/dayparts";
 
 export type FiniLightingProps = {
   /** Soft grounded contact shadow pool beneath the feet (skip on tiny thumbs). */
@@ -25,6 +26,8 @@ export type FiniLightingProps = {
   groundBounce?: string;
   /** Disable the procedural environment map on dense thumbnail grids. */
   env?: boolean;
+  /** The hour of the scene, when it isn't the hour outside. */
+  phase?: DayPart;
 };
 
 export function FiniLighting({
@@ -39,8 +42,9 @@ export function FiniLighting({
   rimColor,
   groundBounce,
   env = true,
+  phase,
 }: FiniLightingProps) {
-  const sky = useMemo(() => PHASE_LIGHT[currentPhase()], []);
+  const sky = useMemo(() => partLight(phase ?? currentPhase()), [phase]);
   return (
     <>
       {/* Open-sky bounce so shadows stay warm/pastel instead of muddy grey */}

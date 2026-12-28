@@ -23,12 +23,14 @@ KEPT.draco = "https://www.gstatic.com/draco/versioned/decoders/1.5.5/"; // where
 export type Doing = Exclude<Panel, "chat">;
 export type Rally = { score: number; word: string; hits: number; over: boolean; best: number; isBest: boolean; prize?: string };
 
+/** The camera looks them in the eye, or a little down, but never up. */
+const EYE = 1.7;
 const BEST = "fini.ball.best";
 const bestSoFar = () => { try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; } };
 const NONE: number[] = [], NOTHING: never[] = [], nobody = () => {};
 
-export default function LivingScene({ tokenId, life, phase, year, doing, treats, quiet, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
-  tokenId: number; life: Life; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean;
+export default function LivingScene({ tokenId, life, phase, year, doing, treats, quiet, tired, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
+  tokenId: number; life: Life; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean; tired: boolean;
   /** How far up the picture moves, as a share of its height, to leave room for words below. */
   lift: number;
   /** Gets --head and --headx: where to put the speech bubble. */
@@ -46,15 +48,17 @@ export default function LivingScene({ tokenId, life, phase, year, doing, treats,
   const news = useCallback((n: { score: number; hits: number; word: string; over: boolean }) => {
     const isBest = n.over && n.score > best, prize = isBest ? BALLS.find((b) => b.at > best && b.at <= n.score)?.name : undefined;
     if (isBest) { setBest(n.score); sound.cheer(); try { localStorage.setItem(BEST, String(n.score)); } catch { /* blocked */ } }
+    // How it takes a dropped ball goes with what it says about it.
+    if (n.over) actor.current?.face(tired ? "sleepy" : isBest ? "thrilled" : n.hits > 9 ? "wince" : n.hits > 2 ? "laugh" : "smile", 3500);
     onRally({ ...n, best: Math.max(best, n.score), isBest, prize });
-  }, [best, onRally]);
+  }, [best, onRally, tired]);
 
   return (
     <div ref={box} style={{ position: "absolute", inset: 0 }}>
       {/* A swipe up or down still scrolls the page, unless there is something in your hand. */}
       <Canvas flat shadows="soft" frameloop={onScreen ? "always" : "never"} resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ position: [0, 1.5, 6.6], fov: 40 }} style={{ position: "absolute", inset: 0, touchAction: doing ? "none" : "pan-y" }}>
-        <HomeScene fini={tokenId} mood={life.mood} source={life.source} sky={life.sky} spell="" series={NONE} game={life.game} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} pose={life.pose}
+        <HomeScene fini={tokenId} mood={life.mood} source={life.source} sky={life.sky} spell="" series={NONE} game={life.game} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} eye={EYE} pose={life.pose}
           actor={actor} guest={0} guestMood="happy" guestActor={noGuest} onPoke={nobody} out={NOTHING} gift={null}
           treats={treats} onStroke={onStroke} onFeed={(what) => onFeed(what)} ball={ball} onBall={news}
           sleep={life.sleep} visit={String(tokenId)} onSees={onSees} onUp={onUp} />
@@ -66,10 +70,15 @@ export default function LivingScene({ tokenId, life, phase, year, doing, treats,
 
 /** Pulls the speech bubble along above its head. */
 function Follow({ actor, frame }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement> }) {
-  const { camera, size } = useThree(), at = useMemo(() => new Vector3(), []), was = useRef("");
+  const { camera, size } = useThree(), at = useMemo(() => new Vector3(), []), near = useMemo(() => new Vector3(), []), was = useRef("");
   useFrame(() => {
     if (!actor.current || !frame.current || !actor.current.paw("L", at)) return; // not here yet
-    actor.current.top(at).project(camera);
+    // The highest point on the screen: a big head leans out towards you, and can stand above its own middle.
+    actor.current.top(at);
+    at.y = Math.max(at.y, (at.y + actor.current.crown()) / 2);
+    near.copy(at).setZ(at.z + actor.current.half() * 0.6).project(camera);
+    at.project(camera);
+    at.y = Math.max(at.y, near.y);
     const y = `${Math.round((1 - at.y) * 0.5 * size.height)}px`, x = `${Math.round((1 + at.x) * 0.5 * size.width)}px`;
     if (was.current === x + y) return;
     was.current = x + y;

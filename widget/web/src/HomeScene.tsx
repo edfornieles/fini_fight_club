@@ -45,7 +45,7 @@ import { YearLife } from "./YearLife";
 
 export type Panel = "" | "feed" | "play" | "chat";
 type Props = {
-  fini: number; mood: Mood; source: string; sky: string; series: number[]; game?: Game; panel: Panel; lift: number;
+  fini: number; mood: Mood; source: string; sky: string; series: number[]; game?: Game; panel: Panel; lift: number; /** The camera never goes lower than this. The website's wide screens show the ground, where a low one looks up at them. */ eye?: number;
   phase: DayPart; year: Year;
   /** How long the weather has lasted. */
   spell: Spell;
@@ -113,7 +113,7 @@ const INDOORS: FindId[] = [];
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky: above, series: told, game: match, panel, lift, phase: hour, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+export function HomeScene({ fini, mood, source, sky: above, series: told, game: match, panel, lift, eye, phase: hour, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -235,7 +235,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   const empty = !fini, wide = (kind && EMPTY[kind]) || 4.65, from = wide / 6 + (kind === "fog" || (kind && EMPTY[kind]) || !/meadow|garden/.test(placeFor(source)) ? 0 : 0.7), its = { actor, phase, spell, holding: living, tucked: bed.low, still: chat || touch.held, living: beats, burst, sees, fond };
   return (
     <>
-      {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} />}
+      {empty ? <Camera at={[from, 1.6, 6.6]} look={[from, wide * 0.247, 0]} across={wide} sway={0} snap /> : <Camera at={chat ? [0, 1.15, 5.2] : bed.low ? [side, 1.25, 6.6] : living && !panel && !gift ? [life!.at[0] + side, life!.at[1], life!.at[2]] : [side, 1.5, 6.6]} look={chat ? [0, 0.95, 0] : [side, bed.low ? 0.8 : gift ? 0.7 : panel ? 0.8 : living ? life!.look[1] : 0.98, 0]} across={chat ? 2.7 : bed.low && !two ? 2.9 : two ? 3.35 : panel ? 2.7 : living ? life!.across : (out.length && kind !== "storm" && kind !== "tornado") || (wears && wears !== "sun") ? 2.9 : 2.5} lift={lift} eye={eye} />}
       <Place name={placeFor(source)} phase={phase} sky={sky} series={series} alive={!!kind} money={soul ? null : money} game={soul ? null : game} soul={soul} gust={gust} season={year.season} />
       {kind === "rain" && <RainLife key={`${visit} ${spell}`} {...its} />}
       {kind === "sun" && <SunLife key={`${visit} ${spell}`} {...its} />}

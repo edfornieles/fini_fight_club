@@ -1,0 +1,113 @@
+/* Swapping. The first screen is one room: a half in each card's colour, going dark when there are two, so their light shows. */
+.swap-page { display: flex; flex-direction: column; background: var(--fb-pack); color: #fff; overflow-x: clip; }
+.swap-page > .swap-room:last-child { flex: 1; }
+.swap-room { --cx: 67%; --words: color-mix(in srgb, #fff calc(var(--dim, 0) * 100%), var(--fb-ink)); position: relative; isolation: isolate; box-sizing: border-box; min-height: max(540px, calc(100svh - 64px - 250px)); padding: 36px 40px 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". spot" "words spot" "do spot" ". spot"; column-gap: 40px; color: var(--words); overflow: hidden; }
+/* Until the picture sets it itself. */
+.swap-room.starts-dark { --dim: 1; }
+.swap-room > i { position: absolute; z-index: -2; inset: 0; transition: background-color 0.45s; }
+.swap-room__one { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2.6px, transparent 3px) 0 0 / 15px 15px color-mix(in srgb, var(--one) 62%, #fff); }
+.swap-room__two { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2.6px, transparent 3px) 0 0 / 15px 15px color-mix(in srgb, var(--two) 62%, #fff); clip-path: polygon(calc(var(--cx) + 7%) 0, 100% 0, 100% 100%, calc(var(--cx) - 7%) 100%); }
+.swap-room > .swap-room__dark { z-index: -1; background: radial-gradient(ellipse 85% 100% at var(--cx) 50%, #170b3d 45%, rgba(27, 12, 72, 0.93) 75%, rgba(38, 16, 92, 0.86)); opacity: var(--dim, 0); transition: none; }
+/* As tall as the screen from the start, so the picture is not cut short for a moment when the room grows. */
+.swap-room__scene { position: absolute; inset: 0 0 auto; height: max(100%, 100svh); pointer-events: none; }
+.swap-room__words { grid-area: words; position: relative; z-index: 1; }
+.swap-room h1 { font-size: clamp(44px, 5.4vw, 88px); letter-spacing: -0.045em; line-height: 0.92; overflow-wrap: break-word; }
+.swap-room__words p { margin-top: 18px; max-width: 24em; font-size: 19px; font-weight: 600; }
+.swap-room__words .swap-note { padding: 12px 16px; border-radius: var(--fb-radius-small); background: var(--fb-star); color: var(--fb-ink); }
+.swap-link { width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 14px; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); font: 500 16px var(--fb-font); color: var(--fb-ink); background: #fff; }
+.swap-room__do { grid-area: do; position: relative; display: flex; flex-wrap: wrap; align-content: start; gap: 8px; min-height: 104px; margin-top: 24px; }
+.swap-room__do .fb-button { min-height: 56px; padding: 0 30px; background: #fff; color: var(--fb-ink); font-size: 19px; }
+.swap-room__do .fb-button:hover:enabled, .swap-room__do a.fb-button:hover { background: var(--fb-star); }
+.swap-room__do button:disabled { cursor: default; }
+.swap-room.is-whirling :is(.swap-room__words, .swap-room__do) { visibility: hidden; }
+
+/* Where the two cards lie. Its shape is PAIR in SwapStage.tsx. */
+.swap-spot { grid-area: spot; place-self: center; position: relative; width: min(100%, 660px, calc((100svh - 64px - 250px - 90px) * 2.93 / 2.32)); min-width: 300px; aspect-ratio: 2.93 / 2.32; display: grid; grid-template-columns: 1fr 1fr; gap: 9%; }
+.swap-spot > * { min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; border-radius: 16px; }
+.swap-spot > button { cursor: pointer; }
+.swap-page .swap-spot > button:focus-visible { outline: 4px solid var(--fb-star); outline-offset: 6px; }
+.is-3d .swap-spot .fc { opacity: 0; }
+
+.swap-quiet { min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--fb-radius-small); background: rgba(255, 255, 255, 0.18); color: #fff; font: 600 17px var(--fb-font); cursor: pointer; }
+.swap-room__do .swap-quiet { min-height: 56px; }
+.swap-quiet:hover:enabled { background: var(--fb-star); color: var(--fb-ink); }
+.swap-quiet:disabled { opacity: 0.5; cursor: default; }
+/* It fills up, and then it can be pressed. */
+.swap-room__do .swap-yes { position: relative; overflow: hidden; background: rgba(255, 255, 255, 0.3); }
+.swap-yes::before { content: ""; position: absolute; inset: 0; background: var(--fb-star); transform-origin: 0 50%; animation: swap-fill 0.9s linear both; }
+.swap-yes span { position: relative; }
+@keyframes swap-fill { from { transform: scaleX(0); } }
+
+/* ── Who to choose from ── */
+.swap-tray { position: relative; z-index: 1; padding-bottom: 48px; }
+.swap-belt { display: flex; height: 62px; margin: -26px -20px 0; border-block: 5px solid #1b1438; background: #1b1438; transform: rotate(-1.2deg); overflow-x: auto; scrollbar-width: none; }
+.swap-belt::-webkit-scrollbar { display: none; }
+.swap-belt button { flex: 1 0 62px; display: grid; place-items: center; margin-left: -10px; padding: 0; border: 0; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); cursor: pointer; transition: flex-grow 0.25s, opacity 0.2s; }
+.swap-belt svg { width: 32px; height: 32px; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.swap-belt button:hover:enabled svg { transform: scale(1.25); }
+.swap-belt button:disabled { opacity: 0.35; cursor: default; }
+.swap-belt:has([aria-pressed="true"]) button:not([aria-pressed="true"]) { opacity: 0.45; }
+.swap-belt button[aria-pressed="true"] { flex-grow: 2; }
+.swap-belt button[aria-pressed="true"] svg { transform: scale(1.3); }
+.swap-page .swap-belt button:focus-visible { outline-offset: -8px; }
+.swap-tray__top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 22px 40px 18px; }
+.swap-tray__top > div { display: flex; gap: 4px; padding: 4px; border-radius: 13px; background: rgba(255, 255, 255, 0.16); }
+.swap-tray__top button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: none; color: #fff; font: 600 18px var(--fb-font); white-space: nowrap; cursor: pointer; }
+.swap-tray__top button[aria-pressed="true"] { background: #fff; color: var(--fb-ink); }
+.swap-tray__top input { flex: 0 1 300px; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: rgba(255, 255, 255, 0.16); color: #fff; font: 500 17px var(--fb-font); }
+.swap-tray__top input::placeholder { color: rgba(255, 255, 255, 0.85); }
+.swap-page .swap-tray__none { max-width: 32em; padding: 0 40px 20px; font-size: 19px; }
+.swap-tray__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 18px; padding: 6px 40px 0; }
+.swap-tray__cards button { position: relative; padding: 0; border: 0; background: none; text-align: left; border-radius: 9px; cursor: pointer; transition: transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1); animation: swap-deal 0.4s calc(var(--i) * 28ms) cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+@keyframes swap-deal { from { opacity: 0; transform: translateY(50px) rotate(7deg); } }
+.swap-tray__cards button:hover:enabled { transform: translateY(-10px) rotate(-2.5deg); }
+.swap-tray__cards button:active:enabled { transform: scale(0.95); }
+.swap-tray__cards button[aria-pressed="true"] { outline: 4px solid var(--fb-star); outline-offset: 3px; }
+.swap-tray__cards button:disabled { cursor: default; }
+.swap-tray__cards button:disabled .fc { opacity: 0.45; }
+.swap-tray__cards button > b { position: absolute; inset: auto 0 38%; padding: 4px; background: var(--fb-star); color: var(--fb-ink); font-size: 15px; text-align: center; transform: rotate(-6deg); }
+.swap-page .swap-tray__more { display: block; margin: 26px auto 0; }
+
+/* ── Offers that are out, and swaps that are done ── */
+.swap-after { position: relative; padding: 44px 40px 72px; display: grid; gap: 52px; background: #1b1438; }
+.swap-after section > header { align-items: center; }
+.swap-pairs { display: flex; flex-wrap: wrap; gap: 28px 36px; }
+.swap-pairs button { padding: 12px 12px 10px; border: 0; border-radius: 16px; background: none; color: #fff; font: 600 18px var(--fb-font); cursor: pointer; }
+.swap-pairs button:hover, .swap-pairs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); }
+.swap-pairs button > span { display: flex; justify-content: center; margin-bottom: 12px; }
+.swap-pairs button .fc { width: 104px; transition: transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.swap-pairs button .fc:first-child { transform: rotate(-7deg) translateX(6px); }
+.swap-pairs button .fc:last-child { transform: rotate(7deg) translateX(-6px); }
+.swap-pairs button:hover .fc:first-child { transform: rotate(-3deg) translateX(-5px); }
+.swap-pairs button:hover .fc:last-child { transform: rotate(3deg) translateX(5px); }
+.swap-pairs.is-done > div { display: flex; align-items: center; gap: 16px; }
+.swap-pairs.is-done .fc { width: 84px; }
+.swap-pairs.is-done b { display: block; font-size: 20px; }
+
+@media (max-width: 820px) {
+  .swap-room { --cx: 50%; min-height: 0; align-content: start; padding: 22px 20px 48px; grid-template: "words" auto "spot" auto "do" auto / minmax(0, 1fr); }
+  .swap-room h1 { font-size: clamp(38px, 11.4vw, 58px); }
+  .swap-room__words p { margin-top: 8px; font-size: 17px; line-height: 1.3; }
+  .swap-room__words { min-height: 88px; }
+  /* Small while the cards to choose from need the room. They come closer once there are two. */
+  .swap-spot { width: min(90%, 360px, calc((100svh - 64px - 330px) * 2.93 / 2.32)); min-width: 270px; margin-top: 34px; transition: width 0.5s cubic-bezier(0.2, 1.3, 0.4, 1), margin 0.4s; }
+  .swap-room.is-choosing .swap-spot { width: 240px; min-width: 0; margin-top: 12px; }
+  .swap-room__do { min-height: 0; margin-top: 22px; }
+  .swap-room__do:empty { display: none; }
+  .swap-room__do .fb-button { flex: 1 0 100%; }
+  .swap-room__do .swap-quiet { flex: 1 1 auto; min-height: 50px; }
+  .swap-room.is-choosing { padding-bottom: 44px; }
+  .swap-belt { height: 54px; margin-top: -24px; }
+  .swap-belt button { flex-basis: 56px; }
+  .swap-tray__top { padding: 16px 20px 12px; }
+  .swap-tray__top button { padding: 0 14px; font-size: 17px; }
+  .swap-tray__cards { display: flex; gap: 12px; padding: 14px 20px 16px; overflow-x: auto; scrollbar-width: none; scroll-padding: 20px; scroll-snap-type: x proximity; }
+  .swap-tray__cards::-webkit-scrollbar { display: none; }
+  .swap-tray__cards button { flex: none; width: 108px; scroll-snap-align: start; }
+  .swap-page .swap-tray__none { padding-inline: 20px; font-size: 17px; }
+  .swap-after { padding: 36px 20px 56px; gap: 44px; }
+  .swap-pairs { gap: 20px 12px; }
+  .swap-pairs button { padding: 10px 6px; }
+  .swap-pairs button .fc { width: 78px; }
+}
+@media (prefers-reduced-motion: reduce) { .swap-yes::before, .swap-tray__cards button { animation: none; } .swap-tray__cards button, .swap-pairs button .fc, .swap-belt svg, .swap-spot { transition: none; } }

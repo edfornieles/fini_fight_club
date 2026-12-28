@@ -17,7 +17,7 @@ export function MoreCards({ news, waiting, mine, theirs, treats, narrow }: { new
       </div>
       <nav className="more__panels" aria-label="More for your collection">
         <Link to="/trade" className="more__panel is-swap"><div><h2>Swap with a friend{waiting > 0 && <b>{waiting}</b>}</h2><p>{news}</p></div></Link>
-        <Link to="/pantry" className="more__panel is-pantry"><div><h2>Pantry</h2><p>{treats} {treats === 1 ? "treat" : "treats"} to feed them, and gear for battles.</p></div></Link>
+        <Link to="/pantry" className="more__panel is-pantry"><div><h2>Pantry</h2><p>{treats} {treats === 1 ? "treat" : "treats"} to feed them, and gear to wear.</p></div></Link>
         <ArenaErrorBoundary fallback={null}><Suspense fallback={null}><Scene mine={mine} theirs={theirs} narrow={narrow} /></Suspense></ArenaErrorBoundary>
       </nav>
     </div>
