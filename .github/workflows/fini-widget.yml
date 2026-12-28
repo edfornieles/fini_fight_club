@@ -46,6 +46,8 @@ jobs:
           name: fini-widget
           path: widget/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      # What Google Play takes. Unsigned: nobody can install it, it only shows that it still builds, and how big it is.
+      - run: gradle -p widget/android bundleRelease && ls -l widget/android/app/build/outputs/bundle/release/
       # The same app as one web page, to open on a computer straight from the run.
       - run: npm run widget:laptop
       - uses: actions/upload-artifact@v7
