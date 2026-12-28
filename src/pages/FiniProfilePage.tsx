@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { AboutThem } from "../components/fini/AboutThem";
+import { A_TREAT } from "../components/fini/treats";
 import { Stitches } from "../components/fini/Stitches";
 import { TheirName } from "../components/fini/TheirName";
 import { lifeOf } from "../components/fini/life";
@@ -54,8 +55,6 @@ function Known({ tokenId }: { tokenId: number }) {
   const ours = useAccount((s) => [...(s.starters ?? []), ...s.bench].includes(tokenId));
   return ours || roster.some((f) => f.tokenId === tokenId) ? <Them tokenId={tokenId} /> : <NotFoundPage what="This Finiboo" />;
 }
-
-const TREAT: Record<SnackKind, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "chamomile tea", lucky_charm: "a lucky charm", honey: "honey", fizzy_pop: "fizzy pop", picnic: "a whole picnic" };
 
 /** The first look of a morning finds it still in bed. Once a day each, on this device. */
 const wokeKey = (id: number) => `fini.woke.${id}`;
@@ -134,7 +133,7 @@ function Them({ tokenId }: { tokenId: number }) {
     const had = energyOf(tokenId);
     const ate = what === "picnic" ? feedTeam([tokenId, ...(starters ?? []).filter((x) => x !== tokenId)].slice(0, 3)) : !!feed(tokenId, what);
     window.setTimeout(() => say(!ate ? "I'm full. Save it for later?" : what === loves ? `${PANTRY_SNACKS[what].name}. My favourite. You remembered.` : FED[what]), ate ? 2300 : 0);
-    if (ate) remember("fed", "", `Was given ${TREAT[what]}${had ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
+    if (ate) remember("fed", "", `Was given ${A_TREAT[what]}${had ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
     return ate;
   }
   const tired = mine && left < 2;
