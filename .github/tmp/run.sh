@@ -1,1 +1,1 @@
-npx vite-node .github/tmp/names.ts -- $1 6 && ls -la widget/shots
+npx vite-node .github/tmp/scan.ts -- $1 8 && ls widget/shots
