@@ -3,11 +3,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { AboutThem } from "../components/fini/AboutThem";
+import { A_TREAT } from "../components/fini/treats";
 import { Stitches } from "../components/fini/Stitches";
 import { TheirName } from "../components/fini/TheirName";
 import { lifeOf } from "../components/fini/life";
 import { arrivalOf, settled } from "../components/soul/arrival";
 import { Keepsake } from "../components/soul/Keepsake";
+import { creditFor, homeTown } from "../lib/homeTown";
 import type { Doing, Rally } from "../components/fini/LivingScene";
 import { ChatBox, Says, useHello } from "../components/home/HomeChat";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
@@ -45,7 +47,7 @@ const FED: Record<SnackKind, string> = {
 
 export function FiniProfilePage() {
   const tokenId = Number(useParams().tokenId);
-  if (!Number.isInteger(tokenId) || tokenId <= 0 || tokenId > 10_000) return <Navigate to="/collection" replace />;
+  if (!Number.isInteger(tokenId) || tokenId <= 0 || (tokenId > 10_000 && !roster.some((f) => f.tokenId === tokenId))) return <Navigate to="/collection" replace />;
   return <Known key={tokenId} tokenId={tokenId} />;
 }
 
@@ -54,8 +56,6 @@ function Known({ tokenId }: { tokenId: number }) {
   const ours = useAccount((s) => [...(s.starters ?? []), ...s.bench].includes(tokenId));
   return ours || roster.some((f) => f.tokenId === tokenId) ? <Them tokenId={tokenId} /> : <NotFoundPage what="This Finiboo" />;
 }
-
-const TREAT: Record<SnackKind, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "chamomile tea", lucky_charm: "a lucky charm", honey: "honey", fizzy_pop: "fizzy pop", picnic: "a whole picnic" };
 
 /** The first look of a morning finds it still in bed. Once a day each, on this device. */
 const wokeKey = (id: number) => `fini.woke.${id}`;
@@ -74,6 +74,7 @@ function Them({ tokenId }: { tokenId: number }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const spot = linked.spot ?? guessSpot(now), year = { season: seasonAt(now, spot.lat), special: specialAt(now) };
+  const town = homeTown(mine, linked);
   // `?sky=` shows another time of day, as on the home page.
   const phase = new URLSearchParams(location.search).has("sky") ? currentPhase() : partAt(now, spot);
 
@@ -95,7 +96,7 @@ function Them({ tokenId }: { tokenId: number }) {
   }, [hour, tokenId]);
 
   // ---- what it says
-  const hello = useHello(), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
+  const { hello } = useHello(tokenId, mine && !life.sleep && !fresh), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
   const hush = useRef<number>(), chatting = useRef(false);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
   const say = useCallback((text: string) => {
@@ -134,7 +135,7 @@ function Them({ tokenId }: { tokenId: number }) {
     const had = energyOf(tokenId);
     const ate = what === "picnic" ? feedTeam([tokenId, ...(starters ?? []).filter((x) => x !== tokenId)].slice(0, 3)) : !!feed(tokenId, what);
     window.setTimeout(() => say(!ate ? "I'm full. Save it for later?" : what === loves ? `${PANTRY_SNACKS[what].name}. My favourite. You remembered.` : FED[what]), ate ? 2300 : 0);
-    if (ate) remember("fed", "", `Was given ${TREAT[what]}${had ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
+    if (ate) remember("fed", "", `Was given ${A_TREAT[what]}${had ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
     return ate;
   }
   const tired = mine && left < 2;
@@ -152,7 +153,7 @@ function Them({ tokenId }: { tokenId: number }) {
       <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
-            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
+            <LivingScene tokenId={tokenId} life={life} land={town} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
               onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
               onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
           </Suspense>
@@ -163,8 +164,9 @@ function Them({ tokenId }: { tokenId: number }) {
         {!doing && (
           <div className="home-hero__who">
             <TheirName tokenId={tokenId} name={name} given={fini?.name} mine={mine} />
+            {linked.tempC != null && <p className="them__temp"><b>{Math.round(linked.tempC)}°C</b>{sky && ` ${sky.toLowerCase()}`}</p>}
             {mine && <p className="them__fed"><Stitches left={left} />{full ? "Full" : left > 2 ? "Could eat" : left ? "Hungry" : "Worn out. Needs a treat"}</p>}
-            {/* What they're linked to is told by the place, the diary and what they say, not by a headline here. */}
+            {/* Apart from the temperature, what they're linked to is told by the place, the diary and what they say, not by a headline here. */}
             {fresh ? <Keepsake of={fresh} name={name} /> : mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
           </div>
         )}
@@ -174,7 +176,7 @@ function Them({ tokenId }: { tokenId: number }) {
             <Stitches left={left} />
             {full && !closer ? <p>{name} is full<small>Keep your treats for later.</small></p>
               : !treats.length ? <p>The cupboard's empty<small><Link to="/pantry">Get treats with your stars</Link>, or win some in a cup.</small></p>
-              : <p>{full ? `${name} is full` : `Drag a treat to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
+              : <p>{full ? `${name} is full` : `Tap a treat, or drag it to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
           </div>
         )}
         {doing === "play" && (
@@ -193,6 +195,8 @@ function Them({ tokenId }: { tokenId: number }) {
             <svg viewBox="0 0 24 24" fill={isBud ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 3.200 2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17.200l-5.500 3 1.200-6.200L3.100 9.700l6.200-.8Z" /></svg>
           </button>
         )}
+
+        {town && <p className="town-credit">{creditFor(town)}</p>}
 
         {/* Small and quiet, on the edge, as in the app. */}
         <div className="them__dock" role="toolbar" aria-label={`Things to do with ${name}`}>

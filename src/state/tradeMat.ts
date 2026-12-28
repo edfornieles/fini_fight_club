@@ -7,7 +7,7 @@ import { privateOffers, savedLink, saveLink, type Offer } from "./tradeLinks";
 type Activity = { id: string; sent: number; received: number; at: string };
 type Result = { cards: number[]; stars: number; offers: Offer[]; activity: Activity[] };
 type Command = {
-  action: "view" | "list" | "cancel" | "accept" | "swap" | "retire" | "pack";
+  action: "view" | "list" | "cancel" | "accept" | "decline" | "favourite" | "swap" | "retire" | "pack";
   giving?: number;
   wanted?: number;
   listing?: string;
@@ -19,7 +19,7 @@ type Mat = {
   error: string;
   offers: Offer[];
   activity: Activity[];
-  /** The one offer a friend's link pointed at. "gone" means taken or cancelled. */
+  /** The one offer a friend's link pointed at. "gone" means taken, cancelled or turned down. */
   linked: { id: string; status: "looking" | "open" | "gone" } | null;
 };
 const blank: Omit<Mat, "linked"> = { busy: false, ready: false, error: "", offers: [], activity: [] };
@@ -68,6 +68,11 @@ export async function sendTrade(command: Command = { action: "view" }, peek = fa
     store.setState({ busy: false });
     return sendTrade(command, peek);
   }
+  // A server that can't pass on a no yet says so. Nothing of this player's was at stake, so the mat stays open.
+  if ((error || !data) && (command.action === "decline" || command.action === "favourite")) {
+    store.setState({ busy: false });
+    return;
+  }
   if (error || !data) {
     store.setState({
       busy: false,
@@ -104,6 +109,13 @@ export async function sendTrade(command: Command = { action: "view" }, peek = fa
   return result;
 }
 
+/** Sends something the player pressed. The regular look for news may be under way, and only one request goes out at a time. */
+export async function askTrade(command: Command): Promise<Result | undefined> {
+  const id = useAccount.getState().id;
+  for (let i = 0; i < 90 && store.getState().busy; i++) await new Promise((go) => setTimeout(go, 100));
+  return useAccount.getState().id === id ? sendTrade(command) : undefined;
+}
+
 /**
  * Opens a pack and says who was in it, or nobody if it couldn't be opened. Once the server keeps this
  * account's cards it has to deal the pack: cards dealt here would be gone at the next sync.
@@ -115,6 +127,48 @@ export async function openStarPack(): Promise<number[]> {
   if (useAccount.getState().id !== id) return [];
   if (store.getState().ready) return (await sendTrade({ action: "pack" }))?.cards.slice(-BONUS_PACK_SIZE) ?? [];
   return serverOwnsCards(id) ? [] : useAccount.getState().buyBonusPack();
+}
+
+let watch: { id: string; users: number; stop: () => void } | null = null, watches = 0;
+/**
+ * Keeps the mat up to date while anything on the page shows it. Everything shares one live channel: the
+ * library hands back a channel of the same name until the server has closed it, and adding a listener to
+ * one that is already open throws. So each new watch also gets a name of its own.
+ */
+export function watchSwaps(id: string) {
+  if (watch?.id !== id) {
+    watch?.stop();
+    const refresh = () => {
+      if (!document.hidden) void sendTrade();
+    };
+    refresh();
+    const receipts = supabase
+      .channel(`dojo-receipts-${id}-${++watches}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "dojo_activity", filter: "player=eq." + id },
+        refresh,
+      )
+      .subscribe();
+    const timer = setInterval(refresh, 8000);
+    document.addEventListener("visibilitychange", refresh);
+    watch = {
+      id,
+      users: 0,
+      stop: () => {
+        void supabase.removeChannel(receipts);
+        clearInterval(timer);
+        document.removeEventListener("visibilitychange", refresh);
+      },
+    };
+  }
+  const mine = watch!;
+  mine.users++;
+  return () => {
+    if (--mine.users || watch !== mine) return;
+    mine.stop();
+    watch = null;
+  };
 }
 
 export function useTradeMat() {
@@ -140,25 +194,7 @@ export function useTradeMat() {
   }, [latest, seenKey]);
   useEffect(() => {
     if (!signed || !id) return;
-    const refresh = () => {
-      if (!document.hidden) void sendTrade();
-    };
-    refresh();
-    const receipts = supabase
-      .channel("dojo-receipts-" + id)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "dojo_activity", filter: "player=eq." + id },
-        refresh,
-      )
-      .subscribe();
-    const timer = setInterval(refresh, 8000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      void supabase.removeChannel(receipts);
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
+    return watchSwaps(id);
   }, [id, signed]);
   return { ...mat, unread, online: !!id && id !== "guest", signed };
 }

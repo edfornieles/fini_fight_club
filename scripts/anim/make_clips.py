@@ -2121,6 +2121,48 @@ def welcome(arm):
     checks(arm, "Fin_Bone_Hand_L", (28, 43, 95, 140)); checks(arm, "Fin_Bone_Foot_L", (0, 43, 65, 95))
     return P.act
 
+def speech(arm):
+    """A speech to a crowd: chest out and a breath (f0-16), a paw swept across all of you on one side (f22-54) and the other (f60-92), three
+    thumps to drive it home (f104, f118, f132), leans in to say the quiet part (f146-176), then up on its toes with one paw thrown at the
+    sky (f190-222). The arms stay wide, because a beard may be in the way. Loops."""
+    n = 246
+    K = [  # frame, armL out, fwd, fore, long, armR out, fwd, fore, long, spine, nod, turn, tilt, crouch. "Long": how big the arm grows, so the paw clears a beard or a mane.
+        (0,    62,   0, -60, 1.15,  62,   0, -60, 1.15,  -6, -10,   0,   0, -.04),
+        (12,   66,   0, -66, 1.15,  66,   0, -66, 1.15, -12, -17,   0,   0, -.16),   # breathes in
+        (24,  112,  24,   0, 1.60,  62,   0, -60, 1.15,   2,  -6,  16,   5, .10),    # all of you over there
+        (50,   92,  10,   0, 1.60,  62,   0, -60, 1.15,   4,  -4,  -8,  -3, .10),
+        (62,   62,   0, -60, 1.15, 112,  24,   0, 1.60,   2,  -6, -16,  -5, .10),    # and all of you
+        (88,   62,   0, -60, 1.15,  92,  10,   0, 1.60,   4,  -4,   8,   3, .10),
+        (97,   62,   0, -60, 1.15, 118,  14,   0, 1.65,  -7, -14,   0,   8, -.10),   # one
+        (104,  62,   0, -60, 1.15,  84, -20,   0, 1.55,   9,   0,   0,  -3, .30),
+        (111,  62,   0, -60, 1.15, 118,  14,   0, 1.65,  -6, -13,   4,   8, -.10),   # two
+        (118,  62,   0, -60, 1.15,  84, -20,   0, 1.55,  10,   1,   4,  -3, .32),
+        (125,  62,   0, -60, 1.15, 122,  14,   0, 1.80,  -9, -16,  -4,  10, -.20),   # three
+        (132,  62,   0, -60, 1.15,  84, -20,   0, 1.60,  13,   3,   0,  -3, .42),
+        (147,  92,   6,   0, 1.50,  92,   6,   0, 1.50,  15, -10, -12,  -7, .28),    # between you and me
+        (163,  98,  10,   0, 1.50,  98,  10,   0, 1.50,  16, -10,  12,   7, .28),
+        (177,  60,  10, -20, 1.15,  60,  10, -20, 1.15,  13,   2,   0,   0, .66),    # gathers itself
+        (190,  72,   0, -50, 1.20, 122,  14,   0, 1.95, -11, -18,   0,  13, -.62),   # up!
+        (220,  72,   0, -50, 1.20, 122,  14,   0, 1.95, -11, -18,   0,  16, -.62),
+        (246,  62,   0, -60, 1.15,  62,   0, -60, 1.15,  -6, -10,   0,   0, -.04),
+    ]
+    P = Pose(arm, "fin_custom_speech", n)
+    for f in range(n + 1):
+        lo, lf, le, ll, ro, rf, re, rl, sp, nod, turn, tilt, cr = keyed(K, f)
+        # Its head bobs on the words, except while it holds its paw up.
+        word = math.sin(f / 7.5 * math.pi) * (bell(f, 16, 98) ** .4 + bell(f, 138, 176) ** .4)
+        thump = sum(bell(f, a, a + 9) for a in (103, 117, 131))
+        shake = math.sin((f - 188) / 4 * math.pi) * bell(f, 188, 224) ** .5
+        rots = upright(lo, lf, le, ro + shake * 6, rf, re, sp + thump * 2, nod + word * 3.5, turn, tilt + shake, cr + thump * .10, hip=turn * .16)
+        rots["Fin_Bone_Belly_001"] = [(X, thump * D(8) + word * D(1.5))]
+        up, q = bell(f, 180, 192) * .07, -thump * .05 + bell(f, 4, 20) * .03
+        crouch = cr + thump * .10
+        body = 1 - max(crouch, 0) * .10 - min(crouch, 0) * .18 + q
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((turn * .0012, 0, up - max(crouch, 0) * .065 - min(crouch, 0) * .07))},
+              scales={"Fin_Bone_Spine001": (1 + (1 - body) * .6, 1, body), "Fin_Bone_UpperArm_L": (ll, ll, ll), "Fin_Bone_UpperArm_R": (rl, rl, rl)})
+    checks(arm, "Fin_Bone_Hand_R", (0, 72, 97, 104, 160, 205)); checks(arm, "Fin_Bone_Foot_L", (0, 104, 177, 205))
+    return P.act
+
 def knock(arm):
     """Tiptoes up to the glass (steps f8-40), low down, and peeps up at you (f48). Knock knock (f70, f79). Waits, head on one side.
     Knock knock knock (f112, f120, f128). A little wave (f144-168), and it steps back to give you room (f172-196)."""
@@ -2327,7 +2369,7 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
                    ("sneeze", sneeze), ("hum", hum), ("plop", plop),
                    ("march", march), ("cosy", cosy), ("cocoa", cocoa), ("nod", nod), ("welcome", welcome), ("knock", knock), ("breathe", breathe),
-                   ("sip", sip), ("mooncup", mooncup), ("cantwait", cantwait)):
+                   ("sip", sip), ("mooncup", mooncup), ("cantwait", cantwait), ("speech", speech)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

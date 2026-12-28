@@ -23,11 +23,13 @@ function paintBay(phase: DayPart, water: Water) {
   const sky = paintedSky(phase), at = W * 0.425;
   // The sun, or the moon, low over the water.
   const night = isDark(phase), y = horizon - (night ? 330 : phase === "day" ? 420 : 150), r = night ? 52 : 74;
-  const shine = g.createRadialGradient(at, y, r * 0.6, at, y, 460);
+  // The glow ends before the top of the painting, or it is cut off in a straight line there.
+  const wide = Math.min(460, y);
+  const shine = g.createRadialGradient(at, y, r * 0.6, at, y, wide);
   shine.addColorStop(0, night ? "#dfeaffaa" : "#fff6cbdd");
   shine.addColorStop(1, night ? "#dfeaff00" : "#fff0b800");
   g.fillStyle = shine;
-  g.fillRect(at - 460, y - 460, 920, 920);
+  g.fillRect(at - wide, y - wide, wide * 2, wide * 2);
   g.fillStyle = night ? "#f4f6ff" : "#fffbe6";
   g.beginPath();
   g.arc(at, y, r, 0, 7);

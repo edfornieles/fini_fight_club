@@ -34,6 +34,9 @@
 .fight-title p { max-width: 23em; margin: 12px auto 0; font-size: 18px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
 @keyframes fight-in { from { transform: scale(0.86); opacity: 0; } }
 
+.cup-pick .cup-pick__go { flex-direction: column; gap: 1px; padding-block: 8px; }
+.cup-pick__go small { font-size: 15px; font-weight: 500; color: var(--fb-quiet); }
+
 /* ── What you can do, by your thumb ── */
 .fight-foot { position: absolute; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 12px; box-sizing: border-box; width: min(560px, 100%); margin: 0 auto; padding: 0 16px max(16px, env(safe-area-inset-bottom)); }
 .fight-foot > .fb-button { box-sizing: border-box; width: 100%; min-height: 60px; font-size: 20px; text-align: center; }
@@ -171,6 +174,7 @@
 .cup-end__prize li { display: grid; justify-items: center; gap: 2px; line-height: 1.15; text-align: center; font-size: 15px; animation: prize-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .cup-end__prize li:nth-child(1) { animation-delay: 0.5s; } .cup-end__prize li:nth-child(2) { animation-delay: 0.62s; } .cup-end__prize li:nth-child(3) { animation-delay: 0.74s; } .cup-end__prize li:nth-child(n + 4) { animation-delay: 0.86s; }
 .cup-end__prize :is(svg, .item-icon) { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 10px rgba(22, 18, 29, 0.5)); }
+.cup-end__less { margin: 0; font-size: 15px; font-weight: 500; text-align: center; }
 @keyframes prize-in { from { transform: translateY(-90px) scale(0.2) rotate(-40deg); opacity: 0; } }
 
 /* ── How it works, and playing a friend ── */
@@ -212,6 +216,9 @@
   .cup-end__prize li { font-size: 14px; }
   .cup-end__prize :is(svg, .item-icon) { width: 34px; height: 34px; }
 }
+/* A tablet held upright: the title stays on one line, clear of the rivals. */
+@media (min-width: 600px) and (max-aspect-ratio: 94/100) { .is-camp .fight-title h1 { font-size: 56px; } .is-camp .fight-title p { margin-top: 6px; } }
+@media (max-width: 345px) { .fight.is-camp .fight-title h1 { font-size: 29px; } }
 @media (max-width: 345px) { .fight-choice { gap: 6px; } .fight-choice button { padding: 0 11px; font-size: 16px; } .coach { padding: 8px 6px; } .coach strong { font-size: 15px; } .coach > span { font-size: 14px; } }
 @media (max-height: 500px) and (orientation: landscape) {
   .fight-title { top: 12px; left: 90px; right: 90px; }
@@ -225,7 +232,7 @@
   .fight-says { min-height: 30px; }
   .coach { min-height: 52px; }
   .fight-go .basket { height: 60px; }
-  .cup-end__prize { display: none; }
+  .cup-end__prize, .cup-end__less { display: none; }
   .fight-foot > .fb-button { min-height: 48px; }
 }
 @media (min-width: 821px) {

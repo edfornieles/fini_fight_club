@@ -5,7 +5,8 @@
 // Override with VITE_FINI_ASSETS_URL to point at a CORS-enabled CDN directly.
 const BASE = ((import.meta.env.VITE_FINI_ASSETS_URL as string | undefined) ??
   "/fini-assets").replace(/\/$/, "");
-export const finiModelUrl = (t: number | string) => `${BASE}/characters/${t}.glb`;
+/** New specials (numbers above 9,999) come with the website, in public/characters. */
+export const finiModelUrl = (t: number | string) => (Number(t) > 9_999 ? asset(`/characters/${t}.glb`) : `${BASE}/characters/${t}.glb`);
 export const finiCharacterInfoUrl = (t: number | string) => `${BASE}/characters_info/${t}.json`;
 export type FiniCharacterInfo = { family?: string; frequency?: string; clan?: string; background?: string };
 export const FINI_ANIMATIONS_URL = `${BASE}/animations/all_animations-opt.glb`;
@@ -74,6 +75,7 @@ export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
   ...[WORKOUT_MOOD_CLIP.happy, WORKOUT_MOOD_CLIP.neutral].map(c => asset(`/anim/${c}.glb`)),
   // Interaction clips authored in Blender (scripts/anim/make_clips.py).
   asset("/anim/fin_custom_catch_throw.glb"),
+  asset("/anim/fin_custom_walk.glb"), asset("/anim/fin_custom_run.glb"),
   asset("/anim/fin_custom_eat.glb"),
   asset("/anim/fin_custom_faces.glb"),
   asset("/anim/fin_custom_slumber.glb"), asset("/anim/fin_custom_nestle.glb"),

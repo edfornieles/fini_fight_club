@@ -1,0 +1,40 @@
+import { PGlite } from "@electric-sql/pglite";
+import fs from "node:fs";
+import assert from "node:assert/strict";
+// Checks migration 0046 in memory, with no link to the hosted project. Setup: see DOJO_SYNC.md.
+const db = new PGlite();
+const [a, b] = [1, 2].map((i) => "00000000-0000-4000-8000-00000000000" + i);
+const q = async (sql, args = []) => (await db.query(sql, args)).rows;
+await db.exec(`create schema auth; create schema storage; create role anon; create role authenticated; create table auth.users(id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+  create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects(bucket_id text, name text, primary key(bucket_id,name)); alter table storage.objects enable row level security;
+  grant usage on schema auth, storage to anon, authenticated; grant select, insert, update on storage.objects to anon, authenticated;`);
+for (const id of [a, b]) await q("insert into auth.users values($1)", [id]);
+await db.exec(fs.readFileSync(process.argv[2] ?? "supabase/migrations/0046_game_entries.sql", "utf8"));
+const as = (role, id = "") => db.exec(`reset role; set test.uid='${id}'; set role ${role};`);
+const enter = (o = {}) => { const g = { slot: 0, title: "Beat Hop", link: "https://sam.itch.io/beat-hop", line: "Miss a beat and Twix trips.", tint: 1, ...o }; return q("select game_enter($1,$2,$3,$4,$5)", [g.slot, g.title, g.link, g.line, g.tint]); };
+const stage = async (s) => { await db.exec("reset role"); await q("update game_entries set stage=$1, note='The jump is late.' where player=$2 and place=0", [s, a]); await as("authenticated", a); };
+const mine = () => q("select * from game_entries order by place");
+const put = (name, bucket = "game-pictures") => q("insert into storage.objects values($1,$2)", [bucket, name]);
+
+await as("anon");
+await assert.rejects(enter()); await assert.rejects(mine()); await assert.rejects(put(`${a}/0`));
+await as("authenticated", a);
+for (const bad of [{ slot: 10 }, { slot: null }, { title: " " }, { title: "x".repeat(25) }, { line: "x".repeat(61) }, { tint: 5 }, { link: "http://a.co" }, { link: "javascript:alert(1)" }, { link: "https://user:pw@evil.com/" }, { link: "https://a.co/ x" }]) await assert.rejects(enter(bad), JSON.stringify(bad));
+await enter(); await enter({ slot: 1, link: "https://beat.example" });
+assert.deepEqual((await mine()).map((g) => [g.place, g.stage]), [[0, "sent"], [1, "sent"]]);
+await assert.rejects(q("update game_entries set stage='in'")); await assert.rejects(q("delete from game_entries"));
+await assert.rejects(q("insert into game_entries(player,place,name,link,line,colour,stage) values($1,5,'a','https://a.co','a',1,'in')", [a]));
+await stage("change"); await enter({ title: "Beat Hop 2" });
+assert.deepEqual((await mine()).filter((g) => !g.place).map((g) => [g.name, g.stage]), [["Beat Hop 2", "sent"]]);
+for (const s of ["playing", "in", "no"]) { await stage(s); await assert.rejects(enter({ title: "Swapped" }), /taken/); }
+await put(`${a}/0`); await put(`${a}/9`);
+for (const n of [`${b}/0`, `${a}/10`, `${a}/x`, `${a}/0/../1`, "0"]) await assert.rejects(put(n), n);
+await assert.rejects(put(`${a}/0`, "other"));
+await as("authenticated", b);
+assert.equal((await mine()).length, 0); assert.equal((await q("select * from storage.objects")).length, 0);
+await enter(); assert.equal((await mine()).length, 1);
+await db.exec("reset role"); await q("delete from auth.users where id=$1", [a]);
+assert.equal((await q("select * from game_entries")).length, 1);
+console.log("Game entries checks passed: own games only, stages set by the owner alone, a chosen game can't be swapped, pictures kept to ten private places.");

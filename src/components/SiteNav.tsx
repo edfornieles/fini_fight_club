@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { StarsChip } from "./StarsChip";
 import { useAccount } from "../state/accountStore";
@@ -26,9 +27,15 @@ export function SiteNav() {
   );
 }
 
+/** Logging out empties the page until you are back, so a slip of the thumb only asks. */
 function AccountButton() {
-  const { email, logOut } = useAccount();
+  const { email, logOut } = useAccount(), [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = window.setTimeout(() => setSure(false), 5000);
+    return () => window.clearTimeout(t);
+  }, [sure]);
   return email
-    ? <button type="button" className="site-nav__account" onClick={() => void logOut()} title={email}>Log out</button>
+    ? <button type="button" className="site-nav__account" onClick={() => { if (sure) void logOut(); setSure(!sure); }} title={sure ? "Your Finiboos stay safe in your account" : email} aria-live="polite">{sure ? "Yes, log out" : "Log out"}</button>
     : <Link className="site-nav__account" to="/start?login=1">Log in</Link>;
 }

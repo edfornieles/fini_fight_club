@@ -4,9 +4,12 @@ import { battleStats } from "../game/dojo/stats";
 import { completedGhosts, type GhostRow } from "../game/dojo/ghosts";
 import type { Tier } from "../game/dojo/ladder";
 import { addBattle, addRace, currentLeague, type LeagueState } from "../game/dojo/league";
+import { countGame, nextShare, shareOf, type GamesPaid } from "../game/fullPay";
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
 import { atHome } from "./homeStore";
+import type { DailyGo } from "../game/dojo/daily";
+import type { TeamUpId } from "../game/dojo/teamups";
 import type { Track } from "../game/rally/course";
 import type { DojoCareer, DojoRun } from "../game/dojo/types";
 
@@ -19,13 +22,18 @@ type Journal = DojoCareer & {
   resting: Record<string, DojoRun>;
   bonds: Record<number, number>;
   friends: { label: string; code: string }[];
-  best: Record<string, number>;
+  /** Team-ups found so far, and who did each one first. */
+  teamUps: Partial<Record<TeamUpId, [number, number]>>;
+  /** The latest cup of the day you began. */
+  daily?: DailyGo;
   /** Per Fini, across every battle: fought, won, knockouts, damage, best hit, Megas, times knocked out. */
   record: Record<number, FiniRecord>;
   /** Newest first. */
   history: BattleLog[];
   /** Races, newest first. */
   races: RaceLog[];
+  /** How many cups and races have been paid today. */
+  paid?: GamesPaid;
   /** This week's league season. */
   league?: LeagueState;
 };
@@ -47,7 +55,7 @@ const blank = (): Journal => ({
   starsByToken: {},
   bonds: {},
   friends: [],
-  best: {},
+  teamUps: {},
   record: {},
   history: [],
   races: [],
@@ -92,15 +100,16 @@ export function readJournal(id: string): Journal {
 export function bondTitle(n: number) {
   return n >= 12 ? "Soulmates" : n >= 5 ? "Best friends" : n >= 2 ? "Buddies" : "New pals";
 }
-/** Pure earn-by-playing Dojo Stars rewarded after every battle. */
-export function starsForBattle(run: DojoRun): number {
+/** What a cup's battles pay: settled by its first one, or else what a game begun now would. */
+export const shareFor = (run: DojoRun, paid?: GamesPaid) => run.share ?? nextShare(paid);
+/** Stars for a battle, and for the cup when this one won it. */
+export function starsForBattle(run: DojoRun, share = 1): number {
   const outcome = run.battle?.outcome;
   let total = outcome === "you" ? 25 : outcome === "draw" ? 10 : 5;
   const grade = run.battle?.grade?.letter;
   if (grade === "S") total += 15;
   else if (grade === "A") total += 8;
-  if (run.phase === "won") total += cupPrize(run.tier, run.seed).stars;
-  return total;
+  return shareOf(total, share) + (run.phase === "won" ? shareOf(cupPrize(run.tier, run.seed).stars, share) : 0);
 }
 export function award(s: Journal, run: DojoRun): Journal {
   const battle = run.battle!;
@@ -179,13 +188,15 @@ type Store = Journal & {
   recordBattleResult: (run: DojoRun, next?: DojoRun) => void;
   /** Writes a finished race down and returns the week's points it earned. */
   recordRace: (race: RaceLog) => number;
+  /** Counts a finished race towards today's and returns the share of its Stars it pays. */
+  payRace: () => number;
 };
 export const useDojoCareer = create<Store>((set, get) => ({
   owner: accountId(),
   unsaved: false,
   ...readJournal(accountId()),
   save: (patch) => {
-    const { owner, unsaved, save, recordBattleResult, recordRace, ...current } = get();
+    const { owner, unsaved, save, recordBattleResult, recordRace, payRace, ...current } = get();
     if (owner !== accountId()) return;
     const data = { ...current, ...patch };
     let failed = false;
@@ -197,15 +208,21 @@ export const useDojoCareer = create<Store>((set, get) => ({
     set({ ...data, unsaved: failed });
   },
   recordRace: (race) => {
-    const { owner, unsaved, save, recordBattleResult, recordRace, ...current } = get();
+    const { owner, unsaved, save, recordBattleResult, recordRace, payRace, ...current } = get();
     if (owner !== accountId()) return 0;
     const next = awardRace(current, race), before = currentLeague(current.league, race.at).points;
     save(next);
     atHome({ do: "fought", bonds: { [race.fini]: 1 } });
     return next.league!.points - before;
   },
+  payRace: () => {
+    const { owner, paid, save } = get();
+    if (owner !== accountId()) return 0;
+    save({ paid: countGame(paid) });
+    return nextShare(paid);
+  },
   recordBattleResult: (run, next) => {
-    const { owner, unsaved, save, recordBattleResult, recordRace, ...current } = get();
+    const { owner, unsaved, save, recordBattleResult, recordRace, payRace, ...current } = get();
     if (owner !== accountId() || !run.battle || (next && current.cup !== run)) return;
     // The reward and the next camp share one write, so reload cannot claim twice.
     // Award a new decoration until the shelf is full.
@@ -213,13 +230,16 @@ export const useDojoCareer = create<Store>((set, get) => ({
       const fresh = SOUVENIRS.filter((x) => !current.souvenirs.includes(x.id));
       if (fresh.length) next = { ...next, rewardSouvenir: fresh[next.seed % fresh.length] };
     }
+    const share = shareFor(run, current.paid), begun = run.share !== undefined;
+    if (next) next = { ...next, share };
     const scoredRun = next ? { ...run, phase: next.phase, rewardSouvenir: next.rewardSouvenir } : run;
     const progress = award(current, scoredRun);
-    useAccount.getState().addStars(starsForBattle(scoredRun));
+    useAccount.getState().addStars(starsForBattle(scoredRun, share));
     atHome({ do: "fought", bonds: Object.fromEntries(yours(run).map((u) => [u.tokenId, 1])) });
     const rows = next ? completedGhosts(next, owner) : [];
     save({
       ...progress,
+      paid: begun ? current.paid : countGame(current.paid),
       cup: next ?? current.cup,
       pendingGhosts: rows.length ? [...current.pendingGhosts, ...rows] : current.pendingGhosts,
       ownGhostIds: [...current.ownGhostIds, ...rows.map((r) => r.id)].slice(-500),

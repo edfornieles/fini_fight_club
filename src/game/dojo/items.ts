@@ -38,17 +38,17 @@ export const MOVES: Record<MoveId, MoveDef> = {
 export const MOVE_LIST = Object.values(MOVES);
 
 export const SNACKS: Record<SnackId, SnackDef> = {
-  berry: { id: "berry", name: "Berry", summary: "+6 ♥ at half health", eat: { when: "low", hp: 6 } },
-  chili: { id: "chili", name: "Chili", summary: "+4 ⚔ as it steps in", eat: { when: "enter", atk: 4 } },
-  honey: { id: "honey", name: "Honey", summary: "+5 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 5, atk: 2 } },
+  berry: { id: "berry", name: "Berry", summary: "+7 ♥ at half health", eat: { when: "low", hp: 7 } },
+  chili: { id: "chili", name: "Chili", summary: "+3 ⚔ as it steps in", eat: { when: "enter", atk: 3 } },
+  honey: { id: "honey", name: "Honey", summary: "+4 ♥ and +2 ⚔ at half health", eat: { when: "low", hp: 4, atk: 2 } },
   acorn: { id: "acorn", name: "Acorn", summary: "Blocks the first hit" },
   chamomile: {
     id: "chamomile",
     name: "Chamomile",
    
    
-    summary: "+3 ♥ when hurt. Steady Mega bar",
-    eat: { when: "hurt", hp: 3 },
+    summary: "+5 ♥ when hurt. Steady Mega bar",
+    eat: { when: "hurt", hp: 5 },
   },
   lucky_charm: {
     id: "lucky_charm",
@@ -62,7 +62,8 @@ export const SNACKS: Record<SnackId, SnackDef> = {
     name: "Fizzy Pop",
    
    
-    summary: "Mega bar starts nearly full",
+    summary: "Full Mega bar and +1 ⚔ as it steps in",
+    eat: { when: "enter", atk: 1, mega: true },
   },
 };
 export const SNACK_LIST = Object.values(SNACKS);
@@ -72,6 +73,22 @@ export const FAVE_HP = 1;
 /** Snacks that fit in the bag for one cup, and the most of any one kind. */
 export const BAG_SIZE = 5;
 export const MOST_OF_ONE = 2;
+
+/** Always on the packing shelf. Every other snack comes out of your own pantry, so nobody is ever stuck, and a treat
+ *  you bought is worth bringing. */
+export const FREE_SNACKS: SnackId[] = ["berry", "acorn"];
+export const isFree = (id: SnackId) => FREE_SNACKS.includes(id);
+/** How many more of a snack fit in a bag of this size, with these treats at home. The free ones alone can fill it. */
+export function canPack(id: SnackId, own: Partial<Record<string, number>>, bag: SnackId[], size = BAG_SIZE): number {
+  const most = isFree(id) ? Math.ceil(size / FREE_SNACKS.length) : Math.min(MOST_OF_ONE, own[id] ?? 0);
+  return Math.max(0, most - bag.filter((x) => x === id).length);
+}
+/** Fills the rest of the bag with free ones, evenly. Never touches what somebody bought. */
+export function fillFree(size: number, packed: SnackId[] = []): SnackId[] {
+  const bag = [...packed], left = (id: SnackId) => canPack(id, {}, bag, size);
+  while (bag.length < size) bag.push([...FREE_SNACKS].sort((a, b) => left(b) - left(a))[0]);
+  return bag;
+}
 
 export const FAVES: Record<DojoUnit["family"], { item: SnackId; why: string }> = {
   BTC: { item: "honey", why: "A feast fit for a castle" },

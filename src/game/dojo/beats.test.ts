@@ -17,7 +17,7 @@ describe("battle playback", () => {
   it("charges on the attack that lands, including blocks, and spends only the caster’s bar", () => {
     const unit = { ...frames[0].you[0], hp: 50, atk: 2, move: "tag_back" as const };
     const { frames: replay } = resolveDojoBattle(
-      [{ ...unit, held: "fizzy_pop" }],
+      [{ ...unit, held: null, fill: MEGA_FULL }],
       [{ ...unit, held: "acorn" }],
       42,
     );
@@ -28,7 +28,7 @@ describe("battle playback", () => {
       const f = withHits(replay[index - 1], replay[index].hits, landed);
       return [f.you[0].sparks, f.them[0].sparks];
     };
-    expect(charge(first, 0)).toEqual([70, 0]);
+    expect(charge(first, 0)).toEqual([0, 0]);
     expect(charge(first, 1)).toEqual([MEGA_FULL, 0]);
     expect(charge(first, 2)).toEqual([MEGA_FULL, MEGA_FILL]);
     expect(replay[first + 1].hits[0].mega).toBe(true);

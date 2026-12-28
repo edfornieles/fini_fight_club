@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { firstThirty, roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
@@ -5,6 +6,8 @@ import { MOVE_LIST, SNACK_LIST } from "./items";
 import { sharePath } from "./shareLinks";
 // @ts-expect-error plain JS, shared with the Vercel functions
 import { FINIS, nameOf, readShare, teamIds } from "../../../api/_lib/share.js";
+// @ts-expect-error plain JS
+import { GET as share } from "../../../api/share.js";
 // @ts-expect-error plain JS
 import { finiFor, GET, messages } from "../../../api/daily.js";
 
@@ -32,13 +35,31 @@ describe("link previews", () => {
     expect(teamIds(snapshot([a, a, b]))).toBeNull();
     expect(teamIds(snapshot([a, b, c]) + '"><script>')).toBeNull();
     expect(q("code=v1.bad").to).toBe("/");
-    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Finiboo puzzle");
-    expect(q("puzzle=1&score=117&trio=1-10-112").title).toContain("117");
-    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Finiboo puzzle");
+    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("Cup of the day");
+    expect(q("puzzle=1&score=7&trio=1-10-112").title).toContain("7 of 9");
+    // From when this was a weekly puzzle, scored in points.
+    expect(q("puzzle=1&score=117&trio=1-10-112").title).toBe("Cup of the day");
+    expect(q("puzzle=1&score=7&trio=1-1-constructor").title).toBe("Cup of the day");
   });
-  it("sends puzzle links to the puzzle", () => {
-    expect(sharePath("/puzzle")).toBe("/run#weekly");
-    expect(sharePath("/puzzle/117/1-10-112")).toBe("/run#weekly");
+  it("shows chat apps each Finiboo, and the makers' and swap pages, without sending anyone away", async () => {
+    for (const f of roster) expect(q("fini=" + f.tokenId)).toMatchObject({ ids: [String(f.tokenId)], title: `This is ${f.name}`, to: "/fini/" + f.tokenId, stay: true });
+    expect(q("page=make").to).toBe("/make");
+    expect(q("fini=constructor").to).toBe("/");
+    const page = await share(new Request("https://fini.boo/api/share?fini=1207")).text();
+    expect(page).toContain("https://fini.boo/api/card?fini=1207");
+    expect(page).not.toMatch(/refresh|location\.replace|noindex/);
+  });
+  it("has a cut-out of everyone for the pictures", () => {
+    for (const f of roster) expect(existsSync(`public/share/${f.tokenId}.png`) || existsSync(`public/cards/${f.tokenId}.webp`)).toBe(true);
+  });
+  it("uses the same picture for the front page as index.html, and it is there", () => {
+    const home = q("").image as string;
+    expect(readFileSync("index.html", "utf8")).toContain(`content="https://fini.boo${home}"`);
+    expect(existsSync("public" + home)).toBe(true);
+  });
+  it("sends puzzle links to the cup of the day", () => {
+    expect(sharePath("/puzzle")).toBe("/run#daily");
+    expect(sharePath("/puzzle/117/1-10-112")).toBe("/run#daily");
     expect(sharePath("/puzzles")).toBeNull();
   });
 });
@@ -48,7 +69,7 @@ describe("daily Discord post", () => {
     const start = Date.UTC(2027, 0, 4);
     expect(new Set(Array.from({ length: 30 }, (_, i) => finiFor(new Date(start + i * 864e5)))).size).toBe(30);
   });
-  it("adds the puzzle on Mondays only, and never pings anyone", () => {
+  it("mentions the cup of the day on Mondays only, and never pings anyone", () => {
     expect(messages(new Date("2027-01-04T09:00:00Z"))).toHaveLength(2);
     expect(messages(new Date("2027-01-05T09:00:00Z"))).toHaveLength(1);
     for (const m of messages(new Date("2027-01-04T09:00:00Z"))) expect(m.allowed_mentions.parse).toEqual([]);

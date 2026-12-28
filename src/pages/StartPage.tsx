@@ -1,18 +1,21 @@
 /** My Guys: the room your three live in. You pass through it on the way to every game. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { BannerPicker } from "../components/TeamBanner";
 import { GameButtons } from "../components/GameButtons";
 import { MoveTray } from "../components/MoveTray";
 import { SignInDialog } from "../components/SignInDialog";
 import { TeamRecord } from "../components/TeamRecord";
-import type { Treat, View } from "../components/three/TeamRoom3D";
+import type { Flight } from "../components/three/Larder";
+import type { View } from "../components/three/TeamRoom3D";
 import { energyNow, formatWait, MAX_ENERGY, msToNext, PANTRY_SNACKS, type SnackKind } from "../game/energy";
+import { GEAR, type GearId } from "../game/gear";
 import { roster, type Fini } from "../game/run/roster";
 import { useNarrow } from "../hooks/useNarrow";
 import { currentPhase } from "../lib/daylight";
 import { babble } from "../lib/finiBabble";
 import type { Game } from "../lib/games";
+import { isGear, isTreat, itemName, known, shelves, stock, type LarderId } from "../lib/larder";
 import { remember } from "../state/diaryStore";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
@@ -53,6 +56,15 @@ const CUDDLES = ["fin_happy_jump", "fin_dance", "fin_hugesurprise", "fin_happy_b
 const CUDDLE_WORDS = ["That tickles.", "Go on, again.", "I like you. Don't tell anyone.", "All right, one more.", "Hug?"];
 const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
+/** How long the three of them take to walk out of the door. */
+const WALK_OUT = 2900;
+const TAUGHT = "fini.larder.used";
+function useWide() {
+  const [wide, setWide] = useState(innerWidth);
+  useEffect(() => { const on = () => setWide(innerWidth); addEventListener("resize", on); return () => removeEventListener("resize", on); }, []);
+  return wide;
+}
+
 function Room({ starters }: { starters: number[] }) {
   useFiniNames((s) => s); // re-render on rename
   const navigate = useNavigate(), narrow = useNarrow(), phase = useMemo(currentPhase, []);
@@ -65,8 +77,9 @@ function Room({ starters }: { starters: number[] }) {
   const [leaving, setLeaving] = useState(false);
   const [woken, setWoken] = useState<number[]>([]);
   const [doing, setDoing] = useState<Record<number, string>>({});
-  const [held, setHeld] = useState<SnackKind | null>(null);
-  const [flying, setFlying] = useState<Treat | null>(null);
+  const [held, setHeld] = useState<LarderId | null>(null);
+  const [flying, setFlying] = useState<Flight | null>(null);
+  const [taught, setTaught] = useState(() => localStorage.getItem(TAUGHT) === "1");
   const [note, setNote] = useState<string | null>(null);
 
   // The favourite stands in the middle. The order they fight in stays as it was.
@@ -90,10 +103,32 @@ function Room({ starters }: { starters: number[] }) {
   const [, look] = useState(0);
   useEffect(() => { const t = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
 
-  const treats = (Object.keys(PANTRY_SNACKS) as SnackKind[]).flatMap((kind) => { const n = energy.pantry[kind] ?? 0; return n > 0 ? [{ kind, n: flying?.kind === kind ? n - 1 : n }] : []; });
+  const things = stock(energy.pantry, energy.gear), treats = things.filter((t) => isTreat(t.id)), layout = shelves(things.length, useWide());
+  // `/start?wear=starboots`: straight from the Pantry, with what you bought already in your hand.
+  const [params, setParams] = useSearchParams();
+  // `/start?feed=1145`: from a game somebody was too tired for, with a treat for them already in your hand.
+  useEffect(() => {
+    const bought = known(params.get("wear")), hungry = Number(params.get("feed"));
+    if (starters.includes(hungry)) {
+      if (!treats.length) return void navigate("/pantry", { replace: true });
+      offer(hungry);
+    }
+    if (!params.has("wear") && !params.has("feed")) return;
+    if (bought && things.some((t) => t.id === bought)) setHeld(bought);
+    setParams((p) => { p.delete("wear"); p.delete("feed"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // `/start?move=1024`: from their card in Collection, to choose who gets their place.
+  useEffect(() => {
+    if (!params.has("move")) return;
+    const id = Number(params.get("move"));
+    if (starters.includes(id)) move(id);
+    setParams((p) => { p.delete("move"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function press(id: number) {
     if (leaving || flying) return;
-    if (held) return feed(id, held);
+    if (held) return give(id, held);
     setNote(null);
     if (!woken.includes(id)) setWoken([...woken, id]);
     if (id !== picked) return setPicked(id);
@@ -104,15 +139,42 @@ function Room({ starters }: { starters: number[] }) {
     later(2600, () => act([id], null));
   }
   function look3d() { window.scrollTo({ top: 0, behavior: "smooth" }); }
-  /** Take a treat off the table, or put it back. */
-  function take(kind: SnackKind | null) {
+  /** Take something off the shelf, or put it back. */
+  function take(id: LarderId | null) {
     if (leaving || flying) return;
     setNote(null); setPicked(null);
-    setHeld(kind === held ? null : kind);
+    setHeld(id === held ? null : id);
+  }
+  function grab(id: LarderId) { setNote(null); setHeld(id); }
+  function drop(id: LarderId, to: number | null) {
+    if (to && !leaving && !flying) return give(to, id, true);
+    setHeld(null);
+  }
+  function give(id: number, item: LarderId, quick = false) {
+    localStorage.setItem(TAUGHT, "1"); setTaught(true);
+    return isGear(item) ? wear(id, item, quick) : feed(id, item, quick);
+  }
+  function wear(id: number, gear: GearId, quick: boolean) {
+    const name = nameOf(id), old = energy.equipped[id];
+    setHeld(null);
+    if (old === gear) return setNote(`${name} already has one.`);
+    setNote(null); setFlying({ item: gear, to: id, n: Date.now(), quick });
+    later(quick ? 380 : 1150, () => {
+      energy.equip(id, gear); setFlying(null);
+      setNote(old ? `${name} has the ${GEAR[gear].name}. The ${GEAR[old].name} is back on the shelf.` : `${name} has the ${GEAR[gear].name} now.`);
+      act([id], "fin_superhappy_jumpwave");
+      later(2600, () => act([id], null));
+    });
+  }
+  function takeOff(id: number) {
+    const on = energy.equipped[id];
+    if (!on || leaving || flying || sheet) return;
+    energy.equip(id, null);
+    setNote(`The ${GEAR[on].name} is back on the shelf.`);
   }
   /** The best treat you have for them, ready to hand over. With none, the Pantry is where they are. */
   function offer(id: number) {
-    const kinds = treats.map((t) => t.kind);
+    const kinds = treats.map((t) => t.id);
     if (!kinds.length) return navigate("/pantry");
     setPicked(null); setNote(null); look3d();
     setHeld(kinds.find((k) => k === favouriteFood(id)) ?? kinds[0]);
@@ -123,13 +185,13 @@ function Room({ starters }: { starters: number[] }) {
   }
   function close() { setSheet(null); setPicked(null); setNote(null); setHeld(null); }
 
-  function feed(id: number, kind: SnackKind) {
+  function feed(id: number, kind: SnackKind, quick: boolean) {
     const all = PANTRY_SNACKS[kind].team, ids = all ? team.map((f) => f.tokenId) : [id], name = nameOf(id);
     const hungry = (f: number) => left(f) < MAX_ENERGY || feedsLeft(useHome.getState().home, f) > 0;
     if (!ids.some(hungry)) { setHeld(null); setNote(all ? "They're all full. Keep it for later." : `${name} is full. Keep it for later.`); act([id], "fin_neutral_wave"); return later(2600, () => act([id], null)); }
     setNote(null); setHeld(null);
-    setFlying({ kind, to: id, n: Date.now() });
-    later(1150, () => {
+    setFlying({ item: kind, to: id, n: Date.now(), quick });
+    later(quick ? 380 : 1150, () => {
       const got = all ? energy.feedTeam(ids) : energy.feed(id, kind);
       setFlying(null);
       if (!got) return;
@@ -143,10 +205,13 @@ function Room({ starters }: { starters: number[] }) {
     });
   }
 
+  /** Which game they are walking to. Press the room to be there at once. */
+  const going = useRef<string | null>(null);
   function leave(game: Game) {
     if (leaving) return;
     close(); setLeaving(true); look3d();
-    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1900, () => navigate(game.to));
+    going.current = game.to;
+    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : WALK_OUT, () => navigate(game.to));
   }
 
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
@@ -154,17 +219,18 @@ function Room({ starters }: { starters: number[] }) {
   const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
 
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
-  const words = held ? <><b>{PANTRY_SNACKS[held].name}</b>, +{PANTRY_SNACKS[held].energy} energy{PANTRY_SNACKS[held].team ? " each. Press anyone to share it." : ". Who's hungry?"}</>
-    : note ?? (treats.length ? null : "Nothing left to eat. The Pantry has more.");
+  const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
+    : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
+    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Tap a treat, then tap who it's for. Or drag it up.");
 
   return (
     <>
       <h1 className="sr-only">{teamName}</h1>
-      <section className={`guys-room is-${view}`} aria-label={teamName}>
+      <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName} onClick={leaving ? () => going.current && navigate(going.current) : undefined}>
         <Suspense fallback={null}>
           <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
-            treats={treats} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
-            onBanner={() => !leaving && setSheet("banner")} onTreat={take} onPantry={() => !leaving && navigate("/pantry")} onNothing={() => { if (!sheet && !leaving) { setHeld(null); setPicked(null); } }} />
+            things={things} layout={layout} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
+            onBanner={() => !leaving && setSheet("banner")} onThing={take} onGrab={grab} onDrop={drop} onPantry={() => !leaving && navigate("/pantry")} onNothing={() => { if (!sheet && !leaving) { setHeld(null); setPicked(null); } }} />
         </Suspense>
         {!leaving && !sheet && (
           <>
@@ -178,6 +244,7 @@ function Room({ starters }: { starters: number[] }) {
                 <div>
                   <h2>{displayFiniName(who)}</h2>
                   <p>{about}</p>
+                  {energy.equipped[who.tokenId] && <p className="guys-on">Carrying the {GEAR[energy.equipped[who.tokenId]!].name}. <button type="button" onClick={() => takeOff(who.tokenId)}>Take it back</button></p>}
                 </div>
                 <div className="guys-go"><Link className="fb-button fb-button--light" to={`/fini/${who.tokenId}`}>Go to {displayFiniName(who)}</Link><button type="button" className="fb-button is-over" onClick={() => offer(who.tokenId)}>Feed</button><button type="button" className="fb-button is-over" onClick={() => setPicked(null)}>Back</button></div>
               </div>
@@ -191,8 +258,9 @@ function Room({ starters }: { starters: number[] }) {
         {/* The room itself can only be pressed with a finger or a mouse. */}
         {!leaving && (
           <div className="guys-keys">
-            {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}`}</button>)}
-            {!sheet && !who && treats.map((t) => <button key={t.kind} type="button" aria-pressed={held === t.kind} onClick={() => take(t.kind)}>{`${PANTRY_SNACKS[t.kind].name}, you have ${t.n}`}</button>)}
+            {!sheet && !who && things.map((t) => <button key={t.id} type="button" aria-pressed={held === t.id} onClick={() => take(t.id)}>{`${itemName(t.id)}, you have ${t.n}`}</button>)}
+            {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}, energy ${left(f.tokenId)} of ${MAX_ENERGY}`}</button>)}
+            {!sheet && !who && team.map((f) => energy.equipped[f.tokenId] && <button key={f.tokenId} type="button" onClick={() => takeOff(f.tokenId)}>{`Take the ${GEAR[energy.equipped[f.tokenId]!].name} back from ${displayFiniName(f)}`}</button>)}
             {!sheet && <Link to="/pantry">Pantry</Link>}
           </div>
         )}

@@ -14,6 +14,7 @@ import { useOnScreen } from "../../hooks/useOnScreen";
 import { asset } from "../../lib/assetUrl";
 import type { DayPart } from "../../lib/dayparts";
 import { finiModelUrl } from "../../lib/finiAssets";
+import type { LandName } from "../three/landscapes/scenes";
 import type { Life } from "./life";
 
 KEPT.body = finiModelUrl;
@@ -29,8 +30,8 @@ const BEST = "fini.ball.best";
 const bestSoFar = () => { try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; } };
 const NONE: number[] = [], NOTHING: never[] = [], nobody = () => {};
 
-export default function LivingScene({ tokenId, life, phase, year, doing, treats, quiet, tired, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
-  tokenId: number; life: Life; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean; tired: boolean;
+export default function LivingScene({ tokenId, life, land, phase, year, doing, treats, quiet, tired, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
+  tokenId: number; life: Life; /** The painted city it lives in, or the meadow. */ land: LandName | null; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean; tired: boolean;
   /** How far up the picture moves, as a share of its height, to leave room for words below. */
   lift: number;
   /** Gets --head and --headx: where to put the speech bubble. */
@@ -54,11 +55,11 @@ export default function LivingScene({ tokenId, life, phase, year, doing, treats,
   }, [best, onRally, tired]);
 
   return (
-    <div ref={box} style={{ position: "absolute", inset: 0 }}>
+    <div ref={box} className="home-scene" style={{ position: "absolute", inset: 0 }}>
       {/* A swipe up or down still scrolls the page, unless there is something in your hand. */}
       <Canvas flat shadows="soft" frameloop={onScreen ? "always" : "never"} resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ position: [0, 1.5, 6.6], fov: 40 }} style={{ position: "absolute", inset: 0, touchAction: doing ? "none" : "pan-y" }}>
-        <HomeScene fini={tokenId} mood={life.mood} source={life.source} sky={life.sky} spell="" series={life.series ?? NONE} game={life.game} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} eye={EYE} pose={life.pose}
+        <HomeScene fini={tokenId} mood={life.mood} source={life.source} land={land} sky={life.sky} spell="" series={life.series ?? NONE} game={life.game} phase={phase} year={year} panel={doing} lift={doing ? 0 : lift} eye={EYE} pose={life.pose}
           actor={actor} guest={0} guestMood="happy" guestActor={noGuest} onPoke={nobody} out={NOTHING} gift={null}
           treats={treats} onStroke={onStroke} onFeed={(what) => onFeed(what)} ball={ball} onBall={news}
           sleep={life.sleep} visit={String(tokenId)} onSees={onSees} onUp={onUp} />

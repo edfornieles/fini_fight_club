@@ -56,6 +56,8 @@ export type Act =
   | { do: "cup" | "lose"; finis: number[] }
   | { do: "fought"; bonds: PerFini<number> }
   | { do: "treats"; list: SnackKind[] }
+  /** Bought treats go into the bag for a cup, and are used up. */
+  | { do: "pack"; list: SnackKind[] }
   | { do: "gear"; list: GearId[] }
   | { do: "wear"; fini: number; gear: GearId | null }
   | { do: "use"; finis: number[] }
@@ -238,6 +240,15 @@ export function apply(before: Home, d: Deed): Outcome {
     case "lose": tire(d.finis, LOSS_COST); break;
     case "fought": h = { ...h, fought: plus(h.fought, d.bonds) }; break;
     case "treats": give(d.list); break;
+    case "pack": {
+      let treats = h.treats;
+      for (const t of d.list) {
+        if (!treats[t]) return out;
+        treats = add(treats, t, -1);
+      }
+      h = { ...h, treats };
+      break;
+    }
     case "gear": for (const x of d.list) h = { ...h, gear: add(h.gear, x, 1) }; out.gear.push(...d.list); break;
     case "wear": {
       const old = h.wearing[d.fini], { [d.fini]: _, ...rest } = h.wearing;

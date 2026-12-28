@@ -19,6 +19,7 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
 .them__energy i { width: 13px; height: 3.5px; border-radius: 2px; background: currentColor; opacity: 0.28; }
 .them__energy i.is-on { opacity: 1; }
 .them__place .them__energy { color: #fff1c4; filter: drop-shadow(0 0 1px rgba(22, 18, 29, 0.7)) drop-shadow(0 1px 4px rgba(22, 18, 29, 0.5)); }
+.them__place .home-hero__who .them__temp b { font-size: 21px; font-weight: 700; }
 .them__place .home-hero__who .them__fed { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 
 .them__fav { position: absolute; z-index: 3; right: 32px; top: 84px; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; filter: drop-shadow(0 0 1px rgba(22, 18, 29, 0.7)) drop-shadow(0 1px 5px rgba(22, 18, 29, 0.55)); }
@@ -55,23 +56,31 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
 .them__acts > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-ink); font: 500 16px var(--fb-font); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .them__facts form { display: flex; gap: 6px; width: 100%; margin-top: 4px; }
 .them__facts input { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px var(--fb-font); }
-.them__facts input:focus-visible { outline: 3px solid var(--fb-star); }
+.them__facts .them__age dd { display: block; }
+.them__facts select { min-height: 44px; max-width: 100%; margin: 4px 0; padding: 0 10px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px var(--fb-font); }
+.them__facts :is(input, select):focus-visible { outline: 3px solid var(--fb-star); }
 
 /* ── Today ── */
-.them__today { width: min(720px, calc(100% - 80px)); margin: 88px auto 0; font-size: 17px; line-height: 1.4; }
+/* A sheet of paper on the same table as the diary, in a pale version of their colour. */
+.them { display: flow-root; background: color-mix(in srgb, var(--fb-theirs) 34%, var(--fb-paper)); }
+.them__today { box-sizing: border-box; width: min(760px, calc(100% - 80px)); margin: 88px auto 0; padding: 36px 40px 32px; border-radius: var(--fb-radius); background: var(--fb-paper); font-size: 17px; line-height: 1.4; }
 .them__today small { display: block; font-size: 15px; }
 .them__gift { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0 12px; }
 .them__gift p { font-size: 19px; font-weight: 500; }
 .them__gift small { font-weight: 400; color: var(--fb-quiet); }
 .them__gift .fb-button { flex: none; }
 .them__jobs { list-style: none; margin: 0; padding: 0; }
-.them__jobs li { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; border-top: 1px solid #e3e0e9; }
+.them__jobs li { display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid #e3e0e9; }
+.them__jobs svg { flex: none; width: 24px; height: 24px; overflow: visible; }
+.them__jobs .is-tick { stroke: var(--fb-ink); stroke-width: 3; }
+.them__jobs span { flex: 1; }
 .them__jobs b { flex: none; font-weight: 600; }
 .them__jobs .is-done { color: var(--fb-quiet); }
 .home .them__quiet { margin-top: 14px; color: var(--fb-quiet); }
 
-.them__diary { margin: 96px auto 120px; transform: rotate(-0.35deg); } /* taller than the team's, so it leans less */
-.them__diary li b { white-space: nowrap; }
+/* The notebook's own rules can arrive after these, so these name it too. Taller than the team's, so it leans less. */
+.guys-book.them__diary { margin: 80px auto 120px; transform: rotate(-0.35deg); }
+.guys-book.them__diary li b { white-space: nowrap; }
 
 @media (max-width: 820px) {
   .them__place { height: calc(100svh - 56px); }
@@ -79,6 +88,9 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
   .them__place .home-hero__who { left: 56px; right: 56px; }
   .them__place .home-hero__who h1 { font-size: 24px; }
   .them__dock { right: 4px; bottom: 96px; }
+  /* The way to a person adds a line under the button. */
+  .them__place:has(.talk-person) .them__dock { bottom: 140px; }
+  .them__place:has(.talk-person) .home-hero__who { bottom: 138px; }
   .them__fav { right: 4px; top: 68px; }
   .home .them__tip { bottom: 28px; right: 40px; text-align: center; }
   .them__score { top: 72px; }
@@ -88,8 +100,8 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
   .home .them__lore { margin-bottom: 26px; font-size: 21px; }
   .them__facts dl { gap: 20px 20px; }
   .them__facts dd { font-size: 19px; }
-  .them__today { width: calc(100% - 40px); margin-top: 52px; }
-  .them__diary { width: calc(100% - 30px); margin: 60px auto 72px; }
-  .them__diary li b { right: calc(100% + 16px); font-size: 23px; }
+  .them__today { width: calc(100% - 24px); margin-top: 28px; padding: 24px 20px 22px; }
+  .guys-book.them__diary { width: calc(100% - 40px); margin: 44px auto 72px; transform: rotate(-0.2deg); }
+  .guys-book.them__diary li b { right: calc(100% + 16px); font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { .them__score b { animation: none; } }

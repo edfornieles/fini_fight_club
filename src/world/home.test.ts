@@ -131,3 +131,10 @@ test("a full home fits in the table", () => {
   expect(MAX_ENERGY).toBe(5);
   expect(JSON.stringify(h).length).toBeLessThan(8000);
 });
+test("bought treats packed for a cup are used up, all of them or none", () => {
+  const h = { ...newHome(), treats: { honey: 1, chili: 2 } };
+  const packed = apply(h, deed({ do: "pack", list: ["honey", "chili"] }, T));
+  expect([packed.ok, packed.home.treats.honey, packed.home.treats.chili]).toEqual([true, 0, 1]);
+  const short = apply(h, deed({ do: "pack", list: ["chili", "honey", "honey"] }, T));
+  expect([short.ok, short.home.treats]).toEqual([false, h.treats]);
+});
