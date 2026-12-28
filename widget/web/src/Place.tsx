@@ -60,7 +60,7 @@ export function Place({ name, phase, sky, series, bare = false, alive: weather =
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
-      {!indoors && <Shine phase={phase} much={sunny} photo={photo} />}
+      {!indoors && <Shine phase={phase} much={sunny} photo={photo} painted={!!land} />}
       {name === "pitch" && <Stand colours={game?.colours} look={game?.look} sport={game?.sport} lights={day ? floodlit(day, phase) : isDark(phase) ? 1 : 0} dark={isDark(phase)} gust={gust} />}
       {name === "garden" && !bare && !money && <Garden series={series} />}
       {name === "den" && <Den />}

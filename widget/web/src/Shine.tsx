@@ -70,7 +70,7 @@ const dapples = (colour: string) => draw(512, (g, s) => {
 });
 
 /** `much` is how much sun there is: 1 on a clear day, 0 in a storm. */
-export function Shine({ phase, much, photo = false }: { phase: DayPart; much: number; /** For the widget, whose pictures are seen small and with the sky behind the words. */ photo?: boolean }) {
+export function Shine({ phase, much, photo = false, painted = false }: { /** A painted city has its own sunlight in the picture: only whoever stands there still needs some. */ painted?: boolean; phase: DayPart; much: number; /** For the widget, whose pictures are seen small and with the sky behind the words. */ photo?: boolean }) {
   const { beam, deep, pools } = AIR[phase], strength = AIR[phase].strength * (photo ? 1.35 : 1);
   const rays = useDrawn(() => beams(beam)), dark = useDrawn(() => shade(deep)), lawn = useDrawn(() => under(deep)), spots = useDrawn(() => dapples(beam)), sun = useDrawn(() => glow(beam + "ff", beam + "55")), speck = useDrawn(() => glow("#ffffff", beam + "aa"));
   const dust = useRef<Points>(null), at = useMemo(() => { seed = 7; return new Float32Array(Array.from({ length: 34 }, () => [(rnd() - 0.5) * 6.4, 0.3 + rnd() * 3, 1.4 - rnd() * 3.6]).flat()); }, []);
@@ -83,6 +83,8 @@ export function Shine({ phase, much, photo = false }: { phase: DayPart; much: nu
     return () => { sunlit.sun.value = sunlit.grass.value = 0; };
   }, [beam, strength, much]);
   if (much <= 0) return null;
+  const specks = <points ref={dust} raycast={() => null} renderOrder={4}><bufferGeometry><bufferAttribute attach="attributes-position" args={[at, 3]} /></bufferGeometry><pointsMaterial map={speck} size={0.085} transparent opacity={0.8 * strength * much} depthWrite={false} blending={AdditiveBlending} fog={false} toneMapped={false} /></points>;
+  if (painted) return specks;
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} position={[0.2, 0.008, 0.2]} raycast={() => null} renderOrder={1}><planeGeometry args={[12, 6.4]} /><meshBasicMaterial map={lawn} transparent premultipliedAlpha depthWrite={false} blending={MultiplyBlending} fog={false} toneMapped={false} /></mesh>
@@ -92,7 +94,7 @@ export function Shine({ phase, much, photo = false }: { phase: DayPart; much: nu
         <mesh key={z} position={[x, y, z]} raycast={() => null} renderOrder={3}><planeGeometry args={[size, size * 0.72]} /><meshBasicMaterial map={rays} transparent opacity={on * strength * much} depthWrite={false} blending={AdditiveBlending} fog={false} toneMapped={false} /></mesh>
       ))}
       <mesh rotation-x={-Math.PI / 2} position={[0.1, 0.012, 0]} raycast={() => null} renderOrder={1}><planeGeometry args={[7.4, 5]} /><meshBasicMaterial map={spots} transparent opacity={0.42 * pools * much} depthWrite={false} blending={AdditiveBlending} fog={false} toneMapped={false} /></mesh>
-      <points ref={dust} raycast={() => null} renderOrder={4}><bufferGeometry><bufferAttribute attach="attributes-position" args={[at, 3]} /></bufferGeometry><pointsMaterial map={speck} size={0.085} transparent opacity={0.8 * strength * much} depthWrite={false} blending={AdditiveBlending} fog={false} toneMapped={false} /></points>
+      {specks}
     </>
   );
 }
