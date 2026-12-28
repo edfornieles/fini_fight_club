@@ -45,6 +45,9 @@ it("mixes the subjects, and brings an older story back when they ask about it", 
   all.push(s("2026-12-22", "Sports", "The rowers finish the race"), s("2026-12-22", "Science", "The lander reaches orbit"));
   const texts = (said: string) => pickNews(all, said).map((x) => x.text);
   expect(texts("what is in the news today?")).toEqual(["Fighting number 0", "A comet passes", "A cup is won", "Fighting number 1", "The lander reaches orbit", "The rowers finish the race"]);
+  all.push(s("2026-12-23", "Disasters and accidents", "Lightning kills six at a sports field"));
+  expect(texts("any sports news?")).not.toContain("Lightning kills six at a sports field");
+  expect(texts("did you see the lightning?")[0]).toBe("Lightning kills six at a sports field");
   expect(texts("any sports news?").slice(0, 2)).toEqual(["A cup is won", "The rowers finish the race"]);
   expect(texts("anything about space?").slice(0, 2)).toEqual(["A comet passes", "The lander reaches orbit"]);
   expect(texts("did you hear about the volcanos?")[0]).toBe("Volcano erupts in Iceland");

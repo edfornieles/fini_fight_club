@@ -18,7 +18,7 @@ import { useEnergy } from "../state/energyStore";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
-import { freeLeft, useFreeChats } from "../state/freeChats";
+import { freeLeft, soundsLow, useFreeChats } from "../state/freeChats";
 import { isOnline, supabase } from "../lib/supabase";
 import { SignInDialog } from "./SignInDialog";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
@@ -175,8 +175,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         if (data.left === 10 || (data.left > 0 && data.left <= 3)) setMicNote(`${data.left} ${data.left === 1 ? "message" : "messages"} left today.`);
         // Only real answers have a `left`; it is null for a guest.
         if (data.left === null) {
+          const low = soundsLow(t);
+          if (low) useFreeChats.getState().stay();
           const more = useFreeChats.getState().use();
-          setMicNote(more ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
+          setMicNote(more && !low ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
           if (!more) talk.current?.stop();
         }
         if (data.notes?.length || data.confessed) useChatMemory.getState().learn(tokenId, data.notes ?? [], shown, !!data.confessed);

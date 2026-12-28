@@ -27,3 +27,15 @@ it("puts up with nonsense in storage", async () => {
   const { useFreeChats, freeLeft } = await import("./freeChats");
   expect(freeLeft(useFreeChats.getState())).toBe(3);
 });
+
+it("gives a few more, once, to someone who sounds low", async () => {
+  const { useFreeChats, freeLeft, soundsLow } = await import("./freeChats");
+  for (const t of ["my nan is really ill", "I’m scared", "ive had such a rubbish day", "my dog died"]) expect(soundsLow(t)).toBe(true);
+  for (const t of ["cheese on toast", "what's in the news today", "who won the race"]) expect(soundsLow(t)).toBe(false);
+  const s = useFreeChats.getState();
+  s.use(); s.use();
+  s.stay();
+  expect(s.use()).toBe(5);
+  s.stay();
+  expect(freeLeft(useFreeChats.getState())).toBe(5);
+});
