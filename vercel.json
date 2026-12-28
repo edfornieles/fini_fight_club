@@ -2,6 +2,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "regions": [
+    "dub1"
+  ],
   "crons": [
     {
       "path": "/api/daily",
