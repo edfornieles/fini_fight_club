@@ -208,7 +208,7 @@ function Room({ starters }: { starters: number[] }) {
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
   const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
-    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Drag something up to one of them.");
+    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Drag something up to one of them. Or press it, then press them.");
 
   return (
     <>
@@ -245,8 +245,8 @@ function Room({ starters }: { starters: number[] }) {
         {/* The room itself can only be pressed with a finger or a mouse. */}
         {!leaving && (
           <div className="guys-keys">
-            {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}`}</button>)}
             {!sheet && !who && things.map((t) => <button key={t.id} type="button" aria-pressed={held === t.id} onClick={() => take(t.id)}>{`${itemName(t.id)}, you have ${t.n}`}</button>)}
+            {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}, energy ${left(f.tokenId)} of ${MAX_ENERGY}`}</button>)}
             {!sheet && !who && team.map((f) => energy.equipped[f.tokenId] && <button key={f.tokenId} type="button" onClick={() => takeOff(f.tokenId)}>{`Take the ${GEAR[energy.equipped[f.tokenId]!].name} back from ${displayFiniName(f)}`}</button>)}
             {!sheet && <Link to="/pantry">Pantry</Link>}
           </div>
