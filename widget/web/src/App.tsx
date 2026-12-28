@@ -20,6 +20,7 @@ import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount
 import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
+import { ballPay, ballsLeft } from "../../../src/world/ballPay";
 import { dayOf } from "../../../src/world/home";
 import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
@@ -65,7 +66,7 @@ export function App() {
   const [card, setCard] = useState({ step: -1, up: false });
   const [picked, setPicked] = useState(0);
   const [readings, setReadings] = useState<Record<string, Reading>>({});
-  const [rally, setRally] = useState<(BallNews & { best: boolean; prize?: string }) | null>(null);
+  const [rally, setRally] = useState<(BallNews & { best: boolean; prize?: string; pay?: string }) | null>(null);
   const [gift, setGift] = useState<{ find: FindId | null; treats: Treat[] } | null>(null);
   const [aside, setAside] = useState(""); // what the visitor is saying
   const [fresh, setFresh] = useState(0); // counts the times to look at everything again
@@ -302,9 +303,9 @@ export function App() {
             }}
             onBall={(n) => {
               const best = n.over && n.score > g.best, prize = best ? BALLS.find((b) => b.at > g.best && b.at <= n.score) : undefined;
-              setRally({ ...n, best, prize: prize?.name });
+              const stars = n.over && n.hits > 0 ? act({ do: "play", fini: showing, hits: n.hits }).stars : 0;
+              setRally({ ...n, best, prize: prize?.name, pay: n.over ? ballPay({ hits: n.hits, stars, left: ballsLeft(homeOf(useGame.getState().kept), clock().getTime()) }) : undefined });
               if (!n.over) { if (n.hits > 0 && n.hits % 5 === 0 && n.word) remark("cheer"); return; }
-              if (n.hits > 0) act({ do: "play", fini: showing });
               if (best) { g.set({ best: n.score, ...(prize ? { ball: won(n.score).at(-1)!.id } : {}) }); sound.cheer(); }
               remark("missed");
               talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
@@ -529,12 +530,13 @@ function CardMenu({ id, here, onShow }: { id: number; here: boolean; onShow: () 
   );
 }
 /** How it went, what you've won, and what's next. */
-function Result({ rally, best, ball, onBall }: { rally: BallNews & { best: boolean; prize?: string }; best: number; ball: BallId; onBall: (b: BallId) => void }) {
+function Result({ rally, best, ball, onBall }: { rally: BallNews & { best: boolean; prize?: string; pay?: string }; best: number; ball: BallId; onBall: (b: BallId) => void }) {
   const have = won(best), next = nextBall(best), from = have[have.length - 1].at;
   return (
     <section className="result" aria-live="polite">
       <div><b>{rally.score}</b><small>{rally.best ? "New best!" : `Best ${best}`}</small></div>
       {rally.prize && <h1>You won the {rally.prize.toLowerCase()}!</h1>}
+      {rally.pay && <p>{rally.pay}</p>}
       {next && <div className="next"><progress max={next.at - from} value={best - from} /><small>{next.name} at {next.at}</small></div>}
       {have.length > 1 && <div className="balls" role="group" aria-label="Your balls">{have.map((b) => <button key={b.id} aria-pressed={ball === b.id} onClick={() => onBall(b.id)}>{b.name}</button>)}</div>}
       <small>Tap the ball to go again</small>

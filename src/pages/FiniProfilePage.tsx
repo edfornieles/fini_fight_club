@@ -32,6 +32,7 @@ import { remember } from "../state/diaryStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useFriendship } from "../state/friendshipStore";
 import { useHome } from "../state/homeStore";
+import { ballPay, ballsLeft } from "../world/ballPay";
 import { favouriteFood, feedsLeft } from "../world/home";
 import "../styles/finiboo.css";
 import "../components/home/home.css";
@@ -140,9 +141,9 @@ function Them({ tokenId }: { tokenId: number }) {
   }
   const tired = mine && left < 2;
   const played = useCallback((r: Rally) => {
-    setRally(r);
-    if (!r.over) return;
-    if (mine && r.hits > 0) useFriendship.getState().play(tokenId);
+    if (!r.over) return setRally(r);
+    const stars = mine && r.hits > 0 ? useFriendship.getState().play(tokenId, r.hits) : 0;
+    setRally({ ...r, pay: ballPay({ mine, hits: r.hits, stars, left: ballsLeft(useHome.getState().home) }) });
     if (tired) return say(r.isBest && r.score > 5 ? "Our best ever. I'll celebrate lying down." : "That's my last bounce. Have you got a snack?");
     say(r.isBest && r.score > 5 ? "That's our best ever." : r.hits > 9 ? "I need a lie down." : r.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small.");
   }, [mine, tokenId, say, tired]);
@@ -180,10 +181,10 @@ function Them({ tokenId }: { tokenId: number }) {
           </div>
         )}
         {doing === "play" && (
-          <div className="them__score" aria-live="polite">
+          <div className={`them__score${rally?.over ? " is-over" : ""}`} aria-live="polite">
             <b key={rally?.score ?? 0}>{rally?.score ?? 0}</b>
             <small>{!rally ? "Tap the ball as the ring closes. Flick it for a trick."
-              : rally.over ? <>{rally.prize ? `You won the ${rally.prize.toLowerCase()}.` : rally.isBest ? "New best." : `Best ${rally.best}.`} Tap the ball to go again.</>
+              : rally.over ? <>{rally.prize ? `You won the ${rally.prize.toLowerCase()}.` : rally.isBest ? "New best." : `Best ${rally.best}.`} Tap the ball to go again.<span className="them__pay">{rally.pay}</span></>
               : rally.word || `Best ${rally.best}`}</small>
           </div>
         )}

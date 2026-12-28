@@ -38,6 +38,10 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
 .them__tip small, .them__score small { display: block; margin-top: 2px; font-size: 16px; font-weight: 500; }
 .them__tip a { color: inherit; pointer-events: auto; text-underline-offset: 4px; }
 .them__score { top: 88px; }
+/* How it went is told at the bottom, clear of what they say about it. */
+.them__score.is-over { top: auto; bottom: 20px; }
+.them__score.is-over b { font-size: 52px; }
+.them__pay { display: block; width: fit-content; max-width: calc(100% - 32px); margin: 8px auto 0; padding: 7px 14px; border-radius: var(--fb-radius-small); background: var(--fb-over); font-weight: 600; line-height: 1.3; }
 .them__score b { display: block; font-size: 84px; line-height: 1; letter-spacing: var(--fb-tight); animation: home-say 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
 
 /* ── About them: the card and what goes with it, on one sheet in their clan's colour ── */
