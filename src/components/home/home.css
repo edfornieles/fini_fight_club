@@ -73,6 +73,7 @@
 .home-hero__found p { margin-top: 14px; font-size: 19px; font-weight: 500; }
 /* You press the pack itself; this only shows when a keyboard gets to it. */
 .home-hero__key:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.home-hero__gift { position: absolute; z-index: 3; left: 50%; bottom: 220px; transform: translateX(-50%); }
 .home-hero__plain { position: absolute; z-index: 3; left: 50%; top: 60%; transform: translate(-50%, -50%); }
 .home-hero__pitch { transition: opacity 0.25s, transform 0.45s; }
 .home-hero--ripping .home-hero__pitch { opacity: 0; transform: translateY(18px); }
@@ -166,7 +167,7 @@ html[data-typing] { overflow: hidden; }
 .home:has(> .home-hero[data-typing]) { padding-top: var(--kept); }
 .home .home-hero[data-typing] { --say: clamp(72px, calc(var(--free) * 0.34), 124px); position: fixed; z-index: 250; inset: var(--pan, 0) 0 auto; height: var(--free); min-height: 0; max-height: none; }
 .home-hero[data-typing] .home-scene { height: var(--kept); transform: translateY(min(0px, calc(var(--say) + 10px - var(--head, 29%)))); }
-.home-hero[data-typing] :is(.home-hero__who, .them__dock, .them__fav) { display: none; }
+.home-hero[data-typing] :is(.home-hero__who, .home-hero__gift, .them__dock, .them__fav) { display: none; }
 .home-hero[data-typing] .home-says { top: 10px; min-height: calc(var(--say) - 14px); max-width: calc(100vw - 32px); }
 .home-hero[data-typing] .home-says p { max-width: min(340px, calc(100vw - 32px)); padding: 10px 16px; font-size: 17px; line-height: 1.25; }
 .home-hero[data-typing] .home-chat { bottom: 10px; }

@@ -4,7 +4,13 @@ import { greetingMoment, line } from "../../game/budTalk";
 import { useKeyboardRoom } from "../../hooks/useKeyboardRoom";
 import { bubbles, readingTime } from "../../lib/bubbles";
 import { speakCute } from "../../lib/finiBabble";
+import { isNewDay, sinceLast } from "../../game/sinceLast";
+import type { LinkedMood } from "../../hooks/useLinkedMood";
+import { useAccount } from "../../state/accountStore";
+import { useDojoCareer } from "../../state/dojoStore";
 import { useFriendship } from "../../state/friendshipStore";
+import { pagesAbout } from "../../world/lore";
+import { questionFor } from "../../world/questions";
 import { Helplines, MicIcon, SignInToChat, useBudChat, type BudEnv } from "../TalkToBud";
 
 /** The first thing they say when you turn up. */
@@ -16,14 +22,41 @@ export function useHello() {
   }, [nickname]);
 }
 
-/** Your favourite at the top of the home page. */
-export function HomeChat({ tokenId, name }: { tokenId: number; name: string }) {
+/** When it last told you its news, so nothing is news twice. */
+const toldKey = (tokenId: number) => `fini.account.${useAccount.getState().id ?? "guest"}.told.${tokenId}`;
+/** On a new day, what has happened since the last one. Otherwise just hello. */
+function useNews(tokenId: number, linked: LinkedMood) {
+  const hello = useHello(), career = useDojoCareer();
+  const [came] = useState(() => {
+    const now = Date.now();
+    let told = 0;
+    try { told = Number(localStorage.getItem(toldKey(tokenId))) || 0; } catch { /* blocked */ }
+    return { now, told, lastSeen: useFriendship.getState().lastSeen, battles: career.history, races: career.races };
+  });
+  const fresh = isNewDay(came.lastSeen, came.now);
+  // What it is linked to has to be looked up first. If that takes too long, it says something else.
+  const [late, setLate] = useState(false), waiting = fresh && linked.linked && !linked.reading && !linked.error && !late;
+  useEffect(() => { const t = window.setTimeout(() => setLate(true), 4000); return () => window.clearTimeout(t); }, []);
+  useEffect(() => { if (fresh) try { localStorage.setItem(toldKey(tokenId), String(came.now)); } catch { /* blocked */ } }, [fresh, tokenId, came]);
+  const [news, setNews] = useState<string | null>(null);
+  // Settled once: a bubble shouldn't start again because a score came in.
+  useEffect(() => {
+    if (waiting || news !== null) return;
+    setNews(sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
+  }, [waiting, news, tokenId, came, linked, hello]);
+  return news;
+}
+
+/** Your favourite at the top of the home page. `gift`: it has something for you. `tell`: what it says as you open that. */
+export function HomeChat({ tokenId, name, linked, gift, tell }: { tokenId: number; name: string; linked: LinkedMood; gift: boolean; tell: string | null }) {
   const [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
-  const hello = useHello(), words = said ?? hello;
+  const news = useNews(tokenId, linked), [offers] = useState(gift);
+  const words = said ?? (news === null ? "" : offers ? `${news} I got you something. Press the bubble.` : news);
+  useEffect(() => { if (tell) setSaid(tell); }, [tell]);
   return (
     <>
       <div className="home-says" aria-live="polite"><Says name={name} words={words} thinking={thinking} /></div>
-      <ChatBox tokenId={tokenId} name={name} env={{ place: "in the meadow at the top of the home page" }} onSaid={setSaid} onThinking={setThinking} />
+      <ChatBox tokenId={tokenId} name={name} env={{ place: "in the meadow at the top of the home page", asked: tell ? questionFor() : undefined }} onSaid={setSaid} onThinking={setThinking} />
     </>
   );
 }
