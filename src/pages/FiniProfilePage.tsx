@@ -98,7 +98,10 @@ function Them({ tokenId }: { tokenId: number }) {
   }, [hour, tokenId]);
 
   // ---- what it says
-  const { hello } = useHello(tokenId, mine && !life.sleep && !fresh), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
+  // While its team is playing there is only one thing to talk about. It says so once, not again at every goal.
+  const board = life.game?.score, onNow = useRef("");
+  if (mine && board && life.game?.kind === "playing") onNow.current ||= board[0] > board[1] ? "Shh. We're winning." : board[0] < board[1] ? "There's still time. There's always still time." : "Shh. It's on.";
+  const { hello: usual } = useHello(tokenId, mine && !life.sleep && !fresh), hello = onNow.current || usual, [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
   useOpened(tokenId, mine && !life.sleep && !fresh ? hello : null);
   const hush = useRef<number>(), chatting = useRef(false), [nth, setNth] = useState(0);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
@@ -110,7 +113,15 @@ function Them({ tokenId }: { tokenId: number }) {
   }, []);
   const reply = useCallback((text: string) => { chatting.current = true; window.clearTimeout(hush.current); setSaid(text); }, []);
   useEffect(() => () => window.clearTimeout(hush.current), []);
-  const words = said ?? fresh?.words ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
+  const opening = fresh?.words ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
+  // The bubble hangs in front of the scoreboard, so once you've read it, it makes way.
+  const [read, setRead] = useState(""), scored = !!board;
+  useEffect(() => {
+    if (!scored || !opening) return;
+    const t = window.setTimeout(() => setRead(opening), bubbles(opening).reduce((ms, b) => ms + readingTime(b), 2800));
+    return () => window.clearTimeout(t);
+  }, [scored, opening]);
+  const words = said ?? (scored && read === opening ? "" : opening);
 
   const asleep = useRef(false);
   asleep.current = !!life.sleep;
