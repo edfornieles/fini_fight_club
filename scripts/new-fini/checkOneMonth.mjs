@@ -10,6 +10,11 @@ for (const id of [me, late]) await q("insert into auth.users values($1)", [id]);
 for (const f of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home", "0053_say_no_to_a_swap"])
   await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
 await db.exec(fs.readFileSync("scripts/new-fini/one-month-thirty.sql", "utf8"));
+const def = async () => (await q("select pg_get_functiondef('public.dojo_mat(uuid,text,int[],int,int,int,uuid,jsonb)'::regprocedure) as d"))[0].d;
+const before = await def();
+// Twice, because it must not matter.
+for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync("scripts/new-fini/one-in-ten.sql", "utf8"));
+assert.equal(await def(), before.replace("1.0/15", "1.0/10"), "nothing else changed");
 
 const as = (id) => db.exec(`reset role; set test.uid='${id}'; set role ${id ? "authenticated" : "anon"}`);
 const admin = async (sql) => { await db.exec("reset role"); await db.exec(sql); };
@@ -27,7 +32,7 @@ assert.deepEqual(await visitors(""), [], "nobody is told about him early");
 
 await month(-1, 27);
 const hits = await packs(3000);
-assert.ok(hits > 150 && hits < 250, `about 200 packs in 3,000 should have him, not ${hits}`);
+assert.ok(hits > 240 && hits < 360, `about 300 packs in 3,000 should have him, not ${hits}`);
 assert.equal((await visitors(""))[0].here, true);
 await admin(`update dojo_club set cards='{1077,1029,1081,${MARX}}' where player='${me}'`);
 
@@ -48,7 +53,7 @@ for (let i = 0; i < 100; i++) { await admin(`update dojo_club set cards='{${deck
 // One card short: he can take its place, and everyone they had stays.
 let met = 0;
 for (let i = 0; i < 300; i++) { await admin(`update dojo_club set cards='{${deck.slice(0, 29)}}', stars=250 where player='${me}'`); const { cards } = await mat(me, "pack"); assert.equal(cards.length, 30); assert.deepEqual(cards.slice(0, 29), deck.slice(0, 29)); met += cards.includes(MARX); }
-assert.ok(met > 5 && met < 45, `he should be there about 20 times in 300, not ${met}`);
+assert.ok(met > 12 && met < 52, `he should be there about 30 times in 300, not ${met}`);
 // Retiring one pays like others of its rarity.
 await admin(`update dojo_club set cards='{1077,1029,1081,${MARX}}', stars=0 where player='${me}'`);
 await as(me);

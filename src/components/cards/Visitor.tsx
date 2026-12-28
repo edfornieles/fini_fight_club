@@ -18,7 +18,7 @@ export function Visitor({ visitor, fini, have, signed }: { visitor: Dates; fini:
         <p className="visitor__left">{left(visitor, Date.now())}</p>
         <h2>{have ? `You found ${fini.name}` : `${fini.name} is in packs until ${until}`}</h2>
         {have ? <p>Yours to keep. After {until} he won't be in packs again.</p>
-          : <p>He turns up in about 1 pack in 15, so the more you play, the better your chances. After {until}, only a swap will do it.</p>}
+          : <p>He turns up in about 1 pack in 10, so the more you play, the better your chances. After {until}, only a swap will do it.</p>}
         {/* Packs opened on the device never have him: only the server deals visitors. */}
         {!have && !signed && <><p>You need to be logged in to find him.</p><button type="button" className="fb-button" onClick={() => setSigning(true)}>Log in</button></>}
       </div>
