@@ -50,6 +50,7 @@ export function readNorway(raw, { lat, lng, zone }, now = Date.now()) {
         code: codeOf(symbol), sleet: symbol.includes("sleet"), day,
         chance: known.probability_of_precipitation == null ? null : Math.round(known.probability_of_precipitation), mm: Math.round(((known.precipitation_amount ?? 0) / long) * 100) / 100,
         wind: Math.round(wind * 3.6), gust: gust == null ? null : Math.round(gust * 3.6), // outside the Nordic countries it doesn't say
+        ...(long > 1 && known.air_temperature_max != null ? { hi: known.air_temperature_max, lo: known.air_temperature_min } : {}), // the readings six hours apart miss the top of the day
         uv: day ? round((x.ultraviolet_index_clear_sky ?? 0) * (1 - (0.6 * cloud) / 100)) : 0,
       });
     }
