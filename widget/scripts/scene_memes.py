@@ -1,4 +1,4 @@
-"""Puts filmed Finiboos (stickers/filmed/c-*.bare.webp) into painted places (stickers/scenes/*.jpg) and tells a joke in a few shots. Needs Pillow.
+"""Puts filmed Finiboos (stickers/filmed/c-*.webp) into painted places (stickers/scenes/*.jpg) and tells a joke in a few shots. Needs Pillow.
    python3 widget/scripts/scene_memes.py <folder for the results> [id,id] [en,es,pt]
 The jokes are in widget/stickers/scene-memes.json. Places are 0 to 1 across the picture; an actor's `at` is where its feet stand, `tall` its height."""
 import json, sys
@@ -16,8 +16,10 @@ font = lru_cache(None)(lambda px: ImageFont.truetype(str(FONT), px))
 
 @lru_cache(None)
 def film(name):
-    im, out = Image.open(HERE / f"stickers/filmed/{name}.bare.webp"), []
-    for i in range(im.n_frames): im.seek(i); out.append(im.convert("RGBA"))
+    im, out = Image.open(HERE / f"stickers/filmed/{name}.webp"), []
+    for i in range(im.n_frames):
+        im.seek(i); f = im.convert("RGBA"); f.putalpha(f.getchannel("A").filter(ImageFilter.MinFilter(15)).filter(ImageFilter.GaussianBlur(1)))  # off with the white sticker edge
+        out.append(f)
     boxes = [f.getchannel("A").getbbox() for f in out]
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
     return [f.crop(box) for f in out]
@@ -50,6 +52,19 @@ def bubble(im, text, tip, mid):
     for i, l in enumerate(lines): d.text((cx, top + 20 + i * step), l, "#22183f", font(px), anchor="ma")
 
 
+def rocket(im, u):
+    """A small gold rocket curling away into the sky, with its smoke."""
+    way = lambda v: (S * (.42 + .42 * v), S * (.60 - .52 * v ** .8))
+    puffs = Image.new("RGBA", im.size); d = ImageDraw.Draw(puffs)
+    for i in range(26):
+        v = u * i / 26; x, y = way(v); r = 9 + (u - v) * 34 + (i % 3) * 3; d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 240, 250, int(225 * max(.15, 1 - (u - v) * .8))))
+    im.alpha_composite(puffs.filter(ImageFilter.GaussianBlur(3)))
+    big, x, y = Image.new("RGBA", (480, 480)), *way(u); d = ImageDraw.Draw(big)
+    d.polygon([(175, 300), (110, 400), (200, 370)], fill="#ff5f9e"); d.polygon([(305, 300), (370, 400), (280, 370)], fill="#ff5f9e")
+    d.polygon([(205, 370), (240, 460), (275, 370)], fill="#ff9d3a"); d.ellipse((170, 40, 310, 390), fill="#f5bd35"); d.ellipse((190, 60, 236, 360), fill="#ffe08a"); d.ellipse((205, 145, 275, 215), fill="#7fd4ff", outline="#fff6dc", width=10)
+    size = round(150 - 70 * u); pic = big.rotate(-32 - 14 * u, Image.BICUBIC).resize((size, size), Image.LANCZOS); im.alpha_composite(*_in(pic, round(x - size / 2), round(y - size / 2)))
+
+
 def shot(s, words, t, whole):
     u = t / s["secs"]; e = u * u * (3 - 2 * u)
     a, b = s.get("look", [.5, .5, 1]), s.get("to", s.get("look", [.5, .5, 1]))
@@ -57,6 +72,7 @@ def shot(s, words, t, whole):
     big = S * z; ox, oy = min(max(x * big - S / 2, 0), big - S), min(max(y * big - S / 2, 0), big - S)
     im = place(s["place"]).resize((S, S), Image.LANCZOS, box=(ox / big * 768, oy / big * 768, (ox + S) / big * 768, (oy + S) / big * 768)).convert("RGBA")
     if s.get("dark"): im = Image.blend(im, Image.new("RGBA", im.size, "#1a1030"), s["dark"])
+    if s.get("rocket"): rocket(im, u)
     for who in s["who"]:
         p, q = who["at"], who.get("goes", who["at"]); f = film(who["film"]); px, py = p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e
         pic = f[int((whole + who.get("late", 0)) * 15) % len(f)]; tall = who["tall"] * S * z; size = (max(1, round(pic.width * tall / f[0].height)), round(tall))
