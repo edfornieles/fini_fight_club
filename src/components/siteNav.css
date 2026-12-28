@@ -33,6 +33,8 @@ button.site-nav__account { background: none; color: inherit; }
   .site-nav-links a.site-nav__team { flex: 0 1 auto; min-width: 4em; }
   .site-nav--home .site-nav-links a { text-shadow: none; }
   .site-nav--home { height: 68px; }
+  /* The places would float on top of the keyboard, over whatever is being typed. */
+  @media (pointer: coarse) { body:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) .site-nav-links { display: none; } }
   :is(.site-nav--home, .site-nav--cover) .site-nav__logo { padding: 7px 10px 5px; }
   /* Room for the row along the bottom, on every page that has it. */
   body:has(.site-nav) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }

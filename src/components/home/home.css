@@ -159,3 +159,15 @@
 @media (prefers-reduced-motion: reduce) { .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }
 .home-hero__who p a { color: inherit; text-underline-offset: 4px; }
 
+/* ── Typing on a phone (hooks/useKeyboardRoom.ts) ──
+   The picture keeps its size and slides, so that the top of their head is always just under what they say. --head is where it is in the picture. */
+.home-scene { transition: transform 0.25s ease-out; }
+html[data-typing] { overflow: hidden; }
+.home:has(> .home-hero[data-typing]) { padding-top: var(--kept); }
+.home .home-hero[data-typing] { --say: clamp(72px, calc(var(--free) * 0.34), 124px); position: fixed; z-index: 250; inset: var(--pan, 0) 0 auto; height: var(--free); min-height: 0; max-height: none; }
+.home-hero[data-typing] .home-scene { height: var(--kept); transform: translateY(min(0px, calc(var(--say) + 10px - var(--head, 29%)))); }
+.home-hero[data-typing] :is(.home-hero__who, .them__dock, .them__fav) { display: none; }
+.home-hero[data-typing] .home-says { top: 10px; min-height: calc(var(--say) - 14px); max-width: calc(100vw - 32px); }
+.home-hero[data-typing] .home-says p { max-width: min(340px, calc(100vw - 32px)); padding: 10px 16px; font-size: 17px; line-height: 1.25; }
+.home-hero[data-typing] .home-chat { bottom: 10px; }
+@media (prefers-reduced-motion: reduce) { .home-scene { transition: none; } }
