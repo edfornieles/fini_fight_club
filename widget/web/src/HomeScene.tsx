@@ -11,7 +11,7 @@ import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import { isSoul, type Soul, soulPhase, STATES } from "../../../src/components/three/soul/states";
 import { Actor, type ActorApi, type OnMove } from "./Actor";
 import { FogLife } from "./FogLife";
-import { FootballLife, PLAYING } from "./FootballLife";
+import { FootballLife, livingAs } from "./FootballLife";
 import { FrostLife } from "./FrostLife";
 import { LIVING, MoneyLife } from "./MoneyLife";
 import { HeatLife } from "./HeatLife";
@@ -234,7 +234,7 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
   });
 
   const [seesIt, setSees] = useState(false);
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : soul ? soulView(soul) : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (soul ? true : game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (soul ? (isWrapped(soul) ? "wrapped" : undefined) : kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, city = isCity(land), stands = soul ? DAYS[soul].stance : kind ? (spell === "long" && WORN[kind]) || (kind === "rain" && city ? PAPER.clip : LIVES[kind].clip) : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : soul ? soulView(soul) : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (soul ? true : game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (soul ? (isWrapped(soul) ? "wrapped" : undefined) : kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, city = isCity(land), stands = soul ? DAYS[soul].stance : kind ? (spell === "long" && WORN[kind]) || (kind === "rain" && city ? PAPER.clip : LIVES[kind].clip) : game ? (seesIt ? livingAs(now ?? game).stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = soul ? DAYS[soul].mood : sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };

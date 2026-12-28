@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { livingAs, PLAYING } from "./FootballLife";
+import { MOOD_CLIP } from "./clips";
 import { FEEDS_A_DAY } from "../../../src/world/home";
 import { firstThirty, roster } from "../../../src/game/run/roster";
 
@@ -277,5 +279,15 @@ describe("chat", () => {
   it("answers with the real news", () => {
     const reading = { mood: "sad", subject: "Leeds", headline: "Raining, 9°C", detail: "", say: "I'm under a leaf.", sky: "rain", series: [], at: 0, problem: "", pose: "rain" } as const;
     expect(chat.reply("what's the weather?", { name: "Pip", reading: { ...reading, series: [] }, told: [], full: 3, hour: 12, hearts: 0 }, 0).text).toContain("raining, 9°C");
+  });
+});
+
+describe("a game that is on", () => {
+  const as = (us: number, them: number) => livingAs({ kind: "playing", score: [us, them] });
+  it("doesn't sing while they're losing", () => {
+    expect(as(1, 0)).toBe(PLAYING.playing);
+    expect(as(1, 1)).toBe(PLAYING.playing);
+    expect(as(1, 2).stance).toBe(MOOD_CLIP.sad);
+    expect(livingAs({ kind: "win", score: [2, 1] })).toBe(PLAYING.win);
   });
 });
