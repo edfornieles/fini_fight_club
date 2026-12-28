@@ -38,7 +38,7 @@ async function attach() {
   }
   throw new Error("the page never opened");
 }
-const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); waiting.set(++asked, r); socket.send(JSON.stringify({ id: asked, method, params })); });
+const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); const id = ++asked, late = setTimeout(() => { waiting.delete(id); r({ exceptionDetails: { exception: { description: "the page didn't answer for a minute: " + JSON.stringify(params).slice(0, 120) } } }); }, 60000); waiting.set(id, (v) => { clearTimeout(late); waiting.delete(id); r(v); }); socket.send(JSON.stringify({ id, method, params })); });
 const page = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
 async function until(expression, ms = 60000) { for (const end = Date.now() + ms; Date.now() < end;) { try { if (await page(expression)) return true; } catch { /* the page is still opening */ } await wait(500); } return false; }
 let dpr = 1;
@@ -62,22 +62,29 @@ const state = async () => JSON.parse(await page("FiniNative.load()"));
 
 // ---- the home screen, by what is on it
 function onScreen(match) {
+  let seen = "";
   for (let i = 0; i < 6; i++) {
     try {
-      sh("uiautomator dump /sdcard/ui.xml");
-      const xml = sh("cat /sdcard/ui.xml"), node = [...xml.matchAll(/<node [^>]+>/g)].map((m) => m[0]).find((n) => match.test(n));
+      sh("rm -f /sdcard/ui.xml");
+      const said = sh("uiautomator dump /sdcard/ui.xml 2>&1").trim(), xml = sh("cat /sdcard/ui.xml 2>/dev/null || true"), nodes = [...xml.matchAll(/<node [^>]+>/g)].map((m) => m[0]), node = nodes.find((n) => match.test(n));
       if (node) { const [a, b, c, d] = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return { x: (a + c) >> 1, y: (b + d) >> 1, node }; }
-    } catch { /* busy */ }
+      seen = nodes.length ? nodes.map((n) => n.match(/ text="([^"]+)"/)?.[1]).filter(Boolean).join(" | ").slice(0, 300) || `${nodes.length} things without words` : said;
+    } catch (e) { seen = String(e.stderr ?? e.message).slice(0, 200); }
   }
+  note(`not on the screen: ${match}. What is: ${seen}`);
   return null;
 }
 /** The home screen page with the widget on it. The launcher may have put it on the second page, and pressing home twice goes to the first. */
 async function goHome() {
-  sh("input keyevent KEYCODE_HOME");
-  await wait(4000);
-  if (onScreen(/widget:id\/name"/)) return;
-  drag(340, 300, 40, 300, 300);
-  await wait(2500);
+  for (let i = 0; i < 3; i++) {
+    sh("input keyevent KEYCODE_HOME");
+    await wait(4000);
+    if (onScreen(/widget:id\/name"/)) return;
+    drag(340, 300, 40, 300, 300);
+    await wait(2500);
+    if (onScreen(/widget:id\/name"/)) return;
+    shot(`lost-widget${i + 1}`);
+  }
 }
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
 
@@ -289,8 +296,10 @@ try {
   check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
   await wait(800);
   shot("17-settings");
-  await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");
+  await page("[...document.querySelectorAll('label.row')].find(l=>/Moving widget/.test(l.innerText)).querySelector('input').click()");
 
+  await until("JSON.parse(FiniNative.load()).still===true", 10000);
+  check("the widget is told to hold still", (await state()).still === true);
   await goHome();
   shot("20-widget");
   if (await tapScreen("feed on the widget", /widget:id\/feed"/)) shot("21-widget-fed");
