@@ -6,10 +6,13 @@ import { moodFor } from "../game/budMood";
 import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
 import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
-import { mindOf } from "../world/minds";
-import { useChatMemory } from "../state/chatMemoryStore";
+import { hopeOf, mindOf } from "../world/minds";
+import { thinkersOf } from "../world/thinkers";
+import { notesOf, useChatMemory } from "../state/chatMemoryStore";
+import { dayOf, readOut, weekAhead } from "../game/notes";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
+import { useAge } from "../state/ageStore";
 import { useDiary } from "../state/diaryStore";
 import { useEnergy } from "../state/energyStore";
 import { energyNow } from "../game/energy";
@@ -92,7 +95,9 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     if (isRude(t)) { talk.current?.resume(); return; }
     useFriendship.getState().visit(tokenId);
     const memory = useChatMemory.getState();
-    const before = memory.byFini[tokenId] ?? { lines: [], facts: [] };
+    const before = memory.byFini[tokenId] ?? { lines: [], notes: [] };
+    const shown = notesOf(tokenId).slice(0, 40), { justAsked } = memory;
+    if (justAsked) useChatMemory.setState({ justAsked: null });
     const last = before.lines[before.lines.length - 1];
     memory.add(tokenId, { role: "user", text: t, at: Date.now() });
     const history: Line[] = [...before.lines.slice(-13), { role: "user" as const, text: t, at: 0 }].map(({ role, text }) => ({ role, text }));
@@ -112,16 +117,21 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         body: JSON.stringify({
           history,
           fini: {
-            name, nickname, isBestBud,
+            name, nickname, isBestBud, age: useAge.getState().age,
             family: f ? CUTE_FAMILY[f.family]?.name : "",
             role: f ? ROLE_META[f.role]?.name : "",
             rarity: f ? rarityForFini(f).label : "",
             friendship: levelFor(points).level.name,
+            bond: levelFor(points).index,
             life: [...racesOf(book, now), ...battlesOf(tokenId, career.history, rec, now)],
             energy: Math.floor(energyNow(energy, Date.now())),
             memories: isBestBud ? memories.slice(0, 8).map((m) => `${ago(now - m.at)} ago: ${retold(m.text, won)}`) : [],
-            facts: before.facts,
+            notes: shown.map((n) => readOut(n, now)),
+            mayKeep: memory.may?.yes !== false,
+            confessed: !!before.confessed,
+            today: dayOf(now), week: weekAhead(now),
             surroundings: [
+              justAsked?.id === tokenId ? `When your friend turned up just now, you asked them: "${justAsked.words}" They may be answering it.` : "",
               env.asked ? `Today you asked your friend: "${env.asked}" They may be answering it, and you want to hear why they think so.` : "",
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",
@@ -132,6 +142,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
               pantryWords,
             ].filter(Boolean).join(" "),
             mind: mindOf(tokenId, f?.family),
+            hope: hopeOf(tokenId),
+            thinkers: thinkersOf(tokenId),
             lore: loreOf(tokenId, f?.family, name),
             ...(() => {
               const seen = useFriendship.getState().lastSeen;
@@ -159,7 +171,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
           setMicNote(more ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
           if (!more) talk.current?.stop();
         }
-        if (data.remember) useChatMemory.getState().learn(tokenId, data.remember);
+        if (data.notes?.length || data.confessed) useChatMemory.getState().learn(tokenId, data.notes ?? [], shown, !!data.confessed);
       } else if (r.status === 429) { reply = ENOUGH; talk.current?.stop(); }
       else if (r.status === 401) {
         talk.current?.stop();

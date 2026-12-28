@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { mayKeep, notesIn } from "../../api/_lib/keep.js";
+import { cleanBook, correct, forget, joinBooks, kept, markAsked, readOut, spelled, toAsk, weekAhead, write, type Book } from "./notes";
+
+const at = (day: number, h = 12) => new Date(2026, 11, day, h).getTime(), DAY = 864e5;
+let n = 0;
+const add = (b: Book, now: number, ...w: Parameters<typeof write>[1]) => write(b, w, kept(b, now), now, () => `n${++n}`);
+const exam = { do: "keep", kind: "day", text: "Has a maths exam", day: "2026-12-31", ask: "How did maths go?" } as const;
+const empty: Book = { notes: [] };
+
+describe("what may be written down", () => {
+  it.each(["Learning the drums", "Hates olives", "Has a maths exam", "Has a dog called Biscuit", "Wants to make films", "Best friend is called Maya", "In the school play", "Fell out with Maya", "Is reading Dune", "Goes to the cinema on Fridays", "Started a new job at a bakery", "Has a football trial"])("%s: yes", (t) => expect(mayKeep(t)).toBe(true));
+  it.each(["Goes to Hill Park School", "Attends Leeds University", "Lives at 14 Elm Street", "Email is a@b.com", "Phone is 07700 900 123", "Lives in SW1A 1AA", "Has asthma", "Feels depressed", "On a diet", "Is gay", "Is Muslim", "Votes Labour", "Mum has cancer", "Parents are getting divorced", "Maya told them a secret", "On Instagram as @floss99", "", null])("%s: no", (t) => expect(mayKeep(t)).toBe(false));
+  it("reads only the notes the model really wrote", () => {
+    const r = notesIn("Remember when we lost?\nCOMING UP 2025-01-01: Too late | Hm?\nLATELY: Has asthma\nFORGET 2\nLATELY: Rehearsing a play", { today: "2026-12-28" });
+    expect(r).toEqual({ said: "Remember when we lost?", confessed: false, notes: [{ do: "drop", n: 2 }, { do: "keep", kind: "now", text: "Rehearsing a play" }] });
+  });
+});
+
+describe("a Finiboo's notes", () => {
+  it("asks how it went once the day is over, and only once", () => {
+    const b = add(empty, at(28), exam);
+    expect(toAsk(b, at(31, 23))).toBeUndefined();
+    expect(toAsk(b, at(32, 8))?.ask).toBe("How did maths go?");
+    expect(toAsk(markAsked(b, b.notes[0].id, at(32, 8)), at(32, 9))).toBeUndefined();
+  });
+  it("tells how far off a day is", () => {
+    const b = add(empty, at(28), exam), [e] = b.notes;
+    expect(readOut(e, at(28))).toContain("on Thursday, in 3 days");
+    expect(readOut(e, at(31))).toContain("TODAY");
+    expect(readOut(e, at(32))).toContain("yesterday, and you haven't heard");
+    expect(weekAhead(at(28))).toMatch(/^today is Monday 2026-12-28, Tuesday 2026-12-29/);
+  });
+  it("lets go of what is stale, and keeps the rest", () => {
+    const b = add(add(add(empty, at(28), exam), at(28), { do: "keep", kind: "now", text: "Rehearsing a play" }), at(28), { do: "keep", kind: "fact", text: "Hates olives" });
+    expect(kept(b, at(28) + 16 * DAY)).toHaveLength(3);
+
+    expect(kept(b, at(28) + 18 * DAY)).toHaveLength(2);
+    expect(kept(b, at(28) + 60 * DAY).map((x) => x.text)).toEqual(["Hates olives"]);
+  });
+  it("doesn't write the same thing twice, and crosses out by number", () => {
+    const b = add(add(empty, at(28), { do: "keep", kind: "fact", text: "Hates olives" }), at(29), { do: "keep", kind: "fact", text: "hates olives." });
+    expect(kept(b, at(29))).toHaveLength(1);
+    expect(kept(add(b, at(29), { do: "drop", n: 1 }), at(29))).toEqual([]);
+  });
+  it("leaves none of the words of a deleted note, and other devices can't bring it back", () => {
+    const b = add(empty, at(28), exam), gone = forget(b, b.notes[0].id, at(29));
+    expect(JSON.stringify(gone)).not.toContain("maths");
+    for (const both of [joinBooks(gone, b, at(29)), joinBooks(b, gone, at(29))]) expect(kept(both, at(29))).toEqual([]);
+    expect(kept(joinBooks({ notes: [], cleared: at(29) }, b, at(30)), at(30))).toEqual([]);
+  });
+  it("takes the newer of two corrections, and drops a question that may no longer fit", () => {
+    const b = add(empty, at(28), exam), fixed = correct(b, b.notes[0].id, "Has a physics exam", at(29));
+    const [x] = kept(joinBooks(b, fixed, at(29)), at(29));
+    expect(x).toMatchObject({ text: "Has a physics exam", day: "2026-12-31" });
+    expect(x.ask).toBeUndefined();
+  });
+  it("reads a damaged store without falling over", () => {
+    expect(cleanBook({ notes: [null, { id: "a" }, { id: "b", kind: "day", text: "x", at: 1, edited: 1 }] })).toEqual({ notes: [], confessed: undefined, cleared: undefined });
+    expect(spelled({ b: 1, a: { d: 1, c: undefined } })).toBe(spelled({ a: { d: 1 }, b: 1 }));
+  });
+});

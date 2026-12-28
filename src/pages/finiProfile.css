@@ -56,7 +56,9 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
 .them__acts > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-ink); font: 500 16px var(--fb-font); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .them__facts form { display: flex; gap: 6px; width: 100%; margin-top: 4px; }
 .them__facts input { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px var(--fb-font); }
-.them__facts input:focus-visible { outline: 3px solid var(--fb-star); }
+.them__facts .them__age dd { display: block; }
+.them__facts select { min-height: 44px; max-width: 100%; margin: 4px 0; padding: 0 10px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px var(--fb-font); }
+.them__facts :is(input, select):focus-visible { outline: 3px solid var(--fb-star); }
 
 /* ── Today ── */
 /* A sheet of paper on the same table as the diary, in a pale version of their colour. */

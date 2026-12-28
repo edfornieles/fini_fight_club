@@ -145,6 +145,7 @@ def parts(b, look):
         dict(name="moustache", shape=moustache(b), box=((-0.5, 0.6, 0.0), (0.5, 0.98, 0.6)), ramp=TASH.get(look, TASH["classic"]), hold=head, faces=1800),
         dict(name="brows", shape=brows(b), box=((-0.4, 1.0, 0.0), (0.4, 1.3, 0.55)), ramp=TASH.get(look, TASH["classic"]), hold=head, faces=900),
     ]
+    if look == "dog": out = [p for p in out if p["name"] != "moustache"]  # ed, 28 December: not needed, and his own smile shows
     if look == "spectre": return out
     if dog:
         vest_colour = ["#5e0a12", "#9c121d", "#c01f28"] if look == "dog" else ["#3a2a8c", "#5f48d6", "#8d78ff"]
