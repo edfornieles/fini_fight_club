@@ -36,10 +36,13 @@ function named(words: string): Pick[] {
   return out;
 }
 
-/** `said`: their last messages. `known`: what it already knows, its notes and the team it's linked to. */
-export function teamsIn(said: string, known: readonly string[] = []): Pick[] {
-  if (!SPORT.test(said)) return [];
-  const now = named(said);
+/** "and who's next?" straight after a match is still about it. "i had toast" isn't. */
+const GOES_ON = /\b(next|they|them|their|who|when|play(s|ed|ing)?|again)\b/i;
+/** `said`: their last messages, the newest at the end. `known`: what it already knows, its notes and the team it's linked to. */
+export function teamsIn(said: string | readonly string[], known: readonly string[] = []): Pick[] {
+  const [last = "", before = ""] = [said].flat().reverse();
+  if (!SPORT.test(last) && !(GOES_ON.test(last) && SPORT.test(before))) return [];
+  const here = named(last), now = here.length ? here : named(before);
   return (now.length ? now : named(known.filter((k) => SPORT.test(k)).join(" . "))).slice(0, 2);
 }
 
@@ -60,7 +63,7 @@ export function resultLines(name: string, id: string, { results, next }: { resul
 
 const kept = new Map<string, { at: number; lines: Promise<string[]> }>();
 /** Undefined when no team we follow has come up. Empty when one has and its results can't be had just now. */
-export async function scoresFor(said: string, known: readonly string[], wait = 2000): Promise<string[] | undefined> {
+export async function scoresFor(said: string | readonly string[], known: readonly string[], wait = 2000): Promise<string[] | undefined> {
   const teams = teamsIn(said, known);
   if (!teams.length) return undefined;
   const now = Date.now(), all = teams.map((p) => {

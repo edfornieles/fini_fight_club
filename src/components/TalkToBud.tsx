@@ -167,7 +167,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
       const [{ forecastAt, forecastLines }, { scoresFor }] = await Promise.all([import("../lib/forecast"), import("../lib/teamTalk")]);
       const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot, turnedTo("sky", t) ? 3500 : 300));
       // Only their own words and what it knows are searched, here in the page. The scores people get a team's name, nothing else.
-      const recent = history.filter((l) => l.role === "user").slice(-2).map((l) => l.text).join(" . ");
+      const recent = history.filter((l) => l.role === "user").slice(-2).map((l) => l.text);
       const scores = await scoresFor(recent, [...shown.map((n) => n.text), linked.subject && linked.sourceId === "sports" ? `Our team is ${linked.subject}` : ""]);
       setScored(!!scores?.length);
       const now = Date.now(), won = rec?.won ?? 0;

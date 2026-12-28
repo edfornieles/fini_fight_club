@@ -22,6 +22,16 @@ describe("a team in the talk", () => {
     expect(names("chelsea won", ["Supports Liverpool"])).toEqual(["Chelsea"]);
   });
 });
+describe("the message before", () => {
+  const after = (last: string) => teamsIn(["did arsenal win", last]).map((p) => p.name);
+  it("counts only while they're still on about it", () => {
+    expect(after("and who's next?")).toEqual(["Arsenal"]);
+    expect(after("what was the score")).toEqual(["Arsenal"]);
+    expect(after("i had toast")).toEqual([]);
+    expect(after("chelsea won too")).toEqual(["Chelsea"]);
+    expect(teamsIn(["i live near arsenal", "who are you"])).toEqual([]);
+  });
+});
 describe("its results", () => {
   const now = Date.parse("2026-12-28T20:00Z"), game = (time: string, h: number | null, a: number | null, status: string, home = true, live_minute: number | null = null) => ({ home: home ? "Arsenal" : "Leeds", away: home ? "Leeds" : "Arsenal", home_slug: home ? "arsenal" : "leeds-united", away_slug: home ? "leeds-united" : "arsenal", home_score: h, away_score: a, status, live_minute, time });
   it("put its own score first, home or away", () => {
