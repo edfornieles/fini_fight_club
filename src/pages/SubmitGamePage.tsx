@@ -65,7 +65,7 @@ export function SubmitGamePage() {
             <li>It doesn't ask players for their details or let strangers chat</li>
             <li>It's fun the second time</li>
           </ul>
-          <p>No pack yet? <Link to="/make">Apply for one</Link></p>
+          <p>No pack yet? <Link to="/make">Get it here</Link></p>
         </div>
       </main>
       <FooterSection />

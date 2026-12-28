@@ -1,4 +1,4 @@
-/* /make: the idea on one side, the form on the other with a few Finiboos looking over the top of it. */
+/* /make: the words on one side, the download on the other with a few Finiboos looking over the top of it. */
 .make { background: var(--fb-club); color: #fff; font-family: var(--fb-font); }
 .make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
 .make h1 { margin: 0; font-size: clamp(52px, 7.6vw, 128px); font-weight: 700; line-height: 0.88; letter-spacing: -0.045em; text-wrap: balance; }
@@ -22,6 +22,7 @@
 .make fieldset input:checked + span { background: var(--fb-ink); color: #fff; }
 .make__form > .make__tick { grid-template-columns: 24px 1fr; gap: 12px; font-weight: 500; font-size: 16px; }
 .make__tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--fb-ink); }
+.make__example { display: block; width: 100%; height: auto; border-radius: var(--fb-radius-small); }
 .make__form .fb-button { min-height: 56px; font-size: 19px; background: var(--fb-star); color: var(--fb-ink); }
 .make__form .fb-button:hover { background: var(--fb-ink); color: #fff; }
 .make__form .fb-button:disabled { background: var(--fb-wash); color: var(--fb-quiet); cursor: default; }
