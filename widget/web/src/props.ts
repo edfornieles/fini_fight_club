@@ -351,7 +351,7 @@ const P = {
   trophy: { on: "chest", make: trophy, left: [0.27, 0.2, 0], right: [-0.27, 0.2, 0] },
   football: { on: "ground", make: () => group([-0.62, 0.2, 0.35], football()), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
   bloom: { on: "ground", make: () => { const o = pot(flower("#ffc629", 0.25, 0.62)); o.position.set(-0.86, 0.13, 0.1); return o; } },
-  giant: { on: "ground", make: () => group([0.62, 0, -0.1], flower("#ffc629", 0.36, 1.35)), tick: nodding },
+  giant: { on: "ground", make: () => group([0.6, 0, -0.1], flower("#ffc629", 0.29, 1.35)), tick: nodding },
   can: { on: "right", make: () => group([0, -0.06, 0.05], can()), tick: nodding },
   sprout: { on: "chest", make: () => pot(group([0, 0, 0], m(tube(0.016, [0, 0, 0], [0.01, 0.08, 0], [0, 0.16, 0]), "#5cb85f"), ...[-1, 1].map((k) => m(ball(1), "#7bd07a", [k * 0.075, 0.18, 0], [0, 0, k * 0.5], [0.085, 0.022, 0.05])))), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
   droop: { on: "chest", make: () => pot(flower("#ffc23a", 0.18, 0.3, 0.72)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
