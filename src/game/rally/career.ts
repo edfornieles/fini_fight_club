@@ -20,7 +20,7 @@ export const paints = [
  * - The same energy, gear, XP, closeness, daily jobs and weekly points as battles: see dojoStore.recordRace.
  * - Finishing last in Sunset/Moonlit leaves your Fini puffed out (-1 ⚡ more),
  *   mirroring a lost cup run. Meadow is always gentle.
- * For scale: a 3-card pack is 250 ⭐ and an Acorn Cup pays about 150 ⭐, win or lose.
+ * For scale: a 3-card pack is 250 ⭐ and an Acorn Cup pays about 125 ⭐ on average, won or lost.
  */
 export const prizes = [150, 100, 70, 45, 30];
 export const purse = [1, 1.6, 2.5];
