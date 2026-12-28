@@ -1,9 +1,9 @@
-name: Temporary sticker pictures
+name: Temporary event sticker pictures
 on:
   push:
-    branches: [claude/project-thread-8ct3c4]
+    branches: [claude/project-thread-ukwfhe]
     paths: ['look/go.txt']
-concurrency: { group: stickers, cancel-in-progress: true }
+concurrency: { group: event-stickers, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:

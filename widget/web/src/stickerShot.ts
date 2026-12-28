@@ -1,5 +1,6 @@
 /** Photographs stickers, one frame at a time: a real Finiboo on nothing, with a white edge and a word or two. See widget/scripts/stickers.mjs. */
 import { AnimationMixer, DirectionalLight, HemisphereLight, type Object3D, OrthographicCamera, Quaternion, Scene, type SkinnedMesh, Vector3, WebGLRenderer, Matrix4 } from "three";
+import events from "../../stickers/events.json";
 import moments from "../../stickers/moments.json";
 import fredoka from "../../../api/_lib/Fredoka-SemiBold.ttf?url";
 import { type Look, wearLook } from "./faces";
@@ -8,7 +9,7 @@ import { dress, type PropName } from "./props";
 import { type FxName, start } from "./stickerFx";
 
 export type Moment = {
-  id: string; fini: number; words: string; emoji: string[]; /** Read out to anyone who can't see it. */ alt: string;
+  id: string; fini: number; words: string; /** The same thing as people say it elsewhere. */ also?: Partial<Record<"es" | "pt", string>>; emoji: string[]; /** Read out to anyone who can't see it. */ alt: string;
   clip: string; /** Which seconds of the move, and how fast. */ from: number; secs: number; speed?: number;
   /** When each face starts, in seconds of the sticker. */ faces: [number, FaceName | Look][];
   /** The moment to stop on: WhatsApp plays a sticker a few times, then rests on its first frame. */ key?: number;
@@ -55,8 +56,8 @@ export async function stickerShot() {
     return sheet.toDataURL("image/png");
   }
 
-  async function load(id: string) {
-    const found = (moments as unknown as Moment[]).find((x) => x.id === id)!, it = PLAIN ? { ...found, words: "" } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
+  async function load(name: string) {
+    const [id, tongue] = name.split("."), found = [...(moments as unknown as Moment[]), ...(events as unknown as Moment[])].find((x) => x.id === id)!, it = PLAIN ? { ...found, words: "" } : tongue ? { ...found, words: found.also![tongue as "es" | "pt"]! } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
     const body = await finiBody(it.fini), mixer = new AnimationMixer(body), clip = await move(it.clip);
     // The end of the move melts into the bit just before its start, so it goes round without a jump.
     const one = mixer.clipAction(clip), two = mixer.clipAction(clip.clone());

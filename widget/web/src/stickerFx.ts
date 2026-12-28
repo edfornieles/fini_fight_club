@@ -182,6 +182,44 @@ export const FX = {
       g.getObjectByName("treat")!.rotation.z = Math.sin(u * TAU * 2) * 0.2;
     },
   },
+  /** Three fireworks, one after another, all clear of its face. */
+  fireworks: {
+    on: "ground",
+    make: () => many(36, (i) => m(ball(i % 2 ? 0.045 : 0.034), skin([["#ff4f7e", "#ffce3a"], ["#7a5cf0", "#4fc3ff"], ["#ff8a3c", "#22c3a6"]][Math.floor(i / 12)][i % 2], 0.3, 0.6))),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const n = Math.floor(i / 12), [x, y] = [[-0.95, 1.5], [0.98, 1.25], [0.72, 1.95]][n], v = frac(u + n / 3), a = (i % 12) * (TAU / 12), far = (1 - (1 - v) ** 3) * (i % 2 ? 0.4 : 0.27);
+      c.position.set(x + Math.sin(a) * far, y + Math.cos(a) * far - v * v * 0.1, 0.1);
+      c.scale.setScalar(bump(v, 9, 2.2));
+    }),
+  },
+  /** Fat snowflakes, blue enough to show up on white. */
+  flakes: {
+    on: "ground",
+    make: () => many(12, () => { const ice = skin("#7cc8ff", 0.35, 0.4); return group([0, 0, 0], ...[0, 1, 2].map((k) => m(soft(0.17, 0.034, 0.03, 0.012), ice, [0, 0, 0], [0, 0, (k * Math.PI) / 3]))); }),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const v = frac(u + i * 0.618), side = i % 2 ? 1 : -1;
+      c.position.set(side * (0.68 + ((i * 5) % 6) * 0.09) + Math.sin(u * TAU + i) * 0.06, 2 - v * 1.85, 0.2);
+      c.rotation.z = side * u * TAU / 3 + i; // a sixth of a turn looks the same
+      c.scale.setScalar(bump(v, 7, 6) * (0.8 + (i % 3) * 0.2));
+    }),
+  },
+  /** Two red lanterns, swinging. */
+  lanterns: {
+    on: "ground",
+    make: () => many(2, () => group([0, 0, 0], m(rod(0.01, 0.3), "#b8862b", [0, 0.31, 0]), m(ball(0.2), skin("#ee2f3f", 0.35, 0.35), [0, 0, 0], [0, 0, 0], [1.1, 0.85, 1.1]), ...[-1, 1].map((k) => m(rod(0.1, 0.04), GOLDEN, [0, k * 0.165, 0])), ...[-0.03, 0, 0.03].map((x) => m(rod(0.011, 0.17), GOLDEN, [x, -0.26, 0])))),
+    tick: (g, u) => g.children.forEach((c, i) => { c.position.set(i ? 0.92 : -0.92, i ? 1.5 : 1.68, 0); c.rotation.z = Math.sin(u * TAU + i * 1.4) * 0.13; }),
+  },
+  /** Golden flames all round it: plenty of aura. */
+  aura: {
+    on: "ground",
+    make: () => many(17, (i) => m(DROP, skin(i % 2 ? "#ffce3a" : "#ff9d3c", 0.4, 0.6))),
+    tick: (g, u) => g.children.forEach((c, i) => {
+      const a = ((i / 16) * 2 - 1) * 2.35, beat = 0.5 + 0.5 * Math.sin(u * TAU * 3 + i * 2.1);
+      c.position.set(Math.sin(a) * (0.86 + beat * 0.05), 0.92 + Math.cos(a) * (0.98 + beat * 0.06), -0.45);
+      c.rotation.z = -a * 0.75;
+      c.scale.set(1.5, 1.9 + beat * 1.3, 1.5);
+    }),
+  },
   /** One good idea. */
   bulb: {
     on: "head", make: () => group([0.5, 1.62, 0.1], m(ball(0.15), skin("#ffe26a", 0.2, 0.55)), m(rod(0.075, 0.09), skin("#b9b1c6", 0.3), [0, -0.16, 0]), ...Array.from({ length: 7 }, (_, i) => { const a = (i - 3) * 0.62; return m(soft(0.03, 0.1, 0.02, 0.01), flat("#ffce3a"), [Math.sin(a) * 0.26, Math.cos(a) * 0.26, 0], [0, 0, -a]); })),

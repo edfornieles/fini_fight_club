@@ -2,7 +2,7 @@
  *  The website draws it in big pixels (public/face); up close, on a phone, those look like blocks. */
 import { CanvasTexture, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace, type Vector3 } from "three";
 
-export type Eyes = "own" | "happy" | "closed" | "sleepy" | "wide" | "hearts" | "stars" | "sad" | "asleep" | "cross" | "welling" | "weeping";
+export type Eyes = "own" | "happy" | "closed" | "sleepy" | "wide" | "hearts" | "stars" | "sad" | "asleep" | "cross" | "welling" | "weeping" | "wink";
 export type Mouth = "smile" | "grin" | "open" | "munch" | "flat" | "frown" | "o" | "wavy" | "smug" | "snooze" | "wobble" | "sob" | "yawn";
 export type Brows = "none" | "raised" | "worried" | "cross";
 export type Look = { eyes: Eyes; mouth: Mouth; brows: Brows };
@@ -52,6 +52,8 @@ const EYE_ART: Record<Eyes, (c: Pen, side: number) => void> = {
     c.restore();
     line(c, 13, () => { c.moveTo(-31, 0); c.quadraticCurveTo(0, -5, 31, 0); });
   },
+  /** One shut, one open. */
+  wink: (c, side) => (side < 0 ? EYE_ART.own(c, side) : EYE_ART.happy(c, side)),
   asleep: (c) => line(c, 14, () => { c.moveTo(-28, -2); c.quadraticCurveTo(0, 30, 28, -2); }),
   wide: (c) => { blob(c, 0, 0, 36, 39); blob(c, -11, -14, 11, 12, "#fff"); blob(c, 13, 14, 5.5, 6, "#fff"); },
   hearts: (c) => {

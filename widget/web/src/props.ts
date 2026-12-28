@@ -330,6 +330,20 @@ const popcorn = () => {
     ...Array.from({ length: 16 }, (_, i) => m(ball(1), i % 3 ? "#fff3c9" : "#ffdf86", [Math.cos(i * 2.4) * 0.042 * Math.sqrt(i), 0.17 - i * 0.0035, Math.sin(i * 2.4) * 0.042 * Math.sqrt(i)], [i, i * 2, 0], [0.058, 0.046, 0.052])));
 };
 
+/** A letter somebody sent, shut with a heart. */
+export const loveLetter = () => group([0, 0.42, 0.52], m(soft(0.5, 0.34, 0.035, 0.015), skin("#fff4ec", 0.6)),
+  m(cut((s) => { s.moveTo(-0.24, 0.16); s.lineTo(0.24, 0.16); s.lineTo(0, -0.035); }, 0.012, 0.008), skin("#ffc3d6", 0.5), [0, 0, 0.02]),
+  m(cut((s) => { s.moveTo(0, -0.075); s.bezierCurveTo(-0.135, 0.015, -0.068, 0.11, 0, 0.042); s.bezierCurveTo(0.068, 0.11, 0.135, 0.015, 0, -0.075); }, 0.02, 0.012), skin("#ff3f78", 0.3, 0.35), [0, -0.025, 0.045]));
+/** A red envelope for Lunar New Year. The gold is a plain blossom, not writing. */
+export const redEnvelope = () => group([0, 0.44, 0.52], m(soft(0.32, 0.46, 0.035, 0.015), skin("#e5263a", 0.4, 0.22)), m(soft(0.33, 0.02, 0.042, 0.006), GOLD, [0, 0.12, 0]),
+  ...[0, 1, 2, 3, 4].map((i) => m(ball(1), GOLD, [Math.sin(i * 1.2566) * 0.055, -0.05 + Math.cos(i * 1.2566) * 0.055, 0.022], [0, 0, 0], [0.036, 0.036, 0.014])), m(ball(1), "#fff3c4", [0, -0.05, 0.03], [0, 0, 0], [0.02, 0.02, 0.012]));
+/** Carnival feathers, standing up behind the head. */
+const plumes = () => {
+  const feather = cut((s) => { s.moveTo(0, 0); s.bezierCurveTo(-0.13, 0.16, -0.11, 0.4, 0, 0.52); s.bezierCurveTo(0.11, 0.4, 0.13, 0.16, 0, 0); }, 0.016, 0.01), paint = ["#ff4f9a", "#ffce3a", "#22c3a6", "#7a5cf0", "#22c3a6", "#ffce3a", "#ff4f9a"];
+  return group([0, 0, -0.16], ...paint.map((c, i) => { const a = (i - 3) * 0.36; return group([Math.sin(a) * 0.2, Math.cos(a) * 0.12 - 0.12, -Math.abs(i - 3) * 0.022], Object.assign(m(feather, skin(c, 0.55, 0.25)), { name: `plume${i}` }), m(ball(0.035), GOLD, [Math.sin(a) * 0.4, Math.cos(a) * 0.4, 0.03])).rotateZ(0); }));
+};
+const swaying = (g: Object3D, u: number) => g.children.forEach((c, i) => { const f = c.getObjectByName(`plume${i}`); if (f) f.rotation.z = -(i - 3) * 0.36 + wobble(u * 2 + i * 0.12) * 0.05; });
+
 const hearts = () => {
   const h = cut((s) => { s.moveTo(0, -0.1); s.bezierCurveTo(-0.18, 0.02, -0.09, 0.145, 0, 0.055); s.bezierCurveTo(0.09, 0.145, 0.18, 0.02, 0, -0.1); }, 0.03, 0.02);
   return group([0, 0.75, 0.3], ...[0, 1, 2, 3].map((i) => m(h, skin(i % 2 ? "#ff8fb4" : "#ff4f86", 0.3, 0.35))));
@@ -381,6 +395,9 @@ const P = {
   hat: { on: "head", make: partyHat, above: -0.05 },
   posy: { on: "right", make: () => group([0, -0.12, 0.04], flower("#ff8fb4", 0.16, 0.5, -0.62)), tick: (o, u) => { o.rotation.z = 0.12 + wobble(u) * 0.05; } },
   popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
+  letter: { on: "chest", make: loveLetter, left: [0.25, -0.02, 0], right: [-0.25, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.06; } },
+  envelope: { on: "chest", make: redEnvelope, left: [0.17, -0.02, 0], right: [-0.17, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
+  plumes: { on: "head", make: plumes, tick: swaying },
   strawberry: { on: "chest", make: strawberry, left: [0.14, -0.1, 0], right: [-0.14, -0.1, 0] },
 } satisfies Record<string, Prop>;
 

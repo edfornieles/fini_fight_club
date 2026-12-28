@@ -1,5 +1,0 @@
-page: Failed to load resource: the server responded with a status of 404 (Not Found)
-yes 33 frames 17s
-hmm 39 frames 14s
-hungry 39 frames 16s
-morning 46 frames 20s

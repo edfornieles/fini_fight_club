@@ -1,12 +1,15 @@
-node widget/scripts/stickers.mjs $1/6 plain
+set -x
+[ $1 = 0 ] && node widget/scripts/stickers.mjs moves fin_custom_cantlook,fin_distresssway,fin_mope,fin_shiver,fin_neutral_littlecold,fin_supersad_laying,fin_bored,fin_happy_dancesequence,fin_custom_plop,fin_custom_whosthere
+node widget/scripts/stickers.mjs $(echo "newyear,never gohome,friday,whatever wink,valentine lunar,nottoday carnaval,aura freezing,spill" | cut -d' ' -f$(($1+1)))
+mkdir -p look/first; cp widget/stickers/out/moves/*.png look/first/ 2>/dev/null
 cat > /tmp/f.py <<'P'
-import glob,os
 from pathlib import Path
 from PIL import Image
-for d in Path("widget/stickers/out/plain").iterdir():
-    fs=[Image.open(f).convert("RGBA").resize((240,240),Image.LANCZOS) for f in sorted(glob.glob(f"{d}/sticker-*.png"))]
-    W=Image.new("RGBA",(240*8,240*((len(fs)+7)//8)))
-    for i,f in enumerate(fs): W.paste(f,(i%8*240,i//8*240))
-    os.makedirs("look/plain",exist_ok=True); W.save(f"look/plain/{d.name}-{len(fs)}.webp",lossless=True); Image.open(d/"bare-000.png").save(f"look/plain/{d.name}-bare.png")
+for d in Path("widget/stickers/out").iterdir():
+    fs=sorted(d.glob("sticker-*.png"))
+    if not fs: continue
+    W=Image.new("RGB",(300*6,300),"#c9b8ff")
+    for i in range(6): f=Image.open(fs[i*len(fs)//6]).convert("RGBA").resize((300,300)); W.paste(f,(i*300,0),f)
+    W.save(f"look/first/{d.name}.webp",quality=85)
 P
 python3 /tmp/f.py
