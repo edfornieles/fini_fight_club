@@ -19,6 +19,14 @@
       "destination": "/api/share?code=:code"
     },
     {
+      "source": "/live/:room",
+      "destination": "/api/share?live=:room"
+    },
+    {
+      "source": "/live/:room/:code",
+      "destination": "/api/share?live=:room&code=:code"
+    },
+    {
       "source": "/visit/:fini",
       "destination": "/api/share?visit=:fini"
     },

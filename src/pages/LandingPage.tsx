@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { HomeHero } from "../components/home/HomeHero";
 import { HomeApp } from "../components/home/HomeApp";
 import { HomeGames } from "../components/home/HomeGames";
+import { HomeMakers } from "../components/home/HomeMakers";
 import "../styles/finiboo.css";
 import "../components/home/home.css";
 
@@ -22,6 +23,7 @@ export function LandingPage() {
       <HomeHero favourite={myBud} />
       <HomeApp />
       <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
+      <HomeMakers />
       <StoreSection />
       {!myBud && <ExploreSection />}
       <FooterSection />

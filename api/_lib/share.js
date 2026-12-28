@@ -57,6 +57,17 @@ export function teamIds(code) {
 /** What a shared link is about. Anything unexpected falls back to the general card. */
 export function readShare(params) {
   const code = params.get("code") ?? "";
+  if (params.has("live")) {
+    const room = params.get("live") ?? "", team = teamIds(code);
+    const names = team?.map((id) => FINIS[id][0]);
+    return {
+      ids: team ?? ["1077", "1207", "1034"],
+      title: "Play me on Finiboo.",
+      text: names ? `${names[0]}, ${names[1]} and ${names[2]} are waiting. You pick the game.` : "You pick the game.",
+      to: /^[a-z2-9]{10}$/.test(room) ? `/versus#${room}${team ? "/" + code : ""}` : "/versus",
+      query: `live=1${team ? "&code=" + encodeURIComponent(code) : ""}`,
+    };
+  }
   const team = teamIds(code);
   if (team) {
     const names = team.map((id) => FINIS[id][0]);
@@ -71,20 +82,20 @@ export function readShare(params) {
   if (params.has("puzzle")) {
     const score = params.get("score") ?? "";
     const ids = trio((params.get("trio") ?? "").split("-"));
-    if (ids && /^\d{1,3}$/.test(score)) {
+    if (ids && /^\d$/.test(score)) {
       return {
         ids,
-        title: `I scored ${Number(score)} on the weekly puzzle`,
-        text: "Same three Finiboos for everyone. Can you beat it?",
-        to: "/run#weekly",
+        title: `Cup of the day: ${score} of 9 still standing`,
+        text: "Everyone gets the same three Finiboos and the same boss. Your turn.",
+        to: "/run#daily",
         query: `puzzle=1&score=${score}&trio=${ids.join("-")}`,
       };
     }
     return {
-      ids: ["1214", "1095", "1034"],
-      title: "This week's Finiboo puzzle",
-      text: "Same three Finiboos for everyone. What's your best score?",
-      to: "/run#weekly",
+      ids: ids ?? ["1214", "1095", "1034"],
+      title: "Cup of the day",
+      text: "Everyone gets the same three Finiboos and the same boss. One go a day.",
+      to: "/run#daily",
       query: "puzzle=1",
     };
   }

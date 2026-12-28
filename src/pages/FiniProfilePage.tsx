@@ -3,29 +3,35 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { AboutThem } from "../components/fini/AboutThem";
+import { A_TREAT } from "../components/fini/treats";
+import { Stitches } from "../components/fini/Stitches";
 import { TheirName } from "../components/fini/TheirName";
 import { lifeOf } from "../components/fini/life";
+import { arrivalOf, settled } from "../components/soul/arrival";
+import { Keepsake } from "../components/soul/Keepsake";
 import type { Doing, Rally } from "../components/fini/LivingScene";
 import { ChatBox, Says, useHello } from "../components/home/HomeChat";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
-import { PANTRY_SNACKS, type SnackKind } from "../game/energy";
+import { MAX_ENERGY, PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { roster } from "../game/run/roster";
 import { seasonAt, specialAt } from "../../widget/web/src/seasons";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useNarrow } from "../hooks/useNarrow";
+import { bubbles, readingTime } from "../lib/bubbles";
 import { clanColor } from "../lib/clanColor";
 import { currentPhase } from "../lib/daylight";
 import { guessSpot, partAt } from "../lib/dayparts";
 import { setVoiceMuted, speakCute, voiceMuted } from "../lib/finiBabble";
-import { plain } from "../lib/moodSources";
 import { aboutWeather } from "../lib/weather";
+import { NotFoundPage } from "./NotFoundPage";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEnergy } from "../state/energyStore";
 import { remember } from "../state/diaryStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useFriendship } from "../state/friendshipStore";
-import { favouriteFood } from "../world/home";
+import { useHome } from "../state/homeStore";
+import { favouriteFood, feedsLeft } from "../world/home";
 import "../styles/finiboo.css";
 import "../components/home/home.css";
 import "./finiProfile.css";
@@ -41,10 +47,14 @@ const FED: Record<SnackKind, string> = {
 export function FiniProfilePage() {
   const tokenId = Number(useParams().tokenId);
   if (!Number.isInteger(tokenId) || tokenId <= 0 || tokenId > 10_000) return <Navigate to="/collection" replace />;
-  return <Them key={tokenId} tokenId={tokenId} />;
+  return <Known key={tokenId} tokenId={tokenId} />;
 }
 
-const TREAT: Record<SnackKind, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "chamomile tea", lucky_charm: "a lucky charm", honey: "honey", fizzy_pop: "fizzy pop", picnic: "a whole picnic" };
+/** Only the ones in the game so far, and any you own. */
+function Known({ tokenId }: { tokenId: number }) {
+  const ours = useAccount((s) => [...(s.starters ?? []), ...s.bench].includes(tokenId));
+  return ours || roster.some((f) => f.tokenId === tokenId) ? <Them tokenId={tokenId} /> : <NotFoundPage what="This Finiboo" />;
+}
 
 /** The first look of a morning finds it still in bed. Once a day each, on this device. */
 const wokeKey = (id: number) => `fini.woke.${id}`;
@@ -67,12 +77,16 @@ function Them({ tokenId }: { tokenId: number }) {
   const phase = new URLSearchParams(location.search).has("sky") ? currentPhase() : partAt(now, spot);
 
   const { pantry, energyOf, feed, feedTeam } = useEnergy();
-  const loves = favouriteFood(tokenId);
+  const loves = favouriteFood(tokenId), left = energyOf(tokenId), full = left >= MAX_ENERGY, closer = useHome((s) => feedsLeft(s.home, tokenId) > 0);
   const treats = useMemo(() => !mine ? [] : (Object.keys(PANTRY_SNACKS) as SnackKind[]).filter((t) => pantry[t])
     .sort((a, b) => Number(b === loves) - Number(a === loves) || pantry[b]! - pantry[a]!), [mine, pantry, loves]);
 
   const [woken, setWoken] = useState(() => wokenToday(tokenId)), hour = now.getHours();
-  const life = lifeOf(linked, { hour, tired: mine && energyOf(tokenId) === 0, woken });
+  // Straight from being given something to care about: wide awake, whatever the hour, and full of it.
+  const [fresh] = useState(() => arrivalOf(tokenId));
+  useEffect(() => { if (!fresh) return; const t = window.setTimeout(() => speakCute(fresh.words, tokenId, "happy"), 900); return () => { window.clearTimeout(t); settled(); }; }, [fresh, tokenId]);
+  const lives = lifeOf(linked, { hour: fresh ? 12 : hour, tired: mine && energyOf(tokenId) === 0, woken });
+  const life = fresh && lives.mood === "calm" ? { ...lives, mood: "happy" as const } : lives;
   const wake = useCallback(() => {
     if (hour < 5 || hour >= 11) return;
     try { localStorage.setItem(wokeKey(tokenId), new Date().toDateString()); } catch { /* blocked */ }
@@ -81,17 +95,17 @@ function Them({ tokenId }: { tokenId: number }) {
 
   // ---- what it says
   const hello = useHello(), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
-  const hush = useRef<number>();
+  const hush = useRef<number>(), chatting = useRef(false);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
   const say = useCallback((text: string) => {
     window.clearTimeout(hush.current);
     setSaid(text);
     speakCute(text, tokenId, "happy");
-    hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), 4200 + text.length * 45);
+    hush.current = window.setTimeout(() => setSaid((s) => (s === text ? "" : s)), bubbles(text).reduce((ms, b) => ms + readingTime(b), 2800));
   }, [tokenId]);
-  const reply = useCallback((text: string) => { window.clearTimeout(hush.current); setSaid(text); }, []);
+  const reply = useCallback((text: string) => { chatting.current = true; window.clearTimeout(hush.current); setSaid(text); }, []);
   useEffect(() => () => window.clearTimeout(hush.current), []);
-  const words = said ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
+  const words = said ?? fresh?.words ?? (life.sleep ? "" : mine ? hello : "Hello. Have we met?");
 
   const asleep = useRef(false);
   asleep.current = !!life.sleep;
@@ -99,36 +113,45 @@ function Them({ tokenId }: { tokenId: number }) {
     if (!mine) return;
     useFriendship.getState().visit(tokenId);
     const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);
-    const found = isBud && !asleep.current ? useEnergy.getState().claimBudGift(tokenId) : null;
-    const tell = found && window.setTimeout(() => say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`), 7000);
+    const found = isBud && !asleep.current && !fresh ? useEnergy.getState().claimBudGift(tokenId) : null;
+    const tell = found && window.setTimeout(() => { if (!chatting.current) say(`I found you a treat. ${PANTRY_SNACKS[found].name}. It's in the cupboard.`); }, 7000);
     return () => { window.clearTimeout(t); if (tell) window.clearTimeout(tell); };
-  }, [mine, isBud, tokenId, say]);
+  }, [mine, isBud, tokenId, say, fresh]);
 
   // ---- what you do together
   const [doing, setDoing] = useState<Doing>(""), [rally, setRally] = useState<Rally | null>(null), [quiet, setQuiet] = useState(voiceMuted);
   const start = (what: Doing) => { setRally(null); setSaid(""); setDoing(doing === what ? "" : what); };
+  // The icon that started it ends it, and so does Escape. A ball nobody has touched for a while is put away.
+  useEffect(() => {
+    if (!doing) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setDoing(""); };
+    window.addEventListener("keydown", key);
+    const t = doing === "play" && (!rally || rally.over) ? window.setTimeout(() => setDoing(""), 20_000) : undefined;
+    return () => { window.removeEventListener("keydown", key); window.clearTimeout(t); };
+  }, [doing, rally]);
   function give(what: SnackKind) {
-    const full = energyOf(tokenId);
+    const had = energyOf(tokenId);
     const ate = what === "picnic" ? feedTeam([tokenId, ...(starters ?? []).filter((x) => x !== tokenId)].slice(0, 3)) : !!feed(tokenId, what);
     window.setTimeout(() => say(!ate ? "I'm full. Save it for later?" : what === loves ? `${PANTRY_SNACKS[what].name}. My favourite. You remembered.` : FED[what]), ate ? 2300 : 0);
-    if (ate) remember("fed", "", `Was given ${TREAT[what]}${full ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
+    if (ate) remember("fed", "", `Was given ${A_TREAT[what]}${had ? "" : " in my hour of need"}. ${what === loves ? "My favourite. Somebody has been paying attention." : "Gone in four seconds. A personal best."}`, [tokenId]);
     return ate;
   }
+  const tired = mine && left < 2;
   const played = useCallback((r: Rally) => {
     setRally(r);
     if (!r.over) return;
     if (mine && r.hits > 0) useFriendship.getState().play(tokenId);
+    if (tired) return say(r.isBest && r.score > 5 ? "Our best ever. I'll celebrate lying down." : "That's my last bounce. Have you got a snack?");
     say(r.isBest && r.score > 5 ? "That's our best ever." : r.hits > 9 ? "I need a lie down." : r.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small.");
-  }, [mine, tokenId, say]);
+  }, [mine, tokenId, say, tired]);
 
-  const about = linked.linked ? [linked.subject, plain(linked.headline)].filter(Boolean) : [];
   const sky = linked.weather ? aboutWeather(linked.weather).word : "";
   return (
     <div className="home them" style={{ "--fb-theirs": clanColor(fini?.clan) } as CSSProperties}>
       <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
-            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} lift={narrow ? 0.07 : 0} frame={frame}
+            <LivingScene tokenId={tokenId} life={life} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
               onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
               onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
           </Suspense>
@@ -137,19 +160,22 @@ function Them({ tokenId }: { tokenId: number }) {
         <div className="home-says" aria-live="polite">{(!doing || said) && <Says name={name} words={words} thinking={thinking} />}</div>
 
         {!doing && (
-          <div className="home-hero__who" style={{ "--letters": name.length } as CSSProperties}>
+          <div className="home-hero__who">
             <TheirName tokenId={tokenId} name={name} given={fini?.name} mine={mine} />
-            {linked.weather ? <p>{linked.subject}. {sky}, {Math.round(linked.tempC ?? 0)}°C</p>
-              : about.length ? <p>{linked.sourceId === "sports" || linked.sourceId === "game" ? about[1] || about[0] : about[0]}</p>
-              : mine ? <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>
-              : fini && <p>{fini.clan}</p>}
+            {linked.tempC != null && <p className="them__temp"><b>{Math.round(linked.tempC)}°C</b>{sky && ` ${sky.toLowerCase()}`}</p>}
+            {mine && <p className="them__fed"><Stitches left={left} />{full ? "Full" : left > 2 ? "Could eat" : left ? "Hungry" : "Worn out. Needs a treat"}</p>}
+            {/* Apart from the temperature, what they're linked to is told by the place, the diary and what they say, not by a headline here. */}
+            {fresh ? <Keepsake of={fresh} name={name} /> : mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
           </div>
         )}
 
         {doing === "feed" && (
-          <p className="them__tip">{treats.length
-            ? <>Drag a treat to {name}<small>{treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></>
-            : <>The cupboard's empty<small><Link to="/pantry">Get treats with your stars</Link>, or win some in a cup.</small></>}</p>
+          <div className="them__tip">
+            <Stitches left={left} />
+            {full && !closer ? <p>{name} is full<small>Keep your treats for later.</small></p>
+              : !treats.length ? <p>The cupboard's empty<small><Link to="/pantry">Get treats with your stars</Link>, or win some in a cup.</small></p>
+              : <p>{full ? `${name} is full` : `Drag a treat to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
+          </div>
         )}
         {doing === "play" && (
           <div className="them__score" aria-live="polite">
@@ -170,18 +196,19 @@ function Them({ tokenId }: { tokenId: number }) {
 
         {/* Small and quiet, on the edge, as in the app. */}
         <div className="them__dock" role="toolbar" aria-label={`Things to do with ${name}`}>
-          {mine && <Small label="Feed" on={doing === "feed"} onClick={() => start("feed")} d="M12 21C7 19 3.500 14.500 3.500 10.500 3.500 8 5 6.500 7.500 6.600 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3" />}
-          <Small label="Play ball" on={doing === "play"} onClick={() => start("play")} d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 9.500c5.500 2.600 11.500 2.600 17 0M3.500 14.500c5.500-2.600 11.500-2.600 17 0" />
+          {mine && <Small label={doing === "feed" ? "Stop feeding" : "Feed"} on={doing === "feed"} onClick={() => start("feed")} d="M12 21C7 19 3.500 14.500 3.500 10.500 3.500 8 5 6.500 7.500 6.600 9.300 6.700 10.800 7.400 12 7.400S14.700 6.700 16.500 6.600C19 6.500 20.500 8 20.500 10.500 20.500 14.500 17 19 12 21ZM12 7C12 5 13 3.500 15 3" />}
+          <Small label={doing === "play" ? "Put the ball away" : "Play ball"} on={doing === "play"} onClick={() => start("play")} d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 9.500c5.500 2.600 11.500 2.600 17 0M3.500 14.500c5.500-2.600 11.500-2.600 17 0" />
           <Small label={quiet ? "Sound on" : "Sound off"} onClick={() => { setVoiceMuted(!quiet); setQuiet(!quiet); }} d={quiet ? "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5" : "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"} />
           <Small label={`About ${name}`} onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} d="M6.500 3h11A1.500 1.500 0 0 1 19 4.500v15a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19.500v-15A1.500 1.500 0 0 1 6.500 3ZM8.500 6.500h7v6h-7ZM8.500 16h7" />
         </div>
 
-        {doing ? <button type="button" className="fb-button fb-button--light them__done" onClick={() => start(doing)}>Done</button>
+        {doing ? null
           : mine ? <ChatBox tokenId={tokenId} name={name} onSaid={reply} onThinking={setThinking} env={{
               place: "at home, in your own little world, with your person right in front of you", weather: sky.toLowerCase(), tempC: linked.tempC, news: linked.headline ?? "",
             }} />
           : <div className="home-chat"><Link className="fb-button fb-button--light" to={starters ? "/collection" : "/"}>{starters ? "See your own collection" : "Open your first pack"}</Link></div>}
       </section>
+      {fresh && <div className="them__light" aria-hidden="true" />}
       <AboutThem tokenId={tokenId} fini={fini} name={name} mine={mine} isBud={isBud} linked={linked} />
     </div>
   );

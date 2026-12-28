@@ -1,5 +1,7 @@
 import { steerKart, driftBoost, driftTier } from "./handling";
-import { collect, tickItems, useItem, itemLook, items, type Item, type Shot } from "./items";
+import type { RaceGear } from "../gear";
+import type { Spot, Use } from "./duel";
+import { announce, collect, tickItems, useItem, itemLook, items, slowFor, spared, type Item, type Shot } from "./items";
 import {
   cups,
   island,
@@ -24,8 +26,19 @@ export const finish = length * laps;
 export type { Item } from "./items";
 export type Controls = { gas: boolean; drop?: boolean; steer: number; drift: boolean };
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-export function newRace(seed = 1, cup = 0, track: Track = "wood") {
+/** How much of the day's edge (world/edge.ts, 3% at most) reaches a race: half a percent of the rivals' pace. */
+const EDGE = 1 / 6;
+/** `edge`: how well the thing the driver is linked to is doing. It moves the rivals, never the player's own kart, so a
+ *  good day helps them place without helping them set a best time. */
+export function newRace(seed = 1, cup = 0, track: Track = "wood", gear: RaceGear = {}, edge = 0) {
   return {
+    rivals: 1 - edge * EDGE,
+    /** What the player's own Finiboo is wearing. */
+    gear,
+    /** Bumps it will still shrug off. */
+    guard: gear.guard ?? 0,
+    /** Racing somebody live: the second kart is theirs, and goes where their phone says. See duel.ts. */
+    friend: undefined as { spot: Spot | null; heard: number; used: Use[] } | undefined,
     seed,
     track,
     cup,
@@ -53,7 +66,7 @@ export function newRace(seed = 1, cup = 0, track: Track = "wood") {
       distance: [0, 4, 4, 8, 8][i],
       speed: 0,
       coins: 0,
-      chain: 0,
+      chain: i ? 0 : gear.stars ?? 0,
       pods: 0,
       slide: 0,
       rack: 0,
@@ -85,11 +98,6 @@ export function newRace(seed = 1, cup = 0, track: Track = "wood") {
   };
 }
 export type Race = ReturnType<typeof newRace>;
-function announce(r: Race, text: string) {
-  r.message = text;
-  r.notice = 0.94;
-  r.event++;
-}
 // Time remaining at the start of the final uninterrupted press.
 export function launch(r: Race, remaining: number) {
   if (remaining > 2) {
@@ -97,10 +105,10 @@ export function launch(r: Race, remaining: number) {
     r.bump = 0.55;
     announce(r, "Too early!");
   } else if (remaining >= 1.48) {
-    r.boost = 1.65;
+    r.boost = 1.65 + (r.gear.start ?? 0);
     announce(r, "Perfect start!");
   } else if (remaining >= 0.82) {
-    r.boost = 0.75;
+    r.boost = 0.75 + (r.gear.start ?? 0);
     announce(r, "Quick start!");
   } else if (remaining > 0) {
     r.stall = 0.15;
@@ -150,6 +158,41 @@ function racingLine(r: Race, i: number) {
       if (gap < 19) return pad.lane;
     }
   return lane;
+}
+
+/** Moves a friend's kart to where it should be by now, smoothly. */
+function followFriend(r: Race, car: Race["cars"][number], dt: number) {
+  const { spot } = r.friend!;
+  if (!spot) return;
+  // Past this without news they are probably stuck, so the kart stops too.
+  const since = clamp(r.elapsed - spot.t, 0, 1);
+  const goal = spot.distance + spot.speed * since, next = car.distance + spot.speed * dt;
+  car.speed = spot.speed;
+  car.distance = Math.abs(goal - next) > 16 ? goal : Math.max(car.distance, next + (goal - next) * (1 - Math.exp(-dt * 6)));
+  car.lane += (spot.lane - car.lane) * (1 - Math.exp(-dt * 9));
+  car.air = Math.max(0, car.air - dt / (car.soaring ? 1.32 : 1));
+  car.slow = Math.max(0, car.slow - dt);
+  car.turbo = Math.max(0, car.turbo - dt);
+  const d = wrap(car.distance);
+  // Whether it caught them is for their phone to say. Here it is only used up.
+  for (const trap of r.traps)
+    if (trap.life && trap.kind !== "Peony" && trap.owner !== 1 && !car.air && !car.shield && Math.abs(trap.distance - d) < 1 && Math.abs(trap.lane - car.lane) < 1.45) {
+      trap.life = 0;
+      r.pulses.push({ distance: car.distance, lane: car.lane, life: 0.48, radius: 2.6, color: items[trap.kind][3] });
+      announce(r, "Caught them!");
+    }
+}
+/** Two karts touching push each other aside. */
+function jostle(r: Race, car: Race["cars"][number], dt: number) {
+  const hero = r.cars[0];
+  if (hero.phase || car.phase || hero.air || car.air || Math.abs(hero.distance - car.distance) >= 1.7 || Math.abs(hero.lane - car.lane) >= 1.48) return;
+  const push = Math.sign(hero.lane - car.lane) || 1;
+  hero.lane = clamp(hero.lane + push * dt * 4, -6.05, 6.05);
+  car.lane = clamp(car.lane - push * dt * 5, -6, 6);
+  if (!r.bump && !r.boost) {
+    hero.speed *= 0.89;
+    r.bump = 0.52;
+  }
 }
 
 type Crossing = { index: number; driver: number; time: number; offset: number };
@@ -240,7 +283,7 @@ export function step(r: Race, controls: Controls, dt: number) {
   }
   if (!controls.drift || grass || hero.slow) {
     if (r.charge >= 0.42 && !grass && !hero.slow) {
-      r.boost = Math.max(r.boost, driftBoost[driftTier(r.charge)]);
+      r.boost = Math.max(r.boost, driftBoost[driftTier(r.charge)] + (driftTier(r.charge) === 3 ? r.gear.drift ?? 0 : 0));
       announce(r, r.charge === 1 ? "Super drift!" : "Drift boost!");
     }
     r.charge = 0;
@@ -253,6 +296,10 @@ export function step(r: Race, controls: Controls, dt: number) {
 
   r.cars.forEach((car, i) => {
     if (car.finishTime) return;
+    if (i && r.friend) {
+      followFriend(r, car, dt);
+      return jostle(r, car, dt);
+    }
     car.turbo = Math.max(0, car.turbo - dt);
     car.slow = Math.max(0, car.slow - dt);
     if (car.roulette) {
@@ -264,6 +311,7 @@ export function step(r: Race, controls: Controls, dt: number) {
     if (car.held && car.air === 0 && (i ? car.delay === 0 : controls.drop)) {
       const kind = useItem(r, i);
       if (!i && kind) announce(r, itemLook(kind, r.track).name + " · " + items[kind][0]);
+      if (!i && kind) r.friend?.used.push({ n: r.friend.used.length + 1, kind, lane: car.lane, distance: car.distance });
     }
     const curve = i ? bend(car.distance) : turn;
     // Faster opponents bank corner exits more often. Their pace never depends on player rank.
@@ -318,7 +366,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         ? 0
         : car.slow
           ? Math.min(10, target)
-          : (target + car.dew * 0.32) * (i ? cups[r.cup].pace : 1) * (car.mist ? 0.86 : 1) * (r.track === "star" ? 0.85 : 1)) -
+          : (target + car.dew * 0.32) * (i ? cups[r.cup].pace * r.rivals : 1) * (car.mist ? 0.86 : 1) * (r.track === "star" ? 0.85 : 1)) -
         car.speed) *
       (1 - Math.exp(-dt * (i ? (car.turbo ? 4 : 2) : r.boost ? 5 : !target ? 1.5 : 2.4)));
     // The inside line covers less ground, but taking it too tightly costs speed on grass.
@@ -352,6 +400,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         )
           continue;
         trap.life = 0;
+        if (spared(r, i)) break;
         r.pulses.push({
           distance: car.distance,
           lane: car.lane,
@@ -364,7 +413,7 @@ export function step(r: Race, controls: Controls, dt: number) {
           car.speed *= 0.52;
           car.slide = car.lane > 0 ? -12 : 12;
         } else {
-          car.slow = 0.95;
+          car.slow = slowFor(r, i, 0.95);
           car.speed *= 0.55;
         }
         if (!i) {
@@ -384,10 +433,11 @@ export function step(r: Race, controls: Controls, dt: number) {
         !car.shield &&
         !car.phase &&
         !car.air &&
-        Math.abs(car.lane - obstacleLane(gate.at, r.elapsed)) < 1.42
+        Math.abs(car.lane - obstacleLane(gate.at, r.elapsed)) < 1.42 &&
+        !spared(r, i)
       ) {
         car.speed *= 0.64;
-        car.slow = 0.58;
+        car.slow = slowFor(r, i, 0.58);
         car.turbo = 0;
         r.pulses.push({ distance: car.distance, lane: car.lane, life: 0.48, radius: 2.8, color: "#ffb31f" });
         if (!i) {
@@ -434,23 +484,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         announce(r, "Landing boost!");
       }
     }
-    if (
-      i &&
-      !hero.phase &&
-      !car.phase &&
-      !hero.air &&
-      !car.air &&
-      Math.abs(hero.distance - car.distance) < 1.7 &&
-      Math.abs(hero.lane - car.lane) < 1.48
-    ) {
-      const push = Math.sign(hero.lane - car.lane) || 1;
-      hero.lane = clamp(hero.lane + push * dt * 4, -6.05, 6.05);
-      car.lane = clamp(car.lane - push * dt * 5, -6, 6);
-      if (!r.bump && !r.boost) {
-        hero.speed *= 0.89;
-        r.bump = 0.52;
-      }
-    }
+    if (i) jostle(r, car, dt);
   });
   resolvePickups(r, crossings);
   const rank =
@@ -474,13 +508,19 @@ export function step(r: Race, controls: Controls, dt: number) {
   }
 }
 
-export type RecordBook = { best: number; place: number; races: number; wins: number };
+/** `best` is their own best, whatever they wore. `board` is the best without gear, the only time that goes on the shared
+ *  leaderboard; null if they have only raced in gear, missing in records from before gear did anything in a race. */
+export type RecordBook = { best: number; place: number; races: number; wins: number; board?: number | null };
+export const boardTime = (b: RecordBook | null | undefined) => (!b ? null : b.board === undefined ? b.best : b.board);
 export function award(old: RecordBook | null, r: Race): RecordBook {
+  const clean = boardTime(old),
+    dressed = Object.keys(r.gear).length > 0;
   return {
     best: Math.min(old?.best ?? Infinity, r.elapsed),
     place: Math.min(old?.place ?? 5, r.place),
     races: (old?.races ?? 0) + 1,
     wins: (old?.wins ?? 0) + Number(r.place === 1),
+    board: dressed ? clean : Math.min(clean ?? Infinity, r.elapsed),
   };
 }
 export function clock(time: number) {

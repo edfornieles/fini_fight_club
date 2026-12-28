@@ -11,7 +11,11 @@ html, body { overflow-x: clip; max-width: 100%; }
 .site-nav .stars-chip { padding: 10px 14px; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: inherit; box-shadow: none; font: 600 15px/1 var(--fb-font); }
 .site-nav__account { display: flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: var(--fb-paper); font: 600 15px var(--fb-font); text-decoration: none; white-space: nowrap; cursor: pointer; }
 button.site-nav__account { background: none; color: inherit; }
-.site-nav :is(a, button):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; border-radius: 6px; }
+.site-nav :is(a, button):focus-visible { outline: 2px solid color-mix(in srgb, currentColor 65%, transparent); outline-offset: 3px; border-radius: 10px; }
+/* A long team name is cut short with dots. */
+.site-nav__team { min-width: 0; }
+.site-nav__team span { max-width: 11em; overflow: hidden; text-overflow: ellipsis; padding: 8px 0; }
+.site-nav-links a.site-nav__team[aria-current="page"] span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 
 .site-nav--home { position: absolute; left: 0; right: 0; height: 84px; background: none; color: #fff; }
 .site-nav--cover { background: var(--fb-pack); color: #fff; }
@@ -24,10 +28,13 @@ button.site-nav__account { background: none; color: inherit; }
 @media (max-width: 820px) {
   .site-nav { grid-template-columns: 1fr auto; height: 56px; padding: 0 16px; }
   .site-nav__logo img { height: 24px; }
-  .site-nav-links { position: fixed; z-index: 300; inset: auto 0 0; gap: 0; padding: 0 8px env(safe-area-inset-bottom); background: var(--fb-paper); color: var(--fb-ink); box-shadow: 0 -1px 0 rgba(22, 18, 29, 0.1); }
-  .site-nav-links a { flex: 1; min-height: 56px; justify-content: center; font-size: 15px; }
+  .site-nav-links { position: fixed; z-index: 300; inset: auto 0 0; gap: 0; justify-content: space-around; padding: 0 6px env(safe-area-inset-bottom); background: var(--fb-paper); color: var(--fb-ink); box-shadow: 0 -1px 0 rgba(22, 18, 29, 0.1); }
+  .site-nav-links a { flex: none; min-height: 56px; padding: 0 6px; justify-content: center; font-size: 15px; }
+  .site-nav-links a.site-nav__team { flex: 0 1 auto; min-width: 4em; }
   .site-nav--home .site-nav-links a { text-shadow: none; }
   .site-nav--home { height: 68px; }
+  /* The places would float on top of the keyboard, over whatever is being typed. */
+  @media (pointer: coarse) { body:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) .site-nav-links { display: none; } }
   :is(.site-nav--home, .site-nav--cover) .site-nav__logo { padding: 7px 10px 5px; }
   /* Room for the row along the bottom, on every page that has it. */
   body:has(.site-nav) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }

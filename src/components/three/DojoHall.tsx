@@ -1,13 +1,11 @@
 /** My Guys: a small wooden hall on the edge of the meadow, painted flat like the meadow is, with no lights on it.
  *  The paper doors stand open. Nothing in here belongs to one game. */
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, InstancedMesh, Object3D, RepeatWrapping, Shape, SRGBColorSpace } from "three";
 import { createRng } from "../../game/rng";
-import { MAX_ENERGY, type SnackKind } from "../../game/energy";
+import { MAX_ENERGY } from "../../game/energy";
 import type { DayPhase } from "../../lib/daylight";
-import { Food } from "./OfferingShrine";
 import { PaintedMeadow } from "./PaintedMeadow";
 
 type V = [number, number, number];
@@ -17,7 +15,7 @@ export const SEAT = 0.085, GRASS = -0.34;
 const INSIDE: Record<DayPhase, string> = { day: "#ffffff", dusk: "#ffdcbc", night: "#a59bc9" };
 const WOOD = "#8a5a3f", DEEP = "#5f3b2d", LIGHT = "#b27c55";
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
+export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   draw(c.getContext("2d")!);
@@ -103,7 +101,7 @@ const cloth = (c: string) => {
   return "#" + k.setHSL(h.h, Math.min(0.85, h.s), Math.min(h.l, 0.74), SRGBColorSpace).getHexString();
 };
 let glow: CanvasTexture | null = null;
-const paintGlow = () => canvasTex(128, 128, (g) => {
+export const paintGlow = () => canvasTex(128, 128, (g) => {
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   r.addColorStop(0, "rgba(255,200,110,1)"); r.addColorStop(0.35, "rgba(255,176,84,.42)"); r.addColorStop(1, "rgba(255,150,60,0)");
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
@@ -135,26 +133,14 @@ function Lamp({ at, lit, tint, n }: { at: V; lit: number; tint: string; n: numbe
       {[-0.24, -0.12, 0, 0.12, 0.24].map((y) => <mesh key={y} position-y={y} rotation-x={Math.PI / 2}><torusGeometry args={[Math.sqrt(0.1024 - (y / 1.2) ** 2) + 0.002, 0.008, 6, 40]} /><meshBasicMaterial color="#d69a4e" toneMapped={false} /></mesh>)}
       {[0.38, -0.38].map((y) => <mesh key={y} position-y={y}><cylinderGeometry args={[0.15, 0.15, 0.07, 20]} /><Flat c={DEEP} tint={tint} /></mesh>)}<Glow at={[0, 0, 0.35]} size={2.6} power={0.2 + lit * 0.45} /></group></group>;
 }
-/** How much energy they have left, in lights along the front of the cushion. */
+/** How much energy they have left, in five stitches along the front of the cushion. */
 const LIGHTS = Array.from({ length: MAX_ENERGY }, (_, i) => i);
 function Cushion({ at, colour, tint, energy }: { at: V; colour: string; tint: string; energy: number }) {
   const s = useMemo(() => { const s = new Shape(), w = 0.62, r = 0.2; s.moveTo(-w + r, -w); s.lineTo(w - r, -w); s.quadraticCurveTo(w, -w, w, -w + r); s.lineTo(w, w - r); s.quadraticCurveTo(w, w, w - r, w); s.lineTo(-w + r, w); s.quadraticCurveTo(-w, w, -w, w - r); s.lineTo(-w, -w + r); s.quadraticCurveTo(-w, -w, -w + r, -w); return s; }, []);
   return <group position={at}><mesh rotation-x={-Math.PI / 2} position-y={0.004} scale={1.12}><shapeGeometry args={[s]} /><meshBasicMaterial color="#4a3a20" transparent opacity={0.25} depthWrite={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position-y={0.02}><extrudeGeometry args={[s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.03, bevelSegments: 5 }]} /><Flat c={mix(colour, "#3c2348", 0.22)} tint={tint} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position-y={0.083}><shapeGeometry args={[s]} /><Flat c={colour} tint={tint} /></mesh>
-    {LIGHTS.map((i) => <RoundedBox key={i} args={[0.19, 0.062, 0.03]} radius={0.014} position={[(i - (MAX_ENERGY - 1) / 2) * 0.232, 0.05, 0.672]}><meshBasicMaterial color={i < energy ? "#ffe06b" : mix(colour, "#2b1a38", 0.72)} toneMapped={false} /></RoundedBox>)}</group>;
-}
-/** The low red table, with up to three of the treats you have on it. */
-function Table({ at, tint, treats, onTreats }: { at: V; tint: string; treats: SnackKind[]; onTreats: () => void }) {
-  return (
-    <group position={at} scale={0.78} onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onTreats(); }} onPointerOver={point} onPointerOut={unpoint}>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]} scale={[1, 0.45, 1]}><circleGeometry args={[0.78, 32]} /><meshBasicMaterial color="#4a3a20" transparent opacity={0.28} depthWrite={false} /></mesh>
-      <Box at={[0, 0.24, 0]} size={[1.24, 0.06, 0.5]} c="#c8372d" tint={tint} />
-      <Box at={[0, 0.2, 0.235]} size={[1.24, 0.05, 0.04]} c="#8f2420" tint={tint} />
-      {[-0.52, 0.52].map((x) => <Box key={x} at={[x, 0.1, 0]} size={[0.07, 0.2, 0.42]} c="#7a1d1b" tint={tint} />)}
-      {treats.map((kind, i) => <group key={kind} position={[(i - (treats.length - 1) / 2) * 0.34, 0.27, 0.01]}><Food kind={kind} size={0.34} /></group>)}
-    </group>
-  );
+    {LIGHTS.map((i) => <mesh key={i} position={[(i - (MAX_ENERGY - 1) / 2) * 0.2, 0.05, 0.673]}><planeGeometry args={[0.13, 0.026]} /><meshBasicMaterial color={i < energy ? mix(colour, "#fff6d2", 0.72) : mix(colour, "#2b1a38", 0.45)} toneMapped={false} /></mesh>)}</group>;
 }
 export const point = () => { document.body.style.cursor = "pointer"; };
 export const unpoint = () => { document.body.style.cursor = ""; };
@@ -188,7 +174,7 @@ function Garden({ phase }: { phase: DayPhase }) {
   return <group ref={all} position={[0, GRASS, -11.2]}><PaintedMeadow phase={phase} light /></group>;
 }
 
-export function DojoHall({ phase, half, name, onName, cushions, table, treats, onTreats, children }: {
+export function DojoHall({ phase, half, name, onName, cushions, children }: {
   phase: DayPhase;
   /** Half as wide as the way out. */
   half: number;
@@ -196,9 +182,6 @@ export function DojoHall({ phase, half, name, onName, cushions, table, treats, o
   name: string | null;
   onName: () => void;
   cushions: { at: [number, number]; colour: string; energy: number }[];
-  table: V;
-  treats: SnackKind[];
-  onTreats: () => void;
   children?: ReactNode;
 }) {
   const t = INSIDE[phase], lit = phase === "day" ? 0 : phase === "dusk" ? 0.6 : 1, paper = phase === "night" ? "#6f7fc0" : phase === "dusk" ? "#ffcfa8" : "#ffffff";
@@ -228,7 +211,6 @@ export function DojoHall({ phase, half, name, onName, cushions, table, treats, o
       {name && <Plank text={name} tint={mix(t, "#ffffff", 0.3)} onPress={onName} />}
       <Lamp at={[-half + 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={0} /><Lamp at={[half - 0.63, TOP - 0.2, -1.95]} lit={lit} tint={t} n={2} /><Lamp at={[-half - 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={3} /><Lamp at={[half + 2.25, TOP - 0.2, -1.95]} lit={lit} tint={t} n={5} />
       {cushions.map((c, i) => <Cushion key={i} at={[c.at[0], 0, c.at[1] + 0.02]} colour={cloth(c.colour)} energy={c.energy} tint={t} />)}
-      <Table at={table} tint={mix(t, "#ffffff", 0.25)} treats={treats} onTreats={onTreats} />
       <Petals count={26} />
       {children}
       {lit > 0 && <color attach="background" args={[new Color("#1f2c6b")]} />}

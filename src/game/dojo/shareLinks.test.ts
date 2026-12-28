@@ -2,7 +2,7 @@ import { roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
-import { sharePath } from "./shareLinks";
+import { readLive, sharePath } from "./shareLinks";
 // @ts-expect-error plain JS, shared with the Vercel functions
 import { FINIS, readShare, teamIds } from "../../../api/_lib/share.js";
 // @ts-expect-error plain JS
@@ -32,13 +32,15 @@ describe("link previews", () => {
     expect(teamIds(snapshot([a, a, b]))).toBeNull();
     expect(teamIds(snapshot([a, b, c]) + '"><script>')).toBeNull();
     expect(q("code=v1.bad").to).toBe("/");
-    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("This week's Finiboo puzzle");
-    expect(q("puzzle=1&score=117&trio=1-10-112").title).toContain("117");
-    expect(q("puzzle=1&score=117&trio=1-1-constructor").title).toBe("This week's Finiboo puzzle");
+    expect(q("puzzle=1&score=<b>&trio=1-10-112").title).toBe("Cup of the day");
+    expect(q("puzzle=1&score=7&trio=1-10-112").title).toContain("7 of 9");
+    // From when this was a weekly puzzle, scored in points.
+    expect(q("puzzle=1&score=117&trio=1-10-112").title).toBe("Cup of the day");
+    expect(q("puzzle=1&score=7&trio=1-1-constructor").title).toBe("Cup of the day");
   });
-  it("sends puzzle links to the puzzle", () => {
-    expect(sharePath("/puzzle")).toBe("/run#weekly");
-    expect(sharePath("/puzzle/117/1-10-112")).toBe("/run#weekly");
+  it("sends puzzle links to the cup of the day", () => {
+    expect(sharePath("/puzzle")).toBe("/run#daily");
+    expect(sharePath("/puzzle/117/1-10-112")).toBe("/run#daily");
     expect(sharePath("/puzzles")).toBeNull();
   });
 });
@@ -48,12 +50,35 @@ describe("daily Discord post", () => {
     const start = Date.UTC(2027, 0, 4);
     expect(new Set(Array.from({ length: 30 }, (_, i) => finiFor(new Date(start + i * 864e5)))).size).toBe(30);
   });
-  it("adds the puzzle on Mondays only, and never pings anyone", () => {
+  it("mentions the cup of the day on Mondays only, and never pings anyone", () => {
     expect(messages(new Date("2027-01-04T09:00:00Z"))).toHaveLength(2);
     expect(messages(new Date("2027-01-05T09:00:00Z"))).toHaveLength(1);
     for (const m of messages(new Date("2027-01-04T09:00:00Z"))) expect(m.allowed_mentions.parse).toEqual([]);
   });
   it("refuses callers without the secret", async () => {
     expect((await GET(new Request("https://fini.boo/api/daily"))).status).toBe(401);
+  });
+});
+
+describe("live battle links", () => {
+  const code = "abcdefgh23", team = snapshot(newDojoRun(4).team);
+  it("lead to the same room, with the team in case nobody is there", () => {
+    expect(sharePath(`/live/${code}/${team}`)).toBe(`/versus#${code}/${team}`);
+    expect(readLive(`#${code}/${team}`)).toEqual({ code, team });
+    expect(readLive(`#${code}`)).toEqual({ code, team: undefined });
+    expect(q(`live=${code}&code=${encodeURIComponent(team)}`).to).toBe(`/versus#${code}/${team}`);
+    expect(q(`live=${code}`).to).toBe(`/versus#${code}`);
+  });
+  it("say who is waiting, and that you pick the game", () => {
+    const share = q(`live=${code}&code=${encodeURIComponent(team)}`);
+    expect(share.text).toContain("You pick the game");
+    expect(q(share.query)).toMatchObject({ title: share.title, text: share.text, ids: share.ids });
+    // The first links named a game. They still open the room.
+    expect(readLive(`#${code}/${team}/race`)).toEqual({ code, team });
+  });
+  it("ignore anything else", () => {
+    expect(readLive("#short")).toBeNull();
+    expect(readLive(`#${code}/"><script>`)).toBeNull();
+    expect(q(`live="><script>&code=${encodeURIComponent(team)}`).to).toBe("/versus");
   });
 });

@@ -5,7 +5,7 @@
 import { FAVES } from "../game/dojo/items";
 import type { SnackId } from "../game/dojo/types";
 import { ENTRY_COST, LOSS_COST, MAX_ENERGY, PANTRY_SNACKS, START_PANTRY, energyNow, withEnergy, type EnergyMark, type SnackKind } from "../game/energy";
-import { GEAR, type GearId } from "../game/gear";
+import { GEAR, GEAR_RACES, type GearId } from "../game/gear";
 import { roster } from "../game/run/roster";
 
 type Count<K extends string> = Partial<Record<K, number>>;
@@ -17,6 +17,8 @@ export type Home = {
   treats: Count<SnackKind>;
   gear: Count<GearId>;
   wearing: PerFini<GearId>;
+  /** Races already run in the piece of each kind that is in use. */
+  worn: Count<GearId>;
   energy: PerFini<EnergyMark>;
   /** Closeness from care at home, and battles fought together. The two added up are how close you are. */
   close: PerFini<number>;
@@ -37,7 +39,7 @@ export type Home = {
 
 const EMPTY_DAY = { fed: {}, cuddled: {}, jobs: {}, paid: [], bonus: false };
 export const emptyHome = (): Home => ({
-  begun: false, treats: {}, gear: {}, wearing: {}, energy: {}, close: {}, fought: {}, visited: {},
+  begun: false, treats: {}, gear: {}, wearing: {}, worn: {}, energy: {}, close: {}, fought: {}, visited: {},
   today: { day: "", ...EMPTY_DAY }, gift: { day: "", streak: 0 }, found: "", trip: "", seen: null, owed: [], counted: [],
 });
 /** Someone who has never played. */
@@ -54,9 +56,13 @@ export type Act =
   | { do: "cup" | "lose"; finis: number[] }
   | { do: "fought"; bonds: PerFini<number> }
   | { do: "treats"; list: SnackKind[] }
+  /** Bought treats go into the bag for a cup, and are used up. */
+  | { do: "pack"; list: SnackKind[] }
   | { do: "gear"; list: GearId[] }
   | { do: "wear"; fini: number; gear: GearId | null }
   | { do: "use"; finis: number[] }
+  /** Sets off in a race wearing something. */
+  | { do: "race"; fini: number }
   /** These stars have reached the balance. */
   | { do: "paid"; ids: string[] }
   /** A device adds what it kept before the account had a home. `fresh` has nothing but the starting treats. */
@@ -92,8 +98,8 @@ export type JobId = "win1" | "win2" | "camp" | "feed" | "bud" | "play";
 const BATTLES: JobId[] = ["win1", "win2", "camp"];
 export const JOBS: Record<JobId, { icon: string; text: string; need: number }> = {
   // Every day has one of these three. In the app, welcoming your favourite home does it instead.
-  win1: { icon: "🏆", text: "Win a cup battle, or welcome your favourite home from an adventure", need: 1 },
-  win2: { icon: "🏆", text: "Win 2 cup battles, or welcome your favourite home from an adventure", need: 2 },
+  win1: { icon: "🏆", text: "Win a battle or a race, or welcome your favourite home from an adventure", need: 1 },
+  win2: { icon: "🏆", text: "Win 2 battles or races, or welcome your favourite home from an adventure", need: 2 },
   camp: { icon: "🎒", text: "Hand out 2 snacks in a cup, or welcome your favourite home from an adventure", need: 2 },
   feed: { icon: "🍓", text: "Feed a Finiboo a treat", need: 1 },
   bud: { icon: "💛", text: "Visit your favourite", need: 1 },
@@ -135,6 +141,7 @@ const latest = <T extends string>(a: PerFini<T>, b: PerFini<T>) => {
   for (const [k, v] of Object.entries(b)) if (!out[k] || v > out[k]) out[k] = v;
   return out;
 };
+const without = <K extends string>(a: Count<K>, keys: (K | undefined)[]) => Object.fromEntries(Object.entries(a).filter(([k]) => !keys.includes(k as K))) as Count<K>;
 const COUNTED = 80;
 
 /** What one deed does. Pure: the same deed on the same home always gives the same answer. */
@@ -233,6 +240,15 @@ export function apply(before: Home, d: Deed): Outcome {
     case "lose": tire(d.finis, LOSS_COST); break;
     case "fought": h = { ...h, fought: plus(h.fought, d.bonds) }; break;
     case "treats": give(d.list); break;
+    case "pack": {
+      let treats = h.treats;
+      for (const t of d.list) {
+        if (!treats[t]) return out;
+        treats = add(treats, t, -1);
+      }
+      h = { ...h, treats };
+      break;
+    }
     case "gear": for (const x of d.list) h = { ...h, gear: add(h.gear, x, 1) }; out.gear.push(...d.list); break;
     case "wear": {
       const old = h.wearing[d.fini], { [d.fini]: _, ...rest } = h.wearing;
@@ -242,8 +258,20 @@ export function apply(before: Home, d: Deed): Outcome {
       break;
     }
     case "use":
+      h = { ...h, worn: without(h.worn, d.finis.map((f) => h.wearing[f])) };
       h = { ...h, wearing: Object.fromEntries(Object.entries(h.wearing).filter(([f]) => !d.finis.includes(Number(f)))) };
       break;
+    case "race": {
+      const on = h.wearing[d.fini];
+      if (!on) return out;
+      const races = (h.worn[on] ?? 0) + 1;
+      if (races < GEAR_RACES) h = { ...h, worn: { ...h.worn, [on]: races } };
+      else {
+        const { [d.fini]: _, ...rest } = h.wearing;
+        h = { ...h, wearing: rest, worn: without(h.worn, [on]) };
+      }
+      break;
+    }
     case "paid": h = { ...h, owed: h.owed.filter((o) => !d.ids.includes(o.id)) }; break;
     case "bring":
       if (d.fresh && h.begun) return out;
@@ -274,7 +302,7 @@ function together(a: Home, b: Home, at: number): Home {
   };
   const later = (x: string, y: string) => (x > y ? x : y);
   return {
-    begun: true, treats: plus(a.treats, b.treats), gear: spare.reduce((g, x) => add(g, x, 1), gear), wearing, energy,
+    begun: true, treats: plus(a.treats, b.treats), gear: spare.reduce((g, x) => add(g, x, 1), gear), wearing, worn: most(a.worn, b.worn), energy,
     close: plus(a.close, b.close), fought: plus(a.fought, b.fought), visited: latest(a.visited, b.visited), today,
     gift: a.gift.day === b.gift.day ? { day: a.gift.day, streak: Math.max(a.gift.streak, b.gift.streak) } : a.gift.day > b.gift.day ? a.gift : b.gift,
     found: later(a.found, b.found), trip: later(a.trip, b.trip), seen: Math.max(a.seen ?? 0, b.seen ?? 0) || null,
@@ -311,6 +339,7 @@ export function cleanHome(raw: unknown): Home {
     treats: cleanTreats(r.treats),
     gear: pick(r.gear, isGear, isCount),
     wearing: pick(r.wearing, isFini, isGear),
+    worn: pick(r.worn, isGear, isCount),
     energy: pick(r.energy, isFini, isMark),
     close: pick(r.close, isFini, isCount),
     fought: pick(r.fought, isFini, isCount),

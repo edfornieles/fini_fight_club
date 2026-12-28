@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-r
 import { sharePath } from "./game/dojo/shareLinks";
 import { useAccount } from "./state/accountStore";
 import { SiteNav } from "./components/SiteNav";
+import { invitation } from "./live/invited";
 import { TermsGate } from "./components/TermsGate";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
@@ -21,6 +22,7 @@ const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ defaul
 
 const RallyPage = lazy(() => import("./pages/RallyPage").then(m => ({ default: m.RallyPage })));
 const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
+const VersusPage = lazy(() => import("./pages/VersusPage").then(m => ({ default: m.VersusPage })));
 const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default: m.PantryPage })));
 const DiscordPage = lazy(() => import("./pages/DiscordPage").then(m => ({ default: m.DiscordPage })));
 const TradePage = lazy(() => import("./pages/TradePage").then(m => ({ default: m.TradePage })));
@@ -59,6 +61,9 @@ export default function App() {
   if (/^\/race\/?$/.test(pathname)) {
     return <ErrorBoundary><Suspense fallback={<p>Getting the grid ready…</p>}><RallyPage /></Suspense></ErrorBoundary>;
   }
+  if (/^\/versus\/?$/.test(pathname)) {
+    return <ErrorBoundary><Suspense fallback={<p>Setting the table for two…</p>}><VersusPage /></Suspense></ErrorBoundary>;
+  }
   if (/^\/run\/?$/.test(pathname)) {
     return (
       <ErrorBoundary>
@@ -73,9 +78,12 @@ export default function App() {
 
 function MainApp() {
   const { pathname } = useLocation();
-  const newHere = useAccount((s) => !s.starters);
+  const newHere = useAccount((s) => !s.starters), signedIn = useAccount((s) => !!s.email);
   const isWidget = pathname.startsWith("/widget");
   const isVisit = /^\/visit(\/|$)/.test(pathname);
+  // Logging in always comes back to /start. On the way to a friend's game, carry on there.
+  const waiting = signedIn && /^\/start\/?$/.test(pathname) && invitation();
+  if (waiting) return <Navigate to={waiting} replace />;
   return (
     <>
       {!isWidget && <SiteNav />}

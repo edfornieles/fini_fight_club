@@ -9,6 +9,8 @@ import { Actor, type ActorApi } from "./Actor";
 import { Camera } from "./camera";
 import { HomeScene, type Panel } from "./HomeScene";
 import { move } from "./models";
+import { isSoul, type Soul, soulPhase } from "../../../src/components/three/soul/states";
+import { DAYS } from "./SoulLife";
 import { sound, type Air } from "./sound";
 import { gameFor, lifeFor, moneyFor } from "./HomeScene";
 import { PLAYING } from "./FootballLife";
@@ -79,7 +81,8 @@ export function Film() {
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
         window.__to = (s, d) => { hand(p.get("hand"), s, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
         const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series), game = gameFor(p.get("source") ?? "", p.get("sky") ?? "rain", GAMES[p.get("game") ?? ""]?.game);
-        window.__listen = (s) => listen(s, game ? PLAYING[game.kind].air : money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
+        const soul = isSoul(p.get("pose") ?? undefined) ? (p.get("pose") as Soul) : null;
+        window.__listen = (s) => listen(s, soul ? DAYS[soul].air ?? (isDark(soulPhase(soul, phase)) ? "stars" : "sun") : game ? PLAYING[game.kind].air : money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>
       {only ? (
@@ -92,7 +95,7 @@ export function Film() {
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
       ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} game={GAMES[p.get("game") ?? ""]?.game} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
-        actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
+        actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | Soul | undefined} />}
     </Canvas>
   );
 }
