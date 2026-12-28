@@ -1,20 +1,21 @@
 /** The three of them in their room. Press one to be with them, press again for a cuddle. */
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { MathUtils, type Group, type Object3D, type PerspectiveCamera } from "three";
+import { MathUtils, Vector3, type Group, type Object3D, type PerspectiveCamera } from "three";
 import EXPRESSIONS from "../../../public/face/expressions.json";
-import type { SnackKind } from "../../game/energy";
 import type { Fini } from "../../game/run/roster";
 import { clanColor } from "../../lib/clanColor";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
+import type { GearId } from "../../game/gear";
+import type { LarderId, Owned, shelves } from "../../lib/larder";
 import { favouriteFood } from "../../world/home";
 import { applyExpression, applyMoodFace } from "../../lib/finiFaceMood";
 import { BannerCloth } from "../TeamBanner";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
-import { DojoHall, GRASS, onTable, type OnTable, point, SEAT, unpoint } from "./DojoHall";
+import { DojoHall, GRASS, point, SEAT, unpoint } from "./DojoHall";
 import { FiniModel } from "./FiniModel";
-import { FlyingSnack } from "./OfferingShrine";
+import { type Flight, Larder, Worn } from "./Larder";
 
 type Place = { x: number; z: number; turn: number };
 const AWAKE: Record<"wide" | "narrow", Place[]> = {
@@ -25,15 +26,12 @@ const AWAKE: Record<"wide" | "narrow", Place[]> = {
 const ASLEEP_NARROW: Place[] = [{ x: -0.74, z: 0.3, turn: -0.1 }, { x: -0.2, z: -0.75, turn: 0 }, { x: 0.74, z: 0.3, turn: -0.1 }];
 /** Out over the grass, one behind the other. */
 const AWAY: Place[] = [{ x: -0.7, z: -8, turn: Math.PI }, { x: 0.2, z: -9.6, turn: Math.PI }, { x: 0.8, z: -7.2, turn: Math.PI }];
-/** The table stands in front, where it hides nobody's energy. */
-const TABLE: [number, number, number] = [0, 0, 3.9];
 const IDLE = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 /** You can see how they are doing: bouncing about, standing still, or yawning. */
 const idle = (energy: number, i: number) => (energy >= 4 ? IDLE[i % IDLE.length] : energy > 1 ? "fin_neutral_idle" : "fin_neutral_yawn");
 const SHUT = { eyes: EXPRESSIONS.eyes.indexOf("closed"), mouth: EXPRESSIONS.mouth.indexOf("o"), brows: 0 };
 
 export type View = "all" | "close" | "over-tray" | "leaving";
-export type Treat = { kind: SnackKind; to: number; n: number };
 type Props = {
   /** Left, middle, right. */
   team: Fini[];
@@ -46,17 +44,24 @@ type Props = {
   phase: DayPhase;
   narrow: boolean;
   name: string;
-  treats: OnTable[];
-  /** The treat you have picked up. */
-  held: SnackKind | null;
-  flying: Treat | null;
+  /** What is on the shelves under the floor, and how those are laid out. */
+  things: Owned[];
+  layout: ReturnType<typeof shelves>;
+  /** What you have picked up. */
+  held: LarderId | null;
+  flying: Flight | null;
+  wearing: Partial<Record<number, GearId>>;
   onPick: (id: number) => void;
   /** The board is being written on. */
   naming: boolean;
   onName: () => void;
   onNamed: (name: string | null) => void;
   onBanner: () => void;
-  onTreat: (kind: SnackKind) => void;
+  /** Pressed something on the shelves, picked it up to drag it, or let go of it. */
+  onThing: (id: LarderId) => void;
+  onGrab: (id: LarderId) => void;
+  onDrop: (id: LarderId, to: number | null) => void;
+  onTakeOff: (id: number) => void;
   onPantry: () => void;
   /** Pressed on nothing in particular. */
   onNothing: () => void;
@@ -77,13 +82,21 @@ export default function TeamRoom3D(props: Props) {
   );
 }
 
-function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, treats, held, flying, onPick, naming, onName, onNamed, onBanner, onTreat, onPantry }: Props) {
+function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, things, layout, held, flying, wearing, onPick, naming, onName, onNamed, onBanner, onThing, onGrab, onDrop, onTakeOff, onPantry, onNothing }: Props) {
   const seats = team.map((f, i) => (narrow && asleep(f.tokenId) ? ASLEEP_NARROW : AWAKE[narrow ? "narrow" : "wide"])[i]);
-  const near = seats[team.findIndex((f) => f.tokenId === picked)], fed = seats[team.findIndex((f) => f.tokenId === flying?.to)];
+  const near = seats[team.findIndex((f) => f.tokenId === picked)];
+  const { camera, size } = useThree(), open = view === "all", showing = useRef(open ? layout.high : 0), [aim, setAim] = useState<number | null>(null);
+  /** A place in the room, as a place on the screen. */
+  const onScreen = (x: number, y: number, z: number) => { const v = new Vector3(x, y, z).project(camera); return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height }; };
+  const whoIsAt = (at: { x: number; y: number }) => {
+    const near = seats.map((s, i) => { const foot = onScreen(s.x, 0, s.z + 0.6), head = onScreen(s.x, 2.1, s.z), tall = foot.y - head.y, off = Math.abs(at.x - foot.x); return { id: team[i].tokenId, off, ok: off < tall * 0.6 && at.y < foot.y + 14 && at.y > head.y - tall * 0.3 }; }).filter((n) => n.ok).sort((a, b) => a.off - b.off);
+    return near[0]?.id ?? null;
+  };
+  const mouthOf = (id: number) => { const i = team.findIndex((f) => f.tokenId === id), s = seats[i]; return s ? onScreen(s.x, asleep(id) ? 0.5 : 0.95, s.z + 0.2) : null; };
   return (
     <>
-      <Framing view={view} narrow={narrow} at={view === "close" && near ? near.x : 0} />
-      <DojoHall phase={phase} half={narrow ? 2.35 : 3.3} name={view === "all" || view === "leaving" ? name : null} onName={onName} table={view === "all" || view === "leaving" ? TABLE : null} treats={treats} held={held} onTreat={onTreat} onPantry={onPantry}
+      <Framing view={view} narrow={narrow} showing={showing} shelf={open ? layout.high : 0} at={view === "close" && near ? near.x : 0} />
+      <DojoHall phase={phase} half={narrow ? 2.35 : 3.3} name={view === "all" || view === "leaving" ? name : null} onName={onName}
         cushions={AWAKE[narrow ? "narrow" : "wide"].slice(0, team.length).map((p, i) => ({ at: [p.x, p.z], colour: clanColor(team[i].clan), energy: energyOf(team[i].tokenId) }))}>
         {naming && view === "all" && <Html center position={[0, 4.33, -3.4]} zIndexRange={[3, 3]}><BoardInput name={name} onNamed={onNamed} /></Html>}
         {!narrow && view === "all" && <Html position={[5.2, 2.4, -3.3]} transform distanceFactor={4.6} zIndexRange={[1, 0]} ><button type="button" className="guys-banner" aria-label="Change the banner" onClick={onBanner}><BannerCloth name={name} /></button></Html>}
@@ -93,11 +106,12 @@ function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, nam
           <Suspense fallback={null}>
             <Guy fini={f} seat={seats[i]} to={view === "leaving" ? AWAY[i] : seats[i]} asleep={view !== "leaving" && asleep(f.tokenId)} mirror={narrow && i === 0}
               clip={doing[f.tokenId] ?? (held && favouriteFood(f.tokenId) === held ? "fin_happy_jumpwave" : null) ?? (picked === f.tokenId && energyOf(f.tokenId) > 1 ? "fin_happy_idle2" : idle(energyOf(f.tokenId), i))} speed={0.92 + i * 0.07}
-              ring={view === "over-tray" && picked === f.tokenId} onPress={() => onPick(f.tokenId)} />
+              ring={(view === "over-tray" && picked === f.tokenId) || aim === f.tokenId} onPress={() => onPick(f.tokenId)} />
           </Suspense>
         </ArenaErrorBoundary>
       ))}
-      {flying && fed && <Handed key={flying.n} kind={flying.kind} from={[onTable(treats.length, treats.findIndex((t) => t.kind === flying.kind)), 0.5, TABLE[2]]} to={[fed.x, asleep(flying.to) ? 0.5 : 0.95, fed.z + 0.2]} />}
+      {(view === "all" || view === "close") && team.map((f, i) => { const on = wearing[f.tokenId]; return on && !(flying?.to === f.tokenId && flying.item === on) && <group key={f.tokenId} position={[seats[i].x + 0.5, SEAT, seats[i].z + 0.42]}><Worn key={on} id={on} onPress={() => onTakeOff(f.tokenId)} /></group>; })}
+      <Larder things={things} {...layout} showing={showing} held={held} flying={flying} whoIsAt={whoIsAt} mouthOf={mouthOf} onPress={onThing} onGrab={onGrab} onAim={setAim} onDrop={onDrop} onPantry={onPantry} onNothing={onNothing} />
     </>
   );
 }
@@ -107,10 +121,6 @@ function BoardInput({ name, onNamed }: { name: string; onNamed: (name: string | 
   const drop = useRef(false);
   return <input className="guys-board" autoFocus defaultValue={name} maxLength={28} aria-label="Team name" autoComplete="off" enterKeyHint="done" onFocus={(e) => e.target.select()}
     onKeyDown={(e) => { if (e.key === "Escape") drop.current = true; if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }} onBlur={(e) => onNamed(drop.current ? null : e.target.value)} />;
-}
-function Handed({ kind, from, to }: { kind: SnackKind; from: [number, number, number]; to: [number, number, number] }) {
-  const clock = useThree((s) => s.clock), start = useMemo(() => clock.elapsedTime, [clock]);
-  return <FlyingSnack kind={kind} from={from} to={to} start={start} />;
 }
 
 function Guy({ fini, seat, to, asleep, mirror, clip, speed, ring, onPress }: { fini: Fini; seat: Place; to: Place; asleep: boolean; mirror: boolean; clip: string; speed: number; ring: boolean; onPress: () => void }) {
@@ -146,18 +156,21 @@ function frame(view: View, narrow: boolean) {
   if (view === "over-tray") return narrow ? { y: 0.34, high: 8 } : { y: 0.3, high: 6.5 };
   if (view === "close") return narrow ? { y: 0.45, high: 5.7 } : { y: 0.6, high: 4.3 };
   if (view === "leaving") return narrow ? { y: 0.6, high: 6.4 } : { y: 0.6, high: 5 };
-  return narrow ? { y: 0.6, high: 6.35 } : { y: 0.585, high: 5.85 };
+  return narrow ? { y: 0.665, high: 5.7 } : { y: 0.66, high: 5.2 };
 }
-function Framing({ view, narrow, at }: { view: View; narrow: boolean; at: number }) {
+/** `shelf`: how many pixels at the bottom belong to the shelves. The room is framed in what is left. */
+function Framing({ view, narrow, at, shelf, showing }: { view: View; narrow: boolean; at: number; shelf: number; showing: MutableRefObject<number> }) {
   const now = useRef({ ...frame(view, narrow), at });
   useFrame(({ camera, size }, delta) => {
     const c = camera as PerspectiveCamera, to = frame(view, narrow), n = now.current, dt = Math.min(delta, 0.05);
+    showing.current = MathUtils.damp(showing.current, shelf, 7, dt);
+    const room = size.height - showing.current;
     n.y = MathUtils.damp(n.y, to.y, 6, dt); n.high = MathUtils.damp(n.high, to.high, 6, dt); n.at = MathUtils.damp(n.at, at, 6, dt);
     c.position.set(n.at, 1.35, 8); c.lookAt(n.at, 0.95, 0);
     // A very narrow window still shows all three.
-    const high = Math.max(n.high, view === "close" ? 0 : (narrow ? 3.7 : 6.4) / (size.width / size.height));
-    c.fov = (2 * Math.atan(high / 16) * 180) / Math.PI;
-    c.setViewOffset(size.width, size.height, 0, (0.5 - n.y) * size.height, size.width, size.height);
+    const high = Math.max(n.high, view === "close" ? 0 : (narrow ? 3.7 : 6.4) / (size.width / room));
+    c.fov = (2 * Math.atan((high * size.height) / room / 16) * 180) / Math.PI;
+    c.setViewOffset(size.width, size.height, 0, 0.5 * size.height - n.y * room, size.width, size.height);
     c.updateProjectionMatrix();
   });
   return null;
