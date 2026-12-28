@@ -12,7 +12,7 @@ import { useOnScreen } from "../../hooks/useOnScreen";
 import { type DayPart, isDark, partLight } from "../../lib/dayparts";
 
 export type Standing = {
-  tokenId: number; x: number; z?: number; /** Off the ground, on something. */ y?: number; turn?: number;
+  tokenId: number; x: number; z?: number; /** Off the ground, on something. */ y?: number; /** How much of that height there is right now, 0 to 1, while it is still growing. */ lift?: () => number; turn?: number;
   /** What to do over and over, instead of a hello and then quiet things. */
   clips?: string[];
   /** Tells it apart from the same Finiboo standing elsewhere: one watching the pack, one chosen from it. */
@@ -63,7 +63,7 @@ function Meadow({ phase, world }: { phase: DayPart; world?: Tier }) {
   return <group ref={all}>{world ? <CupWorld tier={world} phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
 }
 
-function Someone({ tokenId, x, y = 0, z = 0, turn = 0, clips, onPress, picked }: Standing) {
+function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, picked }: Standing) {
   const [step, setStep] = useState(-1);
   const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0);
   useEffect(() => {
@@ -77,12 +77,12 @@ function Someone({ tokenId, x, y = 0, z = 0, turn = 0, clips, onPress, picked }:
     const g = body.current!;
     lean.current += ((picked === undefined ? 0 : picked ? 1 : -0.6) - lean.current) * Math.min(1, Math.min(dt, 0.05) * 9);
     if (light.current) light.current.scale.setScalar(Math.max(0.001, lean.current));
-    g.position.set(x, y, z + lean.current * 0.35);
+    g.position.set(x, lift ? y * lift() : y, z + lean.current * 0.35);
     g.rotation.y = turn;
     g.scale.setScalar(1 + lean.current * 0.12);
   });
   return (
-    <group ref={body} position={[x, y, z]} rotation-y={turn} onClick={onPress && ((e) => { if (e.delta < 12) { e.stopPropagation(); onPress(); } })}
+    <group ref={body} position={[x, lift ? 0 : y, z]} rotation-y={turn} onClick={onPress && ((e) => { if (e.delta < 12) { e.stopPropagation(); onPress(); } })}
       onPointerOver={onPress && (() => { document.body.style.cursor = "pointer"; })} onPointerOut={onPress && (() => { document.body.style.cursor = ""; })}>
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}

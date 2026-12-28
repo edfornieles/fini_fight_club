@@ -5,7 +5,7 @@
 .pack-bag header p { margin: 8px 0 0; font-size: 17px; font-weight: 500; line-height: 1.25; }
 
 /* Room under each board for what a snack does. */
-.pack-bag .shelf { --plank: 20px; --words: 78px; flex: 1; box-sizing: border-box; width: min(1080px, 100%); margin: 0 auto; row-gap: 0; }
+.pack-bag .shelf { --plank: 20px; --words: 94px; flex: 1; box-sizing: border-box; width: min(1080px, 100%); margin: 0 auto; row-gap: 0; }
 .pack-bag .shelf > li { min-height: 72px; padding-bottom: calc(var(--plank) + var(--words)); }
 .pack-bag .shelf > li::before { bottom: var(--words); }
 .pack-bag .shelf > li:not([aria-hidden])::after { bottom: calc(var(--words) + 20px); }
@@ -45,3 +45,10 @@
 @media (prefers-reduced-motion: reduce) { .basket .item-icon { transition: none; } }
 /* The boss has just said it, and a short phone needs the room for the shelves. */
 @media (max-height: 700px) and (max-width: 820px) { .pack-bag header p span { display: none; } }
+/* What it costs you: nothing, or one you bought. */
+.pack-bag .shelf__name b { display: block; font-size: 15px; font-weight: 700; line-height: 1.15; letter-spacing: 0; color: var(--fb-star); }
+.pack-bag__shop a { position: relative; z-index: 1; display: flex; width: 100%; margin-bottom: calc((var(--plank) - 6px) * -1 - 2px); color: inherit; font: 600 16px/1.2 var(--fb-font); text-decoration: none; }
+.pack-bag__shop a:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 4px; border-radius: 14px; }
+.pack-bag .pack-bag__shop .item-icon { width: auto; height: 100%; margin: 0; filter: brightness(0.32) saturate(0.7); }
+.pack-bag__shop b { text-decoration: underline; text-underline-offset: 3px; }
+.pack-bag .shelf > .pack-bag__shop::after { display: none; }
