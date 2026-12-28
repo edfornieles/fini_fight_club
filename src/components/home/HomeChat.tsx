@@ -59,7 +59,7 @@ export function useHello(tokenId: number, heard = true) {
     });
     const greeting = first?.news ? first.words : fought && fought.at > opened.at ? line(fought.outcome === "you" ? "won" : fought.outcome === "draw" ? "draw" : "lost", fought.at)
       : due?.ask ?? first?.words ?? openingLine(tokenId, f?.family, f?.clan, opened.n);
-    return { hello: nickname ? `Hi ${nickname}. ${greeting}` : greeting, asks: !!due && greeting === due.ask, news: !!first?.news };
+    return { hello: nickname ? `Hi ${nickname}. ${greeting}` : greeting, asks: !!due && greeting === due.ask, news: !!first?.news, opener: openingLine(tokenId, f?.family, f?.clan, opened.n) };
   }, [nickname, due, history, races, rivals, opened, tokenId]);
 }
 /** So that the chat knows what it opened with. */
@@ -71,7 +71,7 @@ export function useOpened(tokenId: number, words: string | null) {
 const toldKey = (tokenId: number) => `fini.account.${useAccount.getState().id ?? "guest"}.told.${tokenId}`;
 /** On a new day, what has happened since the last one. Otherwise just hello. */
 function useNews(tokenId: number, linked: LinkedMood) {
-  const { hello, asks, news: happened } = useHello(tokenId), career = useDojoCareer();
+  const { hello, asks, news: happened, opener } = useHello(tokenId), career = useDojoCareer();
   const [came] = useState(() => {
     const now = Date.now();
     let told = 0;
@@ -87,8 +87,10 @@ function useNews(tokenId: number, linked: LinkedMood) {
   // Settled once: a bubble shouldn't start again because a score came in.
   useEffect(() => {
     if (waiting || news !== null) return;
-    setNews(asks || happened ? hello : sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
-  }, [waiting, news, tokenId, came, linked, hello, asks, happened]);
+    const since = asks || happened ? null : sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] });
+    // Its news first, then it turns to you.
+    setNews(since ? `${since} ${opener}` : hello);
+  }, [waiting, news, tokenId, came, linked, hello, asks, happened, opener]);
   return news;
 }
 

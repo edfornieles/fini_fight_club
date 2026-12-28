@@ -7,7 +7,7 @@ import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
 import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
 import { turnedTo } from "../../api/_lib/turns.js";
-import { characterWords } from "../world/characters";
+import { asksToday, characterOf, characterWords } from "../world/characters";
 import { rivalOf } from "../game/rivals";
 import { houseOf, newcomer } from "../state/householdStore";
 import { seenEpisodes } from "../state/dramaStore";
@@ -191,7 +191,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             confessed: !!before.confessed,
             today: dayOf(now), week: weekAhead(now),
             surroundings: [
-              opened?.id === tokenId ? `When your friend turned up just now, you opened with: "${opened.words}" If they're answering that, carry on with it. If it was about your own life, you know more about it than you've said.` : "",
+              opened?.id === tokenId ? `When your friend turned up just now, you opened with: "${opened.words}" If they're answering that, carry on with it. If it was about your own life, you know more about it than you've said. If it was a question, their answer is what you want: do something with it, and stay on it.` : "",
               env.asked ? `Today you asked your friend: "${env.asked}" They may be answering it, and you want to hear why they think so.` : "",
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",
@@ -204,6 +204,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             mind: mindOf(tokenId, f?.family),
             view: viewOf(tokenId),
             habit: habitOf(tokenId), ...character,
+            asks: asksToday(tokenId, characterOf(tokenId, f?.family, f?.clan).voice, Math.floor(now / 864e5), opened?.words),
             hope: hopeOf(tokenId),
             stand: standOf(tokenId),
             thinkers: thinkersOf(tokenId),
