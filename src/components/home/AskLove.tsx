@@ -25,9 +25,9 @@ export function AskLove({ tokenId, onSkip }: { tokenId: number; onSkip: () => vo
       <div ref={box} className="home-chat home-love" data-which={love ? "" : undefined}>
         <h2 ref={title} tabIndex={-1} className="sr-only">{love ? love.ask!.question : "What do you love?"}</h2>
         {love ? <Find key={love.id} ask={love.ask!} onPick={(c) => give({ sourceId: love.sourceId!, config: c.config })} />
-          : <ul>{all.map((l) => <li key={l.id}><button type="button" className="fb-button fb-button--light" onClick={() => press(l)}>{l.label}</button></li>)}</ul>}
+          : <ul>{all.map((l) => <li key={l.id}><button type="button" className="fb-button fb-button--light" onClick={() => press(l)}>{l.label}</button></li>)}<li><Link className="fb-button fb-button--light" to={`/meet?link=${tokenId}`}>Everything else</Link></li></ul>}
         <div className="home-love__quiet">
-          {love ? <button type="button" onClick={() => setLove(null)}>Something else</button> : <Link to={`/meet?link=${tokenId}`}>See everything</Link>}
+          {love && <button type="button" onClick={() => setLove(null)}>Something else</button>}
           <button type="button" onClick={onSkip}>Not now</button>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { type Group, type PointLight, Vector3 } from "three";
 import type { Gust } from "../../../src/components/three/PaintedMeadow";
 import { Board, Pennants } from "../../../src/components/three/football/Board";
 import { Crowd, type Stir } from "../../../src/components/three/football/Crowd";
-import { type Football, type Game, GROUNDS, litBy } from "../../../src/components/three/football/days";
+import { type Football, type Game, GROUNDS, litBy, swing } from "../../../src/components/three/football/days";
 import { HOOP, NET } from "../../../src/components/three/football/Field";
 import { Scarf, type Wool } from "../../../src/components/three/football/Scarf";
 import type { Sport } from "../../../src/components/three/football/sports";
@@ -93,11 +93,26 @@ export function FootballLife(life: Life & { game: Game; fini: number; guest: num
   }, [actor, st]);
 
   // Something new on the board. A moment to look up at it, and then it knows.
-  const news = `${k} ${game.foe} ${game.score?.join()} ${game.kick}`;
+  const news = `${k} ${game.foe} ${k === "playing" ? "" : game.score?.join()} ${game.kick}`;
   useEffect(() => { onSeen(false); shownUp.current = false; Object.assign(st, { age: 0, told: false, queue: [], turn: 0, wait: 7 }); }, [news, st, onSeen]);
+  // A goal, while it is on: it looks up, and then it knows that too.
+  const was = useRef<Game | null>(null), goal = useRef<-1 | 0 | 1>(0);
+  useEffect(() => { const by = swing(was.current, game); was.current = game; if (by) { goal.current = by; onSeen(false); Object.assign(st, { age: 0, told: false, queue: [] }); } }, [game, st, onSeen]);
   const lands = (a: ActorApi) => {
     st.told = shownUp.current = true;
     onSeen(true);
+    const by = goal.current;
+    goal.current = 0;
+    if (by && k === "playing") {
+      st.queue = by > 0 ? [WHIRLS] : [HIDES];
+      st.wait = 0.9;
+      a.face(by > 0 ? "wow" : "open", 1100);
+      setTimeout(() => { if (st.told) actor.current?.face(by > 0 ? "thrilled" : "sad", 2200); }, 1150);
+      if (by > 0) { show.value = time.value + 0.9; stir.current.leap = 1.3; sound.roar(0.9); a.boing(0.3); burst.current?.("confetti", v.set(0, 2.4, -0.6), 24, 1.6); }
+      else { sound.groan(); a.boing(-0.16); }
+      haptic("heavy");
+      return;
+    }
     st.queue = [...is.first];
     st.wait = BAD(k) ? 1.8 : OVER(k) ? 0.9 : 1.4;
     a.face(is.sees[0], 1100);

@@ -55,7 +55,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
   const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId), races = readRecord(recordKey(career.owner, tokenId));
   const age = useAge((s) => s.age), notes = useChatMemory((s) => kept(s.byFini[tokenId], Date.now()).length);
   const nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
-  const [editing, setEditing] = useState(false), credit = linked.linked ? moodSourceById(linked.sourceId!)?.credit : undefined;
+  const [editing, setEditing] = useState(false), credit = linked.linked ? linked.reading?.credit ?? moodSourceById(linked.sourceId!)?.credit : undefined;
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     useFriendship.getState().setNickname(String(new FormData(e.currentTarget).get("text") ?? "").trim());

@@ -144,7 +144,7 @@ export default function SoulPage({ tokenId, given }: { tokenId: number; given?: 
   // Walked away half way through, by the browser's own button: there is no arriving.
   useEffect(() => () => { if (!left.current) settled(); }, []);
 
-  const credit = moodSourceById(soul.id)?.credit, scene: Step = step === "ask" ? "hold" : step;
+  const credit = reading?.credit ?? moodSourceById(soul.id)?.credit, scene: Step = step === "ask" ? "hold" : step;
   return (
     <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--mid": soul.sky[1], "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0], "--line": `color-mix(in srgb, ${soul.sky[0]} 45%, #0b1030)` } as CSSProperties} onKeyDown={keys}>
       <div className="soul__scene" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

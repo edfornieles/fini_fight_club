@@ -121,10 +121,15 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const played = useMemo(() => { const m = gameFor(source, above, match); return m && !fini ? { ...m, colours: PLAIN, look: "plain" as const } : m; }, [source, above, JSON.stringify(match), !fini]);
+  // While a game is on only the score and the clock move, and the place stays as it is: no melting every minute.
+  const ground = useRef(played);
+  if (!(ground.current?.kind === "playing" && played?.kind === "playing" && ground.current.us === played.us && ground.current.foe === played.foe)) ground.current = played;
+  const pitch = ground.current;
   const given = above !== "rain" && isSoul(news) ? news : null, light = given ? soulPhase(given, hour) : hour;
-  const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices, game: played, soul: given }), [light, above, lasted, cash, prices, played, given]);
+  const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices, game: pitch, soul: given }), [light, above, lasted, cash, prices, pitch, given]);
   // The evening comes on slowly. Weather turns while you watch.
   const { phase, sky, spell, money, series, game, soul } = useSlowly(seen, `${fini} ${source}`, (a, b) => (a.game !== b.game || a.soul !== b.soul || a.money !== b.money || a.series !== b.series ? 1.2 : a.sky === b.sky && a.spell === b.spell ? 5 : 1.8));
+  const now = useMemo(() => (game && game === pitch && played ? { ...game, score: played.score, minute: played.minute } : game), [game, pitch, played]);
   const burst = useRef<BurstApi>(null), finger = useRef(new Plane(new Vector3(0, 0, 1), -1.5)).current;
   const at = (x: number, y: number) => {
     const r = gl.domElement.getBoundingClientRect();
@@ -255,7 +260,7 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
       {soul && <SoulLife key={`${visit} ${soul}`} {...its} soul={soul} gust={gust} company={two} empty={empty} />}
       {money && !soul && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} />}
       <YearLife year={money || game ? gardenYear(year) : year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={soul ? !STATES[soul].hush && STATES[soul].setting !== "nook" : kind ? kind === "sun" || kind === "stars" || kind === "wind" : money ? money === "up" || money === "level" || money === "shut" : game ? game.kind !== "loss" && game.kind !== "bigloss" : source !== "weather"} />
-      {game && !soul && <FootballLife key={visit} {...its} game={game} fini={fini} guest={guest} gust={gust} empty={empty} onSeen={setSees} />}
+      {game && !soul && <FootballLife key={visit} {...its} game={now ?? game} fini={fini} guest={guest} gust={gust} empty={empty} onSeen={setSees} />}
       <group onPointerDown={touch.down}>
         {body}
         <mesh position={[0, 0.9, 0.3]} visible={false}><boxGeometry args={[1.7, 1.9, 0.8]} /></mesh>
