@@ -2,7 +2,7 @@
  *  a star for a win, a stripe for a draw, and one with a knot in it for the others. */
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { CanvasTexture, DoubleSide, type Group, MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SRGBColorSpace } from "three";
+import { CanvasTexture, DoubleSide, type Group, MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SRGBColorSpace, Vector3 } from "three";
 import type { Gust } from "../PaintedMeadow";
 import { useDrawn } from "../weather/kit";
 import { type Colours, type Game, inkOn, notice } from "./days";
@@ -13,6 +13,10 @@ import { tabOf } from "./teams";
 const BOARD: [number, number, number] = [1.06, 2.95, -4], TALL = 1.2, ROW = [208, 398];
 /** On a wide screen it stands further over, clear of what the Finiboo says. On a narrow one it goes up instead. */
 export const useRoom = () => (useThree((s) => s.size.width > s.size.height * 1.3) ? 0.5 : 0);
+
+/** Its nearest corner to whoever stands in the middle, roof and all: where a speech bubble has to stop. */
+export const cornerOf = (room: number, at: Vector3) => at.set(-(TALL * 1.923 + 0.34) / 2, 0, 0.16).applyAxisAngle(UP, TURN).add(where.set(BOARD[0] + room, BOARD[1] + (room ? 0 : 0.3), BOARD[2]));
+const UP = new Vector3(0, 1, 0), TURN = -0.12, where = new Vector3();
 
 const FONT = "'Familjen Grotesk', system-ui, sans-serif";
 function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -81,7 +85,7 @@ export function Board({ game, shown, lit, onFlip, onPress }: { game: Game; /** T
     });
   });
   return (
-    <group position={[BOARD[0] + room, BOARD[1] + (room ? 0 : 0.3), BOARD[2]]} rotation-y={-0.12}>
+    <group position={[BOARD[0] + room, BOARD[1] + (room ? 0 : 0.3), BOARD[2]]} rotation-y={TURN}>
       {[-0.86, 0.86].map((x) => <mesh key={x} position={[x, -1.4, -0.06]} material={wood} raycast={() => null}><boxGeometry args={[0.1, 3, 0.09]} /></mesh>)}
       <mesh material={wood} onPointerDown={(e) => { e.stopPropagation(); onPress(); }}><boxGeometry args={[TALL * 1.923 + 0.14, TALL + 0.14, 0.08]} /></mesh>
       <mesh position={[0, TALL / 2 + 0.11, 0.03]} material={wood} raycast={() => null}><boxGeometry args={[TALL * 1.923 + 0.34, 0.09, 0.26]} /></mesh>

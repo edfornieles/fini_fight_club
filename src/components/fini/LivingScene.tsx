@@ -15,6 +15,7 @@ import { asset } from "../../lib/assetUrl";
 import type { DayPart } from "../../lib/dayparts";
 import { finiModelUrl } from "../../lib/finiAssets";
 import type { LandName } from "../three/landscapes/scenes";
+import { cornerOf, useRoom } from "../three/football/Board";
 import type { Life } from "./life";
 
 KEPT.body = finiModelUrl;
@@ -34,7 +35,7 @@ export default function LivingScene({ tokenId, life, land, phase, year, doing, t
   tokenId: number; life: Life; /** The painted city it lives in, or the meadow. */ land: LandName | null; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean; tired: boolean;
   /** How far up the picture moves, as a share of its height, to leave room for words below. */
   lift: number;
-  /** Gets --head and --headx: where to put the speech bubble. */
+  /** Gets --head and --headx: where to put the speech bubble. And --board, where the scoreboard begins, when there is one. */
   frame: RefObject<HTMLElement>;
   onStroke: () => void; /** False when it's too full. */ onFeed: (what: SnackKind) => boolean; onRally: (r: Rally) => void;
   /** It has woken and seen you, and it is on its feet. */
@@ -64,6 +65,7 @@ export default function LivingScene({ tokenId, life, land, phase, year, doing, t
           treats={treats} onStroke={onStroke} onFeed={(what) => onFeed(what)} ball={ball} onBall={news}
           sleep={life.sleep} visit={String(tokenId)} onSees={onSees} onUp={onUp} />
         <Follow actor={actor} frame={frame} />
+        {life.source === "football" && <Beside frame={frame} />}
       </Canvas>
     </div>
   );
@@ -85,6 +87,17 @@ function Follow({ actor, frame }: { actor: RefObject<ActorApi | null>; frame: Re
     was.current = x + y;
     frame.current.style.setProperty("--head", y);
     frame.current.style.setProperty("--headx", x);
+  });
+  return null;
+}
+
+/** Says how far across the scoreboard begins, so the bubble can keep off it. */
+function Beside({ frame }: { frame: RefObject<HTMLElement> }) {
+  const { camera, size } = useThree(), room = useRoom(), at = useMemo(() => new Vector3(), []), was = useRef("");
+  useFrame(() => {
+    const x = `${Math.floor((1 + cornerOf(room, at).project(camera).x) * 0.5 * size.width)}px`;
+    if (!frame.current || was.current === x) return;
+    frame.current.style.setProperty("--board", (was.current = x));
   });
   return null;
 }
