@@ -1,0 +1,19 @@
++ for i in 9077 731
++ curl -sf --retry 5 -o widget/.public/characters/9077.glb https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/characters/9077.glb
++ for i in 9077 731
++ curl -sf --retry 5 -o widget/.public/characters/731.glb https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/characters/731.glb
++ '[' 0 = 0 ']'
++ node widget/scripts/stickers.mjs moves fin_custom_cantlook,fin_distresssway,fin_mope,fin_shiver,fin_neutral_littlecold,fin_supersad_laying,fin_bored,fin_happy_dancesequence,fin_custom_plop,fin_custom_whosthere
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
++ grep -v '\.e[sn]\|\.pt'
+++ echo 'cubacandle,newyear,never cubaheart,gohome,friday cubabongo,wink,valentine cubapalm,lunar,nottoday carnaval,aura,whatever freezing,spill'
+++ cut '-d ' -f1
++ node widget/scripts/stickers.mjs cubacandle,newyear,never
+page: Failed to load resource: the server responded with a status of 404 (Not Found)
+newyear 33 frames 15s
+never 42 frames 22s
+cubacandle 42 frames 21s
++ mkdir -p look/first
++ cp widget/stickers/out/moves/fin_bored.png widget/stickers/out/moves/fin_custom_cantlook.png widget/stickers/out/moves/fin_custom_plop.png widget/stickers/out/moves/fin_custom_whosthere.png widget/stickers/out/moves/fin_distresssway.png widget/stickers/out/moves/fin_happy_dancesequence.png widget/stickers/out/moves/fin_mope.png widget/stickers/out/moves/fin_neutral_littlecold.png widget/stickers/out/moves/fin_shiver.png widget/stickers/out/moves/fin_supersad_laying.png look/first/
++ cat
++ python3 /tmp/f.py
