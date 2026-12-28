@@ -16,9 +16,11 @@ import { currentPhase } from "../lib/daylight";
 import { babble } from "../lib/finiBabble";
 import type { Game } from "../lib/games";
 import { isGear, isTreat, itemName, known, shelves, stock, type LarderId } from "../lib/larder";
+import { isSulking } from "../lib/sulks";
 import { remember } from "../state/diaryStore";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
+import { useDojoCareer } from "../state/dojoStore";
 import { useEnergy } from "../state/energyStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useHome } from "../state/homeStore";
@@ -65,6 +67,18 @@ function useWide() {
   return wide;
 }
 
+/** Who hasn't got over the last battle yet. When they were cheered up stays on this device. */
+function useSulks(accountId: string | null) {
+  const key = `fini.account.${accountId ?? "guest"}.cheered`, history = useDojoCareer((s) => s.history);
+  const [cheered, setCheered] = useState<Record<number, number>>(() => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? {}; } catch { return {}; } });
+  const cheer = (ids: number[]) => setCheered((was) => {
+    const next = { ...was, ...Object.fromEntries(ids.map((id) => [id, Date.now()])) };
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* full */ }
+    return next;
+  });
+  return { sulking: (id: number) => isSulking(id, history, cheered[id]), cheer };
+}
+
 function Room({ starters }: { starters: number[] }) {
   useFiniNames((s) => s); // re-render on rename
   const navigate = useNavigate(), narrow = useNarrow(), phase = useMemo(currentPhase, []);
@@ -89,6 +103,9 @@ function Room({ starters }: { starters: number[] }) {
   const left = (id: number) => energyNow(energy.energy[id], Date.now());
   // Worn out: asleep until they have some energy. At night the outer two sleep as well, until you go to them.
   const asleep = (id: number) => !left(id) || (phase === "night" && id !== team[1]?.tokenId && !woken.includes(id));
+
+  // Sorry for themselves after a lost battle, until a treat or a cuddle.
+  const { sulking, cheer } = useSulks(accountId);
 
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -136,6 +153,7 @@ function Room({ starters }: { starters: number[] }) {
     act([id], pickOne(CUDDLES));
     babble(pickOne(CUDDLE_WORDS), id);
     useFriendship.getState().cuddle(id);
+    cheer([id]);
     later(2600, () => act([id], null));
   }
   function look3d() { window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -195,6 +213,7 @@ function Room({ starters }: { starters: number[] }) {
       const got = all ? energy.feedTeam(ids) : energy.feed(id, kind);
       setFlying(null);
       if (!got) return;
+      cheer(ids);
       const snack = PANTRY_SNACKS[kind].name.toLowerCase();
       remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${snack} on the mat. I bowed. Then I ate it.`, ids);
       setWoken((w) => [...new Set([...w, ...ids])]);
@@ -215,7 +234,7 @@ function Room({ starters }: { starters: number[] }) {
   }
 
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
-  const about = who && (!left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
+  const about = who && (left(who.tokenId) && sulking(who.tokenId) ? "Still thinking about that last battle. A cuddle or a treat would help." : !left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
   const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
 
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
@@ -228,7 +247,7 @@ function Room({ starters }: { starters: number[] }) {
       <h1 className="sr-only">{teamName}</h1>
       <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName} onClick={leaving ? () => going.current && navigate(going.current) : undefined}>
         <Suspense fallback={null}>
-          <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
+          <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} sulking={sulking} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
             things={things} layout={layout} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
             onBanner={() => !leaving && setSheet("banner")} onThing={take} onGrab={grab} onDrop={drop} onPantry={() => !leaving && navigate("/pantry")} onNothing={() => { if (!sheet && !leaving) { setHeld(null); setPicked(null); } }} />
         </Suspense>
