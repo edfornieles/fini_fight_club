@@ -176,10 +176,11 @@ try {
   shot("11-feed");
   // A snack stands in a different place when somebody is visiting, because the camera steps back.
   const fed = "Object.values(JSON.parse(FiniNative.load()).kept.home.today.fed).reduce((a,b)=>a+b,0)", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
-  for (const [x, y] of [[0.214, 0.65], [0.357, 0.65], [0.643, 0.65], [0.44, 0.65]]) {
-    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * 0.13, 1500);
+  // Under a tall hat the mouth is further down, so a second round drops them lower. The five in a pack are different every time.
+  feeding: for (const down of [0.13, 0.21]) for (const [x, y] of [[0.357, 0.65], [0.643, 0.65], [0.214, 0.65], [0.44, 0.65]]) {
+    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * down, 1500);
     await wait(1500);
-    if ((await page(fed)) > 0) break;
+    if ((await page(fed)) > 0) { note(`fed ${(await state()).favourite} from ${x}, ${down} below the top of its head`); break feeding; }
   }
   shot("12-eat");
   await wait(5000);
