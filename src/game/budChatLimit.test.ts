@@ -148,19 +148,28 @@ describe("what it writes down", () => {
     await handler({ method: "POST", headers: { authorization: "Bearer t" }, body: { fini: { name: "Floss", today: "2026-12-28", ...fini }, history: [{ role: "user", text: "hi" }] } }, res);
     return out.body;
   };
-  it("takes the notes off the reply, and never shows them", async () => {
-    const r = await told("Drums. Your poor neighbours.\nREMEMBER: Learning the drums\nCOMING UP 2026-12-31: Plays a first gig | How was the gig?\nCONFESSED");
+  const json = (reply: string, notes: object[] = [], more = {}) => JSON.stringify({ notes, forget: [], confessed: false, reply, ...more });
+  const drums = { kind: "stays", text: "learning the drums.", day: null, ask: null };
+  it("hands over the notes beside the reply", async () => {
+    const r = await told(json("Drums. Your poor neighbours.", [drums, { kind: "day", text: "Plays a first gig", day: "2026-12-31", ask: "How was the gig?" }], { forget: [2], confessed: true }));
     expect(r.text).toBe("Drums. Your poor neighbours.");
-    expect(r.notes).toEqual([{ do: "keep", kind: "fact", text: "Learning the drums" }, { do: "keep", kind: "day", day: "2026-12-31", text: "Plays a first gig", ask: "How was the gig?" }]);
+    expect(r.notes).toEqual([{ do: "drop", n: 2 }, { do: "keep", kind: "fact", text: "Learning the drums" }, { do: "keep", kind: "day", day: "2026-12-31", text: "Plays a first gig", ask: "How was the gig?" }]);
     expect(r.confessed).toBe(true);
   });
-  it("writes nothing when told not to, with a helpline, or half a note", async () => {
-    expect((await told("Nice.\nREMEMBER: Has a cat", { mayKeep: false })).notes).toEqual([]);
-    expect((await told("Please ring Samaritans on 116 123.\nLATELY: Having a hard time")).notes).toBeUndefined();
-    expect(await told("Nice.\nREMEMBER: Has a cat called Bi", {}, "max_tokens")).toMatchObject({ text: "Nice.", notes: [] });
+  it("writes nothing when told not to, with a helpline, or if the note is private", async () => {
+    expect((await told(json("Nice.", [drums]), { mayKeep: false })).notes).toEqual([]);
+    expect((await told(json("Please ring Samaritans on 116 123.", [drums]))).notes).toBeUndefined();
+    expect((await told(json("Oh no.", [{ ...drums, text: "Has asthma" }]))).notes).toEqual([]);
+  });
+  it("never shows someone half a form, and still talks if the shape is refused", async () => {
+    expect((await told('{"notes":[{"kind":"stays","te', {}, "max_tokens")).text).toBeUndefined();
+    const before = fetch; let calls = 0;
+    vi.stubGlobal("fetch", async (url: string, o: RequestInit) => (String(url).includes("anthropic") && calls++ === 0 ? new Response("no", { status: 400 }) : before(url, o)));
+    expect(await told("Plain words.")).toMatchObject({ text: "Plain words.", notes: [] });
+    expect(calls).toBe(2);
   });
   it("asks for notes only when it may keep them", () => {
     expect(systemPrompt({ name: "Luna", week: "today is Monday 2026-12-28" })).toContain("today is Monday 2026-12-28");
-    expect(systemPrompt({ name: "Luna", mayKeep: false })).not.toContain("REMEMBER:");
+    expect(systemPrompt({ name: "Luna", mayKeep: false })).not.toContain("Your notes:");
   });
 });

@@ -15,13 +15,14 @@ function sentences(text: string): string[] {
   return out;
 }
 
-/** A sentence too long for one bubble, broken after a comma if there is one in the second half, otherwise between words. */
+/** A sentence too long for one bubble, broken after a comma if there is one in the second half, otherwise before a joining word, otherwise between words. */
 function broken(sentence: string): string[] {
   const out: string[] = [];
   let rest = sentence;
   while (rest.length > ROOM) {
     const head = rest.slice(0, ROOM + 1), comma = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "), head.lastIndexOf(": "));
-    const at = comma > ROOM / 2 ? comma + 1 : head.lastIndexOf(" ");
+    const join = Math.max(..."and but so or because while when which who that if than".split(" ").map((w) => head.lastIndexOf(` ${w} `)));
+    const at = comma > ROOM / 2 ? comma + 1 : join > ROOM / 3 ? join : head.lastIndexOf(" ");
     if (at <= 0) break; // one enormous word: the bubble wraps it
     out.push(rest.slice(0, at).trim());
     rest = rest.slice(at).trim();

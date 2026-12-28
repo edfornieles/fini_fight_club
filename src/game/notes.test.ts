@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayKeep, notesIn } from "../../api/_lib/keep.js";
+import { honest, mayKeep, readAnswer } from "../../api/_lib/keep.js";
 import { cleanBook, correct, forget, joinBooks, kept, markAsked, readOut, spelled, toAsk, weekAhead, write, type Book } from "./notes";
 
 const at = (day: number, h = 12) => new Date(2026, 11, day, h).getTime(), DAY = 864e5;
@@ -11,13 +11,33 @@ const empty: Book = { notes: [] };
 describe("what may be written down", () => {
   it.each(["Learning the drums", "Hates olives", "Has a maths exam", "Has a dog called Biscuit", "Wants to make films", "Best friend is called Maya", "In the school play", "Fell out with Maya", "Is reading Dune", "Goes to the cinema on Fridays", "Started a new job at a bakery", "Has a football trial"])("%s: yes", (t) => expect(mayKeep(t)).toBe(true));
   it.each(["Goes to Hill Park School", "Attends Leeds University", "Lives at 14 Elm Street", "Email is a@b.com", "Phone is 07700 900 123", "Lives in SW1A 1AA", "Has asthma", "Feels depressed", "On a diet", "Is gay", "Is Muslim", "Votes Labour", "Mum has cancer", "Parents are getting divorced", "Maya told them a secret", "On Instagram as @floss99", "", null])("%s: no", (t) => expect(mayKeep(t)).toBe(false));
-  it("reads only the notes the model really wrote", () => {
-    const r = notesIn("Remember when we lost?\nCOMING UP 2025-01-01: Too late | Hm?\nLATELY: Has asthma\nFORGET 2\nLATELY: Rehearsing a play", { today: "2026-12-28" });
-    expect(r).toEqual({ said: "Remember when we lost?", confessed: false, notes: [{ do: "drop", n: 2 }, { do: "keep", kind: "now", text: "Rehearsing a play" }] });
+  it("keeps a thing with no usable day as something lately, and leaves out what is private", () => {
+    const n = (text: string, kind = "lately", day: string | null = null) => ({ kind, text, day, ask: null });
+    const r = readAnswer(JSON.stringify({ notes: [n("Has a test", "day", "2025-01-01"), n("Has asthma")], forget: [2, 0], confessed: false, reply: " Hm. " }), "2026-12-28");
+    expect(r).toEqual({ said: "Hm.", confessed: false, dropped: 1, notes: [{ do: "drop", n: 2 }, { do: "keep", kind: "now", text: "Has a test" }] });
+  });
+});
+
+describe("a promise to remember", () => {
+  const about = { kept: false, dropped: 0, mayWrite: true, asked: "please remember my test is on thursday", hasNotes: false };
+  const live = "I'll remember. Thursday's maths test, noted on my crystal. Tell me the topic when you've got a minute.";
+  it("is only made when there is a note", () => {
+    expect(honest(live, { ...about, kept: true })).toBe(live);
+    expect(honest(live, about)).toBe("Tell me the topic when you've got a minute. I haven't managed to write that down. Can you tell me once more?");
+    expect(honest("I won\u2019t forget.", { ...about, dropped: 1 })).toContain("one to keep for yourself");
+    expect(honest(live, { ...about, mayWrite: false })).toContain("switched off");
+  });
+  it("leaves other talk alone", () => {
+    for (const t of ["Do you remember the gull?", "Remember to eat.", "I remember nothing."]) expect(honest(t, about)).toBe(t);
+    expect(honest(live, { ...about, asked: "ok", hasNotes: true })).toBe(live);
   });
 });
 
 describe("a Finiboo's notes", () => {
+  it("knows the same day out told in other words", () => {
+    const b = add(add(empty, at(28), exam), at(28), { ...exam, text: "Takes a maths test" });
+    expect(kept(b, at(28)).map((x) => x.text)).toEqual(["Takes a maths test"]);
+  });
   it("asks how it went once the day is over, and only once", () => {
     const b = add(empty, at(28), exam);
     expect(toAsk(b, at(31, 23))).toBeUndefined();
