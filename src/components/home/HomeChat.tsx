@@ -110,11 +110,14 @@ function Told({ words, voice }: { words: string; voice?: number }) {
     cutOff = stop;
     return () => { if (cutOff === stop) cutOff = null; if (voice !== undefined) hush(); };
   }, [saying, voice]);
+  // From when it appeared: the rest of an answer arriving meanwhile doesn't start the wait again.
+  const shown = useRef({ at: -1, since: 0 }).current;
+  if (shown.at !== at) { shown.at = at; shown.since = Date.now(); }
   useEffect(() => {
     if (!more || held) return;
-    const t = window.setTimeout(() => setAt(at + 1), readingTime(all[at]));
+    const t = window.setTimeout(() => setAt(at + 1), Math.max(0, readingTime(all[at]) - (Date.now() - shown.since)));
     return () => window.clearTimeout(t);
-  }, [all, at, more, held]);
+  }, [all, at, more, held, shown]);
   useEffect(() => {
     if (more) return;
     const t = window.setTimeout(() => read?.(words), Math.max(saying.ends - Date.now(), Math.min(2600, readingTime(bubble))));
@@ -133,7 +136,7 @@ function Told({ words, voice }: { words: string; voice?: number }) {
 /** The box, and the helplines when someone needs them. `onSaid` gets the reply, or "" when the helplines speak instead. */
 export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: number; name: string; env: BudEnv; onSaid: (text: string) => void; onThinking: (on: boolean) => void }) {
   const [draft, setDraft] = useState("");
-  const { mayTalk, answer, listen, phase, heard, micNote, thinking, canListen, care, closeCare, yourTurn } = useBudChat({
+  const { mayTalk, answer, listen, phase, heard, micNote, thinking, canListen, care, closeCare, yourTurn, dropRest, wake } = useBudChat({
     tokenId, name, env,
     // The helplines carry their own words, so the bubble keeps out of the way.
     // It can arrive in two parts. `more`: the rest is on its way, so it isn't your turn yet, even if this part has been read.
@@ -149,13 +152,18 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
   turn.current = yourTurn;
   useEffect(() => {
     if (thinking) return; // what they said before no longer counts
-    const told = () => { if (coming.current.more) coming.current.read = true; else turn.current(); };
+    const told = (words: string) => {
+      if (coming.current.more) coming.current.read = true;
+      else if (words === coming.current.text) turn.current(); // not the start of it, read just as the rest came in
+    };
     read = told;
     return () => { if (read === told) read = null; };
   }, [thinking]);
   /** You talk over them: they stop at once, and listen. */
   const theirTurn = phase === "waiting" && !thinking;
-  const cutIn = useCallback(() => { cutOff?.(); turn.current(); }, []);
+  const drop = useRef(dropRest);
+  drop.current = dropRest;
+  const cutIn = useCallback(() => { cutOff?.(); drop.current(); coming.current = { more: false, text: "", read: false }; turn.current(); }, []);
   useEffect(() => (theirTurn ? hearsOver(cutIn) : undefined), [theirTurn, cutIn]);
   useEffect(() => { onThinking(thinking); return () => onThinking(false); }, [thinking, onThinking]);
   const box = useRef<HTMLDivElement>(null);
@@ -187,7 +195,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
           setWants(null);
           if (wants === "send") void ask(); else listen();
         }} /> : <form data-mic={talking ? phase : undefined} onSubmit={(e) => { e.preventDefault(); if (draft.trim()) begin("send"); }}>
-          <input value={talking ? heard : draft} readOnly={talking} onChange={(e) => setDraft(e.target.value)} maxLength={200}
+          <input value={talking ? heard : draft} readOnly={talking} onFocus={wake} onChange={(e) => setDraft(e.target.value)} maxLength={200}
             placeholder={hearing ? "Listening, go ahead" : phase === "opening" ? "One moment" : talking ? (thinking ? `${name} is thinking` : `Tap the mic to cut in`) : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
           {/* The keys keep these two apart: as one button, the press that stops the microphone would also send. */}
           {(draft.trim() && !talking) || !canListen ? (
