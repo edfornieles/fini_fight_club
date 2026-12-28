@@ -49,7 +49,7 @@ const ago = (ms: number) => {
 };
 
 /** What's around the Fini right now, so they can notice it ("it's dark", "it's raining"). */
-export type BudEnv = { place?: string; weather?: string; tempC?: number | null; news?: string; holding?: string };
+export type BudEnv = { place?: string; weather?: string; tempC?: number | null; news?: string; holding?: string; /** Today's question, once they have asked it. */ asked?: string };
 
 function timeOfDayWords(d = new Date()) {
   const h = d.getHours();
@@ -121,6 +121,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             memories: isBestBud ? memories.slice(0, 8).map((m) => `${ago(now - m.at)} ago: ${retold(m.text, won)}`) : [],
             facts: before.facts,
             surroundings: [
+              env.asked ? `Today you asked your friend: "${env.asked}" They may be answering it, and you want to hear why they think so.` : "",
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",
               env.weather ? `The sky in your habitat: ${env.weather}${env.tempC != null ? `, ${env.tempC}°C` : ""}.` : "",
