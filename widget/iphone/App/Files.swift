@@ -53,7 +53,9 @@ final class Files: NSObject, WKURLSchemeHandler {
     /// Where a file lives on the website, or nil for anything that may not be fetched.
     static func address(_ path: String) -> URL? {
         let is_ = { (p: String) in path.range(of: p, options: .regularExpression) != nil }
-        if is_("^/characters/\\d{1,5}\\.glb$") { return URL(string: "https://fini.boo/fini-assets" + path) }
+        // New specials have numbers above the original ten thousand, and come with the website itself.
+        if is_("^/characters/\\d{5}\\.glb$") { return URL(string: "https://fini.boo" + path) }
+        if is_("^/characters/\\d{1,4}\\.glb$") { return URL(string: "https://fini.boo/fini-assets" + path) }
         return is_("^/cards/\\d{1,5}\\.webp$") ? URL(string: "https://fini.boo" + path) : nil
     }
     /// Both kinds say how long they are, so this catches half a file, and a web page sent in place of one that is missing.

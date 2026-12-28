@@ -4,7 +4,7 @@ import { GEAR } from "../../../src/game/gear";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { ALL_JOBS_BONUS, JOB_STARS, JOBS, STREAK_GIFTS, type JobId } from "../../../src/world/home";
 import { act, giftNow, homeOf, jobsFor, starsOf, today, type Treat } from "./care";
-import { PACK_STARS, useGame } from "./game";
+import { everyone, PACK_STARS, useGame } from "./game";
 import { haptic } from "./native";
 import { sound } from "./sound";
 import { clock } from "./clock";
@@ -36,7 +36,7 @@ function homeWhen(g: ReturnType<typeof useGame.getState>): string {
 export function Today({ onOpen }: { onOpen?: () => void }) {
   const g = useGame(), home = homeOf(g.kept), stars = starsOf(g), gift = giftNow(home), [got, setGot] = useState(false), prize = STREAK_GIFTS[gift.day - 1];
   const day = today(), done = home.today.day === day ? home.today : null, cupboard = (Object.keys(home.treats) as Treat[]).flatMap((t) => Array<Treat>(home.treats[t] ?? 0).fill(t));
-  const more = g.finis.length < 30;
+  const more = g.finis.length < everyone(g.account).length;
   return (
     <>
       <div className="purse"><b><Star />{stars}</b>{more && (onOpen ? <button className="go" onClick={onOpen}>Open a pack, {PACK_STARS} stars</button> : <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} to your next pack</small></div>)}</div>

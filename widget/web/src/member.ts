@@ -104,7 +104,7 @@ export function later(sent: Unsent, now: Unsent): Unsent {
 function take(world: World) {
   const g = useGame.getState(), names = { ...world.names, ...g.unsent.names };
   for (const id of Object.keys(names)) if (!names[id]) delete names[id];
-  g.set({ finis: world.cards, stars: world.stars, names, favourite: g.unsent.favourite ?? world.favourite });
+  g.set({ finis: world.cards, newer: world.newer?.length ?? 0, stars: world.stars, names, favourite: g.unsent.favourite ?? world.favourite });
 }
 
 let soon: ReturnType<typeof setTimeout> | undefined;
@@ -130,7 +130,7 @@ export async function packFromAccount(): Promise<number[] | null> {
   if (!g.account || useMember.getState().state) return null;
   try {
     const { world, added } = await openPack(door, { id: g.account.id, email: g.account.email, cards: g.finis, stars: g.stars, favourite: g.favourite, names: g.names });
-    g.set({ stars: world.stars });
+    g.set({ stars: world.stars, newer: world.newer?.length ?? 0 });
     return added;
   } catch (e) {
     say(e instanceof WorldError && e.trouble === "offline" ? "offline" : "failed");
@@ -189,6 +189,6 @@ function leave() {
   const g = useGame.getState(), was = homeOf(g.kept), { gift, today, found, trip } = was;
   put("session", null);
   put("apple", null);
-  g.set({ ...(g.aside ?? { finis: [], favourite: 0, names: {}, stars: FRESH.stars }), aside: null, account: null, unsent: {}, kept: alone({ ...nothing(), gift, today, found, trip }) });
+  g.set({ ...(g.aside ?? { finis: [], favourite: 0, names: {}, stars: FRESH.stars }), aside: null, account: null, newer: 0, unsent: {}, kept: alone({ ...nothing(), gift, today, found, trip }) });
   say("");
 }
