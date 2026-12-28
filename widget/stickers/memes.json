@@ -1,0 +1,8 @@
+[
+  {"id": "takethem", "from": "robojob", "top": "They said the robots\nwould take our jobs.", "bottom": "TAKE THEM.", "sky": ["#0f8f86", "#a8ecd2"]},
+  {"id": "fiveyears", "from": "gayspace", "top": "“Where do you see yourself\nin five years?”", "bottom": "In space. Gay.\nThe snacks are free.", "sky": ["#1d1450", "#7a3cf0"], "stars": true},
+  {"id": "theplan", "from": "snacks", "top": "1. robots do the work\n2. everybody gets snacks", "bottom": "3. there is no 3", "sky": ["#ff7eb6", "#ffe39a"]},
+  {"id": "myex", "from": "missfuture", "top": "Some people miss\ntheir ex.", "bottom": "I miss the future.", "sky": ["#1d1450", "#5f6fe0"], "stars": true},
+  {"id": "stepone", "from": "madeitup", "top": "Step 1: make it up.\nStep 2: believe it.", "bottom": "Step 3: oh no,\nit’s real.", "sky": ["#5b3fe0", "#ffb8d6"]},
+  {"id": "dreamjob", "from": "nodream", "top": "“So what’s your\ndream job?”", "bottom": "I do not dream\nof work.", "sky": ["#2b1f6b", "#8f8be0"], "stars": true}
+]

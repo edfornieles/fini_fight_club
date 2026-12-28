@@ -244,7 +244,7 @@ export const FX = {
   /** Sand: grains blowing by, and a small dune that has already swallowed its feet. */
   sand: {
     on: "ground",
-    make: () => group([0, 0, 0], m(ball(1), skin("#f0c27a", 0.95, 0.18), [0, -0.06, 0.12], [0, 0, 0], [1.05, 0.26, 0.55]), m(ball(1), skin("#e6b063", 0.95, 0.18), [0.62, -0.05, 0.3], [0, 0, 0], [0.6, 0.2, 0.36]), ...Array.from({ length: 16 }, (_, i) => m(ball(0.03 + (i % 3) * 0.009), skin(i % 2 ? "#e6a94f" : "#d8923a", 0.9, 0.25)))),
+    make: () => group([0, 0, 0], m(ball(1), skin("#f0c27a", 0.95, 0.18), [0, -0.06, 0.12], [0, 0, 0], [1.05, 0.26, 0.55]), m(ball(1), skin("#f0c27a", 0.95, 0.18), [0.62, -0.05, 0.3], [0, 0, 0], [0.6, 0.2, 0.36]), ...Array.from({ length: 16 }, (_, i) => m(ball(0.03 + (i % 3) * 0.009), skin(i % 2 ? "#e6a94f" : "#d8923a", 0.9, 0.25)))),
     tick: (g, u) => g.children.forEach((c, i) => {
       if (i < 2) return;
       const n = i - 2, v = frac(u * 2 + n * 0.618);

@@ -460,7 +460,7 @@ const P = {
   placard: { on: "right", make: placard, tick: (o, u) => { o.rotation.z = 0.08 + wobble(u, 2) * 0.09; } },
   letter: { on: "chest", make: loveLetter, left: [0.25, -0.02, 0], right: [-0.25, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.06; } },
   envelope: { on: "chest", make: redEnvelope, left: [0.17, -0.02, 0], right: [-0.17, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
-  plumes: { on: "head", make: plumes, tick: swaying },
+  plumes: { on: "head", make: plumes, above: -0.35, tick: swaying },
   strawberry: { on: "chest", make: strawberry, left: [0.14, -0.1, 0], right: [-0.14, -0.1, 0] },
 } satisfies Record<string, Prop>;
 
