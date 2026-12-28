@@ -14,7 +14,7 @@
 .swap-room h1 { font-size: clamp(44px, 5.4vw, 88px); letter-spacing: -0.045em; line-height: 0.92; overflow-wrap: break-word; }
 .swap-room__words p { margin-top: 18px; max-width: 24em; font-size: 19px; font-weight: 600; }
 .swap-room__words .swap-note { padding: 12px 16px; border-radius: var(--fb-radius-small); background: var(--fb-star); color: var(--fb-ink); }
-.swap-link { width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 14px; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); font: 500 16px var(--fb-font); color: var(--fb-ink); background: #fff; }
+.swap-link { flex: 1 0 100%; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); font: 500 16px var(--fb-font); color: var(--fb-ink); background: #fff; }
 .swap-room__do { grid-area: do; position: relative; display: flex; flex-wrap: wrap; align-content: start; gap: 8px; min-height: 104px; margin-top: 24px; }
 .swap-room__do .fb-button { min-height: 56px; padding: 0 30px; background: #fff; color: var(--fb-ink); font-size: 19px; }
 .swap-room__do .fb-button:hover:enabled, .swap-room__do a.fb-button:hover { background: var(--fb-star); }
