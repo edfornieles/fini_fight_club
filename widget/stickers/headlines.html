@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Headline stickers</title>
+<meta name="claude:search" content="Today's news turned into moving Finiboo stickers, each with its headline and sources. A person says yes or no to each one, switches between English, Spanish and Portuguese, and copies the answers. A daily approval page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1433);--ink:light-dark(#2b1f4d,#f3edff);--mid:light-dark(#5b4a86,#c5b6ee);--soft:light-dark(#eee6ff,#382b69);--yes:light-dark(#12775f,#7be8c4);--no:light-dark(#b3203a,#ff9aa8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+header{padding:32px 16px 22px;max-width:1000px;margin:auto}h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0 0 10px;font-weight:600}header p{margin:0 0 18px;max-width:56ch;color:var(--mid)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:46px;padding:0 20px;border-radius:23px;background:var(--soft)}
+#langs{display:flex;flex-wrap:wrap;gap:8px}#langs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+article{background:var(--f);padding:26px max(16px,calc(50% - 484px)) 30px;display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:12px 36px;align-items:center}
+article:nth-child(5n+1){--f:light-dark(#ffe39a,#5a4413)}article:nth-child(5n+2){--f:light-dark(#b8ecd8,#17504a)}article:nth-child(5n+3){--f:light-dark(#ffb8a8,#6b2a34)}article:nth-child(5n+4){--f:light-dark(#c9b8ff,#3a2a78)}article:nth-child(5n){--f:light-dark(#9fdcff,#174a66)}
+img{display:none;width:100%;max-width:330px;height:auto;margin:auto}[data-lang=en] .en,[data-lang=es] .es,[data-lang=pt] .pt{display:block}
+h2{font-size:23px;line-height:1.25;font-weight:600;margin:0 0 6px;text-wrap:pretty}article p{margin:0 0 16px;font-size:16px}a{color:inherit;display:inline-block;padding:4px 0}
+.ask{display:flex;gap:10px}.ask button{flex:1;max-width:160px;min-height:52px;border-radius:26px;background:light-dark(#ffffffb0,#ffffff1f)}
+.ask [data-v=yes][aria-pressed=true]{background:var(--yes);color:var(--bg)}.ask [data-v=no][aria-pressed=true]{background:var(--no);color:var(--bg)}
+.bar{position:fixed;inset:auto 0 0;padding:12px 16px 20px;background:var(--bg);box-shadow:0 -4px 24px #0003;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}#copy{background:var(--ink);color:var(--bg)}
+textarea{width:min(100%,600px);font:400 16px/1.4 Fredoka,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--mid);background:var(--bg);color:var(--ink)}
+@media(max-width:640px){article{grid-template-columns:minmax(0,1fr)}img{max-width:270px}}
+</style></head><body data-lang="en">
+<header><h1>Headlines, %DATE%</h1><p>Say yes or no to each one, then copy your answers and paste them in our chat. Only a yes goes online.</p>
+<div id="langs"><button data-l="en" aria-pressed="true">English</button><button data-l="es" aria-pressed="false">Español</button><button data-l="pt" aria-pressed="false">Português</button></div></header>
+<main>%ROWS%</main>
+<div class="bar"><span id="n" role="status"></span><button id="copy">Copy my answers</button><textarea id="list" rows="3" readonly hidden aria-label="Your answers"></textarea></div>
+<script>{
+const N=%NAMES%,KEY='headlines-%DAY%',$=i=>document.getElementById(i);let v={};try{v=JSON.parse(localStorage[KEY]||'{}')}catch{}
+const show=()=>{document.querySelectorAll('article').forEach(a=>a.querySelectorAll('.ask button').forEach(b=>b.setAttribute('aria-pressed',v[a.dataset.id]===b.dataset.v)));const c=Object.keys(v).length,t=Object.keys(N).length;$('n').textContent=c+' of '+t+' answered'};
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('.ask button');if(!b)return;const i=b.closest('article').dataset.id;if(v[i]===b.dataset.v)delete v[i];else v[i]=b.dataset.v;try{localStorage[KEY]=JSON.stringify(v)}catch{}show()});
+$('langs').addEventListener('click',e=>{const l=e.target.dataset.l;if(!l)return;document.body.dataset.lang=l;for(const b of $('langs').children)b.setAttribute('aria-pressed',b.dataset.l===l)});
+$('copy').addEventListener('click',async()=>{const pick=a=>Object.keys(N).filter(i=>v[i]===a).map(i=>N[i]).join('; '),y=pick('yes'),n=pick('no');if(!y&&!n){$('n').textContent='Answer one first';return}const t='Headlines %DATE%. '+(y?'Yes, post: '+y+'. ':'')+(n?'No: '+n+'.':'');try{await navigator.clipboard.writeText(t);$('n').textContent='Copied. Paste it to me.'}catch{$('list').hidden=false;$('list').value=t;$('list').select()}});
+show();
+}</script></body></html>
