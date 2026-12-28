@@ -152,7 +152,7 @@ public class FiniWidget extends AppWidgetProvider {
 
         String pose = doing != null ? doing : warn ? pose(r, hour) : away || packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
         String phase = Sun.painting(Sun.part(now, store.town(link))), scene = World.scene(source, r), air = store.still() ? "" : World.air(scene, phase);
-        List<Bitmap> frames = World.lit(store.frames(fini, pose, frameSize(c, w, h, large ? 420 : 340), 8), World.light(scene, phase));
+        List<Bitmap> frames = World.lit(store.frames(fini, World.withBall(pose, r), frameSize(c, w, h, large ? 420 : 340), 8), World.light(scene, phase));
         v.removeAllViews(R.id.fini);
         int n = frames.size();
         for (int i = 0; i < Math.max(n, 2 * n - 2); i++) { // forwards, then back, so the loop never jumps

@@ -52,6 +52,12 @@ final class World {
         return place;
     }
 
+    /** The same pose with that sport's own ball, for the ones that have a ball (withBall in props.ts). */
+    static String withBall(String pose, Reading r) {
+        String sport = r == null || r.game == null ? "" : r.game.optString("sport");
+        return pose.matches("match|matchday|rest") && !sport.isEmpty() && !sport.equals("soccer") ? pose + sport : pose;
+    }
+
     /** What is moving in the air, or nothing. */
     static String air(String scene, String phase) {
         if (scene.endsWith("-rain") || scene.endsWith("-storm")) return "rain";

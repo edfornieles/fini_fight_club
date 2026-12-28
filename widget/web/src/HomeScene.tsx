@@ -30,7 +30,7 @@ import { Place, placeFor } from "./Place";
 import type { Treat } from "./care";
 import { SnackModel } from "./Snacks";
 import { Finds, Unwrapped } from "./Found";
-import type { Pose } from "./props";
+import { type Pose, withBall } from "./props";
 import { useSenses } from "./senses";
 import { useSlowly } from "./slowly";
 import { sound, type Weather } from "./sound";
@@ -227,7 +227,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   });
 
   const [seesIt, setSees] = useState(false);
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || pose === "tears" || isMoney(pose) : LIVES[kind!].news.includes(pose)), gazing = pose === "toast" && !kind && !panel && !gift, wears: Pose | undefined = busy || pose === "toast" ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || pose === "tears" || isMoney(pose) : LIVES[kind!].news.includes(pose)), gazing = pose === "toast" && !kind && !panel && !gift, wears: Pose | undefined = busy || pose === "toast" ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose && (withBall(pose, game?.sport) as Pose), two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };

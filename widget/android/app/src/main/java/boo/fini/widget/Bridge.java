@@ -62,8 +62,10 @@ final class Bridge {
     /** Which screen the widget asked for, the edges to keep clear, and what this phone can do. */
     @JavascriptInterface public String status() {
         try {
-            JSONObject o = new JSONObject().put("fini", openFini).put("panel", openPanel).put("town", openTown).put("top", top).put("bottom", bottom).put("keyboard", keyboard)
-                .put("widgets", FiniWidget.ids(activity).length).put("canPin", AppWidgetManager.getInstance(activity).isRequestPinAppWidgetSupported())
+            int[] ids = FiniWidget.ids(activity);
+            if (openTown.isEmpty() && ids.length == 1) openTown = Places.here(store.linkOn(ids[0])); // opened from its icon: still what the widget shows
+            JSONObject o = new JSONObject().put("fini", openFini).put("about", ids.length == 1 ? store.shown(ids[0]) : 0).put("panel", openPanel).put("town", openTown).put("top", top).put("bottom", bottom).put("keyboard", keyboard)
+                .put("widgets", ids.length).put("canPin", AppWidgetManager.getInstance(activity).isRequestPinAppWidgetSupported())
                 .put("chat", Chat.ready()).put("back", back).put("stickers", Stickers.canAdd(activity)).put("counts", Totals.on(activity)).put("platform", "android");
             openFini = 0;
             openPanel = openTown = back = "";

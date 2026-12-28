@@ -15,7 +15,7 @@ export type Config = { value?: string; label?: string; /** A team's two colours,
 export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport };
 export type Status = {
-  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** There is a WhatsApp here to give our stickers to. */ stickers?: boolean; /** Where the browser came back to after signing in. */ back: string;
+  fini: number; panel: string; /** The town the widget is looking at, and whose widget it is: `fini` is only there when the widget opened the app. */ town: string; about?: number; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** There is a WhatsApp here to give our stickers to. */ stickers?: boolean; /** Where the browser came back to after signing in. */ back: string;
   /** A released app, whose totals count (totals.ts). */ counts?: boolean; platform?: "android" | "iphone" | "mac";
 };
 /** Something done on the home screen while the app was shut. */
@@ -61,7 +61,7 @@ const pretend = (): Native => {
   return {
     load: () => localStorage.getItem("fini") ?? "{}",
     save: (j) => localStorage.setItem("fini", j),
-    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), town: desk.town, top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
+    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), town: desk.town, about: desk.shown || (JSON.parse(localStorage.getItem("fini") ?? "{}").favourite ?? 0), top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
     done: () => "[]",
     haptic: () => {},
     frames: (fini, mood) => (desk.on ? desk.count(fini, mood) : 99),

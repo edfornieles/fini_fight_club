@@ -9,6 +9,7 @@ import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
 import { placeFor } from "./Place";
+import { withBall } from "./props";
 import { specialAt } from "./seasons";
 import { act, homeOf, treatsFor } from "./care";
 import { call, type Reading, type Suggestion } from "./native";
@@ -35,7 +36,7 @@ const ICONS = {
 };
 const Btn = ({ icon, label, onClick }: { icon: keyof typeof ICONS; label: string; onClick: () => void }) => <button className="wbtn" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg></button>;
 const Pic = ({ icon, label, onClick }: { icon: keyof typeof LINE; label: string; onClick: () => void }) => (
-  <button className="wicon" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={LINE[icon]} stroke="#182444" strokeOpacity=".45" strokeWidth="4.2" /><path d={LINE[icon]} stroke="#fff" strokeWidth="2.1" /></svg></button>
+  <button className="wicon" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={LINE[icon]} stroke="#182444" strokeOpacity=".72" strokeWidth="4.8" /><path d={LINE[icon]} stroke="#fff" strokeWidth="2.1" /></svg></button>
 );
 /** What moves in the air: the phone's own files. */
 const AIR = import.meta.glob<string>("../../android/app/src/main/res/drawable-nodpi/air_*.webp", { eager: true, query: "?inline", import: "default" });
@@ -198,7 +199,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
   const per = size === "large" ? 6 : 4, pages = Math.ceil(g.finis.length / per), page = Math.min(menu, pages - 1);
   const next = townsOf(link)[(townsOf(link).findIndex((t) => t.value === link.config.value) + 1) % Math.max(1, townsOf(link).length)], place = townsOf(link).length > 1 && <Pic icon="place" label="Next place" onClick={() => { desk.town = next.value; desk.changed(); }} />;
   const fed = <Pic icon="feed" label="Feed" onClick={feed} />, pick = <Pic icon="menu" label="Choose another Finiboo" onClick={() => setMenu(0)} />;
-  const body = <button className="pat" aria-label={`Pat ${nameOf(fini)}`} onClick={pat}><Frames key={fini} fini={fini} pose={pose} late={0} fast={!!react} /></button>;
+  const body = <button className="pat" aria-label={`Pat ${nameOf(fini)}`} onClick={pat}><Frames key={fini} fini={fini} pose={withBall(pose, r?.game?.sport)} late={0} fast={!!react} /></button>;
   return (
     <section className={`widget ${size}${place ? " travels" : ""}`} aria-label="Finiboo widget">
       <svg width="0" height="0" className="light"><filter id="lit" colorInterpolationFilters="sRGB"><feColorMatrix values={light.map((x, i) => [0, 1, 2, 3, 4].map((k) => (k === i ? x : 0)).join(" ")).join(" ") + " 0 0 0 1 0"} /></filter></svg>

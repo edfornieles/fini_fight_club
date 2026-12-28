@@ -1,6 +1,6 @@
 /** The things a Fini can be linked to, as the app asks about them. Sources.java does the looking. */
 import type { Config } from "./native";
-import type { Pose } from "./props";
+import { type Pose, withBall } from "./props";
 
 export type Source = {
   id: string; icon: string; name: string; blurb: string;
@@ -32,4 +32,4 @@ const POSES_OF: Record<string, Pose[]> = {
   battery: ["charged", "halfway", "flat", "plugged"],
   daylight: ["morning", "sun", "evening"],
 };
-export const posesOf = (id: string) => POSES_OF[id] ?? POSES_OF.daylight;
+export const posesOf = (id: string, sport?: string) => (POSES_OF[id] ?? POSES_OF.daylight).map((p) => (id === "football" ? withBall(p, sport) : p) as Pose);

@@ -196,7 +196,7 @@ final class Store {
     private File album(int fini, String mood) { return new File(context.getFilesDir(), "album/" + fini + "/" + mood); }
 
     void saveFrame(int fini, String mood, int i, String base64) throws IOException {
-        if (!mood.matches("[a-z]{1,12}") || i < 0 || i > 40) throw new IOException("bad frame");
+        if (!mood.matches("[a-z]{1,20}") || i < 0 || i > 40) throw new IOException("bad frame");
         File dir = album(fini, mood);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no room");
         File part = new File(dir, i + ".part");

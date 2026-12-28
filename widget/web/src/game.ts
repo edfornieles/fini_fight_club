@@ -4,7 +4,7 @@ import { firstThirty, roster, type Fini } from "../../../src/game/run/roster";
 import { alone, cleanKept, type Kept } from "../../../src/world/homeSync";
 import { PACK_STARS, WELCOME_STARS } from "../../../src/world/account";
 import { larder } from "./care";
-import { load, save, type Link } from "./native";
+import { type Config, load, save, type Link } from "./native";
 import { rarity } from "./families";
 import type { BallId } from "./balls";
 import { type FindId, FINDS } from "./trips";
@@ -19,6 +19,8 @@ export type Mine = { finis: number[]; favourite: number; names: Record<string, s
 export type Saved = Mine & {
   adult: boolean;
   links: Record<string, Link>;
+  /** The towns each one watched before it was linked to something else, for when it goes back to the weather. */
+  been: Record<string, Config>;
   /** Treats, closeness, the daily gift and jobs. See care.ts. */
   kept: Kept;
   /** The fini.boo account this phone belongs to, what it had before that, and what the account hasn't heard yet. See member.ts. */
@@ -46,7 +48,7 @@ export type Saved = Mine & {
   /** They asked not to be in the daily totals. See totals.ts. */
   uncounted: boolean;
 };
-export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0, unpacked: "", uncounted: false };
+export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, been: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0, unpacked: "", uncounted: false };
 
 const read = (): Saved => { const s = load(); const known = (l?: FindId[]) => (l ?? []).filter((f) => f in FINDS); /* the duck was taken out */ return { ...FRESH, ...s, finds: known(s.finds), out: known(s.out), kept: cleanKept(s.kept) ?? alone() }; };
 

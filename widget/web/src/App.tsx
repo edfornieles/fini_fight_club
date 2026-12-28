@@ -38,7 +38,8 @@ import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
 import { lightAt } from "./light";
 import type { Sleep } from "./bedtime";
-import { isPose, type Pose } from "./props";
+import { isPose, type Pose, withBall } from "./props";
+import { FACTS } from "../../../src/components/three/football/sports";
 import { findPhoto, photograph, photographFinds } from "./shooter";
 import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
@@ -54,6 +55,12 @@ const NO_LINK: Link = { source: "daylight", config: {} };
 const called = () => useFiniNames.setState({ namesByToken: useGame.getState().names });
 called();
 useGame.subscribe((now, was) => { if (now.names !== was.names) called(); });
+
+/** The app opens on the town the widget is looking at, whether the widget opened it or its own icon did. */
+function follow(s: Status) {
+  const { links, set } = useGame.getState(), who = s.fini || s.about || 0, there = s.town ? townsOf(links[who]).find((t) => t.value === s.town) : undefined;
+  if (there && links[who].config.value !== s.town) set({ links: { ...links, [who]: { source: "weather", config: goTo(links[who], there) } } });
+}
 
 export function App() {
   const g = useGame();
@@ -107,6 +114,7 @@ export function App() {
   }, [showing, mood]);
 
   // ---- the phone around us
+  useEffect(() => follow(phone), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onNative((what) => {
     const s = status();
     setPhone(s);
@@ -119,9 +127,8 @@ export function App() {
       useGame.getState().reload();
       catchUp(doneOutside());
       void sync();
+      follow(s);
       if (s.fini && useGame.getState().favourite) {
-        const { links, set } = useGame.getState(), there = townsOf(links[s.fini]).find((t) => t.value === s.town); // where the widget was looking
-        if (there && links[s.fini].config.value !== s.town) set({ links: { ...links, [s.fini]: { source: "weather", config: goTo(links[s.fini], there) } } });
         setShowing(s.fini); setScreen("home"); setSheet(""); }
       if (s.panel) setPanel(s.panel as Panel);
       setFresh((n) => n + 1);
@@ -232,13 +239,14 @@ export function App() {
     setGift({ find, treats });
   }
 
+  const sportOf = (fini: number) => readings[readingKey(fini, g.links[fini])]?.game?.sport ?? g.links[fini]?.config.sport;
   // Widget pictures: whoever you are with first, then your best pal.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[readingKey(fini, g.links[fini])]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, sport: sportOf(fini), now: withBall(readings[readingKey(fini, g.links[fini])]?.pose ?? "", sportOf(fini)) })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.favourite, g.finis.length, screen === "pack", key, showing, !far, reading?.pose, readings[readingKey(g.favourite, g.links[g.favourite])]?.pose]);
+  }, [g.favourite, g.finis.length, screen === "pack", key, sportOf(showing), showing, !far, reading?.pose, readings[readingKey(g.favourite, g.links[g.favourite])]?.pose]);
   const put = g.out.join();
   useEffect(() => { if (put) void photographFinds(put.split(",") as FindId[], () => g.set({})); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [put]);
   useEffect(() => { if (g.favourite && !g.met) g.set({ met: minuteOf(clock()) }); /* someone who chose before outings existed */ }, [g]);
@@ -282,7 +290,7 @@ export function App() {
   }
 
   function setLink(source: string, config: Config) {
-    g.set({ links: { ...g.links, [showing]: { source, config } } });
+    g.set({ links: { ...g.links, [showing]: { source, config } }, ...(link.source === "weather" && link.config.value ? { been: { ...g.been, [showing]: link.config } } : {}) });
     void countOnce("spark");
     if (source !== "weather") setReadings(({ [showing]: _, ...rest }) => rest);
     setLinking(null);
@@ -376,7 +384,7 @@ export function App() {
         <Sheet title={`What should ${name} care about?`} onClose={g.links[showing] ? () => setScreen("home") : undefined}>
           <div className="sources">
             {SOURCES.map((s) => (
-              <button key={s.id} aria-pressed={link.source === s.id && !!g.links[showing]} onClick={() => { sound.tap(); if (s.ask) setLinking(s); else setLink(s.id, {}); }}>
+              <button key={s.id} aria-pressed={link.source === s.id && !!g.links[showing]} onClick={() => { sound.tap(); const towns = s.id === "weather" && link.source !== s.id && g.been[showing]; if (towns) setLink(s.id, towns); else if (s.ask) setLinking(s); else setLink(s.id, {}); }}>
                 <span aria-hidden="true">{s.icon}</span><b>{s.name}</b><small>{s.blurb}</small>
               </button>
             ))}
@@ -403,7 +411,7 @@ export function App() {
           </header>
           {panel !== "chat" && panel !== "play" && !gift && (
             <div className="news"><button className="fact" data-warn={reading?.warn || undefined} onClick={() => { sound.tap(); setScreen("link"); }}>
-              <span aria-hidden="true">{sourceOf(link.source).icon}</span>
+              <span aria-hidden="true">{link.source === "football" ? FACTS[reading?.game?.sport ?? link.config.sport ?? "soccer"].emoji : sourceOf(link.source).icon}</span>
               <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [[reading.subject, there].filter(Boolean).join(", "), reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
               <em>Change</em>
             </button>
@@ -646,7 +654,7 @@ function Ask({ source, old, towns, onBack, onDone, onDrop }: { source: Source; o
           ))}</ul>
         ) : <p className="fine">Nothing by that name. Try another spelling.</p>)}
         {source.id === "weather" && !found && !bad && <>
-          {towns.length > 1 && towns.map((t) => <div className="own" key={t.value}><b>{t.label}</b><button type="button" className="round" aria-label={`Remove ${t.label}`} onClick={() => { sound.tap(); onDrop(t.value); }}><Icon d="M6 6l12 12M18 6L6 18" /></button></div>)}
+          {towns.map((t) => <div className="own" key={t.value}><b>{t.label}</b>{towns.length > 1 ? <button type="button" className="round" aria-label={`Remove ${t.label}`} onClick={() => { sound.tap(); onDrop(t.value); }}><Icon d="M6 6l12 12M18 6L6 18" /></button> : <small>Add another before you take this one off</small>}</div>)}
           <ul className="found">{SOMEWHERE.filter((s) => !towns.some((t) => t.label === s.label)).map((t) => <li key={t.value}><button type="button" onClick={() => { sound.tap(); onDone(t); }}><b>{t.label}</b></button></li>)}</ul>
         </>}
         {source.kind !== "search" && <button className="go" disabled={!ready}>That's it</button>}

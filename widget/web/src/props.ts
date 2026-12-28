@@ -6,6 +6,8 @@ import {
 } from "three";
 import { leafShape, paintLeaf } from "../../../src/components/three/weather/Rain";
 import type { FaceName } from "./models";
+import { GEAR } from "./gear";
+import type { Sport } from "../../../src/components/three/football/sports";
 
 type V3 = [number, number, number];
 /** Which part of the body it moves with. "ground" stays put. */
@@ -343,6 +345,9 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
 
 // ------------------------------------------------------------------- poses
 
+/** A ball where the football lies, resting on the ground. */
+const lying = (sport: Sport) => { const g = GEAR[sport]; return group([-0.62, g.low, 0.35], g.ball()); };
+
 const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
   lit: { on: "ground", make: () => group([0.72, 0.36, 0.35], lantern()) },
@@ -360,6 +365,10 @@ const P = {
   kite: { on: "left", make: kite, tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   trophy: { on: "chest", make: trophy, left: [0.27, 0.2, 0], right: [-0.27, 0.2, 0] },
   football: { on: "ground", make: () => group([-0.62, 0.2, 0.35], football()), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
+  gridiron: { on: "ground", make: () => lying("gridiron") },
+  basketball: { on: "ground", make: () => lying("basketball"), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
+  baseball: { on: "ground", make: () => lying("baseball") },
+  hockey: { on: "ground", make: () => lying("hockey") },
   bloom: { on: "ground", make: () => { const o = pot(tulip(0.17, 0.58, 0, 1)); o.position.set(-0.86, 0.13, 0.1); return o; } },
   giant: { on: "ground", make: () => group([0.6, 0, -0.1], tulip(0.24, 1.2, 0, 1)), tick: nodding },
   can: { on: "right", make: () => group([0, -0.06, 0.05], can()), tick: nodding },
@@ -408,6 +417,19 @@ export const POSES = {
   matchday: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "football"] },
   playing: { clip: "fin_neutral_idle", face: "open", props: ["scarf"] },
   rest: { clip: "fin_neutral_yawn", face: "sleepy", props: ["football"] },
+  // The same three with the ball of another sport. withBall() picks them, and World.java says the same.
+  matchgridiron: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "gridiron"] },
+  matchdaygridiron: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "gridiron"] },
+  restgridiron: { clip: "fin_neutral_yawn", face: "sleepy", props: ["gridiron"] },
+  matchbasketball: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "basketball"] },
+  matchdaybasketball: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "basketball"] },
+  restbasketball: { clip: "fin_neutral_yawn", face: "sleepy", props: ["basketball"] },
+  matchbaseball: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "baseball"] },
+  matchdaybaseball: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "baseball"] },
+  restbaseball: { clip: "fin_neutral_yawn", face: "sleepy", props: ["baseball"] },
+  matchhockey: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "hockey"] },
+  matchdayhockey: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "hockey"] },
+  resthockey: { clip: "fin_neutral_yawn", face: "sleepy", props: ["hockey"] },
   /** At the ground, with its paws free and its mood its own. */
   fan: { clip: "fin_happy_idle2", face: "smile", props: ["scarf"] },
   up: { clip: "fin_happy_idle2", face: "happy", props: ["bloom", "can"] },
@@ -446,6 +468,8 @@ export const POSES = {
 export type Pose = keyof typeof POSES;
 export type PropName = keyof typeof P;
 export const isPose = (s: string): s is Pose => s in POSES;
+/** The same pose with that sport's own ball, for the ones that have a ball. */
+export const withBall = (pose: string, sport?: string) => (/^(match|matchday|rest)$/.test(pose) && sport && isPose(pose + sport) ? pose + sport : pose);
 
 // ----------------------------------------------------------------- wearing
 

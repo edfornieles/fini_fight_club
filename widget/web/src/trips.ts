@@ -15,9 +15,9 @@ export type Outing = { day: number; leaves: number; back: number };
 export function outing(fini: number, day: number, met: number): Outing | null {
   const from = Math.floor(met / DAY);
   if (!met || day < from) return null;
-  let leaves = day * DAY + 9 * 60 + (mix(fini, day, 5) % 120), long = 90;
-  if (day === from && met + SOON > leaves) { leaves = met + 10; long = 20; }
-  return leaves + long > day * DAY + LAST ? null : { day, leaves, back: leaves + long };
+  let leaves = day * DAY + 9 * 60 + (mix(fini, day, 5) % 120), long = 90, last = LAST;
+  if (day === from && met + SOON > leaves) { leaves = met + 10; long = 20; last = DAY - 1; } // the first one can be late, so nobody waits till tomorrow for it
+  return leaves + long > day * DAY + last ? null : { day, leaves, back: leaves + long };
 }
 export type Trip = { state: "home" | "packing" | "away" | "back"; leaves: number; back: number; day: number };
 /** What it is up to now. "back" means it has something for you: `opened` is the day of the last thing you unwrapped. */
