@@ -1,0 +1,47 @@
+name: Temporary look at places
+on:
+  push:
+    branches: [claude/project-thread-2sbzuk]
+    paths: ['.github/tmp/**']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { part: [be-day, be-golden, be-rain, be-night, be-snow, be-cup] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm run widget:prepare
+      - run: |
+          L='"berlin"'
+          sed -i "s|SHOWN: readonly LandName\[\] = \[\]|SHOWN: readonly LandName[] = [$L]|" src/components/three/landscapes/scenes.ts
+          npm run widget:dev & npx vite --port 5198 &
+          sleep 8
+          export CHROMIUM=/usr/bin/google-chrome
+          mkdir -p shots; bash .github/tmp/run.sh ${{ matrix.part }} 2>&1 | tee shots/log-${{ matrix.part }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "look-${{ matrix.part }}", path: shots }
+  collect:
+    needs: look
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: look-shots, merge-multiple: true }
+      - run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look-shots && git commit -qm "Temporary: pictures to look at" && git push
