@@ -8,3 +8,4 @@ case $1 in
  live) npx vite-node .github/tmp/live.ts > $S/live.txt 2>&1;;
  desk-*|phone-*) VITE_ASSET_CDN=https://fini.boo npx vite --port 5188 > /dev/null 2>&1 & sleep 6; FRAMES=130 AT_ONCE=1 timeout 900 node .github/tmp/shots.mjs $1; kill %1;;
 esac
+# round three
