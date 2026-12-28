@@ -8,10 +8,9 @@ import { FiniModel } from "../three/FiniModel";
 import { STAR } from "../three/FiniShots";
 import { giftModels } from "../three/giftModels";
 import { itemModel } from "../three/itemModels";
+import { POP_AT } from "./pop";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Seconds from taking one to its pop. */
-export const POP_AT = 0.75;
 const SPARKS = 18;
 
 const film = () => new ShaderMaterial({
@@ -42,7 +41,9 @@ export default function Bubbles({ offer, at, size, chosen, landing, onPress }: {
   return <>{offer.map((s, i) => <Bubble key={i} s={s} at={at[i]} size={size} i={i} state={chosen === i ? "chosen" : chosen === null ? "free" : "passed"} landing={landing} press={() => onPress(i)} />)}</>;
 }
 
-function Bubble({ s, at, size, i, state, landing, press }: { s: Surprise; at: [number, number, number]; size: number; i: number; state: "free" | "chosen" | "passed"; landing: [number, number, number] | null; press: () => void }) {
+/** `item`: any one thing from the pantry, for a bubble outside a cup. */
+type Inner = Surprise | { kind: "item"; id: Parameters<typeof itemModel>[0] };
+export function Bubble({ s, at, size, i, state, landing, press }: { s: Inner; at: [number, number, number]; size: number; i: number; state: "free" | "chosen" | "passed"; landing: [number, number, number] | null; press: () => void }) {
   const all = useRef<Group>(null), inside = useRef<Group>(null), skin = useRef<Mesh>(null), sparks = useRef<Group>(null);
   const clock = useRef(i * 2.1), age = useRef(0), gone = useRef(0);
   const m = useMemo(film, []);
@@ -93,14 +94,14 @@ function Bubble({ s, at, size, i, state, landing, press }: { s: Surprise; at: [n
   );
 }
 
-function Inside({ s }: { s: Surprise }) {
+function Inside({ s }: { s: Inner }) {
   if (s.kind === "friend")
     return (
       <ArenaErrorBoundary fallback={null} resetKey={s.unit.tokenId}>
         <Suspense fallback={null}><group position-y={-0.8} scale={0.8}><FiniModel tokenId={s.unit.tokenId} mood="happy" clip="fin_neutral_wave" compact /></group></Suspense>
       </ArenaErrorBoundary>
     );
-  return <Thing id={s.kind === "snack" ? s.snack : s.kind} />;
+  return <Thing id={s.kind === "item" ? s.id : s.kind === "snack" ? s.snack : s.kind} />;
 }
 
 function Thing({ id }: { id: Parameters<typeof itemModel>[0] | "mega" | "star" }) {
