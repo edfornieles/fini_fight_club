@@ -18,6 +18,7 @@ export function TermsPage() {
 
       <PolicySection title="Your Finiboos">
         <p>Your Finiboos are digital friends that live in the game. You can name them, care for them and play with them. We own the characters and artwork, so please don't sell them or use them to make things to sell. If you'd like to make a game with them, <Link to="/make">get the pack</Link> and follow the rules inside it.</p>
+        <p>The paintings of London, New York, Shanghai and Berlin were made with elevenlabs.io.</p>
         <p>If you play without an account, your Finiboos are only saved in your browser. Clearing your browser can lose them.</p>
       </PolicySection>
 

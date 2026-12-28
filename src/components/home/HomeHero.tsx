@@ -6,9 +6,11 @@ import { drawSnacks } from "../../game/energy";
 import { firstPack, friendsFor } from "../../game/meet";
 import { roster } from "../../game/run/roster";
 import { useNarrow } from "../../hooks/useNarrow";
-import { useLinkedMood } from "../../hooks/useLinkedMood";
+import { type LinkedMood, useLinkedMood } from "../../hooks/useLinkedMood";
 import { clanColor } from "../../lib/clanColor";
 import { currentPhase } from "../../lib/daylight";
+import { partAt } from "../../lib/dayparts";
+import { creditFor, homeTown } from "../../lib/homeTown";
 import { CUTE_FAMILY } from "../../lib/familyTheme";
 import { rarityForFini } from "../../lib/packRarity";
 import { useAccount } from "../../state/accountStore";
@@ -38,8 +40,11 @@ const SOLO = (narrow: boolean, at: number): Aim => narrow ? { x: 0.5, y: 0.5, ta
 
 /** `favourite`: who to show, or null for a visitor. `onKept`: after they are named (the home page needs nothing more). */
 export function HomeHero({ favourite, onKept }: { favourite: number | null; onKept?: (tokenId: number) => void }) {
-  const narrow = useNarrow(), phase = currentPhase();
+  const narrow = useNarrow(), now = useMemo(() => new Date(), []);
   const { hand, starters, playOnThisDevice } = useAccount();
+  // Only ever your own favourite is here. In its city it is that city's time of day.
+  const linked = useLinkedMood(favourite ?? 0), town = homeTown(favourite !== null, linked);
+  const phase = town && linked.spot && !new URLSearchParams(location.search).has("sky") ? partAt(now, linked.spot) : currentPhase();
   const [step, setStage] = useState<"sealed" | "ripping" | "out" | "name">("sealed");
   // Someone who already has a team but never chose a favourite picks from the team, with no pack to open.
   const stage = starters && step === "sealed" ? "out" : step;
@@ -68,7 +73,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
       {/* If the picture can't be drawn there is no pack to press, so a plain button leads to who's inside. */}
       <ArenaErrorBoundary fallback={stage === "sealed" && chosen === null ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={openAnyway}>Open the pack</button> : null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
-          <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
+          <HomeScene phase={phase} land={town} cast={cast} aim={aim} plain={chosen === null}>
             {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
             {/* Beside them at paw height, clear of the face and the words. */}
             {gift.thing && (
@@ -85,7 +90,8 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
           </HomeScene>
         </Suspense>
       </ArenaErrorBoundary>
-      {favourite !== null ? <Favourite tokenId={favourite} gift={gift} />
+      {town && <p className="town-credit">{creditFor(town)}</p>}
+      {favourite !== null ? <Favourite tokenId={favourite} linked={linked} gift={gift} />
         : stage === "name" ? <NameThem tokenId={pack[focus]} pack={pack} onBack={() => setStage("out")} onKept={onKept} />
         : stage === "out" ? <PickOne pack={pack} turned={turned} focus={focus} all={all} isNew={!starters} onFocus={setFocus} onTurn={turnNext} onPick={() => setStage("name")} />
         : (
@@ -161,9 +167,9 @@ function NameThem({ tokenId, pack, onBack, onKept }: { tokenId: number; pack: nu
   );
 }
 
-function Favourite({ tokenId, gift }: { tokenId: number; gift: ReturnType<typeof useTodaysGift> }) {
+function Favourite({ tokenId, linked, gift }: { tokenId: number; linked: LinkedMood; gift: ReturnType<typeof useTodaysGift> }) {
   useFiniNames((s) => s); // re-render when a name changes
-  const linked = useLinkedMood(tokenId), fini = byId.get(tokenId);
+  const fini = byId.get(tokenId);
   const name = fini ? displayFiniName(fini) : "Your favourite";
   useEffect(() => {
     const t = window.setTimeout(() => useFriendship.getState().seen(), 3000);
