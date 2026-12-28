@@ -33,6 +33,7 @@ export function PrivacyPage() {
       <PolicySection title="When you chat with your Finiboo">
         <p>What you type, and what your Finiboo knows about you two (such as its name, your battles, and what you linked it to), goes to Anthropic, whose AI writes the answer. We don't send them your email.</p>
         <p>You can send a few messages without an account. To keep that fair, we count how many come from your internet connection each day. We store the count under a scrambled code that changes every day, not your internet (IP) address, and delete it once the next day's chats begin.</p>
+        <p>Before your first chat we ask roughly how old you are: 14 to 17, 18 to 29, or 30 and over. You don't have to say. Your answer changes how your Finiboo talks, not what is safe to talk about. It is kept in your browser, not in your account, and goes to Anthropic with your messages. You can change it on your Finiboo's page.</p>
         <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
       </PolicySection>
 

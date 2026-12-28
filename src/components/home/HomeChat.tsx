@@ -7,8 +7,10 @@ import { speakCute } from "../../lib/finiBabble";
 import { isNewDay, sinceLast } from "../../game/sinceLast";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import { useAccount } from "../../state/accountStore";
+import { useAge } from "../../state/ageStore";
 import { useDojoCareer } from "../../state/dojoStore";
 import { useFriendship } from "../../state/friendshipStore";
+import { AGES, type Age } from "../../world/ages";
 import { pagesAbout } from "../../world/lore";
 import { questionFor } from "../../world/questions";
 import { Helplines, MicIcon, SignInToChat, useBudChat, type BudEnv } from "../TalkToBud";
@@ -67,7 +69,8 @@ export const Says = ({ name, words, thinking }: { name: string; words: string; t
 /** Told when the last bubble of something has had time to be read: in a spoken conversation, that is when the microphone opens again. */
 let read: ((words: string) => void) | null = null;
 
-/** Pressing this leaves the box in focus, so a phone's keyboard stays up between one thing said and the next. */
+/** Pressing this leaves the box in focus, so a phone's keyboard stays up between one thing said and the next. The microphone
+ *  puts it away itself, once pressed: the page moves as it goes, and a press on a button that moves is lost. */
 const keep = (e: MouseEvent) => e.preventDefault();
 
 /** Long talk comes as short bubbles, one after another at reading pace. Press the right of a bubble for the next, the left to go back. */
@@ -121,18 +124,29 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
   const box = useRef<HTMLDivElement>(null);
   useKeyboardRoom(box);
   // The helplines need the room the keyboard takes.
-  useEffect(() => { if (care) box.current?.querySelector("input")?.blur(); }, [care]);
+  const putAway = () => box.current?.querySelector("input")?.blur();
+  useEffect(() => { if (care) putAway(); }, [care]);
+  // Asked once, when they first want to talk. What they were about to do waits for the answer.
+  const age = useAge((s) => s.age), [wants, setWants] = useState<"send" | "listen" | null>(null);
   const ask = async () => {
     const text = draft;
     setDraft("");
     await answer(text);
+  };
+  const begin = (what: "send" | "listen") => {
+    if (age === null) return setWants(what);
+    if (what === "send") void ask(); else listen();
   };
   return (
     <>
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
       <div ref={box} className="home-chat">
         {micNote && <p className="talk-note" role="status">{micNote}</p>}
-        {!mayTalk ? <SignInToChat name={name} className="fb-button fb-button--light" /> : <form data-mic={talking ? phase : undefined} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+        {!mayTalk ? <SignInToChat name={name} className="fb-button fb-button--light" /> : wants ? <AgeAsk name={name} onSaid={(said) => {
+          useAge.getState().say(said);
+          setWants(null);
+          if (wants === "send") void ask(); else listen();
+        }} /> : <form data-mic={talking ? phase : undefined} onSubmit={(e) => { e.preventDefault(); if (draft.trim()) begin("send"); }}>
           <input value={talking ? heard : draft} readOnly={talking} onChange={(e) => setDraft(e.target.value)} maxLength={200}
             placeholder={hearing ? "Listening, go ahead" : phase === "opening" ? "One moment" : talking ? (thinking ? `${name} is thinking` : `${name} is talking`) : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
           {/* The keys keep these two apart: as one button, the press that stops the microphone would also send. */}
@@ -141,10 +155,23 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
             </button>
           ) : (
-            <button key="mic" type="button" onClick={() => { if (heard) setDraft(heard); listen(); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
+            <button key="mic" type="button" onMouseDown={keep} onClick={() => { putAway(); if (heard) setDraft(heard); if (talking) listen(); else begin("listen"); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
           )}
         </form>}
       </div>
     </>
+  );
+}
+
+/** One tap, in place of the box. The person may always keep it to themselves. */
+function AgeAsk({ name, onSaid }: { name: string; onSaid: (age: Age | "unsaid") => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => panel.current?.focus({ preventScroll: true }), []); // the box had it, and is gone
+  return (
+    <div ref={panel} className="age-ask" role="group" aria-labelledby="age-ask" tabIndex={-1}>
+      <p id="age-ask"><b>How old are you, roughly?</b> It helps {name} talk to you properly.</p>
+      <div>{(Object.keys(AGES) as Age[]).map((a) => <button key={a} type="button" onClick={() => onSaid(a)}>{AGES[a]}</button>)}</div>
+      <button type="button" onClick={() => onSaid("unsaid")}>I'd rather not say</button>
+    </div>
   );
 }
