@@ -6,8 +6,9 @@ import { mayKeep, readAnswer } from "../../api/_lib/keep.js";
 import { systemPrompt } from "../../api/_lib/prompt.js";
 import { moodFor } from "../game/budMood";
 import { toAsk, write, type Book } from "../game/notes";
-import { characterOf, characterWords, openingLine } from "./characters";
-import { VOICES } from "./voices";
+import { ASKS } from "./asks";
+import { asksToday, characterOf, characterWords, openingLine } from "./characters";
+import { VOICES, type VoiceId } from "./voices";
 
 const of = (f: (typeof roster)[number]) => characterOf(f.tokenId, f.family, f.clan);
 
@@ -21,12 +22,22 @@ describe("a real character for each one", () => {
     expect(n.size).toBe(Object.keys(VOICES).length);
     expect(Math.max(...n.values())).toBeLessThan(roster.length / 10);
   });
-  it("opens with seven different short lines before it repeats one", () => {
+  it("asks about you three times in four, and says eight different short things before it repeats one", () => {
     for (const f of roster) {
-      const lines = Array.from({ length: 7 }, (_, i) => openingLine(f.tokenId, f.family, f.clan, i));
-      expect(new Set(lines).size, f.name).toBe(7);
-      expect(openingLine(f.tokenId, f.family, f.clan, 7)).toBe(lines[0]);
-      for (const l of lines) { expect(l.length, l).toBeLessThan(100); expect(bubbles(l).length, l).toBeLessThan(4); }
+      const lines = Array.from({ length: 8 }, (_, i) => openingLine(f.tokenId, f.family, f.clan, i)), a = ASKS[of(f).voice], asks: string[] = [...a.light, ...a.closer];
+      expect(new Set(lines).size, f.name).toBe(8);
+      expect(lines.map((l) => asks.includes(l))).toEqual([true, true, true, false, true, true, true, false]);
+      expect(lines.slice(0, 5).some((l) => (a.closer as readonly string[]).includes(l)), "the closer ones wait").toBe(false);
+      for (const l of lines) { expect(l.length, l).toBeLessThan(of(f).voice === "chatterbox" ? 130 : 100); expect(bubbles(l).length, l).toBeLessThan(4); }
+    }
+  });
+  it("never asks two people the same thing in the same words, who and where somebody is, or for a secret", () => {
+    const all = Object.values(ASKS).flatMap((a) => [...a.light, ...a.closer, a.turn]);
+    expect(new Set(all).size).toBe(all.length);
+    for (const q of all) { expect(q.length, q).toBeLessThan(135); expect(q).not.toMatch(/how are you|your (name\b|address|school|age|street|town|mum|dad|parents?|family|girlfriend|boyfriend|crush|weight)|where do you live|how old|outside\?|secretly|haven't (told|mentioned)|never admit|don't tell|unobserved/i); }
+    for (const [v, a] of Object.entries(ASKS)) for (const day of [0, 1, 5]) {
+      const three = asksToday(9, v as VoiceId, day, a.light[0]);
+      expect(three.length).toBe(3); expect(three).not.toContain(a.light[0]);
     }
   });
   it("reaches the chat, after the limits", () => {
