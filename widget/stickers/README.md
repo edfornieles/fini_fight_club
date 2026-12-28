@@ -25,3 +25,13 @@ One run a day. `headlines.json` keeps every run, so nothing is used twice.
 4. Keep the best three to five. Write the Spanish and Portuguese as their own jokes, not translations. In Brazil "comer os ricos" is sexual.
 5. Add them to `bold.json` and `tags.json`, log the run in `headlines.json` (kept, dropped lines, what was passed on and why), film, look at every one.
 6. Show ed each sticker with its headline and sources. Only what ed says yes to is uploaded.
+
+## Scene memes
+
+A joke in three or four shots: real filmed Finiboos in front of a place that an AI painted. Free.
+
+1. Places: describe each one in `scenes/scenes.json` (an EMPTY place, "nobody is there", with free floor in front), name it in `scenes/paint.txt`, push. GitHub paints it with FLUX.2 klein 4B in five to nine minutes and commits `scenes/<id>.jpg`.
+2. The AI never paints a Finiboo. Tried with a real picture to follow (`try-gilbert`): it changed the hat and the colours.
+3. Actors: `cast.json`, names that start with `c-`. They are filmed with no words and no white edge.
+4. The joke: `scene-memes.json`. Each shot has a place, who stands where, a camera start and end, the light, and words in three languages (`says` for a bubble, `top` or `bottom` for a caption). Setup, turn, punchline, and hold on a face.
+5. `python3 widget/scripts/scene_memes.py <folder> [id] [en]` makes the GIF and a strip of stills. Look at every shot: hats clear of the words, feet on the floor.
