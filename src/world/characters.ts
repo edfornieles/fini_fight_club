@@ -1,6 +1,7 @@
 /** Who each Finiboo is, apart from how it talks (voices.ts): something it loves, something it holds a grudge against and
  *  something it badly wants. All 1,038 of Gen 1 have one, and the same one for everybody, always. The first thirty are
  *  written one by one; the rest are put together from their clan and number. Names are left out, because people rename them. */
+import { ASKS, HEARD } from "./asks";
 import type { Family } from "./cards";
 import { ASKED, VOICES, type Voice, type VoiceId } from "./voices";
 
@@ -167,13 +168,21 @@ export function characterOf(tokenId: number, family?: Family, clan?: string): Ch
 /** The same, as the chat is told it. */
 export function characterWords(tokenId: number, family?: Family, clan?: string) {
   const c = characterOf(tokenId, family, clan), v: Voice = VOICES[c.voice];
-  return { talks: v.talks, low: v.low, cares: v.cares, shows: v.shows.map((s, i) => `"${ASKED[i]}": ${s}`), love: c.love, grudge: c.grudge[0], want: c.want[0] };
+  return { talks: v.talks, low: v.low, cares: v.cares, shows: [`"${HEARD}": ${ASKS[c.voice].turn}`, ...v.shows.map((s, i) => `"${ASKED[i]}": ${s}`)], love: c.love, grudge: c.grudge[0], want: c.want[0] };
 }
 
-/** What it might say when you turn up and nothing else has happened: its own way of saying hello, how the grudge is going,
- *  how the wish is going. `nth` moves on by one each time, so it doesn't repeat itself until all have been said. */
+const turned = <T,>(list: readonly T[], by: number): T[] => { const n = by % list.length; return [...list.slice(n), ...list.slice(0, n)]; };
+/** What it asks its person, lightest first. Two with the same way of talking don't begin with the same one. */
+const asksOf = (tokenId: number, voice: VoiceId): string[] => [...turned(ASKS[voice].light, mix(tokenId, 6)), ...turned(ASKS[voice].closer, mix(tokenId, 7))];
+/** Three of them for the chat to go by, other ones each day, without what it has just said. */
+export const asksToday = (tokenId: number, voice: VoiceId, day: number, said = ""): string[] => turned(asksOf(tokenId, voice), day).filter((a) => !said.includes(a)).slice(0, 3);
+
+/** What it says when you turn up and nothing else has happened. Nearly always it asks about you. Every fourth time it's
+ *  something of its own: how it says hello, how the grudge is going, how the wish is going. `nth` moves on by one each time. */
 export function openingLine(tokenId: number, family: Family | undefined, clan: string | undefined, nth: number): string {
   const c = characterOf(tokenId, family, clan), v: Voice = VOICES[c.voice], [a, b, d, e, g] = v.opens;
-  const lines = [a, c.grudge[1], b, c.want[1], d, e, g];
-  return lines[(mix(tokenId, 5) + nth) % lines.length];
+  const times = Math.floor(nth / 4);
+  if (nth % 4 === 3) return turned([a, c.grudge[1], b, c.want[1], d, e, g], mix(tokenId, 5) + times)[0];
+  const asks = asksOf(tokenId, c.voice);
+  return asks[(nth - times) % asks.length];
 }

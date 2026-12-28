@@ -51,7 +51,7 @@ export const answerShape = (mayWrite, talks = "") => {
     forget: { type: "array", items: { type: "integer" }, description: "Numbers of your old notes that are wrong now, finished, or that they want gone. Usually empty." },
   };
   const properties = {
-    reply: text(`What you say out loud, and nothing else. ${talks ? `Built the way only you talk: ${String(talks).slice(0, 400)} ` : ""}Short: chat and play, two to 20 words. A real question: two or three short sentences, 35 words at most in all, unless your instructions allow more. At most one question.`),
+    reply: text(`What you say out loud, and nothing else. ${talks ? `Built the way only you talk: ${String(talks).slice(0, 400)} ` : ""}Short: chat and play, two to 20 words. A real question: two or three short sentences, 35 words at most in all, unless your instructions allow more. More about your friend than about you. At most one question.`),
     confessed: { type: "boolean", description: "True only if this reply told them your secret for the first time." },
     ...(mayWrite ? notes : {}),
   };
