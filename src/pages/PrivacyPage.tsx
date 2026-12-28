@@ -103,7 +103,7 @@ export function PrivacyPage() {
 
       {/* The app stores are given this address, fini.boo/privacy#delete. */}
       <PolicySection id="delete" title="Delete your Finiboo account">
-        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. If that doesn't work yet, or you don't have the app, email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats. If you sent us a game, the button doesn't remove its pictures: email us and we'll delete those too. Shop orders may need to be kept longer for tax records.</p>
+        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. If that doesn't work yet, or you don't have the app, email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats, and any games you sent us with their pictures. Shop orders may need to be kept longer for tax records.</p>
       </PolicySection>
 
       <PolicySection title="How long we keep it, and your choices">
