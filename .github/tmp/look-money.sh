@@ -16,3 +16,4 @@ SIZE=300x500 $F everyone widget/shots/all.jpg "$(q poorly tears $D,92 day)" 6.3 
 SIZE=405x720 WIDE=300 $F stills widget/shots/down.jpg "$(q sad down $D,101 day)&fini=1034" 1.5 8 14 &
 wait
 timeout 200 node .github/tmp/desk2.mjs
+git checkout -- widget/web/public/worlds
