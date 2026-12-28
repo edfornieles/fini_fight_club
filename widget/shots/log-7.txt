@@ -1,2 +1,0 @@
-log-7.txt
-scan-7.json

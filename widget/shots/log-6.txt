@@ -1,2 +1,0 @@
-log-6.txt
-scan-6.json
