@@ -3,7 +3,7 @@ import { roster } from "../../../src/game/run/roster";
 
 /** Just enough of the server: one account, its collection, and its things from home. */
 const [a, b, c, d, e, f] = roster.map((x) => x.tokenId);
-type Server = { cards: number[] | null; stars: number; about: Record<string, unknown>; home: { home: unknown; version: number } | null; credited: Set<string>; down: boolean; canDelete: boolean };
+type Server = { cards: number[] | null; stars: number; about: Record<string, unknown>; home: { home: unknown; version: number } | null; credited: Set<string>; down: boolean; canDelete: boolean; pictures: string[] };
 let server: Server;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 async function fake(url: string, o: RequestInit = {}) {
@@ -23,7 +23,12 @@ async function fake(url: string, o: RequestInit = {}) {
     server.home = { home: body.home, version: body.version };
     return reply([{ version: body.version }]);
   }
+  if (url.endsWith("/storage/v1/object/game-pictures") && o.method === "DELETE") {
+    server.pictures = server.pictures.filter((p) => !body.prefixes.includes(p));
+    return reply([]);
+  }
   if (url.includes("/rpc/delete_my_account")) {
+    expect(server.pictures).toEqual(["other/0"]); // theirs are gone before they are
     if (!server.canDelete) return reply({ code: "PGRST202", message: "no such function" }, 404);
     Object.assign(server, { cards: null, stars: 0, about: {}, home: null });
     return new Response(null, { status: 204 });
@@ -41,7 +46,7 @@ beforeEach(async () => {
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   vi.stubGlobal("FiniNative", { load: () => kept.get("fini") ?? "{}", save: (s: string) => void kept.set("fini", s) });
   vi.stubGlobal("fetch", fake);
-  server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false, canDelete: true };
+  server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false, canDelete: true, pictures: ["me/0", "me/3", "other/0"] };
   [member, game, care] = await Promise.all([import("./member"), import("./game"), import("./care")]);
   game.useGame.getState().set({ finis: [a, b, c], favourite: b, stars: 700, names: { [b]: "Pip" } });
 });

@@ -150,8 +150,11 @@ export async function cashIn(door: Door, now: World, owed: { id: string; amount:
   return owed.length ? { ...now, ...(await club(door, now.id, { credits: owed })) } : now;
 }
 
-/** The whole account, on every device and for good (supabase/migrations/0051). False when the server can't do it yet. */
+/** The whole account, on every device and for good (supabase/migrations/0051). False when the server can't do it yet.
+ *  The pictures sent with a game (0046) go first, because only their owner may remove them (0054) and the database can't reach the files. */
 export async function deleteAccount(door: Door): Promise<boolean> {
+  const { id } = await person(door);
+  await ask(door, "DELETE", "/storage/v1/object/game-pictures", { prefixes: Array.from({ length: 10 }, (_, place) => `${id}/${place}`) });
   try {
     await ask(door, "POST", "/rest/v1/rpc/delete_my_account", {});
     return true;
