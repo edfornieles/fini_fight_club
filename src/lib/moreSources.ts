@@ -50,11 +50,13 @@ export const company: MoodSource = {
 };
 export const coin: MoodSource = {
   id: "coin", label: "A coin", emoji: "", blurb: "Never sleeps, never sits still.", fields: [],
-  credit: { words: "Data provided by CoinLore", href: "https://www.coinlore.com/" },
+  credit: { words: "Price data by CoinGecko", href: "https://www.coingecko.com" },
   async resolve({ coin: id, name }) {
     if (!id) return nothing("Pick a coin");
-    const q = await getJson(`/api/coin?coin=${encodeURIComponent(id)}`);
-    return priceReading(name || id, q.closes, q.at, false, 2);
+    const q = await getJson(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=21&interval=daily`);
+    // One price for each midnight, which is how the day before it ended, and the one now.
+    const prices: [number, number][] = (q?.prices ?? []).filter((p: unknown) => Array.isArray(p) && Number.isFinite(p[1]) && (p[1] as number) > 0);
+    return priceReading(name || id, prices.map((p) => p[1]), prices.map((p, i) => (i < prices.length - 1 ? p[0] - DAY / 2 : p[0])), false, 2);
   },
 };
 
