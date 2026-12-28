@@ -17,7 +17,6 @@ import { Kart, altitude, hopHeight, leanCamera } from "./Kart";
 import { Valley } from "./Valley";
 import { elevation, courses, stars, pods, wrap } from "../../game/rally/course";
 import type { Race } from "../../game/rally/race";
-import type { GearId } from "../../game/gear";
 
 function Pickups({ race, reduced }: { race: Race; reduced: boolean }) {
   const face = useLuckyFace();
@@ -104,7 +103,6 @@ function Pickups({ race, reduced }: { race: Race; reduced: boolean }) {
 export function Circuit({
   race,
   ids,
-  gear,
   paint,
   trace,
   view,
@@ -114,7 +112,6 @@ export function Circuit({
   race: Race;
   ids: number[];
   /** What the player's Finiboo has on. */
-  gear?: GearId;
   paint: string;
   trace: Trace;
   /** Off the track the camera goes round to the front, so you see who is driving. */
@@ -285,7 +282,7 @@ export function Circuit({
         </>
       )}
       <group ref={player}>
-        <Kart paint={paint} key={ids[0]} race={race} index={0} id={ids[0]} gear={gear} preview={preview} />
+        <Kart paint={paint} key={ids[0]} race={race} index={0} id={ids[0]} preview={preview} />
       </group>
       {!preview && (
         <group ref={rivals}>

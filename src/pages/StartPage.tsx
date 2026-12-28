@@ -104,11 +104,16 @@ function Room({ starters }: { starters: number[] }) {
   const things = stock(energy.pantry, energy.gear), treats = things.filter((t) => isTreat(t.id)), layout = shelves(things.length, useWide());
   // `/start?wear=starboots`: straight from the Pantry, with what you bought already in your hand.
   const [params, setParams] = useSearchParams();
+  // `/start?feed=1145`: from a game somebody was too tired for, with a treat for them already in your hand.
   useEffect(() => {
-    const bought = known(params.get("wear"));
-    if (!params.has("wear")) return;
+    const bought = known(params.get("wear")), hungry = Number(params.get("feed"));
+    if (starters.includes(hungry)) {
+      if (!treats.length) return void navigate("/pantry", { replace: true });
+      offer(hungry);
+    }
+    if (!params.has("wear") && !params.has("feed")) return;
     if (bought && things.some((t) => t.id === bought)) setHeld(bought);
-    setParams((p) => { p.delete("wear"); return p; }, { replace: true });
+    setParams((p) => { p.delete("wear"); p.delete("feed"); return p; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function press(id: number) {
@@ -204,7 +209,7 @@ function Room({ starters }: { starters: number[] }) {
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
   const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who wears it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
-    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Drag something up to one of them.");
+    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Tap a treat, then tap who it's for. Or drag it up.");
 
   return (
     <>
