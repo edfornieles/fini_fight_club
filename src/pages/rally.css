@@ -37,9 +37,8 @@
 .race-plain:active { transform: scale(0.97); }
 .race-plain:disabled { opacity: 0.5; }
 .race-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.race-next { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
-.race-next .race-loud { font-size: 34px; }
-.race-next .race-plain { line-height: 1.15; padding: 0 8px; }
+.race-two .race-plain { display: grid; place-content: center; padding: 0 8px; line-height: 1.15; text-align: center; text-decoration: none; }
+.race-after { display: grid; gap: 14px; }
 .race-extras { display: flex; justify-content: center; gap: 14px; }
 
 .race-glitter { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
@@ -133,7 +132,7 @@
 .race-item.is-held:not(.is-rolling) { animation: race-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .rally .race-item.is-rolling { background: #5b3fe0; }
 .race-item:active:not(:disabled) { transform: scale(0.88); }
-.race-item b { position: absolute; bottom: -7px; padding: 3px 11px 4px; border-radius: 99px; background: var(--fb-ink); color: #fff; font-size: 15px; line-height: 1.1; }
+.race-item b { white-space: nowrap; position: absolute; bottom: -7px; padding: 3px 11px 4px; border-radius: 99px; background: var(--fb-ink); color: #fff; font-size: 15px; line-height: 1.1; }
 .race-item em { position: absolute; top: -4px; right: -4px; min-width: 28px; padding: 4px 7px; border-radius: 99px; background: #fff; color: var(--fb-ink); font-style: normal; font-weight: 700; font-size: 15px; line-height: 1.2; }
 .race-buttons .race-tip { right: 0; }
 .race-buttons .race-drift .race-tip { right: 118px; bottom: calc(100% + 44px); }
@@ -167,6 +166,7 @@
 .race-shout.race-notice { top: 26%; padding: 0 10px; font-size: clamp(36px, 5vw, 62px); transform: rotate(-3deg); }
 .race-shout b { display: block; }
 .race-shout small { display: inline-block; margin-top: 18px; padding: 9px 16px; border-radius: 14px; background: #fff; color: var(--fb-ink); font-size: 18px; font-weight: 600; line-height: 1.2; }
+.race-notice small { display: block; width: fit-content; margin: 10px auto 0; letter-spacing: 0; text-shadow: none; -webkit-text-stroke: 0; }
 .race-launch { position: relative; width: 210px; height: 14px; margin: 16px auto 0; border-radius: 7px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 33.33%, #4fe08a 33.33% 50.67%, var(--fb-star) 50.67% 72.7%, rgba(255, 255, 255, 0.45) 72.7%); }
 .race-launch i { position: absolute; top: -7px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #fff; border: 5px solid var(--fb-ink); }
 .race-word { position: absolute; z-index: 2; left: 50%; top: 42%; transform: translateX(-50%); padding: 8px 15px; border-radius: 14px; background: var(--fb-over); font-weight: 600; white-space: nowrap; pointer-events: none; }
@@ -270,6 +270,8 @@
   .race-courses button:disabled svg + svg { top: 12px; width: 24px; }
   .rally .race-go { min-height: 54px; }
   .race-go .race-loud { font-size: 32px; }
+  .race-after { grid-template-columns: 1fr 1.25fr; gap: 10px; }
+  .race-after .race-loud { font-size: 24px; }
   .race-panel h2 { font-size: 52px; margin: 0; }
   .rally .race-plain { min-height: 44px; }
   .race-place { left: auto; right: 7vw; font-size: 92px; }

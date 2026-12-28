@@ -365,6 +365,8 @@ function signedIn(user: User) {
   const bud = user.user_metadata?.bestBud;
   if (account.starters?.includes(bud) || account.bench?.includes(bud)) restoreBestBud(user.id, bud); // otherwise worldSync does, once the cards arrive
   useAccount.setState({ id: user.id, email: user.email, ...account });
+  // Race times from before they logged in belong on the shared board too.
+  setTimeout(() => void import("../lib/rallyBoard").then((board) => board.sendTimes(user.id)).catch(() => {}), 0);
 }
 
 if (isOnline) {
