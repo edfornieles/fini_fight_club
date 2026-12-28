@@ -402,7 +402,7 @@ const placard = () => {
       c.strokeStyle = "#3b3350"; c.lineWidth = 4; c.beginPath(); c.arc(x, 112, 7 + i, 0.3, 2.84); c.stroke();
     });
   });
-  return group([0, 0, 0.04], m(rod(0.022, 0.8), WOOD, [0, 0.24, 0]), m(soft(0.72, 0.5, 0.04, 0.02), skin("#ff3f5e", 0.5), [0, 0.82, 0]), m(new PlaneGeometry(0.68, 0.46), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.2, roughness: 0.6 }), [0, 0.82, 0.023]));
+  return group([0, 0, 0.04], m(rod(0.022, 0.8), WOOD, [-0.06, 0.24, 0]), m(soft(0.72, 0.5, 0.04, 0.02), skin("#ff3f5e", 0.5), [-0.2, 0.82, 0]), m(new PlaneGeometry(0.68, 0.46), new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.2, roughness: 0.6 }), [-0.2, 0.82, 0.023]));
 };
 
 const hearts = () => {
