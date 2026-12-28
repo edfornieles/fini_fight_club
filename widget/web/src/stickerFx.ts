@@ -168,6 +168,20 @@ export const FX = {
       c.scale.setScalar(bump(v, 6, 5) * (0.6 + v * 0.75));
     }),
   },
+  /** Dreaming of a doughnut. */
+  craving: {
+    on: "ground",
+    make: () => {
+      const cloud = () => skin("#9fd4ff", 0.6, 0.35), bits = ["#ffce3a", "#5b3fe0", "#38bfa7", "#ffffff"];
+      const bubble = group([0.86, 1.66, 0], ...[[0, 0, 0.27], [-0.21, -0.03, 0.2], [0.21, -0.02, 0.2], [-0.1, 0.14, 0.2], [0.13, 0.14, 0.19], [0, -0.13, 0.2]].map(([x, y, r]) => m(ball(1), cloud(), [x, y, -0.1], [0, 0, 0], [r, r, 0.08])),
+        Object.assign(group([0, 0, 0.08], m(ring(0.12, 0.068), skin("#e2a35c", 0.6, 0.25)), m(ring(0.12, 0.06), skin("#ff6fa5", 0.25, 0.35), [0, 0, 0.022]), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU, r = i % 2 ? 0.1 : 0.142; return m(soft(0.036, 0.014, 0.014, 0.006), skin(bits[i % 4], 0.4, 0.4), [Math.sin(a) * r, Math.cos(a) * r, 0.08], [0, 0, i * 1.9]); })), { name: "treat" }));
+      return group([0, 0, 0], bubble, m(ball(1), cloud(), [0.6, 1.36, 0], [0, 0, 0], [0.065, 0.06, 0.04]), m(ball(1), cloud(), [0.5, 1.24, 0], [0, 0, 0], [0.04, 0.036, 0.03]));
+    },
+    tick: (g, u) => {
+      g.children[0].position.y = 1.66 + Math.sin(u * TAU) * 0.03;
+      g.getObjectByName("treat")!.rotation.z = Math.sin(u * TAU * 2) * 0.2;
+    },
+  },
   /** One good idea. */
   bulb: {
     on: "head", make: () => group([0.5, 1.62, 0.1], m(ball(0.15), skin("#ffe26a", 0.2, 0.55)), m(rod(0.075, 0.09), skin("#b9b1c6", 0.3), [0, -0.16, 0]), ...Array.from({ length: 7 }, (_, i) => { const a = (i - 3) * 0.62; return m(soft(0.03, 0.1, 0.02, 0.01), flat("#ffce3a"), [Math.sin(a) * 0.26, Math.cos(a) * 0.26, 0], [0, 0, -a]); })),

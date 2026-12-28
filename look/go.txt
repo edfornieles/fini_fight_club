@@ -1,4 +1,4 @@
-node widget/scripts/stickers.mjs $1/5 more
+node widget/scripts/stickers.mjs $( [ $1 = 0 ] && echo tired || echo hungry ) more
 python3 look/strip.py $1
 python3 widget/scripts/pack_stickers.py more
 mkdir -p look/gifs look/more && cp widget/stickers/out/gifs/*.gif look/gifs/ && cp widget/stickers/out/more/*.webp look/more/

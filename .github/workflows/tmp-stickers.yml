@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { part: [0, 1] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

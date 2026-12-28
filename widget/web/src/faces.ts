@@ -3,7 +3,7 @@
 import { CanvasTexture, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace } from "three";
 
 export type Eyes = "own" | "happy" | "closed" | "sleepy" | "wide" | "hearts" | "stars" | "sad" | "asleep" | "cross";
-export type Mouth = "smile" | "grin" | "open" | "munch" | "flat" | "frown" | "o" | "wavy" | "smug" | "snooze";
+export type Mouth = "smile" | "grin" | "open" | "munch" | "flat" | "frown" | "o" | "wavy" | "smug" | "snooze" | "yawn";
 export type Brows = "none" | "raised" | "worried" | "cross";
 export type Look = { eyes: Eyes; mouth: Mouth; brows: Brows };
 
@@ -119,6 +119,7 @@ const MOUTH_ART: Record<Mouth, (c: Pen) => void> = {
   flat: (c) => line(c, 13, () => { c.moveTo(-42, 1); c.quadraticCurveTo(0, 5, 42, 1); }),
   frown: (c) => line(c, 13, () => { c.moveTo(-48, 18); c.bezierCurveTo(-28, -14, 28, -14, 48, 18); }),
   o: (c) => { blob(c, 0, 2, 21, 25); blob(c, 0, 15, 12, 8, TONGUE); },
+  yawn: (c) => { blob(c, 0, 14, 33, 43); blob(c, 0, 36, 21, 15, TONGUE); },
   snooze: (c) => { blob(c, 0, 2, 14, 12); },
   wavy: (c) => line(c, 13, () => { c.moveTo(-54, 8); c.bezierCurveTo(-38, -20, -28, -14, -18, 4); c.bezierCurveTo(-8, 20, 6, 16, 16, 0); c.bezierCurveTo(28, -18, 40, -10, 54, 8); }),
 };
