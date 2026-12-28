@@ -1,6 +1,7 @@
 /** Talking to a Finiboo: only what they say shows, in a bubble over their head. Below, a box to type or speak in. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { greetingMoment, line } from "../../game/budTalk";
+import { useKeyboardRoom } from "../../hooks/useKeyboardRoom";
 import { bubbles, readingTime } from "../../lib/bubbles";
 import { speakCute } from "../../lib/finiBabble";
 import { useFriendship } from "../../state/friendshipStore";
@@ -33,6 +34,9 @@ export const Says = ({ name, words, thinking }: { name: string; words: string; t
 /** Told when the last bubble of something has had time to be read: in a spoken conversation, that is when the microphone opens again. */
 let read: ((words: string) => void) | null = null;
 
+/** Pressing this leaves the box in focus, so a phone's keyboard stays up between one thing said and the next. */
+const keep = (e: MouseEvent) => e.preventDefault();
+
 /** Long talk comes as short bubbles, one after another at reading pace. Press the right of a bubble for the next, the left to go back. */
 function Told({ words }: { words: string }) {
   const all = useMemo(() => bubbles(words), [words]);
@@ -52,8 +56,8 @@ function Told({ words }: { words: string }) {
   return (
     <div className="home-told">
       <p key={at}>{all[at]}<span aria-hidden="true">{all.map((_, i) => <b key={i} data-on={i === at || undefined} />)}</span></p>
-      {at > 0 && <button type="button" aria-label="Back" onClick={() => { setHeld(true); setAt(at - 1); }} />}
-      {more && <button type="button" aria-label="Next" onClick={() => { setHeld(false); setAt(at + 1); }} />}
+      {at > 0 && <button type="button" aria-label="Back" onMouseDown={keep} onClick={() => { setHeld(true); setAt(at - 1); }} />}
+      {more && <button type="button" aria-label="Next" onMouseDown={keep} onClick={() => { setHeld(false); setAt(at + 1); }} />}
     </div>
   );
 }
@@ -81,6 +85,10 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
     return () => { window.clearTimeout(t); if (read === told) read = null; };
   }, [thinking]);
   useEffect(() => { onThinking(thinking); return () => onThinking(false); }, [thinking, onThinking]);
+  const box = useRef<HTMLDivElement>(null);
+  useKeyboardRoom(box);
+  // The helplines need the room the keyboard takes.
+  useEffect(() => { if (care) box.current?.querySelector("input")?.blur(); }, [care]);
   const ask = async () => {
     const text = draft;
     setDraft("");
@@ -89,14 +97,14 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
   return (
     <>
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
-      <div className="home-chat">
+      <div ref={box} className="home-chat">
         {micNote && <p className="talk-note" role="status">{micNote}</p>}
         {!signedIn ? <SignInToChat name={name} className="fb-button fb-button--light" /> : <form data-mic={talking ? phase : undefined} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
           <input value={talking ? heard : draft} readOnly={talking} onChange={(e) => setDraft(e.target.value)} maxLength={200}
             placeholder={hearing ? "Listening, go ahead" : phase === "opening" ? "One moment" : talking ? (thinking ? `${name} is thinking` : `${name} is talking`) : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
           {/* The keys keep these two apart: as one button, the press that stops the microphone would also send. */}
           {(draft.trim() && !talking) || !canListen ? (
-            <button key="send" type="submit" aria-label="Send" disabled={!draft.trim() || thinking}>
+            <button key="send" type="submit" aria-label="Send" onMouseDown={keep} disabled={!draft.trim() || thinking}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
             </button>
           ) : (

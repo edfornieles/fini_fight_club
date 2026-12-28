@@ -17,6 +17,7 @@ import { levelFor, useFriendPoints, useFriendship } from "../../state/friendship
 import { useMoodLinks } from "../../state/moodLinkStore";
 import { favouriteFood } from "../../world/home";
 import { GEAR } from "../../game/gear";
+import { A_TREAT } from "./treats";
 import { Stitches } from "./Stitches";
 import { CardOpen } from "../cards/CardOpen";
 import { FiniCard } from "../cards/FiniCard";
@@ -68,7 +69,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
         <div><dt>Loves</dt><dd>{PANTRY_SNACKS[loves].name}</dd></div>
         <div><dt>Battles</dt><dd>{record.fought ? `${record.won} won of ${record.fought}` : "None yet"}</dd></div>
         <div><dt>Races</dt><dd>{races ? `${races.wins} won of ${races.races}` : "None yet"}</dd></div>
-        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}{credit && <small><a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a></small>}
+        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}{linked.tempC != null && `, ${Math.round(linked.tempC)}°C`}{credit && <small><a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a></small>}
           <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
         {index >= 1 && <div className="is-wide"><dt>Calls you</dt><dd>{editing ? (
           <form onSubmit={save}>
@@ -94,7 +95,7 @@ function Awaken({ tokenId, fini, name, close }: { tokenId: number; fini?: Fini; 
 }
 
 const list = (words: string[]) => words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
-const inside = (day: number) => { const g = STREAK_GIFTS[day - 1]; return list([`${g.stars} stars`, ...g.snacks.map((s) => PANTRY_SNACKS[s].name.toLowerCase()), ...g.gear.map((x) => GEAR[x].name)]); };
+const inside = (day: number) => { const g = STREAK_GIFTS[day - 1]; return list([`${g.stars} stars`, ...g.snacks.map((s) => A_TREAT[s]), ...g.gear.map((x) => (x.endsWith("boots") ? "" : "a ") + GEAR[x].name)]); };
 
 function Today({ name }: { name: string }) {
   const { gift, jobs, progress, paid, claim } = useDaily(), [got, setGot] = useState(0);
@@ -106,7 +107,7 @@ function Today({ name }: { name: string }) {
           : <p>{got ? `You got ${inside(got)}.` : "You've had today's gift."}<small>Tomorrow: {inside((gift.day % 7) + 1)}</small></p>}
       </div>
       <ul className="them__jobs">
-        {jobs.map((j) => { const done = paid.includes(j); return <li key={j} className={done ? "is-done" : ""}><span>{JOBS[j].text}</span><b>{done ? "Done" : JOBS[j].need > 1 ? `${progress[j] ?? 0} of ${JOBS[j].need}` : `${JOB_STARS} stars`}</b></li>; })}
+        {jobs.map((j) => { const done = paid.includes(j); return <li key={j} className={done ? "is-done" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.500 5c5-.8 10-.6 15 0 .6 5 .5 9.500 0 14.500-5 .4-10 .5-15 0-.6-5-.5-9.500 0-14.500Z" />{done && <path className="is-tick" d="M7.500 12c1.500 1 2.500 2.300 3.500 4.500C13.500 11 17 6 22.500 2" />}</svg><span>{JOBS[j].text}</span><b>{done ? "Done" : JOBS[j].need > 1 ? `${progress[j] ?? 0} of ${JOBS[j].need}` : `${JOB_STARS} stars`}</b></li>; })}
       </ul>
       <p className="them__quiet">All three get you {ALL_JOBS_BONUS} more stars and some honey.</p>
     </section>
