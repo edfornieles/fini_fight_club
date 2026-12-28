@@ -31,4 +31,4 @@ jobs:
           python3 widget/scripts/film_pack.py
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f widget/stickers/filmed && git commit -qm "Filmed: $IDS"
-          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin "$BRANCH" && git push -q && exit 0; sleep $((RANDOM % 6 + 1)); done; exit 1
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase -X theirs origin "$BRANCH" && git push -q && exit 0; sleep $((RANDOM % 6 + 1)); done; exit 1
