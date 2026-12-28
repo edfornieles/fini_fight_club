@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { newsLines, pickNews, readPage, theNews } from "../../api/_lib/news.js";
+import { isLight, newsLines, pickNews, readPage, theNews } from "../../api/_lib/news.js";
 // @ts-expect-error plain JS, a Vercel function
 import { systemPrompt } from "../../api/bud-chat.js";
 
@@ -45,10 +45,23 @@ it("mixes the subjects, and brings an older story back when they ask about it", 
   all.push(s("2026-12-22", "Sports", "The rowers finish the race"), s("2026-12-22", "Science", "The lander reaches orbit"));
   const texts = (said: string) => pickNews(all, said).map((x) => x.text);
   expect(texts("what is in the news today?")).toEqual(["Fighting number 0", "A comet passes", "A cup is won", "Fighting number 1", "The lander reaches orbit", "The rowers finish the race"]);
+  all.push(s("2026-12-23", "Disasters and accidents", "Lightning kills six at a sports field"));
+  expect(texts("any sports news?")).not.toContain("Lightning kills six at a sports field");
+  expect(texts("did you see the lightning?")[0]).toBe("Lightning kills six at a sports field");
   expect(texts("any sports news?").slice(0, 2)).toEqual(["A cup is won", "The rowers finish the race"]);
   expect(texts("anything about space?").slice(0, 2)).toEqual(["A comet passes", "The lander reaches orbit"]);
   expect(texts("did you hear about the volcanos?")[0]).toBe("Volcano erupts in Iceland");
-  expect(newsLines([all[10], all[11]], "2026-12-28")).toEqual(["yesterday, Sports: A cup is won", "Wednesday, Disasters and accidents: Volcano erupts in Iceland"]);
+  expect(newsLines([all[10], all[11]], "2026-12-28")).toEqual(["★ yesterday, Sports: A cup is won", "Wednesday, Disasters and accidents: Volcano erupts in Iceland"]);
+});
+
+it("marks the stories it can end on, never a sad one", () => {
+  const light = (section: string, text: string) => isLight({ day: "2026-12-28", section, topic: "", text });
+  expect(light("Science and technology", "A rocket lands on a ship for the first time.")).toBe(true);
+  expect(light("Health and environment", "Kenya is declared free of Ebola.")).toBe(true);
+  expect(light("Health and environment", "An outbreak of cholera spreads.")).toBe(false);
+  expect(light("Sports", "A rider dies after a fall.")).toBe(false);
+  expect(light("Politics and elections", "A former leader, who faces a death sentence, is refused entry.")).toBe(false);
+  expect(light("International relations", "Two leaders meet at the border.")).toBe(false);
 });
 
 it("asks once an hour, for the page as it stood an hour before, and keeps what it had when Wikipedia is down", async () => {

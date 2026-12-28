@@ -81,7 +81,7 @@ const SUBJECTS = [
   [/\b(business|money|econom(y|ics)|jobs?|strikes?|compan(y|ies)|shops?|prices?)\b/i, /business|econom/i],
   [/\b(politics?|elections?|president|prime minister|government|vot(e|es|ing))\b/i, /politic|election/i],
   [/\b(wars?|fighting|conflicts?|peace|ceasefire|truce)\b/i, /conflict/i],
-  [/\b(disasters?|accidents?|earthquakes?|storms?|floods?|crash(es)?|volcano(es)?)\b/i, /disaster|accident/i],
+  [/\b(disasters?|accidents?|earthquakes?|storms?|floods?|crash(es)?|volcano(e?s)?)\b/i, /disaster|accident/i],
   [/\b(crimes?|courts?|trials?|police|laws?)\b/i, /law|crime/i],
 ];
 /** Most days, most of the page is these. They matter, but they aren't all that happened. */
@@ -92,7 +92,12 @@ const GRIM = /conflict|disaster|crime/i;
  *  Wikipedia writes down far fewer of them. */
 export function pickNews(stories, said, { latest = 14, about = 7 } = {}) {
   const asked = wordsIn(said), wanted = SUBJECTS.filter(([word]) => word.test(said)).map(([, section]) => section);
-  const score = (s) => { const w = wordsIn(`${s.topic} ${s.text}`); return [...asked].filter((x) => w.has(x)).length + (wanted.some((r) => r.test(s.section)) ? 2 : 0); };
+  // "Sports news" means the sport, not a storm at a sports field: a subject's own name counts only under its heading.
+  const names = new Set(!wanted.length ? [] : [...asked].filter((x) => SUBJECTS.some(([word]) => word.test(x))));
+  const score = (s) => {
+    const w = wordsIn(`${s.topic} ${s.text}`), right = wanted.some((r) => r.test(s.section));
+    return [...asked].filter((x) => w.has(x) && (right || !names.has(x))).length + (right ? 2 : 0);
+  };
   const near = stories.map((s) => [score(s), s]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, about).map(([, s]) => s);
   const newest = [...new Set(stories.map((s) => s.day))].slice(0, 2), piles = new Map();
   for (const s of stories) {
@@ -104,8 +109,13 @@ export function pickNews(stories, said, { latest = 14, about = 7 } = {}) {
   return [...near, ...mix];
 }
 
+/** Good, clever or odd, so a Finiboo can end on it. Told by the heading, and by no sad word in the story. */
+const LIGHT = /science|tech|sport|\barts?\b|culture|health|environment/i;
+const HEAVY = /\b(dead(ly|liest)?|deaths?|die[sd]?|dying|kill\w*|murder\w*|fatal\w*|injur\w*|wound\w*|victims?|casualt\w*|war|bomb\w*|missiles?|attack\w*|shot|shooting|shoots|arrest\w*|jail\w*|prison\w*|sentenced?|convict\w*|charged|guilty|abus\w*|assault\w*|doping|crash\w*|explo(des?|ded|sions?)|collaps\w*|disaster\w*|famine|outbreaks?|epidemics?|pandemics?|extinct\w*|missing|resigns?|sues?|lawsuits?|banned|bans?|funerals?)\b/i;
+export const isLight = (s) => LIGHT.test(s.section) && !HEAVY.test(`${s.topic} ${s.text}`);
+
 const dayName = (day, today) => {
   const ago = Math.round((Date.parse(today) - Date.parse(day)) / 864e5);
   return ago <= 0 ? "today" : ago === 1 ? "yesterday" : new Date(day).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 };
-export const newsLines = (stories, today) => stories.map((s) => `${dayName(s.day, today)}, ${s.section || "news"}${s.topic ? ` (${s.topic})` : ""}: ${s.text}`);
+export const newsLines = (stories, today) => stories.map((s) => `${isLight(s) ? "★ " : ""}${dayName(s.day, today)}, ${s.section || "news"}${s.topic ? ` (${s.topic})` : ""}: ${s.text}`);

@@ -38,9 +38,15 @@ $$;
 revoke all on function public.fini_visitors() from public;
 grant execute on function public.fini_visitors() to anon, authenticated;
 
--- The dates kept for the version with only the first thirty (one-month-thirty.sql), if that came first.
-drop table if exists public.fini_visits;
-
 -- Marxboo (Karl Marx). ed, 28 December 2026: from the day he is published until the end of 31 January. Later ones go by
--- calendar months.
-insert into public.fini_cards (token,tier,opens,closes) values (11818,5,now(),'2027-02-01 00:00+00');
+-- calendar months. If one-month-thirty.sql came first, everyone in its table comes over with the dates they have there.
+do $move$
+begin
+  if to_regclass('public.fini_visits') is null then
+    insert into public.fini_cards (token,tier,opens,closes) values (11818,5,now(),'2027-02-01 00:00+00');
+  else
+    insert into public.fini_cards (token,tier,opens,closes)
+      select v.token, case v.stars when 260 then 6 when 160 then 5 when 90 then 4 when 65 then 3 else 2 end, v.opens, v.closes from public.fini_visits v;
+    drop table public.fini_visits;
+  end if;
+end $move$;

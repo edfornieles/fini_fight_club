@@ -18,7 +18,7 @@ import { useEnergy } from "../state/energyStore";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
-import { freeLeft, useFreeChats } from "../state/freeChats";
+import { freeLeft, soundsLow, useFreeChats } from "../state/freeChats";
 import { isOnline, supabase } from "../lib/supabase";
 import { SignInDialog } from "./SignInDialog";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
@@ -108,6 +108,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     let reply = "";
     try {
       const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives")]);
+      const { forecastAt, forecastLines } = await import("../lib/forecast");
+      const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot));
       const now = Date.now(), won = rec?.won ?? 0;
       const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
       const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
@@ -147,6 +149,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             hope: hopeOf(tokenId),
             stand: standOf(tokenId),
             thinkers: thinkersOf(tokenId),
+            forecast: spot ? (sky ? forecastLines(sky, linked.subject ?? "your friend's area", now) : []) : undefined,
             project: projectOf(tokenId, now),
             past: pastOf(tokenId, levelFor(points).index),
             others: othersOf(tokenId, [...new Set([...(useAccount.getState().starters ?? []), ...(useBestBud.getState().bestBud ? [useBestBud.getState().bestBud!] : [])])],
@@ -175,8 +178,10 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         if (data.left === 10 || (data.left > 0 && data.left <= 3)) setMicNote(`${data.left} ${data.left === 1 ? "message" : "messages"} left today.`);
         // Only real answers have a `left`; it is null for a guest.
         if (data.left === null) {
+          const low = soundsLow(t);
+          if (low) useFreeChats.getState().stay();
           const more = useFreeChats.getState().use();
-          setMicNote(more ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
+          setMicNote(more && !low ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
           if (!more) talk.current?.stop();
         }
         if (data.notes?.length || data.confessed) useChatMemory.getState().learn(tokenId, data.notes ?? [], shown, !!data.confessed);

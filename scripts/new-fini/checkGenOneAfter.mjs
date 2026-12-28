@@ -12,6 +12,7 @@ await mat(A,"view",[1077,1029,1081]);await mat(B,"view",[1068,1046,1045]);
 await adm(`update dojo_club set cards='{1077,1029,1081,${M}}',stars=700 where player='${A}'`);
 const o1=(await mat(A,"list",null,M,1068)).offers[0].id;               // A gives him
 const o2=(await mat(B,"list",null,1046,M)).offers[0].id;               // B asks for him
+await adm("insert into fini_visits values(11999,'2027-02-01 00:00+00','2027-03-01 00:00+00',160)");
 const before=await adm("select * from dojo_club order by player"),dates=(await adm("select fini_visitors() v"))[0].v[0];
 await mig("0044_first_wave");
 assert.deepEqual(await adm("select * from dojo_club order by player"),before);
@@ -20,7 +21,8 @@ console.log("between: visitors still told", (await adm("select fini_visitors() v
 await mig("0053_say_no_to_a_swap");
 await run("scripts/new-fini/one-month.sql");
 assert.deepEqual(await adm("select * from dojo_club order by player"),before);
-const now=(await adm("select fini_visitors() v"))[0].v[0];console.log(dates,now);
+const now=(await adm("select fini_visitors() v"))[0].v[0];assert.deepEqual(now,dates); // the very same dates, and the next special with them
+assert.equal((await adm("select tier from fini_cards where token=11999"))[0].tier,5);
 assert.equal((await mat(A)).offers.length,1);
 assert.ok((await mat(B,"accept",null,1068,M,o1)).cards.includes(M));
 assert.equal((await mat(B)).offers.length,0); // B has him now, so B's wish is gone
