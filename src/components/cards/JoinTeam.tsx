@@ -16,7 +16,11 @@ export function JoinTeam({ fini }: { fini: Fini }) {
   const { waiting, unreachable, moveIn } = useMoveIn();
   const [asking, setAsking] = useState(false), [failed, setFailed] = useState(false), [left, setLeft] = useState<Fini | null>(null);
   const top = useRef<HTMLHeadingElement>(null), id = fini.tokenId, name = displayFiniName(fini), inTeam = starters.includes(id);
-  useEffect(() => { if (asking || left) top.current?.focus({ preventScroll: true }); }, [asking, left]); // the button that was pressed is gone
+  useEffect(() => { 
+    if (!asking && !left) return;
+    top.current?.focus({ preventScroll: true }); // the button that was pressed is gone
+    top.current?.parentElement?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [asking, left]);
 
   async function swap(out: Fini) {
     if (waiting) return;
@@ -31,7 +35,7 @@ export function JoinTeam({ fini }: { fini: Fini }) {
       <div className="join-team">
         <h2 ref={top} tabIndex={-1} role={left ? "status" : undefined} data-new={left ? "" : undefined}>{left ? `${name} is in ${team}!` : `In ${team}`}</h2>
         {left && <p>{displayFiniName(left)} is back in the binder and keeps everything they've earned.</p>}
-        <Link className="fb-button" to="/start">See them in My Guys</Link>
+        <Link className="fb-button" to="/start">See them in {team}</Link>
         {!left && <Link className="fb-button is-quiet" to={`/start?move=${id}`}>Give their place to someone</Link>}
       </div>
     );

@@ -66,7 +66,8 @@ button.pocket:hover .fc { transform: translateY(-4%) scale(1.03); }
 .card-open__do .is-quiet { background: rgba(255, 255, 255, 0.14); color: #fff; }
 .card-open__do .is-quiet:hover:enabled { background: var(--fb-star); color: var(--fb-ink); }
 .join-team { display: grid; gap: 10px; }
-.join-team h2 { margin: 0; font: 600 24px/1.15 var(--fb-font); outline: 0; }
+.card-open .join-team h2 { margin: 0 0 4px; font: 600 24px/1.15 var(--fb-font); letter-spacing: 0; outline: 0; }
+.join-team .fb-button { background: var(--fb-star); color: var(--fb-ink); scroll-margin: 16px; }
 .join-team h2[data-new] { animation: card-out 0.5s cubic-bezier(0.2, 1.6, 0.3, 1); }
 .join-team ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .join-team ul[aria-busy="true"] { opacity: 0.6; }
