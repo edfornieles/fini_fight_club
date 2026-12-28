@@ -135,7 +135,11 @@ export function generateRival(
   // A gentle warm-up, a fair middle, then the boss's two friends. Set by simulated cups.
   // The first cup is for beginners: free snacks and the hints win it about three times in four.
   const ramp = { meadow: [-4, 0, 1], sunset: [-2, 2, 5], moonlit: [-2, 2, 6] }[tier];
-  const bonus = ramp[Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1);
+  // First packs hold more commons since Gen 1, so new teams are weaker. The first cup makes up for it: simulated cups
+  // go as they did with the first thirty (scripts/simulateCups.ts).
+  const rarity = yours.slice(0, 3).reduce((n, id) => n + (roster.find((f) => f.tokenId === id)?.tier ?? 3), 0);
+  const kinder = tier === "meadow" && yours.length >= 3 ? (rarity < 6 ? 5 : rarity < 9 ? 4 : rarity < 12 ? 2 : 0) : 0;
+  const bonus = ramp[Math.min(round, TOTAL_ROUNDS) - 1] + rng.int(-1, 1) - kinder;
   for (let i = 0; i < Math.abs(bonus); i++) {
     const u = rng.pick(team);
     if (bonus < 0) u.hp = Math.max(4, u.hp - 1);
