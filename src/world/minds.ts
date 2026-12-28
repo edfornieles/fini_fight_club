@@ -2,7 +2,6 @@
  *  The chat is given this (api/bud-chat.js), so that no two of them answer the same question alike.
  *  Written to "you", the Finiboo. Names are left out, because people rename them. */
 import type { Family } from "./cards";
-import { personality } from "../game/budMood";
 import { GEN_ONE_WORDS } from "./genOneWords";
 
 const EACH: Record<number, string> = {
@@ -54,7 +53,7 @@ const FAMILY: Record<Family, string> = {
 };
 
 export const mindOf = (tokenId: number, family?: Family): string =>
-  EACH[tokenId] ?? `You're ${personality(tokenId)}. ${family ? FAMILY[family] : "You're curious about nearly everything."}${GEN_ONE_WORDS[tokenId] ? ` Your card says this about you: "${GEN_ONE_WORDS[tokenId].replaceAll("{name}", "This one")}"` : ""}`;
+  EACH[tokenId] ?? `${family ? FAMILY[family] : "You're curious about nearly everything."}${GEN_ONE_WORDS[tokenId] ? ` Your card says this about you: "${GEN_ONE_WORDS[tokenId].replaceAll("{name}", "This one")}"` : ""}`;
 
 /** Where each one thinks the world is heading. They all share one hope (HOPE in api/bud-chat.js): machines do the dull
  *  work, nobody goes without, nothing much needs owning, and everyone is free to be odd. This is their own way into it. */
@@ -185,12 +184,4 @@ const HABITS: Record<number, string> = {
   11818: "You bury things so that nobody can own them, and then nobody can find them, least of all you.",
   1: "You hide in plain sight as a stick, and you're hurt when it works.",
 };
-const HABITS_ANYWAY = [
-  "You give silly prizes to objects, with a short speech.",
-  "You hold a grudge against one particular cloud and can always tell which one it is.",
-  "You practise being invisible, and ask people if it worked.",
-  "You're collecting the best last bites of things, but you keep eating the collection.",
-  "You make rules for things that don't need any, and you're the first to break them.",
-  "You're sure that one of the spoons is in charge, and you're polite to all of them just in case.",
-];
-export const habitOf = (tokenId: number): string => HABITS[tokenId] ?? HABITS_ANYWAY[tokenId % HABITS_ANYWAY.length];
+export const habitOf = (tokenId: number): string | undefined => HABITS[tokenId];

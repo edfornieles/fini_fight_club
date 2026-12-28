@@ -11,7 +11,7 @@ import { arrivalOf, settled } from "../components/soul/arrival";
 import { Keepsake } from "../components/soul/Keepsake";
 import { creditFor, homeTown } from "../lib/homeTown";
 import type { Doing, Rally } from "../components/fini/LivingScene";
-import { ChatBox, Says, useHello } from "../components/home/HomeChat";
+import { ChatBox, Says, useHello, useOpened } from "../components/home/HomeChat";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { MAX_ENERGY, PANTRY_SNACKS, type SnackKind } from "../game/energy";
 import { roster } from "../game/run/roster";
@@ -99,6 +99,7 @@ function Them({ tokenId }: { tokenId: number }) {
 
   // ---- what it says
   const { hello } = useHello(tokenId, mine && !life.sleep && !fresh), [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false);
+  useOpened(tokenId, mine && !life.sleep && !fresh ? hello : null);
   const hush = useRef<number>(), chatting = useRef(false), [nth, setNth] = useState(0);
   /** For a moment, and out loud. Replies in the chat stay until the next one. */
   const say = useCallback((text: string) => {

@@ -1,7 +1,7 @@
 /** Talking to a Finiboo: only what they say shows, in a bubble over their head. Below, a box to type or speak in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import { greetingMoment, line } from "../../game/budTalk";
+import { line } from "../../game/budTalk";
 import { toAsk } from "../../game/notes";
 import { useKeyboardRoom } from "../../hooks/useKeyboardRoom";
 import { bubbles, readingTime } from "../../lib/bubbles";
@@ -16,12 +16,20 @@ import { keepInAccount } from "../../state/chatMemorySync";
 import { useDojoCareer } from "../../state/dojoStore";
 import { useFriendship } from "../../state/friendshipStore";
 import { AGES, type Age } from "../../world/ages";
+import { roster } from "../../game/run/roster";
+import { openingLine } from "../../world/characters";
 import { pagesAbout } from "../../world/lore";
 import { questionFor } from "../../world/questions";
 import { Helplines, MicIcon, SignInToChat, useBudChat, type BudEnv } from "../TalkToBud";
 
-/** The first thing they say when you turn up. If something you told them about is over, they ask how it went, once.
- *  `heard`: they are awake, so it counts as asked. */
+/** How many times it has opened, and when it last did, so that it doesn't say the same thing twice running. */
+const openedKey = (tokenId: number) => `fini.account.${useAccount.getState().id ?? "guest"}.opened.${tokenId}`;
+const openedOf = (tokenId: number): { n: number; at: number } => {
+  try { const o = JSON.parse(localStorage.getItem(openedKey(tokenId)) ?? "null"); if (o && Number.isInteger(o.n) && Number.isFinite(o.at)) return o; } catch { /* blocked */ }
+  return { n: 0, at: Date.now() };
+};
+/** The first thing they say when you turn up, each in its own way (world/characters.ts). Something you told them comes back
+ *  once; a battle that has just been fought comes before that. `heard`: they are awake, so it counts as said. */
 export function useHello(tokenId: number, heard = true) {
   const [due] = useState(() => toAsk(useChatMemory.getState().byFini[tokenId], Date.now()));
   useEffect(() => {
@@ -30,11 +38,22 @@ export function useHello(tokenId: number, heard = true) {
     const t = window.setTimeout(() => useChatMemory.getState().asked(tokenId, due), 2500);
     return () => window.clearTimeout(t);
   }, [due, heard, tokenId]);
-  const nickname = useFriendship((s) => s.nickname);
+  const nickname = useFriendship((s) => s.nickname), history = useDojoCareer((s) => s.history), [opened] = useState(() => openedOf(tokenId));
+  useEffect(() => {
+    if (!heard) return;
+    const t = window.setTimeout(() => { try { localStorage.setItem(openedKey(tokenId), JSON.stringify({ n: opened.n + 1, at: Date.now() })); } catch { /* blocked */ } }, 2500);
+    return () => window.clearTimeout(t);
+  }, [heard, tokenId, opened]);
   return useMemo(() => {
-    const greeting = due?.ask ?? line(greetingMoment(useFriendship.getState().lastSeen));
+    const f = roster.find((x) => x.tokenId === tokenId), fought = history.find((b) => b.ids.includes(tokenId));
+    const greeting = fought && fought.at > opened.at ? line(fought.outcome === "you" ? "won" : fought.outcome === "draw" ? "draw" : "lost", fought.at)
+      : due?.ask ?? openingLine(tokenId, f?.family, f?.clan, opened.n);
     return { hello: nickname ? `Hi ${nickname}. ${greeting}` : greeting, asks: !!due };
-  }, [nickname, due]);
+  }, [nickname, due, history, opened, tokenId]);
+}
+/** So that the chat knows what it opened with. */
+export function useOpened(tokenId: number, words: string | null) {
+  useEffect(() => { if (words) useChatMemory.setState({ opened: { id: tokenId, words } }); }, [tokenId, words]);
 }
 
 /** When it last told you its news, so nothing is news twice. */
@@ -67,6 +86,7 @@ export function HomeChat({ tokenId, name, linked, gift, tell }: { tokenId: numbe
   const [said, setSaid] = useState<string | null>(null), [thinking, setThinking] = useState(false), [aloud, setAloud] = useState(false);
   const reply = useCallback((text: string) => { setAloud(true); setSaid(text); }, []);
   const news = useNews(tokenId, linked), [offers] = useState(gift);
+  useOpened(tokenId, news);
   const words = said ?? (news === null ? "" : offers ? `${news} I got you something. Press the bubble.` : news);
   useEffect(() => { if (tell) { setAloud(false); setSaid(tell); } }, [tell]);
   return (
