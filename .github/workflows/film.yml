@@ -26,7 +26,7 @@ jobs:
       - run: git fetch -q --depth 1 origin 3a546f48e48c4dadc403eeac14bf85f6622022ee && git restore --source FETCH_HEAD --worktree $(git ls-tree --name-only FETCH_HEAD | grep -v "^.github$")
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - env: { VITE_ASSET_CDN: "https://fini.boo", WHAT: "${{ matrix.what }}" }
+      - env: { VITE_ASSET_CDN: "https://fini.boo", VITE_SUPABASE_URL: "http://sb.test", VITE_SUPABASE_ANON_KEY: "none", WHAT: "${{ matrix.what }}" }
         run: |
           npx vite build --logLevel error
           npx vite preview --port 5199 > /dev/null &

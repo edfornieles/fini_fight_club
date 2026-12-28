@@ -26,12 +26,12 @@ const [, , name, seed, word, which, more = ""] = process.argv, still = (n) => p.
 const c = await b.newContext({ ...VIEW.phone, viewport: { width: 390, height: 720 }, timezoneId: "Europe/London", locale: "en-GB" }), p = await c.newPage(), m = p.mouse; let n = 0;
 p.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 300)));
 await p.addInitScript((s) => { let a = +s; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
-await p.addInitScript(clock); await p.route(/supabase\.co/, (r) => r.abort());
+await p.addInitScript(clock); await p.route(/(supabase\.co|sb\.test)/, (r) => r.abort());
 fs.mkdirSync(`${out}/${name}`, { recursive: true });
 const auto = (on) => p.evaluate((x) => window.__auto(x), on);
 const roll = async (ms) => { for (let i = 0; i < ms / 40; i++) { await p.evaluate(() => window.__step(40)); await p.screenshot({ path: `${out}/${name}/${String(n++).padStart(5, "0")}.jpg`, type: "jpeg", quality: 90, timeout: 120000 }); } };
 const dot = (x, y, on) => p.evaluate(([x, y, on]) => { let d = document.getElementById("dot"); if (!d) { d = document.createElement("div"); d.id = "dot"; d.style.cssText = "position:fixed;z-index:9999;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff9;border:2px solid #fffd;box-shadow:0 2px 10px #0005;pointer-events:none"; document.body.append(d); } d.style.left = x + "px"; d.style.top = y + "px"; d.style.opacity = on ? 1 : 0; }, [x, y, on]);
-const tap = async (l) => { const q = await l.boundingBox(), x = q.x + q.width / 2, y = q.y + q.height / 2; await dot(x, y, true); await roll(320); await m.click(x, y); await roll(80); await dot(x, y, false); };
+const tap = async (l) => { const q = await l.boundingBox(), x = q.x + q.width / 2, y = q.y + q.height / 2; await dot(x, y, true); await roll(320); await m.click(x, y); await roll(80); await dot(x, y, false); await m.move(2, 330); };
 const button = (n) => p.getByRole("button", { name: n, exact: typeof n === "string" }).first();
 /** Real time to fetch things in, with the picture held still. */
 const wait = async (ms) => p.waitForTimeout(ms);
