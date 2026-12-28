@@ -1,11 +1,11 @@
 sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1
 F="node widget/scripts/film.mjs"
 case $1 in
-  a) SIZE=540x960 $F film $OUT/paper.mp4 "sky=rain&pose=rain&where=london&phase=dusk&fini=" 0 13 ;;
+  a) SIZE=540x960 $F film $OUT/paper.mp4 "sky=rain&pose=rain&where=london&phase=dusk&fini=1068" 0 13 ;;
   b) SIZE=300x420 $F everyone $OUT/all-paper.jpg "sky=rain&pose=rain&where=london" 5.8 ;;
-  c) SIZE=540x960 $F film $OUT/cloud.mp4 "sky=cloud&pose=toast&where=new-york&fini=" 0 9
-     SIZE=300x450 $F stills $OUT/chat.jpg "sky=cloud&pose=toast&where=new-york&panel=chat&fini=" 2 6
-     SIZE=300x450 $F stills $OUT/chat-rain.jpg "sky=rain&pose=rain&where=new-york&panel=chat&fini=" 2 6 ;;
+  c) SIZE=540x960 $F film $OUT/cloud.mp4 "sky=cloud&pose=toast&where=new-york&fini=1068" 0 9
+     SIZE=300x450 $F stills $OUT/chat.jpg "sky=cloud&pose=toast&where=new-york&panel=chat&fini=1068" 2 6
+     SIZE=300x450 $F stills $OUT/chat-rain.jpg "sky=rain&pose=rain&where=new-york&panel=chat&fini=1068" 2 6 ;;
   d) cat > /tmp/city/pose.mjs <<'J'
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
