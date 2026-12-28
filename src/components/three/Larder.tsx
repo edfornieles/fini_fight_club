@@ -108,7 +108,7 @@ function Shelves({ things, across, rows, rowHigh, showing, high, held, flying, w
     drag.current = { id, pointer: e.pointerId, from: at, now: at, moved: false, lift: e.nativeEvent.pointerType === "mouse" ? 0 : 38, aim: null };
   }
 
-  const quiet = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onNothing(); }, big = Math.min(cell * 0.86, rowHigh * 0.74);
+  const quiet = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onNothing(); }, clear = rowHigh - PLANK - 27, big = Math.min(cell * 0.86, clear / 1.06);
   /** From the top left corner of the canvas to this scene. */
   const here = ({ x, y }: XY): [number, number, number] => [x - W / 2, H / 2 - y, 130];
   const from = (id: Owned["id"]): [number, number, number] => { const [x, y] = spot(Math.max(0, things.findIndex((t) => t.id === id))); return [x, y - H / 2 - high / 2 + high + big / 2, 60]; };
@@ -135,7 +135,7 @@ function Shelves({ things, across, rows, rowHigh, showing, high, held, flying, w
           const [x, y] = spot(i), away = dragged === t.id || flying?.item === t.id;
           return <Pile key={t.id} {...t} n={away ? t.n - 1 : t.n} at={[x, y, 6]} cell={cell} size={big} glow={glow} late={i * 0.05} held={held === t.id && !away} onGrab={(e) => grab(e, t.id)} />;
         })}
-        <Sign at={[spot(things.length)[0], spot(things.length)[1], 6]} size={Math.min(cell * 0.92, rowHigh * 0.94)} empty={!things.length} onPress={onPantry} />
+        <Sign at={[spot(things.length)[0], spot(things.length)[1], 6]} size={Math.min(cell * 0.92, clear / 0.78)} empty={!things.length} onPress={onPantry} />
       </group>
       {dragged && <Carried key={dragged} id={dragged} size={big * 1.15} glow={glow} at={() => (drag.current ? here(where()) : null)} />}
       {flying && mouth && <Flying key={flying.n} id={flying.item} size={big} from={flying.quick && last.current ? here(last.current) : from(flying.item)} to={here(mouth)} dur={flying.quick ? 0.38 : 1.1} />}
@@ -216,10 +216,10 @@ function Sign({ at, size, empty, onPress }: { at: [number, number, number]; size
   );
 }
 
-/** What someone has on, standing at the corner of their cushion. Press it and they take it off. */
+/** What someone has on, standing at the corner of their cushion, away from their face. Press it and they take it off. */
 export function Worn({ id, onPress }: { id: Owned["id"]; onPress: () => void }) {
   const g = useRef<Group>(null), model = useItem(id), s = useRef(0.001);
-  useFrame(({ clock }, delta) => { s.current = MathUtils.damp(s.current, 1, 9, Math.min(delta, 0.05)); g.current!.scale.setScalar(s.current * 0.5); g.current!.position.y = 0.27 + Math.sin(clock.elapsedTime * 1.8) * 0.015; g.current!.rotation.y = Math.sin(clock.elapsedTime * 0.9) * 0.35; });
+  useFrame(({ clock }, delta) => { s.current = MathUtils.damp(s.current, 1, 9, Math.min(delta, 0.05)); g.current!.scale.setScalar(s.current * 0.44); g.current!.position.y = 0.24 + Math.sin(clock.elapsedTime * 1.8) * 0.015; g.current!.rotation.y = Math.sin(clock.elapsedTime * 0.9) * 0.35; });
   return (
     <group onClick={(e) => { e.stopPropagation(); onPress(); }} onPointerOver={(e) => { e.stopPropagation(); point(); }} onPointerOut={unpoint}>
       <mesh position-y={0.27}><boxGeometry args={[0.56, 0.6, 0.3]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>

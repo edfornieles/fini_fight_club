@@ -110,7 +110,7 @@ function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, nam
           </Suspense>
         </ArenaErrorBoundary>
       ))}
-      {(view === "all" || view === "close") && team.map((f, i) => { const on = wearing[f.tokenId]; return on && !(flying?.to === f.tokenId && flying.item === on) && <group key={f.tokenId} position={[seats[i].x + 0.5, SEAT, seats[i].z + 0.42]}><Worn key={on} id={on} onPress={() => onTakeOff(f.tokenId)} /></group>; })}
+      {(view === "all" || view === "close") && team.map((f, i) => { const on = wearing[f.tokenId]; return on && !(flying?.to === f.tokenId && flying.item === on) && <group key={f.tokenId} position={[seats[i].x + (asleep(f.tokenId) && !(narrow && i === 0) ? -0.5 : 0.5), SEAT, seats[i].z + 0.42]}><Worn key={on} id={on} onPress={() => onTakeOff(f.tokenId)} /></group>; })}
       <Larder things={things} {...layout} showing={showing} held={held} flying={flying} whoIsAt={whoIsAt} mouthOf={mouthOf} onPress={onThing} onGrab={onGrab} onAim={setAim} onDrop={onDrop} onPantry={onPantry} onNothing={onNothing} />
     </>
   );

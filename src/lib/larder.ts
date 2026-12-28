@@ -19,6 +19,6 @@ export function shelves(things: number, wide: number) {
   const narrow = wide <= 820, places = things + 1, most = narrow ? 5 : Math.min(9, Math.floor(wide / 120));
   // Four big things to a board while they fit on two boards.
   const across = Math.min(narrow && places <= 8 ? 4 : most, places);
-  const rows = Math.ceil(places / across), rowHigh = narrow ? (rows > 2 ? 90 : 104) : 136;
+  const rows = Math.ceil(places / across), rowHigh = narrow ? (rows > 2 ? 98 : 118) : 150;
   return { across, rows, rowHigh, high: 18 + rows * rowHigh + (narrow ? 4 : 8) };
 }
