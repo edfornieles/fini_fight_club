@@ -108,6 +108,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     let reply = "";
     try {
       const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives")]);
+      const { forecastAt, forecastLines } = await import("../lib/forecast");
+      const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot));
       const now = Date.now(), won = rec?.won ?? 0;
       const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
       const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
@@ -147,6 +149,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             hope: hopeOf(tokenId),
             stand: standOf(tokenId),
             thinkers: thinkersOf(tokenId),
+            forecast: spot ? (sky ? forecastLines(sky, linked.subject ?? "your friend's area", now) : []) : undefined,
             project: projectOf(tokenId, now),
             past: pastOf(tokenId, levelFor(points).index),
             others: othersOf(tokenId, [...new Set([...(useAccount.getState().starters ?? []), ...(useBestBud.getState().bestBud ? [useBestBud.getState().bestBud!] : [])])],
