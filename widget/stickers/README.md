@@ -35,3 +35,5 @@ A joke in three or four shots: real filmed Finiboos in front of a place that an 
 3. Actors: `cast.json`, names that start with `c-`. They are filmed with no words and no white edge.
 4. The joke: `scene-memes.json`. Each shot has a place, who stands where, a camera start and end, the light, and words in three languages (`says` for a bubble, `top` or `bottom` for a caption). Setup, turn, punchline, and hold on a face.
 5. `python3 widget/scripts/scene_memes.py <folder> [id] [en]` makes the GIF and a strip of stills. Look at every shot: hats clear of the words, feet on the floor.
+
+A Finiboo that isn't in the model store yet can be filmed in a container: copy `web/public`, draco, `public/face`, `public/anim` and its model (`characters/<id>.glb`) into `widget/.public`, run Vite with `web/vite.config.ts`, then `stickers.mjs <names>` with `CHROMIUM=/opt/pw-browsers/chromium`. About 13 seconds a sticker.
