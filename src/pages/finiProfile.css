@@ -123,4 +123,8 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
 @media (prefers-reduced-motion: reduce) { .them__score b { animation: none; } }
 
 /* The scoreboard is in that corner on a phone, and the star would sit on the score. */
-@media (max-width: 820px) and (orientation: portrait) { .them__place[data-ground] .them__fav, .them__place[data-ground] .them__join { top: 29%; } }
+@media (max-width: 820px) and (orientation: portrait) {
+  .them__place[data-ground] .them__fav { top: 29%; }
+  /* Between the top bar and the board: beside the star it would touch the bubble. */
+  .them__place[data-ground] .them__join { right: 16px; top: 58px; min-height: 38px; }
+}
