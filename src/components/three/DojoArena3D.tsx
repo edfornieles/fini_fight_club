@@ -43,6 +43,7 @@ import { Impact, Rays } from "./Magic";
 import { ShareShow, stunt, TeamUpShow } from "./TeamUpShow";
 import { Fireworks, StringLights } from "./weather/Seasons";
 import { EAT } from "../../lib/finiAssets";
+import { SO_SO, SULKS } from "../../lib/sulks";
 
 type Side = "you" | "them";
 type Spot = [x: number, z: number];
@@ -132,8 +133,9 @@ function BattleCamera({
     const hit = calm || !impactKey ? 0 : power * Math.exp(-since.current * 5.5);
     const side = winner === "you" ? -1 : winner === "them" ? 1 : 0;
     const two = pair ? (pair.side === "you" ? -1 : 1) * (tall ? 1.05 : 1.9) * (pair.aimed ? 0.45 : 1) : 0;
-    const focusX = side ? side * (tall ? 0.8 : 1.6) : two;
-    const goalDist = side ? dist * 0.78 : pair && !pair.aimed && !tall ? dist * 0.9 : pair && tall ? dist * 1.1 : dist;
+    // Yours lost: they stay in front, sulking, with the winner dancing behind.
+    const focusX = side > 0 ? 0 : side ? side * (tall ? 0.8 : 1.6) : two;
+    const goalDist = side > 0 ? dist * 0.92 : side ? dist * 0.78 : pair && !pair.aimed && !tall ? dist * 0.9 : pair && tall ? dist * 1.1 : dist;
     // Camp opens already framed. Easing out from the middle of the scene cut off the outer two at first.
     if (!ready.current && mode === "camp") {
       base.current.set(focusX, camY, goalDist);
@@ -228,6 +230,7 @@ function ArenaFighter({
   beat,
   beatIdx,
   battleWon,
+  beaten,
   campMode,
   shooters,
   selected,
@@ -251,6 +254,8 @@ function ArenaFighter({
   beat: DojoBeat;
   beatIdx: number;
   battleWon: boolean;
+  /** Yours, still there after a lost battle. */
+  beaten: boolean;
   campMode: boolean;
   shooters: Shooters;
   selected?: boolean;
@@ -280,7 +285,8 @@ function ArenaFighter({
   const calm = useMemo(calmMotion, []);
   const show = !campMode && beat.frame.teamUp?.side === side && (isFront || helping) ? beat.frame.teamUp : undefined;
 
-  const ko = unit.hp <= 0 && beat.settled && !battleWon;
+  const ko = unit.hp <= 0 && beat.settled && !battleWon && !beaten;
+  const sulk = beaten ? SULKS[unit.tokenId % 3] : undefined;
   const home = spotFor(side, helping ? HELPING : index, campMode, tall);
   const wings = wingsFor(side, home, tall);
   const spot = offstage ? wings : home;
@@ -354,7 +360,7 @@ function ArenaFighter({
     m.bowing = intro;
     m.dizzy = ko;
     m.ready = isFront && !campMode;
-    m.still = battleWon || calm;
+    m.still = battleWon || beaten || calm;
     const acting = m.acts.some((s) => t > s.at - (s.mega ? MEGA_WIND : 0.1) && t < s.at + LAND_AT);
 
     const dir = side === "you" ? 1 : -1;
@@ -362,6 +368,8 @@ function ArenaFighter({
     // Turn slightly toward the camera so the nearer face remains visible.
     const facing = battleWon
       ? 0
+      : beaten
+      ? 0.18
       : campMode
         ? dir * (tall ? (side === "you" ? 0.12 : -0.12) : 0.27)
         : munch.current // Turns to you while it eats, so you can see its face.
@@ -385,11 +393,13 @@ function ArenaFighter({
       setMunching(false);
     };
   }, [snack, beatIdx]);
-  const eating = munching && !!snack && !battleWon;
+  const eating = munching && !!snack && !battleWon && !beaten;
   munch.current = eating;
 
   const clip = eating
     ? EAT.clip
+    : sulk
+    ? sulk.clip
     : ko
     ? "fin_neutral_idle"
     : battleWon
@@ -463,8 +473,9 @@ function ArenaFighter({
             <FiniModel
               tokenId={unit.tokenId}
               clip={clip}
-              mood={ko ? "neutral" : "happy"}
-              timeScale={eating ? (EAT.length / EAT_TIME) * playbackSpeed() : ko ? 0.7 : isFront ? 1.25 : 1}
+              mood="happy"
+              face={sulk?.face ?? (ko ? SO_SO : undefined)}
+              timeScale={eating ? (EAT.length / EAT_TIME) * playbackSpeed() : ko ? 0.7 : beaten ? 1 : isFront ? 1.25 : 1}
               rigRef={rig}
             />
             <FiniPose rig={rig} body={body} motion={motion} saved={saved} />
@@ -679,7 +690,7 @@ export default function DojoArena3D({
         unit={u}
         side={side}
         index={side === "you" && drag ? line.findIndex((v) => v.tokenId === u.tokenId) : i}
-        isFront={!isCamp && i === lead[side] && (!done || outcome === side || outcome === "draw")}
+        isFront={!isCamp && i === lead[side] && (!done || outcome !== "you" || side === "you")}
         helping={!isCamp && !done && frame.teamUp?.side === side && frame.teamUp.back === u.tokenId}
         entering={!isCamp && !!frame.entrants?.some((e) => e.side === side && e.tokenId === u.tokenId)}
         acts={hits.flatMap((h, n) =>
@@ -693,6 +704,7 @@ export default function DojoArena3D({
         beat={beat}
         beatIdx={frameIdx}
         battleWon={done && outcome === side}
+        beaten={done && outcome === "them" && side === "you" && i === lead.you}
         strong={isCamp && side === "them" ? familyMultiplier((drag || selectedSlot === null ? line[i] : line[selectedSlot]).family, u.family) : 1}
         campMode={isCamp}
         shooters={shooters}

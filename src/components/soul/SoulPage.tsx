@@ -18,6 +18,7 @@ import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { arrive, keepPicture, settled } from "./arrival";
 import { SoulScene, timesFor, type Step } from "./SoulScene";
 import { SOULS, under } from "./souls";
+import { askFor } from "../three/football/teams";
 import { Find } from "./Find";
 import "./soul.css";
 
@@ -36,7 +37,8 @@ export default function SoulPage({ tokenId, given }: { tokenId: number; given?: 
   const turn = useRef(front), hold = useRef(0);
   const [step, setStep] = useState<"choose" | "ask" | "hold" | "moment">(given ? "hold" : "choose"), [all, setAll] = useState(false);
   const [link, setLink] = useState<MoodLink | null>(null), [reading, setReading] = useState<MoodReading | null>(null), [failed, setFailed] = useState(false);
-  const souls = useMemo(() => SOULS.map((s) => under(s, reading?.weather)), [reading?.weather]), soul = souls[front];
+  const team = (link ?? given)?.config.team, sport = (team ? askFor(team).sport : null) ?? reading?.game?.sport; // known before the scores are in, for the teams we know
+  const souls = useMemo(() => SOULS.map((s) => under(s, reading?.weather, sport)), [reading?.weather, sport]), soul = souls[front];
   const [seen, setSeen] = useState(""), [leaving, setLeaving] = useState(false), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (step !== "choose") heading.current?.focus({ preventScroll: true }); }, [step]);
 
@@ -86,7 +88,7 @@ export default function SoulPage({ tokenId, given }: { tokenId: number; given?: 
     const t = window.setTimeout(() => resolve({ sourceId: soul.id, config: {} }).then((r) => { if (live && !linkFailed(r.headline)) setPeek({ id: soul.id, r }); }, () => {}), 260);
     return () => { live = false; window.clearTimeout(t); };
   }, [soul, step, resolve]);
-  const told = reading ?? (peek?.id === soul.id ? peek.r : null);
+  const told = reading ?? (peek?.id === soul.id ? peek.r : null), shown = useMemo(() => ({ ...told, sport }), [told, sport]);
 
   const asked = useRef(0);
   const look = (config: Record<string, string>) => {
@@ -147,7 +149,7 @@ export default function SoulPage({ tokenId, given }: { tokenId: number; given?: 
     <main className="soul" data-step={step} data-seen={seen || undefined} data-leaving={leaving || undefined} style={{ "--mid": soul.sky[1], "--low": soul.sky[2], "--glow": soul.sky[3], "--deep": soul.sky[0], "--line": `color-mix(in srgb, ${soul.sky[0]} 45%, #0b1030)` } as CSSProperties} onKeyDown={keys}>
       <div className="soul__scene" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
-          <SoulScene tokenId={tokenId} souls={souls} front={front} turn={turn} step={scene} hold={hold} told={told ?? NOTHING} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />
+          <SoulScene tokenId={tokenId} souls={souls} front={front} turn={turn} step={scene} hold={hold} told={shown} still={still} onStep={setSeen} onPhoto={keepPicture} onDone={leave} />
         </ArenaErrorBoundary>
       </div>
       <div className="soul__bank" aria-hidden="true" />
@@ -201,7 +203,6 @@ export default function SoulPage({ tokenId, given }: { tokenId: number; given?: 
     </main>
   );
 }
-const NOTHING = {};
 /** Room for two lines under the glass. The rest comes home with it. */
 const brief = (said: string) => said.length > 70 ? said.match(/^.+?[.!?](?= )/)?.[0] ?? said : said;
 const shortly = (r: MoodReading | null) => (r?.subject ?? "it").replace(/^The /, "the ");

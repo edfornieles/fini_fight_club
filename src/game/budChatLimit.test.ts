@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain JS, a Vercel function
 import handler, { systemPrompt, visitorCode, whole } from "../../api/bud-chat.js";
+import { firstWords } from "../../api/_lib/keep.js";
 
 let guest: { status: number; body: unknown };
 let turn: { status: number; body: unknown };
@@ -171,5 +172,61 @@ describe("what it writes down", () => {
   it("asks for notes only when it may keep them", () => {
     expect(systemPrompt({ name: "Luna", week: "today is Monday 2026-12-28" })).toContain("today is Monday 2026-12-28");
     expect(systemPrompt({ name: "Luna", mayKeep: false })).not.toContain("Your notes:");
+  });
+});
+
+describe("an answer that arrives in parts", () => {
+  const form = JSON.stringify({ reply: "Outrageous, I was here first. Now guess which hat is mine.", confessed: false, notes: [], forget: [] });
+  const stream = (text: string, stop: string | null = "end_turn") => {
+    const events = [...(text.match(/[\s\S]{1,7}/g) ?? []).map((t) => ({ type: "content_block_delta", delta: { type: "text_delta", text: t } })), ...(stop ? [{ type: "message_delta", delta: { stop_reason: stop } }] : [])];
+    return new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+  };
+  const told = async (answer: Response) => {
+    vi.stubGlobal("fetch", async (url: string) => (String(url).includes("anthropic") ? answer : new Response(JSON.stringify(String(url).includes("chat_turn") ? 49 : {}))));
+    let status = 0; const sent: string[] = [];
+    const res = { status: (n: number) => { status = n; return res; }, json: (b: unknown) => { sent.push(JSON.stringify(b)); return res; }, write: (s: string) => sent.push(s), end: (s = "") => sent.push(s), setHeader() {} };
+    await handler({ method: "POST", headers: { authorization: "Bearer t" }, body: { parts: true, fini: { name: "Floss", today: "2026-12-28" }, history: [{ role: "user", text: "hi" }] } }, res);
+    return { status, sent: sent.map((s) => JSON.parse(s)) };
+  };
+  it("sends the first sentence ahead of the rest", async () => {
+    const { status, sent } = await told(stream(form));
+    expect(status).toBe(200);
+    expect(sent[0]).toEqual({ first: "Outrageous, I was here first." });
+    expect(sent[1]).toMatchObject({ text: "Outrageous, I was here first. Now guess which hat is mine.", left: 49 });
+  });
+  it("shows nothing early that has to be checked first", async () => {
+    const early = async (reply: string) => (await told(stream(JSON.stringify({ reply, confessed: false, notes: [], forget: [] })))).sent[0].first;
+    expect(await early("SILENT")).toBeUndefined();
+    expect(await early("I'll remember that, always. It's a good one.")).toBeUndefined();
+    expect(await early("Please ring Samaritans on 116 123. They're kind.")).toBeUndefined();
+  });
+  it("ends properly when the line breaks off, before or after the first words", async () => {
+    expect(await told(stream('{"rep', null))).toMatchObject({ status: 502, sent: [{ error: "friend is napping" }] });
+    expect((await told(stream(form.slice(0, 60), null))).sent).toEqual([{ first: "Outrageous, I was here first." }, { error: "friend is napping", status: 502 }]);
+  });
+});
+
+it("finds the first words in half a form", () => {
+  expect(firstWords('{"reply":"Bored? Nonsense')).toBe("");
+  expect(firstWords('{"reply":"Bored? Nonsense. Race me. I')).toBe("Bored? Nonsense. Race me.");
+  expect(firstWords('{"reply":"We drew with St. Pauli again and')).toBe("");
+  expect(firstWords('{"reply":"Night, then.","conf')).toBe("Night, then.");
+  expect(firstWords('{"reply":"You said \\"never\\" to me. I h')).toBe('You said "never" to me.');
+});
+
+describe("only what the talk has turned to", () => {
+  const p = (said: string) => systemPrompt({ name: "Floss", forecast: ["Tomorrow: rain"], thinkers: ["Mark Fisher"] }, [], said);
+  it("keeps small talk light", () => {
+    const small = p("im so bored");
+    for (const part of ["THE WEATHER AHEAD", "THINKERS YOU LOVE", "IN THE NEWS", "HELPING WITH SCHOOL"]) expect(small).not.toContain(part);
+    for (const part of ["YOUR SECRET", "LIMITS", "HOW YOU TALK", "BEING FUN"]) expect(small).toContain(part);
+    expect(small.length).toBeLessThan(p("the news, the weather, my homework and the future of work").length * 0.6);
+  });
+  it("brings each subject in when they get to it", () => {
+    for (const said of ["what's happening in the world today", "any news?"]) expect(p(said)).toContain("IN THE NEWS");
+    for (const said of ["do I need a coat", "what's tomorrow like", "will it rain"]) expect(p(said)).toContain("THE WEATHER AHEAD");
+    for (const said of ["who is mark fischer", "will robots take our jobs", "do you ever feel exploited"]) expect(p(said)).toContain("THINKERS YOU LOVE");
+    expect(p("can you help with my maths homework")).toContain("HELPING WITH SCHOOL");
+    expect(p("are you hiding something")).toContain("sheepishly");
   });
 });

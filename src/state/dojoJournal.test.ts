@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { useDojoCareer } from "./dojoStore";
+import { starsForBattle, useDojoCareer } from "./dojoStore";
 import { useAccount } from "./accountStore";
 import { newDojoRun, stepDojo } from "../game/dojo";
 it("isolates people on one browser, restores a fight and commits one reward", () => {
@@ -25,7 +25,7 @@ it("isolates people on one browser, restores a fight and commits one reward", ()
     switchTo("account2");
     expect(store().bonds).toEqual({});
     switchTo("account1");
-    expect(store().cup).toEqual({ ...next, share: 1 });
+    expect(store().cup).toEqual({ ...next, share: 1, earned: starsForBattle(restored) });
     expect(Object.values(store().bonds)).toEqual([1, 1, 1]);
     // The whole cup is one of the day's games, and later ones pay less.
     expect(store().paid?.used).toBe(1);

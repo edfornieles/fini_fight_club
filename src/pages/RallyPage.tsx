@@ -1,12 +1,13 @@
 import { driftTier } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, racePay, RACE_ENERGY, type Trace } from "../game/rally/career";
-import { fullLeft, LATER, payWords, shareOf } from "../game/fullPay";
+import { LESS_WORDS, fullLeft, LATER, payWords, shareOf } from "../game/fullPay";
 import { useEnergy } from "../state/energyStore";
 import { GEAR, GEAR_RACES } from "../game/gear";
 import { ItemIcon as GearPicture } from "../components/ItemIcon";
 import { formatWait, MAX_ENERGY, msToNext, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
 import { createScore } from "../game/rally/score";
+import { keepAwake } from "../lib/audio";
 import { altitude } from "../components/rally/Kart";
 import { careers, raced, readRecord, recordKey } from "../game/rally/records";
 import { sendTimes } from "../lib/rallyBoard";
@@ -120,6 +121,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     [ghost, setGhost] = useState(true);
   const [reward, setReward] = useState(0),
     [less, setLess] = useState(false),
+    [forFun, setForFun] = useState(false),
     left = useDojoCareer((s) => fullLeft(s.paid));
   const [points, setPoints] = useState(0);
   const [prizeSnack, setPrizeSnack] = useState<SnackKind | null>(null);
@@ -189,6 +191,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     score.current ??= createScore(audio.current);
     void audio.current.resume();
   }
+  useEffect(() => keepAwake(() => audio.current), []);
   function ping(freq: number, time = 0.14, delay = 0) {
     const c = audio.current;
     if (!sound || !c) return;
@@ -422,6 +425,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         if (pay.tired) useEnergy.getState().loseCup([driver.tokenId]);
       }
       setReward(earned);
+      setForFun(!counts);
       setLess(share > 0 && share < 1);
       setPrizeSnack(earned ? pay.snack : null);
       setRuns(runs + 1);
@@ -740,7 +744,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                   <i className="sr-only"> points this week</i>
                 </b>
               )}
-              {less && <p>A quarter, after your first five today</p>}
+              {less && <p>{LESS_WORDS}</p>}
+              {forFun && <p>No Stars for this one. Race with one of your team to earn some.</p>}
               <span>
                 {clock(race.elapsed)}
                 <small>{Object.keys(race.gear).length > 0 ? "Best times are set without gear" : record ? "Your best yet" : prior ? "Best " + clock(prior.time) : ""}</small>

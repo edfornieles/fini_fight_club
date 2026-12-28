@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { MOOD_SOURCES } from "../../lib/moodSources";
+import { askFor } from "../three/football/teams";
 import { clockTown, loves } from "./loves";
 
 it("offers only things that can really be linked", () => {
@@ -8,6 +9,15 @@ it("offers only things that can really be linked", () => {
     expect(known.has((l.link?.sourceId ?? l.sourceId)!), l.id).toBe(true);
     expect(!!l.link || l.ask!.popular.length > 3, l.id).toBe(true);
   }
+});
+it("leaves out what is a day late or never has a bad day", () => {
+  for (const l of loves("Europe/London")) expect(["wonder", "moon"]).not.toContain(l.link?.sourceId ?? l.sourceId);
+});
+it("starts with teams from where they are, all of them ones it has scores for", () => {
+  const teams = (zone: string) => loves(zone)[0].ask!.popular.map((c) => c.config.team);
+  expect(teams("Europe/London")[0]).toBe("Arsenal");
+  expect(new Set(teams("America/New_York").map((t) => askFor(t).sport)).size).toBe(5);
+  for (const t of [...teams("Europe/London"), ...teams("America/New_York")]) expect(askFor(t).id, t).not.toBe("");
 });
 it("puts their own clock's city first, once", () => {
   const sky = (zone: string) => loves(zone).find((l) => l.id === "sky")!.ask!.popular.map((c) => c.label);

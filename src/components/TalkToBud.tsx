@@ -6,10 +6,12 @@ import { moodFor } from "../game/budMood";
 import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
 import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
-import { hopeOf, mindOf, standOf, viewOf } from "../world/minds";
+import { turnedTo } from "../../api/_lib/turns.js";
+import { habitOf, hopeOf, mindOf, standOf, viewOf } from "../world/minds";
 import { thinkersOf } from "../world/thinkers";
 import { notesOf, useChatMemory } from "../state/chatMemoryStore";
 import { dayOf, readOut, weekAhead } from "../game/notes";
+import type { Spot } from "../lib/dayparts";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
 import { useAge } from "../state/ageStore";
@@ -62,7 +64,34 @@ function timeOfDayWords(d = new Date()) {
   return `${part}, ${d.toLocaleDateString(undefined, { weekday: "long" })}, ${d.toLocaleDateString(undefined, { month: "long" })}`;
 }
 
-export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; onReply?: (text: string, care?: boolean) => void }) {
+/** The server's answer. One that comes in parts is told line by line: the start first, then all of it. */
+async function answerOf(r: Response, first: (text: string) => void) {
+  if (!r.body || !/ndjson/.test(r.headers.get("content-type") ?? "")) return r.json();
+  const reader = r.body.getReader(), letters = new TextDecoder();
+  let left = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    left += value ? letters.decode(value, { stream: true }) : "";
+    const end = left.indexOf("\n");
+    if (end >= 0) {
+      const part = JSON.parse(left.slice(0, end));
+      left = left.slice(end + 1);
+      if (part.first) first(part.first);
+    }
+    if (done) return JSON.parse(left);
+  }
+}
+
+/** When someone goes to say something: wakes the server and looks up the sky, so that neither has to be waited for. */
+let woken = 0;
+function wake(spot: Spot | null | undefined) {
+  if (Date.now() - woken < 4 * 60_000) return;
+  woken = Date.now();
+  void fetch("/api/bud-chat").catch(() => {});
+  if (spot) void import("../lib/forecast").then((m) => m.forecastAt(spot)).catch(() => {});
+}
+
+export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: number; name: string; env?: BudEnv; /** `more`: this is only the start, and the rest comes in another call, after a new line. */ onReply?: (text: string, care?: boolean, more?: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>("off");
   /** What the microphone has made out so far, and why it stopped if it made out nothing. */
   const [heard, setHeard] = useState("");
@@ -74,6 +103,17 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   /** The same, known at once: an older bubble finishing must not open the microphone while they think. */
   const busy = useRef(false);
   const setThinking = (on: boolean) => { busy.current = on; show(on); };
+  /** The answer that has started and isn't all here yet. */
+  const coming = useRef<{ first: string; dropped: boolean } | null>(null);
+  /** They've heard enough of it: whatever is still to come is never said. */
+  const dropRest = () => {
+    const c = coming.current;
+    if (!c) return;
+    c.dropped = true;
+    coming.current = null;
+    busy.current = false;
+    useChatMemory.getState().add(tokenId, { role: "assistant", text: c.first, at: Date.now() });
+  };
   const signedIn = useAccount((s) => !!s.email), free = useFreeChats(freeLeft);
   const points = useFriendPoints(tokenId);
   const nickname = useFriendship((s) => s.nickname);
@@ -90,6 +130,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
 
   const answer = async (text: string) => {
     const t = text.trim();
+    if (t) dropRest();
     if (!t || busy.current) return;
     if (inCrisis(t)) { talk.current?.stop(); setCare(true); onReply?.(CARE_LINE, true); return; }
     // Rude words get no answer at all: the Fini just doesn't respond.
@@ -106,10 +147,11 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     const rec = recordFor(career, tokenId);
     setThinking(true);
     let reply = "";
+    const mine = { first: "", dropped: false };
     try {
       const [{ battlesOf, racesOf, rivalName }, { readRecord, recordKey }, { othersOf, pastOf, projectOf }] = await Promise.all([import("../game/budLife"), import("../game/rally/records"), import("../world/lives")]);
       const { forecastAt, forecastLines } = await import("../lib/forecast");
-      const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot));
+      const spot = linked.sourceId === "weather" ? linked.spot : null, sky = spot && (await forecastAt(spot, turnedTo("sky", t) ? 3500 : 300));
       const now = Date.now(), won = rec?.won ?? 0;
       const book = readRecord(recordKey(useAccount.getState().id ?? "guest", tokenId));
       const lastBattle = career.history.find((b) => b.ids.includes(tokenId) && now - b.at < 864e5 * 2);
@@ -118,7 +160,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         method: "POST",
         headers: { "content-type": "application/json", ...(auth.session ? { Authorization: `Bearer ${auth.session.access_token}` } : {}) },
         body: JSON.stringify({
-          history,
+          history, parts: true,
           fini: {
             name, nickname, isBestBud, age: useAge.getState().age,
             family: f ? CUTE_FAMILY[f.family]?.name : "",
@@ -140,12 +182,13 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
               env.place ? `You are ${env.place}.` : "",
               env.weather ? `The sky in your habitat: ${env.weather}${env.tempC != null ? `, ${env.tempC}°C` : ""}.` : "",
               linked.linked && linked.subject
-                ? `You are the Finiboo of ${linked.subject}: you live and feel what happens to it, like it's your own family. Latest: ${linked.headline ?? "nothing new"}. Your linked mood: ${linked.mood}.${linked.tempC != null ? ` It's ${linked.tempC}°C there.` : ""} Recent events: ${linked.diary.slice(0, 5).map((d) => `${d.when}: ${d.text}`).join("; ") || "none yet"}.${/^(coin|company)$/.test(linked.sourceId ?? "") ? " You only know how its price feels, like weather. You never say whether to buy or sell it, or guess where it goes next." : ""}${linked.sourceId === "sea" ? " Those waves are out at sea: they are never the waves at the beach, which you can't see. You never say whether it's all right to swim, surf or go in; tell them to ask the lifeguards." : ""}`
+                ? `You are the Finiboo of ${linked.subject}: you live and feel what happens to it, like it's your own family. Latest: ${linked.headline ?? "nothing new"}. Your linked mood: ${linked.mood}.${linked.tempC != null ? ` It's ${linked.tempC}°C there.` : ""} Recent events: ${linked.diary.slice(0, 5).map((d) => `${d.when}: ${d.text}`).join("; ") || "none yet"}.${/^(coin|company)$/.test(linked.sourceId ?? "") ? " You only know how its price feels, like weather. You never say whether to buy or sell it, or guess where it goes next." : ""}${linked.sourceId === "sea" ? " Those waves are out at sea: they are never the waves at the beach, which you can't see. You never call the sea calm, gentle or safe, however low the waves are, and never say whether it's all right to swim, surf or go in; tell them to ask the lifeguards." : ""}`
                 : env.news ? `Your world's latest news (your mood follows it): ${env.news}.` : "",
               pantryWords,
             ].filter(Boolean).join(" "),
             mind: mindOf(tokenId, f?.family),
             view: viewOf(tokenId),
+            habit: habitOf(tokenId),
             hope: hopeOf(tokenId),
             stand: standOf(tokenId),
             thinkers: thinkersOf(tokenId),
@@ -172,7 +215,12 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         }),
       });
       if (r.ok) {
-        const data = await r.json();
+        const data = await answerOf(r, (first) => {
+          mine.first = first;
+          coming.current = mine;
+          show(false);
+          onReply?.(first, false, true);
+        });
         if (data.silent) { setThinking(false); talk.current?.resume(); return; }
         reply = data.text ?? "";
         if (data.left === 10 || (data.left > 0 && data.left <= 3)) setMicNote(`${data.left} ${data.left === 1 ? "message" : "messages"} left today.`);
@@ -182,7 +230,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
           if (low) useFreeChats.getState().stay();
           const more = useFreeChats.getState().use();
           setMicNote(more && !low ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
-          if (!more) talk.current?.stop();
+          if (!more && !mine.dropped) talk.current?.stop();
         }
         if (data.notes?.length || data.confessed) useChatMemory.getState().learn(tokenId, data.notes ?? [], shown, !!data.confessed);
       } else if (r.status === 429) { reply = ENOUGH; talk.current?.stop(); }
@@ -192,13 +240,16 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         else { useFreeChats.getState().shutToday(); reply = "I'm out of free chats today. Log in and we'll carry on."; }
       }
     } catch { /* offline: use the built-in replies */ }
+    if (mine.dropped) return; // they've moved on, and the next message has the floor
+    coming.current = null;
     setThinking(false);
-    if (!reply) reply = replyTo(t);
+    if (!reply) reply = mine.first || replyTo(t);
     useChatMemory.getState().add(tokenId, { role: "assistant", text: reply, at: Date.now() });
     // If they answered with a helpline themselves, show the real one, with its buttons, instead of a bubble that moves on.
     const serious = /116 ?123|0800 ?1111|findahelpline/i.test(reply);
     if (serious) { talk.current?.stop(); setCare(true); }
-    onReply?.(reply, serious);
+    // The start they've already seen stays as it is; what's new goes on a line of its own.
+    onReply?.(mine.first && reply.startsWith(mine.first) ? [mine.first, reply.slice(mine.first.length).trim()].filter(Boolean).join("\n") : reply, serious);
   };
 
   // Always the newest answer(): the one from when the microphone opened would miss anything said since.
@@ -218,6 +269,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
       onEnd: (why) => setMicNote(micTrouble(why, name)),
     }));
     if (t.on) return t.stop();
+    wake(linked.sourceId === "weather" ? linked.spot : null);
     setMicNote("The microphone stays on. Press it again to stop.");
     t.start();
   };
@@ -231,7 +283,9 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   }, []);
 
   return {
-    /** Signed in, or with a free answer to go. */ mayTalk: isOnline && (signedIn || free > 0), answer, listen, phase, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false),
+    /** Signed in, or with a free answer to go. */ mayTalk: isOnline && (signedIn || free > 0), answer, dropRest, listen,
+    /** They're about to say something. */ wake: () => wake(linked.sourceId === "weather" ? linked.spot : null),
+    phase, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false),
     /** The answer has been read, so it's their turn to talk. */
     yourTurn: () => { if (!busy.current) talk.current?.resume(); },
   };

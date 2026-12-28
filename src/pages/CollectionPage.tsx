@@ -1,7 +1,8 @@
 /**
  * My Collection (`/collection`).
  *
- * - The binder: every Finiboo there is, with a gap for each one still to find.
+ * - At the top, the special that is in packs this month.
+ * - The binder: your own cards first, or every Finiboo there is, with a gap for each one still to find.
  *   Take a card out to read it, offer it to a friend
  *   (which opens `/trade`), or retire it for Stars toward a pack.
  * - Below it the next pack with a bar of your Stars towards it, then two panels that lead to swapping and to the pantry.
@@ -51,7 +52,8 @@ export function CollectionPage() {
   } = useAccount();
 
   const [openId, setOpenId] = useState<number | null>(null);
-  const [only, setOnly] = useState<boolean | null>(null);
+  // It always opens on their own cards (ed, 28 December 2026).
+  const [mine, setMine] = useState(true);
   const [sort, setSort] = useState<Sort>("family");
   const [find, setFind] = useState("");
   const narrow = useNarrow(), career = useDojoCareer();
@@ -73,7 +75,7 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
-  const mine = !!only, out = useVisitors(), here = out.find((v) => v.here);
+  const out = useVisitors(), here = out.find((v) => v.here);
   const all = useMemo(() => everyone(out, (id) => have.has(id)), [out, have]);
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
@@ -164,6 +166,7 @@ export function CollectionPage() {
           open={openPack}
           onClose={(added) => {
             setOpening(false);
+            setMine(true);
             if (added.length) flash(added.map((id) => byId.get(id)?.name).join(", ") + (added.length > 1 ? " are yours." : " is yours."));
           }}
         />
@@ -191,36 +194,7 @@ export function CollectionPage() {
     <main className="cards-page is-binder">
       {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
       {toast && <p className="cards-news" role="status">{toast}</p>}
-      {/* What there is to do now comes first (ed, 28 December 2026): who is in packs, and the next pack. The pack is the button. */}
-      <div className={here ? "cards-now has-visitor" : "cards-now"}>
-        {here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} signed={mat.signed} />}
-        <section id="next-pack" className="pack-band">
-          <div className="pack-band__words">
-            <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : foundAll ? "You found them all" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
-            <p>
-              {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
-                : foundAll ? "Every Finiboo there is lives in your binder. Your Stars are safe."
-                : benchFull ? (serverOwnsCards(accountId ?? null) ? "Swap or retire someone to open another pack." : "This device is full. Sign in and there is room for everyone.")
-                : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
-                : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
-            </p>
-          </div>
-          {canBuyPack ? (
-            <button type="button" className="pack-band__pack" onClick={() => setOpening(true)} aria-label="Open the pack">
-              <Suspense fallback={null}><PackStage idle aim={aim} /></Suspense>
-            </button>
-          ) : (
-            <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut aim={aim} /></Suspense></div>
-          )}
-          {!packBlocked && !foundAll && (
-            <div className="star-bar" role="progressbar" aria-label="Stars towards the next pack" aria-valuemin={0} aria-valuemax={PACK_COST_STARS} aria-valuenow={Math.min(stars, PACK_COST_STARS)}>
-              <i style={{ width: `${Math.min(1, stars / PACK_COST_STARS) * 100}%` }} />
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.700l-6.100 3.400 1.200-6.900-5-4.800 6.900-.9z" /></svg>
-              <b>{Math.min(stars, PACK_COST_STARS)} / {PACK_COST_STARS}</b>
-            </div>
-          )}
-        </section>
-      </div>
+      {here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} signed={mat.signed} />}
 
       <header className="cards-top">
         <div>
@@ -232,8 +206,8 @@ export function CollectionPage() {
       <section aria-label="Cards">
         <div className="cards-filter">
           <div role="group" aria-label="Which cards">
-            <button type="button" aria-pressed={!mine} onClick={() => setOnly(false)}>All</button>
-            <button type="button" aria-pressed={mine} onClick={() => setOnly(true)}>Mine</button>
+            <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mine</button>
+            <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>All</button>
           </div>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order">
             <option value="family">By family</option>
@@ -246,7 +220,35 @@ export function CollectionPage() {
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
         </div>
         {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} sums={sums} start={start} onOpen={setOpenId} />
-          : <p className="binder__none">Nobody like that in here.</p>}
+          : <p className="binder__none">{mine ? "None of yours match that. Try All." : "Nobody like that in here."}</p>}
+      </section>
+
+      {/* The inside of the back cover, where the next pack is kept (ed, 28 December 2026). The pack is the button. */}
+      <section id="next-pack" className="pack-band">
+        <div className="pack-band__words">
+          <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : foundAll ? "You found them all" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
+          <p>
+            {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
+              : foundAll ? "Every Finiboo there is lives in your binder. Your Stars are safe."
+              : benchFull ? (serverOwnsCards(accountId ?? null) ? "Swap or retire someone to open another pack." : "This device is full. Sign in and there is room for everyone.")
+              : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
+              : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
+          </p>
+        </div>
+        {canBuyPack ? (
+          <button type="button" className="pack-band__pack" onClick={() => setOpening(true)} aria-label="Open the pack">
+            <Suspense fallback={null}><PackStage idle aim={aim} /></Suspense>
+          </button>
+        ) : (
+          <div className="pack-band__pack pack-band__pack--shut" aria-hidden="true"><Suspense fallback={null}><PackStage idle shut aim={aim} /></Suspense></div>
+        )}
+        {!packBlocked && !foundAll && (
+          <div className="star-bar" role="progressbar" aria-label="Stars towards the next pack" aria-valuemin={0} aria-valuemax={PACK_COST_STARS} aria-valuenow={Math.min(stars, PACK_COST_STARS)}>
+            <i style={{ width: `${Math.min(1, stars / PACK_COST_STARS) * 100}%` }} />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.700l-6.100 3.400 1.200-6.900-5-4.800 6.900-.9z" /></svg>
+            <b>{Math.min(stars, PACK_COST_STARS)} / {PACK_COST_STARS}</b>
+          </div>
+        )}
       </section>
 
       <MoreCards news={swapNews} waiting={waiting} mine={bestBud ?? starters[0]} theirs={theirs} treats={treats} narrow={narrow} />

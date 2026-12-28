@@ -89,8 +89,8 @@ const GRIM = /conflict|disaster|crime/i;
 
 /** What it has in mind for this answer: first whatever has to do with what was just said, then a mix. The mix takes a few
  *  from every subject, the newest first. Grim ones only from the last two days, the others from the whole week, because
- *  Wikipedia writes down far fewer of them. */
-export function pickNews(stories, said, { latest = 14, about = 7 } = {}) {
+ *  Wikipedia writes down far fewer of them. `least`: how many words a story must share with what was said. */
+export function pickNews(stories, said, { latest = 14, about = 7, least = 1 } = {}) {
   const asked = wordsIn(said), wanted = SUBJECTS.filter(([word]) => word.test(said)).map(([, section]) => section);
   // "Sports news" means the sport, not a storm at a sports field: a subject's own name counts only under its heading.
   const names = new Set(!wanted.length ? [] : [...asked].filter((x) => SUBJECTS.some(([word]) => word.test(x))));
@@ -98,14 +98,14 @@ export function pickNews(stories, said, { latest = 14, about = 7 } = {}) {
     const w = wordsIn(`${s.topic} ${s.text}`), right = wanted.some((r) => r.test(s.section));
     return [...asked].filter((x) => w.has(x) && (right || !names.has(x))).length + (right ? 2 : 0);
   };
-  const near = stories.map((s) => [score(s), s]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, about).map(([, s]) => s);
+  const near = stories.map((s) => [score(s), s]).filter(([n]) => n >= least).sort((a, b) => b[0] - a[0]).slice(0, about).map(([, s]) => s);
   const newest = [...new Set(stories.map((s) => s.day))].slice(0, 2), piles = new Map();
   for (const s of stories) {
     const grim = GRIM.test(s.section), pile = piles.get(s.section) ?? [];
     if (!near.includes(s) && (!grim || newest.includes(s.day)) && pile.length < (grim ? 2 : 4)) piles.set(s.section, [...pile, s]);
   }
   const mix = [];
-  for (let i = 0; i < 4; i++) for (const p of piles.values()) if (p[i] && mix.length < latest) mix.push(p[i]);
+  if (latest) for (let i = 0; i < 4; i++) for (const p of piles.values()) if (p[i] && mix.length < latest) mix.push(p[i]);
   return [...near, ...mix];
 }
 

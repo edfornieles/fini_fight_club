@@ -30,7 +30,8 @@ const neat = (s) => tidy(s).replace(/ (on|for) \d{4}-\d\d-\d\d/, "").replace(/[.
 const undated = (s) => s.replace(/,? ((on|this|next|coming) )+(mon|tues|wednes|thurs|fri|satur|sun)day( (morning|afternoon|evening|night))?\b/iu, "").replace(/,? (today|tomorrow|tonight|next week)\b(?! \p{L})/iu, "");
 
 /** What the model must fill in with every reply (structured outputs). Asked for as extra lines under the reply, it left
- *  the notes out on the live site, and still said it would remember. They come first, so the reply can go by them. */
+ *  the notes out on the live site, and still said it would remember. The reply comes first, so it can be shown while the
+ *  notes are still being written; a promise to remember waits for them (PROMISE below). */
 export const answerShape = (mayWrite) => {
   const text = (description) => ({ type: "string", description });
   const notes = {
@@ -50,9 +51,9 @@ export const answerShape = (mayWrite) => {
     forget: { type: "array", items: { type: "integer" }, description: "Numbers of your old notes that are wrong now, finished, or that they want gone. Usually empty." },
   };
   const properties = {
+    reply: text("What you say out loud, and nothing else. Short: chat and play, two to 20 words. A real question: two or three short sentences, 35 words at most in all, unless your instructions allow more. At most one question."),
+    confessed: { type: "boolean", description: "True only if this reply told them your secret for the first time." },
     ...(mayWrite ? notes : {}),
-    confessed: { type: "boolean", description: "True only if this reply tells them your secret for the first time." },
-    reply: text("What you say out loud, and nothing else. Small talk: one sentence, 15 words at most. A real question: two or three short sentences, 30 words at most in all, unless your instructions allow more. At most one question."),
   };
   return { type: "object", additionalProperties: false, required: Object.keys(properties), properties };
 };
@@ -85,4 +86,21 @@ export function honest(said, { kept, dropped, mayWrite, asked, hasNotes }) {
     : dropped ? "That's one to keep for yourself, so I haven't written it down."
     : "I haven't managed to write that down. Can you tell me once more?";
   return `${rest} ${truth}`.trim();
+}
+
+/** The start of the reply, out of a form that's still being written: whole sentences, enough to fill a small bubble, or ""
+ *  while there aren't any, or when they promise to remember, because the notes aren't there yet to check that against. */
+export function firstWords(raw) {
+  const at = /^\s*\{\s*"reply"\s*:\s*"((?:[^"\\]|\\.)*)("?)/.exec(raw);
+  if (!at) return "";
+  let said; try { said = JSON.parse(`"${at[1].replace(/\\u[\da-f]{0,3}$/i, "")}"`); } catch { return ""; }
+  let end = 0;
+  for (const m of said.matchAll(/[.!?\u2026]+["'\u201d\u2019)]*(?=\s+\S)/g)) {
+    end = m.index + m[0].length;
+    // "St. Pauli" and "9 a.m. today" haven't finished a sentence.
+    if (end >= 18 && !/(?:^|\s)(?:St|Mr|Mrs|Ms|Dr|vs|v|No|[A-Z]|[ap]\.m|e\.g|i\.e)\.$/.test(said.slice(0, end))) break;
+    end = 0;
+  }
+  const first = at[2] && !end ? said : said.slice(0, end);
+  return PROMISE.test(first.replace(/[\u2018\u2019]/g, "'")) ? "" : first.trim();
 }

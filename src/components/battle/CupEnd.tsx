@@ -8,12 +8,12 @@ import { cupPrize } from "../../game/dojo/cupPrize";
 import { cupFor } from "../../game/dojo/ladder";
 import { PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 import { GEAR } from "../../game/gear";
-import { shareOf } from "../../game/fullPay";
+import { LESS_WORDS, shareOf } from "../../game/fullPay";
 import { useNarrow } from "../../hooks/useNarrow";
 import { burstSound, chargeSound } from "../../lib/packSound";
 import { ItemIcon } from "../ItemIcon";
 import { Growth } from "../three/Growing";
-import { inARow, roundLight, underSky } from "./stage";
+import { inARow, roundLight, sulking, underSky } from "./stage";
 
 const HomeScene = lazy(() => import("../home/HomeScene"));
 const Podium = lazy(() => import("./Podium"));
@@ -37,7 +37,6 @@ const Prize = lazy(async () => {
 });
 
 const DANCE = [["fin_superhappy_jumpwave", "fin_happy_jump"], ["fin_dance"], ["fin_happy_jumpwave", "fin_superhappy_jumpwave"]];
-const WEARY = [["fin_neutral_yawn", "fin_neutral_idle2"], ["fin_neutral_idle2", "fin_neutral_wave"], ["fin_neutral_idle2", "fin_neutral_yawn"]];
 
 export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   const narrow = useNarrow();
@@ -55,7 +54,7 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
   return (
     <main className={`fight cup-end is-${run.phase}`} data-phase={light}>
       <Suspense fallback={null}>
-        <HomeScene phase={light} world={cup.id} cast={inARow(yours(run).map((u) => u.tokenId), won ? DANCE : WEARY, growth)} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
+        <HomeScene phase={light} world={cup.id} cast={won ? inARow(yours(run).map((u) => u.tokenId), DANCE, growth) : sulking(inARow(yours(run).map((u) => u.tokenId), undefined, growth))} aim={won ? underSky(narrow) : { ...underSky(narrow), tall: narrow ? 0.3 : 0.4 }}>
           <Suspense fallback={null}><Podium tier={cup.id} phase={light} growth={growth} /></Suspense>
           {won && <Suspense fallback={null}><Prize theme={cup.theme} narrow={narrow} /></Suspense>}
         </HomeScene>
@@ -72,7 +71,9 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
             {treats.map(([k, n]) => <li key={k}><ItemIcon id={k} /><b>{n > 1 ? `${n} ` : ""}{PANTRY_SNACKS[k].name}</b></li>)}
           </ul>
         )}
-        {won && run.share !== undefined && run.share < 1 && <p className="cup-end__less">A quarter, after your first five today</p>}
+        {/* A cup saved before Stars were added up has no total to show. */}
+        {!won && run.earned !== undefined && <ul className="cup-end__prize" aria-label="What your battles paid"><li><Star /><b>{run.earned}</b>from this cup</li></ul>}
+        {run.share !== undefined && run.share < 1 && <p className="cup-end__less">{LESS_WORDS}</p>}
         <Link to="/start" className="fb-button fb-button--light">Back to My Guys</Link>
         <button type="button" className="fight-link" onClick={again}>{won ? "Choose another cup" : "Try again"}</button>
       </div>

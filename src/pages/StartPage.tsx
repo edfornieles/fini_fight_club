@@ -16,9 +16,11 @@ import { currentPhase } from "../lib/daylight";
 import { babble } from "../lib/finiBabble";
 import type { Game } from "../lib/games";
 import { isGear, isTreat, itemName, known, shelves, stock, type LarderId } from "../lib/larder";
+import { isSulking } from "../lib/sulks";
 import { remember } from "../state/diaryStore";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
+import { useDojoCareer } from "../state/dojoStore";
 import { useEnergy } from "../state/energyStore";
 import { displayFiniName, useFiniNames } from "../state/finiNamesStore";
 import { useHome } from "../state/homeStore";
@@ -57,12 +59,26 @@ const CUDDLE_WORDS = ["That tickles.", "Go on, again.", "I like you. Don't tell 
 const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 /** How long the three of them take to walk out of the door. */
-const WALK_OUT = 2900;
+const WALK_OUT = 3200;
+/** The favourite who was last offered a place in the three and told "not now". */
+const ASKED = "fini.start.asked";
 const TAUGHT = "fini.larder.used";
 function useWide() {
   const [wide, setWide] = useState(innerWidth);
   useEffect(() => { const on = () => setWide(innerWidth); addEventListener("resize", on); return () => removeEventListener("resize", on); }, []);
   return wide;
+}
+
+/** Who hasn't got over the last battle yet. When they were cheered up stays on this device. */
+function useSulks(accountId: string | null) {
+  const key = `fini.account.${accountId ?? "guest"}.cheered`, history = useDojoCareer((s) => s.history);
+  const [cheered, setCheered] = useState<Record<number, number>>(() => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? {}; } catch { return {}; } });
+  const cheer = (ids: number[]) => setCheered((was) => {
+    const next = { ...was, ...Object.fromEntries(ids.map((id) => [id, Date.now()])) };
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* full */ }
+    return next;
+  });
+  return { sulking: (id: number) => isSulking(id, history, cheered[id]), cheer };
 }
 
 function Room({ starters }: { starters: number[] }) {
@@ -73,7 +89,7 @@ function Room({ starters }: { starters: number[] }) {
   useEffect(() => load(accountId), [accountId, load]);
 
   const [picked, setPicked] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"move" | "name" | "banner" | null>(null);
+  const [sheet, setSheet] = useState<"move" | "join" | "name" | "banner" | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [woken, setWoken] = useState<number[]>([]);
   const [doing, setDoing] = useState<Record<number, string>>({});
@@ -84,11 +100,17 @@ function Room({ starters }: { starters: number[] }) {
 
   // The favourite stands in the middle. The order they fight in stays as it was.
   const order = bestBud && starters[1] !== bestBud && starters.includes(bestBud) ? starters.map((id, i) => (i === 1 ? bestBud : id === bestBud ? starters[1] : id)) : starters;
+  // A favourite can rest in the binder. Then the room offers them a place, once.
+  const resting = useAccount((s) => s.bench).includes(bestBud ?? 0) ? byId.get(bestBud!) : undefined;
+  const [asked, setAsked] = useState(() => localStorage.getItem(ASKED));
   const team = order.map((id) => byId.get(id)).filter((f): f is Fini => !!f);
   const who = team.find((f) => f.tokenId === picked);
   const left = (id: number) => energyNow(energy.energy[id], Date.now());
   // Worn out: asleep until they have some energy. At night the outer two sleep as well, until you go to them.
   const asleep = (id: number) => !left(id) || (phase === "night" && id !== team[1]?.tokenId && !woken.includes(id));
+
+  // Sorry for themselves after a lost battle, until a treat or a cuddle.
+  const { sulking, cheer } = useSulks(accountId);
 
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -126,8 +148,18 @@ function Room({ starters }: { starters: number[] }) {
     setParams((p) => { p.delete("move"); return p; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // `/start?join=1024`: from picking a favourite who isn't one of the three.
+  useEffect(() => {
+    if (!params.has("join")) return;
+    if (Number(params.get("join")) === resting?.tokenId) join();
+    setParams((p) => { p.delete("join"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function join() { setHeld(null); setNote(null); setPicked(null); setSheet("join"); look3d(); }
+  function notNow() { const id = String(bestBud); try { localStorage.setItem(ASKED, id); } catch { /* blocked */ } setAsked(id); }
+  function moved(id: number) { setPicked(id); setWoken((w) => [...w, id]); act([id], "fin_happy_jumpwave"); later(2600, () => act([id], null)); }
   function press(id: number) {
-    if (leaving || flying) return;
+    if (leaving || flying || sheet === "join") return;
     if (held) return give(id, held);
     setNote(null);
     if (!woken.includes(id)) setWoken([...woken, id]);
@@ -136,6 +168,7 @@ function Room({ starters }: { starters: number[] }) {
     act([id], pickOne(CUDDLES));
     babble(pickOne(CUDDLE_WORDS), id);
     useFriendship.getState().cuddle(id);
+    cheer([id]);
     later(2600, () => act([id], null));
   }
   function look3d() { window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -195,6 +228,7 @@ function Room({ starters }: { starters: number[] }) {
       const got = all ? energy.feedTeam(ids) : energy.feed(id, kind);
       setFlying(null);
       if (!got) return;
+      cheer(ids);
       const snack = PANTRY_SNACKS[kind].name.toLowerCase();
       remember("fed", "🍓", `You gave me ${kind === "honey" || kind === "chamomile" ? "" : kind === "acorn" ? "an " : "a "}${snack} on the mat. I bowed. Then I ate it.`, ids);
       setWoken((w) => [...new Set([...w, ...ids])]);
@@ -215,10 +249,10 @@ function Room({ starters }: { starters: number[] }) {
   }
 
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
-  const about = who && (!left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
+  const about = who && (left(who.tokenId) && sulking(who.tokenId) ? "Still thinking about that last battle. A cuddle or a treat would help." : !left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
   const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
 
-  const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
+  const view: View = leaving ? "leaving" : sheet === "move" || sheet === "join" ? "over-tray" : who ? "close" : "all";
   const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
     : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Tap a treat, then tap who it's for. Or drag it up.");
@@ -228,7 +262,7 @@ function Room({ starters }: { starters: number[] }) {
       <h1 className="sr-only">{teamName}</h1>
       <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName} onClick={leaving ? () => going.current && navigate(going.current) : undefined}>
         <Suspense fallback={null}>
-          <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
+          <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} sulking={sulking} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
             things={things} layout={layout} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
             onBanner={() => !leaving && setSheet("banner")} onThing={take} onGrab={grab} onDrop={drop} onPantry={() => !leaving && navigate("/pantry")} onNothing={() => { if (!sheet && !leaving) { setHeld(null); setPicked(null); } }} />
         </Suspense>
@@ -254,7 +288,9 @@ function Room({ starters }: { starters: number[] }) {
             </button>
           </>
         )}
-        {!leaving && !sheet && !who && <p className="guys-note" role="status">{words}</p>}
+        {!leaving && !sheet && !who && (resting && !held && !note && asked !== String(bestBud)
+          ? <div className="guys-note guys-ask" role="status">{displayFiniName(resting)} isn't on the team.<span><button type="button" onClick={join}>Make room</button><button type="button" onClick={notNow}>Not now</button></span></div>
+          : <p className="guys-note" role="status">{words}</p>)}
         {/* The room itself can only be pressed with a finger or a mouse. */}
         {!leaving && (
           <div className="guys-keys">
@@ -264,7 +300,8 @@ function Room({ starters }: { starters: number[] }) {
             {!sheet && <Link to="/pantry">Pantry</Link>}
           </div>
         )}
-        {sheet === "move" && who && <MoveTray who={who} onMoved={(id) => { setPicked(id); setWoken((w) => [...w, id]); act([id], "fin_happy_jumpwave"); later(2600, () => act([id], null)); }} onClose={close} />}
+        {sheet === "move" && who && <MoveTray who={who} team={team} onMoved={moved} onClose={close} />}
+        {sheet === "join" && resting && <MoveTray who={resting} coming={resting} team={team} onMoved={(id) => { setSheet(null); moved(id); }} onClose={close} />}
         {sheet === "banner" && <BannerPicker name={teamName} xp={readTeamSummary(starters).totalXp} onClose={close} />}
       </section>
       {swapNews && <Link className="guys-link guys-news" to="/trade">{swapNews}</Link>}

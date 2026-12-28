@@ -1,12 +1,14 @@
 /** The little world inside each soul, about one unit from its middle to its edge. The same one hangs huge in the sky once it has moved in. */
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { AdditiveBlending, BackSide, DoubleSide, type Group, type Mesh, RepeatWrapping, ShaderMaterial, Shape, TextureLoader, Vector2, Vector3 } from "three";
+import { GEAR } from "../../../widget/web/src/gear";
 import { moonAt, type Quake } from "../../lib/moreSources";
 import type { WeatherKind } from "../../lib/weather";
+import type { Sport } from "../three/football/sports";
 import { FLAT, NOISE, rgb, useDrawn } from "../three/weather/kit";
 
-export type Told = { moon?: { lit: number; growing: boolean }; quakes?: Quake[]; weather?: WeatherKind };
+export type Told = { moon?: { lit: number; growing: boolean }; quakes?: Quake[]; weather?: WeatherKind; /** What the team plays. */ sport?: Sport };
 type Clock = MutableRefObject<{ value: number }>;
 const M = ({ c, glow = 0.22, rough = 0.6, metal = 0 }: { c: string; glow?: number; rough?: number; metal?: number }) => <meshStandardMaterial color={c} roughness={rough} metalness={metal} emissive={c} emissiveIntensity={glow} />;
 const star = (r = 1, k = 0.45) => { const s = new Shape(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5, d = i % 2 ? r * k : r; s[i ? "lineTo" : "moveTo"](Math.sin(a) * d, Math.cos(a) * d); } return s.closePath(); };
@@ -82,7 +84,25 @@ function Anything({ time }: { time: Clock }) {
   );
 }
 
-function Ball({ time }: { time: Clock }) {
+/** How much bigger each sport's ball is here than on its own ground, and how it is turned to be seen best. */
+const SHOWN: Record<Exclude<Sport, "soccer">, { size: number; tilt: [number, number, number] }> = {
+  basketball: { size: 2.9, tilt: [0.3, 0, 0.25] }, gridiron: { size: 3.3, tilt: [0.25, 0, 0.55] }, baseball: { size: 5, tilt: [0.2, 0, 0.3] }, hockey: { size: 5.4, tilt: [0.5, 0, 0.28] },
+};
+function Ball({ time, told }: { time: Clock; told: Told }) {
+  return told.sport && told.sport !== "soccer" ? <OtherBall key={told.sport} time={time} sport={told.sport} /> : <Football time={time} />;
+}
+function OtherBall({ time, sport }: { time: Clock; sport: Exclude<Sport, "soccer"> }) {
+  const at = useRef<Group>(null), turns = useRef<Group>(null), ball = useMemo(() => { const o = GEAR[sport].ball(); o.traverse((m) => { m.castShadow = false; }); return o; }, [sport]), { size, tilt } = SHOWN[sport];
+  useEffect(() => () => ball.traverse((m) => (m as Mesh).geometry?.dispose()), [ball]);
+  useFrame(() => {
+    const t = time.current.value;
+    if (sport === "gridiron") turns.current!.rotation.x = t * 1.6; // a spiral
+    else turns.current!.rotation.y = t * 0.9;
+    at.current!.position.y = sport === "hockey" ? Math.sin(t * 1.6) * 0.06 : Math.abs(Math.sin(t * 2.1)) * 0.22 - 0.12; // a puck floats, the rest bounce
+  });
+  return <group ref={at}><group rotation={tilt}><group ref={turns} scale={size}><primitive object={ball} dispose={null} /></group></group></group>;
+}
+function Football({ time }: { time: Clock }) {
   const b = useRef<Group>(null);
   const m = useDrawn(() => new ShaderMaterial({ vertexShader: BALL, fragmentShader: `varying vec3 vN, vP, vE;
     void main(){

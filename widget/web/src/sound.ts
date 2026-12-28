@@ -1,7 +1,8 @@
 /** Every sound is made on the phone as it plays, so there is nothing to download and no two are quite alike. */
+import { keepAwake, rouse } from "../../../src/lib/audio";
 import { babble, setVoiceMuted } from "../../../src/lib/finiBabble";
 
-let ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, quiet = false, noise: AudioBuffer;
+let ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, quiet = false, paused = false, noise: AudioBuffer;
 
 function audio(): AudioContext | null {
   if (quiet) return null;
@@ -25,16 +26,19 @@ function audio(): AudioContext | null {
     wet.gain.value = 0.22;
     room.connect(wet).connect(out);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  paused = false;
+  rouse(ctx);
   return ctx;
 }
+// Only once something has asked for sound, and not while it is meant to be still.
+keepAwake(() => (quiet || paused ? null : ctx));
 
 export function setQuiet(q: boolean) {
   quiet = q;
   setVoiceMuted(q);
   if (q) void ctx?.suspend();
 }
-export const pauseSound = () => void ctx?.suspend();
+export const pauseSound = () => { paused = true; void ctx?.suspend(); };
 
 function tone(freq: number, at: number, len: number, vol: number, type: OscillatorType = "sine", slide = 1) {
   const a = audio();
