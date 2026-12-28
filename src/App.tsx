@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-r
 import { sharePath } from "./game/dojo/shareLinks";
 import { useAccount } from "./state/accountStore";
 import { SiteNav } from "./components/SiteNav";
+import { invitation } from "./live/invited";
 import { TermsGate } from "./components/TermsGate";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
@@ -77,9 +78,12 @@ export default function App() {
 
 function MainApp() {
   const { pathname } = useLocation();
-  const newHere = useAccount((s) => !s.starters);
+  const newHere = useAccount((s) => !s.starters), signedIn = useAccount((s) => !!s.email);
   const isWidget = pathname.startsWith("/widget");
   const isVisit = /^\/visit(\/|$)/.test(pathname);
+  // Logging in always comes back to /start. On the way to a friend's game, carry on there.
+  const waiting = signedIn && /^\/start\/?$/.test(pathname) && invitation();
+  if (waiting) return <Navigate to={waiting} replace />;
   return (
     <>
       {!isWidget && <SiteNav />}

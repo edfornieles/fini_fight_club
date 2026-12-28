@@ -12,6 +12,17 @@ export const GAMES = {
 } as const;
 export type Kind = keyof typeof GAMES;
 export const kinds = Object.keys(GAMES) as Kind[];
+/** One game, or a set of three. */
+export type Choice = Kind | "set";
+/** What an invitation says. api/_lib/share.js has the same words for the preview. */
+export const DARES: Record<Choice, string> = {
+  set: "First to three wins?",
+  battle: "Battle me.",
+  race: "Race me.",
+  statues: "Play Statues with me.",
+  chestnut: "Play Hot chestnut with me.",
+  berries: "Play Bluff berries with me.",
+};
 
 export const isParty = (k: Kind): k is PartyKind => k in PARTY;
 /** One game you picked, or first to three wins with the games in a mixed-up order. `small` leaves out battles and races. */

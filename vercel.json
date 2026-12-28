@@ -27,6 +27,10 @@
       "destination": "/api/share?live=:room&code=:code"
     },
     {
+      "source": "/live/:room/:code/:game",
+      "destination": "/api/share?live=:room&code=:code&game=:game"
+    },
+    {
       "source": "/visit/:fini",
       "destination": "/api/share?visit=:fini"
     },

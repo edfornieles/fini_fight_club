@@ -11,9 +11,11 @@ import { liveLink, readLive } from "../game/dojo/shareLinks";
 import { freshRace } from "../game/rally/duel";
 import { useNarrow } from "../hooks/useNarrow";
 import { newCode } from "../live/room";
-import { GAMES, type Kind, kinds, type Plan } from "../live/table";
+import { type Choice, DARES, GAMES, kinds, type Plan } from "../live/table";
 import { freshParty, partyKinds } from "../game/party/party";
-import { useTable } from "../live/useTable";
+import { whatsAppLink } from "../game/visit";
+import { cameIn, invitedTo } from "../live/invited";
+import { keep, useTable } from "../live/useTable";
 import { useAccount } from "../state/accountStore";
 import "../styles/finiboo.css";
 import "./battle.css";
@@ -21,6 +23,8 @@ import "../components/party/party.css";
 import "../components/versus/versus.css";
 
 const HomeScene = lazy(() => import("../components/home/HomeScene"));
+const FirstPack = lazy(() => import("../components/versus/FirstPack"));
+const SignInDialog = lazy(() => import("../components/SignInDialog").then((m) => ({ default: m.SignInDialog })));
 const Podium = lazy(() => import("../components/battle/Podium"));
 const TheirStumps = lazy(() => import("../components/versus/TheirStumps"));
 const Tournament = lazy(() => import("./DojoPage").then((m) => ({ default: m.Tournament })));
@@ -38,22 +42,48 @@ export function VersusPage() {
   }, [room, go, search]);
   // "?solo": against three Finiboos who play by themselves.
   const solo = new URLSearchParams(search).has("solo");
-  return room && <Versus key={room.code} code={room.code} theirTeam={room.team} solo={solo} />;
+  // Whoever is new opens their first pack here, and then takes their seat.
+  const starters = useAccount((s) => s.starters);
+  const [ready, setReady] = useState(!!starters);
+  const signedIn = useAccount((s) => !!s.email);
+  const seated = !!starters && (ready || signedIn);
+  useEffect(() => {
+    if (seated) cameIn();
+    else if (room?.team) invitedTo(hash);
+  }, [seated, room?.team, hash]);
+  if (!room) return null;
+  if (!seated)
+    return (
+      <Suspense fallback={<main className="fight versus" />}>
+        <FirstPack dare={room.team ? (room.game ?? "set") : undefined} onKept={() => setReady(true)} />
+      </Suspense>
+    );
+  return <Versus key={room.code} code={room.code} theirTeam={room.team} asked={room.game ?? "set"} solo={solo} />;
 }
 
 /** `theirTeam` came with the link, so whoever has it was invited. The other one opened the table and chooses. */
-function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; solo: boolean }) {
+function Versus({ code, theirTeam, asked, solo }: { code: string; theirTeam?: string; asked: Choice; solo: boolean }) {
   const go = useNavigate(), narrow = useNarrow();
   const starters = useAccount((s) => s.starters);
   const [team] = useState(() => newDojoRun(1, starters).team);
   const table = useTable(code, team.map((u) => u.tokenId), () => go("/run"), solo);
   const { kind, mine, theirs, here, full, connected, port, leave } = table;
-  const [choice, choose] = useState<Kind | "set">("set");
-  const [sent, setSent] = useState(false);
+  // Kept, because a phone may drop this page while you are in WhatsApp.
+  const [{ choice, sent }, setInvite] = useState<{ choice: Choice; sent: boolean }>(() => keep(code, "invite") ?? { choice: "set", sent: false });
+  useEffect(() => void keep(code, "invite", { choice, sent }), [code, choice, sent]);
+  const choose = (choice: Choice) => setInvite((i) => ({ ...i, choice })), setSent = () => setInvite((i) => ({ ...i, sent: true }));
+  const guest = useAccount((s) => !s.email), [signing, setSigning] = useState(false);
   const [growth] = useState(() => new Growth());
   const their = here && theirs ? theirs.faces.join() : "";
   // Fresh each time they arrive, so the trunks grow again.
   const rising = useMemo(() => (their ? new Growth() : null), [their]);
+
+  const invited = !!theirTeam, plan: Plan = choice === "set" ? { to: 3, ...(solo && { small: true }) } : { to: 1, kind: choice };
+  // You already said what to play when you sent the link, so it begins as soon as they come in.
+  const begins = here && sent && !invited && !mine.round;
+  useEffect(() => {
+    if (begins) table.begin(plan);
+  }, [begins]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!table.open) return <main className="fight versus" />;
   if (kind === "battle") return <Tournament key={mine.round} port={port("battle", freshBattle)} />;
@@ -61,38 +91,51 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
 
   if (kind) return <PartyPage key={mine.round} kind={kind} port={port("party", () => freshParty(mine.faces[0]))} />;
 
-  const invited = !!theirTeam, [you, them] = mine.score;
+  const [you, them] = mine.score;
   const ended = mine.round > 0, won = you > them;
-  const plan: Plan = choice === "set" ? { to: 3, ...(solo && { small: true }) } : { to: 1, kind: choice };
+  const url = liveLink(code, team, choice), words = `${DARES[choice]} I'm on Finiboo now:`;
   async function invite() {
-    const url = liveLink(code, team);
     try {
-      if (navigator.share) await navigator.share({ url, title: "Finiboo", text: "Play me. I'm here now." });
+      if (navigator.share) await navigator.share({ url, title: "Finiboo", text: words });
       else await navigator.clipboard.writeText(url);
-      setSent(true);
+      setSent();
     } catch (e) {
       // Closing the share sheet is not a problem worth mentioning.
       if ((e as Error).name !== "AbortError") window.prompt("Copy this link", url);
     }
   }
-  const title = full ? "Taken" : ended ? (won ? "You win!" : you < them ? "They win" : "A draw") : solo ? "Pick a game" : here ? "They're here" : "Play a friend";
+  const title = full ? "Taken" : ended ? (won ? "You win!" : you < them ? "They win" : "A draw") : solo ? "Pick a game" : here ? "They're here" : invited ? (asked === "set" ? "First to three" : GAMES[asked].name) : "Play a friend";
+  const goal =
+    choice === "set"
+      ? `${solo ? "A mix of all three" : "Battles, races and small games"}. First to win three. About 5 minutes.`
+      : `${GAMES[choice].goal} ${minutes(GAMES[choice].minutes)}`;
   const text = full
     ? "Two friends are already playing here."
     : !here
-      ? !connected
+      ? !connected && (invited || sent)
         ? "Connecting…"
         : ended || theirs
           ? "Your friend has gone. The link still works."
           : invited
-            ? "Looking for your friend."
+            ? "Looking for your friend. They may still be in their messages."
             : sent
-              ? "Waiting for them to open it."
-              : "Send a link. You both play now."
+              ? "Waiting for them. If they're new, they open a free pack first."
+              : goal
       : invited
         ? "Your friend is choosing the game."
-        : choice === "set"
-          ? `${solo ? "A mix of all three" : "Battles, races and small games"}. First to win three. About 5 minutes.`
-          : `${GAMES[choice].goal} ${minutes(GAMES[choice].minutes)}`;
+        : goal;
+  const chooser = (
+    <div className="fight-choice" role="group" aria-label="What to play">
+      <button type="button" aria-pressed={choice === "set"} onClick={() => choose("set")}>
+        First to three
+      </button>
+      {(solo ? partyKinds : kinds).map((k) => (
+        <button key={k} type="button" aria-pressed={choice === k} onClick={() => choose(k)}>
+          {GAMES[k].name}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <main className="fight versus" data-phase="golden">
       <Suspense fallback={null}>
@@ -124,16 +167,7 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
           </Link>
         ) : here && !invited ? (
           <>
-            <div className="fight-choice" role="group" aria-label="What to play">
-              <button type="button" aria-pressed={choice === "set"} onClick={() => choose("set")}>
-                First to three
-              </button>
-              {(solo ? partyKinds : kinds).map((k) => (
-                <button key={k} type="button" aria-pressed={choice === k} onClick={() => choose(k)}>
-                  {GAMES[k].name}
-                </button>
-              ))}
-            </div>
+            {chooser}
             <button type="button" className="fb-button is-star" onClick={() => table.begin(plan)}>
               {ended ? "Play again" : "Start"}
             </button>
@@ -150,17 +184,35 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
           </Link>
         ) : (
           <>
-            <button type="button" className="fb-button is-star" onClick={() => void invite()}>
-              {sent ? "Send it again" : "Send link"}
-            </button>
             {!solo && (
-              <Link className="fight-link" to={`/versus?solo#${newCode()}`}>
-                Nobody about? Play some Finiboos
-              </Link>
+              <>
+                {chooser}
+                <a className="fb-button is-star" href={whatsAppLink(`${words} ${url}`)} target="_blank" rel="noopener noreferrer" onClick={setSent}>
+                  {sent ? "Send it again" : "Send on WhatsApp"}
+                </a>
+                <div className="versus-more">
+                  <button type="button" className="fight-link" onClick={() => void invite()}>
+                    Send another way
+                  </button>
+                  <Link className="fight-link" to={`/versus?solo#${newCode()}`}>
+                    Play some Finiboos
+                  </Link>
+                </div>
+              </>
             )}
           </>
         )}
+        {ended && invited && guest && (
+          <button type="button" className="fight-link" onClick={() => setSigning(true)}>
+            Sign up to keep your Finiboos
+          </button>
+        )}
       </div>
+      {signing && (
+        <Suspense fallback={null}>
+          <SignInDialog onClose={() => setSigning(false)} />
+        </Suspense>
+      )}
     </main>
   );
 }
