@@ -12,3 +12,4 @@ await p.evaluate(async (at) => { const n = (await import("/src/game/rally/race.t
 await p.getByRole("button", { name: "Race again" }).waitFor({ timeout: 120000 }); await p.waitForTimeout(8000);
 await p.screenshot({ path: `look/out/${view}-${place}.jpg`, type: "jpeg", quality: 90, timeout: 90000 });
 console.log(await p.evaluate(() => rally.place)); await b.close();
+// again
