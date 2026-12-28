@@ -1,0 +1,10 @@
+import { expect, it } from "vitest";
+import { SOULS, under } from "./souls";
+
+it("has the town's own sky behind the weather, and leaves the rest alone", () => {
+  const weather = SOULS.find((s) => s.id === "weather")!, sea = SOULS.find((s) => s.id === "sea")!;
+  expect(under(weather, "clear-night").sky).not.toEqual(weather.sky);
+  expect(under(weather, "clear")).toBe(weather);
+  expect(under(weather)).toBe(weather);
+  expect(under(sea, "clear-night")).toBe(sea);
+});

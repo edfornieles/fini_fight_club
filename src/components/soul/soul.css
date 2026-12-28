@@ -1,0 +1,70 @@
+/* Choosing a soul. The scene is the whole screen; the words stand on its lowest clouds. */
+.soul { position: relative; height: calc(100svh - 64px); min-height: 540px; overflow: hidden; color: var(--fb-ink); background: var(--low); font-family: var(--fb-font); }
+@media (max-width: 820px) { .soul { height: calc(100svh - 112px - env(safe-area-inset-bottom)); min-height: 440px; } }
+.soul__scene { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.soul__scene:active { cursor: grabbing; }
+.soul:not([data-step="choose"]) .soul__scene { cursor: default; }
+.soul__bank { position: absolute; inset: auto 0 0; height: 46%; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--low) 62%, #fff) 58%); transition: opacity 0.9s; }
+.soul[data-step="ask"] .soul__bank { height: 66%; }
+.soul[data-step="moment"] .soul__bank { opacity: 0; }
+
+.soul__top { position: absolute; inset: 0 0 auto; padding: 28px 24px 0; text-align: center; color: #fff; pointer-events: none; }
+.soul h1, .soul h2, .soul p { margin: 0; text-wrap: balance; overflow-wrap: anywhere; outline: 0; }
+.soul h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 700; line-height: 1.04; letter-spacing: var(--fb-tight); text-shadow: 0 1px 18px color-mix(in srgb, var(--deep) 70%, transparent); }
+.soul__wants { position: relative; width: max-content; max-width: min(320px, 100%); margin: 16px auto 0 !important; padding: 10px 17px; border-radius: var(--fb-radius-bubble); background: var(--fb-paper); color: var(--fb-ink); font-size: 18px; font-weight: 500; line-height: 1.3; animation: soul-pop 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.soul__wants::after { content: ""; position: absolute; left: 50%; bottom: -8px; border: 9px solid transparent; border-top-color: var(--fb-paper); border-bottom: 0; transform: translateX(-50%); }
+@keyframes soul-pop { from { transform: scale(0.85); opacity: 0; } }
+
+.soul__panel { position: absolute; left: 50%; bottom: 0; width: min(620px, 100%); box-sizing: border-box; padding: 0 24px 24px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.soul__pick { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; width: 100%; min-height: 108px; }
+.soul h2 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+.soul__pick p { margin-top: 6px; font-size: 18px; line-height: 1.35; }
+.soul__turn { width: 48px; height: 64px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.soul__turn svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.soul__go { width: min(340px, 100%); min-height: 56px; font-size: 19px; }
+.soul__go:disabled { opacity: 0.5; cursor: default; }
+.soul__quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
+.soul__quiet > *, .soul__back, .soul__skip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: 500 16px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+.soul__all { position: absolute; inset: 0; z-index: 2; overflow-y: auto; padding: 96px 24px 24px; background: color-mix(in srgb, var(--deep) 78%, transparent); color: #fff; text-align: center; animation: soul-in 0.2s; }
+.soul__all ul { list-style: none; margin: 0 auto 12px; padding: 0; width: min(760px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+.soul__all li button { width: 100%; min-height: 56px; padding: 6px 4px; border: 0; background: none; color: inherit; font: 600 clamp(19px, 2.6vw, 28px)/1.12 var(--fb-font); letter-spacing: -0.02em; cursor: pointer; }
+.soul__all [aria-current] { color: var(--fb-star); }
+@media (hover: hover) { .soul__all li button:hover { color: var(--fb-star); } }
+@keyframes soul-in { from { opacity: 0; } }
+
+.soul__find { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.soul__find input { width: 100%; min-height: 54px; box-sizing: border-box; padding: 0 18px; border: 0; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 500 18px var(--fb-font); }
+.soul__find ul { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; max-height: 212px; overflow-y: auto; }
+.soul__find li button { min-height: 46px; padding: 6px 14px; border: 0; border-radius: var(--fb-radius-small); background: color-mix(in srgb, var(--mid) 30%, #fff); color: inherit; font: 600 17px/1.2 var(--fb-font); cursor: pointer; }
+@media (hover: hover) { .soul__find li button:hover { background: var(--fb-star); } }
+.soul__find ul[data-found] { display: block; }
+.soul__find ul[data-found] button { width: 100%; margin-bottom: 4px; text-align: left; }
+.soul__find small { display: block; font-size: 15px; font-weight: 400; }
+.soul__find p { min-height: 46px; font-size: 18px; }
+
+.soul__hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.soul__hold::before { content: ""; position: absolute; inset: 0; background: var(--fb-star); transform: scaleX(var(--held, 0)); transform-origin: 0 50%; }
+.soul__hold span { position: relative; color: #fff; mix-blend-mode: difference; }
+.soul__hold:hover { background: var(--fb-ink); }
+
+.soul__words { position: absolute; inset: auto 0 max(64px, 9%); padding: 0 28px; text-align: center; color: #fff; font-size: clamp(27px, 4vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; /* Outlined, so they read over dark sky, bright cloud and rock alike. */ text-shadow: 2px 0px 0 var(--line), -2px 0px 0 var(--line), 0px 2px 0 var(--line), 0px -2px 0 var(--line), 1.4px 1.4px 0 var(--line), -1.4px 1.4px 0 var(--line), 1.4px -1.4px 0 var(--line), -1.4px -1.4px 0 var(--line), 0 1px 22px color-mix(in srgb, var(--line) 85%, transparent); }
+.soul__skip { position: absolute; right: 20px; bottom: 16px; color: #fff; text-shadow: 1px 0 0 var(--line), -1px 0 0 var(--line), 0 1px 0 var(--line), 0 -1px 0 var(--line), 0 0 6px var(--line); }
+.soul__veil { position: absolute; inset: 0; z-index: 3; background: color-mix(in srgb, var(--glow) 35%, #fff); opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+.soul[data-leaving] .soul__veil { opacity: 1; }
+.soul :is(a, button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+.soul__find input:focus-visible { outline-color: var(--fb-ink); }
+
+/* Home again: the light it came out of, and what it brought. */
+.soul-kept { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; }
+.soul-kept :is(a, button) { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; display: inline-flex; align-items: center; }
+.them__light { position: absolute; inset: 0; z-index: 4; background: #fffaf0; pointer-events: none; animation: soul-out 1.5s 0.25s both ease-out; }
+@keyframes soul-out { to { opacity: 0; visibility: hidden; } }
+
+@media (max-width: 760px) {
+  .soul__top { padding-top: 20px; }
+  .soul__panel { padding: 0 16px 14px; gap: 10px; }
+  .soul__pick p { font-size: 17px; }
+}
+@media (max-height: 640px) { .soul__wants, .soul:not([data-step="choose"]) .soul__top { display: none; } .soul h1 { font-size: 26px; } .soul__panel { gap: 6px; padding-bottom: 10px; } .soul__pick { min-height: 84px; } }
+@media (prefers-reduced-motion: reduce) { .soul__wants, .soul__all { animation: none; } .them__light { animation-duration: 0.4s; } }

@@ -74,7 +74,7 @@ export function TeamRecord({ team, games }: { team: Fini[]; games: ReactNode }) 
           {r.knockouts > 0 && <div><dt>Knockouts</dt><dd>{r.knockouts}</dd></div>}
           <div><dt>You two</dt><dd>{bondTitle(career.bonds[f.tokenId] ?? 0)}</dd></div>
           {snack && <div><dt>Loves</dt><dd><ItemIcon id={snack.id} /> {snack.name}</dd></div>}
-          <div><dt>Linked to</dt><dd><Link to={`/meet?link=${f.tokenId}`}>{source ? Object.values(link.config)[0]?.trim() || source.label : "Nothing yet. Link them"}</Link></dd></div>
+          <div><dt>Linked to</dt><dd><Link to={`/meet?link=${f.tokenId}`}>{source ? (link.config.name ?? link.config.what ?? Object.values(link.config)[0])?.trim() || source.label : "Nothing yet. Link them"}</Link></dd></div>
         </dl>
         <Link className="fb-button fb-button--light" to={`/fini/${f.tokenId}`}>Go to {displayFiniName(f)}</Link>
       </>

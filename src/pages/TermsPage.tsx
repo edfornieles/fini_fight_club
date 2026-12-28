@@ -38,7 +38,7 @@ export function TermsPage() {
 
       <PolicySection title="When things change">
         <p>Finiboo is still growing. We may change, fix or remove parts of the game, and sometimes it might not work. We'll try not to lose your Finiboos, but we can't promise it will never happen.</p>
-        <p>Weather and sports scores come from other companies and can be late or wrong.</p>
+        <p>Weather, scores, prices and everything else a Finiboo can be linked to come from other people and can be late or wrong. Share and coin prices are there so a Finiboo can feel them. They aren't advice, and you can't buy anything with them here.</p>
         <p>If we change these rules, we'll update this page and the date at the top.</p>
       </PolicySection>
 

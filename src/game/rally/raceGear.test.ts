@@ -66,3 +66,17 @@ test("keeps times raced in gear off this device's own leaderboard", () => {
   expect(standings("me", [1, 2, 3].map((tokenId) => ({ tokenId }))).map(({ f, book }) => [f.tokenId, book.best])).toEqual([[3, 60], [1, 64]]);
   vi.unstubAllGlobals();
 });
+
+test("a linked thing's good or bad day only nudges the rivals, never the player's own kart", () => {
+  const drive = (edge: number) => {
+    const r = newRace(7, 0, "wood", {}, edge);
+    launch(r, 1.6);
+    for (let i = 0; i < 180; i++) step(r, { gas: true, drift: false, steer: 0, drop: false }, 1 / 90);
+    return r;
+  };
+  const [bad, plain, good] = [-0.03, 0, 0.03].map(drive);
+  expect([bad.cars[0].speed, good.cars[0].speed]).toEqual([plain.cars[0].speed, plain.cars[0].speed]);
+  expect([bad.rivals, plain.rivals, good.rivals]).toEqual([1.005, 1, 0.995]);
+  expect(good.cars[1].distance).toBeLessThan(plain.cars[1].distance);
+  expect(bad.cars[1].distance).toBeGreaterThan(plain.cars[1].distance);
+});

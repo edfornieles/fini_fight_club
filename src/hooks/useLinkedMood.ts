@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import { useMoodLinks } from "../state/moodLinkStore";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { useFiniRecords } from "../state/finiRecords";
-import { moodSourceById, type MoodReading, type DiaryEntry } from "../lib/moodSources";
+import { moodSourceById, readLink, type MoodReading, type DiaryEntry } from "../lib/moodSources";
+import { keepEdge } from "../world/edge";
 import type { FiniLiveMood } from "../lib/finiMood";
 import type { Game } from "../components/three/football/days";
 import type { WeatherKind } from "../lib/weather";
@@ -37,6 +38,8 @@ export interface LinkedMood {
   /** What the football ground shows today. */
   game: Game | null;
   diary: DiaryEntry[];
+  /** Everything the link said, for whoever wants more than the above. */
+  reading: MoodReading | null;
 }
 
 const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
@@ -51,6 +54,7 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
   football: false,
   game: null,
   diary: [],
+  reading: null,
 };
 
 export function useLinkedMood(tokenId: number): LinkedMood {
@@ -59,22 +63,18 @@ export function useLinkedMood(tokenId: number): LinkedMood {
   // Battles from the first arena, and every cup since.
   const old = useFiniRecords((s) => s.records[tokenId]), cups = recordFor(useDojoCareer(), tokenId);
   const wins = (old?.wins ?? 0) + cups.won, losses = (old?.losses ?? 0) + cups.fought - cups.won, draws = old?.draws ?? 0;
-  const [reading, setReading] = useState<MoodReading | null>(null);
+  const [got, setGot] = useState<{ key: string; r: MoodReading } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Stable key so we refetch when the link or its config changes.
   const linkKey = link ? `${link.sourceId}:${JSON.stringify(link.config)}` : "";
+  const reading = got?.key === linkKey ? got.r : null, setReading = (r: MoodReading | null) => setGot(r && { key: linkKey, r }); // never what the last link said
 
   useEffect(() => {
     if (!link) {
       setReading(null);
       setError(null);
-      return;
-    }
-    const source = moodSourceById(link.sourceId);
-    if (!source) {
-      setError("Unknown source");
       return;
     }
     let active = true;
@@ -86,7 +86,8 @@ export function useLinkedMood(tokenId: number): LinkedMood {
           tokenId,
           gameRecord: { wins, losses, draws },
         };
-        const r = await source.resolve(link.config, ctx);
+        const r = await readLink(link, ctx);
+        keepEdge(tokenId, link, r);
         if (active) { setReading(r); setError(null); }
       } catch (e) {
         if (active) { setReading({ mood: "neutral", headline: "Couldn't reach the data — resting" }); setError(String(e)); }
@@ -115,5 +116,6 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     football: reading?.football ?? false,
     game: reading?.game ?? null,
     diary: reading?.diary ?? [],
+    reading,
   };
 }

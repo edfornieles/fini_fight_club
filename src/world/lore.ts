@@ -80,6 +80,22 @@ const MATCHES = {
   "Drew with": ["Nobody won, so I hugged both ends of the scarf.", "One point. I've put it somewhere safe."],
   "Next up": ["Already wearing the scarf. In bed. In the bath.", "Can't sleep. Practised my celebration eleven times."],
 } as const;
+/** Everything else it can be linked to. The keys are DiaryEntry.page. */
+const PAGES: Record<string, readonly string[]> = {
+  up: ["Went up today. I stood on a chair to keep up.", "Woke up taller. Measured twice. Told the wall.", "Something good happened to a lot of people at once and I got the crumbs."],
+  down: ["Went down today. I walked everywhere slowly, to match.", "My ears wouldn't stand up. I let them have the day off.", "A droopy one. I watered it anyway."],
+  level: ["Nothing moved. I respect that.", "A flat day. I had it with jam."],
+  moon: ["The Moon looked in. I looked back. Neither of us blinked.", "Asked the Moon what it does all day. It said nights.", "Left a biscuit on the windowsill for it. Gone by morning.", "It was hiding behind a chimney. I could see it the whole time."],
+  moonfull: ["Too bright to sleep. I read a whole book by my own ears."],
+  lights: ["The sky did its big curtain. I clapped at every fold.", "Went green for an hour. It suits me."],
+  lightsquiet: ["The Sun kept to itself. I hummed so it wasn't lonely.", "Only a faint one tonight. I waved at it in case.", "Sat up for the lights. They sat up for me. We both nodded off."],
+  sea: ["Big waves. I said 'ooh' at every one, and it takes a while.", "The sea shouted my name wrong all day."],
+  seaflat: ["The sea was flat enough to iron on.", "Small waves. They came all that way just to tickle my feet.", "Counted waves until I ran out of numbers. There were more waves."],
+  ground: ["Felt the Earth roll over. Told it to go back to sleep.", "Put my ear on the floor. It's never quite silent down there.", "Stood very still so I could tell which of us was moving."],
+  groundloud: ["The planet fidgeted all day. So did I."],
+  wonder: ["So many people thought about it at once that my head hummed.", "A crowd came through. One of them left a hat."],
+  wonderquiet: ["Just a few of us thinking about it today. The good ones.", "A quiet day. I thought about it extra, to make up the numbers.", "I kept the light on in case anybody else wanted to come and think."],
+};
 const HOURS: Record<string, readonly string[]> = {
   Morning: ["Woke up before my legs did."], Afternoon: ["Chased a thing. Never found out what it was. Good chase."],
   Evening: ["Sat and watched the light go. It does it every day and I still clap."], Bedtime: ["Lay down for one minute. That's the last thing I remember."],
@@ -91,6 +107,7 @@ export type Page = { when: string; at?: number; words: string; /** What really h
 export function pageAbout(tokenId: number, e: DiaryEntry): Page {
   const seed = `${e.when} ${tokenId}`;
   if (e.weather) return { when: e.when, at: e.at, words: pick(SKIES[e.weather], seed), fact: e.text };
+  if (e.page && PAGES[e.page]) return { when: e.when, at: e.at, words: pick(PAGES[e.page], seed), fact: e.text };
   const match = (Object.keys(MATCHES) as (keyof typeof MATCHES)[]).find((k) => e.text.startsWith(k));
   if (match) return { when: e.when, at: e.at, words: pick(MATCHES[match], seed), fact: match === "Next up" ? `${e.text}, ${e.when}` : e.text };
   return HOURS[e.when] ? { when: e.when, words: pick(HOURS[e.when], seed) } : { when: e.when, words: e.text };
@@ -100,7 +117,7 @@ export function pagesAbout(tokenId: number, diary: readonly DiaryEntry[]): Page[
   const used = new Set<string>();
   return diary.filter((e) => !/^(League|Form)/.test(e.when)).flatMap((e) => {
     let page = pageAbout(tokenId, e);
-    const lines: readonly string[] = e.weather ? SKIES[e.weather] : [];
+    const lines: readonly string[] = e.weather ? SKIES[e.weather] : PAGES[e.page ?? ""] ?? [];
     if (used.has(page.words)) { const fresh = lines.find((l) => !used.has(l)); if (fresh) page = { ...page, words: fresh }; else return []; }
     used.add(page.words);
     return [page];

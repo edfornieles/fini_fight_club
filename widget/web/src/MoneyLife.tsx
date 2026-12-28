@@ -45,7 +45,7 @@ export const LIVING: Record<Money, Living> = {
   shut: { stance: DROWSY, first: [YAWN], then: [HELLO, LOOKS, YAWN], sees: ["calm", "sleepy"], drift: "seeds", air: ["sun", "stars"] },
 };
 /** The faces an old move wears as it goes along. The new ones have beats of their own, below. */
-const FACES: Record<string, [at: number, face: FaceName, ms: number, also?: () => void][]> = {
+export const FACES: Record<string, [at: number, face: FaceName, ms: number, also?: () => void][]> = {
   [SURPRISE]: [[0.1, "wow", 2400]],
   [CHEER]: [[0.1, "thrilled", 2600, () => sound.cheer()], [2.8, "laugh", 2400, () => sound.giggle()], [5.2, "love", 1800]],
   [GIGGLE]: [[0.2, "laugh", 2500, () => sound.giggle()], [3, "thrilled", 2500], [6, "happy", 3000]],
