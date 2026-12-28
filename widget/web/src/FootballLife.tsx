@@ -45,6 +45,10 @@ export const PLAYING: Record<Football, Living> = {
   match: { stance: KNIT.clip, first: [], then: [KICKS, HELLO], sees: ["open", "smile"], rest: 17, air: "sun" },
   rest: { stance: DROWSY, first: [YAWN], then: [KICKS, BORED, KICKS, YAWN], sees: ["calm", "sleepy"], rest: 9, drift: "seeds", air: "sun" },
 };
+/** Losing, and there is still time. It stops singing, and mostly can't look. */
+const BEHIND: Living = { stance: MOOD_CLIP.sad, first: [], then: [HIDES, FRET, CLAPS, HIDES, BORED], sees: ["open", "sad"], rest: 6, air: "match" };
+export const behind = (g: Pick<Game, "kind" | "score">) => g.kind === "playing" && !!g.score && g.score[0] < g.score[1];
+export const livingAs = (g: Pick<Game, "kind" | "score">): Living => (behind(g) ? BEHIND : PLAYING[g.kind]);
 const GOOD = (k: Football) => k === "bigwin" || k === "win", BAD = (k: Football) => k === "loss" || k === "bigloss", OVER = (k: Football) => GOOD(k) || BAD(k) || k === "draw";
 /** The faces an old move wears as it goes along. The new ones have beats of their own, below. */
 const FACES: Record<string, [at: number, face: FaceName, ms: number, also?: () => void][]> = {
@@ -73,7 +77,7 @@ const SPOT = new Vector3(-0.34, 0.17, 0.56), v = new Vector3(), BOARD = new Vect
 const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 export function FootballLife(life: Life & { game: Game; fini: number; guest: number; gust: Gust; /** Nobody is here: it is being photographed for the widget, which is about any team. */ empty?: boolean; onSeen: (seen: boolean) => void }) {
-  const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, empty, onSeen } = life, k = game.kind, is = PLAYING[k], ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
+  const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, empty, onSeen } = life, k = game.kind, is = livingAs(game), ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
   const sport = game.sport ?? "soccer", own = OWN[sport], gear = GEAR[sport], tool = useRef<Group>(null);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null), ballAt = useRef<Group>(null);
   const who = useMemo(() => (empty ? [] : firstThirty).map((f, i) => ({ id: f.tokenId, i })).filter((f) => f.id !== fini && f.id !== guest).sort((a, b) => ((a.i * 7) % 30) - ((b.i * 7) % 30)).map((f) => f.i), [fini, guest, empty]);
@@ -132,7 +136,7 @@ export function FootballLife(life: Life & { game: Game; fini: number; guest: num
   const flies = () => { st.ball = 0; st.bounced = 0; st.from.copy(ballAt.current!.position); };
 
   living.current = (clip, from, to) => {
-    const a = actor.current, on = passed(from, to), glum = BAD(k);
+    const a = actor.current, on = passed(from, to), glum = BAD(k) || behind(game);
     if (!a) return;
     st.now = clip;
     st.at = to;
