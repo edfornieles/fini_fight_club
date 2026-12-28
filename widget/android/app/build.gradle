@@ -3,19 +3,28 @@ plugins { id 'com.android.application' }
 // The page's server for AI chat. Empty means chat answers on the phone. See ../README.md.
 def setting = { name -> '"' + (project.findProperty(name) ?: System.getenv(name) ?: '') + '"' }
 
+// Where the daily totals go: the same public address and key the page uses.
+def server = new groovy.json.JsonSlurper().parse(file("$rootDir/../web/src/server.json"))
+
 android {
     namespace 'boo.fini.widget'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'boo.fini.widget'
         minSdk 30
-        targetSdk 35
+        targetSdk 36
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         versionName '0.1'
+        buildConfigField 'String', 'TOTALS_URL', '"' + server.url + '"'
+        buildConfigField 'String', 'TOTALS_KEY', '"' + server.key + '"'
         buildConfigField 'String', 'CHAT_URL', setting('FINI_CHAT_URL')
         buildConfigField 'String', 'SUPABASE_URL', setting('FINI_SUPABASE_URL')
         buildConfigField 'String', 'SUPABASE_ANON_KEY', setting('FINI_SUPABASE_ANON_KEY')
     }
+    // The key for Google Play is never in this repository. Without FINI_KEYSTORE the release comes out unsigned, which is enough to check that it builds.
+    def keystore = System.getenv('FINI_KEYSTORE')
+    if (keystore) signingConfigs { release { storeFile file(keystore); storePassword System.getenv('FINI_KEYSTORE_PASSWORD'); keyAlias System.getenv('FINI_KEY_ALIAS'); keyPassword System.getenv('FINI_KEY_PASSWORD') } }
+    buildTypes { release { if (keystore) signingConfig signingConfigs.release } }
     buildFeatures { buildConfig true }
     // The built page (npm run widget:build) goes in as assets/web.
     // The stickers for WhatsApp go in as assets/stickers, unsqueezed so they can be handed over as they are.

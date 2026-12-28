@@ -41,8 +41,12 @@ export type Saved = Mine & {
   told: string[];
   /** The last day it was woken in the morning. */
   woke: number;
+  /** Who put its suitcase down to play with you, and which day: "1077 20815". */
+  unpacked: string;
+  /** They asked not to be in the daily totals. See totals.ts. */
+  uncounted: boolean;
 };
-export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
+export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0, unpacked: "", uncounted: false };
 
 const read = (): Saved => { const s = load(); const known = (l?: FindId[]) => (l ?? []).filter((f) => f in FINDS); /* the duck was taken out */ return { ...FRESH, ...s, finds: known(s.finds), out: known(s.out), kept: cleanKept(s.kept) ?? alone() }; };
 

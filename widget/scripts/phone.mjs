@@ -1,5 +1,6 @@
 /** Uses the app on a real or emulated phone the way a person would, with real taps, and keeps pictures.
- *  `node widget/scripts/phone.mjs <folder for pictures>`, with the phone on adb and the app installed. */
+ *  `node widget/scripts/phone.mjs <folder for pictures>`, with the phone on adb and the app installed.
+ *  With `quick` after the folder it only opens the app, looks around and goes back: enough for a second version of Android. */
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 
@@ -37,7 +38,7 @@ async function attach() {
   }
   throw new Error("the page never opened");
 }
-const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); waiting.set(++asked, r); socket.send(JSON.stringify({ id: asked, method, params })); });
+const send = (method, params = {}) => new Promise((r) => { if (socket.readyState !== 1) return r({ exceptionDetails: { exception: { description: "the page or the phone stopped" } } }); const id = ++asked, late = setTimeout(() => { waiting.delete(id); r({ exceptionDetails: { exception: { description: "the page didn't answer for a minute: " + JSON.stringify(params).slice(0, 120) } } }); }, 60000); waiting.set(id, (v) => { clearTimeout(late); waiting.delete(id); r(v); }); socket.send(JSON.stringify({ id, method, params })); });
 const page = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
 async function until(expression, ms = 60000) { for (const end = Date.now() + ms; Date.now() < end;) { try { if (await page(expression)) return true; } catch { /* the page is still opening */ } await wait(500); } return false; }
 let dpr = 1;
@@ -61,24 +62,58 @@ const state = async () => JSON.parse(await page("FiniNative.load()"));
 
 // ---- the home screen, by what is on it
 function onScreen(match) {
+  let seen = "";
   for (let i = 0; i < 6; i++) {
     try {
-      sh("uiautomator dump /sdcard/ui.xml");
-      const xml = sh("cat /sdcard/ui.xml"), node = [...xml.matchAll(/<node [^>]+>/g)].map((m) => m[0]).find((n) => match.test(n));
+      sh("rm -f /sdcard/ui.xml");
+      const said = sh("uiautomator dump /sdcard/ui.xml 2>&1").trim(), xml = sh("cat /sdcard/ui.xml 2>/dev/null || true"), nodes = [...xml.matchAll(/<node [^>]+>/g)].map((m) => m[0]), node = nodes.find((n) => match.test(n));
       if (node) { const [a, b, c, d] = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return { x: (a + c) >> 1, y: (b + d) >> 1, node }; }
-    } catch { /* busy */ }
+      seen = nodes.length ? nodes.map((n) => n.match(/ text="([^"]+)"/)?.[1]).filter(Boolean).join(" | ").slice(0, 300) || `${nodes.length} things without words` : said;
+    } catch (e) { seen = String(e.stderr ?? e.message).slice(0, 200); }
   }
+  note(`not on the screen: ${match}. What is: ${seen}`);
   return null;
 }
 /** The home screen page with the widget on it. The launcher may have put it on the second page, and pressing home twice goes to the first. */
 async function goHome() {
-  sh("input keyevent KEYCODE_HOME");
-  await wait(4000);
-  if (onScreen(/widget:id\/name"/)) return;
-  drag(340, 300, 40, 300, 300);
-  await wait(2500);
+  for (let i = 0; i < 3; i++) {
+    sh("input keyevent KEYCODE_HOME");
+    await wait(4000);
+    if (onScreen(/widget:id\/name"/)) return;
+    drag(340, 300, 40, 300, 300);
+    await wait(2500);
+    if (onScreen(/widget:id\/name"/)) return;
+    shot(`lost-widget${i + 1}`);
+  }
 }
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
+
+const DONE = new Error("done"), front = () => /boo\.fini/.test(sh("dumpsys activity activities | grep -m1 -iE 'topResumedActivity|mResumedActivity'"));
+/** The phone's own back button closes what is open, one thing at a time, and then puts the app away without ending it. Starts with your account open. */
+async function goBack() {
+  const title = "document.querySelector('.sheet h1')?.innerText ?? ''", pid = sh(`pidof ${APP}`).trim();
+  sh("input keyevent KEYCODE_BACK");
+  check("back goes from your account to the settings", await until(`${title}==='Settings'`, 15000), await page(title));
+  sh("input keyevent KEYCODE_BACK");
+  check("back closes the settings", await until(`${title}===''`, 15000), await page(title));
+  check("the app is still open", front());
+  sh("input keyevent KEYCODE_BACK");
+  await wait(4000);
+  check("back puts the app away", !front());
+  check("and it is still running", sh(`pidof ${APP}`).trim() === pid);
+}
+async function quick() {
+  await page(`(()=>{const m=Math.floor(Date.now()/60000),d=Math.floor(m/1440);FiniNative.save(JSON.stringify({adult:true,finis:[1077],favourite:1077,met:m-4320,unwrapped:d,woke:d,links:{1077:{source:"daylight",config:{}}}}));location.reload()})()`);
+  await wait(5000);
+  check("the scene appears", await until("document.documentElement.dataset.ready==='1'", 120000));
+  await wait(5000);
+  shot("01-home");
+  await press("Settings", "!!document.querySelector('[role=switch]')");
+  shot("02-settings");
+  await press("Sign in", "/Your account/.test(document.body.innerText)");
+  shot("03-account");
+  await goBack();
+}
 
 // This phone draws everything without a graphics card, so it can stop answering for a few seconds. Android's box about that would swallow the next taps. It is still counted at the end.
 sh("settings put global hide_error_dialogs 1");
@@ -89,8 +124,10 @@ try {
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
+  if (process.argv[3] === "quick") { await quick(); throw DONE; }
   await press("14 or over", "/Press the pack/.test(document.body.innerText)");
   check("the pack appears", await until(ready, 90000));
+  note(`graphics: ${await page("document.documentElement.dataset.graphics ?? ''")}, ${await page("document.querySelector('canvas')?.width")} across`);
   await wait(4000);
   shot("01-pack");
   // Pressing the pack rips it. Once it's open, another press would turn the first card over, so give a slow phone time to show it.
@@ -164,6 +201,12 @@ try {
   await page("window.__ask=(m,a)=>new Promise(r=>{const o=window.__finiReply,id=9e5+Math.floor(Math.random()*1e5);window.__finiReply=(i,v)=>{if(i===id){window.__finiReply=o;r(v)}else o(i,v)};FiniNative.call(id,m,JSON.stringify(a));setTimeout(()=>r({error:'no answer'}),30000)}).then(JSON.stringify)");
   for (const [source, q] of [["football", "Leeds United"], ["company", "Nintendo"], ["company", "bitcoin"]]) note(`search ${source} ${q}: ${(await page(`__ask('search',{source:'${source}',q:'${q}'})`)).slice(0, 400)}`);
   real.football = JSON.parse(await page("__ask('search',{source:'football',q:'Leeds United'})"))[0] ?? {};
+  // One team from every other sport: found by name, then its last game, its next, and what the scoreboard is told.
+  for (const [sport, q] of [["gridiron", "Kansas City Chiefs"], ["basketball", "Los Angeles Lakers"], ["baseball", "New York Yankees"], ["hockey", "Toronto Maple Leafs"], ["basketball", "Las Vegas Aces"], ["gridiron", "Alabama"]]) {
+    const team = JSON.parse(await page(`__ask('search',{source:'football',q:'${q}'})`)), it = Array.isArray(team) && team.find((t) => t.sport === sport);
+    note(`${it ? "ok  " : "SKIP"} team ${q}: ${JSON.stringify(it || team).slice(0, 200)}`);
+    if (it) note(`     ${await page(`__ask('read',${JSON.stringify({ source: "football", config: it })})`)}`);
+  }
   for (const [source, config] of Object.entries(real)) {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
     note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);
@@ -176,10 +219,11 @@ try {
   shot("11-feed");
   // A snack stands in a different place when somebody is visiting, because the camera steps back.
   const fed = "Object.values(JSON.parse(FiniNative.load()).kept.home.today.fed).reduce((a,b)=>a+b,0)", css = (v) => page(`parseFloat(document.documentElement.style.getPropertyValue('${v}'))`);
-  for (const [x, y] of [[0.214, 0.65], [0.357, 0.65], [0.643, 0.65], [0.44, 0.65]]) {
-    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * 0.13, 1500);
+  // Under a tall hat the mouth is further down, so a second round drops them lower. The five in a pack are different every time.
+  feeding: for (const down of [0.13, 0.21]) for (const [x, y] of [[0.357, 0.65], [0.643, 0.65], [0.214, 0.65], [0.44, 0.65]]) {
+    drag(W * x, H * y, await css("--headx"), (await css("--head")) + H * down, 1500);
     await wait(1500);
-    if ((await page(fed)) > 0) break;
+    if ((await page(fed)) > 0) { note(`fed ${(await state()).favourite} from ${x}, ${down} below the top of its head`); break feeding; }
   }
   shot("12-eat");
   await wait(5000);
@@ -231,12 +275,19 @@ try {
   await until(`${JSON.stringify(ids)}.every(id=>FiniNative.frames(id,'love')===8)`, 120000); // the other four, for the menu
   // Give it some history, so there are things about the place and it is home for now.
   const minute = await page("Math.floor(Date.now()/6e4)-new Date().getTimezoneOffset()"), today = Math.floor(minute / 1440);
-  const change = (o) => page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}))`);
+  // Written behind the page's back, then opened afresh. A page that saves something of its own in between puts back how things were, so look, and do it again.
+  const change = async (o) => {
+    for (let i = 0; i < 3; i++) {
+      await page(`FiniNative.save(JSON.stringify({...JSON.parse(FiniNative.load()),...${JSON.stringify(o)}}));delete document.documentElement.dataset.ready;setTimeout(()=>location.reload(),0)`);
+      await wait(3000);
+      const open = await until(ready), now = await state();
+      if (Object.keys(o).every((k) => JSON.stringify(now[k]) === JSON.stringify(o[k]))) return open;
+      note("the page saved over the change, trying again");
+    }
+    return false;
+  };
   const has = ["pond", "gnome", "robot", "goal"];
-  await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has });
-  await page("setTimeout(()=>location.reload(),50)");
-  await wait(3000);
-  check("the app opens again", await until(ready, 60000));
+  check("the app opens again", await change({ met: minute - 3 * 1440, unwrapped: today, finds: has, out: has }));
   check("pictures of what it found", await until(`${JSON.stringify(has)}.every(f=>FiniNative.frames(0,f)===1)`, 240000)); // a slow phone finishes its pictures of the others first
   await wait(4000);
   shot("16-home-with-finds");
@@ -246,8 +297,10 @@ try {
   check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
   await wait(800);
   shot("17-settings");
-  await page("[...document.querySelectorAll('[role=switch]')].at(-1).click()");
+  await page("[...document.querySelectorAll('label.row')].find(l=>/Moving widget/.test(l.innerText)).querySelector('input').click()");
 
+  await until("JSON.parse(FiniNative.load()).still===true", 10000);
+  check("the widget is told to hold still", (await state()).still === true);
   await goHome();
   shot("20-widget");
   if (await tapScreen("feed on the widget", /widget:id\/feed"/)) shot("21-widget-fed");
@@ -272,9 +325,6 @@ try {
   if (traveller) {
     const london = { value: "51.5,-0.12", label: "London" }, tokyo = { value: "35.69,139.69", label: "Tokyo" };
     await change({ links: { ...(await state()).links, [traveller]: { source: "weather", config: { ...london, towns: [london, tokyo] } } } });
-    await page("setTimeout(()=>location.reload(),50)");
-    await wait(3000);
-    await until(ready);
     await goHome();
     const before = title();
     check("the widget says which town", /· London/.test(before), before);
@@ -294,12 +344,8 @@ try {
     // The widget is showing the Fini picked from its menu, so make that one the favourite: only the favourite goes out.
     const called = (await state()).called, shown = Number(Object.keys(called).find((id) => called[id] === then?.split(" ·")[0]));
     check("know who is on the widget", shown > 0, then);
-    await change({ favourite: shown });
-    await page("setTimeout(()=>location.reload(),50)");
-    await wait(3000);
-    check("pictures for its outings", (await until(ready)) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
-    // The open page still remembers how things were, and would save that over the change, so it starts afresh first.
-    const home = async (o) => { await change(o); await page("setTimeout(()=>location.reload(),50)"); await wait(3000); await until(ready); await wait(2000); await goHome(); };
+    check("pictures for its outings", (await change({ favourite: shown })) && (await until(`['parcel','packed'].every(m=>FiniNative.frames(${shown},m)===8)`, 240000)));
+    const home = async (o) => { await change(o); await wait(2000); await goHome(); };
     await home({ met: minute - 15, unwrapped: 0 });
     const lines = async () => [await thinks(), onScreen(/widget:id\/say"/)?.node.match(/text="([^"]*)/)?.[1]].join(" / ");
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
@@ -326,10 +372,13 @@ try {
   check("back from the browser without signing in", await until("/Your account/.test(document.body.innerText)", 20000), await says());
   shot("30-account");
   check("still signed out", (await state()).account === null && !(await page("localStorage.getItem('session')")));
+  await goBack();
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
-  check("the whole run", false, e.stack);
-  try { shot("99-stopped"); } catch { /* no phone */ }
+  if (e !== DONE) {
+    check("the whole run", false, e.stack);
+    try { shot("99-stopped"); } catch { /* no phone */ }
+  }
 }
 let log = "";
 try { log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n"); } catch { check("the phone is still running", false); }

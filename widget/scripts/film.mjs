@@ -38,7 +38,7 @@ async function sheet(shots, w, file) {
 if (kind === "stills") {
   const { to } = await open(query), shots = [];
   for (const s of secs) shots.push([s, await to(s)]);
-  await sheet(shots, Math.min(width, 330), out);
+  await sheet(shots, Math.min(width, Number(process.env.WIDE ?? 330)), out);
 } else if (kind === "film") {
   const { page, to } = await open(query), ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", "-movflags", "+faststart", out + ".silent.mp4"], { stdio: ["pipe", "inherit", "inherit"] });
   if (secs[0]) await to(secs[0], false);

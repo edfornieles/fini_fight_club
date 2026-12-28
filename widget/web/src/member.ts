@@ -1,7 +1,7 @@
 /** Belonging to a fini.boo account. Signed out, nothing here runs and nothing leaves the phone. Signed in, the cards, stars,
  *  favourite, names and treats are the account's. What you link a Finiboo to and what you tell it always stay on the phone. */
 import { create } from "zustand";
-import { cashIn, chooseFavourite, type Door, join, look, openPack, rename, WELCOME_STARS, type World, WorldError } from "../../../src/world/account";
+import { cashIn, chooseFavourite, deleteAccount, type Door, join, look, openPack, rename, WELCOME_STARS, type World, WorldError } from "../../../src/world/account";
 import { deed, emptyHome, type Home } from "../../../src/world/home";
 import { alone, joinHome, type Kept, leaveHome, noTable, saveHome, settle } from "../../../src/world/homeSync";
 import { type Attempt, attempt, emailLink, finish, googleUrl, keeper, type Session } from "../../../src/world/session";
@@ -21,7 +21,7 @@ const put = (k: string, v: unknown) => (v ? localStorage.setItem(k, JSON.stringi
 const door: Door = { ...at, token: keeper(at, () => get<Session>("session"), (s) => put("session", s)) };
 export const signedIn = () => !!get("session");
 
-type Member = { state: "" | "busy" | "sent" | "offline" | "website-first" | "failed"; signed: boolean };
+type Member = { state: "" | "busy" | "sent" | "offline" | "website-first" | "failed" | "by-email"; signed: boolean };
 export const useMember = create<Member>(() => ({ state: "", signed: canSignIn && signedIn() }));
 const say = (state: Member["state"]) => useMember.setState({ state, signed: signedIn() });
 
@@ -161,6 +161,18 @@ export async function cameBack(url: string) {
 /** The account keeps everything. The phone goes back to what it had aside, or to a new pack. Today's gift and jobs stay done. */
 export async function signOut() {
   await sync();
+  leave();
+}
+/** Deletes the account itself, for good. Nothing changes on the phone unless the server says it's done. */
+export async function deleteForGood() {
+  say("busy");
+  await running;
+  try {
+    if (await deleteAccount(door)) leave();
+    else say("by-email");
+  } catch (e) { say(e instanceof WorldError && e.trouble === "offline" ? "offline" : "failed"); }
+}
+function leave() {
   const g = useGame.getState(), was = homeOf(g.kept), { gift, today, found, trip } = was;
   put("session", null);
   g.set({ ...(g.aside ?? { finis: [], favourite: 0, names: {}, stars: FRESH.stars }), aside: null, account: null, unsent: {}, kept: alone({ ...nothing(), gift, today, found, trip }) });

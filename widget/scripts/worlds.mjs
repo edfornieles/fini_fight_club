@@ -11,10 +11,44 @@ for (const d of [out, air]) mkdirSync(d, { recursive: true });
 const PLACES = { meadow: "daylight", pitch: "football", garden: "company", den: "steam", party: "countdown" };
 const SKIES = ["clear", "cloud", "fog", "rain", "storm", "tornado", "snow", "wind", "hot", "frost"], MONEY = ["bigup", "up", "level", "down", "bigdown", "rebound", "swing", "shut"];
 const GAMES = { matchday: "Match day", playing: "Playing now", bigwin: "Big win", win: "Win", draw: "Draw", loss: "Loss", bigloss: "Big loss", match: "Between games", rest: "Summer break" }; // the names are pretend.ts's
-const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${source}&sky=`]), ...SKIES.map((s) => [`meadow-${s}`, `source=weather&sky=${s}`]), ...MONEY.map((m) => [`garden-${m}`, `source=company&sky=&pose=${m}&series=1,2,3,4,5,6,7,8`]), ...Object.entries(GAMES).map(([k, name]) => [`pitch-${k}`, `source=football&sky=&game=${name}`])];
+const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${source}&sky=`]), ...SKIES.map((s) => [`meadow-${s}`, `source=weather&sky=${s}`]), ...MONEY.map((m) => [`garden-${m}`, `source=company&sky=&pose=${m}&series=1,2,3,4,5,6,7,8`]), ...Object.entries(GAMES).map(([k, name]) => [`pitch-${k}`, `source=football&sky=&game=${name}`]), ...["gridiron", "basketball", "baseball", "hockey"].flatMap((sport) => ["match", "win", "loss"].map((k) => [`${sport}-${k}`, `source=football&sky=&sport=${sport}&game=${GAMES[k]}`]))];
 const jobs = scenes.flatMap(([name, ask]) => ["day", "dusk", "night"].map((phase) => ({ name: `${name}-${phase}`, size: [1200, 800], ask: `film=1&fini=0&${ask}&phase=${phase}` })));
-for (let bed = 0; bed < 6; bed++) for (const sad of ["", "-sad"]) jobs.push({ name: `flower-${bed}${sad}`, size: [240, 400], ask: `flower=${bed}${sad ? "&sad" : ""}` });
+for (const mood of ["up", "shut", "down", "bigdown"]) for (let step = 0; step < 5; step++) jobs.push({ name: `flower-${mood}-${step}`, size: [300, 540], ask: `flower=${step}&mood=${mood}` }); // open, shut, bowed and hanging, at five heights
 const todo = jobs.filter((j) => j.name.includes(only));
+
+/** The last touch on every photograph, the way a film is graded: soft far away, deeper colour, light that spills, warm sun and cool shade. */
+const finish = async (url) => {
+  const i = new Image();
+  i.src = url;
+  await i.decode();
+  const w = i.width, h = i.height, sheet = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d"); };
+  const far = sheet(), all = sheet(), rich = sheet(), spill = sheet();
+  far.filter = "blur(3.2px)";
+  far.drawImage(i, 0, 0);
+  far.filter = "none";
+  far.globalCompositeOperation = "destination-in";
+  let l = far.createLinearGradient(0, h * 0.4, 0, h * 0.62);
+  l.addColorStop(0, "#000000"); l.addColorStop(1, "#00000000");
+  far.fillStyle = l;
+  far.fillRect(0, 0, w, h);
+  all.drawImage(i, 0, 0);
+  all.drawImage(far.canvas, 0, 0);
+  rich.filter = "contrast(1.2) saturate(1.12) brightness(.9)";
+  rich.drawImage(all.canvas, 0, 0);
+  spill.filter = "brightness(.8) contrast(2.3) blur(20px)";
+  spill.drawImage(rich.canvas, 0, 0);
+  rich.filter = "none";
+  rich.globalCompositeOperation = "screen";
+  rich.globalAlpha = 0.24;
+  rich.drawImage(spill.canvas, 0, 0);
+  rich.globalAlpha = 1;
+  rich.globalCompositeOperation = "soft-light";
+  l = rich.createLinearGradient(0, 0, w * 0.9, h);
+  l.addColorStop(0, "#ffd89a5c"); l.addColorStop(0.55, "#fff0c81c"); l.addColorStop(1, "#24508a70");
+  rich.fillStyle = l;
+  rich.fillRect(0, 0, w, h);
+  return rich.canvas.toDataURL("image/webp", 0.82);
+};
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const save = (file, url) => { writeFileSync(file, Buffer.from(url.split(",")[1], "base64")); console.log(file.split("/").pop(), Math.round(statSync(file).size / 1024) + " KB"); };
@@ -25,11 +59,12 @@ await Promise.all([0, 1, 2].map(async () => {
     if (job.ask.startsWith("film")) {
       await page.waitForFunction(() => window.__to);
       await page.waitForTimeout(2000);
-      save(`${out}${job.name}.webp`, await page.evaluate(() => { for (let t = 0; t < 9; t += 1 / 15) window.__to(t, false); window.__to(9, true); return window.__shot("image/webp", 0.8); }));
+      const plain = await page.evaluate(() => { for (let t = 0; t < 9; t += 1 / 15) window.__to(t, false); window.__to(9, true); return window.__shot("image/png"); });
+      save(`${out}${job.name}.webp`, await page.evaluate(finish, plain));
     } else {
       await page.waitForSelector("canvas");
       await page.waitForTimeout(6000);
-      save(`${out}${job.name}.webp`, await page.evaluate(() => document.querySelector("canvas").toDataURL("image/webp", 0.86)));
+      save(`${out}${job.name}.webp`, await page.evaluate(() => { const c = document.createElement("canvas"), g = c.getContext("2d"), from = document.querySelector("canvas"); c.width = from.width; c.height = from.height; g.filter = "contrast(1.1) saturate(1.1)"; g.drawImage(from, 0, 0); return c.toDataURL("image/webp", 0.86); }));
     }
     await page.close();
   }

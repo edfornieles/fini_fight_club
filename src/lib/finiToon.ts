@@ -63,13 +63,17 @@ function getGhibliRamp(): CanvasTexture {
 /** Warm cream by day, lilac at dusk, moon-blue at night. */
 const RIM_COLOR = new Color(PHASE_LIGHT[currentPhase()].glow);
 
+/** A low sun behind its left shoulder, and light coming back up off the grass. The app turns these up; at 0 nothing changes. */
+export const sunlit = { sun: { value: 0 }, sunColour: { value: new Color("#ffe2a0") }, grass: { value: 0 }, grassColour: { value: new Color("#b9e07a") } };
+
 function addSoftRim(mat: MeshToonMaterial, strength = 0.24) {
   mat.customProgramCacheKey = () => `fini-ghibli-rim-${strength.toFixed(2)}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRimColor = { value: RIM_COLOR };
     shader.uniforms.uRimStrength = { value: strength };
+    Object.assign(shader.uniforms, { uSun: sunlit.sun, uSunColour: sunlit.sunColour, uGrass: sunlit.grass, uGrassColour: sunlit.grassColour });
     shader.fragmentShader =
-      `uniform vec3 uRimColor;\nuniform float uRimStrength;\n` + shader.fragmentShader;
+      `uniform vec3 uRimColor;\nuniform float uRimStrength, uSun, uGrass;\nuniform vec3 uSunColour, uGrassColour;\n` + shader.fragmentShader;
     // three's toon chunk reads only the ramp's red channel, which turns the
     // lavender shadow grey. Read all three.
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -85,6 +89,10 @@ function addSoftRim(mat: MeshToonMaterial, strength = 0.24) {
       float finiNdotV = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
       float finiRim = pow(1.0 - finiNdotV, 2.7) * uRimStrength;
       gl_FragColor.rgb += uRimColor * finiRim;
+      vec3 finiN = normalize(vNormal);
+      float finiSun = smoothstep(.1, .8, dot(finiN, normalize(vec3(-.72, .68, -.12)))) * smoothstep(.3, .72, 1. - finiNdotV) * uSun;
+      gl_FragColor.rgb = 1. - (1. - clamp(gl_FragColor.rgb, 0., 1.)) * (1. - uSunColour * finiSun);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * uGrassColour * 1.12, smoothstep(.1, 1., -finiN.y) * uGrass);
       #include <dithering_fragment>
       `,
     );

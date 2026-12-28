@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { clock, jump } from "./clock";
 import { nameOf, useGame } from "./game";
 import { isFootball } from "../../../src/components/three/football/days";
+import { FACTS, SPORTS } from "../../../src/components/three/football/sports";
 import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
@@ -71,7 +72,7 @@ export function Desk({ children }: { children: ReactNode }) {
   // To see the weather, look at one that is never out on an adventure.
   const watch = (what: "weather" | "investments" | "football" = desk.market ? "investments" : desk.match ? "football" : "weather", live = false) => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    if (g.links[who]?.source !== what || (what === "football" && g.links[who].config.sport !== desk.sport)) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC", sport: desk.sport } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
     if (what !== "investments") desk.market = "";
     if (what !== "football") desk.match = "";
     if (what !== "weather") desk.sky = ""; else if (!live) desk.sky ||= "Clear";
@@ -128,8 +129,9 @@ export function Desk({ children }: { children: ReactNode }) {
           <Towns at={desk.sky || desk.market || desk.match ? "" : g.links[(away ? desk.shown : desk.looking) || g.favourite]?.config.value ?? ""} onGo={send} />
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
-          <h2>Football</h2>
-          <div className="keys picks" role="group" aria-label="Football">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
+          <h2>Sport</h2>
+          <div className="keys picks" role="group" aria-label="Sport">{SPORTS.map((s) => <button key={s} aria-pressed={!!desk.match && desk.sport === s} onClick={() => { desk.sport = s; desk.match ||= "Match day"; watch("football"); }}>{FACTS[s].name}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Kind of day">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
           <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market || desk.match) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
         </>}
@@ -233,16 +235,20 @@ const W = 1200, H = 800, STAND = 400, FEET = 696;
 const sceneOf = (source: string, r: Reading | null) => {
   const place = placeFor(source);
   if (place === "meadow" && /^(clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost)$/.test(r?.sky ?? "")) return `${place}-${r!.sky}`;
+  if (place === "garden" && r?.pose === "tears") return "garden-bigdown";
   if (place === "garden" && /^(bigup|up|level|down|bigdown|rebound|swing|shut)$/.test(r?.pose ?? "")) return `${place}-${r!.pose}`;
-  if (place === "pitch" && isFootball(r?.pose)) return `${place}-${r!.pose}`;
+  if (place === "pitch" && isFootball(r?.pose)) {
+    const sport = r!.game?.sport ?? "soccer"; // only football has a photograph for every kind of day
+    return sport === "soccer" ? `${place}-${r!.pose}` : `${sport}-${/loss/.test(r!.pose) ? "loss" : /win|playing/.test(r!.pose) ? "win" : "match"}`;
+  }
   return place;
 };
 const airIn = (scene: string, phase: DayPhase) => (/-(rain|storm)$/.test(scene) ? "rain" : scene.endsWith("-snow") ? "snow" : phase === "day" || /-(cloud|fog|tornado|wind)$/.test(scene) ? "" : "glow");
 const lightIn = (scene: string, phase: DayPhase) => {
-  const by = phase === "night" && /^pitch-(playing|bigwin|win|draw|loss|bigloss)$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
+  const by = phase === "night" && /^(pitch-(playing|bigwin|win|draw|loss|bigloss)|(gridiron|basketball|baseball|hockey)-(win|loss))$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
   return ({ day: [1, 1, 1], dusk: [1, 0.9, 0.86], night: [0.7, 0.74, 0.96] } as Record<DayPhase, number[]>)[phase].map((x, i) => x * by[i]);
 };
-const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
+const BEDS = [[112, 664], [158, 660], [204, 664], [250, 660], [590, 660], [642, 664]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
 
 function World({ source, scene, light, reading: r, phase, finds, seen }: { source: string; scene: string; light: number[]; reading: Reading | null; phase: DayPhase; finds: string[]; seen: number }) {
   const at = useRef<HTMLCanvasElement>(null), place = placeFor(source), put = /-(storm|tornado)$/.test(scene) ? "" : finds.join(), hung = specialAt(clock()) === "lights";
@@ -253,8 +259,8 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
     const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, load = (src: string) => new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
     c.fillStyle = phase === "night" ? "#33509a" : phase === "dusk" ? "#eda8b4" : "#8fd0f4";
     c.fillRect(0, 0, w, h);
-    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, before = r?.series[r.series.length - n - 1], sorted = [0, 5, 1, 4, 2, 3].reverse();
-    const beds = sorted.map((bed) => ({ bed, i: bed - 7 + n })).filter(({ i }) => i >= 0 && n > 1).map(({ bed, i }) => ({ bed, i, src: `/worlds/flower-${bed}${v[i] < (i ? v[i - 1] : before ?? v[i]) ? "-sad" : ""}.webp` }));
+    const v = place === "garden" ? r?.series.slice(-7) ?? [] : [], n = v.length, lo = Math.min(...v), hi = Math.max(...v), span = Math.max(hi - lo, Math.abs(hi) * 0.02), mood = /bigdown|tears/.test(r?.pose ?? "") ? "bigdown" : /down|shut/.test(r?.pose ?? "") ? r!.pose : "up";
+    const beds = v.slice(0, -1).map((p, i) => ({ bed: i + 7 - n, src: `/worlds/flower-${mood}-${Math.round((0.5 + (p - (hi + lo) / 2) / span) * 4)}.webp` }));
     void Promise.all([load(`/worlds/${scene}-${phase}.webp`), Promise.all(beds.map((b) => load(b.src))), Promise.all(put.split(",").map((id) => { const f = id && desk.frames(0, id); return f ? load(f[0]) : null; }))]).then(([b, flowers, things]) => {
       if (!live) return;
       const shape = w / h, wide = shape > 1.4;
@@ -265,19 +271,6 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
       c.scale(k, k);
       c.translate(-x0, -y0);
       if (b) c.drawImage(b, 0, 0, W, H);
-      if (place === "garden" && r && r.series.length > 7) {
-        const m = r.series.slice(-22), lo = Math.min(...m), hi = Math.max(...m), glow = phase !== "day" || r.pose === "shut", top = y0 + high * (wide ? 0.04 : 0.25);
-        const spot = (p: number, i: number) => [x0 + across * (-0.01 + (1.02 * i) / (m.length - 1)), top + high * 0.11 * (1 - (hi === lo ? 0.5 : (p - lo) / (hi - lo)))];
-        c.strokeStyle = "#5a4a48cc"; c.lineWidth = 2.5; c.beginPath(); m.forEach((p, i) => { const [x, y] = spot(p, i); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
-        const round = (x: number, y: number, q: number, a: string, z: string) => { const l = c.createRadialGradient(x, y, 0, x, y, q); l.addColorStop(0, a); l.addColorStop(1, z); return l; };
-        m.forEach((p, i) => {
-          const [x, y] = spot(p, i), last = i === m.length - 1, on = glow || last, q = last ? 17 : 11, cy = y + 5 + q;
-          if (on) { c.fillStyle = round(x, cy, q * 3, "#ffc46a70", "#ffc46a00"); c.beginPath(); c.arc(x, cy, q * 3, 0, 7); c.fill(); }
-          c.fillStyle = round(x - q * 0.25, cy - q * 0.3, q * 1.3, on ? "#fff6cf" : ["#ff99a8", "#ffe09e", "#b8a8ff"][i % 3], on ? "#ffb65c" : ["#e0708a", "#eab95c", "#8f7be0"][i % 3]);
-          c.beginPath(); c.ellipse(x, cy, q, q * 0.92, 0, 0, 7); c.fill();
-          c.fillStyle = "#5a4450"; c.fillRect(x - q * 0.36, y + 2, q * 0.72, 5);
-        });
-      }
       if (!/garden|pitch/.test(place) && hung) {
         const spans = wide ? 4 : 3, top = y0 + high * (wide ? 0.03 : 0.25), step = (across * 1.04) / spans / 20, sag = high * 0.075;
         const wire = Array.from({ length: spans * 20 + 1 }, (_, i) => { const u = (i % 20) / 20; return [x0 - across * 0.02 + step * i, top + sag * 4 * u * (1 - u)]; });
@@ -290,8 +283,7 @@ function World({ source, scene, light, reading: r, phase, finds, seen }: { sourc
         });
       }
       c.filter = lit;
-      const lo = Math.min(...v), hi = Math.max(...v);
-      beds.forEach(({ bed, i }, j) => { const f = flowers[j], [x, y, size] = BEDS[bed], q = (size / 250) * (0.75 + 0.75 * (hi === lo ? 0.5 : (v[i] - lo) / (hi - lo))); if (f) c.drawImage(f, x - 120 * q, y - 320 * q, 240 * q, 400 * q); });
+      beds.forEach(({ bed }, j) => { const f = flowers[j], [x, y] = BEDS[bed]; if (f) c.drawImage(f, x - 142 + (/down/.test(mood) ? 22 : 0), y - 451, 285, 513); });
       for (let i = Math.min(4, things.length) - 1; i >= 0; i--) { const q = things[i], [x, y, z] = SPOTS[i]; if (q) c.drawImage(q, x - z / 2, y - z, z, z); }
       c.restore();
       if (/^(win|bigwin|cake)$/.test(r?.pose ?? "")) for (let i = 0; i < 44; i++) { c.save(); c.translate(rnd() * w, rnd() * h * 0.85); const far = 0.5 + rnd() * 0.6; c.rotate(rnd() * 3); c.fillStyle = ["#ff7eb6", "#ffd84d", "#6fd3ff", "#8be08b", "#b79bff"][i % 5]; c.fillRect(0, 0, 2.6 * far * unit, 1.4 * far * unit); c.restore(); }

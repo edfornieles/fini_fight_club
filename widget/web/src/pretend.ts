@@ -1,6 +1,7 @@
 /** Made-up readings, for looking at the app in a browser. Skip ahead in time and the news changes. */
 import { clock } from "./clock";
 import type { Football, Game } from "../../../src/components/three/football/days";
+import { FACTS, type Sport } from "../../../src/components/three/football/sports";
 import type { Config, Reading } from "./native";
 import { SOMEWHERE } from "./places";
 
@@ -9,7 +10,7 @@ const album = new Map<string, string[]>();
 export const desk = {
   on: false, widgets: 1, shown: 0, /** The town the widget has been sent to. */ town: "", menu: -1, fini: 0, panel: "",
   /** Who the app is showing, and the weather or the kind of money or football day picked beside the phone. */
-  looking: 0, sky: "", market: "", /** Or of football day. */ match: "",
+  looking: 0, sky: "", market: "", /** Or of football day. */ match: "", /** And what is played. */ sport: "soccer" as Sport,
   changed: () => {}, pinned: () => {},
   keep(fini: number, pose: string, i: number, data: string) {
     const all = album.get(`${fini}/${pose}`) ?? [];
@@ -81,7 +82,8 @@ export const MARKETS: Record<string, News> = {
   Up: owned("happy", "up", "Up 1.0% today", "It's growing! I've been watering it.", [96, 98, 97, 99, 98, 100, 101]),
   Level: owned("calm", "level", "Flat today", "Nothing's happening. I quite like that.", [97.2, 97, 97.3, 97.1, 97.2, 97.3, 97.3]),
   Down: owned("sad", "down", "Down 1.3% today", "It went down a bit. I'm holding its head up.", [98, 97, 99, 98, 99, 98, 96.7]),
-  "Way down": owned("poorly", "bigdown", "Down 5.1% today", "It's all blowing about. I'm holding on to our flower.", [98, 97, 99, 98, 99, 98, 93]),
+  "Way down": owned("poorly", "bigdown", "Down 3.4% today", "It's all blowing about. I'm holding on to our flower.", [98, 97, 99, 98, 99, 98, 94.7]),
+  "A huge loss": owned("poorly", "tears", "Down 8.2% today", "That was a big one. I had a little cry. Sit with me a minute?", [98, 97, 99, 98, 99, 98, 90]),
   "Up at last": owned("happy", "rebound", "Up 1.5% today", "It's UP again! After 5 days of down!", [99, 97, 95.5, 94, 93, 92, 93.4]),
   "All over the place": owned("calm", "swing", "Down 1.9% today", "Up, down, up, down. I feel a bit seasick.", [98, 102, 97, 103, 96, 102, 100]),
   "Market shut": owned("calm", "shut", "Up 1.0% on Friday", "The market's shut. The flowers are having a lie-in.", [96, 98, 97, 99, 98, 100, 101]),
@@ -103,6 +105,16 @@ export const GAMES: Record<string, News> = {
   "Between games": played("match", "calm", "Test United", "Next: Test United", "Sat 2 Jan, 15:00", "I'm knitting. It's going to be very long.", "WDLWW", null, 4, 4),
   "Summer break": played("rest", "calm", "", "No games just now", "See you next season", "Just me and the ball. It's a good listener.", "WDLWW", null, 9, -1),
 };
+/** The same made-up day, in another sport: its own scores and words. */
+const SCORES: Record<Exclude<Sport, "soccer">, Record<string, [number, number]>> = {
+  gridiron: { bigwin: [38, 10], win: [24, 20], draw: [20, 20], loss: [17, 21], bigloss: [3, 34] }, basketball: { bigwin: [128, 97], win: [112, 108], draw: [99, 99], loss: [101, 106], bigloss: [88, 121] },
+  baseball: { bigwin: [9, 1], win: [4, 3], draw: [3, 3], loss: [2, 5], bigloss: [0, 11] }, hockey: { bigwin: [6, 1], win: [3, 2], draw: [2, 2], loss: [2, 3], bigloss: [0, 6] },
+};
+export function inSport(n: News, sport: Sport): News {
+  if (sport === "soccer" || !n.game) return n;
+  const { game } = n, now = SCORES[sport][game.kind], old = game.score?.join("-");
+  return { ...n, headline: n.headline!.replace(old ?? " ", now?.join("-") ?? " "), detail: n.detail!.replace("Kick-off", FACTS[sport].begins).replace("Score at full time", "Score when it's over"), say: n.say!.replace("FOUR!", `By ${now ? now[0] - now[1] : 0}!`), game: { ...game, sport, score: now ?? null } };
+}
 function daylight(h: number): News {
   if (h >= 6 && h < 11) return { mood: "happy", pose: "morning", headline: "Good morning", say: "You're up! I'm up! Let's do something!" };
   if (h >= 11 && h < 17) return { mood: "happy", pose: "sun", headline: "Good afternoon", say: "I found a warm patch. Come and sit." };
@@ -116,7 +128,7 @@ export function news(source: string, config: Config): News {
   began ||= slot;
   if (source === "weather" && SKIES[desk.sky]) return { subject: config?.label || "Leeds", detail: "", ...SKIES[desk.sky] };
   if (source === "investments" && MARKETS[desk.market]) return MARKETS[desk.market];
-  if (source === "football") return GAMES[desk.match] ?? Object.values(GAMES)[(slot - began) % 9];
+  if (source === "football") return inSport(GAMES[desk.match] ?? Object.values(GAMES)[(slot - began) % 9], config?.sport ?? desk.sport);
   if (!all) return { subject: "Day and night", ...daylight(t.getHours()) };
   return { ...(source === "countdown" ? { subject: config?.label || "The big day" } : {}), ...all[(slot - began) % all.length] };
 }
