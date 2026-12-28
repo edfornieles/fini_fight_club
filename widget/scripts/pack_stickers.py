@@ -1,5 +1,6 @@
 """Turns the frames from stickers.mjs into what WhatsApp takes. Needs Pillow and ffmpeg.
    python3 widget/scripts/pack_stickers.py
+   python3 widget/scripts/pack_stickers.py more    the ones in more.json, into out/more/ and out/gifs/, leaving the pack alone
 Writes widget/stickers/app/stickers/ (the stickers, their tray picture and contents.json, as the app and WhatsApp read them), out/gifs/, and
 out/finiboo.wastickers, the same pack as one file for sticker apps.
 WhatsApp's rules (github.com/WhatsApp/stickers): 512x512, 500 KB at most when moving, 10 seconds at most, 3 to 30 in a pack, a still 96x96 tray picture under 50 KB."""
@@ -9,10 +10,12 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent.parent / "stickers"
-OUT, PACK, GIFS = HERE / "out", HERE / "app" / "stickers", HERE / "out" / "gifs"
+extra = sys.argv[1:] == ["more"]
+OUT, GIFS = HERE / "out", HERE / "out" / "gifs"
+PACK = OUT / "more" if extra else HERE / "app" / "stickers"
 FPS, MOST = 15, 480_000
-moments = json.loads((HERE / "moments.json").read_text())
-only = set(sys.argv[1].split(",")) if len(sys.argv) > 1 else None
+moments = json.loads((HERE / ("more.json" if extra else "moments.json")).read_text())
+only = set(sys.argv[1].split(",")) if len(sys.argv) > 1 and not extra else None
 for d in (PACK, GIFS): d.mkdir(parents=True, exist_ok=True)
 
 
@@ -35,6 +38,7 @@ def sticker(m):
 with ThreadPoolExecutor() as pool:
     for line in pool.map(sticker, [m for m in moments if not only or m["id"] in only]): print(line)
 
+if extra: sys.exit()
 made = [m for m in moments if (PACK / f"{m['id']}.webp").exists()]
 if "hi" not in [m["id"] for m in made]: sys.exit("Some are still missing, so no pack yet")
 tray = Image.open(PACK / "hi.webp").convert("RGBA")

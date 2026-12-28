@@ -1,6 +1,7 @@
 /** Photographs stickers, one frame at a time: a real Finiboo on nothing, with a white edge and a word or two. See widget/scripts/stickers.mjs. */
 import { AnimationMixer, DirectionalLight, HemisphereLight, type Object3D, OrthographicCamera, Quaternion, Scene, type SkinnedMesh, Vector3, WebGLRenderer, Matrix4 } from "three";
 import moments from "../../stickers/moments.json";
+import more from "../../stickers/more.json";
 import fredoka from "../../../api/_lib/Fredoka-SemiBold.ttf?url";
 import { type Look, wearLook } from "./faces";
 import { type FaceName, finiBody, move, wear } from "./models";
@@ -54,7 +55,7 @@ export async function stickerShot() {
   }
 
   async function load(id: string) {
-    const it = (moments as unknown as Moment[]).find((x) => x.id === id)!, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
+    const it = ([...moments, ...more] as unknown as Moment[]).find((x) => x.id === id)!, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
     const body = await finiBody(it.fini), mixer = new AnimationMixer(body), clip = await move(it.clip);
     // The end of the move melts into the bit just before its start, so it goes round without a jump.
     const one = mixer.clipAction(clip), two = mixer.clipAction(clip.clone());
