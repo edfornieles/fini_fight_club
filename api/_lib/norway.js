@@ -24,7 +24,7 @@ function sunHeight(t, lat, lng) {
 }
 
 /** The minutes a place's clock is ahead of UTC at that moment. */
-function clockIn(zone) {
+export function clockIn(zone) {
   const f = new Intl.DateTimeFormat("en-CA", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   return (t) => {
     const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, x.value]));

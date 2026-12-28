@@ -22,9 +22,6 @@ const beach = (label: string, detail: string, at: string): Choice => ({ label, d
 const firm = (label: string, symbol: string): Choice => ({ label, config: { symbol, name: label } });
 const money = (label: string, coin: string): Choice => ({ label, config: { coin, name: label } });
 const page = (label: string, title = label): Choice => ({ label, config: { page: title } });
-const places = async (q: string, make: (label: string, detail: string, at: string) => Choice) =>
-  (((await json(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6`))?.results ?? []) as any[])
-    .map((p) => make(p.name, [p.admin1, p.country].filter(Boolean).join(", "), `${Number(p.latitude).toFixed(3)},${Number(p.longitude).toFixed(3)}`));
 
 /** Well-known ones only. There is no search, so nobody finds a coin that was made up last week to be sold to them. */
 const COINS = [money("Bitcoin", "bitcoin"), money("Ethereum", "ethereum"), money("Solana", "solana"), money("Dogecoin", "dogecoin"), money("Litecoin", "litecoin"), money("Cardano", "cardano"), money("XRP", "ripple"), money("Chainlink", "chainlink")];
@@ -47,7 +44,7 @@ const ALL: Soul[] = [
     ask: { question: "Which company?", hint: "Any company with shares", none: "I can't find that one. Some companies don't have shares.", popular: [firm("Nintendo", "7974.T"), firm("Apple", "AAPL"), firm("Disney", "DIS"), firm("Spotify", "SPOT"), firm("Nike", "NKE"), firm("Roblox", "RBLX"), firm("Netflix", "NFLX"), firm("Greggs", "GRG.L")],
       find: async (q) => (((await json(`/api/company?q=${encodeURIComponent(q)}`))?.found ?? []) as any[]).map((c) => ({ label: c.name, detail: `${c.symbol} ${c.where}`.trim(), config: { symbol: c.symbol, name: c.name } })) } },
   { id: "sea", name: "The sea", it: "the sea", line: "The real waves at a beach you like, right now.", wants: "Can I swim? Can you?", sky: ["#0b3f7a", "#1f9ec4", "#c9f4e6", "#d2fff2", "#ffffff"],
-    ask: { question: "Which beach?", hint: "Any town by the sea", none: "I can't find that beach.", find: (q) => places(q, beach), popular: [beach("Newquay", "Cornwall", "50.420,-5.110"), beach("Brighton", "England", "50.800,-0.140"), beach("Nazaré", "Portugal", "39.605,-9.085"), beach("Bondi Beach", "Sydney", "-33.895,151.285"), beach("Malibu", "California", "34.020,-118.690"), beach("Waikiki", "Hawaii", "21.265,-157.835")] } },
+    ask: { question: "Which beach?", hint: "Any town by the sea", none: "I can't find that beach.", find: async (q) => (await findTowns(q)).map((t) => beach(t.name, t.where, t.at)), popular: [beach("Newquay", "Cornwall", "50.420,-5.110"), beach("Brighton", "England", "50.800,-0.140"), beach("Nazaré", "Portugal", "39.605,-9.085"), beach("Bondi Beach", "Sydney", "-33.895,151.285"), beach("Malibu", "California", "34.020,-118.690"), beach("Waikiki", "Hawaii", "21.265,-157.835")] } },
   { id: "station", name: "The space station", it: "the space station", line: "Sixteen sunrises a day, and people inside.", wants: "Who's driving?", sky: ["#02040f", "#141d4d", "#5b7bff", "#bcd4ff", "#ffffff"] },
   { id: "coin", name: "A coin", it: "the coin", line: "Never sleeps. Never sits still. Good luck.", wants: "Is it chocolate?", sky: ["#5a2a0c", "#d98324", "#ffe9a6", "#ffe07a", "#ffd23f"], ask: { question: "Which coin?", hint: "", popular: COINS } },
   { id: "ground", name: "The ground", it: "the ground", line: "Every big earthquake on the planet, as it happens.", wants: "Is it ticklish?", sky: ["#33141c", "#a4462f", "#ffcf9e", "#ffb46b", "#ff7a3c"] },
