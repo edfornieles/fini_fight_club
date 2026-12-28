@@ -56,6 +56,8 @@ const CUDDLES = ["fin_happy_jump", "fin_dance", "fin_hugesurprise", "fin_happy_b
 const CUDDLE_WORDS = ["That tickles.", "Go on, again.", "I like you. Don't tell anyone.", "All right, one more.", "Hug?"];
 const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
+/** How long the three of them take to walk out of the door. */
+const WALK_OUT = 2900;
 const TAUGHT = "fini.larder.used";
 function useWide() {
   const [wide, setWide] = useState(innerWidth);
@@ -190,10 +192,13 @@ function Room({ starters }: { starters: number[] }) {
     });
   }
 
+  /** Which game they are walking to. Press the room to be there at once. */
+  const going = useRef<string | null>(null);
   function leave(game: Game) {
     if (leaving) return;
     close(); setLeaving(true); look3d();
-    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1900, () => navigate(game.to));
+    going.current = game.to;
+    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : WALK_OUT, () => navigate(game.to));
   }
 
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
@@ -208,7 +213,7 @@ function Room({ starters }: { starters: number[] }) {
   return (
     <>
       <h1 className="sr-only">{teamName}</h1>
-      <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName}>
+      <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName} onClick={leaving ? () => going.current && navigate(going.current) : undefined}>
         <Suspense fallback={null}>
           <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
             things={things} layout={layout} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
