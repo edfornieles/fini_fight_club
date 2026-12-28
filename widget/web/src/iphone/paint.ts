@@ -23,6 +23,7 @@ export type Light = [number, number, number];
 export function sceneOf(source: string, r: Reading | null): string {
   const place = placeFor(source), sky = r?.sky ?? "", pose = r?.pose ?? "";
   if (place === "meadow" && /^(clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost)$/.test(sky)) return `${place}-${sky}`;
+  if (place === "garden" && pose === "tears") return `${place}-bigdown`; // the same garden, with somebody crying in it
   if (place === "garden" && /^(bigup|up|level|down|bigdown|rebound|swing|shut)$/.test(pose)) return `${place}-${pose}`;
   if (place === "pitch" && /^(matchday|playing|bigwin|win|draw|loss|bigloss|match|rest)$/.test(pose)) {
     const sport = r!.game?.sport ?? "soccer"; // only football has a photograph for every kind of day
@@ -50,10 +51,7 @@ export function viewOf(w: number, h: number): Box {
 export function paint(o: Pick<Look, "source" | "scene" | "phase" | "news" | "series" | "finds" | "hung">, w: number, h: number): Painting {
   const { scene, phase } = o, place = placeFor(o.source), view = viewOf(w, h), far: Mark[] = [], near: Mark[] = [];
   far.push({ do: "picture", name: `${scene}-${phase}`, or: `${place}-${phase}`, box: [0, 0, WIDE, HIGH] });
-  if (place === "garden") {
-    lanterns(far, o.series, phase !== "day" || o.news === "shut", view);
-    flowers(far, o.series);
-  }
+  if (place === "garden") flowers(far, o.series, o.news);
   if (!/garden|pitch/.test(place) && o.hung) lights(far, phase !== "day", view);
   if (!/-(storm|tornado)$/.test(scene)) o.finds.slice(0, SPOTS.length).map((name, i) => ({ name, at: SPOTS[i] })).reverse().forEach(({ name, at: [x, y, s] }) => far.push({ do: "find", name, box: [x - s / 2, y - s, s, s] }));
   if (/^(win|bigwin|cake)$/.test(o.news)) confetti(near, w, h);
@@ -66,32 +64,16 @@ export function paint(o: Pick<Look, "source" | "scene" | "phase" | "news" | "ser
 
 /** What it brought home, standing either side of it and a little behind: across, down to its feet, and how big. */
 const SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
-/** Where the six days before today grow, oldest on the left. Today's flower is the one it is holding. */
-const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]];
-const range = (v: number[]) => { const lo = Math.min(...v), hi = Math.max(...v); return (x: number) => (hi === lo ? 0.5 : (x - lo) / (hi - lo)); };
-
-/** The last month of prices, hung up as paper lanterns. */
-function lanterns(out: Mark[], all: number[], lit: boolean, [left, up, across, high]: Box) {
-  const v = all.slice(-22), up_ = range(v), top = up + high * (across > high * 1.4 ? 0.04 : 0.25);
-  if (v.length < 8) return;
-  const spots = v.map((p, i) => [left + across * (-0.01 + (1.02 * i) / (v.length - 1)), top + high * 0.11 * (1 - up_(p))]);
-  out.push({ do: "line", points: spots.flat(), wide: 2.5, colour: "#5a4a48cc" });
-  spots.forEach(([x, y], i) => {
-    const last = i === v.length - 1, on = lit || last, s = last ? 17 : 11, cy = y + 5 + s;
-    if (on) out.push({ do: "oval", box: [x - s * 3, cy - s * 3, s * 6, s * 6], colour: "#ffc46a70", to: "#ffc46a00", from: [x, cy, s * 3] });
-    out.push({ do: "oval", box: [x - s, cy - s * 0.92, s * 2, s * 1.84], colour: on ? "#fff6cf" : ["#ff99a8", "#ffe09e", "#b8a8ff"][i % 3], to: on ? "#ffb65c" : ["#e0708a", "#eab95c", "#8f7be0"][i % 3], from: [x - s * 0.25, cy - s * 0.3, s * 1.3] });
-    out.push({ do: "slip", box: [x - s * 0.36, y + 2, s * 0.72, 5], turn: 0, round: 2, colour: "#5a4450" });
+/** Where the six days before today grow, across and down. They are a graph: oldest on the left, taller when the price was higher. Today's is the one it has with it. */
+const BEDS = [[112, 664], [158, 660], [204, 664], [250, 660], [590, 660], [642, 664]];
+function flowers(out: Mark[], all: number[], news: string) {
+  const v = all.slice(-7), n = v.length, lo = Math.min(...v), hi = Math.max(...v), span = Math.max(hi - lo, Math.abs(hi) * 0.02); // a week that hardly moved looks like one
+  if (n < 2 || !span) return;
+  const mood = /^(bigdown|tears)$/.test(news) ? "bigdown" : /^(down|shut)$/.test(news) ? news : "up"; // they all feel the same thing at once
+  v.slice(0, -1).forEach((p, i) => {
+    const [across, y] = BEDS[7 - n + i], x = across + (mood.endsWith("down") ? 22 : 0); // a bowed head reaches to the left, and has to stay in the picture
+    out.push({ do: "picture", name: `flower-${mood}-${Math.round((0.5 + (p - (hi + lo) / 2) / span) * 4)}`, box: [x - 142, y - 451, 285, 513], lit: true });
   });
-}
-function flowers(out: Mark[], all: number[]) {
-  const v = all.slice(-7), n = v.length, up = range(v);
-  if (n < 2) return;
-  for (const bed of [2, 3, 1, 4, 0, 5]) { // the ones at the back first
-    const i = bed - 7 + n, at = all.length - n + i, [x, y, size] = BEDS[bed];
-    if (i < 0) continue;
-    const k = (size / 250) * (0.75 + 0.75 * up(v[i]));
-    out.push({ do: "picture", name: `flower-${bed}${at > 0 && all[at] < all[at - 1] ? "-sad" : ""}`, box: [x - 120 * k, y - 320 * k, 240 * k, 400 * k], lit: true });
-  }
 }
 /** The coloured lights, strung across whatever part can be seen. */
 function lights(out: Mark[], dark: boolean, [left, up, across, high]: Box) {

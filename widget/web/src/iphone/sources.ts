@@ -1,11 +1,17 @@
 /** Everything a Fini can be linked to, for the iPhone: Sources.java and Warning.java in the page's own language, because an iPhone runs this
- *  itself, in the widget too (core.ts). The words and the sums are the same as there. sources.test.ts asks both the same questions. */
-import { FACTS, SPORTS, type Sport, sportOf } from "../../../../src/components/three/football/sports";
+ *  itself, in the widget too (core.ts). The words and the sums are the same as there. iphone.test.ts asks both the same questions. */
+import { FACTS, SPORTS, type Sport } from "../../../../src/components/three/football/sports";
 import { partAt } from "../../../../src/lib/dayparts";
+import { FOLLOWED } from "../teams";
 import type { Config, Holding, Reading, Suggestion } from "../native";
+import type { Sky } from "./norway";
 import { type Daily, skyOf, spellOf } from "../spell";
 
 export type Get = (url: string) => Promise<string>;
+/** A town as the app's own list has it (towns.bin), in forecast.ts's words. */
+export type Town = { name: string; admin1: string; country_code: string; country: string; latitude: number; longitude: number; population: number; feature_code: string };
+/** Everywhere it can look. `towns` finds them by the start of their name, the likeliest first. */
+export type Net = { get: Get; sky: Sky; towns: (q: string, count: number) => Town[] };
 export type Phone = { battery: number; charging: boolean };
 type Json = Record<string, any>;
 
@@ -29,10 +35,11 @@ const blank = (): Reading => ({ mood: "calm", pose: "", subject: "", headline: "
 const problem = (subject: string, why: string): Reading => ({ ...blank(), subject, problem: why, headline: why, say: "I looked everywhere." });
 
 /** Never fails: when it can't look, it says so. */
-export async function read(get: Get, phone: Phone, now: Date, source: string, config: Config): Promise<Reading> {
+export async function read(net: Net, phone: Phone, now: Date, source: string, config: Config): Promise<Reading> {
+  const { get } = net;
   let r: Reading;
   try {
-    r = source === "weather" ? await weather(get, now, config) : source === "football" ? await team(get, now, config) : source === "company" ? await company(get, now, config)
+    r = source === "weather" ? await weather(net, now, config) : source === "football" ? await team(net, now, config) : source === "company" ? await company(get, now, config)
       : source === "investments" ? await investments(get, now, config) : source === "steam" ? await steam(get, config) : source === "chess" ? await chess(get, now, config)
       : source === "battery" ? battery(phone) : source === "countdown" ? countdown(now, config) : daylight(now);
   } catch {
@@ -42,24 +49,30 @@ export async function read(get: Get, phone: Phone, now: Date, source: string, co
   return r;
 }
 
-/** The hourly forecast, for the chat, which can ask nowhere else. */
-export async function look(get: Get, url: string): Promise<unknown> {
-  if (!url.startsWith("https://api.open-meteo.com/v1/forecast?") && !url.startsWith("https://geocoding-api.open-meteo.com/v1/search?")) throw new Error("not a forecast");
-  return JSON.parse(await get(url));
+/** What the chat asks (forecast.ts). It asks in Open-Meteo's words, but Norway's forecast and the app's own list of towns answer. */
+export async function look(net: Net, url: string, now: Date): Promise<unknown> {
+  const town = url.startsWith("https://geocoding-api.open-meteo.com/v1/search?");
+  if (!town && !url.startsWith("https://api.open-meteo.com/v1/forecast?")) throw new Error("not a forecast");
+  const asked = (k: string) => { const m = new RegExp(`[?&]${k}=([^&]*)`).exec(url); if (!m) throw new Error(`no ${k}`); return decodeURIComponent(m[1].replace(/\+/g, " ")); };
+  return town ? { results: net.towns(asked("name"), Number(asked("count"))) } : net.sky(Number(asked("latitude")), Number(asked("longitude")), 1, Number(asked("forecast_days")), now);
 }
 
 const json = async (get: Get, url: string): Promise<Json> => JSON.parse(await get(url));
 
 /** Suggestions while typing. */
-export async function search(get: Get, source: string, q: string): Promise<Suggestion[]> {
+export async function search(net: Net, source: string, q: string): Promise<Suggestion[]> {
+  const { get } = net;
   if (q.trim().length < 2) return [];
   if (source === "weather") {
-    const all: Json[] = (await json(get, `https://geocoding-api.open-meteo.com/v1/search?count=6&name=${enc(q)}`)).results ?? [];
-    return all.map((p) => ({ value: `${p.latitude},${p.longitude}`, label: p.name, detail: join(", ", str(p.admin1), str(p.country)) }));
+    return net.towns(q, 6).map((p) => ({ value: `${p.latitude},${p.longitude}`, label: p.name, detail: p.name === p.country ? "" : join(", ", p.admin1, p.country) }));
   }
   if (source === "football") {
-    const all: Json[] = (await json(get, `${GAMES}searchteams.php?t=${enc(q)}`)).teams ?? [];
-    return all.flatMap((t) => { const sport = sportOf(t.strSport); return sport ? [{ sport, value: str(t.idTeam), label: clean(t.strTeam), detail: clean(t.strLeague), colours: colours(`${str(t.strColour1).trim()},${str(t.strColour2).trim()}`).join() }] : []; }).slice(0, 12);
+    const out: Suggestion[] = [];
+    for (const sport of FOLLOWED) {
+      const all: Json[] = (await json(get, `${GAMES}v1/search/?limit=8&sport=${pathOf(sport)}&q=${enc(q)}`)).teams ?? [];
+      out.push(...all.filter((t) => !REST.test(str(t.name))).slice(0, 6).map((t) => ({ sport, value: str(t.slug), label: clean(t.name), detail: "" })));
+    }
+    return out;
   }
   if (source === "company" || source === "investments") {
     const all: Json[] = (await json(get, `https://query1.finance.yahoo.com/v1/finance/search?newsCount=0&quotesCount=12&q=${enc(q)}`)).quotes ?? [];
@@ -87,11 +100,11 @@ const SKY: Record<string, [string, string, Reading["mood"], string]> = {
 };
 const isDark = (now: Date, lat: number, lng: number) => { const p = partAt(now, { lat, lng }); return p === "evening" || p === "night"; };
 
-async function weather(get: Get, now: Date, c: Config): Promise<Reading> {
+async function weather({ get, sky }: Net, now: Date, c: Config): Promise<Reading> {
   const at = str(c.value).split(","), place = c.label ?? "", [lat, lng] = at.map(Number);
   if (at.length !== 2 || !Number.isFinite(lat) || !Number.isFinite(lng)) return problem(place, "Pick a town or city");
-  const w = await json(get, `https://api.open-meteo.com/v1/forecast?latitude=${enc(at[0])}&longitude=${enc(at[1])}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=${PAST}&forecast_days=7&timezone=auto`);
-  const { current } = w, daily: Daily = w.daily, temp = Math.round(current.temperature_2m) || 0, r = blank(), today = Math.max(0, daily.weather_code.length - 7), dark = isDark(now, lat, lng), gusts = current.wind_gusts_10m ?? 0;
+  const w = await sky(lat, lng, PAST, 7, now);
+  const { current } = w, daily = w.daily as Daily, temp = Math.round(current.temperature_2m) || 0, r = blank(), today = Math.max(0, daily.weather_code.length - 7), dark = isDark(now, lat, lng), gusts = current.wind_gusts_10m ?? 0;
   r.subject = place;
   if (w.utc_offset_seconds != null) r.ahead = w.utc_offset_seconds;
   r.sky = windy(skyOf(current.weather_code), current.wind_speed_10m ?? 0, gusts);
@@ -105,7 +118,7 @@ async function weather(get: Get, now: Date, c: Config): Promise<Reading> {
   const highs = daily.temperature_2m_max, next = skyOf(daily.weather_code[today + 1]);
   r.series = highs.slice(today).filter((v) => v != null);
   if (highs.length > today + 1) r.detail = `Tomorrow: ${next === "storm" ? "storms" : next}, ${Math.round(highs[today + 1]) || 0}°C`;
-  await warn(get, r, lat, lng, str(w.timezone), gusts, now);
+  await warn(get, r, lat, lng, str(w.timezone), gusts, current.gusts_guessed ? current.wind_speed_10m ?? 0 : 0, now);
   return r;
 }
 /** Rain, snow and fog come first; otherwise a fresh wind or strong gusts are what you'd notice. */
@@ -124,7 +137,7 @@ function remember(r: Reading, kind: Reading["spell"], days: number) {
 }
 
 /** Serious weather takes over from the rest of the news. Official warnings where there are any, and very strong wind everywhere. */
-async function warn(get: Get, r: Reading, lat: number, lng: number, zone: string, gusts: number, now: Date) {
+async function warn(get: Get, r: Reading, lat: number, lng: number, zone: string, gusts: number, /** When the gusts are only worked out from it. */ wind: number, now: Date) {
   let w: Warning | null = null;
   if (covered(lat, lng)) try {
     w = worst(await json(get, `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lng.toFixed(4)}`), now);
@@ -137,7 +150,7 @@ async function warn(get: Get, r: Reading, lat: number, lng: number, zone: string
   } else {
     if (!["storm", "rain", "snow"].includes(r.sky)) r.sky = "wind";
     if (r.sky !== "storm") r.pose = r.sky;
-    Object.assign(r, { headline: "Very strong wind", detail: `Gusts of ${Math.round(gusts)} km/h. Check your local weather warnings.`, say: "That's a LOT of wind. Please check the warnings." });
+    Object.assign(r, { headline: "Very strong wind", detail: `${wind > 0 ? `Wind of ${Math.round(wind)}` : `Gusts of ${Math.round(gusts)}`} km/h. Check your local weather warnings.`, say: "That's a LOT of wind. Please check the warnings." });
   }
 }
 type Warning = { what: string; ends: Date };
@@ -165,37 +178,38 @@ function until(ends: Date, now: Date, zone: string) {
 
 // ----------------------------------------------------------------- a team
 
-const GAMES = "https://www.thesportsdb.com/api/v1/json/123/";
-const OFF = /^(PST|CANC|ABD|AWD|WO|SUSP|INT|POSTPONED|MATCH POSTPONED|CANCELLED|MATCH CANCELLED|ABANDONED|MATCH ABANDONED)$/, DONE = /^(FT|AET|AOT|PEN|AP|FINAL|MATCH FINISHED|GAME FINISHED|FINISHED|AFTER EXTRA TIME|AFTER OVER ?TIME|AFTER PENALTIES)$/;
-const status = (g: Json) => str(g.strStatus).trim().toUpperCase();
-/** "2026-12-30T15:00", in UTC, or empty when the time isn't settled. Midnight means it isn't, unless the clock where it is played says otherwise. */
-function stamp(g: Json) {
-  let at = str(g.strTimestamp).trim().replace(" ", "T");
-  if (!at && g.strTime != null) at = `${str(g.dateEvent)}T${str(g.strTime).trim()}`;
-  return /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?/.test(at) && (!at.includes("T00:00") || /^(?!00:00)\d\d:\d\d/.test(str(g.strTimeLocal))) ? at.slice(0, 16) : "";
-}
-/** When it starts. Midnight here when only the day is known, and null when not even that. */
-function starts(g: Json): Date | null {
-  const at = stamp(g), d = at ? new Date(`${at}:00Z`) : dateOf(g.dateEventLocal || g.dateEvent);
-  return d && !Number.isNaN(d.getTime()) ? d : null;
+/** SportScore. Free for a small app that shows "Data by SportScore" wherever the scores are: https://sportscore.com/developers/terms/ */
+const GAMES = "https://sportscore.com/api/";
+/** Youth sides and second teams, when all that was typed is the club's name. */
+const REST = /\bU\d\d\b|\(R\)|\b(XI|Reserves?|Youth|II|B)$/i;
+const pathOf = (s: Sport) => (s === "soccer" ? "football" : s), bald = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const status = (g: Json) => str(g.status).trim().toLowerCase();
+/** When it starts, or null when nobody has said. */
+function starts(g: Json): Date | null { const d = new Date(str(g.time)); return Number.isNaN(d.getTime()) ? null : d; }
+/** The team's name in its address there. The first club by that name is the men's first team, unless they typed something else. */
+async function slugOf(net: Net, team: string, sport: Sport) {
+  const found = (await search(net, "football", team)).filter((t) => t.sport === sport), it = found.find((t) => bald(t.label) === bald(team)) ?? found[0];
+  if (!it) throw new Error("no such team");
+  return it.value;
 }
 
-async function team(get: Get, now: Date, c: Config): Promise<Reading> {
-  const id = str(c.value), us = c.label ?? "";
+async function team(net: Net, now: Date, c: Config): Promise<Reading> {
+  let id = str(c.value);
+  const us = c.label ?? "";
   if (!id) return problem(us, "Pick a team");
   const sport: Sport = SPORTS.includes(c.sport as Sport) ? c.sport! : "soccer", facts = FACTS[sport], over = facts.over[0] + facts.over.slice(1).toLowerCase(), all: Json[] = [];
-  // Only the ones that are really happening, once each. The free feed has been known to answer with somebody else's.
-  const add = (some: Json[] | null | undefined) => (some ?? []).forEach((g) => { if (g && (id === str(g.idHomeTeam) || id === str(g.idAwayTeam)) && starts(g) && str(g.strPostponed).toLowerCase() !== "yes" && !OFF.test(status(g)) && !(g.idEvent && all.some((x) => str(x.idEvent) === str(g.idEvent)))) all.push(g); });
-  add((await json(get, `${GAMES}eventslast.php?id=${enc(id)}`)).results);
-  let told = true;
-  try { add((await json(get, `${GAMES}eventsnext.php?id=${enc(id)}`)).events); } catch { told = false; /* the last result is enough */ }
+  if (!FOLLOWED.includes(sport)) return problem(us, `No ${facts.name.toLowerCase()} scores just now`);
+  if (/^\d+$/.test(id)) id = await slugOf(net, us, sport); // picked by its number, from our own list or an older app
+  // Only the ones that are really happening, once each.
+  for (const g of ((await json(net.get, `${GAMES}widget/team/?limit=20&sport=${pathOf(sport)}&slug=${enc(id)}`)).matches ?? []) as Json[])
+    if (g && (id === g.home_slug || id === g.away_slug) && starts(g) && !/^(postponed|cancelled|abandoned|interrupted)$/.test(status(g)) && !(g.url && all.some((x) => x.url === g.url))) all.push(g);
   all.sort((a, b) => +starts(a)! - +starts(b)!);
 
-  const home = (g: Json) => id === str(g.idHomeTeam), foe = (g: Json) => clean((home(g) ? g.strAwayTeam : g.strHomeTeam) ?? "someone"), timed = (g: Json) => !!stamp(g);
-  const isGoals = (v: unknown) => /^\d+$/.test(str(v)), scored = (g: Json) => isGoals(g.intHomeScore) && isGoals(g.intAwayScore), goals = (g: Json, ours: boolean) => Number(home(g) === ours ? g.intHomeScore : g.intAwayScore);
+  const home = (g: Json) => id === g.home_slug, foe = (g: Json) => clean((home(g) ? g.away : g.home) ?? "someone");
+  const isGoals = (v: unknown) => /^\d+$/.test(str(v)), scored = (g: Json) => isGoals(g.home_score) && isGoals(g.away_score), goals = (g: Json, ours: boolean) => Number(home(g) === ours ? g.home_score : g.away_score);
   const age = (g: Json) => dayOf(now) - dayOf(starts(g)!), ends = (g: Json) => +starts(g)! + facts.long * HOUR;
-  const on = (g: Json) => timed(g) && !DONE.test(status(g)) && +now >= +starts(g)! && +now < ends(g);
-  const ended = (g: Json) => DONE.test(status(g)) || (timed(g) ? +now >= ends(g) : age(g) > 0 || (age(g) === 0 && scored(g)));
+  const on = (g: Json) => status(g) !== "finished" && +now >= +starts(g)! && +now < ends(g);
+  const ended = (g: Json) => status(g) === "finished" || +now >= ends(g);
   const result = (g: Json) => { const a = goals(g, true), b = goals(g, false); return `${a > b ? "Beat " : a < b ? "Lost to " : "Drew with "}${foe(g)} ${a}-${b}`; };
 
   // Where we are among them: the last one with a score, one going on now, one that has ended without a score yet, and the next.
@@ -216,14 +230,14 @@ async function team(get: Get, now: Date, c: Config): Promise<Reading> {
     board = waiting;
     Object.assign(r, { pose: "match", headline: over, detail: `Waiting for the score against ${foe(waiting)}`, say: "It's finished! Has anyone got the score?" });
   } else if (nights === 0 && since !== 0) {
-    Object.assign(r, { pose: "matchday", mood: "thrilled", headline: `${foe(next!)} today`, detail: timed(next!) ? `${facts.begins} ${hhmm(starts(next!)!)}` : "", say: "IT'S TODAY! I've got my scarf on. Both ends." });
+    Object.assign(r, { pose: "matchday", mood: "thrilled", headline: `${foe(next!)} today`, detail: `${facts.begins} ${hhmm(starts(next!)!)}`, say: "IT'S TODAY! I've got my scarf on. Both ends." });
   } else if (!last || since >= 14) { // nothing worth remembering: it is about the next one, if there is one
     const soon = nights >= 0 && nights <= 21;
-    r.pose = soon || !told ? "match" : "rest";
-    r.headline = next ? `Next: ${foe(next)}` : told || !last ? "No games just now" : result(last);
-    r.detail = next ? shortDay(starts(next)!) + (timed(next) ? `, ${hhmm(starts(next)!)}` : "") : "";
+    r.pose = soon ? "match" : "rest";
+    r.headline = next ? `Next: ${foe(next)}` : "No games just now";
+    r.detail = next ? `${shortDay(starts(next)!)}, ${hhmm(starts(next)!)}` : "";
     r.say = soon ? "I'm knitting a scarf while we wait." : "Just me and the ball. It's a good listener.";
-    if (!next) board = told ? null : last;
+    if (!next) board = null;
   } else {
     board = last;
     const a = goals(last, true), b = goals(last, false), big = Math.abs(a - b) >= facts.big;
@@ -236,7 +250,7 @@ async function team(get: Get, now: Date, c: Config): Promise<Reading> {
       if (next) board = next;
     }
   }
-  const millis = (g: Json | null) => (g && timed(g) ? +starts(g)! : 0);
+  const millis = (g: Json | null) => (g ? +starts(g)! : 0);
   r.game = {
     kind: r.pose, us, foe: board ? foe(board) : "", home: !board || home(board), score: board && board === last ? [goals(last!, true), goals(last!, false)] : null,
     kick: millis(board), next: millis(next), sleeps: nights, form: form.slice(-5), colours: colours(str(c.colours)), sport,
@@ -304,13 +318,14 @@ async function investments(get: Get, now: Date, c: Config): Promise<Reading> {
   return r;
 }
 
-/** Which of the garden's eight kinds of day it is. A whole portfolio moves less than one company does. */
+/** Which of the garden's nine kinds of day it is. A whole portfolio moves less than one company does. */
 function feel(r: Reading, moved: number, scale: number, shut: boolean) {
   const c = moved / scale, v = r.series;
   let falls = 0;
   for (let i = v.length - 2; i > 0 && v[i] < v[i - 1]; i--) falls++;
   const [pose, mood, say]: [string, Reading["mood"], string] = shut ? ["shut", "calm", "The market's shut. The flowers are having a lie-in."]
     : c >= 3 ? ["bigup", "thrilled", "Look at it GO! It's taller than me!"]
+    : c <= -7 ? ["tears", "poorly", "That was a big one. I had a little cry. Sit with me a minute?"] // rare, and never anybody's fault
     : c <= -3 ? ["bigdown", "poorly", "It's all blowing about. I'm holding on to our flower."]
     : c >= 0.3 && falls >= 3 ? ["rebound", "happy", `It's UP again! After ${falls} days of down!`]
     : wobbly(v, scale) ? ["swing", "calm", "Up, down, up, down. I feel a bit seasick."]

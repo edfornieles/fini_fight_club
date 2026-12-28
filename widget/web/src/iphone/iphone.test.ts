@@ -1,15 +1,19 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { spellOf } from "../spell";
 import type { Config, Done, Reading } from "../native";
 import { feed, pat } from "./care";
-import { colours, covered, felt, read, search, steamPath, windy } from "./sources";
+import { ahead, codeOf, type Fetch, forecast, merge, skyFrom } from "./norway";
+import { colours, covered, felt, look, type Net, read, search, steamPath, type Town, windy } from "./sources";
 import { paint } from "./paint";
 import { lookAt, plan, type State } from "./plan";
 
 // The same questions as SourcesTest.java, CareTest.java and TripsTest.java, with the same answers.
 let web: Record<string, string> = {}, now = new Date(2026, 11, 27, 12, 0);
 const get = async (url: string) => { const k = Object.keys(web).find((x) => url.includes(x)); if (!k) throw new Error("no page"); return web[k]; };
-const ask = (source: string, config: Config = {}, phone = { battery: 100, charging: false }) => read(get, phone, now, source, config);
+const LEEDS: Town = { name: "Leeds", admin1: "England", country_code: "GB", country: "United Kingdom", latitude: 53.79, longitude: -1.55, population: 536280, feature_code: "" };
+const net: Net = { get, sky: async () => { if (!web.sky) throw new Error("no sky"); return JSON.parse(web.sky); }, towns: (q, n) => ("leeds".startsWith(q.toLowerCase()) ? [LEEDS].slice(0, n) : []) };
+const ask = (source: string, config: Config = {}, phone = { battery: 100, charging: false }) => read(net, phone, now, source, config);
 const at = (...a: [number, number, number, number?, number?]) => { now = new Date(a[0], a[1] - 1, a[2], a[3] ?? 12, a[4] ?? 0); };
 const fresh = () => { web = {}; at(2026, 12, 27); };
 const weather = (code: number, temp: number, more = "") => `{"timezone":"UTC","current":{"temperature_2m":${temp},"weather_code":${code}${more}},"daily":{"weather_code":[${code},61],"temperature_2m_max":[9.4,7.6]}}`;
@@ -17,10 +21,10 @@ const weather = (code: number, temp: number, more = "") => `{"timezone":"UTC","c
 describe("readings", () => {
   it("reads the weather", async () => {
     fresh();
-    web["api.open-meteo.com"] = weather(0, 18.4);
+    web.sky = weather(0, 18.4);
     const r = await ask("weather", { value: "53.8,-1.55", label: "Leeds" });
     expect(r).toMatchObject({ headline: "Clear, 18°C", detail: "Tomorrow: rain, 8°C", mood: "happy", sky: "clear", subject: "Leeds" });
-    web["api.open-meteo.com"] = weather(0, -4);
+    web.sky = weather(0, -4);
     expect((await ask("weather", { value: "1,2" })).pose).toBe("cold");
     expect(felt("clear", 31, true)).toBe("clear");
     expect(windy("cloud", 20, 65)).toBe("wind");
@@ -28,7 +32,7 @@ describe("readings", () => {
   it("lets a real warning take over", async () => {
     fresh();
     const t = (s: number) => new Date(now.getTime() + s * 1000).toISOString(), alert = (event: string, severity: string, messageType: string, onset: string, ends: string | null) => ({ properties: { status: "Actual", messageType, event, severity, onset, ends, expires: "2026-12-28T06:00:00Z" } });
-    web["api.open-meteo.com"] = weather(95, 21);
+    web.sky = weather(95, 21);
     web["api.weather.gov"] = JSON.stringify({ features: [alert("Severe Thunderstorm Warning", "Severe", "Alert", t(-600), t(1800)), alert("Tornado Warning", "Extreme", "Alert", t(-600), t(1800))] });
     const norman = { value: "35.22,-97.44", label: "Norman" }, r = await ask("weather", norman);
     expect(r).toMatchObject({ headline: "Tornado warning", sky: "tornado", warn: true });
@@ -38,60 +42,78 @@ describe("readings", () => {
     web["api.weather.gov"] = "not json";
     expect((await ask("weather", norman)).headline).toBe("Stormy, 21°C");
     expect(covered(53.8, -1.55)).toBe(false);
-    web["api.open-meteo.com"] = weather(3, 9, ',"wind_gusts_10m":104.4');
+    web.sky = weather(3, 9, ',"wind_gusts_10m":104.4');
     expect(await ask("weather", { value: "53.8,-1.55", label: "Leeds" })).toMatchObject({ headline: "Very strong wind", warn: true, sky: "wind", detail: "Gusts of 104 km/h. Check your local weather warnings." });
   });
-  const game = (home: string, away: string, hs: number | null, as: number | null, dateEvent: string, more = {}) => ({ idHomeTeam: String(home.length), idAwayTeam: String(away.length), strHomeTeam: home, strAwayTeam: away, intHomeScore: hs === null ? null : String(hs), intAwayScore: as === null ? null : String(as), dateEvent, ...more });
-  const timed = (home: string, away: string, hs: number | null, as: number | null, kick: Date, strStatus: string) => game(home, away, hs, as, kick.toISOString().slice(0, 10), { idEvent: home + away + kick, strStatus, strTimestamp: kick.toISOString().slice(0, 19) });
-  const games = (last: object[] | null, next?: object[] | null) => { web.eventslast = JSON.stringify({ results: last }); if (next === undefined) delete web.eventsnext; else web.eventsnext = JSON.stringify({ events: next }); };
-  const arsenal = (more: Config = {}) => ask("football", { value: "7", label: "Arsenal", ...more });
+  /** A game, as SportScore tells it. A team's address is its name in small letters. */
+  const slug = (team: string) => team.toLowerCase().replace(/&amp;/g, "").replace(/[^a-z]+/g, "-");
+  const played = (home: string, away: string, hs: number | null, as: number | null, kick: Date, status: string) => ({ home, away, home_slug: slug(home), away_slug: slug(away), home_score: hs === null ? null : String(hs), away_score: as === null ? null : String(as), status, url: `/${slug(home)}${slug(away)}${+kick}/`, time: kick.toISOString().replace(".000Z", "+00:00") });
+  const game = (home: string, away: string, hs: number | null, as: number | null, day: string) => played(home, away, hs, as, new Date(`${day}T15:00`), hs === null ? "upcoming" : "finished");
+  const games = (...matches: object[]) => { web["widget/team/"] = JSON.stringify({ matches }); };
+  const arsenal = () => ask("football", { value: "arsenal", label: "Arsenal" });
   it("follows a team", async () => {
     fresh();
-    games([game("Chelsea FC", "Arsenal", 1, 2, "2026-12-26")], [game("Brighton &amp; Hove", "Arsenal", null, null, "2026-12-30")]);
+    games(game("Brighton &amp; Hove", "Arsenal", null, null, "2026-12-30"), game("Chelsea FC", "Arsenal", 1, 2, "2026-12-26"));
     expect(await arsenal()).toMatchObject({ headline: "Beat Chelsea FC 2-1", detail: "Next: Brighton & Hove, Wed 30 Dec", mood: "happy" });
-    games([game("Arsenal", "Chelsea FC", 0, 4, "2026-12-20")]);
+    games(game("Arsenal", "Chelsea FC", 0, 4, "2026-12-26"));
+    expect((await arsenal()).mood).toBe("poorly");
+    games(game("Arsenal", "Chelsea FC", 0, 4, "2026-12-20"));
     expect(await arsenal()).toMatchObject({ headline: "Lost to Chelsea FC 0-4", mood: "calm" });
-    games(null, null);
+    games();
     expect(await arsenal()).toMatchObject({ headline: "No games just now", problem: "" });
   });
   it("follows a match day from breakfast to full time", async () => {
     fresh();
-    const kick = new Date(2026, 11, 27, 15), past = game("Arsenal", "Chelsea FC", 0, 4, "2026-12-26");
-    games([past], [timed("Fulham", "Arsenal", null, null, kick, "NS"), game("Arsenal", "Leeds", null, null, "2026-12-30")]);
-    let r = await arsenal();
-    expect(r).toMatchObject({ pose: "matchday", headline: "Fulham today", detail: "Kick-off 15:00", game: { kick: kick.getTime(), home: false } });
+    const kick = new Date(2026, 11, 27, 15), chelsea = game("Arsenal", "Chelsea FC", 0, 4, "2026-12-26");
+    games(played("Fulham", "Arsenal", null, null, kick, "upcoming"), game("Arsenal", "Leeds", null, null, "2026-12-30"), chelsea);
+    expect(await arsenal()).toMatchObject({ pose: "matchday", headline: "Fulham today", detail: "Kick-off 15:00", game: { kick: kick.getTime(), home: false } });
     now = new Date(kick.getTime() + 50 * 60_000);
-    games([past], [timed("Fulham", "Arsenal", 1, 0, kick, "2H")]);
+    games(played("Fulham", "Arsenal", 1, 0, kick, "live"), chelsea); // a score so far is not a result
     expect(await arsenal()).toMatchObject({ pose: "playing", game: { score: null } });
     now = new Date(kick.getTime() + 125 * 60_000);
-    games([past], [timed("Fulham", "Arsenal", null, null, kick, "NS")]);
+    games(played("Fulham", "Arsenal", null, null, kick, "unknown"), chelsea);
     expect(await arsenal()).toMatchObject({ pose: "match", headline: "Full time" });
-    games([timed("Fulham", "Arsenal", 1, 1, kick, "FT"), past], [timed("Fulham", "Arsenal", null, null, kick, "NS")]);
-    r = await arsenal();
-    expect(r).toMatchObject({ pose: "draw", headline: "Drew with Fulham 1-1", game: { kind: "draw", score: [1, 1], form: "LD" } });
-    games(null, [timed("Fulham", "Arsenal", null, null, new Date(now.getTime() - 1_800_000), "PST"), game("Arsenal", "Leeds", null, null, "2026-12-30")]);
+    games(played("Fulham", "Arsenal", 1, 1, kick, "finished"), chelsea);
+    expect(await arsenal()).toMatchObject({ pose: "draw", headline: "Drew with Fulham 1-1", game: { kind: "draw", score: [1, 1], form: "LD" } });
+    games(played("Fulham", "Arsenal", null, null, new Date(now.getTime() - 1_800_000), "postponed"), game("Arsenal", "Leeds", null, null, "2026-12-30"));
     expect((await arsenal()).headline).toBe("Next: Leeds");
   });
   it("knows a quiet week from a summer, and each sport's own words", async () => {
     fresh();
-    games([game("Arsenal", "Chelsea FC", 0, 3, "2026-12-20")], [game("Arsenal", "Leeds", null, null, "2026-12-31")]);
+    games(game("Arsenal", "Chelsea FC", 0, 3, "2026-12-20"), game("Arsenal", "Leeds", null, null, "2026-12-31"));
     expect(await arsenal()).toMatchObject({ pose: "match", game: { foe: "Leeds", sleeps: 4 } });
     at(2027, 6, 20);
-    games([game("Arsenal", "Chelsea FC", 0, 3, "2026-12-20")], [game("Arsenal", "Leeds", null, null, "2027-08-14")]);
+    games(game("Arsenal", "Leeds", null, null, "2027-08-14"));
     expect(await arsenal()).toMatchObject({ pose: "rest", headline: "Next: Leeds" });
     fresh();
-    games([game("Arsenal", "Eagles FC", 20, 10, "2026-12-26"), game("Somebody", "Else entirely", 1, 0, "2026-12-27")], null);
-    expect((await arsenal({ sport: "gridiron" })).pose).toBe("win");
-    expect((await arsenal({ sport: "hockey" })).say).toBe("20 goals! I've lost my voice!");
-    expect((await arsenal({ sport: "baseball" })).say).toBe("By 10! I've lost my voice!");
+    const giants = (sport: Config["sport"]) => ask("football", { value: "giants", label: "Giants", sport }), won = game("Giants", "Eagles FC", 110, 100, "2026-12-26");
+    games(won, game("Somebody", "Else entirely", 1, 0, "2026-12-27"));
+    expect(await giants("basketball")).toMatchObject({ pose: "win", headline: "Beat Eagles FC 110-100", game: { sport: "basketball" } });
+    expect((await giants("soccer")).pose).toBe("bigwin");
     const kick = new Date(2026, 11, 27, 18);
-    games(null, [timed("Fulham", "Arsenal", null, null, kick, "NS")]);
+    games(won, played("Fulham", "Giants", null, null, kick, "upcoming"));
+    expect((await giants("basketball")).detail).toBe("Tip-off 18:00");
+    now = new Date(kick.getTime() + 150 * 60_000);
+    expect((await giants("basketball")).pose).toBe("playing");
     now = new Date(kick.getTime() + 170 * 60_000);
-    expect((await arsenal({ sport: "basketball" })).headline).toBe("Final");
-    games(null, [game("Fulham", "Arsenal", null, null, "2026-12-29", { strTimestamp: "2026-12-29T00:00:00", dateEventLocal: "2026-12-28", strTimeLocal: "19:00:00" })]);
-    expect((await arsenal({ sport: "basketball" })).game!.kick).toBe(Date.parse("2026-12-29T00:00:00Z"));
+    expect((await giants("basketball")).headline).toBe("Final");
+    for (const waiting of ["gridiron", "baseball", "hockey"] as const) expect(await giants(waiting)).toMatchObject({ mood: "calm", problem: expect.stringMatching(/^No .+ scores just now$/) });
     expect(colours("#132257,#101f50")).toEqual(["#132257", "#ffffff"]);
     expect(colours("#ffffff,")).toEqual(["#ffffff", "#33415c"]);
+  });
+  const found = (...names: string[]) => JSON.stringify({ teams: names.map((name) => ({ name, slug: slug(name) })), players: [{ name: "Noah Leeds" }] });
+  it("offers a club before its youth sides, and finds an old number by its name", async () => {
+    fresh();
+    web["limit=8&sport=football"] = found("Leeds United", "Leeds United U21", "Leeds United FC Women", "Leeds United XI", "Leeds Utd (R)");
+    web["limit=8&sport=basketball"] = found("Leeds Force");
+    expect((await search(net, "football", "leeds")).map((t) => [t.sport, t.value])).toEqual([["soccer", "leeds-united"], ["soccer", "leeds-united-fc-women"], ["basketball", "leeds-force"]]);
+    games(game("Arsenal", "Chelsea FC", 2, 0, "2026-12-26"));
+    web["limit=8&sport=football"] = found("Arsenal Tula", "Arsenal");
+    delete web["limit=8&sport=basketball"];
+    web["limit=8&sport=basketball"] = found();
+    expect((await ask("football", { value: "133604", label: "Arsenal" })).headline).toBe("Beat Chelsea FC 2-0");
+    web["limit=8&sport=football"] = found();
+    expect((await ask("football", { value: "133604", label: "Arsenal" })).problem).toBeTruthy();
   });
   const chart = (currency: string, price: number, close: (number | null)[], day?: string, ahead = 0) => JSON.stringify({ chart: { result: [{ meta: { currency, regularMarketPrice: price, chartPreviousClose: 1, ...(day ? { regularMarketTime: Date.parse(`${day}Z`) / 1000 - ahead * 3600, gmtoffset: ahead * 3600 } : {}) }, indicators: { quote: [{ close }] } }] } });
   it("grows a garden from prices", async () => {
@@ -99,7 +121,7 @@ describe("readings", () => {
     const apple = () => ask("company", { value: "AAPL", label: "Apple Inc." });
     web["chart/AAPL"] = chart("USD", 206, [190, null, 200, 206]);
     expect(await apple()).toMatchObject({ subject: "Apple", headline: "Up 3.0% today", detail: "$206.00 a share", series: [190, 200, 206] });
-    for (const [pose, ...v] of [["bigup", 100, 101, 105], ["up", 100, 101, 102], ["level", 100, 101, 101.1], ["down", 100, 101, 100], ["bigdown", 100, 101, 96], ["rebound", 110, 108, 106, 104, 105], ["swing", 100, 104, 99, 103, 98, 102, 100]] as [string, ...number[]][]) {
+    for (const [pose, ...v] of [["bigup", 100, 101, 105], ["up", 100, 101, 102], ["level", 100, 101, 101.1], ["down", 100, 101, 100], ["bigdown", 100, 101, 96], ["bigdown", 100, 100, 93.5], ["tears", 100, 100, 92.9], ["rebound", 110, 108, 106, 104, 105], ["swing", 100, 104, 99, 103, 98, 102, 100]] as [string, ...number[]][]) {
       web["chart/AAPL"] = chart("USD", v[v.length - 1], v);
       expect((await apple()).pose).toBe(pose);
     }
@@ -124,13 +146,11 @@ describe("readings", () => {
     at(2026, 12, 27, 10);
     expect(await ask("investments", two)).toMatchObject({ headline: "Up 0.5% on Wednesday", pose: "shut" });
   });
-  it("offers only shares and funds, and only sports with a ground", async () => {
+  it("offers only shares and funds", async () => {
     fresh();
     web["finance/search"] = JSON.stringify({ quotes: [{ symbol: "BTC-USD", quoteType: "CRYPTOCURRENCY" }, { symbol: "AAPL", shortname: "Apple Inc.", quoteType: "EQUITY" }, { symbol: "BTCC-B.TO", shortname: "Purpose Bitcoin ETF", quoteType: "ETF" }, { symbol: "VUSA.L", quoteType: "ETF" }] });
-    expect(await search(get, "company", "a stock")).toHaveLength(1);
-    expect(await search(get, "investments", "a stock")).toHaveLength(2);
-    web.searchteams = JSON.stringify({ teams: [{ idTeam: "7", strSport: "Ice Hockey", strTeam: "New York Rangers" }, { idTeam: "8", strSport: "Rugby", strTeam: "Rangers" }] });
-    expect(await search(get, "football", "rangers")).toMatchObject([{ sport: "hockey", value: "7" }]);
+    expect(await search(net, "company", "a stock")).toHaveLength(1);
+    expect(await search(net, "investments", "a stock")).toHaveLength(2);
   });
   it("reads Steam and chess", async () => {
     fresh();
@@ -156,6 +176,70 @@ describe("readings", () => {
   it("says what the Android widget says", () => {
     const java = readFileSync(new URL("../../../android/app/src/main/java/boo/fini/widget/Sources.java", import.meta.url), "utf8"), ours = readFileSync(new URL("./sources.ts", import.meta.url), "utf8");
     for (const [, line] of java.matchAll(/r\.say = "((?:[^"\\]|\\.)+)";/g)) expect(ours, line).toContain(line);
+  });
+});
+
+describe("Norway's forecast", () => {
+  const LONDON = "Europe/London", LAT = 53.8, LNG = -1.55, H = 3_600_000;
+  /** Two and a half days of hours, then every six for a week, as Norway sends it. */
+  const met = (from: number, symbol_code: string, temp: number, rain: number) => ({ properties: { timeseries: Array.from({ length: 88 }, (_, i) => {
+    const next = { summary: { symbol_code }, details: { precipitation_amount: rain * (i < 60 ? 1 : 6), probability_of_precipitation: 90 } };
+    return { time: new Date(from + (i < 60 ? i : 60 + (i - 60) * 6) * H).toISOString().replace(".000", ""), data: { instant: { details: { air_temperature: temp + (i < 60 ? 0 : i % 2), wind_speed: 5, wind_from_direction: 270, relative_humidity: 80, cloud_area_fraction: rain ? 100 : 0 } }, ...(i < 60 ? { next_1_hours: next } : {}), ...(i < 87 ? { next_6_hours: next } : {}) } };
+  }) } });
+  it("comes out in the chat's shape", () => {
+    const at = Date.parse("2026-07-01T09:20:00Z"), f = forecast(merge(null, met(Date.parse("2026-07-01T09:00:00Z"), "lightrainshowers_day", 14.6, 0.5), at, LAT, LNG, LONDON), at, 1, 9, LAT, LNG, LONDON);
+    expect(f).toMatchObject({ utc_offset_seconds: 3600, current: { weather_code: 80, wind_speed_10m: 18, gusts_guessed: true } });
+    for (const v of Object.values(f.hourly) as unknown[][]) expect(v).toHaveLength(240);
+    for (const v of Object.values(f.daily) as unknown[][]) expect(v).toHaveLength(10);
+    expect(f.hourly.time[0]).toBe("2026-06-30T00:00");
+    expect([f.hourly.temperature_2m[5], f.daily.precipitation_sum[0]]).toEqual([null, null]); // yesterday isn't known on the first day
+    expect(f.daily.precipitation_sum[6]).toBeCloseTo(12); // a day of six-hour steps rains as much as one of hours
+    expect(f.daily.sunrise[1]).toMatch(/^2026-07-01T04:4/);
+    expect(f.daily.sunset[1]).toMatch(/^2026-07-01T21:4/);
+  });
+  it("turns its names into our numbers", () => {
+    expect(["clearsky_day", "fair_night", "partlycloudy_polartwilight", "cloudy", "fog", "lightrain", "rain", "heavyrain", "lightrainshowers_day", "heavyrainshowers_night", "lightsnow", "snow", "heavysnowshowers_day", "sleet", "heavyrainandthunder", "lightssnowshowersandthunder_day"].map(codeOf))
+      .toEqual([0, 1, 2, 3, 45, 61, 63, 65, 80, 82, 71, 73, 86, 66, 95, 95]);
+  });
+  const phone = () => {
+    const files: Record<string, string> = {}, p = { asked: [] as string[], sent: "" as string | null };
+    const get: Fetch = async (url, since) => { p.asked.push(`${url} ${since}`); if (p.sent === null) throw new Error("no signal"); return { text: p.sent, changed: "Mon", next: 0 }; };
+    const sky = (patience = 0) => skyFrom(get, { load: (n) => files[n] ?? null, save: (n, t) => void (files[n] = t) }, () => LONDON, patience);
+    return Object.assign(p, { sky });
+  };
+  it("asks when the last one has run out, and the widget seldom", async () => {
+    const p = phone(), app = p.sky(), widget = p.sky(3 * H), t = Date.parse("2026-12-28T10:00:00Z"), ask = (s: typeof app, hours: number) => s(LAT, LNG, 1, 9, new Date(t + hours * H));
+    p.sent = JSON.stringify(met(t, "rain", 9, 1));
+    await ask(app, 0);
+    expect(p.asked).toEqual(["https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=53.80&lon=-1.55 "]);
+    await ask(app, 0.5);
+    await ask(widget, 2.5);
+    expect(p.asked).toHaveLength(1);
+    p.sent = null;
+    expect((await ask(widget, 20)).current.weather_code).toBe(63);
+    expect(p.asked[1]).toMatch(/ Mon$/);
+    await expect(p.sky()(95, 0, 1, 9, new Date(t))).rejects.toThrow();
+  });
+  it("remembers a fortnight of rain", async () => {
+    const p = phone(), sky = p.sky();
+    let t = Date.parse("2026-11-01T09:00:00Z"), f: any;
+    for (let day = 0; day < 20; day++, t += 24 * H) { p.sent = JSON.stringify(met(t, day < 13 ? "clearsky_day" : "rain", 9, day < 13 ? 0 : 1)); f = await sky(LAT, LNG, 60, 7, new Date(t)); }
+    expect(f.daily.time).toHaveLength(67);
+    const [kind, days] = spellOf(f.daily, 60, "rain");
+    expect(kind).toBe("long");
+    expect([6, 7]).toContain(days);
+    t -= 24 * H;
+    expect(spellOf((await sky(LAT + 5, LNG, 60, 7, new Date(t))).daily, 60, "rain")[0]).toBe(""); // a new town has nothing to remember yet
+  });
+  it("knows the clocks, at sea too", () => {
+    expect([ahead("Asia/Kolkata", 0), ahead("-3", 0), ahead(LONDON, Date.parse("2026-07-01T00:00Z"))]).toEqual([5.5 * H, -3 * H, H]);
+  });
+  it("answers the chat, and nobody else", async () => {
+    fresh();
+    web.sky = weather(0, 5);
+    expect(await look(net, "https://api.open-meteo.com/v1/forecast?latitude=53.8&longitude=-1.55&forecast_days=9", now)).toHaveProperty("current");
+    expect(await look(net, "https://geocoding-api.open-meteo.com/v1/search?count=1&name=Leeds", now)).toMatchObject({ results: [{ country_code: "GB" }] });
+    for (const bad of ["https://api.open-meteo.com.example.com/v1/forecast?latitude=1&longitude=1&forecast_days=9", "file:///etc/hosts", "https://api.open-meteo.com/v1/forecast?latitude=1"]) await expect(look(net, bad, now)).rejects.toThrow();
   });
 });
 
@@ -199,13 +283,13 @@ describe("the plan for the next hours", () => {
   it("tells the time by itself", async () => {
     const { entries } = await plan({ finis: [8], favourite: 8 }, 8, "", null, new Date(2026, 5, 1, 10, 0));
     expect(entries.map((e) => e.look.headline)).toContain("Having a look");
-    const day = await read(get, { battery: 100, charging: false }, new Date(2026, 5, 1, 10, 0), "daylight", {});
+    const day = await read(net, { battery: 100, charging: false }, new Date(2026, 5, 1, 10, 0), "daylight", {});
     expect((await plan({ finis: [8], favourite: 8 }, 8, "", day, new Date(2026, 5, 1, 10, 0))).entries.map((e) => e.look.headline)).toEqual(expect.arrayContaining(["Good morning", "Good afternoon", "Good evening"]));
   });
   it("asks for the pack first", () => { expect(lookAt({}, 0, "", null, new Date()).headline).toBe("Tap to open your pack"); });
   it("only draws pictures that exist", () => {
     const has = (n: string) => existsSync(new URL(`../../public/worlds/${n}.webp`, import.meta.url));
-    for (const source of ["weather", "football", "company", "steam", "countdown"]) for (const sky of ["rain", "snow", "frost", "tornado"]) for (const pose of ["up", "shut", "win", "bigloss", "playing"]) for (const t of ["2026-12-27T12:00:00Z", "2026-12-27T16:20:00Z", "2026-12-27T23:30:00Z"]) {
+    for (const source of ["weather", "football", "company", "steam", "countdown"]) for (const sky of ["rain", "snow", "frost", "tornado"]) for (const pose of ["up", "shut", "tears", "down", "win", "bigloss", "playing"]) for (const t of ["2026-12-27T12:00:00Z", "2026-12-27T16:20:00Z", "2026-12-27T23:30:00Z"]) {
       const l = lookAt({ ...state, links: { 7: { source, config: TWO } } }, 7, "", { ...rain, sky, pose, series: [1, 3, 2, 5, 4, 6, 3, 8, 9] }, new Date(t));
       for (const m of paint(l, 364, 382).far) if (m.do === "picture") expect(has(m.name) || (!!m.or && has(m.or)), m.name).toBe(true);
     }

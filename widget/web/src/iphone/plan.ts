@@ -9,14 +9,14 @@ import { specialAt } from "../seasons";
 import { clockTime, minuteOf, tripNow } from "../trips";
 import type { Larder } from "./care";
 import { airOf, type Light, lightOf, sceneOf } from "./paint";
-import { read } from "./sources";
+import { type Net, read } from "./sources";
 
 /** The part of the saved game the widget reads. See game.ts. */
 export type State = { finis?: number[]; favourite?: number; called?: Record<string, string>; links?: Record<string, Link>; met?: number; unwrapped?: number; out?: string[]; still?: boolean; larder?: Larder };
 export type Look = {
   /** 0 before the first pack. */ fini: number; name: string; title: string; headline: string; detail: string; say: string; warn: boolean;
   source: string; pose: string; /** The pose of its news alone, and the numbers behind it, for the scenery. */ news: string; series: number[]; scene: string; phase: DayPhase; light: Light; air: string; finds: string[]; hung: boolean;
-  /** Hold everything still. */ still: boolean; /** The town it is in, and whether there is another to go to. */ town: string; travels: boolean;
+  /** Hold everything still. */ still: boolean; /** The town it is in, and whether there is another to go to. */ town: string; travels: boolean; /** Scores are on it, so it says whose they are. */ scores: boolean;
 };
 export type Entry = { at: number; look: Look };
 
@@ -33,10 +33,13 @@ export function nextTown(link: Link): string {
   return all.length < 2 ? "" : all[(all.findIndex((t) => t.value === link.config.value) + 1) % all.length].value;
 }
 
+/** The same pose with that sport's own ball, for the ones that have a ball (props.ts). */
+const withBall = (pose: string, r: Reading | null) => { const s = r?.game?.sport ?? "soccer"; return s !== "soccer" && /^(match|matchday|rest)$/.test(pose) ? pose + s : pose; };
+
 export function lookAt(s: State, fini: number, town: string, r: Reading | null, now: Date): Look {
   const link = linkOf(s, fini, town), { source } = link, part: DayPart = lightAt(now, link, s.links ?? {}), phase = PAINTING[part], still = !!s.still;
-  const place = { source, phase, finds: s.out ?? [], hung: specialAt(now) === "lights", still, town: source === "weather" ? link.config.value ?? "" : "", travels: !!nextTown(link), news: r?.pose ?? "", series: r?.series ?? [] };
-  if (!fini) return { ...place, fini: 0, name: "Finiboo", title: "Finiboo", headline: "Tap to open your pack", detail: "", say: "Is it time?", warn: false, pose: "", scene: "meadow", light: [1, 1, 1], air: isDark(part) ? "glow" : "", finds: [], news: "", series: [] };
+  const place = { source, phase, finds: s.out ?? [], hung: specialAt(now) === "lights", still, town: source === "weather" ? link.config.value ?? "" : "", travels: !!nextTown(link), news: r?.pose ?? "", series: r?.series ?? [], scores: !!r?.game };
+  if (!fini) return { ...place, fini: 0, name: "Finiboo", title: "Finiboo", headline: "Tap to open your pack", detail: "", say: "Is it time?", warn: false, pose: "", scene: "meadow", light: [1, 1, 1], air: isDark(part) ? "glow" : "", finds: [], news: "", series: [], scores: false };
   const name = s.called?.[fini] ?? "Finiboo", minute = minuteOf(now), hour = hourAt(now, link, r), scene = sceneOf(source, r), warn = !!r?.warn;
   // Out on its daily adventure, about to go, or just back with something. Only the favourite goes. A warning comes before any adventure.
   const trip = fini === s.favourite ? tripNow(fini, minute, (s.finis?.length ?? 0) < 2 ? 0 : s.met ?? 0, s.unwrapped ?? 0) : null;
@@ -46,8 +49,8 @@ export function lookAt(s: State, fini: number, town: string, r: Reading | null, 
   return {
     ...place, fini, name, warn, scene, light: lightOf(scene, phase), air: still ? "" : airOf(scene, phase),
     title: away ? `${name} is out` : r?.subject ? `${name} · ${r.subject}` : place.town ? `${name} · ${link.config.label ?? ""}` : name,
-    headline: r?.headline ?? "Having a look", detail: r?.detail ?? "", say: told || (r ? r.say : "Ooh. Let me look."),
-    pose: warn ? own : away || packing ? "packed" : parcel ? "parcel" : own,
+    headline: r?.headline ?? "Having a look", detail: r?.detail ?? "", say: told || (!r ? "Ooh. Let me look." : own === "asleep" ? "Zzz." : r.say),
+    pose: warn ? own : away || packing ? "packed" : parcel ? "parcel" : withBall(own, r),
   };
 }
 
@@ -68,7 +71,7 @@ export async function plan(s: State, fini: number, town: string, r: Reading | nu
   return { entries, again: Math.min(...soon) };
 }
 const NO_PHONE = { battery: 100, charging: false };
-const nowhere = () => Promise.reject(new Error("nothing to fetch"));
+const no = () => Promise.reject(new Error("nothing to fetch")), nowhere: Net = { get: no, sky: no, towns: () => [] };
 
 /** What it does when it is touched, before it goes back to its day. */
 export const REACT_MS = 2600;

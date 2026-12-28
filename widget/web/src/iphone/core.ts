@@ -1,18 +1,22 @@
 /** Everything the iPhone's own code asks, in one small file that runs without a page (Core.swift). Values go in and out as JSON, so
- *  nothing here can be half understood on the other side. Anything slow answers through `reply`, and `get` fetches a page as text. */
+ *  nothing here can be half understood on the other side. Anything slow answers through `reply`. */
 import type { Done, Link, Reading } from "../native";
 import { feed, pat } from "./care";
 import { type Look, linkOf, nextTown, plan, REACT_MS, reacting, type State, whoIs } from "./plan";
 import { paint } from "./paint";
-import { type Get, look, type Phone, read, search } from "./sources";
+import { type Fetch, skyFrom } from "./norway";
+import { look, type Net, type Phone, read, search, type Town } from "./sources";
 
-declare const fetchText: (url: string, ok: (text: string) => void, no: (why: string) => void) => void;
-const get: Get = (url) => new Promise((ok, no) => fetchText(url, ok, (why) => no(new Error(why))));
+// What Core.swift lends it. `patience` is how many milliseconds a forecast is good enough for: none in the app, a few hours in the widget.
+declare const fetchText: (url: string, since: string, ok: (text: string | null, changed: string, next: number) => void, no: (why: string) => void) => void;
+declare const loadFile: (name: string) => string | null, saveFile: (name: string, text: string) => void, findTowns: (q: string, count: number) => string, zoneAt: (lat: number, lng: number) => string, patience: number;
+const page: Fetch = (url, since) => new Promise((ok, no) => fetchText(url, since, (text, changed, next) => ok({ text, changed, next }), (why) => no(new Error(why))));
+const net = (): Net => ({ get: async (url) => (await page(url, "")).text ?? "", sky: skyFrom(page, { load: loadFile, save: saveFile }, zoneAt, patience), towns: (q, count) => JSON.parse(findTowns(q, count)) as Town[] });
 
 type Asks = {
   read: { source: string; config: Link["config"]; phone: Phone; now: number };
   search: { source: string; q: string };
-  look: { url: string };
+  look: { url: string; now: number };
   plan: { state: State; fini: number; town: string; reading: Reading | null; now: number; touched?: { pose: string; say: string; at: number } | null };
   link: { state: State; fini: number; town: string };
   feed: { state: State; done: Done[]; fini: number; now: number };
@@ -20,9 +24,9 @@ type Asks = {
   paint: { look: Look; w: number; h: number };
 };
 const answers: { [K in keyof Asks]: (a: Asks[K]) => unknown } = {
-  read: (a) => read(get, a.phone, new Date(a.now), a.source, a.config ?? {}),
-  search: (a) => search(get, a.source, a.q),
-  look: (a) => look(get, a.url),
+  read: (a) => read(net(), a.phone, new Date(a.now), a.source, a.config ?? {}),
+  search: (a) => search(net(), a.source, a.q),
+  look: (a) => look(net(), a.url, new Date(a.now)),
   async plan(a) {
     const fini = whoIs(a.state, a.fini), out = await plan(a.state, fini, a.town, a.reading, new Date(a.now)), t = a.touched, first = out.entries[0], left = t ? t.at + REACT_MS - a.now : 0;
     if (t && first && left > 0) out.entries.splice(0, 1, { at: a.now, look: reacting(first.look, t.pose, t.say) }, { at: a.now + left, look: first.look });
