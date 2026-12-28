@@ -2453,6 +2453,103 @@ def lift(arm):
     checks(arm, "Fin_Bone_Hand_L", (48, 62, 84, 96, 104, 131, 140, 214))
     return P.act
 
+def curl(arm):
+    """Two dumbbells. Eyes them up, and down it goes for them (f34). Curls one, then the other (f56-108), faster (f108-140), then both at once, twice (f140-172). Up they go, out to the sides (f190), and it shakes.
+    One arm starts to go (f206-222), and it hauls it back. Down (f262), and then it shakes its arms out (f278-306)."""
+    n = 320
+    HANG, UP, OUT, DOWN = (16, -8, -14), (8, -16, -128), (112, 34, -14), (24, -34, -6)
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, nod, turn, tilt, crouch
+        (0,   10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10),
+        (10,  14, -10, -20,  14, -10, -20,   6,  12,  22,  0, .16),      # that one
+        (20,  14, -10, -20,  14, -10, -20,   6,  12, -22,  0, .16),      # and that one
+        (34, *DOWN, *DOWN, 34, -16,   0,  0, 1.24),                      # got them
+        (38, *DOWN, *DOWN, 34, -16,   0,  0, 1.24),
+        (48, *HANG, *HANG, -2,  -4,   0,  0, .06),
+        (56, *HANG, *HANG,  0,  -4,   0,  0, .12),
+        (68,  *UP,  *HANG,  2,   2,  16,  6, .10),                       # one
+        (80, *HANG, *HANG,  0,  -2,   0,  0, .16),
+        (92, *HANG, *UP,    2,   2, -16, -6, .10),                       # two
+        (104, *HANG, *HANG, 0,  -2,   0,  0, .16),
+        (111, *UP,  *HANG,  2,  -2,  10,  5, .06),                       # three four five six
+        (118, *HANG, *UP,   2,  -2, -10, -5, .06),
+        (125, *UP,  *HANG,  2,  -2,  10,  5, .06),
+        (132, *HANG, *UP,   2,  -2, -10, -5, .06),
+        (142, *HANG, *HANG, 6,   4,   0,  0, .34),
+        (150, *UP,  *UP,   -6,  -8,   0,  0, .04),                       # both
+        (160, *HANG, *HANG, 6,   4,   0,  0, .34),
+        (168, *UP,  *UP,   -6,  -8,   0,  0, .04),                       # and both
+        (180, *UP,  *UP,    8,   6,   0,  0, .66),
+        (190, *OUT, *OUT, -10, -14,   0,  0, -.24),                      # UP
+        (204, *OUT, *OUT, -10, -14,   0,  0, -.10),
+        (216, 66, -24, -20, *OUT,  -2,   4,  26,  14, .24),              # oh no
+        (222, 62, -24, -20, *OUT,  -2,   4,  26,  15, .28),
+        (232, *OUT, *OUT, -10, -14,   0,  0, -.20),                      # no you don't
+        (240, *OUT, *OUT, -10, -14,   0,  0, -.10),
+        (250, *HANG, *HANG, 4,   2,   0,  0, .30),
+        (262, *DOWN, *DOWN, 34, -16,  0,  0, 1.24),                      # there
+        (266, *DOWN, *DOWN, 34, -16,  0,  0, 1.24),
+        (278, 34, -24, -30,  34, -24, -30,  -4,  -6,  0,  0, .10),
+        (304, 34, -24, -30,  34, -24, -30,  -2,  -8,  0,  0, .10),
+        (320, 10,   0, -10,  10,   0, -10,   2,  -4,  0,  0, .10),
+    ]
+    P = Pose(arm, "fin_custom_curl", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, hd, turn, tilt, cr = keyed(K, f)
+        shake = math.sin(f / 1.1 * math.pi) * (.5 * bell(f, 140, 172) + 1.2 * bell(f, 186, 246))
+        loose = math.sin((f - 278) / 3 * math.pi) * bell(f, 276, 307) ** .5 if 276 < f < 307 else 0
+        rots = upright(lo + shake * 1.4 + loose * 14, lf, le - loose * 16, ro - shake * 1.4 - loose * 14, rf, re + loose * 16, sp, hd + shake, turn, tilt + shake * .6 + loose * 2, cr, hip=loose * 3)
+        rots["Fin_Bone_Belly_001"] = [(X, loose * D(3) + bell(f, 260, 272) * D(6))]
+        stood(P, f, rots, cr, up=abs(loose) * .012, sq=-bell(f, 34, 42) * .04 + bell(f, 186, 200) * .05 - bell(f, 260, 270) * .05)
+    checks(arm, "Fin_Bone_Hand_L", (34, 48, 68, 150, 190, 216, 262)); checks(arm, "Fin_Bone_Hand_R", (34, 190))
+    return P.act
+
+def kettle(arm):
+    """Takes hold of it in both paws (f24) and swings it: a bit (f58), higher (f84), much too high (f110). It goes round, and takes the Finiboo with it, twice (f124-168). Down it lands (f180).
+    The world carries on turning (f184-226). Again! (f236)."""
+    n = 270
+    HOLD, HANG = (-30, -46, -30), (-32, -36, -34)
+    def fling(up): return (-32, -36 - up * 48, -34 + up * 10)
+    K = [
+        (0,   10,   0, -10,  10,   0, -10,   2,  -4,   0,  0, .10),
+        (12,   0, -26, -30,   0, -26, -30,  10,  14,   0,  5, .20),
+        (24, *HOLD, *HOLD, 36, -18,   0,  0, 1.00),                      # got it
+        (28, *HOLD, *HOLD, 36, -18,   0,  0, 1.00),
+        (40, *HANG, *HANG, -2,   2,   0,  0, .10),
+        (47, *HANG, *HANG, 16,  -2,   0,  0, .55),
+        (58, *fling(.5), *fling(.5), -4, -4, 0,  0, .04),                # a bit
+        (71, *HANG, *HANG, 20,  -4,   0,  0, .66),
+        (84, *fling(.8), *fling(.8), -8, -6, 0,  0, -.10),               # higher
+        (97, *HANG, *HANG, 24,  -6,   0,  0, .80),
+        (110, *fling(1.15), *fling(1.15), -13, -10, 0, 0, -.32),         # whoa
+        (122, *fling(.6), *fling(.6), 6, 0,  0,  0, .40),
+        (132, *fling(1), *fling(1), -15, 6,  0,  0, .08),                # and off it goes
+        (160, *fling(1), *fling(1), -15, 6,  0,  0, .08),
+        (170, *fling(.4), *fling(.4), 8, -4, 0,  0, .40),
+        (180, *HOLD, *HOLD, 36, -18,   0,  0, 1.00),                     # clonk
+        (186, *HOLD, *HOLD, 32, -16,   0,  0, .96),
+        (196,  40, -20, -10,  40, -20, -10,  0,  -2,   0,  0, .14),
+        (224,  40, -20, -10,  40, -20, -10,  0,  -2,   0,  0, .14),
+        (234,  30, -70, -60,  30, -70, -60, -6, -10,   0,  0, .30),
+        (242, 120, -30, -20, 120, -30, -20, -10, -14,  0,  0, -.10),     # again!
+        (254, 116, -30, -20, 116, -30, -20, -8, -12,   0,  0, -.04),
+        (270,  10,   0, -10,  10,   0, -10,   2,  -4,  0,  0, .10),
+    ]
+    P = Pose(arm, "fin_custom_kettle", n)
+    for f in range(n + 1):
+        lo, lf, le, ro, rf, re, sp, hd, turn, tilt, cr = keyed(K, f)
+        round_ = ease((f - 122) / 48) * 2 * math.pi * 2
+        going = bell(f, 122, 170)
+        dizzy = bell(f, 184, 230) ** .6 if 184 < f < 230 else 0
+        w = (f - 184) / 21 * 2 * math.pi
+        patter = math.sin((f - 122) / 3.4 * math.pi) * going
+        rots = upright(lo + dizzy * 10 * math.sin(w), lf, le, ro - dizzy * 10 * math.sin(w), rf, re, sp + dizzy * 7 * math.cos(w), hd + dizzy * 9 * math.cos(w + .6), turn, tilt + dizzy * 11 * math.sin(w + .6), cr,
+                       {"L": max(0, patter) * .5, "R": max(0, -patter) * .5}, hip=dizzy * 6 * math.sin(w))
+        rots["Fin_Bone_Pelvis"] = [(Y, D(dizzy * 6 * math.sin(w))), (Z, round_)]
+        rots["Fin_Bone_Belly_001"] = [(X, bell(f, 178, 190) * D(8))]
+        stood(P, f, rots, cr, up=bell(f, 126, 166) * .05 + abs(patter) * .015 + bell(f, 236, 246) * .10, x=dizzy * .03 * math.sin(w), sq=-bell(f, 178, 188) * .06 + going * .05)
+    checks(arm, "Fin_Bone_Hand_L", (24, 40, 58, 84, 110, 146, 180)); checks(arm, "Fin_Bone_Hand_R", (24, 58, 146))
+    return P.act
+
 def limber(arm):
     """Sits down (f20), legs out, and goes for its toes. Bounce, bounce (f44, f56): nowhere near. Looks at them. A big breath (f76), and reeeach (f84-104): got one (f106)! Wriggles it, thrilled (f108-126).
     Then a lean that way (f140-156) and the other (f164-180), and up it hops (f196-214)."""
@@ -2628,7 +2725,7 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("sneeze", sneeze), ("hum", hum), ("plop", plop),
                    ("march", march), ("cosy", cosy), ("cocoa", cocoa), ("nod", nod), ("welcome", welcome), ("knock", knock), ("breathe", breathe),
                    ("sip", sip), ("mooncup", mooncup), ("cantwait", cantwait),
-                   ("jog", jog), ("puff", puff), ("flop", flop), ("heart", heart), ("lift", lift), ("limber", limber), ("balance", balance), ("sore", sore)):
+                   ("jog", jog), ("puff", puff), ("flop", flop), ("heart", heart), ("lift", lift), ("curl", curl), ("kettle", kettle), ("limber", limber), ("balance", balance), ("sore", sore)):
     if name in WANT:
         built[name] = make(arm)
 for k, act in built.items():

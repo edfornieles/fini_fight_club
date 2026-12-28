@@ -31,14 +31,6 @@ export const cushion = () => group([0, 0, 0], m(soft(0.62, 0.17, 0.52, 0.085), s
   ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => m(ball(0.036), skin("#fff1dc", 0.8), [x * 0.3, 0.07, z * 0.25])),
   m(cut((s) => { s.moveTo(0, -0.07); s.bezierCurveTo(-0.13, 0.01, -0.065, 0.1, 0, 0.038); s.bezierCurveTo(0.065, 0.1, 0.13, 0.01, 0, -0.07); }, 0.004, 0.004), skin("#fff1dc", 0.8), [0, 0.176, 0.12], [-Math.PI / 2, 0, 0]));
 
-/** A bar and two great big weights, much too heavy for it. The middle of the bar is the middle, and they are 0.23 round. */
-export function barbell(): Group {
-  const weight = (k: number, r: number, wide: number, colour: string, x: number) => m(lathe([[0, -wide / 2], [r * 0.8, -wide / 2], [r, -wide / 2 + 0.03], [r, wide / 2 - 0.03], [r * 0.8, wide / 2], [0, wide / 2]]), skin(colour, 0.45), [k * x, 0, 0], [0, 0, Math.PI / 2]);
-  const end = (k: number) => [weight(k, 0.23, 0.12, "#ff7f8f", 0.76), weight(k, 0.165, 0.09, "#ffc04d", 0.875), m(rod(0.05, 0.05), "#8f96ad", [k * 0.94, 0, 0], [0, 0, Math.PI / 2]), m(cut(star(0.1), 0.012), skin("#fff4d6", 0.5, 0.35), [k * 0.925, 0, 0], [0, (k * Math.PI) / 2, 0]),
-    ...[0, 1, 2, 3, 4, 5].map((i) => m(ball(0.022), "#ffd9de", [k * 0.698, Math.cos(i * 1.047) * 0.155, Math.sin(i * 1.047) * 0.155], [0, 0, 0], [0.5, 1, 1]))];
-  return group([0, 0, 0], m(rod(0.026, 1.86), skin("#aab2c8", 0.3, 0.1), [0, 0, 0], [0, 0, Math.PI / 2]), ...end(-1), ...end(1));
-}
-
 /** Somewhere soft to stretch. One end has not quite unrolled. */
 export const mat = () => group([0, 0, 0], m(soft(1.62, 0.03, 1.02, 0.014), skin("#7fd0c4", 0.95), [0, 0.012, 0.1]), m(soft(1.5, 0.006, 0.9, 0.003), skin("#a9e4d9", 0.95), [0, 0.029, 0.1]), m(rod(0.06, 1.02), skin("#7fd0c4", 0.95), [0.82, 0.062, 0.1], [Math.PI / 2, 0, 0]), ...[-1, 1].map((k) => m(rod(0.034, 0.012), "#5fb4a8", [0.82, 0.062, 0.1 + k * 0.512], [Math.PI / 2, 0, 0])),
   m(cut(star(0.13), 0.002, 0.001), skin("#e9fbf5", 0.9), [-0.58, 0.034, 0.42], [-Math.PI / 2, 0, 0.3]));

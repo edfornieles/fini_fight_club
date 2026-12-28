@@ -9,7 +9,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { part: [wings] } }
+    strategy: { fail-fast: false, matrix: { part: [a, b, c, d, e] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

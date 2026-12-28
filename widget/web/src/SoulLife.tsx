@@ -15,13 +15,14 @@ import { type StarApi, Starry } from "../../../src/components/three/weather/Star
 import { Butterfly, type Flight, Sunny } from "../../../src/components/three/weather/Sunny";
 import { Windy } from "../../../src/components/three/weather/Windy";
 import { isDark } from "../../../src/lib/dayparts";
-import { BALANCE, BASK, BORED, BREATHE, CANTWAIT, CHEER, COCOA, COSY, DROWSY, FLOP, FRET, GALE, GAZE, GIGGLE, HEART, HELLO, HUM, JOG, KNOCK, LIFT, LIMBER, MARCH, MOOD_CLIP, MOONCUP, NOD, PLOP, PUFF, SIP, SORE, STRETCH, SURPRISE, TILTS, TWIRL, WASH, WAVE, WELCOME, WISH, YAWN } from "./clips";
+import { BALANCE, BASK, BORED, BREATHE, CANTWAIT, CHEER, COCOA, COSY, CURL, DROWSY, FLOP, FRET, GALE, GAZE, GIGGLE, HEART, HELLO, HUM, JOG, KETTLE, KNOCK, LIFT, LIMBER, MARCH, MOOD_CLIP, MOONCUP, NOD, PLOP, PUFF, SIP, SORE, STRETCH, SURPRISE, TILTS, TWIRL, WASH, WAVE, WELCOME, WISH, YAWN } from "./clips";
 import { calm, type Life, passed } from "./life";
 import { FACES } from "./MoneyLife";
 import { haptic, type Mood } from "./native";
 import { lantern, steaming } from "./props";
 import { ambience, sound, type Weather } from "./sound";
-import { barbell, bigMug, calendar, cushion, glass, type Leaf, mat, stump } from "./soulThings";
+import { barbell, dumbbell, kettlebell, KETTLE_GRIP } from "../../../src/components/three/paintedWeights";
+import { bigMug, calendar, cushion, glass, type Leaf, mat, stump } from "./soulThings";
 
 type Play = { clip: string; secs?: number };
 const JUMPS: Play = { clip: GIGGLE, secs: 5.6 }, CHEERS: Play = { clip: CHEER }, WAVES: Play = { clip: WAVE }, GASPS: Play = { clip: SURPRISE, secs: 2.6 }, LAUGHS = MOOD_CLIP.happy;
@@ -34,7 +35,7 @@ export const DAYS: Record<Soul, Living> = {
   setoff: { mood: "thrilled", stance: LAUGHS, first: [JOG], then: [JOG, LIMBER, JOG, JUMPS] },
   ranhard: { mood: "happy", stance: PUFF.clip, first: [FLOP], then: [HEART, FLOP] },
   cooldown: { mood: "happy", stance: TILTS, first: [HEART], then: [SIP, BREATHE, HEART, PLOP] },
-  lifted: { mood: "happy", stance: LAUGHS, first: [LIFT], then: [HEART, LIFT, CHEERS] },
+  lifted: { mood: "happy", stance: LAUGHS, first: [LIFT], then: [CURL, KETTLE, HEART, LIFT] },
   limbered: { mood: "calm", stance: TILTS, first: [LIMBER], then: [BALANCE, BREATHE, LIMBER] },
   soreday: { mood: "happy", stance: TILTS, first: [SORE], then: [LIMBER, SORE, HUM] },
   sleptwell: { mood: "happy", stance: LAUGHS, first: [STRETCH, WASH], then: [TWIRL, SIP, BASK, HUM] },
@@ -86,6 +87,13 @@ const breathAt = (t: number) => (t < BREATHE.in ? ramp(t, 0, BREATHE.in) : 1 - r
 const LEAVES: Partial<Record<Soul, Leaf>> = { waitfar: "far", waitsoon: "soon", waittoday: "today", waitover: "over" };
 /** Where the weights wait to be picked up, for a Finiboo of size 1. */
 const BAR = { up: 0.23, out: 0.4 };
+const NUTS = { x: 0.52, up: 0.115, out: 0.3, long: 0.5 }, BELL = { up: 0.25, out: 0.42, tall: 0.52 };
+/** Which weights are out. The others are put away, or there would be no room to stand. */
+type Kit = "bar" | "nuts" | "bell";
+const KIT: Record<string, Kit> = { [LIFT.clip]: "bar", [CURL.clip]: "nuts", [KETTLE.clip]: "bell" };
+/** How far forward the kettlebell has swung, in turns of the arm: 0 is hanging straight down. */
+const SWUNG: [number, number][] = [[KETTLE.lifts, 0], [KETTLE.lows[0], -0.25], [KETTLE.highs[0], 0.65], [KETTLE.lows[1], -0.35], [KETTLE.highs[1], 1.1], [KETTLE.lows[2], -0.4], [KETTLE.highs[2], 1.75], [KETTLE.lows[3], 0.3], [KETTLE.spins + 0.3, 1.4], [KETTLE.slows - 0.1, 1.4], [KETTLE.lands - 0.08, 0]];
+const swungAt = (t: number) => { let i = 0; while (i < SWUNG.length - 1 && t > SWUNG[i + 1][0]) i++; const [a, x] = SWUNG[i], [b, y] = SWUNG[Math.min(i + 1, SWUNG.length - 1)]; return b > a ? x + (y - x) * ramp(t, a, b) : y; };
 /** Whoever has something to drink nearby. */
 const thirsty = (s: Soul) => [...DAYS[s].first, ...DAYS[s].then].some((p) => p.clip === SIP.clip);
 export const isWrapped = (s: Soul) => STATES[s].setting === "nook" || STATES[s].setting === "drowsy" || s === "grave";
@@ -93,15 +101,15 @@ export const isWrapped = (s: Soul) => STATES[s].setting === "nook" || STATES[s].
 export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has dropped in, and is standing at its side. */ company: boolean; /** Only the place, for backgrounds. */ empty: boolean }) {
   const { actor, phase, holding, tucked, still, living, burst, sees, soul, gust, company, empty } = life, is = DAYS[soul], at = STATES[soul], dark = isDark(phase), set = at.setting;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), since = useMemo(() => ({ value: 1e6 }), []), full = useMemo(() => ({ value: 0 }), []), lit = useMemo(() => ({ value: 0 }), []);
-  const puff = useRef<PuffApi>(null), sweat = useRef<PuffApi>(null), bar = useRef<Group>(null), rug = useRef<Group>(null), tap = useRef<TapApi>(null), star = useRef<StarApi>(null), glow = useRef<PointLight>(null), fly = useRef<Flight>({ to: new Vector3(1.4, 2, 0), sits: false });
+  const puff = useRef<PuffApi>(null), sweat = useRef<PuffApi>(null), bar = useRef<Group>(null), nuts = useRef<(Group | null)[]>([]), bell = useRef<Group>(null), rug = useRef<Group>(null), tap = useRef<TapApi>(null), star = useRef<StarApi>(null), glow = useRef<PointLight>(null), fly = useRef<Flight>({ to: new Vector3(1.4, 2, 0), sits: false });
   const cup = useRef<Group>(null), moon = useRef<Group>(null), stand = useRef<Group>(null), post = useRef<Group>(null), seat = useRef<Group>(null), lamp = useRef<Group>(null), passing = useRef<Mesh>(null);
   const things = useMemo(() => ({
     drink: set === "nook" ? bigMug() : thirsty(soul) ? glass() : null, stump: thirsty(soul) ? stump() : null, calendar: LEAVES[soul] ? calendar(LEAVES[soul]!) : null,
-    bar: set === "gym" ? barbell() : null, mat: set === "mat" ? mat() : null,
+    bar: set === "gym" ? barbell() : null, nutL: set === "gym" ? dumbbell(1) : null, nutR: set === "gym" ? dumbbell(-1) : null, bell: set === "gym" ? kettlebell() : null, mat: set === "mat" ? mat() : null,
     cushion: set === "nook" || soul === "grave" ? cushion() : null, lantern: set === "nook" || soul === "grave" || soul === "moonnew" ? lantern() : null,
   }), [set, soul]);
   useEffect(() => () => Object.values(things).forEach((o) => o?.traverse((c) => (c as Mesh).geometry?.dispose())), [things]);
-  const st = useRef({ wait: 1.1, on: false, queue: [...is.first], turn: 0, now: "", at: 0, eyes: { at: new Vector3(), now: false }, fling: -1, from: new Vector3(), off: new Vector3(), quake: 5, torn: false, left: 1, held: new Vector3(), breath: 0 }).current;
+  const st = useRef({ wait: 1.1, on: false, queue: [...is.first], turn: 0, now: "", at: 0, eyes: { at: new Vector3(), now: false }, fling: -1, from: new Vector3(), off: new Vector3(), quake: 5, torn: false, left: 1, held: new Vector3(), breath: 0, kit: KIT[is.first[0]?.clip] ?? "bar", out: { bar: 0, nuts: 0, bell: 0 } as Record<Kit, number> }).current;
   useEffect(() => ambience(is.air ?? (dark ? "stars" : "sun")), [is, dark]);
 
   /** With somebody stood where its things are, it does its other things. */
@@ -111,6 +119,7 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
     const a = actor.current;
     if (!a || st.on) return;
     st.on = true;
+    if (KIT[p.clip] && KIT[p.clip] !== st.kit) { st.kit = KIT[p.clip]; sound.swish(); }
     void a.act(p.clip, 1, p.secs).then(() => { st.on = false; st.now = ""; });
   }, [actor, st]);
   const asked = (p: Play) => (e: { stopPropagation: () => void }) => { e.stopPropagation(); haptic("tick"); if (free && able([p]).length) play(p); };
@@ -175,6 +184,29 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
       if (on(LIFT.lands)) { sound.drop(); haptic("heavy"); a.boing(0.16); for (const k of [-0.76, 0.76]) puff.current?.(v.set(k * a.size(), 0.04, BAR.out), { count: 10, size: 0.13, power: 1.1, up: 0.4, life: 0.8, fall: 2, spread: 0.12 }); }
       if (on(LIFT.feet)) a.face("smile", 350);
       LIFT.shows.forEach((t, i) => { if (on(t)) { a.face("smug", 800); sound.boing(i * 3); if (a.paw(i ? "R" : "L", l)) burst.current?.("star", l, 5, 0.6); } });
+    } else if (clip === CURL.clip) {
+      if (on(0.2)) a.face("open", 850);
+      if (on(CURL.grips)) { a.face("munch", 380); sound.clank(); haptic("click"); }
+      if (on(CURL.stands)) a.face("fierce", 560);
+      CURL.reps.forEach((t, i) => { if (on(t - 0.2)) { a.face(i > 5 ? "wince" : i > 1 ? "fierce" : "smug", i > 1 && i < 6 ? 230 : 480); sound.strain(Math.min(3, i / 2)); } if (on(t)) { haptic("tick"); if (i > 5) { a.boing(0.08); burst.current?.("star", a.top(v), 3, 0.5); } } });
+      if (on(CURL.shoves)) { a.face("wince", 330); sound.strain(4); haptic("heavy"); }
+      if (on(CURL.top)) { a.face("thrilled", 560); sound.cheer(); burst.current?.("star", a.top(v), 10, 1); }
+      if (on(CURL.slips)) { a.face("wow", 640); sound.boing(-4); }
+      if (on(CURL.saves - 0.1)) { a.face("cross", 420); sound.strain(5); haptic("heavy"); }
+      if (on(CURL.saves + 0.35)) a.face("laugh", 700);
+      if (on(CURL.puts)) { sound.thump(0.35); haptic("heavy"); a.face("munch", 400); for (const k of [-1, 1]) puff.current?.(v.set(k * NUTS.x * a.size(), 0.04, NUTS.out), { count: 6, size: 0.1, power: 0.7, up: 0.35, life: 0.7, fall: 2, spread: 0.1 }); }
+      if (on(CURL.loose)) { a.face("love", 1200); sound.sigh(); }
+    } else if (clip === KETTLE.clip) {
+      if (on(0.15)) a.face("open", 600);
+      if (on(KETTLE.grips)) { a.face("munch", 330); sound.clank(); haptic("click"); }
+      if (on(KETTLE.lifts)) a.face("smug", 700);
+      KETTLE.highs.forEach((t, i) => { if (on(t - 0.25)) { a.face((["smile", "laugh", "wow"] as const)[i], 700); sound.swish(); haptic("tick"); } if (on(t)) sound.boing(i * 3); });
+      if (on(KETTLE.spins)) { a.face("wow", 1250); sound.giggle(); }
+      for (let i = 0; i < 6; i++) if (on(KETTLE.spins + i * 0.2)) { sound.swish(); dust(null, 4, 0.7); }
+      if (on(KETTLE.lands)) { sound.thump(0.6); haptic("heavy"); a.boing(-0.12); a.face("wince", 320); puff.current?.(v.set(0, 0.04, BELL.out), { count: 14, size: 0.13, power: 1.1, up: 0.4, life: 0.8, fall: 2, spread: 0.14 }); }
+      if (on(KETTLE.dizzy)) { a.face("wince", 1350); sound.boing(-6); }
+      for (let i = 0; i < 4; i++) if (on(KETTLE.dizzy + i * 0.32)) burst.current?.("star", a.top(v), 3, 0.45);
+      if (on(KETTLE.again)) { a.face("thrilled", 950); sound.cheer(); a.boing(0.1); }
     } else if (clip === LIMBER.clip) {
       if (on(LIMBER.bump)) { sound.thump(0.25); haptic("tick"); a.face("smile", 500); }
       LIMBER.bounces.forEach((t, i) => { if (on(t - 0.15)) { a.face("wince", 340); sound.boing(-i * 3); } });
@@ -341,6 +373,29 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
       }
       g.scale.setScalar(s * show * (company ? 0.82 : 1) || 0.0001);
     }
+    // Whichever weights it wants come out with a hop, and the last ones are put away.
+    if (things.bar) {
+      for (const k of ["bar", "nuts", "bell"] as const) st.out[k] += ((st.kit === k ? 1 : 0) - st.out[k]) * Math.min(1, d * (st.kit === k ? 9 : 16));
+      const pop = (k: Kit) => (st.out[k] < 0.02 ? 0.0001 : st.out[k] * (1 + 0.5 * Math.sin(st.out[k] * Math.PI) * (st.kit === k ? 1 : 0)) * s * show * (company ? 0.82 : 1) || 0.0001);
+      if (bar.current) bar.current.scale.multiplyScalar(pop("bar") / (s * show * (company ? 0.82 : 1) || 1));
+      const lifts = c === CURL.clip ? ramp(t, CURL.grips, CURL.grips + 0.14) * (1 - ramp(t, CURL.puts - 0.1, CURL.puts)) : 0;
+      nuts.current.forEach((g, i) => {
+        if (!g || !a.paw(i ? "R" : "L", l)) return;
+        const k = i ? -1 : 1, up = ramp(l.y, 0.42 * s, 0.85 * s);
+        g.position.set(k * NUTS.x * s, NUTS.up * s, NUTS.out * s).lerp(v.set(l.x + k * 0.05 * s, l.y - 0.015 * s, l.z + 0.09 * s), lifts);
+        g.rotation.set(0, k * (0.35 + lifts * (0.75 - up * 0.75)), k * lifts * 0.1);
+        g.scale.setScalar(pop("nuts") * NUTS.long);
+      });
+      if (bell.current) {
+        const g = bell.current, on = c === KETTLE.clip, has = on ? ramp(t, KETTLE.grips, KETTLE.lifts) * (1 - ramp(t, KETTLE.lands - 0.12, KETTLE.lands)) : 0, a0 = on ? swungAt(t) : 0;
+        // It hangs from its paws, and swings away from the body whichever way that is facing.
+        const grip = BELL.tall * KETTLE_GRIP * s, way = has > 0 && Math.hypot(mid.x, mid.z) > 0.03 ? Math.atan2(mid.x, mid.z) : 0;
+        mid.y -= 0.02 * s; mid.x += Math.sin(way) * 0.1 * s; mid.z += Math.cos(way) * 0.1 * s;
+        g.position.set(0, BELL.up * s, BELL.out * s).lerp(v.set(mid.x + Math.sin(a0) * Math.sin(way) * grip, mid.y - Math.cos(a0) * grip, mid.z + Math.sin(a0) * Math.cos(way) * grip), has);
+        g.rotation.set(-a0 * has, way * has, 0, "YXZ");
+        g.scale.setScalar(pop("bell") * BELL.tall);
+      }
+    }
     if (rug.current) rug.current.scale.setScalar(s * show || 0.0001);
 
     // The moon, borrowed.
@@ -415,6 +470,8 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
         {things.stump && <group ref={stand}><primitive object={things.stump} /></group>}
         {things.drink && <group ref={cup}><primitive object={things.drink} /></group>}
         {things.bar && <group ref={bar} onPointerDown={asked(LIFT)}><primitive object={things.bar} /><mesh visible={false}><boxGeometry args={[1.9, 0.46, 0.46]} /></mesh></group>}
+        {[things.nutL, things.nutR].map((o, i) => o && <group key={i} ref={(g) => { nuts.current[i] = g; }} onPointerDown={asked(CURL)}><primitive object={o} /></group>)}
+        {things.bell && <group ref={bell} onPointerDown={asked(KETTLE)}><primitive object={things.bell} /></group>}
         {things.mat && <group ref={rug} onPointerDown={asked(LIMBER)}><primitive object={things.mat} /><mesh visible={false} position={[0, 0.04, 0.1]}><boxGeometry args={[1.7, 0.08, 1.1]} /></mesh></group>}
         {things.cushion && <group ref={seat} onPointerDown={asked(COCOA)}><primitive object={things.cushion} /></group>}
         {things.lantern && <group ref={lamp}><primitive object={things.lantern} /><pointLight color="#ffd08a" intensity={dark ? 1.5 : 0.5} distance={3.4} decay={1.3} position={[0.1, 0, 0.35]} /></group>}
