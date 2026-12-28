@@ -7,6 +7,7 @@ import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
 import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
 import { hopeOf, mindOf } from "../world/minds";
+import { thinkersOf } from "../world/thinkers";
 import { useChatMemory } from "../state/chatMemoryStore";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
@@ -135,6 +136,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             ].filter(Boolean).join(" "),
             mind: mindOf(tokenId, f?.family),
             hope: hopeOf(tokenId),
+            thinkers: thinkersOf(tokenId),
             lore: loreOf(tokenId, f?.family, name),
             ...(() => {
               const seen = useFriendship.getState().lastSeen;
