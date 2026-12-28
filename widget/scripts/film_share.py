@@ -7,12 +7,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 STORE = "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/characters"
 part, of = int(sys.argv[1]), int(sys.argv[2])
-known = {s["id"]: s for f in ("moments", "events", "bold") for s in json.loads((HERE / "stickers" / f"{f}.json").read_text())}
+known = {s["id"]: s for f in ("moments", "events", "bold", "cast") for s in json.loads((HERE / "stickers" / f"{f}.json").read_text())}
 asked = [w for line in (HERE / "stickers/film.txt").read_text().splitlines() for w in line.split("#")[0].split()]
 names = []
 for w in asked:
     name, _, tongue = w.partition(".")
-    if name not in known: sys.exit(f"{name} is not in events.json, bold.json or moments.json")
+    if name not in known: sys.exit(f"{name} is not in events.json, bold.json, cast.json or moments.json")
     names += [name if tongue in ("", "en") else w] + ([] if tongue else [f"{name}.{t}" for t in known[name].get("also", {})])
 mine = list(dict.fromkeys(names))[part::of]
 for fini in {f["fini"] for n in mine for f in [known[n.split(".")[0]], *known[n.split(".")[0]].get("friends", [])]}:

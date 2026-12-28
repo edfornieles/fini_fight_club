@@ -1,6 +1,7 @@
 /** Photographs stickers, one frame at a time: a real Finiboo on nothing, with a white edge and a word or two. See widget/scripts/stickers.mjs. */
 import { AnimationMixer, DirectionalLight, HemisphereLight, type Object3D, OrthographicCamera, Quaternion, Scene, type SkinnedMesh, Vector3, WebGLRenderer, Matrix4 } from "three";
 import bold from "../../stickers/bold.json";
+import cast from "../../stickers/cast.json";
 import events from "../../stickers/events.json";
 import moments from "../../stickers/moments.json";
 import fredoka from "../../../api/_lib/Fredoka-SemiBold.ttf?url";
@@ -59,7 +60,7 @@ export async function stickerShot() {
   }
 
   async function load(name: string) {
-    const [id, tongue] = name.split("."), found = [...(moments as unknown as Moment[]), ...(events as unknown as Moment[]), ...(bold as unknown as Moment[])].find((x) => x.id === id)!, it = PLAIN || tongue === "bare" ? { ...found, words: "" } : tongue ? { ...found, words: found.also![tongue as "es" | "pt"]! } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
+    const [id, tongue] = name.split("."), found = [...(moments as unknown as Moment[]), ...(events as unknown as Moment[]), ...(bold as unknown as Moment[]), ...(cast as unknown as Moment[])].find((x) => x.id === id)!, it = PLAIN || tongue === "bare" ? { ...found, words: "" } : tongue ? { ...found, words: found.also![tongue as "es" | "pt"]! } : found, speed = it.speed ?? 1, frames = Math.round((it.secs / speed) * FPS), secs = frames / FPS, key = Math.round((it.key ?? 0) * FPS);
     const body = await finiBody(it.fini), mixer = new AnimationMixer(body), clip = await move(it.clip);
     // The end of the move melts into the bit just before its start, so it goes round without a jump.
     const one = mixer.clipAction(clip), two = mixer.clipAction(clip.clone());

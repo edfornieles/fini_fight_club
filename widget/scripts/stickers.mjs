@@ -26,7 +26,7 @@ const read = (f) => JSON.parse(readFileSync(at(`../stickers/${f}.json`), "utf8")
 function asked() {
   if (plain) return share(read("wechat").map((s) => s.id));
   if (events) return share(tongues(read("events")).filter((n) => !n.endsWith(".bare")));
-  return share(which.includes("/") ? read("moments").map((s) => s.id) : tongues([...read("moments"), ...read("events"), ...read("bold")]));
+  return share(which.includes("/") ? read("moments").map((s) => s.id) : tongues([...read("moments"), ...read("events"), ...read("bold"), ...read("cast")]));
 }
 if (moves) {
   mkdirSync(at("../stickers/out/moves/"), { recursive: true });

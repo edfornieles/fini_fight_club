@@ -4,6 +4,7 @@
 - `events.json`: dates, everyday moments, films and news.
 - `bold.json`: the outspoken ones (space communism, hyperstition, Mark Fisher, tax, rent, rights).
 - `memes.json`: captions put round a sticker filmed without its words.
+- `cast.json`: Finiboos filmed without words, to act in scene memes.
 - `film.txt`: what to film next. `filmed/`: what came back.
 
 ## Making a new one
