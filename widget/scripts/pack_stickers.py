@@ -43,7 +43,7 @@ tray.thumbnail((96, 96), Image.LANCZOS)
 icon = Image.new("RGBA", (96, 96))
 icon.paste(tray, ((96 - tray.width) // 2, (96 - tray.height) // 2))
 icon.save(PACK / "tray.png")
-(PACK / "contents.json").write_text(json.dumps({"identifier": "finiboo_moments_1", "name": "Finiboo", "publisher": "Finiboo", "tray_image_file": "tray.png", "image_data_version": "2", "avoid_cache": False,
+(PACK / "contents.json").write_text(json.dumps({"identifier": "finiboo_moments_1", "name": "Finiboo", "publisher": "Finiboo", "tray_image_file": "tray.png", "image_data_version": "3", "avoid_cache": False,
     "publisher_email": "", "publisher_website": "https://fini.boo", "privacy_policy_website": "", "license_agreement_website": "", "animated_sticker_pack": True,
     "stickers": [{"image_file": f"{m['id']}.webp", "emojis": m["emoji"], "accessibility_text": m["alt"]} for m in made]}, ensure_ascii=False, indent=1) + "\n")
 with zipfile.ZipFile(OUT / "finiboo.wastickers", "w", zipfile.ZIP_STORED) as z:

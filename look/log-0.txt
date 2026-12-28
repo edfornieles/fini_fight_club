@@ -1,4 +1,0 @@
-page: Failed to load resource: the server responded with a status of 404 (Not Found)
-sob 30 frames 15s
-sob: 30 frames, quality 86/70, 394 KB; gif 979 KB
-30 in the pack
