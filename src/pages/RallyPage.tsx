@@ -25,7 +25,7 @@ import { useDojoCareer } from "../state/dojoStore";
 import { syncLeague } from "../hooks/useLeagueGroup";
 import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
-import { launch, clock, laps, newRace, step } from "../game/rally/race";
+import { launch, clock, laps, lost, newRace, step } from "../game/rally/race";
 import { length, courses, type Track } from "../game/rally/course";
 import { edgeOf, edgeWords, freshen } from "../world/edge";
 import { Circuit } from "../components/rally/Circuit";
@@ -454,7 +454,8 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         saveFailed(true);
       }
       setMode("results");
-      [523, 659, 784, 1047].forEach((n, i) => ping(n, 0.42, i * 0.11));
+      if (lost(race)) [392, 330].forEach((n, i) => ping(n, 0.5, i * 0.24));
+      else [523, 659, 784, 1047].forEach((n, i) => ping(n, 0.42, i * 0.11));
     }
   }
   const active = mode === "driving" || mode === "count";
@@ -719,7 +720,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
 
       {mode === "results" && (
         <>
-          <Glitter world={track} count={race.place <= 3 ? 34 : 12} falling />
+          {!lost(race) && <Glitter world={track} count={34} falling />}
           <h2 className="race-loud race-place">{ordinal[race.place]}</h2>
           <section className="race-panel">
             <div className="race-prize">

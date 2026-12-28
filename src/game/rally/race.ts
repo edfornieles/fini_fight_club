@@ -95,6 +95,8 @@ export function newRace(seed = 1, cup = 0, track: Track = "wood", gear: RaceGear
   };
 }
 export type Race = ReturnType<typeof newRace>;
+/** Finished in the back half: fourth or last of five, or second of two. Nobody looks pleased about it. */
+export const lost = (r: Race) => r.finished && r.place > Math.ceil(r.cars.length / 2);
 // Time remaining at the start of the final uninterrupted press.
 export function launch(r: Race, remaining: number) {
   if (remaining > 2) {
