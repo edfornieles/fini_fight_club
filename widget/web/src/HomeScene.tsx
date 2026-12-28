@@ -122,7 +122,8 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
   const kindNow = lifeFor(source, sky, phase), fond = fondOf(fini, kindNow);
   const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at, pastimes: panel || gift || !bed.up ? NONE : kindNow ? (LIVES[kindNow].news.includes(pose) && PASTIMES[kindNow]) || NONE : pose ? NONE : ANYTIME });
-  const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: onStroke, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
+  const upset = useRef(false), soothed = useRef(0);
+  const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, upset, at, onCuddle: () => { soothed.current++; onStroke(); }, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
   handHeld.current = touch.held;
 
   // ---- feeding
@@ -215,7 +216,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   });
 
   const [seesIt, setSees] = useState(false);
-  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
+  const chat = panel === "chat", busy = panel === "feed" || panel === "play", kind = kindNow, life = kind ? LIVES[kind] : (money && (money === "bigup" || money === "rebound" ? TALL : GARDEN)) || (game && GROUND), living = !!life && bed.up && !busy && (game ? pose === undefined || isFootball(pose) : money ? pose === undefined || pose === "tears" || isMoney(pose) : LIVES[kind!].news.includes(pose)), wears: Pose | undefined = busy ? undefined : living ? (kind === "frost" ? "frosty" : game ? "fan" : undefined) : pose, two = guest > 0 && !chat && !gift, side = two ? 0.42 : 0, stands = kind ? (spell === "long" && WORN[kind]) || LIVES[kind].clip : game ? (seesIt ? PLAYING[game.kind].stance : TILTS) : money ? (seesIt ? LIVING[money].stance : TILTS) : undefined, beats = useRef<OnMove>(() => {});
   const feels: Mood = sleep && bed.up && mood === "sleepy" ? "calm" : mood; // woken, and glad it's you
   const yearly = useRef<OnMove>(() => {}), bedside = useRef<OnMove>(bed.beats);
   bedside.current = (...m) => { bed.beats(...m); senses.beats(...m); yearly.current(...m); };
@@ -238,7 +239,7 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
       {kind === "hot" && <HeatLife key={`${visit} ${spell}`} {...its} />}
       {kind === "frost" && <FrostLife key={`${visit} ${spell}`} {...its} />}
       {kind === "snow" && <SnowLife key={`${visit} ${spell}`} {...its} />}
-      {money && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} />}
+      {money && <MoneyLife key={visit} {...its} money={money} series={series} gust={gust} company={two} empty={empty} onSeen={setSees} tears={pose === "tears"} who={fini} held={touch.held} upset={upset} soothed={soothed} />}
       <YearLife year={money || game ? gardenYear(year) : year} phase={phase} actor={actor} gust={gust} sees={sees} beats={yearly} clear={kind ? kind === "sun" || kind === "stars" || kind === "wind" : money ? money === "up" || money === "level" || money === "shut" : game ? game.kind !== "loss" && game.kind !== "bigloss" : source !== "weather"} />
       {game && <FootballLife key={visit} {...its} game={game} fini={fini} guest={guest} gust={gust} empty={empty} onSeen={setSees} />}
       <group onPointerDown={touch.down}>

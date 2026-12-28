@@ -258,9 +258,9 @@ public class SourcesTest {
         assertEquals("Couldn't check 1 of 2", sources().read("investments", c).detail);
     }
 
-    @Test public void aGardenHasEightKindsOfDay() throws Exception {
+    @Test public void aGardenHasNineKindsOfDay() throws Exception {
         String[][] days = {
-            {"bigup", "100,101,105"}, {"up", "100,101,102"}, {"level", "100,101,101.1"}, {"down", "100,101,100"}, {"bigdown", "100,101,96"},
+            {"bigup", "100,101,105"}, {"up", "100,101,102"}, {"level", "100,101,101.1"}, {"down", "100,101,100"}, {"bigdown", "100,101,96"}, {"bigdown", "100,100,93.5"}, {"tears", "100,100,92.9"},
             {"rebound", "110,108,106,104,105"}, {"swing", "100,104,99,103,98,102,100"},
         };
         for (String[] d : days) {
