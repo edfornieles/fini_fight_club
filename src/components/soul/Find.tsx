@@ -17,7 +17,7 @@ export function Find({ ask, onPick }: { ask: NonNullable<Soul["ask"]>; onPick: (
     <form className="soul__find" onSubmit={(e) => { e.preventDefault(); if (found?.[0] && !looking) onPick(found[0]); }}>
       {ask.find && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ask.hint} aria-label={ask.question} autoComplete="off" enterKeyHint="search" maxLength={60} />}
       {found?.length === 0 && !looking ? <p role="status">{ask.none}</p>
-        : <ul data-found={!!found || undefined}>{list.map((c) => <li key={`${c.label} ${c.detail ?? ""}`}><button type="button" onClick={() => onPick(c)}>{c.label}{found && c.detail && <small>{c.detail}</small>}</button></li>)}</ul>}
+        : <ul data-found={!!found || undefined}>{list.map((c) => <li key={`${c.label} ${c.detail ?? ""}`}><button type="button" onMouseDown={(e) => e.preventDefault() /* the box keeps the keyboard up, or the list would move away from under the finger */} onClick={() => onPick(c)}>{c.label}{found && c.detail && <small>{c.detail}</small>}</button></li>)}</ul>}
     </form>
   );
 }
