@@ -1,5 +1,6 @@
 /** Uses the app on a real or emulated phone the way a person would, with real taps, and keeps pictures.
- *  `node widget/scripts/phone.mjs <folder for pictures>`, with the phone on adb and the app installed. */
+ *  `node widget/scripts/phone.mjs <folder for pictures>`, with the phone on adb and the app installed.
+ *  With `quick` after the folder it only opens the app, looks around and goes back: enough for a second version of Android. */
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 
@@ -80,6 +81,33 @@ async function goHome() {
 }
 async function tapScreen(what, match) { const at = onScreen(match); check(what, !!at); if (at) sh(`input tap ${at.x} ${at.y}`); await wait(1500); return !!at; }
 
+const DONE = new Error("done"), front = () => /boo\.fini/.test(sh("dumpsys activity activities | grep -m1 -iE 'topResumedActivity|mResumedActivity'"));
+/** The phone's own back button closes what is open, one thing at a time, and then puts the app away without ending it. Starts with your account open. */
+async function goBack() {
+  const title = "document.querySelector('.sheet h1')?.innerText ?? ''", pid = sh(`pidof ${APP}`).trim();
+  sh("input keyevent KEYCODE_BACK");
+  check("back goes from your account to the settings", await until(`${title}==='Settings'`, 15000), await page(title));
+  sh("input keyevent KEYCODE_BACK");
+  check("back closes the settings", await until(`${title}===''`, 15000), await page(title));
+  check("the app is still open", front());
+  sh("input keyevent KEYCODE_BACK");
+  await wait(4000);
+  check("back puts the app away", !front());
+  check("and it is still running", sh(`pidof ${APP}`).trim() === pid);
+}
+async function quick() {
+  await page(`(()=>{const m=Math.floor(Date.now()/60000),d=Math.floor(m/1440);FiniNative.save(JSON.stringify({adult:true,finis:[1077],favourite:1077,met:m-4320,unwrapped:d,woke:d,links:{1077:{source:"daylight",config:{}}}}));location.reload()})()`);
+  await wait(5000);
+  check("the scene appears", await until("document.documentElement.dataset.ready==='1'", 120000));
+  await wait(5000);
+  shot("01-home");
+  await press("Settings", "!!document.querySelector('[role=switch]')");
+  shot("02-settings");
+  await press("Sign in", "/Your account/.test(document.body.innerText)");
+  shot("03-account");
+  await goBack();
+}
+
 // This phone draws everything without a graphics card, so it can stop answering for a few seconds. Android's box about that would swallow the next taps. It is still counted at the end.
 sh("settings put global hide_error_dialogs 1");
 try {
@@ -89,6 +117,7 @@ try {
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
+  if (process.argv[3] === "quick") { await quick(); throw DONE; }
   await press("14 or over", "/Press the pack/.test(document.body.innerText)");
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
@@ -333,10 +362,13 @@ try {
   check("back from the browser without signing in", await until("/Your account/.test(document.body.innerText)", 20000), await says());
   shot("30-account");
   check("still signed out", (await state()).account === null && !(await page("localStorage.getItem('session')")));
+  await goBack();
   note("memory: " + sh(`dumpsys meminfo ${APP} | grep -m1 "TOTAL PSS"`).trim());
 } catch (e) {
-  check("the whole run", false, e.stack);
-  try { shot("99-stopped"); } catch { /* no phone */ }
+  if (e !== DONE) {
+    check("the whole run", false, e.stack);
+    try { shot("99-stopped"); } catch { /* no phone */ }
+  }
 }
 let log = "";
 try { log = sh("logcat -d -v brief *:E").split("\n").filter((l) => /boo\.fini|AndroidRuntime|Fini/.test(l)).slice(-60).join("\n"); } catch { check("the phone is still running", false); }
