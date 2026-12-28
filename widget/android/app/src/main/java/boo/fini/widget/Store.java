@@ -70,15 +70,14 @@ final class Store {
     }
 
     /** Its own town if it watches the weather, or the town another of your Finis watches, or null. */
-    double[] town(int fini) {
+    double[] town(JSONObject link) {
         JSONObject links = stateJson().optJSONObject("links");
-        double[] at = town(link(fini));
-        for (java.util.Iterator<String> i = links == null ? java.util.Collections.<String>emptyIterator() : links.keys(); at == null && i.hasNext();) at = town(links.optJSONObject(i.next()));
+        double[] at = Sun.town(Places.here(link));
+        for (java.util.Iterator<String> i = links == null ? java.util.Collections.<String>emptyIterator() : links.keys(); at == null && i.hasNext();) {
+            JSONObject other = links.optJSONObject(i.next());
+            if (other != null) at = Sun.town(Places.here(other));
+        }
         return at;
-    }
-    private static double[] town(JSONObject link) {
-        JSONObject config = link == null || !link.optString("source").equals("weather") ? null : link.optJSONObject("config");
-        return config == null ? null : Sun.town(config.optString("value"));
     }
 
     /** {"source": "...", "config": {...}}. A Fini with no link lives by the clock. */
@@ -89,12 +88,26 @@ final class Store {
 
     // ---- Readings, and what was done on the home screen.
 
-    Reading reading(int fini) {
-        String saved = prefs.getString("reading:" + fini, null);
+    /** One for each town, so going back to one shows its weather straight away. */
+    private static String readingKey(int fini, JSONObject link) {
+        String town = Places.here(link);
+        return "reading:" + fini + (town.isEmpty() ? "" : ":" + town);
+    }
+
+    Reading reading(int fini, JSONObject link) {
+        String saved = prefs.getString(readingKey(fini, link), null);
         return saved == null ? null : Reading.from(parse(saved));
     }
 
-    void saveReading(int fini, Reading r) { prefs.edit().putString("reading:" + fini, r.json().toString()).apply(); }
+    void saveReading(int fini, JSONObject link, Reading r) {
+        SharedPreferences.Editor e = prefs.edit();
+        for (String key : prefs.getAll().keySet()) { // towns it no longer visits
+            if (!key.startsWith("reading:" + fini + ":")) continue;
+            String town = key.substring(key.lastIndexOf(':') + 1);
+            if (Places.all(link).stream().noneMatch((t) -> t.optString("value").equals(town))) e.remove(key);
+        }
+        e.putString(readingKey(fini, link), r.json().toString()).apply();
+    }
 
     private JSONArray waiting() {
         try { return new JSONArray(prefs.getString("done", "[]")); } catch (JSONException e) { return new JSONArray(); }
@@ -145,15 +158,27 @@ final class Store {
         SharedPreferences.Editor e = prefs.edit();
         // Picking the favourite puts the widget back to following the favourite.
         if (fini == favourite()) e.remove("widget:" + widget); else e.putInt("widget:" + widget, fini);
+        e.remove("town:" + widget);
         e.apply();
     }
+
+    /** What the Finiboo on this widget is linked to, in the town this widget is looking at. Each widget can look at a different one. */
+    JSONObject linkOn(int widget) { return Places.in(link(shown(widget)), prefs.getString("town:" + widget, "")); }
+
+    void nextTown(int widget) {
+        String town = Places.next(linkOn(widget));
+        if (town != null) prefs.edit().putString("town:" + widget, town).apply();
+    }
+
+    /** Back to the town chosen in the app. */
+    void followTown(int widget) { prefs.edit().remove("town:" + widget).apply(); }
 
     /** -1 when closed, otherwise the page. */
     int menu(int widget) { return prefs.getInt("menu:" + widget, -1); }
 
     void menu(int widget, int page) { prefs.edit().putInt("menu:" + widget, page).apply(); }
 
-    void forget(int widget) { prefs.edit().remove("widget:" + widget).remove("menu:" + widget).apply(); }
+    void forget(int widget) { prefs.edit().remove("widget:" + widget).remove("menu:" + widget).remove("town:" + widget).apply(); }
 
     // ---- Small pictures of each Fini in each pose, taken by the app for the widget.
 

@@ -123,6 +123,7 @@ final class Sources {
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
         r.subject = place;
+        if (w.has("utc_offset_seconds")) r.ahead = w.getLong("utc_offset_seconds");
         r.sky = windy(sky(current.getInt("weather_code")), current.optDouble("wind_speed_10m", 0), current.optDouble("wind_gusts_10m", 0));
         int today = Math.max(0, daily.getJSONArray("weather_code").length() - 7);
         boolean dark = Sun.dark(Sun.part(now, Sun.town(c.optString("value"))));
