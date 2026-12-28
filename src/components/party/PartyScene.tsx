@@ -197,7 +197,7 @@ function Berries({ live, you, them }: Props) {
     const on = show(yours);
     return {
       move(g: Group, dt: number) {
-        const { me, they } = now(), wave = yours ? me.wave : they.wave;
+        const { game, me, they } = now(), wave = game?.winner ? undefined : yours ? me.wave : they.wave;
         g.visible = on();
         g.position.set(ease(g.position.x, wave === undefined ? 0 : SPOTS[wave], dt, 5), 0.5, -0.1);
       },
