@@ -54,3 +54,4 @@ contracts/broadcast/
 .playwright/
 widget/shots/
 widget/shots-iphone/
+widget/stickers/out/

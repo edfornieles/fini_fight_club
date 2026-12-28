@@ -55,7 +55,7 @@ type Sound = keyof typeof sound;
 const heard: { at: number; name: Sound; args: unknown[] }[] = [];
 let clock = 0;
 
-/** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh. */
+/** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh, or five seconds from `from`. */
 let down = false;
 function hand(what: string | null, s: number, on: HTMLCanvasElement, a: ActorApi | null) {
   if (what === "ball" && s > 3) { if (down) return; down = true; const r = on.getBoundingClientRect(), wide = r.width / r.height > 1; on.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + r.width * (wide ? 0.43 : 0.345), clientY: r.top + r.height * (wide ? 0.82 : 0.735), bubbles: true, pointerId: 1 })); return; } // the ball at the ground, once
@@ -81,7 +81,7 @@ export function Film() {
         const draw = gl.render.bind(gl);
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
-        window.__to = (s, d) => { hand(p.get("hand"), s, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
+        window.__to = (s, d) => { hand(p.get("hand"), s - Number(p.get("from") ?? 2) + 2, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
         const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series), game = gameFor(p.get("source") ?? "", p.get("sky") ?? "rain", acted);
         window.__listen = (s) => listen(s, game ? PLAYING[game.kind].air : money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);

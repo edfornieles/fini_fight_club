@@ -49,14 +49,17 @@ GitHub does all this on a Mac (`.github/workflows/fini-iphone.yml`). It never si
 | Link | From | Before selling the app |
 | --- | --- | --- |
 | Weather warnings, US only | National Weather Service (api.weather.gov) | Free for any use |
-| Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
-| My team (football, American football, basketball, baseball, ice hockey) | TheSportsDB, shared test key | Needs their paid key |
+| Weather | MET Norway (api.met.no), which looks nine days ahead | Free for any use, with credit (CC BY 4.0) |
+| Towns | GeoNames, as a list inside the app (`scripts/towns.mjs`) | Free for any use, with credit (CC BY 4.0) |
+| My team (football, basketball) | SportScore | Free while we are small, with a "Data by SportScore" link wherever its scores show |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |
 | Countdown, Battery, Day and night | The phone | Nothing |
 
 Prices only ever cover shares and funds.
+
+Norway's rules (https://docs.api.met.no/doc/TermsOfService) shape `Forecasts.java`: it asks at most once an hour for a town, never while the screen is off, sends back `If-Modified-Since`, and says which app it is (`SAYS` in `build.gradle`). Norway only looks ahead, so "day 6 of rain" comes from a diary the phone keeps itself, and starts after about two weeks. American football, baseball and ice hockey still have their grounds, but no scores until there is a feed we may use. The page for a computer still asks Open-Meteo, which is only free while nothing is sold.
 
 ## Stars, treats and accounts
 
@@ -68,7 +71,7 @@ Signing in is optional (`web/src/member.ts`). Signed out, everything stays on th
 
 Only the Finiboo's reply is shown, in a bubble over its head.
 
-A Finiboo linked to the weather answers questions about it from the real forecast: `web/src/forecast.ts` fetches it hour by hour, `weatherTalk.ts` works out what was asked, when and where, and `weatherFacts.ts` explains how weather works. Only the town goes to Open-Meteo, never what was typed. It goes back to yesterday and 13 days ahead, and says so past that. It never says anyone is safe: those questions, and bad weather, get a link to the official warnings for that country. Keep it that way.
+A Finiboo linked to the weather answers questions about it from the real forecast: `web/src/forecast.ts` fetches it hour by hour, `weatherTalk.ts` works out what was asked, when and where, and `weatherFacts.ts` explains how weather works. Only where the town is goes to Norway, never what was typed. It goes back to yesterday and 8 days ahead, and says so past that. It never says anyone is safe: those questions, and bad weather, get a link to the official warnings for that country. Keep it that way.
 
 Everything else is written by hand and picked on the phone (`chat.ts`), so it costs nothing and nothing is sent anywhere. Anything that sounds like someone may be in danger is caught first and shows a helpline instead of a joke. Keep it that way, whatever answers the rest.
 
@@ -89,3 +92,22 @@ Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.o
 ## Cards and the binder
 
 The website's own: `../src/components/cards/` (the card, the binder, a card out of its pocket), `../src/world/cards.ts` (stats) and `../src/components/home/RipPack.tsx` (the pack). Change them there. Only `web/src/CardAlive.tsx` is the app's: it stands in for the website's (see `web/vite.config.ts`), so the moving Finiboo on a card is drawn by the game's one renderer.
+
+## Stickers for WhatsApp
+
+Thirty moments, which is as many as WhatsApp allows in one pack, listed in `stickers/moments.json` (who, what they do, the words). To change one:
+
+1. `node widget/scripts/stickers.mjs <id>` films it, with `npm run widget:dev` running and the real models prepared.
+2. `python3 widget/scripts/pack_stickers.py` makes the pack in `stickers/app/`, and GIFs in `stickers/out/`.
+
+For WeChat, `node widget/scripts/stickers.mjs 0/1 plain` then `python3 widget/scripts/pack_wechat.py` make a pack of 24 without words, listed in `stickers/wechat.json`, into `stickers/out/wechat/`. Its Chinese is a draft.
+
+`Stickers.java` hands the pack over when the person presses "Add Finiboo stickers to WhatsApp" under the binder, which only shows on phones with WhatsApp. WhatsApp then asks them itself. It turns the whole pack away if one sticker breaks its rules, so `web/src/stickers.test.ts` checks them all. If you change a sticker people already have, raise `image_data_version` in the pack script, or WhatsApp keeps showing the old one.
+
+## For Google Play
+
+Every build also makes the release version, offering only what we may use in a store: weather, teams, countdown, battery and day and night (`OFFERED` in `web/src/sources.ts`). The full phone test uses that page. The release file itself is then used on an emulated Android 16 with no internet, so the test is never counted as a person (`scripts/release.sh`).
+
+Google keeps the key that signs the app people install. We sign what we send to Google with an upload key, which Google can replace if it is lost. One repository secret, set by the owner and never written down here:
+
+- `FINI_UPLOAD_KEY`: the password, a colon, and the PKCS12 file in base64, with the alias `upload`. With it the build has a signed bundle called `finiboo-for-google-play`.

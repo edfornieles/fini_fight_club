@@ -3,7 +3,7 @@ import { roster } from "../../../src/game/run/roster";
 
 /** Just enough of the server: one account, its collection, and its things from home. */
 const [a, b, c, d, e, f] = roster.map((x) => x.tokenId);
-type Server = { cards: number[] | null; stars: number; about: Record<string, unknown>; home: { home: unknown; version: number } | null; credited: Set<string>; down: boolean };
+type Server = { cards: number[] | null; stars: number; about: Record<string, unknown>; home: { home: unknown; version: number } | null; credited: Set<string>; down: boolean; canDelete: boolean };
 let server: Server;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 async function fake(url: string, o: RequestInit = {}) {
@@ -23,6 +23,11 @@ async function fake(url: string, o: RequestInit = {}) {
     server.home = { home: body.home, version: body.version };
     return reply([{ version: body.version }]);
   }
+  if (url.includes("/rpc/delete_my_account")) {
+    if (!server.canDelete) return reply({ code: "PGRST202", message: "no such function" }, 404);
+    Object.assign(server, { cards: null, stars: 0, about: {}, home: null });
+    return new Response(null, { status: 204 });
+  }
   throw new Error(url);
 }
 
@@ -36,7 +41,7 @@ beforeEach(async () => {
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   vi.stubGlobal("FiniNative", { load: () => kept.get("fini") ?? "{}", save: (s: string) => void kept.set("fini", s) });
   vi.stubGlobal("fetch", fake);
-  server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false };
+  server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false, canDelete: true };
   [member, game, care] = await Promise.all([import("./member"), import("./game"), import("./care")]);
   game.useGame.getState().set({ finis: [a, b, c], favourite: b, stars: 700, names: { [b]: "Pip" } });
 });
@@ -108,4 +113,22 @@ it("asks someone whose cards are only in their browser to open the website first
   expect(member.useMember.getState().state).toBe("website-first");
   expect(now().finis).toEqual([a, b, c]);
   expect(server.cards).toBeNull();
+});
+
+it("deletes the account for good, and nothing on the phone unless that worked", async () => {
+  await signIn();
+  server.canDelete = false;
+  await member.deleteForGood();
+  expect(member.useMember.getState()).toEqual({ state: "by-email", signed: true });
+  server.canDelete = true;
+  server.down = true;
+  await member.deleteForGood();
+  expect(member.useMember.getState()).toEqual({ state: "offline", signed: true });
+  expect(now()).toMatchObject({ finis: [b, a, c], account: { id: "me" } });
+  server.down = false;
+  await member.deleteForGood();
+  expect(member.useMember.getState()).toEqual({ state: "", signed: false });
+  expect(server.cards).toBeNull();
+  expect(now()).toMatchObject({ finis: [], favourite: 0, account: null });
+  expect(kept.has("session")).toBe(false);
 });

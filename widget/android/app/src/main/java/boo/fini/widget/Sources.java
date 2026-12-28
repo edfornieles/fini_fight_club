@@ -32,12 +32,19 @@ final class Sources {
         boolean charging;
     }
 
+    /** The weather, in the shape forecast.ts uses. See {@link Forecasts}. */
+    interface Sky { JSONObject forecast(double lat, double lon, int past, int ahead, Instant now) throws IOException, JSONException; }
+
     private final Http http;
+    private final Sky sky;
+    private final Towns towns;
     private final Phone phone;
     private final LocalDateTime now;
 
-    Sources(Http http, Phone phone, LocalDateTime now) {
+    Sources(Http http, Sky sky, Towns towns, Phone phone, LocalDateTime now) {
         this.http = http;
+        this.sky = sky;
+        this.towns = towns;
         this.phone = phone;
         this.now = now;
     }
@@ -64,32 +71,43 @@ final class Sources {
         return r;
     }
 
-    /** The hourly forecast, for the chat. The page asks for exactly what it needs (forecast.ts), and can ask nowhere else. */
-    String look(String url) throws IOException {
-        if (!url.startsWith("https://api.open-meteo.com/v1/forecast?") && !url.startsWith("https://geocoding-api.open-meteo.com/v1/search?")) throw new IOException("not a forecast");
-        return http.get(url);
+    /** What the chat asks (forecast.ts). It asks in Open-Meteo's words, which only the simulator really sends there. Here Norway's
+     *  forecast and the app's own list of towns answer, and anything else is turned away. */
+    JSONObject look(String url) throws IOException, JSONException {
+        boolean town = url.startsWith("https://geocoding-api.open-meteo.com/v1/search?");
+        if (!town && !url.startsWith("https://api.open-meteo.com/v1/forecast?")) throw new IOException("not a forecast");
+        if (town) return new JSONObject().put("results", towns.search(asked(url, "name"), Integer.parseInt(asked(url, "count"))));
+        return sky.forecast(Double.parseDouble(asked(url, "latitude")), Double.parseDouble(asked(url, "longitude")), 1, Integer.parseInt(asked(url, "forecast_days")), instant());
     }
+
+    private static String asked(String url, String key) throws IOException {
+        Matcher m = Pattern.compile("[?&]" + key + "=([^&]*)").matcher(url);
+        if (!m.find()) throw new IOException("no " + key);
+        return java.net.URLDecoder.decode(m.group(1), "UTF-8");
+    }
+
+    private Instant instant() { return now.atZone(ZoneId.systemDefault()).toInstant(); }
 
     /** Suggestions while typing. Each has "value" (saved), "label" (shown) and "detail". */
     JSONArray search(String source, String q) throws IOException, JSONException {
         JSONArray out = new JSONArray();
         if (q.trim().length() < 2) return out;
         if (source.equals("weather")) {
-            JSONArray places = json("https://geocoding-api.open-meteo.com/v1/search?count=6&name=" + enc(q)).optJSONArray("results");
-            for (int i = 0; places != null && i < places.length(); i++) {
+            JSONArray places = towns.search(q, 6);
+            for (int i = 0; i < places.length(); i++) {
                 JSONObject p = places.getJSONObject(i);
-                String where = join(", ", p.optString("admin1"), p.optString("country"));
+                String where = p.getString("name").equals(p.optString("country")) ? "" : join(", ", p.optString("admin1"), p.optString("country"));
                 out.put(new JSONObject().put("value", p.getDouble("latitude") + "," + p.getDouble("longitude")).put("label", p.getString("name")).put("detail", where));
             }
         } else if (source.equals("football")) {
-            JSONArray teams = json(SPORTS + "searchteams.php?t=" + enc(q)).optJSONArray("teams");
-            for (int i = 0; teams != null && i < teams.length() && out.length() < 12; i++) {
-                JSONObject t = teams.getJSONObject(i);
-                Sport sport = null;
-                for (Sport s : Sport.values()) if (s.called.equalsIgnoreCase(t.optString("strSport"))) sport = s;
-                if (sport == null) continue;
-                out.put(new JSONObject().put("sport", sport.name()).put("value", t.getString("idTeam")).put("label", clean(t.getString("strTeam"))).put("detail", clean(t.optString("strLeague")))
-                    .put("colours", colours(t.optString("strColour1").trim() + "," + t.optString("strColour2").trim()).join(",").replace("\"", "")));
+            for (Sport s : Sport.values()) {
+                JSONArray teams = s.followed ? json(SPORTS + "v1/search/?limit=8&sport=" + s.path() + "&q=" + enc(q)).optJSONArray("teams") : null;
+                for (int i = 0, some = 0; teams != null && i < teams.length() && some < 6; i++) {
+                    JSONObject t = teams.getJSONObject(i);
+                    if (REST.matcher(t.optString("name")).find()) continue;
+                    some++;
+                    out.put(new JSONObject().put("sport", s.name()).put("value", t.getString("slug")).put("label", clean(t.getString("name"))));
+                }
             }
         } else if (source.equals("company") || source.equals("investments")) {
             JSONArray quotes = json("https://query1.finance.yahoo.com/v1/finance/search?newsCount=0&quotesCount=12&q=" + enc(q)).optJSONArray("quotes");
@@ -114,11 +132,10 @@ final class Sources {
     // ---------------------------------------------------------------- weather
 
     private Reading weather(JSONObject c) throws IOException, JSONException {
-        String[] at = c.optString("value").split(",");
         String place = c.optString("label");
-        if (at.length != 2) return Reading.problem(place, "Pick a town or city");
-        JSONObject w = json("https://api.open-meteo.com/v1/forecast?latitude=" + enc(at[0]) + "&longitude=" + enc(at[1])
-            + "&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,precipitation_sum,snowfall_sum,sunshine_duration,daylight_duration&past_days=" + Spell.PAST + "&forecast_days=7&timezone=auto");
+        double[] spot = Sun.town(c.optString("value"));
+        if (spot == null) return Reading.problem(place, "Pick a town or city");
+        JSONObject w = sky.forecast(spot[0], spot[1], Spell.PAST, 7, instant());
         JSONObject current = w.getJSONObject("current"), daily = w.getJSONObject("daily");
         int temp = (int) Math.round(current.getDouble("temperature_2m"));
         Reading r = new Reading();
@@ -145,12 +162,12 @@ final class Sources {
         JSONArray highs = daily.getJSONArray("temperature_2m_max"), codes = daily.getJSONArray("weather_code");
         r.series = java.util.Arrays.copyOfRange(numbers(highs), Math.min(today, numbers(highs).length), numbers(highs).length);
         if (highs.length() > today + 1) r.detail = "Tomorrow: " + skyWord(sky(codes.getInt(today + 1))) + ", " + Math.round(highs.getDouble(today + 1)) + "°C";
-        warn(r, Double.parseDouble(at[0]), Double.parseDouble(at[1]), w.optString("timezone"), current.optDouble("wind_gusts_10m", 0));
+        warn(r, spot[0], spot[1], w.optString("timezone"), current.optDouble("wind_gusts_10m", 0), current.optBoolean("gusts_guessed") ? current.optDouble("wind_speed_10m", 0) : 0);
         return r;
     }
 
     /** Serious weather takes over from the rest of the news. Official warnings where there are any, and very strong wind everywhere. */
-    private void warn(Reading r, double lat, double lon, String zone, double gusts) {
+    private void warn(Reading r, double lat, double lon, String zone, double gusts, double wind) {
         Instant now = this.now.atZone(ZoneId.systemDefault()).toInstant();
         Warning w = null;
         if (Warning.covers(lat, lon)) try {
@@ -170,7 +187,7 @@ final class Sources {
             r.sky = r.sky.equals("storm") ? "storm" : r.sky.equals("rain") || r.sky.equals("snow") ? r.sky : "wind";
             if (!r.sky.equals("storm")) r.pose = r.sky.equals("wind") ? "wind" : r.sky;
             r.headline = "Very strong wind";
-            r.detail = "Gusts of " + Math.round(gusts) + " km/h. Check your local weather warnings.";
+            r.detail = (wind > 0 ? "Wind of " + Math.round(wind) : "Gusts of " + Math.round(gusts)) + " km/h. Check your local weather warnings.";
             r.say = "That's a LOT of wind. Please check the warnings.";
         }
     }
@@ -226,13 +243,19 @@ final class Sources {
 
     // ----------------------------------------------------------------- a team
 
-    private static final String SPORTS = "https://www.thesportsdb.com/api/v1/json/123/";
+    /** SportScore. Free for a small app that shows "Data by SportScore" wherever the scores are: https://sportscore.com/developers/terms/ */
+    private static final String SPORTS = "https://sportscore.com/api/";
+    /** Youth sides and second teams, when all that was typed is the club's name. */
+    private static final Pattern REST = Pattern.compile("\\bU\\d\\d\\b|\\(R\\)|\\b(XI|Reserves?|Youth|II|B)$", Pattern.CASE_INSENSITIVE);
 
     /** The ones with a ground of their own in the app. The names are sports.ts's, and so are the numbers and words. */
     enum Sport {
         soccer("Soccer", 3, 120, "Full time", "Kick-off"), gridiron("American Football", 17, 210, "Final", "Kickoff"), basketball("Basketball", 20, 165, "Final", "Tip-off"),
         baseball("Baseball", 6, 210, "Final", "First pitch"), hockey("Ice Hockey", 4, 180, "Final", "Puck drop");
-        /** What TheSportsDB calls it, what it says at the end, and what the start is. */
+        /** Whether there are scores for it. The other three have a ground, and wait for a feed we may use. */
+        final boolean followed = name().equals("soccer") || name().equals("basketball");
+        String path() { return this == soccer ? "football" : name(); }
+        /** What it is called, what it says at the end, and what the start is. */
         final String called, over, begins;
         /** Won or lost by this many is a big one. How long a game is on for, in minutes, breaks and all. */
         final int big, minutes;
@@ -250,11 +273,10 @@ final class Sources {
         String id = c.optString("value"), team = c.optString("label");
         if (id.isEmpty()) return Reading.problem(team, "Pick a team");
         sport = Sport.of(c.optString("sport"));
+        if (!sport.followed) return Reading.problem(team, "No " + sport.called.toLowerCase(Locale.ROOT) + " scores just now");
+        if (id.matches("\\d+")) id = slug(team); // picked by its number, from our own list or an older app
         List<JSONObject> all = new ArrayList<>();
-        games(all, id, json(SPORTS + "eventslast.php?id=" + enc(id)).optJSONArray("results"));
-        boolean told = true;
-        try { games(all, id, json(SPORTS + "eventsnext.php?id=" + enc(id)).optJSONArray("events")); }
-        catch (IOException | JSONException e) { told = false; /* the last result is enough */ }
+        games(all, id, json(SPORTS + "widget/team/?limit=20&sport=" + sport.path() + "&slug=" + enc(id)).optJSONArray("matches"));
         all.sort((a, b) -> starts(a).compareTo(starts(b)));
 
         // Where we are among them: the last one with a score, one going on now, one that has ended without a score yet, and the next.
@@ -294,15 +316,15 @@ final class Sources {
             r.pose = "matchday";
             r.mood = Reading.THRILLED;
             r.headline = foe(next, id) + " today";
-            r.detail = timed(next) ? sport.begins + " " + starts(next).format(DateTimeFormatter.ofPattern("HH:mm")) : "";
+            r.detail = sport.begins + " " + starts(next).format(DateTimeFormatter.ofPattern("HH:mm"));
             r.say = "IT'S TODAY! I've got my scarf on. Both ends.";
         } else if (last == null || since >= 14) { // nothing worth remembering: it is about the next one, if there is one
             boolean soon = nights >= 0 && nights <= 21;
-            if (soon || !told) r.pose = "match"; else r.pose = "rest";
-            r.headline = next == null ? (told || last == null ? "No games just now" : result(last, id)) : "Next: " + foe(next, id);
-            r.detail = next == null ? "" : day("", starts(next).toLocalDate()) + (timed(next) ? starts(next).format(DateTimeFormatter.ofPattern(", HH:mm")) : "");
+            if (soon) r.pose = "match"; else r.pose = "rest";
+            r.headline = next == null ? "No games just now" : "Next: " + foe(next, id);
+            r.detail = next == null ? "" : day("", starts(next).toLocalDate()) + starts(next).format(DateTimeFormatter.ofPattern(", HH:mm"));
             r.say = soon ? "I'm knitting a scarf while we wait." : "Just me and the ball. It's a good listener.";
-            if (next == null) board = told ? null : last;
+            if (next == null) board = null;
         } else {
             board = last;
             int us = goals(last, id, true), them = goals(last, id, false);
@@ -328,63 +350,59 @@ final class Sources {
                 if (next != null) board = next;
             }
         }
-        r.game = new JSONObject().put("kind", r.pose).put("us", team).put("foe", board == null ? "" : foe(board, id)).put("home", board == null || id.equals(board.optString("idHomeTeam")))
+        r.game = new JSONObject().put("kind", r.pose).put("us", team).put("foe", board == null ? "" : foe(board, id)).put("home", board == null || id.equals(board.optString("home_slug")))
             .put("score", board != null && board == last ? new JSONArray().put(goals(last, id, true)).put(goals(last, id, false)) : JSONObject.NULL)
             .put("kick", millis(board)).put("next", millis(next)).put("sleeps", nights).put("form", form.substring(Math.max(0, form.length() - 5)))
             .put("colours", colours(c.optString("colours"))).put("sport", sport.name());
         return r;
     }
 
-    /** Adds the ones that are really happening, once each. The free feed has been known to answer with somebody else's: better none than those. */
+    /** The team's name in its address there. The first club by that name is the men's first team, unless they typed something else. */
+    private String slug(String team) throws IOException, JSONException {
+        JSONArray found = search("football", team);
+        String first = "";
+        for (int i = 0; i < found.length(); i++) {
+            JSONObject t = found.getJSONObject(i);
+            if (!t.getString("sport").equals(sport.name())) continue;
+            if (Towns.bald(t.getString("label")).equals(Towns.bald(team))) return t.getString("value");
+            if (first.isEmpty()) first = t.getString("value");
+        }
+        if (first.isEmpty()) throw new IOException("no such team");
+        return first;
+    }
+
+    /** Adds the ones that are really happening, once each. */
     private static void games(List<JSONObject> all, String id, JSONArray some) {
         for (int i = 0; some != null && i < some.length(); i++) {
             JSONObject g = some.optJSONObject(i);
-            if (g == null || !(id.equals(g.optString("idHomeTeam")) || id.equals(g.optString("idAwayTeam"))) || starts(g) == LocalDateTime.MIN || g.optString("strPostponed").equalsIgnoreCase("yes") || status(g).matches("PST|CANC|ABD|AWD|WO|SUSP|INT|POSTPONED|MATCH POSTPONED|CANCELLED|MATCH CANCELLED|ABANDONED|MATCH ABANDONED")) continue;
+            if (g == null || !(id.equals(g.optString("home_slug")) || id.equals(g.optString("away_slug"))) || starts(g) == LocalDateTime.MIN || status(g).matches("postponed|cancelled|abandoned|interrupted")) continue;
             boolean known = false;
-            for (JSONObject x : all) if (!g.optString("idEvent").isEmpty() && g.optString("idEvent").equals(x.optString("idEvent"))) known = true;
+            for (JSONObject x : all) if (!g.optString("url").isEmpty() && g.optString("url").equals(x.optString("url"))) known = true;
             if (!known) all.add(g);
         }
     }
 
-    private static String status(JSONObject g) { return g.isNull("strStatus") ? "" : g.optString("strStatus").trim().toUpperCase(Locale.ROOT); }
+    private static String status(JSONObject g) { return g.optString("status").trim().toLowerCase(Locale.ROOT); }
 
-    /** When it starts on this phone's clock. Midnight when only the day is known, and MIN when not even that. */
+    /** When it starts on this phone's clock, or MIN when nobody has said. */
     private static LocalDateTime starts(JSONObject g) {
-        String at = stamp(g);
-        try {
-            if (!at.isEmpty()) return LocalDateTime.parse(at).atZone(ZoneId.of("UTC")).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
-            return LocalDate.parse(g.isNull("dateEventLocal") || g.optString("dateEventLocal").isEmpty() ? g.optString("dateEvent") : g.optString("dateEventLocal")).atStartOfDay();
-        } catch (DateTimeException e) { return LocalDateTime.MIN; }
+        try { return java.time.OffsetDateTime.parse(g.optString("time")).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime(); } catch (DateTimeException e) { return LocalDateTime.MIN; }
     }
 
-    /** "2026-12-30T15:00:00", in UTC, or empty when the time isn't settled. Midnight means it isn't, unless the clock where it is played
-     *  says otherwise: seven in the evening in New York is midnight in UTC. */
-    private static String stamp(JSONObject g) {
-        String at = g.isNull("strTimestamp") ? "" : g.optString("strTimestamp").trim().replace(' ', 'T');
-        if (at.isEmpty() && !g.isNull("strTime")) at = g.optString("dateEvent") + "T" + g.optString("strTime").trim();
-        return at.matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d)?.*") && (!at.contains("T00:00") || g.optString("strTimeLocal").matches("(?!00:00)\\d\\d:\\d\\d.*")) ? at.substring(0, 16) : "";
-    }
+    private static long millis(JSONObject g) { return g == null ? 0 : starts(g).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); }
 
-    private static boolean timed(JSONObject g) { return !stamp(g).isEmpty(); }
-
-    private static long millis(JSONObject g) { return g == null || !timed(g) ? 0 : starts(g).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); }
-
-    private static boolean scored(JSONObject g) { return isGoals(g, "intHomeScore") && isGoals(g, "intAwayScore"); }
+    private static boolean scored(JSONObject g) { return isGoals(g, "home_score") && isGoals(g, "away_score"); }
 
     private static boolean isGoals(JSONObject g, String key) { return !g.isNull(key) && g.optString(key).matches("\\d+"); }
 
-    private static int goals(JSONObject g, String id, boolean ours) { return g.optInt(id.equals(g.optString("idHomeTeam")) == ours ? "intHomeScore" : "intAwayScore"); }
+    private static int goals(JSONObject g, String id, boolean ours) { return g.optInt(id.equals(g.optString("home_slug")) == ours ? "home_score" : "away_score"); }
 
-    private static boolean ended(JSONObject g) { return status(g).matches("FT|AET|AOT|PEN|AP|FINAL|MATCH FINISHED|GAME FINISHED|FINISHED|AFTER EXTRA TIME|AFTER OVER ?TIME|AFTER PENALTIES"); }
+    private static boolean ended(JSONObject g) { return status(g).equals("finished"); }
 
     /** Going on now, as far as the clock can tell. */
-    private boolean on(JSONObject g) { return timed(g) && !ended(g) && !now.isBefore(starts(g)) && now.isBefore(starts(g).plusMinutes(sport.minutes)); }
+    private boolean on(JSONObject g) { return !ended(g) && !now.isBefore(starts(g)) && now.isBefore(starts(g).plusMinutes(sport.minutes)); }
 
-    private boolean over(JSONObject g) {
-        if (ended(g)) return true;
-        if (timed(g)) return !now.isBefore(starts(g).plusMinutes(sport.minutes));
-        return age(g) > 0 || (age(g) == 0 && scored(g));
-    }
+    private boolean over(JSONObject g) { return ended(g) || !now.isBefore(starts(g).plusMinutes(sport.minutes)); }
 
     private static String result(JSONObject g, String id) {
         int us = goals(g, id, true), them = goals(g, id, false);
@@ -406,7 +424,7 @@ final class Sources {
     }
 
     private static String foe(JSONObject game, String id) {
-        return clean(game.optString(id.equals(game.optString("idHomeTeam")) ? "strAwayTeam" : "strHomeTeam", "someone"));
+        return clean(game.optString(id.equals(game.optString("home_slug")) ? "away" : "home", "someone"));
     }
 
     /** Days since it was played. Below 0: days until it is. */
@@ -520,6 +538,7 @@ final class Sources {
         double c = change / scale;
         if (shut) { r.pose = "shut"; r.mood = Reading.CALM; r.say = "The market's shut. The flowers are having a lie-in."; }
         else if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! It's taller than me!"; }
+        else if (c <= -7) { r.pose = "tears"; r.mood = Reading.POORLY; r.say = "That was a big one. I had a little cry. Sit with me a minute?"; } // rare, and never anybody's fault
         else if (c <= -3) { r.pose = "bigdown"; r.mood = Reading.POORLY; r.say = "It's all blowing about. I'm holding on to our flower."; }
         else if (c >= 0.3 && falls(r.series) >= 3) { r.pose = "rebound"; r.mood = Reading.HAPPY; r.say = "It's UP again! After " + falls(r.series) + " days of down!"; }
         else if (wobbly(r.series, scale)) { r.pose = "swing"; r.mood = Reading.CALM; r.say = "Up, down, up, down. I feel a bit seasick."; }

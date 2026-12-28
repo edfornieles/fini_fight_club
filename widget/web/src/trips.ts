@@ -15,9 +15,9 @@ export type Outing = { day: number; leaves: number; back: number };
 export function outing(fini: number, day: number, met: number): Outing | null {
   const from = Math.floor(met / DAY);
   if (!met || day < from) return null;
-  let leaves = day * DAY + 9 * 60 + (mix(fini, day, 5) % 120), long = 90;
-  if (day === from && met + SOON > leaves) { leaves = met + 10; long = 20; }
-  return leaves + long > day * DAY + LAST ? null : { day, leaves, back: leaves + long };
+  let leaves = day * DAY + 9 * 60 + (mix(fini, day, 5) % 120), long = 90, last = LAST;
+  if (day === from && met + SOON > leaves) { leaves = met + 10; long = 20; last = DAY - 1; } // the first one can be late, so nobody waits till tomorrow for it
+  return leaves + long > day * DAY + last ? null : { day, leaves, back: leaves + long };
 }
 export type Trip = { state: "home" | "packing" | "away" | "back"; leaves: number; back: number; day: number };
 /** What it is up to now. "back" means it has something for you: `opened` is the day of the last thing you unwrapped. */
@@ -49,7 +49,7 @@ export const FINDS: Record<FindId, Find> = {
   gnome: { name: "A gnome", from: ["company", "investments"], when: ["level", "shut"], story: "He was standing very still, so I stood very still. He won. I had to bring him home." },
   beehive: { name: "A beehive", from: ["company", "investments"], when: ["up", "rebound"], story: "The bees said business is booming. I think they said booming. It was mostly buzz." },
   fountain: { name: "A fountain", from: ["company", "investments"], when: ["bigup", "up"], story: "You throw in a coin and make a wish. I threw in a button. I wished for a coin." },
-  scarecrow: { name: "A scarecrow", from: ["company", "investments"], when: ["down", "bigdown"], story: "Things looked a bit droopy, so I found someone to keep an eye on it all. He has two eyes." },
+  scarecrow: { name: "A scarecrow", from: ["company", "investments"], when: ["down", "bigdown", "tears"], story: "Things looked a bit droopy, so I found someone to keep an eye on it all. He has two eyes." },
   arcade: { name: "An arcade machine", from: ["steam"], when: ["game"], story: "It only takes old coins. I've been paying in raisins, and it hasn't noticed." },
   robot: { name: "A small robot", from: ["steam", "battery"], when: ["game", "charged", "halfway"], story: "I taught it to wave. Then it taught me to beep. I think we're best friends. Beep." },
   rocket: { name: "A rocket", from: ["steam", "countdown", "battery"], when: ["game", "packed", "charged"], story: "I went to the moon and back. It was shut." },

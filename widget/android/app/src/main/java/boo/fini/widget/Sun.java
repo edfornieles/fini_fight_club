@@ -20,6 +20,14 @@ final class Sun {
         return height < -0.8 ? "dusk" : height < 6 ? "golden" : "day";
     }
 
+    /** How high it is, in degrees. */
+    static double height(Instant when, double lat, double lng) {
+        double days = when.toEpochMilli() / 86_400_000d - 10957.5, mean = Math.toRadians(357.529 + 0.98560028 * days);
+        double along = Math.toRadians(280.459 + 0.98564736 * days + 1.915 * Math.sin(mean) + 0.02 * Math.sin(2 * mean)), tilt = Math.toRadians(23.439), north = Math.toRadians(lat);
+        double up = Math.asin(Math.sin(tilt) * Math.sin(along)), across = Math.toDegrees(Math.atan2(Math.cos(tilt) * Math.sin(along), Math.cos(along)));
+        return Math.toDegrees(Math.asin(Math.sin(north) * Math.sin(up) + Math.cos(north) * Math.cos(up) * Math.cos(Math.toRadians(280.46061837 + 360.98564736629 * days + lng - across))));
+    }
+
     /** Which of the three paintings suits it. */
     static String painting(String part) {
         switch (part) {

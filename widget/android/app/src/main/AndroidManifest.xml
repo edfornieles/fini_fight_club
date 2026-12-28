@@ -5,8 +5,16 @@
     <!-- Keeps the half-hourly look at the world going after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- To know whether there is a WhatsApp here to add our stickers to. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <application android:label="Finiboo" android:icon="@mipmap/icon" android:theme="@style/Fini" android:allowBackup="true"
         android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/extraction">
+        <!-- Android 16 turns apps sideways on tablets whatever they ask. This keeps the app upright there. It stops working in Android 17. -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustNothing" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
             <intent-filter>
@@ -26,5 +34,6 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
         </receiver>
         <service android:name=".Refresh" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <provider android:name=".Stickers" android:authorities="${applicationId}.stickers" android:enabled="true" android:exported="true" android:readPermission="com.whatsapp.sticker.READ" />
     </application>
 </manifest>

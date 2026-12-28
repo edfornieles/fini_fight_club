@@ -1,0 +1,252 @@
+{
+ "identifier": "finiboo_moments_1",
+ "name": "Finiboo",
+ "publisher": "Finiboo",
+ "tray_image_file": "tray.png",
+ "image_data_version": "3",
+ "avoid_cache": false,
+ "publisher_email": "",
+ "publisher_website": "https://fini.boo",
+ "privacy_policy_website": "",
+ "license_agreement_website": "",
+ "animated_sticker_pack": true,
+ "stickers": [
+  {
+   "image_file": "hi.webp",
+   "emojis": [
+    "👋"
+   ],
+   "accessibility_text": "Pip in a horned helmet waves hello"
+  },
+  {
+   "image_file": "yes.webp",
+   "emojis": [
+    "🙌",
+    "✅"
+   ],
+   "accessibility_text": "Wags the fox jumps for joy"
+  },
+  {
+   "image_file": "nope.webp",
+   "emojis": [
+    "🙅",
+    "❌"
+   ],
+   "accessibility_text": "Ember the fire dragon slowly shakes its head"
+  },
+  {
+   "image_file": "love.webp",
+   "emojis": [
+    "😍",
+    "❤️"
+   ],
+   "accessibility_text": "Floss, made of candyfloss, dances with hearts in its eyes"
+  },
+  {
+   "image_file": "haha.webp",
+   "emojis": [
+    "😂",
+    "🤣"
+   ],
+   "accessibility_text": "Jelly rolls about, crying with laughter"
+  },
+  {
+   "image_file": "sob.webp",
+   "emojis": [
+    "😭"
+   ],
+   "accessibility_text": "Nimbus the cloud sobs so hard it makes puddles"
+  },
+  {
+   "image_file": "night.webp",
+   "emojis": [
+    "😴",
+    "🌙"
+   ],
+   "accessibility_text": "Orbit is fast asleep on the floor"
+  },
+  {
+   "image_file": "sorry.webp",
+   "emojis": [
+    "🥺",
+    "🙏"
+   ],
+   "accessibility_text": "Twiggy holds out a drooping flower"
+  },
+  {
+   "image_file": "thanks.webp",
+   "emojis": [
+    "🙏",
+    "💛"
+   ],
+   "accessibility_text": "Button the mushroom bows"
+  },
+  {
+   "image_file": "waiting.webp",
+   "emojis": [
+    "⏳",
+    "🙄"
+   ],
+   "accessibility_text": "Comet taps a foot beside a watch"
+  },
+  {
+   "image_file": "hmm.webp",
+   "emojis": [
+    "🤔"
+   ],
+   "accessibility_text": "Pixel tilts its head, not convinced"
+  },
+  {
+   "image_file": "what.webp",
+   "emojis": [
+    "😱",
+    "🤯"
+   ],
+   "accessibility_text": "Twix cannot believe it"
+  },
+  {
+   "image_file": "rude.webp",
+   "emojis": [
+    "😤",
+    "😠"
+   ],
+   "accessibility_text": "Ripple the water dragon steams with crossness"
+  },
+  {
+   "image_file": "five.webp",
+   "emojis": [
+    "🥱",
+    "😴"
+   ],
+   "accessibility_text": "Fern opens one eye, refuses, and goes back to sleep"
+  },
+  {
+   "image_file": "didit.webp",
+   "emojis": [
+    "🎉",
+    "🥳"
+   ],
+   "accessibility_text": "Sunny dances in a shower of confetti"
+  },
+  {
+   "image_file": "luck.webp",
+   "emojis": [
+    "🍀",
+    "🌠"
+   ],
+   "accessibility_text": "Prism makes a wish on a shooting star for you"
+  },
+  {
+   "image_file": "goon.webp",
+   "emojis": [
+    "🍿",
+    "👀"
+   ],
+   "accessibility_text": "Scout eats popcorn and listens closely"
+  },
+  {
+   "image_file": "obviously.webp",
+   "emojis": [
+    "😎",
+    "💅"
+   ],
+   "accessibility_text": "Bolt in sunglasses with an ice lolly, unbothered"
+  },
+  {
+   "image_file": "actually.webp",
+   "emojis": [
+    "🤓",
+    "☝️"
+   ],
+   "accessibility_text": "Bongo, in a beret and glasses, has a point to make"
+  },
+  {
+   "image_file": "omw.webp",
+   "emojis": [
+    "🏃",
+    "💨"
+   ],
+   "accessibility_text": "Nova runs so fast it leaves dust behind"
+  },
+  {
+   "image_file": "morning.webp",
+   "emojis": [
+    "☀️",
+    "🌅"
+   ],
+   "accessibility_text": "Fern has a long morning stretch"
+  },
+  {
+   "image_file": "tired.webp",
+   "emojis": [
+    "🥱",
+    "😩"
+   ],
+   "accessibility_text": "Fern gives a huge yawn"
+  },
+  {
+   "image_file": "birthday.webp",
+   "emojis": [
+    "🎂",
+    "🥳"
+   ],
+   "accessibility_text": "Wags the fox dances in a party hat, holding a cake"
+  },
+  {
+   "image_file": "congrats.webp",
+   "emojis": [
+    "👏",
+    "🎊"
+   ],
+   "accessibility_text": "Wags the fox claps as fast as it can"
+  },
+  {
+   "image_file": "missyou.webp",
+   "emojis": [
+    "🥺",
+    "💕"
+   ],
+   "accessibility_text": "Floss leans out, looking for you"
+  },
+  {
+   "image_file": "monday.webp",
+   "emojis": [
+    "😑",
+    "📅"
+   ],
+   "accessibility_text": "Ember the fire dragon is fed up already"
+  },
+  {
+   "image_file": "hungry.webp",
+   "emojis": [
+    "😋",
+    "🍽️"
+   ],
+   "accessibility_text": "Nimbus the cloud holds a rumbling tummy, dreaming of a doughnut"
+  },
+  {
+   "image_file": "welcome.webp",
+   "emojis": [
+    "🙇",
+    "😌"
+   ],
+   "accessibility_text": "Bolt takes a deep and very pleased bow"
+  },
+  {
+   "image_file": "happened.webp",
+   "emojis": [
+    "👀",
+    "❓"
+   ],
+   "accessibility_text": "Scout peers forward, eyes wide"
+  },
+  {
+   "image_file": "okay.webp",
+   "emojis": [
+    "👌",
+    "🙂"
+   ],
+   "accessibility_text": "Button the mushroom gives a small, happy nod"
+  }
+ ]
+}

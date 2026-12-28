@@ -1,11 +1,13 @@
 /** What a Fini holds, wears or hides under, so its news can be read from across the room.
  *  Everything is modelled from simple shapes, for a Fini of size 1 standing at rest: every Fini shares one body. */
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial,
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, Quaternion, Shape, SphereGeometry, SRGBColorSpace, type SkinnedMesh, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { leafShape, paintLeaf } from "../../../src/components/three/weather/Rain";
 import type { FaceName } from "./models";
+import { GEAR } from "./gear";
+import type { Sport } from "../../../src/components/three/football/sports";
 
 type V3 = [number, number, number];
 /** Which part of the body it moves with. "ground" stays put. */
@@ -163,14 +165,64 @@ const lolly = () => group([0, 0, 0], m(rod(0.018, 0.2), "#e8c592", [0, 0.05, 0])
   m(cut((s) => { s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.2); s.absarc(0, 0.2, 0.085, 0, Math.PI, false); }, 0.07, 0.02), skin("#ff6f8d", 0.25), [0, 0.13, 0]),
   m(soft(0.2, 0.1, 0.115, 0.02), skin("#ffd257", 0.25), [0, 0.2, 0]), m(soft(0.2, 0.05, 0.116, 0.02), skin("#ffffff", 0.25), [0, 0.27, 0]));
 
+/** Petals or leaves that are really that shape: a sheet that swells, cups and curls, deep where it starts and pale at the tip. */
+const leafy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide });
+function blades(root: string, tip: string, each: { spin: number; long: number; wide: number; out: number; curl: number; from: number; lift?: number }[]) {
+  const at: number[] = [], paint: number[] = [], idx: number[] = [], a = new Color(root), b = new Color(tip), c = new Color(), NU = 9, NV = 6;
+  each.forEach((e, n) => {
+    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
+      const u = i / NU, v = (j / NV) * 2 - 1, w = Math.pow(u, 0.6) * Math.sqrt(Math.max(0, 1 - u ** 3)) * 1.1 * e.wide * v, r = e.from + u * e.long * Math.sin(e.out);
+      const z = (e.lift ?? 0) + u * e.long * Math.cos(e.out) - e.curl * u * u * e.long + (v * v - 0.5) * e.wide * 0.35 * (1 - u);
+      at.push(r * Math.cos(e.spin) - w * Math.sin(e.spin), r * Math.sin(e.spin) + w * Math.cos(e.spin), z);
+      c.lerpColors(a, b, Math.min(1, u * 1.15)).multiplyScalar(1.22 - (n % 2) * 0.05);
+      paint.push(c.r, c.g, c.b);
+    }
+    const o = n * (NU + 1) * (NV + 1);
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const q = o + i * (NV + 1) + j; idx.push(q, q + NV + 1, q + 1, q + 1, q + NV + 1, q + NV + 2); }
+  });
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(paint), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return m(g, leafy);
+}
 export function flower(petal: string, big: number, tall: number, bend = 0) {
-  const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0];
-  const head = group(top, ...Array.from({ length: 12 }, (_, i) => m(ball(1), petal, [Math.cos((i / 12) * 6.283) * big * 0.72, Math.sin((i / 12) * 6.283) * big * 0.72, i % 2 ? 0 : -0.012], [0, 0, (i / 12) * 6.283], [big * 0.46, big * 0.21, big * 0.09])),
-    m(ball(big * 0.44), "#8a5230", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.45]), m(ball(big * 0.3), "#a96a3c", [0, 0, big * 0.14], [0, 0, 0], [1, 1, 0.3]));
+  const top: V3 = [bend * tall, tall * (1 - Math.abs(bend) * 0.35), 0], sad = Math.abs(bend), tip = `#${new Color(petal).offsetHSL(0.018, 0.1, 0.03).getHexString()}`;
+  const lost = (i: number) => sad > 0.5 && i % 5 === 3; // a poor day costs it a petal or two
+  const row = (n: number, long: number, out: number, off: number, lift: number) => Array.from({ length: n }, (_, i) => ({ spin: ((i + off) / n) * 6.283, long: big * long * (0.94 + 0.06 * Math.sin(i * 7.3)), wide: big * 0.235, out: out + 0.08 * Math.sin(i * 4.1), curl: 0.1 + sad * 0.75 * (0.7 + 0.3 * Math.sin(i * 2.7)), from: big * 0.3, lift })).filter((_, i) => !lost(i));
+  const head = group(top, blades(petal, tip, row(12, 0.74, 1.4, 0, 0)), m(ball(big * 0.41), "#80502f", [0, 0, 0.01], [0, 0, 0], [1, 1, 0.42]), m(ball(big * 0.27), "#a06a3c", [-big * 0.03, big * 0.03, big * 0.1], [0, 0, 0], [1, 1, 0.36]),
+    blades("#3f8f4a", "#7cc45e", Array.from({ length: 8 }, (_, i) => ({ spin: i * 0.785 + 0.2, long: big * 0.5, wide: big * 0.12, out: 1.45, curl: 0.1, from: big * 0.1, lift: -0.03 })))); // the green star behind it
   head.name = "bloom";
-  head.rotation.set(-0.12 + Math.abs(bend) * 0.9, 0, -bend * 1.6);
-  const leaf = (y: number, k: number) => m(ball(1), "#5cb85f", [k * 0.085 + bend * y * 0.8, y, 0.01], [0, 0, k * 0.6], [0.09, 0.022, 0.042]);
-  return group([0, 0, 0], m(tube(0.018, [0, 0, 0], [bend * tall * 0.05, tall * 0.5, 0], [bend * tall * 0.45, tall * (0.95 - Math.abs(bend) * 0.1), 0], top), "#4fa257"), leaf(tall * 0.35, 1), leaf(tall * 0.5, -1), head);
+  head.rotation.set(-0.12 + sad * 0.55, 0, -bend * 1.6);
+  const leaf = (y: number, k: number, long: number) => { const l = blades("#3f8f4a", "#8fd06a", [{ spin: 0, long, wide: long * 0.36, out: 1.15 + sad * 0.4, curl: 0.55 + sad * 0.7, from: 0, lift: 0 }]); l.position.set(bend * y * 0.55, y, 0.01); l.rotation.set(-1.2, 0, k > 0 ? 0.25 : Math.PI - 0.25); return l; };
+  const long = Math.min(0.24, 0.1 + tall * 0.12);
+  return group([0, 0, 0], m(tube(0.018, [0, 0, 0], [bend * tall * 0.05, tall * 0.5, 0], [bend * tall * 0.45, tall * (0.95 - Math.abs(bend) * 0.1), 0], top), "#4fa257"), leaf(tall * 0.3, 1, long), leaf(tall * 0.44, -1, long * 0.92), ...(tall > 1 ? [leaf(tall * 0.62, 1, long * 0.8), leaf(tall * 0.2, -1, long * 1.1)] : []), head);
+}
+/** The flower of the money garden: six petals that make one cup. `open` 0 is a bud and 1 is wide open; `bend` hangs its head to the side. */
+function tulip(big: number, tall: number, bend = 0, open = 0.8) {
+  const at: number[] = [], paint: number[] = [], idx: number[] = [], deep = new Color("#f4557f"), pale = new Color("#ff8aa6"), c = new Color(), NU = 10, NV = 8, long = big * 1.9;
+  for (let n = 0; n < 6; n++) {
+    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
+      const u = i / NU, w = (j / NV) * 2 - 1, a = (n / 3 + (n > 2 ? 1 / 6 : 0)) * Math.PI * 2 + w * 1.02 * Math.sqrt(Math.max(0, 1 - u ** 3.5));
+      const r = long * (0.36 * Math.sin(Math.PI * Math.min(u * 0.84 + 0.06, 1) ** 0.72) + (open - 0.62) * 0.3 * u ** 3) * (n > 2 ? 0.93 : 1);
+      at.push(Math.cos(a) * r, long * u * (n > 2 ? 0.96 : 1), Math.sin(a) * r);
+      c.lerpColors(deep, pale, Math.min(1, u * 1.5)).multiplyScalar(n > 2 ? 1.08 : 1.2);
+      paint.push(c.r, c.g, c.b);
+    }
+    const o = n * (NU + 1) * (NV + 1);
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const q = o + i * (NV + 1) + j; idx.push(q, q + NV + 1, q + 1, q + 1, q + NV + 1, q + NV + 2); }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(paint), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const top: V3 = [bend * tall * 0.5, tall * (1 - Math.abs(bend) * 0.16), 0], head = group(top, m(g, leafy));
+  head.name = "bloom";
+  head.rotation.set(0.12, 0, -bend * 1.5);
+  const leaf = (k: number, y: number, size: number) => { const l = blades("#4fa24f", "#9ad672", [{ spin: 0, long: size, wide: size * 0.17, out: 1.2, curl: 0.35, from: 0, lift: 0 }]); l.position.set(k * 0.01, y, 0.02); l.rotation.set(-0.5, 0, Math.PI / 2 - k * 0.42); return l; };
+  return group([0, 0, 0], m(tube(0.017, [0, 0, 0], [0, tall * 0.4, 0], [bend * tall * 0.16, tall * 0.8, 0], top), "#63b257"), leaf(1, 0.01, Math.min(0.62, tall * 0.62)), leaf(-1, 0, Math.min(0.5, tall * 0.5)), head);
 }
 const nodding = (g: Object3D, u: number) => { g.rotation.z = wobble(u) * 0.05; };
 const pot = (...grown: Object3D[]) => group([0, 0.33, 0.5],
@@ -179,9 +231,6 @@ const can = () => group([0, 0, 0],
   m(lathe([[0, -0.12], [0.13, -0.12], [0.14, 0.09], [0.1, 0.11], [0, 0.11]]), skin("#46b7c9", 0.35)), m(ring(0.11, 0.02, Math.PI), skin("#46b7c9", 0.35), [0, 0.09, 0]),
   m(tube(0.026, [-0.12, -0.06, 0], [-0.22, 0, 0], [-0.31, 0.12, 0]), skin("#46b7c9", 0.35)), m(rod(0.055, 0.035, 0.025), skin("#46b7c9", 0.35), [-0.325, 0.14, 0], [0, 0, 0.85]));
 
-const toast = () => group([0, 0, 0.05],
-  m(cut((s) => { s.moveTo(-0.2, -0.2); s.lineTo(0.2, -0.2); s.quadraticCurveTo(0.22, -0.02, 0.2, 0.05); s.bezierCurveTo(0.34, 0.12, 0.24, 0.27, 0.1, 0.24); s.quadraticCurveTo(0, 0.28, -0.1, 0.24); s.bezierCurveTo(-0.24, 0.27, -0.34, 0.12, -0.2, 0.05); s.quadraticCurveTo(-0.22, -0.02, -0.2, -0.2); }, 0.12, 0.07), skin("#ffffff", 1, 0.3)),
-  ...[-0.07, 0.07].map((x) => m(ball(0.018), "#3a3346", [x, 0.03, 0.135])), m(tube(0.01, [-0.035, -0.03, 0.135], [0, -0.05, 0.138], [0.035, -0.03, 0.135]), "#3a3346"), ...[-0.13, 0.13].map((x) => m(ball(0.03), "#ffc2d4", [x, -0.02, 0.125], [0, 0, 0], [1, 0.65, 0.3])));
 export const lantern = () => group([0, 0, 0], m(ring(0.075, 0.012, Math.PI), "#5a4a63", [0, 0, 0]), m(new ConeGeometry(0.13, 0.08, 6), "#5a4a63", [0, -0.05, 0]), m(rod(0.1, 0.2), flat("#ffe39a", 0.55), [0, -0.19, 0]),
   m(ball(0.055), flat("#fff6d2"), [0, -0.2, 0], [0, 0, 0], [0.8, 1.2, 0.8]), ...[0, 1, 2, 3, 4, 5].map((i) => m(rod(0.01, 0.2), "#5a4a63", [Math.cos(i * 1.047) * 0.105, -0.19, Math.sin(i * 1.047) * 0.105])), m(rod(0.12, 0.035), "#5a4a63", [0, -0.3, 0]), glow(0.5, "#ffd97a"));
 function glow(size: number, colour: string) {
@@ -275,6 +324,14 @@ function leaf() {
 
 export const parcel = () => group([0, 0.4, 0.5], m(soft(0.36, 0.3, 0.3, 0.035), "#ffd7a1"), m(soft(0.375, 0.09, 0.313, 0.03), skin("#ff5f9e", 0.35), [0, 0.105, 0]), m(soft(0.06, 0.31, 0.313, 0.02), skin("#ff5f9e", 0.35)),
   ...[-1, 1].map((k) => m(ring(0.062, 0.02), skin("#ff5f9e", 0.35), [k * 0.065, 0.2, 0], [0, 0, k * 0.5], [1.15, 0.75, 1])), m(ball(0.032), skin("#ff5f9e", 0.35), [0, 0.17, 0]));
+/** For watching other people's drama. */
+const popcorn = () => {
+  const stripes = drawn(256, 64, (c) => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#ef5a5a"; c.fillRect(i * 21.34, 0, 22, 64); } });
+  const card = new MeshStandardMaterial({ map: stripes, roughness: 0.7, emissiveMap: stripes, emissive: "#ffffff", emissiveIntensity: 0.14, side: DoubleSide });
+  return group([0, 0.4, 0.5], m(new CylinderGeometry(0.2, 0.145, 0.27, 32, 1, true), card), m(rod(0.185, 0.02), "#ffe9a8", [0, 0.11, 0]),
+    ...Array.from({ length: 16 }, (_, i) => m(ball(1), i % 3 ? "#fff3c9" : "#ffdf86", [Math.cos(i * 2.4) * 0.042 * Math.sqrt(i), 0.17 - i * 0.0035, Math.sin(i * 2.4) * 0.042 * Math.sqrt(i)], [i, i * 2, 0], [0.058, 0.046, 0.052])));
+};
+
 const hearts = () => {
   const h = cut((s) => { s.moveTo(0, -0.1); s.bezierCurveTo(-0.18, 0.02, -0.09, 0.145, 0, 0.055); s.bezierCurveTo(0.09, 0.145, 0.18, 0.02, 0, -0.1); }, 0.03, 0.02);
   return group([0, 0.75, 0.3], ...[0, 1, 2, 3].map((i) => m(h, skin(i % 2 ? "#ff8fb4" : "#ff4f86", 0.3, 0.35))));
@@ -288,6 +345,9 @@ const floating = (g: Object3D, u: number) => g.children.forEach((c, i) => {
 
 // ------------------------------------------------------------------- poses
 
+/** A ball where the football lies, resting on the ground. */
+const lying = (sport: Sport) => { const g = GEAR[sport]; return group([-0.62, g.low, 0.35], g.ball()); };
+
 const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
   lit: { on: "ground", make: () => group([0.72, 0.36, 0.35], lantern()) },
@@ -299,20 +359,23 @@ const P = {
   shades: { on: "head", make: shades },
   lolly: { on: "right", make: lolly },
   sunflower: { on: "right", make: () => group([0, 0, 0], flower("#ffc629", 0.24, 0.62)), tick: nodding },
-  toast: { on: "head", make: toast, above: 0.36, tick: (o, u) => { o.rotation.z = wobble(u) * 0.05; } },
   hearts: { on: "ground", make: hearts, tick: floating },
   lantern: { on: "right", make: () => group([0, 0, 0], lantern()), tick: nodding },
   lamp: { on: "left", make: () => group([0, 0, 0], lantern()), tick: nodding },
   kite: { on: "left", make: kite, tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   trophy: { on: "chest", make: trophy, left: [0.27, 0.2, 0], right: [-0.27, 0.2, 0] },
   football: { on: "ground", make: () => group([-0.62, 0.2, 0.35], football()), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
-  bloom: { on: "ground", make: () => { const o = pot(flower("#ffc629", 0.25, 0.62)); o.position.set(-0.86, 0.13, 0.1); return o; } },
-  giant: { on: "ground", make: () => group([0.62, 0, -0.1], flower("#ffc629", 0.36, 1.35)), tick: nodding },
+  gridiron: { on: "ground", make: () => lying("gridiron") },
+  basketball: { on: "ground", make: () => lying("basketball"), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
+  baseball: { on: "ground", make: () => lying("baseball") },
+  hockey: { on: "ground", make: () => lying("hockey") },
+  bloom: { on: "ground", make: () => { const o = pot(tulip(0.17, 0.58, 0, 1)); o.position.set(-0.86, 0.13, 0.1); return o; } },
+  giant: { on: "ground", make: () => group([0.6, 0, -0.1], tulip(0.24, 1.2, 0, 1)), tick: nodding },
   can: { on: "right", make: () => group([0, -0.06, 0.05], can()), tick: nodding },
   sprout: { on: "chest", make: () => pot(group([0, 0, 0], m(tube(0.016, [0, 0, 0], [0.01, 0.08, 0], [0, 0.16, 0]), "#5cb85f"), ...[-1, 1].map((k) => m(ball(1), "#7bd07a", [k * 0.075, 0.18, 0], [0, 0, k * 0.5], [0.085, 0.022, 0.05])))), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
-  droop: { on: "chest", make: () => pot(flower("#e0a83c", 0.17, 0.36, 0.75)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
-  rocky: { on: "chest", make: () => pot(flower("#ffc629", 0.17, 0.4)), left: [0.19, 0, 0], right: [-0.19, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.32; } },
-  bud: { on: "ground", make: () => { const o = pot(flower("#e8a9c4", 0.13, 0.5, 0.35)); o.position.set(0.8, 0.13, 0.1); return o; } },
+  droop: { on: "chest", make: () => pot(tulip(0.12, 0.34, 0.75, 0.3)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
+  rocky: { on: "chest", make: () => pot(tulip(0.13, 0.36)), left: [0.19, 0, 0], right: [-0.19, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.32; } },
+  bud: { on: "ground", make: () => { const o = pot(tulip(0.13, 0.46, 0.2, 0.2)); o.position.set(0.8, 0.13, 0.1); return o; } },
   gamepad: { on: "chest", make: gamepad, left: [0.23, -0.02, -0.03], right: [-0.23, -0.02, -0.03], tick: (o, u) => { o.rotation.z = wobble(u) * 0.1; } },
   knight: { on: "chest", make: () => knight(GOLD), left: [0.17, 0.02, 0], right: [-0.17, 0.02, 0] },
   pawn: { on: "chest", make: pawn, left: [0.12, 0, 0], right: [-0.12, 0, 0] },
@@ -325,6 +388,8 @@ const P = {
   cake: { on: "chest", make: cake, left: [0.27, -0.08, 0], right: [-0.27, -0.08, 0], tick: burning },
   parcel: { on: "chest", make: parcel, left: [0.2, 0, 0], right: [-0.2, 0, 0] },
   hat: { on: "head", make: partyHat, above: -0.05 },
+  posy: { on: "right", make: () => group([0, -0.12, 0.04], flower("#ff8fb4", 0.16, 0.5, -0.62)), tick: (o, u) => { o.rotation.z = 0.12 + wobble(u) * 0.05; } },
+  popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
   strawberry: { on: "chest", make: strawberry, left: [0.14, -0.1, 0], right: [-0.14, -0.1, 0] },
 } satisfies Record<string, Prop>;
 
@@ -338,7 +403,8 @@ export const POSES = {
   frosty: { clip: "fin_custom_stamp", face: "smile", props: ["woolly"] },
   hot: { clip: "fin_neutral_idle", face: "smug", props: ["shades", "lolly"] },
   sun: { clip: "fin_happy_idle2", face: "happy", props: ["sunflower"] },
-  toast: { clip: "fin_neutral_idle", face: "smile", props: ["toast"] },
+  /** Looking at a cloud shaped like toast. The cloud is up in the sky (ToastCloud.tsx): it was a puzzle next to its head. */
+  toast: { clip: "fin_neutral_idle", face: "smile", props: [] },
   fog: { clip: "fin_custom_peer", face: "open", props: ["lamp"] },
   wind: { clip: "fin_custom_gale", face: "fierce", props: ["kite"] },
   win: { clip: "fin_happy_idle2", face: "laugh", props: ["trophy"] },
@@ -351,6 +417,19 @@ export const POSES = {
   matchday: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "football"] },
   playing: { clip: "fin_neutral_idle", face: "open", props: ["scarf"] },
   rest: { clip: "fin_neutral_yawn", face: "sleepy", props: ["football"] },
+  // The same three with the ball of another sport. withBall() picks them, and World.java says the same.
+  matchgridiron: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "gridiron"] },
+  matchdaygridiron: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "gridiron"] },
+  restgridiron: { clip: "fin_neutral_yawn", face: "sleepy", props: ["gridiron"] },
+  matchbasketball: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "basketball"] },
+  matchdaybasketball: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "basketball"] },
+  restbasketball: { clip: "fin_neutral_yawn", face: "sleepy", props: ["basketball"] },
+  matchbaseball: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "baseball"] },
+  matchdaybaseball: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "baseball"] },
+  restbaseball: { clip: "fin_neutral_yawn", face: "sleepy", props: ["baseball"] },
+  matchhockey: { clip: "fin_happy_idle2", face: "smile", props: ["scarf", "hockey"] },
+  matchdayhockey: { clip: "fin_happy_idle2", face: "thrilled", props: ["scarf", "hockey"] },
+  resthockey: { clip: "fin_neutral_yawn", face: "sleepy", props: ["hockey"] },
   /** At the ground, with its paws free and its mood its own. */
   fan: { clip: "fin_happy_idle2", face: "smile", props: ["scarf"] },
   up: { clip: "fin_happy_idle2", face: "happy", props: ["bloom", "can"] },
@@ -359,6 +438,8 @@ export const POSES = {
   down: { clip: "fin_neutral_idle", face: "sad", props: ["droop"] },
   /** Hanging on to its flower in a gale, up again after a bad run, unsteady, and a shut market. */
   bigdown: { clip: "fin_neutral_littlecold", face: "poorly", props: ["droop"] },
+  /** A really big loss: the only thing that makes it cry. */
+  tears: { clip: "fin_neutral_littlecold", face: "crying", props: ["droop"] },
   rebound: { clip: "fin_dance", face: "love", props: ["bloom", "can"] },
   swing: { clip: "fin_neutral_idle", face: "open", props: ["rocky"] },
   shut: { clip: "fin_neutral_yawn", face: "smug", props: ["bud", "lantern"] },
@@ -385,7 +466,10 @@ export const POSES = {
   eat: { clip: "fin_neutral_idle", face: "munch", props: ["strawberry"] },
 } satisfies Record<string, { clip: string; face: FaceName; props: (keyof typeof P)[] }>;
 export type Pose = keyof typeof POSES;
+export type PropName = keyof typeof P;
 export const isPose = (s: string): s is Pose => s in POSES;
+/** The same pose with that sport's own ball, for the ones that have a ball. */
+export const withBall = (pose: string, sport?: string) => (/^(match|matchday|rest)$/.test(pose) && sport && isPose(pose + sport) ? pose + sport : pose);
 
 // ----------------------------------------------------------------- wearing
 
@@ -393,15 +477,15 @@ const BONE: Record<Exclude<On, "ground">, string> = { chest: "Fin_Bone_Spine002"
 const _inv = new Matrix4(), _q = new Quaternion(), _p = new Quaternion(), a = new Vector3(), b = new Vector3(), c = new Vector3(), aim = new Vector3();
 
 export type Dressed = { things: Group; tick: (u: number, t: number) => void; off: () => void };
-/** Gives a Fini its things. Call `tick` after its move has been played for the frame. */
-export function dress(root: Object3D, pose: Pose, team?: readonly string[]): Dressed {
+/** Gives a Fini its things: those of a pose, or any you name. Call `tick` after its move has been played for the frame. */
+export function dress(root: Object3D, pose: Pose | PropName[], team?: readonly string[]): Dressed {
   const things = new Group(), bones = new Map<string, { bone: Object3D; rest: Matrix4 }>();
   things.name = "things";
   root.traverse((o) => {
     const s = (o as SkinnedMesh).skeleton;
     if (s) s.bones.forEach((bone, i) => bones.set(bone.name, { bone, rest: s.boneInverses[i] }));
   });
-  const held = (POSES[pose].props as (keyof typeof P)[]).map((k) => {
+  const held = (typeof pose === "string" ? (POSES[pose].props as PropName[]) : pose).map((k) => {
     const p: Prop = P[k], hold = new Group(), made = p.make(team), at = p.on === "ground" ? undefined : bones.get(BONE[p.on]);
     hold.matrixAutoUpdate = false;
     hold.add(made);

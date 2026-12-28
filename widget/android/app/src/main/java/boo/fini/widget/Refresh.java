@@ -78,8 +78,9 @@ public class Refresh extends JobService {
             }
             new Handler(Looper.getMainLooper()).post(() -> {
                 FiniWidget.drawAll(this);
-                jobFinished(params, false);
             });
+            if (params.getJobId() == EVERY && FiniWidget.ids(this).length > 0) Totals.widget(this, store);
+            jobFinished(params, false);
         }, "fini-refresh").start();
         return true;
     }
@@ -99,6 +100,8 @@ public class Refresh extends JobService {
             phone.battery = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / scale;
             phone.charging = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
         }
-        return new Sources(Web::get, phone, LocalDateTime.now());
+        Towns towns = new Towns(() -> c.getAssets().open("towns.bin"));
+        boolean looking = c.getSystemService(android.os.PowerManager.class).isInteractive();
+        return new Sources(Web::get, new Forecasts(new java.io.File(c.getFilesDir(), "sky"), Forecasts::web, looking, towns), towns, phone, LocalDateTime.now());
     }
 }
