@@ -50,7 +50,7 @@ jobs:
       - run: npm run widget:build
         env: { STORE: 1 }
       - run: gradle -p widget/android assembleRelease
-        env: { FINI_KEYSTORE: /home/runner/.android/debug.keystore, FINI_KEYSTORE_PASSWORD: android, FINI_KEY_ALIAS: androiddebugkey, FINI_KEY_PASSWORD: android, FINI_SPORTS_KEY: "${{ secrets.FINI_SPORTS_KEY }}" }
+        env: { FINI_KEYSTORE: /home/runner/.android/debug.keystore, FINI_KEYSTORE_PASSWORD: android, FINI_KEY_ALIAS: androiddebugkey, FINI_KEY_PASSWORD: android }
       - uses: actions/upload-artifact@v4
         with: { name: release-check, path: widget/android/app/build/outputs/apk/release/app-release.apk, if-no-files-found: error }
       # What Google Play takes. The secret FINI_UPLOAD_KEY is "password:key file in base64" (../widget/README.md). Without it the bundle is unsigned, which only shows that it builds.
@@ -64,7 +64,7 @@ jobs:
           rm -f "$RUNNER_TEMP/upload.p12"
           ls -l widget/android/app/build/outputs/bundle/release/
           if [ -n "$FINI_UPLOAD_KEY" ]; then jarsigner -verify widget/android/app/build/outputs/bundle/release/app-release.aab | grep "jar verified"; echo signed=yes >> "$GITHUB_OUTPUT"; fi
-        env: { FINI_UPLOAD_KEY: "${{ secrets.FINI_UPLOAD_KEY }}", FINI_SPORTS_KEY: "${{ secrets.FINI_SPORTS_KEY }}" }
+        env: { FINI_UPLOAD_KEY: "${{ secrets.FINI_UPLOAD_KEY }}" }
       - if: steps.bundle.outputs.signed == 'yes'
         uses: actions/upload-artifact@v4
         with: { name: finiboo-for-google-play, path: widget/android/app/build/outputs/bundle/release/app-release.aab, if-no-files-found: error }

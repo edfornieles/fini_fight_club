@@ -201,12 +201,13 @@ try {
   await page("window.__ask=(m,a)=>new Promise(r=>{const o=window.__finiReply,id=9e5+Math.floor(Math.random()*1e5);window.__finiReply=(i,v)=>{if(i===id){window.__finiReply=o;r(v)}else o(i,v)};FiniNative.call(id,m,JSON.stringify(a));setTimeout(()=>r({error:'no answer'}),30000)}).then(JSON.stringify)");
   for (const [source, q] of [["football", "Leeds United"], ["company", "Nintendo"], ["company", "bitcoin"]]) note(`search ${source} ${q}: ${(await page(`__ask('search',{source:'${source}',q:'${q}'})`)).slice(0, 400)}`);
   real.football = JSON.parse(await page("__ask('search',{source:'football',q:'Leeds United'})"))[0] ?? {};
-  // One team from every other sport: found by name, then its last game, its next, and what the scoreboard is told.
-  for (const [sport, q] of [["gridiron", "Kansas City Chiefs"], ["basketball", "Los Angeles Lakers"], ["baseball", "New York Yankees"], ["hockey", "Toronto Maple Leafs"], ["basketball", "Las Vegas Aces"], ["gridiron", "Alabama"]]) {
+  // Found by name, then its last game, its next, and what the scoreboard is told. The last is one picked in an older app, by its number.
+  for (const [sport, q] of [["soccer", "Arsenal"], ["soccer", "Accrington Stanley"], ["basketball", "Los Angeles Lakers"], ["basketball", "Las Vegas Aces"]]) {
     const team = JSON.parse(await page(`__ask('search',{source:'football',q:'${q}'})`)), it = Array.isArray(team) && team.find((t) => t.sport === sport);
     note(`${it ? "ok  " : "SKIP"} team ${q}: ${JSON.stringify(it || team).slice(0, 200)}`);
     if (it) note(`     ${await page(`__ask('read',${JSON.stringify({ source: "football", config: it })})`)}`);
   }
+  note(`     by number: ${await page(`__ask('read',${JSON.stringify({ source: "football", config: { value: "133604", label: "Arsenal", sport: "soccer" } })})`)}`);
   for (const [source, config] of Object.entries(real)) {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
     note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);

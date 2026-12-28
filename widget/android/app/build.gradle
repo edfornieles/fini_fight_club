@@ -17,8 +17,8 @@ android {
         versionName '1.0'
         buildConfigField 'String', 'TOTALS_URL', '"' + server.url + '"'
         buildConfigField 'String', 'TOTALS_KEY', '"' + server.key + '"'
-        // TheSportsDB's shared test key unless there is our own. Theirs is not for apps in a store.
-        buildConfigField 'String', 'SPORTS_KEY', '"' + (System.getenv('FINI_SPORTS_KEY') ?: '123') + '"'
+        // Norway's weather service asks every app to say which one it is. Nothing about who is using it.
+        buildConfigField 'String', 'SAYS', '"Finiboo/' + versionName + ' fini.boo"'
         buildConfigField 'String', 'CHAT_URL', setting('FINI_CHAT_URL')
         buildConfigField 'String', 'SUPABASE_URL', setting('FINI_SUPABASE_URL')
         buildConfigField 'String', 'SUPABASE_ANON_KEY', setting('FINI_SUPABASE_ANON_KEY')
@@ -30,8 +30,8 @@ android {
     buildFeatures { buildConfig true }
     // The built page (npm run widget:build) goes in as assets/web.
     // The stickers for WhatsApp go in as assets/stickers, unsqueezed so they can be handed over as they are.
-    sourceSets.main.assets.srcDirs = ["$rootDir/../dist", "$rootDir/../stickers/app"]
-    androidResources { noCompress 'webp' }
+    sourceSets.main.assets.srcDirs = ["$rootDir/../dist", "$rootDir/../stickers/app", "$rootDir/../towns"]
+    androidResources { noCompress 'webp', 'bin' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 

@@ -415,6 +415,7 @@ export function App() {
               <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [[reading.subject, there].filter(Boolean).join(", "), reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
               <em>Change</em>
             </button>
+            {link.source === "football" && <a className="credit" href={sourceOf("football").by![1]}>{sourceOf("football").by![0]}</a>}
             {link.source === "weather" && <div className="towns" role="group" aria-label="Places">
               {townsOf(link).length > 1 && townsOf(link).map((t) => <button key={t.value} aria-pressed={t.value === link.config.value} onClick={() => { sound.tap(); haptic("tick"); g.set({ links: { ...g.links, [showing]: { source: "weather", config: goTo(link, t) } } }); }}>{t.label}</button>)}
               <button className="add" onClick={() => { sound.tap(); setLinking(sourceOf("weather")); }}>{townsOf(link).length > 1 ? "Edit" : "Add a place"}</button>
@@ -464,7 +465,7 @@ export function App() {
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           <label className="row"><b>Count me in the totals</b><small>How many people start and come back, never who</small><input type="checkbox" role="switch" checked={!g.uncounted} onChange={(e) => setCounted(e.target.checked)} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
-          <p className="fine">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a>, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by <a href="https://www.thesportsdb.com/">TheSportsDB.com</a>.{!STORE && " Prices can be delayed and are not advice. Not connected with Steam or Chess.com."}</p>
+          <p className="fine">Weather: data from <a href="https://www.met.no/en">MET Norway</a>, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport: data by <a href="https://sportscore.com/">SportScore</a>. Towns from <a href="https://www.geonames.org/">GeoNames</a>. The weather and the towns are shared under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and we round and sum them up.{!STORE && " Prices can be delayed and are not advice. Not connected with Steam or Chess.com."}</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
           <a className="row" href="https://fini.boo/privacy" target="_top"><b>Privacy</b><small>What we keep, and how to ask for it or delete it</small></a>
         </Sheet>
@@ -658,7 +659,7 @@ function Ask({ source, old, towns, onBack, onDone, onDrop }: { source: Source; o
           <ul className="found">{SOMEWHERE.filter((s) => !towns.some((t) => t.label === s.label)).map((t) => <li key={t.value}><button type="button" onClick={() => { sound.tap(); onDone(t); }}><b>{t.label}</b></button></li>)}</ul>
         </>}
         {source.kind !== "search" && <button className="go" disabled={!ready}>That's it</button>}
-        {source.note && <p className="fine">{source.note}</p>}
+        {(source.note || source.by) && <p className="fine">{source.by && <a href={source.by[1]}>{source.by[0]}</a>}{source.by && source.note && ". "}{source.note}</p>}
       </form>
     </Sheet>
   );

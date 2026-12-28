@@ -1,4 +1,5 @@
-/** The real forecast for a town, hour by hour. Open-Meteo.com, the same place Sources.java reads the sky from. */
+/** The real forecast for a town, hour by hour. It asks in Open-Meteo.com's words, and gets its shape back.
+ *  Only the simulator really asks them. In the app Sources.java answers, from MET Norway (Norway.java). */
 const HOURLY = ["temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "snowfall", "weather_code", "cloud_cover", "visibility", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "relative_humidity_2m", "uv_index"] as const;
 const DAILY = ["weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum", "precipitation_probability_max", "snowfall_sum", "wind_speed_10m_max", "wind_gusts_10m_max", "sunshine_duration", "sunrise", "sunset", "uv_index_max"] as const;
 const CURRENT = ["temperature_2m", "apparent_temperature", "precipitation", "snowfall", "weather_code", "cloud_cover", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "relative_humidity_2m"] as const;
@@ -7,7 +8,7 @@ type Numbers = (number | null)[];
 /** Days begin with yesterday. Every day has 24 hours in the lists, in the town's own time. */
 export type Forecast = {
   timezone: string; utc_offset_seconds: number;
-  current: Record<(typeof CURRENT)[number], number | null>;
+  current: Record<(typeof CURRENT)[number], number | null> & { /** Norway only forecasts gusts near home, so elsewhere the app works them out from the wind. */ gusts_guessed?: boolean };
   hourly: { time: string[] } & Record<(typeof HOURLY)[number], Numbers>;
   daily: { time: string[]; sunrise: string[]; sunset: string[] } & Record<Exclude<(typeof DAILY)[number], "sunrise" | "sunset">, Numbers>;
 };
@@ -18,7 +19,8 @@ export type Look = (url: string) => Promise<unknown>;
 /** Phone connections drop, so one failure gets a second try before anyone is told the forecast can't be reached. */
 export const twice = (look: Look, wait = 1000): Look => (url) => look(url).catch(() => new Promise((r) => setTimeout(r, wait)).then(() => look(url)));
 
-export const DAYS = 14;
+/** Today and the eight after it, which is as far as Norway looks. */
+export const DAYS = 9;
 export const FORECAST = "https://api.open-meteo.com/v1/forecast?", PLACES = "https://geocoding-api.open-meteo.com/v1/search?";
 
 const kept = new Map<string, { until: number; f: Promise<Forecast> }>();

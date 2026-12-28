@@ -4,7 +4,9 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { clock, jump } from "./clock";
 import { nameOf, useGame } from "./game";
 import { isFootball } from "../../../src/components/three/football/days";
-import { FACTS, SPORTS } from "../../../src/components/three/football/sports";
+import { FACTS } from "../../../src/components/three/football/sports";
+import { FOLLOWED } from "./teams";
+import { sourceOf } from "./sources";
 import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
@@ -131,7 +133,7 @@ export function Desk({ children }: { children: ReactNode }) {
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
           <h2>Sport</h2>
-          <div className="keys picks" role="group" aria-label="Sport">{SPORTS.map((s) => <button key={s} aria-pressed={!!desk.match && desk.sport === s} onClick={() => { desk.sport = s; desk.match ||= "Match day"; watch("football"); }}>{FACTS[s].name}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Sport">{FOLLOWED.map((s) => <button key={s} aria-pressed={!!desk.match && desk.sport === s} onClick={() => { desk.sport = s; desk.match ||= "Match day"; watch("football"); }}>{FACTS[s].name}</button>)}</div>
           <div className="keys picks" role="group" aria-label="Kind of day">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
           <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market || desk.match) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
@@ -147,7 +149,7 @@ export function Desk({ children }: { children: ReactNode }) {
           <div className="keys" role="group" aria-label="Widget size">{SIZES.map(([id, label]) => <button key={id} aria-pressed={size === id} onClick={() => { desk.menu = -1; setSize(id); }}>{label}</button>)}</div>
         </>}
         <div className="keys"><button onClick={() => restart({})}>Start again from the pack</button></div>
-        <p className="small">The weather is real unless you pick one above, and so are the forecasts in the chat. Weather by Open-Meteo.com. The scores and prices on this page are made up. On a real phone they are live.</p>
+        <p className="small">The weather is real unless you pick one above, and so are the forecasts in the chat. Weather on this page by Open-Meteo.com; the app itself uses MET Norway. The scores and prices on this page are made up. On a real phone they are live.</p>
       </aside>
     </>
   );
@@ -207,6 +209,7 @@ function Widget({ size, now, open }: { size: Size; now: Date; open: (fini: numbe
       {air && <Air key={air} kind={air} />}
       {size === "large" ? <>{words}{say}<i className="tail" />{body}<div className="wicons">{fed}<Pic icon="play" label="Play" onClick={() => open(fini, "play")} /><Pic icon="chat" label="Chat" onClick={() => open(fini, "chat")} />{pick}</div>{place && <div className="wplace">{place}</div>}</>
         : size === "wide" ? <>{body}<div className="side"><div>{words}{say}</div><div className="wicons">{place}{fed}{pick}</div></div></> : <>{words}{body}<div className="wicons">{fed}{pick}</div>{place && <div className="wplace">{place}</div>}</>}
+      {link.source === "football" && !!r?.game && <a className="credit" href={sourceOf("football").by![1]}>{sourceOf("football").by![0]}</a>}
       {menu >= 0 && (
         <div className="picker">
           <div>{g.finis.slice(page * per, page * per + per).map((id) => <button key={id} aria-pressed={id === fini} onClick={() => { desk.shown = id === g.favourite ? 0 : id; desk.town = ""; setMenu(-1); setReact(null); }}><Frames fini={id} pose="happy" late={0} still />{nameOf(id)}</button>)}</div>

@@ -20,8 +20,14 @@ public class SourcesTest {
         return new Sources(url -> {
             for (Map.Entry<String, String> e : web.entrySet()) if (url.contains(e.getKey())) return e.getValue();
             throw new IOException("no page for " + url);
-        }, phone, now);
+        }, (lat, lon, past, ahead, when) -> {
+            if (!web.containsKey("sky")) throw new IOException("no sky");
+            return new JSONObject(web.get("sky"));
+        }, new Towns(() -> new java.io.FileInputStream(TOWNS)), phone, now);
     }
+
+    /** Gradle runs from the app's folder, and other things from the top. */
+    static final java.io.File TOWNS = new java.io.File("../../towns/towns.bin").isFile() ? new java.io.File("../../towns/towns.bin") : new java.io.File("widget/towns/towns.bin");
 
     private static JSONObject pick(String value, String label) throws Exception { return new JSONObject().put("value", value).put("label", label); }
 
@@ -36,7 +42,7 @@ public class SourcesTest {
     @Test public void aRealWarningTakesOverAndSaysSo() throws Exception {
         java.time.Instant at = now.atZone(java.time.ZoneId.systemDefault()).toInstant();
         String before = at.minusSeconds(600).toString(), soon = "\"" + at.plusSeconds(1800) + "\"", later = at.plusSeconds(7200).toString();
-        web.put("api.open-meteo.com", weather(95, 21).replace("{\"current\"", "{\"timezone\":\"UTC\",\"current\""));
+        web.put("sky", weather(95, 21).replace("{\"current\"", "{\"timezone\":\"UTC\",\"current\""));
         web.put("api.weather.gov", "{\"features\":[" + alert("Severe Thunderstorm Warning", "Severe", "Alert", before, soon) + "," + alert("Tornado Warning", "Extreme", "Alert", before, soon) + "]}");
         Reading r = sources().read("weather", pick("35.22,-97.44", "Norman"));
         assertEquals("Tornado warning", r.headline);
@@ -51,81 +57,77 @@ public class SourcesTest {
         assertEquals("the weather still comes without it", "Stormy, 21°C", sources().read("weather", pick("35.22,-97.44", "Norman")).headline);
         web.remove("api.weather.gov");
         assertFalse("nobody else's town is sent there", Warning.covers(53.8, -1.55));
-        web.put("api.open-meteo.com", weather(3, 9).replace("\"weather_code\":3}", "\"weather_code\":3,\"wind_gusts_10m\":104.4}"));
+        web.put("sky", weather(3, 9).replace("\"weather_code\":3}", "\"weather_code\":3,\"wind_gusts_10m\":104.4}"));
         r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
         assertEquals("Very strong wind", r.headline);
         assertTrue(r.warn && r.sky.equals("wind") && r.detail.contains("104 km/h"));
     }
 
     @Test public void weatherDecidesTheSkyAndTheMood() throws Exception {
-        web.put("api.open-meteo.com", weather(0, 18.4));
+        web.put("sky", weather(0, 18.4));
         Reading r = sources().read("weather", pick("53.8,-1.55", "Leeds"));
         assertEquals("Clear, 18°C", r.headline);
         assertEquals("Tomorrow: rain, 8°C", r.detail);
         assertEquals(Reading.HAPPY, r.mood);
         assertEquals("clear", r.sky);
-        web.put("api.open-meteo.com", weather(61, 9));
+        web.put("sky", weather(61, 9));
         assertEquals("rain is cosy, not sad", Reading.HAPPY, sources().read("weather", pick("1,2", "Leeds")).mood);
-        web.put("api.open-meteo.com", weather(75, -3));
+        web.put("sky", weather(75, -3));
         assertEquals(Reading.THRILLED, sources().read("weather", pick("1,2", "Oslo")).mood);
-        web.put("api.open-meteo.com", weather(0, -4));
+        web.put("sky", weather(0, -4));
         assertEquals("cold", sources().read("weather", pick("1,2", "Oslo")).pose);
     }
 
     @Test public void theChatCanOnlyLookAtForecasts() throws Exception {
-        web.put("open-meteo.com", "{}");
-        assertEquals("{}", sources().look("https://api.open-meteo.com/v1/forecast?latitude=1"));
-        assertEquals("{}", sources().look("https://geocoding-api.open-meteo.com/v1/search?name=Leeds"));
-        for (String bad : new String[] {"https://api.open-meteo.com.example.com/v1/forecast?", "http://api.open-meteo.com/v1/forecast?", "file:///etc/hosts", "https://example.com/?open-meteo.com"}) {
+        web.put("sky", weather(0, 4));
+        assertTrue(sources().look("https://api.open-meteo.com/v1/forecast?latitude=53.8&longitude=-1.55&forecast_days=9").has("current"));
+        JSONObject leeds = sources().look("https://geocoding-api.open-meteo.com/v1/search?count=1&name=Leeds").getJSONArray("results").getJSONObject(0);
+        assertEquals("GB", leeds.getString("country_code"));
+        for (String bad : new String[] {"https://api.open-meteo.com.example.com/v1/forecast?latitude=1&longitude=1&forecast_days=9", "http://api.open-meteo.com/v1/forecast?", "file:///etc/hosts", "https://example.com/?open-meteo.com", "https://api.open-meteo.com/v1/forecast?latitude=1"}) {
             try { sources().look(bad); } catch (IOException e) { continue; }
             throw new AssertionError(bad);
         }
     }
 
-    private static String game(String home, String away, String hs, String as, String date) {
-        return "{\"idHomeTeam\":\"" + home.length() + "\",\"idAwayTeam\":\"" + away.length() + "\",\"strHomeTeam\":\"" + home + "\",\"strAwayTeam\":\"" + away
-            + "\",\"intHomeScore\":" + hs + ",\"intAwayScore\":" + as + ",\"dateEvent\":\"" + date + "\"}";
+    /** A game, as SportScore tells it. A team's address is its name in small letters. */
+    private static String game(String home, String away, String hs, String as, String date) { return played(home, away, hs, as, LocalDateTime.parse(date + "T15:00"), hs.equals("null") ? "upcoming" : "finished"); }
+    private static String slug(String team) { return team.toLowerCase().replaceAll("&amp;", "").replaceAll("[^a-z]+", "-"); }
+    private static String played(String home, String away, String hs, String as, LocalDateTime kick, String status) {
+        return "{\"home\":\"" + home + "\",\"away\":\"" + away + "\",\"home_slug\":\"" + slug(home) + "\",\"away_slug\":\"" + slug(away) + "\",\"home_score\":" + hs + ",\"away_score\":" + as
+            + ",\"status\":\"" + status + "\",\"url\":\"/" + slug(home) + slug(away) + kick + "/\",\"time\":\"" + kick.atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime().withOffsetSameInstant(java.time.ZoneOffset.UTC) + "\"}";
     }
+    private void games(String... all) { web.put("widget/team/", "{\"matches\":[" + String.join(",", all) + "]}"); }
+
+    private Reading arsenal() throws Exception { return sources().read("football", pick("arsenal", "Arsenal")); }
 
     @Test public void footballReadsTheScoreFromTheTeamsSide() throws Exception {
-        web.put("eventsnext", "{\"events\":[" + game("Brighton &amp; Hove", "Arsenal", "null", "null", "2026-12-30") + "]}");
-        web.put("eventslast", "{\"results\":[" + game("Chelsea FC", "Arsenal", "\"1\"", "\"2\"", "2026-12-26") + "]}");
-        Reading r = sources().read("football", pick("7", "Arsenal"));
+        games(game("Brighton &amp; Hove", "Arsenal", "null", "null", "2026-12-30"), game("Chelsea FC", "Arsenal", "\"1\"", "\"2\"", "2026-12-26"));
+        Reading r = arsenal();
         assertEquals("Beat Chelsea FC 2-1", r.headline);
         assertEquals("Next: Brighton & Hove, Wed 30 Dec", r.detail);
         assertEquals(Reading.HAPPY, r.mood);
-        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26") + "]}");
-        assertEquals(Reading.POORLY, sources().read("football", pick("7", "Arsenal")).mood);
+        games(game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26"));
+        assertEquals(Reading.POORLY, arsenal().mood);
     }
 
     @Test public void anOldDefeatIsForgiven() throws Exception {
-        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-20") + "]}");
-        Reading r = sources().read("football", pick("7", "Arsenal"));
+        games(game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-20"));
+        Reading r = arsenal();
         assertEquals("Lost to Chelsea FC 0-4", r.headline);
         assertEquals(Reading.CALM, r.mood);
     }
 
     @Test public void aTeamWithNoGamesIsNotAnError() throws Exception {
-        web.put("eventslast", "{\"results\":null}");
-        web.put("eventsnext", "{\"events\":null}");
-        Reading r = sources().read("football", pick("7", "Arsenal"));
+        games();
+        Reading r = arsenal();
         assertEquals("No games just now", r.headline);
         assertEquals("", r.problem);
     }
 
-    /** With a kick-off, given on this phone's clock. */
-    private static String timed(String home, String away, String hs, String as, LocalDateTime kick, String status) {
-        LocalDateTime utc = kick.atZone(java.time.ZoneId.systemDefault()).withZoneSameInstant(java.time.ZoneId.of("UTC")).toLocalDateTime();
-        String g = game(home, away, hs, as, utc.toLocalDate().toString());
-        return g.substring(0, g.length() - 1) + ",\"idEvent\":\"" + home + away + kick + "\",\"strStatus\":\"" + status + "\",\"strTimestamp\":\"" + utc.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")) + "\"}";
-    }
-
-    private Reading arsenal() throws Exception { return sources().read("football", pick("7", "Arsenal")); }
-
     @Test public void aMatchDayFromBreakfastToFullTime() throws Exception {
         LocalDateTime kick = LocalDateTime.of(2026, 12, 27, 15, 0);
-        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26") + "]}");
-        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "null", "null", kick, "NS") + "," + game("Arsenal", "Leeds", "null", "null", "2026-12-30") + "]}");
+        String chelsea = game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26");
+        games(played("Fulham", "Arsenal", "null", "null", kick, "upcoming"), game("Arsenal", "Leeds", "null", "null", "2026-12-30"), chelsea);
         Reading r = arsenal(); // noon
         assertEquals("matchday", r.pose);
         assertEquals("Fulham today", r.headline);
@@ -133,16 +135,16 @@ public class SourcesTest {
         assertEquals(kick.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), r.game.getLong("kick"));
         assertFalse(r.game.getBoolean("home"));
         now = kick.plusMinutes(50);
-        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "\"1\"", "\"0\"", kick, "2H") + "]}"); // a score so far is not a result
+        games(played("Fulham", "Arsenal", "\"1\"", "\"0\"", kick, "live"), chelsea); // a score so far is not a result
         r = arsenal();
         assertEquals("playing", r.pose);
         assertTrue(r.game.isNull("score"));
         now = kick.plusMinutes(125);
-        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "null", "null", kick, "NS") + "]}");
+        games(played("Fulham", "Arsenal", "null", "null", kick, "unknown"), chelsea);
         r = arsenal();
         assertEquals("match", r.pose);
         assertEquals("Full time", r.headline);
-        web.put("eventslast", "{\"results\":[" + timed("Fulham", "Arsenal", "\"1\"", "\"1\"", kick, "FT") + "," + game("Arsenal", "Chelsea FC", "\"0\"", "\"4\"", "2026-12-26") + "]}");
+        games(played("Fulham", "Arsenal", "\"1\"", "\"1\"", kick, "finished"), chelsea);
         r = arsenal();
         assertEquals("draw", r.pose);
         assertEquals("Drew with Fulham 1-1", r.headline);
@@ -152,62 +154,68 @@ public class SourcesTest {
     }
 
     @Test public void footballKnowsAQuietWeekFromASummer() throws Exception {
-        web.put("eventslast", "{\"results\":[" + game("Arsenal", "Chelsea FC", "\"0\"", "\"3\"", "2026-12-20") + "]}");
-        web.put("eventsnext", "{\"events\":[" + game("Arsenal", "Leeds", "null", "null", "2026-12-31") + "]}");
+        games(game("Arsenal", "Chelsea FC", "\"0\"", "\"3\"", "2026-12-20"), game("Arsenal", "Leeds", "null", "null", "2026-12-31"));
         Reading r = arsenal();
         assertEquals("match", r.pose);
         assertEquals("Leeds", r.game.getString("foe"));
         assertEquals(4, r.game.getInt("sleeps"));
         now = LocalDateTime.of(2027, 6, 20, 12, 0);
-        web.put("eventsnext", "{\"events\":[" + game("Arsenal", "Leeds", "null", "null", "2027-08-14") + "]}");
+        games(game("Arsenal", "Leeds", "null", "null", "2027-08-14"));
         r = arsenal();
         assertEquals("rest", r.pose);
         assertEquals("Next: Leeds", r.headline);
-        web.remove("eventsnext"); // couldn't be asked is not the same as nothing to come
-        assertEquals("match", arsenal().pose);
     }
 
     @Test public void aGamePutOffIsNotPlayed() throws Exception {
-        web.put("eventslast", "{\"results\":null}");
-        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Arsenal", "null", "null", now.minusMinutes(30), "PST") + "," + game("Arsenal", "Leeds", "null", "null", "2026-12-30") + "]}");
+        games(played("Fulham", "Arsenal", "null", "null", now.minusMinutes(30), "postponed"), game("Arsenal", "Leeds", "null", "null", "2026-12-30"));
         assertEquals("Next: Leeds", arsenal().headline);
     }
 
-    private Reading americans(String sport) throws Exception { return sources().read("football", pick("7", "Giants!").put("sport", sport)); }
+    private Reading giants(String sport) throws Exception { return sources().read("football", pick("giants", "Giants").put("sport", sport)); }
 
     @Test public void eachSportHasItsOwnWordsAndBigWins() throws Exception {
         LocalDateTime kick = LocalDateTime.of(2026, 12, 27, 18, 0);
-        web.put("eventslast", "{\"results\":[" + game("Giants!", "Eagles FC", "\"20\"", "\"10\"", "2026-12-26") + "," + game("Somebody", "Else entirely", "\"1\"", "\"0\"", "2026-12-27") + "]}");
-        web.put("eventsnext", "{\"events\":null}");
-        Reading r = americans("gridiron");
-        assertEquals("ten is not much in American football", "win", r.pose);
-        assertEquals("Beat Eagles FC 20-10", r.headline);
-        assertEquals("gridiron", r.game.getString("sport"));
-        assertEquals("bigwin", americans("hockey").pose);
-        assertEquals("20 goals! I've lost my voice!", americans("hockey").say);
-        assertEquals("By 10! I've lost my voice!", americans("baseball").say);
-        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Giants!", "null", "null", kick, "NS") + "]}");
+        String won = game("Giants", "Eagles FC", "\"110\"", "\"100\"", "2026-12-26"), theirs = game("Somebody", "Else entirely", "\"1\"", "\"0\"", "2026-12-27");
+        games(won, theirs);
+        Reading r = giants("basketball");
+        assertEquals("ten is not much in basketball", "win", r.pose);
+        assertEquals("Beat Eagles FC 110-100", r.headline);
+        assertEquals("basketball", r.game.getString("sport"));
+        assertEquals("bigwin", giants("soccer").pose);
+        games(won, played("Fulham", "Giants", "null", "null", kick, "upcoming"));
         now = kick.plusMinutes(150);
-        assertEquals("still on after two and a half hours", "playing", americans("gridiron").pose);
+        assertEquals("still on after two and a half hours", "playing", giants("basketball").pose);
         now = kick.plusMinutes(170);
-        assertEquals("Final", americans("basketball").headline);
+        assertEquals("Final", giants("basketball").headline);
         now = kick.minusMinutes(60);
-        assertEquals("Tip-off 18:00", americans("basketball").detail);
+        assertEquals("Tip-off 18:00", giants("basketball").detail);
+        for (String waiting : new String[] {"gridiron", "baseball", "hockey"}) {
+            assertFalse(waiting, giants(waiting).problem.isEmpty());
+            assertEquals(Reading.CALM, giants(waiting).mood);
+        }
     }
 
-    @Test public void sevenInTheEveningInNewYorkIsMidnightInLondon() throws Exception {
-        String g = game("Fulham", "Giants!", "null", "null", "2026-12-29");
-        web.put("eventslast", "{\"results\":null}");
-        web.put("eventsnext", "{\"events\":[" + g.substring(0, g.length() - 1) + ",\"strTimestamp\":\"2026-12-29T00:00:00\",\"dateEventLocal\":\"2026-12-28\",\"strTimeLocal\":\"19:00:00\"}]}");
-        assertEquals(java.time.Instant.parse("2026-12-29T00:00:00Z").toEpochMilli(), americans("basketball").game.getLong("kick"));
-        web.put("eventsnext", "{\"events\":[" + g.substring(0, g.length() - 1) + ",\"strTimestamp\":\"2026-12-29T00:00:00\",\"strTimeLocal\":null}]}");
-        assertEquals(0, americans("basketball").game.getLong("kick"));
+    private static String found(String... names) {
+        StringBuilder out = new StringBuilder();
+        for (String n : names) out.append(out.length() > 0 ? "," : "").append("{\"name\":\"").append(n).append("\",\"slug\":\"").append(slug(n)).append("\"}");
+        return "{\"teams\":[" + out + "],\"players\":[{\"name\":\"Noah Leeds\"}]}";
     }
 
-    @Test public void onlySportsWithAGroundAreOffered() throws Exception {
-        web.put("searchteams", "{\"teams\":[{\"idTeam\":\"7\",\"strSport\":\"Ice Hockey\",\"strTeam\":\"New York Rangers\"},{\"idTeam\":\"8\",\"strSport\":\"Rugby\",\"strTeam\":\"Rangers\"}]}");
-        assertEquals(1, sources().search("football", "rangers").length());
-        assertEquals("hockey", sources().search("football", "rangers").getJSONObject(0).getString("sport"));
+    @Test public void aClubIsOfferedBeforeItsYouthSides() throws Exception {
+        web.put("sport=football", found("Leeds United", "Leeds United U21", "Leeds United FC Women", "Leeds United XI", "Leeds Utd (R)"));
+        web.put("sport=basketball", found("Leeds Force"));
+        org.json.JSONArray all = sources().search("football", "leeds");
+        assertEquals(3, all.length());
+        assertEquals("leeds-united", all.getJSONObject(0).getString("value"));
+        assertEquals("basketball", all.getJSONObject(2).getString("sport"));
+    }
+
+    @Test public void aTeamPickedByNumberIsFoundByItsName() throws Exception {
+        games(game("Arsenal", "Chelsea FC", "\"2\"", "\"0\"", "2026-12-26"));
+        web.put("v1/search/", found("Arsenal Tula", "Arsenal"));
+        assertEquals("Beat Chelsea FC 2-0", sources().read("football", pick("133604", "Arsenal")).headline);
+        web.put("v1/search/", found());
+        assertFalse(sources().read("football", pick("133604", "Arsenal")).problem.isEmpty());
     }
 
     @Test public void aGroundIsPaintedInTwoColoursThatCanBeToldApart() throws Exception {
@@ -215,9 +223,6 @@ public class SourcesTest {
         assertEquals("[\"#e5395c\",\"#ffffff\"]", Sources.colours("").toString());
         assertEquals("[\"#132257\",\"#ffffff\"]", Sources.colours("#132257,#101f50").toString());
         assertEquals("[\"#ffffff\",\"#33415c\"]", Sources.colours("#ffffff,").toString());
-        web.put("searchteams", "{\"teams\":[{\"idTeam\":\"7\",\"strSport\":\"Soccer\",\"strTeam\":\"Arsenal\",\"strLeague\":\"English Premier League\",\"strColour1\":\"#EF0107\",\"strColour2\":null},{\"idTeam\":\"8\",\"strSport\":\"Soccer\",\"strTeam\":\"Arsenal Two\"}]}");
-        assertEquals("#ef0107,#ffffff", sources().search("football", "ars").getJSONObject(0).getString("colours"));
-        assertEquals("#e5395c,#ffffff", sources().search("football", "ars").getJSONObject(1).getString("colours"));
     }
 
     private static String chart(String currency, double price, String closes) {

@@ -28,6 +28,19 @@ describe("knowing a weather question", () => {
 });
 
 describe("answers come from the forecast", () => {
+  it("doesn't make up a yesterday it never saw", async () => {
+    for (const k of Object.keys(sky.hourly)) if (k !== "time") (sky.hourly as Record<string, unknown[]>)[k].fill(null, 0, 24);
+    expect(await text("did it rain yesterday?")).toBe("I only started watching Leeds today. Ask me tomorrow and I'll know.");
+    expect(await text("will it rain today?")).toMatch(/rain|dry/);
+  });
+  it("says so when the gusts are worked out from the wind", async () => {
+    sky.hourly.wind_speed_10m.fill(30); sky.hourly.wind_gusts_10m.fill(45);
+    const sure = await text("how windy will it be tomorrow?");
+    n++;
+    sky.current.gusts_guessed = true;
+    expect(sure).toMatch(/gusts of \d/);
+    expect(await text("how windy will it be tomorrow?")).toBe(sure!.replace("gusts of", "gusts of maybe"));
+  });
   it.each([
     ["is it raining?", "No, it's dry in Leeds right now."],
     ["will it rain tomorrow?", "Yes, rain is most likely from 2pm to 7pm tomorrow. 80% chance."],
