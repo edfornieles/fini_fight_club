@@ -121,13 +121,13 @@ try {
   sh(`am start -W -n ${APP}/.MainActivity`);
   await attach();
   note("WebView " + (await page("navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0]")));
-  note(`graphics: ${await page("document.documentElement.dataset.graphics ?? ''")}, ${await page("document.querySelector('canvas')?.width")} across`);
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
   if (process.argv[3] === "quick") { await quick(); throw DONE; }
   await press("14 or over", "/Press the pack/.test(document.body.innerText)");
   check("the pack appears", await until(ready, 90000));
+  note(`graphics: ${await page("document.documentElement.dataset.graphics ?? ''")}, ${await page("document.querySelector('canvas')?.width")} across`);
   await wait(4000);
   shot("01-pack");
   // Pressing the pack rips it. Once it's open, another press would turn the first card over, so give a slow phone time to show it.
