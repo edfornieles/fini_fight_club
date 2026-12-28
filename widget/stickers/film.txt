@@ -1,3 +1,4 @@
 # The stickers to film. Changing this file films them (see README.md).
-falgsc gayspace robojob robomonday snacks singularity nodream taxme yacht eatrich transrights naps rent union believe madeitup early circuits hyper missfuture alternative notyou haunted acid kpunk
-robojob.bare snacks.bare gayspace.bare missfuture.bare madeitup.bare nodream.bare
+falgsc.en robojob.en robomonday.en snacks.en nodream.en yacht.en naps.en union.en gotthis.en dishes.en humanity.en whoowns.en moreofus.en loading.en valentine.en carnaval.en freezing.en sand.en
+robojob.bare snacks.bare nodream.bare whoowns.bare
+robojob.es robojob.pt robomonday.es robomonday.pt snacks.pt nodream.pt yacht.pt transrights.pt naps.es naps.pt rent.pt union.es union.pt believe.pt madeitup.es early.pt circuits.es hyper.pt missfuture.es alternative.pt notyou.es haunted.pt acid.es kpunk.pt gotthis.es gotthis.pt dishes.es dishes.pt humanity.es humanity.pt whoowns.es whoowns.pt moreofus.es moreofus.pt loading.es loading.pt never.es nottoday.es friday.es carnaval.es either.pt everyone.pt sand.es sand.pt toolong.pt
