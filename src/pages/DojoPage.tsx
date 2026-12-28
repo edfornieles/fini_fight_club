@@ -461,7 +461,7 @@ function BattleBud({ team, moment }: { team: DojoRun["team"]; moment: Moment }) 
   const bud = useBestBud((s) => s.bestBud);
   const text = useMemo(() => line(moment), [moment]);
   if (!bud || !team.some((u) => u.tokenId === bud)) return null;
-  return <BudSpeech className="battle-bud" tokenId={bud} text={text} mood={moment === "lost" || moment === "boss" ? "calm" : "happy"} />;
+  return <BudSpeech className="battle-bud" tokenId={bud} text={text} mood={moment === "lost" ? "sad" : moment === "boss" || moment === "draw" ? "calm" : "happy"} />;
 }
 
 /** Replays the coming fight many times, only to pick which item to suggest. Players never see the
@@ -691,7 +691,7 @@ function Tournament() {
     const rival = run.matched === "boss" ? bossFor(run.tier).unit.name : run.rivalLabel;
     if (next.phase === "won") remember("cup", "🏆", `We won the ${cupFor(run.tier).name} Cup. I've slept in the ribbon ever since.`, ids);
     else if (run.battle.outcome === "you") remember(run.matched === "boss" ? "boss" : "win", run.matched === "boss" ? "👑" : "⚔️", run.matched === "boss" ? `We beat ${rival}! My knees were knocking so loudly that it thought there were two of me.` : `We beat ${rival} today. I did the squeak. It works.`, ids);
-    else remember("loss", "🌧️", `We lost to ${rival}. I'd like it written down that I bounced beautifully.`, ids);
+    else if (run.battle.outcome === "them") remember("loss", "🌧️", `We lost to ${rival}. I sulked for a while. Then I had an idea, so now I want another go.`, ids);
     if (next.phase === "won") {
       const prize = cupPrize(run.tier, run.seed);
       pantry.addSnacks(prize.snacks);
@@ -1004,7 +1004,7 @@ function Tournament() {
 
       {over ? (
         <div className="fight-foot">
-          {!practice && !recap && <BattleBud team={run.team} moment={scored === "you" ? "won" : "lost"} />}
+          {!practice && !recap && <BattleBud team={run.team} moment={scored === "you" ? "won" : scored === "draw" ? "draw" : "lost"} />}
           {scored === "them" && !isDaily && run.before !== undefined && (
             <button type="button" className="fb-button is-star" onClick={practice && !practice.retry ? () => setRun({ ...run, phase: "camp", battle: undefined, big: undefined, seed: run.before! }) : tryAgain}>
               Try that battle again
