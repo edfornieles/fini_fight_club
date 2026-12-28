@@ -74,7 +74,7 @@ describe("the sky, the sea and the ground", () => {
   });
   it("knows when there is no sea", () => {
     expect(seaReading("Leeds", { current: { wave_height: null } }).headline).toMatch(/^Couldn't/);
-    expect(seaReading("Newquay", { current: { wave_height: 2.14 }, daily: { time: ["2026-12-27"], wave_height_max: [2.4] } })).toMatchObject({ kind: "big", now: "The waves off Newquay are 2.1 metres right now." });
+    expect(seaReading("Newquay", { current: { wave_height: 2.14 }, daily: { time: ["2026-12-27"], wave_height_max: [2.4] } })).toMatchObject({ kind: "big", now: "Out at sea off Newquay, the waves are 2.1 metres right now." });
   });
   it("says roughly what the space station is over", () => {
     expect(near(51.5, 0)).toBe("Britain");

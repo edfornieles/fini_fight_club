@@ -7,7 +7,10 @@ import { weatherKind, type WeatherKind } from "./weather";
 export interface Hour {
   /** The place's own clock: "2026-12-28T17". */
   at: string;
-  tempC: number; feelsC: number; sky: WeatherKind; sleet: boolean;
+  tempC: number; feelsC: number;
+  /** Of the longer step it belongs to, where there is one. */
+  hiC?: number; loC?: number;
+  sky: WeatherKind; sleet: boolean;
   /** Of rain or snow, out of 100. Null where the service gives none. */
   chance: number | null;
   mm: number; windKmh: number;
@@ -22,7 +25,7 @@ export interface Forecast {
   /** By date. Times are the place's own: "08:06". */
   sun: Record<string, { rise: string; set: string }>;
 }
-type SentHour = { at: string; temp: number; feels: number; code: number; sleet?: boolean; day: boolean; chance: number | null; mm: number; wind: number; gust: number | null; uv: number };
+type SentHour = { at: string; temp: number; feels: number; hi?: number; lo?: number; code: number; sleet?: boolean; day: boolean; chance: number | null; mm: number; wind: number; gust: number | null; uv: number };
 export type Sent = { offset: number; hours: SentHour[]; sun: Forecast["sun"] };
 
 export function readSent(s: Sent): Forecast {
@@ -30,7 +33,7 @@ export function readSent(s: Sent): Forecast {
   return {
     offsetMinutes: s.offset, sun: s.sun ?? {},
     hours: s.hours.map((h) => ({
-      at: h.at, tempC: h.temp, feelsC: h.feels, sleet: !!h.sleet, chance: h.chance, mm: h.mm, windKmh: h.wind, gustKmh: h.gust, uv: h.uv,
+      at: h.at, tempC: h.temp, feelsC: h.feels, hiC: h.hi, loC: h.lo, sleet: !!h.sleet, chance: h.chance, mm: h.mm, windKmh: h.wind, gustKmh: h.gust, uv: h.uv,
       sky: weatherKind({ code: h.code, tempC: h.temp, isDay: h.day, windKmh: h.wind, gustKmh: h.gust ?? h.wind * 1.4 }),
     })),
   };
@@ -89,56 +92,76 @@ const DRY_WORDS: Partial<Record<WeatherKind, string>> = { clear: "sunny", "clear
 const wet = (h: Hour) => (h.chance == null ? h.mm >= 0.2 : h.chance >= 40);
 const most = <T,>(a: T[]) => [...new Set(a)].sort((x, y) => a.filter((v) => v === y).length - a.filter((v) => v === x).length)[0];
 
-/** "rain likely 2pm to 7pm (up to 80%)", or how unlikely it is. */
+/** "2pm to 7pm", from which of these hours it is so. */
+function whenIn(hours: Hour[], so: (h: Hour) => boolean): string {
+  const runs: number[][] = [];
+  hours.forEach((h, i) => { if (so(h)) { const run = runs[runs.length - 1]; if (run?.[1] === i - 1) run[1] = i; else runs.push([i, i]); } });
+  const end = (i: number) => (hours[i + 1] ? hourOf(hours[i + 1]) : hourOf(hours[i]) + 1);
+  return runs.length > 3 ? "on and off" : runs.map(([i, j]) => (j - i + 1 >= hours.length * 0.9 ? "all through" : `${clock(hourOf(hours[i]))} to ${clock(end(j))}`)).join(" and ");
+}
+const chanceIn = (hours: Hour[]) => (hours.some((h) => h.chance != null) ? Math.max(...hours.map((h) => h.chance ?? 0)) : null);
+
+/** "rain likely 2pm to 7pm", or how unlikely it is. */
 function falling(hours: Hour[]): string {
-  const falls = hours.filter(wet), top = Math.max(0, ...hours.map((h) => h.chance ?? 0)), known = hours.some((h) => h.chance != null);
-  const sky = hours.map((h) => h.sky), what = sky.some((k) => SNOWY.includes(k)) ? (sky.some((k) => WET.includes(k) && !SNOWY.includes(k)) ? "rain or snow" : "snow") : sky.includes("ice") ? "freezing rain" : hours.some((h) => h.sleet) ? "sleet" : "rain";
+  const top = chanceIn(hours), sky = hours.map((h) => h.sky), mm = hours.reduce((n, h) => n + h.mm, 0);
+  const what = sky.some((k) => SNOWY.includes(k)) ? (sky.some((k) => WET.includes(k) && !SNOWY.includes(k)) ? "rain or snow" : "snow") : sky.includes("ice") ? "freezing rain" : hours.some((h) => h.sleet) ? "sleet" : "rain";
   const thunder = sky.some((k) => THUNDER.includes(k)) ? ", thunder possible" : "";
-  if (!falls.length) return known ? `${what} unlikely (${top}% at most)${thunder}` : `no ${what} expected${thunder}`;
-  const runs: Hour[][] = [];
-  for (const h of falls) { const run = runs[runs.length - 1]; run && hours.indexOf(h) === hours.indexOf(run[run.length - 1]) + 1 ? run.push(h) : runs.push([h]); }
-  const next = (h: Hour) => { const n = hours[hours.indexOf(h) + 1]; return n ? hourOf(n) : hourOf(h) + 1; };
-  const when = runs.length > 3 ? "on and off" : runs.map((r) => (r.length === hours.length ? "all through" : `${clock(hourOf(r[0]))} to ${clock(next(r[r.length - 1]))}`)).join(" and ");
-  const mm = hours.reduce((s, h) => s + h.mm, 0);
-  return `${what} ${!known || top >= 60 ? "likely" : "possible"} ${when}${known ? ` (up to ${top}%)` : ""}${mm >= 10 ? ", a lot of it" : mm < 1 ? ", only a little" : ""}${thunder}`;
+  if (!hours.some(wet)) return `${top != null && top >= 20 ? `probably dry, a small chance of ${what}` : "dry"}${thunder}`;
+  const sure = top == null || (top >= 60 && top < 85) ? `${what} likely` : top >= 85 ? `${what} almost certain` : `${what} possible, not certain,`;
+  return `${sure} ${whenIn(hours, wet)}${mm >= 10 ? ", a lot of it" : mm < 1 ? ", only a little" : ""}${thunder}`;
 }
 
+/** What it is like to stand in it, and what to put on. */
+const COLD: [number, string][] = [[-6, "bitterly cold, for the warmest coat, a hat and gloves"], [1, "very cold, for a warm coat and gloves"], [7, "cold, for a proper coat"], [13, "cool, for a jacket"], [19, "mild, for a jumper"], [26, "warm, for a T-shirt"], [32, "hot, for shade and water"]];
+const wearing = (feels: number) => COLD.find(([most]) => feels <= most)?.[1] ?? "dangerously hot, for staying cool indoors";
+const gusty = (h: Hour) => (h.gustKmh == null ? h.windKmh >= 25 : h.gustKmh >= 40);
+
+/** In words, because a Finiboo that is given numbers reads them out. The numbers are in a line of their own. */
 function stretch(hours: Hour[]): string {
-  const temps = hours.map((h) => h.tempC), lo = Math.round(Math.min(...temps)), hi = Math.round(Math.max(...temps)), feels = Math.min(...hours.map((h) => h.feelsC)), gust = Math.max(...hours.map((h) => h.gustKmh ?? 0)), wind = Math.max(...hours.map((h) => h.windKmh)), uv = Math.max(...hours.map((h) => h.uv));
-  const dry = hours.map((h) => h.sky).filter((k) => !WET.includes(k));
+  const dry = hours.map((h) => h.sky).filter((k) => !WET.includes(k)), feels = hours.map((h) => h.feelsC).sort((a, b) => a - b), mid = feels[Math.floor(feels.length / 2)];
+  const wild = hours.some((h) => (h.gustKmh ?? 0) >= 75 || h.windKmh >= 55), strong = hours.some((h) => (h.gustKmh ?? 0) >= 60 || h.windKmh >= 40);
   return [
+    wearing(mid),
     dry.length ? `mostly ${DRY_WORDS[most(dry)]}${hours.some(wet) ? " when dry" : ""}` : "",
-    lo === hi ? deg(lo) : `${lo || 0} to ${deg(hi)}`,
-    Math.round(feels) <= lo - 2 ? `feels as cold as ${deg(feels)}` : "",
     falling(hours),
-    gust >= 40 ? `gusts of ${Math.round(gust)} km/h` : wind >= 25 ? `wind up to ${Math.round(wind)} km/h` : "",
-    gust >= 75 || wind >= 55 ? "dangerous wind" : "",
-    uv >= 3 ? `UV up to ${Math.round(uv)}` : "",
-  ].filter(Boolean).join(", ");
+    hours.some(gusty) ? `${wild ? "dangerous wind" : strong ? "very windy" : "blowy"} ${whenIn(hours, gusty)}` : "",
+    hours.some((h) => h.uv >= 3) ? "sun strong enough to burn" : "",
+  ].filter(Boolean).join("; ");
+}
+function numbers(hours: Hour[]): string {
+  const lo = deg(Math.min(...hours.map((h) => h.loC ?? h.tempC))), hi = deg(Math.max(...hours.map((h) => h.hiC ?? h.tempC))), top = chanceIn(hours), gust = Math.max(...hours.map((h) => h.gustKmh ?? 0)), uv = Math.max(...hours.map((h) => h.uv));
+  return [lo === hi ? lo : `${lo} to ${hi}`, `feels as low as ${deg(Math.min(...hours.map((h) => h.feelsC)))}`, top == null ? "" : `wet ${top}%`, gust ? `gusts ${Math.round(gust)} km/h` : `wind ${Math.round(Math.max(...hours.map((h) => h.windKmh)))} km/h`, uv >= 3 ? `UV ${Math.round(uv)}` : ""].filter(Boolean).join(", ");
 }
 
 /** What the Finiboo is told: the rest of today, tonight, tomorrow in parts, then a line for each day. */
 export function forecastLines(f: Forecast, place: string, now = Date.now()): string[] {
   const there = clockAt(f, now), today = there.slice(0, 10), hour = Number(there.slice(11, 13));
   const between = (from: string, to: string) => f.hours.filter((h) => h.at >= from && h.at < to);
-  const lines: string[] = [], add = (name: string, hours: Hour[], end = "") => { if (hours.length) lines.push(`${name}: ${stretch(hours)}${end}`); };
+  const lines: string[] = [], counts: string[] = [];
+  /** `short` is its name among the numbers. */
+  const add = (name: string, hours: Hour[], end = "", short = "") => {
+    if (!hours.length) return;
+    lines.push(`${name}: ${stretch(hours)}${end}`);
+    if (short) counts.push(`${short} ${numbers(hours)}`);
+  };
   const sun = (d: string) => (f.sun[d] ? `. Sunrise ${f.sun[d].rise}, sunset ${f.sun[d].set}` : "");
   const tomorrow = plus(today, 1), at = there.slice(0, 13);
   const left = between(at, `${tomorrow}T00`);
   if (!left.length) return []; // an old one, or a clock that is wrong: better none than the wrong day
   lines.push(`In ${place} it's ${clock(hour)} on ${say(today, { weekday: "long", day: "numeric", month: "long" })}.`);
   if (hour < 5) add("The rest of this night, until 6am", between(at, `${today}T06`));
-  add(`Today, from now to midnight`, left, sun(today));
-  add(`Tonight, ${hour >= 18 ? "from now" : "6pm"} to 6am`, between(hour >= 18 ? at : `${today}T18`, `${tomorrow}T06`));
-  add(`Tomorrow, ${say(tomorrow, { weekday: "long", day: "numeric", month: "long" })}`, between(`${tomorrow}T06`, `${plus(today, 2)}T00`), sun(tomorrow));
+  add(`Today, from now to midnight`, left, sun(today), "today");
+  add(`Tonight, ${hour >= 18 ? "from now" : "6pm"} to 6am`, between(hour >= 18 ? at : `${today}T18`, `${tomorrow}T06`), "", "tonight");
+  add(`Tomorrow, ${say(tomorrow, { weekday: "long", day: "numeric", month: "long" })}`, between(`${tomorrow}T06`, `${plus(today, 2)}T00`), sun(tomorrow), "tomorrow");
   for (const [part, a, b] of [["morning", "06", "12"], ["afternoon", "12", "18"], ["evening", "18", "24"]]) add(`Tomorrow ${part}`, between(`${tomorrow}T${a}`, `${tomorrow}T${b}`));
   // Services already part ways about four days out.
   for (let n = 2; n < AHEAD; n++) {
     const d = plus(today, n), hours = between(`${d}T06`, `${plus(d, 1)}T00`), wd = new Date(noon(d)).getUTCDay();
     if (hours.length < 2 || hourOf(hours[hours.length - 1]) < 15) continue; // half a day would mislead
-    add(`${say(d, { weekday: "long", day: "numeric", month: "long" })}${wd === 0 || wd === 6 ? " (weekend)" : ""}${n > 6 ? ", only a rough guess" : n > 3 ? ", may still change" : ""}`, hours);
+    add(`${say(d, { weekday: "long", day: "numeric", month: "long" })}${wd === 0 || wd === 6 ? " (weekend)" : ""}${n > 6 ? ", only a rough guess" : n > 3 ? ", may still change" : ""}`, hours, "", say(d, { weekday: "long", day: "numeric" }));
   }
+  lines.push(`NUMBERS, only for when they ask for a number: ${counts.join("; ")}`);
   const next = f.hours.filter((h) => h.at >= at).slice(0, 24);
-  lines.push(`Hour by hour from now: ${next.map((h) => `${clock(hourOf(h))} ${deg(h.tempC)}${h.chance == null ? (h.mm >= 0.2 ? " wet" : "") : ` ${h.chance}% wet`}`).join(", ")}`);
+  lines.push(`NUMBERS hour by hour from now: ${next.map((h) => `${clock(hourOf(h))} ${deg(h.tempC)}${h.chance == null ? (h.mm >= 0.2 ? " wet" : "") : ` ${h.chance}% wet`}`).join(", ")}`);
   return lines;
 }

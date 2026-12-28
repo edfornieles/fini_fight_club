@@ -17,7 +17,7 @@ it("takes the nearest sea, not land or a sea too far away", () => {
   const rows = [...point(50.5, 355, null), ...point(50.5, 354.5, (d) => 1 + d / 10), ...point(50, 354, () => 9)], newquay = { lat: 50.42, lng: -5.11, zone: "Europe/London" };
   const w = readSea([{ columnNames, rows }], newquay, now);
   expect(w.daily.time).toEqual(["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28"]);
-  expect(seaReading("Newquay", w)).toMatchObject({ kind: "big", now: expect.stringContaining("The waves off Newquay are 1.7 metres right now. Bigger than most days this week.") });
+  expect(seaReading("Newquay", w)).toMatchObject({ kind: "big", now: expect.stringContaining("Out at sea off Newquay, the waves are 1.7 metres right now. Bigger than most days this week.") });
   expect(readSea([{ columnNames, rows }], { lat: 52.48, lng: -1.9, zone: "Europe/London" }, now)).toBeNull();
   expect(() => readSea([{ columnNames, rows }], newquay, now + 3 * 864e5)).toThrow("old waves");
 });
