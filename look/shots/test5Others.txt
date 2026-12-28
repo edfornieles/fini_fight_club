@@ -1,0 +1,221 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test5Others"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-28 19:02:03.722792+0000 FinibooTests-Runner[20781:66622] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 19:02:05.575.
+Test Suite 'FinibooTests.xctest' started at 2026-12-28 19:02:05.575.
+Test Suite 'PhoneTest' started at 2026-12-28 19:02:05.576.
+Test Case '-[FinibooTests.PhoneTest test5Others]' started.
+    t =     0.00s Start Test at 2026-12-28 19:02:05.580
+    t =     0.09s Set Up
+    t =     0.09s Pressing Home button
+objc[20781]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10aa40310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a88c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.62s Pressing Home button
+    t =     5.09s Swipe left Application 'com.apple.springboard'
+    t =     5.09s     Wait for com.apple.springboard to idle
+    t =     5.09s     Find the Application 'com.apple.springboard'
+    t =     5.18s     Check for interrupting elements affecting " " Application
+    t =     5.24s     Synthesize event
+    t =     5.86s     Wait for com.apple.springboard to idle
+    t =     8.19s Press Application 'com.apple.springboard'[0.50, 0.72] for 2.5 seconds
+    t =     8.20s     Wait for com.apple.springboard to idle
+    t =     8.21s     Find the Application 'com.apple.springboard'
+    t =     8.33s     Check for interrupting elements affecting " " Application
+    t =     8.42s     Synthesize event
+    t =     8.42s         Find the Application 'com.apple.springboard'
+    t =     8.48s         Find the Application 'com.apple.springboard'
+    t =     8.55s         Find the Application 'com.apple.springboard'
+    t =    11.35s     Wait for com.apple.springboard to idle
+    t =    13.37s Waiting 5.0s for "Edit" Button to exist
+    t =    14.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Edit" Button`
+    t =    14.38s         Checking existence of `"Edit" Button`
+    t =    14.48s Tap "Edit" Button
+    t =    14.49s     Wait for com.apple.springboard to idle
+    t =    14.50s     Find the "Edit" Button
+    t =    14.62s     Check for interrupting elements affecting "Edit" Button
+    t =    14.80s     Synthesize event
+    t =    15.59s     Wait for com.apple.springboard to idle
+    t =    18.23s Waiting 5.0s for Button (First Match) to exist
+    t =    19.23s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    19.24s         Checking existence of `Button (First Match)`
+    t =    19.70s Tap Button (First Match)
+    t =    19.71s     Wait for com.apple.springboard to idle
+    t =    19.74s     Find the Button (First Match)
+    t =    20.10s     Check for interrupting elements affecting "Add Widget" Button
+    t =    20.18s     Synthesize event
+    t =    20.80s     Wait for com.apple.springboard to idle
+    t =    21.88s Waiting 20.0s for SearchField (First Match) to exist
+    t =    22.94s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    22.95s         Checking existence of `SearchField (First Match)`
+    t =    23.15s Tap SearchField (First Match)
+    t =    23.15s     Wait for com.apple.springboard to idle
+    t =    23.15s     Find the SearchField (First Match)
+    t =    23.23s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    23.31s     Synthesize event
+    t =    23.82s     Wait for com.apple.springboard to idle
+    t =    23.86s Type 'Finiboo' into "Search Widgets" SearchField
+    t =    23.87s     Wait for com.apple.springboard to idle
+    t =    24.25s     Find the "Search Widgets" SearchField
+    t =    24.52s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    24.73s     Synthesize event
+    t =    25.10s     Wait for com.apple.springboard to idle
+    t =    28.49s Waiting 10.0s for Cell (First Match) to exist
+    t =    29.50s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =    29.50s         Checking existence of `Cell (First Match)`
+    t =    29.73s Tap Cell (First Match)
+    t =    29.73s     Wait for com.apple.springboard to idle
+    t =    29.73s     Find the Cell (First Match)
+    t =    29.91s     Check for interrupting elements affecting "Finiboo" Cell
+    t =    30.05s     Synthesize event
+    t =    30.86s     Wait for com.apple.springboard to idle
+    t =    35.60s Swipe left Application 'com.apple.springboard'
+    t =    35.60s     Wait for com.apple.springboard to idle
+    t =    35.78s     Find the Application 'com.apple.springboard'
+    t =    36.44s     Check for interrupting elements affecting " " Application
+    t =    36.65s     Synthesize event
+    t =    37.82s     Wait for com.apple.springboard to idle
+    t =    41.24s Tap Button (First Match)
+    t =    41.73s     Wait for com.apple.springboard to idle
+    t =    43.02s     Find the Button (First Match)
+    t =    44.45s     Check for interrupting elements affecting " Add Widget" Button
+    t =    46.02s     Synthesize event
+    t =    48.89s     Wait for com.apple.springboard to idle
+    t =    52.94s Checking existence of `"Done" Button`
+    t =    53.10s Tap "Done" Button
+    t =    53.10s     Wait for com.apple.springboard to idle
+    t =    53.47s     Find the "Done" Button
+    t =    53.78s     Check for interrupting elements affecting "Done" Button
+    t =    54.90s     Synthesize event
+    t =    55.56s     Wait for com.apple.springboard to idle
+    t =    63.49s Pressing Home button
+    t =    66.06s Pressing Home button
+    t =    68.54s Swipe left Application 'com.apple.springboard'
+    t =    68.54s     Wait for com.apple.springboard to idle
+    t =    68.55s     Find the Application 'com.apple.springboard'
+    t =    68.68s     Check for interrupting elements affecting " " Application
+    t =    68.81s     Synthesize event
+    t =    69.37s     Wait for com.apple.springboard to idle
+    t =    71.75s Press Application 'com.apple.springboard'[0.50, 0.72] for 2.5 seconds
+    t =    71.75s     Wait for com.apple.springboard to idle
+    t =    71.76s     Find the Application 'com.apple.springboard'
+    t =    71.99s     Check for interrupting elements affecting " " Application
+    t =    72.09s     Synthesize event
+    t =    72.10s         Find the Application 'com.apple.springboard'
+    t =    72.17s         Find the Application 'com.apple.springboard'
+    t =    72.27s         Find the Application 'com.apple.springboard'
+    t =    75.09s     Wait for com.apple.springboard to idle
+    t =    79.75s Waiting 5.0s for "Edit" Button to exist
+    t =    80.76s     Checking `Expect predicate `existsNoRetry == 1` for object "Edit" Button`
+    t =    80.76s         Checking existence of `"Edit" Button`
+    t =    81.00s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    81.01s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    81.03s Tap "Edit" Button
+    t =    81.03s     Wait for com.apple.springboard to idle
+    t =    81.05s     Find the "Edit" Button
+    t =    81.38s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    81.50s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    81.51s     Check for interrupting elements affecting "Edit" Button
+    t =    81.88s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    81.90s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    82.10s     Synthesize event
+    t =    83.11s     Wait for com.apple.springboard to idle
+    t =    85.79s Waiting 5.0s for Button (First Match) to exist
+    t =    86.81s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    86.81s         Checking existence of `Button (First Match)`
+    t =    87.28s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    87.28s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    87.29s Tap Button (First Match)
+    t =    87.29s     Wait for com.apple.springboard to idle
+    t =    87.30s     Find the Button (First Match)
+    t =    87.72s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    87.73s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    87.76s     Check for interrupting elements affecting "Add Widget" Button
+    t =    87.95s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    87.96s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    87.97s     Synthesize event
+    t =    88.72s     Wait for com.apple.springboard to idle
+    t =    89.73s Waiting 20.0s for SearchField (First Match) to exist
+    t =    90.79s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    90.79s         Checking existence of `SearchField (First Match)`
+    t =    90.89s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    90.90s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    90.91s Tap SearchField (First Match)
+    t =    90.91s     Wait for com.apple.springboard to idle
+    t =    90.94s     Find the SearchField (First Match)
+    t =    91.01s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    91.01s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    91.02s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    91.09s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    91.12s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    91.13s     Synthesize event
+    t =    91.53s     Wait for com.apple.springboard to idle
+    t =    91.58s Type 'Finiboo' into "Search Widgets" SearchField
+    t =    91.58s     Wait for com.apple.springboard to idle
+    t =    91.97s     Find the "Search Widgets" SearchField
+    t =    92.25s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    92.25s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    92.26s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    92.44s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    92.44s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    92.46s     Synthesize event
+    t =    92.84s     Wait for com.apple.springboard to idle
+    t =    96.17s Waiting 10.0s for Cell (First Match) to exist
+    t =    97.19s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =    97.19s         Checking existence of `Cell (First Match)`
+    t =    97.37s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    97.37s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    97.38s Tap Cell (First Match)
+    t =    97.38s     Wait for com.apple.springboard to idle
+    t =    97.38s     Find the Cell (First Match)
+    t =    97.55s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    97.55s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    97.56s     Check for interrupting elements affecting "Finiboo" Cell
+    t =    97.65s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    97.65s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =    97.67s     Synthesize event
+    t =    98.25s     Wait for com.apple.springboard to idle
+    t =   104.27s Tap Button (First Match)
+    t =   104.28s     Wait for com.apple.springboard to idle
+    t =   104.37s     Find the Button (First Match)
+    t =   105.27s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   105.50s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   105.60s     Check for interrupting elements affecting " Add Widget" Button
+    t =   106.32s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   106.34s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   106.67s     Synthesize event
+    t =   108.49s     Wait for com.apple.springboard to idle
+    t =   112.63s Checking existence of `"Done" Button`
+    t =   112.85s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   112.97s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   112.99s Tap "Done" Button
+    t =   112.99s     Wait for com.apple.springboard to idle
+    t =   113.00s     Find the "Done" Button
+    t =   113.27s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   113.28s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   114.27s     Check for interrupting elements affecting "Done" Button
+    t =   114.56s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   114.69s Ignoring failure to get hierarchy for remote element in process 21817 (Error getting main window kAXErrorServerNotFound)
+    t =   114.85s     Synthesize event
+    t =   115.52s     Wait for com.apple.springboard to idle
+    t =   123.46s Tear Down
+Test Case '-[FinibooTests.PhoneTest test5Others]' passed (127.684 seconds).
+Test Suite 'PhoneTest' passed at 2026-12-28 19:04:13.264.
+	 Executed 1 test, with 0 failures (0 unexpected) in 127.684 (127.688) seconds
+Test Suite 'FinibooTests.xctest' passed at 2026-12-28 19:04:13.267.
+	 Executed 1 test, with 0 failures (0 unexpected) in 127.684 (127.692) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 19:04:13.270.
+	 Executed 1 test, with 0 failures (0 unexpected) in 127.684 (127.695) seconds
+2026-12-28 19:04:15.006 xcodebuild[20543:65794] [MT] IDETestOperationsObserverDebug: 136.260 elapsed -- Testing started completed.
+2026-12-28 19:04:15.006 xcodebuild[20543:65794] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 19:04:15.006 xcodebuild[20543:65794] [MT] IDETestOperationsObserverDebug: 136.260 sec, +136.260 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.28_19-01-55-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

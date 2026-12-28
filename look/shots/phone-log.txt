@@ -1,414 +1,228 @@
-0:12627] [com.apple.runningboard:ttl] [xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}:17572] Set darwin role to: Background
-2026-12-28 18:34:34.449 Df locationd[2723:12634] [com.apple.runningboard:monitor] Received state update for 17572 (xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:34.449 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17572 (xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:34.450 Df locationd[2723:119f5] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:34.450 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:34.450 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:34.450 Df locationd[2723:119f5] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.164 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] Invalidating assertion 2700-17497-2415 (target:[xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}:17572]) from originator [app<boo.fini.widget((null))>:17497]
-2026-12-28 18:34:35.272 Df runningboardd[2700:11e37] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}: running-suspended (role: None) (endowments: (null))
-2026-12-28 18:34:35.272 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] [xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}:17572] Suspending task.
-2026-12-28 18:34:35.272 Df SpringBoard[2696:11e8e] [com.apple.runningboard:monitor] Received state update for 17572 (xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}, running-suspended-NotVisible
-2026-12-28 18:34:35.277 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17572 (xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}, running-suspended-NotVisible
-2026-12-28 18:34:35.278 Df locationd[2723:12632] [com.apple.runningboard:monitor] Received state update for 17572 (xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}, running-suspended-NotVisible
-2026-12-28 18:34:35.280 E  runningboardd[2700:12626] [com.apple.runningboard:process] [xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}:17572] pid_suspend() failed with error 1: Operation not permitted
-2026-12-28 18:34:35.280 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] [xpcservice<com.apple.WebKit.WebContent([app<boo.fini.widget((null))>:17497])>{vt hash: 71395982}[uuid:C9B2F6A4-EE76-433E-BFEE-A515E3F3C619]{definition:com.apple.WebKit.WebContent[extension][client]}:17572] Set darwin role to: None
-2026-12-28 18:34:35.356 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] Invalidating assertion 2700-17497-2426 (target:[xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}:17576]) from originator [app<boo.fini.widget((null))>:17497]
-2026-12-28 18:34:35.356 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] Invalidating assertion 2700-17497-2425 (target:[xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}:17578]) from originator [app<boo.fini.widget((null))>:17497]
-2026-12-28 18:34:35.357 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] Invalidating assertion 2700-17497-2248 (target:[app<boo.fini.widget((null))>:17497]) from originator [app<boo.fini.widget((null))>:17497]
-2026-12-28 18:34:35.462 Df runningboardd[2700:1262b] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}: running-active (role: Background) (endowments: (null))
-2026-12-28 18:34:35.462 Df SpringBoard[2696:11833] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.462 Df chronod[2760:117c4] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-active-NotVisible
-2026-12-28 18:34:35.462 Df SpringBoard[2696:11833] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-active-NotVisible
-2026-12-28 18:34:35.462 Df SpringBoard[2696:11833] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.462 Df runningboardd[2700:1262b] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget((null))>: running-active (role: NonUserInteractive) (endowments: (null))
-2026-12-28 18:34:35.462 Df runningboardd[2700:1262b] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}: running-active (role: NonUserInteractive) (endowments: (null))
-2026-12-28 18:34:35.470 Df testmanagerd[5938:12621] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-active-NotVisible
-2026-12-28 18:34:35.471 Df locationd[2723:12632] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.471 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.471 Df Finiboo[17497:1283c] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, unknown-NotVisible
-2026-12-28 18:34:35.472 Df locationd[2723:12634] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-active-NotVisible
-2026-12-28 18:34:35.472 Df locationd[2723:12634] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.472 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:35.472 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-active-NotVisible
-2026-12-28 18:34:35.539 Df runningboardd[2700:12627] [com.apple.runningboard:process] Assertions for process will expire soon: [app<boo.fini.widget((null))>:17497]
-2026-12-28 18:34:36.000 Df SpringBoard[2696:11e8e] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:36.000 Df SpringBoard[2696:11e8e] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:36.000 Df SpringBoard[2696:11e8e] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:36.000 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:36.090 Df SpringBoard[2696:11e8e] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:36.090 Df SpringBoard[2696:11e8e] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x1298e94a0> (error: (null))
-2026-12-28 18:34:36.446 Df SpringBoard[2696:2ec9] [com.apple.chrono:ViewController] [0x119c1c700-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Received actions: {(
-    <BLSInvalidateFrameSpecifiersAction: 0x129f2c4c0; info: <BSSettings: 0x129f2c300> {
+ssing data>
+2026-12-28 19:07:06.615 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11baca300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Finish hiding snapshots (reason=Deadline timer fired for transitionFromSnapshotToLiveContent)
+2026-12-28 19:07:06.753 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bacaa00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Entry content type did change from Empty to Live.
+2026-12-28 19:07:06.753 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bacaa00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Transitioning from snapshot to live content.
+2026-12-28 19:07:06.753 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bacaa00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Destroy snapshot views requested but ignored because not necessary or already dismissing (animated: YES, reason=transitionFromSnapshotToLiveContent, animatingSnapshotDismissal=NO, needsDismissal=NO)
+2026-12-28 19:07:06.754 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac8000-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]] Entry content type did change from Empty to Live.
+2026-12-28 19:07:06.755 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac8000-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]] Transitioning from snapshot to live content.
+2026-12-28 19:07:06.755 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac8000-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]] Destroy snapshot views requested but ignored because not necessary or already dismissing (animated: YES, reason=transitionFromSnapshotToLiveContent, animatingSnapshotDismissal=NO, needsDismissal=NO)
+2026-12-28 19:07:06.755 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11baca300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Entry content type did change from Empty to Live.
+2026-12-28 19:07:06.755 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11baca300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Transitioning from snapshot to live content.
+2026-12-28 19:07:06.755 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11baca300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Destroy snapshot views requested but ignored because not necessary or already dismissing (animated: YES, reason=transitionFromSnapshotToLiveContent, animatingSnapshotDismissal=NO, needsDismissal=NO)
+2026-12-28 19:07:10.903 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:10.904 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:10.904 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:10.904 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:10.905 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:10.905 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:11.065 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:11.065 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:11.066 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:11.066 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:11.067 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:11.068 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:13.131 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion: acquired (3)
+2026-12-28 19:07:13.132 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local assertion: acquired (3)
+2026-12-28 19:07:13.133 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion: acquired (4)
+2026-12-28 19:07:13.133 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local assertion: acquired (2)
+2026-12-28 19:07:13.144 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local assertion released (2)
+2026-12-28 19:07:13.145 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion released (3)
+2026-12-28 19:07:13.145 Df chronod[2764:13770] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local assertion released (1)
+2026-12-28 19:07:13.243 Df chronod[2764:13770] [com.apple.chrono:processmonitor] Updating existing process monitor for bundle identifiers: ["boo.fini.widget.home", "com.apple.Maps.GeneralMapsWidget", "com.apple.news.widget", "com.apple.mobileslideshow.PhotosReliveWidget", "com.apple.mobilecal.CalendarWidgetExtension", "com.apple.Batteries.BatteriesAvocadoWidgetExtension", "com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension", "boo.fini.widget", "com.apple.Preferences", "com.apple.Maps", "com.apple.mobileslideshow", "com.apple.Batteries", "com.apple.ScreenTimeWidgetApplication", "com.apple.mobilecal", "com.apple.chrono.WidgetRenderer-Default", "com.apple.news"]
+2026-12-28 19:07:13.282 Df WidgetRenderer_Default[4025:13001] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge::349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemLarge----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.285 Df WidgetRenderer_Default[4025:13001] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall::164.33/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemSmall----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.286 Df WidgetRenderer_Default[4025:12f21] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:03:59 +0000, lastModifiedDate: 2026-12-28 19:03:59 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.323 Df WidgetRenderer_Default[4025:13001] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge::349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemLarge----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.268 Df chronod[2764:13a7c] [com.apple.runningboard:monitor] Received state update for 16599 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2764])>{vt hash: 17135421}[uuid:94815463-07E4-436B-928C-866A5BAD5FCB]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-28 19:07:13.330 Df WidgetRenderer_Default[4025:12f21] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:04:03 +0000, lastModifiedDate: 2026-12-28 19:04:03 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemSmall--878029041451252306----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.333 Df WidgetRenderer_Default[4025:13001] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium::349.67/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemMedium----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.334 Df WidgetRenderer_Default[4025:12f21] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:03:59 +0000, lastModifiedDate: 2026-12-28 19:03:59 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:13.339 Df WidgetRenderer_Default[4025:12f21] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:04:01 +0000, lastModifiedDate: 2026-12-28 19:04:01 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemMedium--878029041451252306----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:07:14.020 Df SpringBoard[2701:12f40] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.021 Df SpringBoard[2701:12f40] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.022 Df SpringBoard[2701:12f40] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.022 Df SpringBoard[2701:12f40] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.030 Df SpringBoard[2701:12f40] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.030 Df SpringBoard[2701:12f40] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.893 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.894 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.895 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.895 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.900 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:14.900 Df SpringBoard[2701:139dc] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:23.349 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Requested mode changed to live.
+2026-12-28 19:07:23.349 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Effective presentation mode will change to live for reason: Requested mode
+2026-12-28 19:07:23.349 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] ensureAndEvaluateSnapshotView - reason: setEffectivePresentationMode - Live
+2026-12-28 19:07:23.350 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b27100-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Requested mode changed to live.
+2026-12-28 19:07:23.350 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b27100-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Effective presentation mode will change to live for reason: Requested mode
+2026-12-28 19:07:23.350 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b27100-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Updating - Foreground
+2026-12-28 19:07:23.350 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b27100-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Content state did change to preparing
+2026-12-28 19:07:23.351 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b27100-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] ensureAndEvaluateSnapshotView - reason: setEffectivePresentationMode - Live
+2026-12-28 19:07:23.351 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b26300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Requested mode changed to live.
+2026-12-28 19:07:23.351 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b26300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Effective presentation mode will change to live for reason: Requested mode
+2026-12-28 19:07:23.352 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b26300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Updating - Foreground
+2026-12-28 19:07:23.353 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b26300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Content state did change to preparing
+2026-12-28 19:07:23.354 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b26300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] ensureAndEvaluateSnapshotView - reason: setEffectivePresentationMode - Live
+2026-12-28 19:07:23.402 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewControllerTouch] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Updating touch delivery policies for layers: {(
+    <FBSceneLayer: 0x12c7d7180; type: context; contextID: 0x29d49f77 (701800311); renderID: 0x26a8343c3e06dc72; alignment: scene>
+)}
+2026-12-28 19:07:23.403 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewControllerTouch] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Saving touch policy assertion <BKSTouchDeliveryPolicyAssertion: 0x12cbf4b30> for context id 701800311
+2026-12-28 19:07:23.404 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewControllerTouch] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Updating touch delivery policies for layers: {(
+    <FBSceneLayer: 0x12c7d7180; type: context; contextID: 0x29d49f77 (701800311); renderID: 0x26a8343c3e06dc72; alignment: scene>
+)}
+2026-12-28 19:07:23.407 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Received actions: {(
+    <BLSInvalidateFrameSpecifiersAction: 0x117914240; info: <BSSettings: 0x117915fe0> {
     (1) = Timeline registrations changed.;
-}; responder: <_BSActionResponder: 0x1163bc9a0; active: YES> clientInvalidated = NO;
+}; responder: <_BSActionResponder: 0x12c8b17a0; active: YES> clientInvalidated = NO;
 clientEncoded = NO;>
 )}
-2026-12-28 18:34:36.446 Df SpringBoard[2696:2ec9] [com.apple.FrontBoard:Scene] [com.apple.chrono:scene::6B296E39-FD8F-416C-86EB-C6F0491E5509::0x119c1c700] Delegate <SBHWidgetViewController: 0x119c1c700; widget: <CHSWidget: 0x129f29180> {
+2026-12-28 19:07:23.408 Df SpringBoard[2701:2e80] [com.apple.FrontBoard:Scene] [com.apple.chrono:scene::83E2658C-1234-4013-B0D4-F931D1853588::0x11bac9c00] Delegate <SBHWidgetViewController: 0x11bac9c00; widget: <CHSWidget: 0x12c637cc0> {
     extensionIdentity = boo.fini.widget::boo.fini.widget.home;
     kind = boo.fini.widget.home;
     family = systemLarge;
-    intent = <CHSIntentReference: 0x129f40480; hash: 878029041451252306>;
+    intent = <CHSIntentReference: 0x122d6f9c0; hash: 878029041451252306>;
     activityIdentifier = 0x0;
-}; metrics: <CHSWidgetMetrics: 0x121864780> {
+}; metrics: <CHSWidgetMetrics: 0x122e159f0> {
     size = {349.66666666666669, 365};
     rawEffectiveSize = {349.66666666666669, 365};
     cornerRadius = 27.936667;
     scaleFactor = 1;
     supportsDynamicText = Yes;
     fontStyle = default;
-    margins = <CHSWidgetMargins: 0x129a6a3a0> {
+    margins = <CHSWidgetMargins: 0x122fc5180> {
         safeAreaInsets = "{0, 0, 0, 0}";
         layoutInsets = "{0, 0, 0, 0}";
         contentMargins = "{18.036585365853661, 18.036585365853661, 18.036585365853661, 18.036585365853661}";
         backgroundRemovedContentMargins = "{0, 0, 0, 0}";
     };
-}; contentType: Timeline; requestedMode: static; effectiveMode: static; inval<…> handled action(s): <decode: missing data>
-2026-12-28 18:34:37.047 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.047 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.047 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.047 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.136 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:37.136 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x1298ebf00> (error: (null))
-2026-12-28 18:34:37.609 E  assistant_service[3474:9c47] [com.apple.siri:Plugin] -[AAPSyncMetaDataProcessor _queue_processNextChange:afterAnchor:withInitialAnchor:] com.apple.siri.applications: skipping invalid item -> <AAPSyncMetaDataItemUpdate:0x107422620 appId='boo.fini.widget.tests.xctrunner' bundleURL='file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Bundle/Application/95E037DB-DFFA-4164-9E8B-A9B6E5830C06/FinibooTests-Runner.app/' anchor=740> : info -> SAAppInfo group: com.apple.ace.system class: AppInfo aceId: (null) refId: (null)
-2026-12-28 18:34:37.967 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.967 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.967 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:37.967 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:38.054 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:38.054 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x1298e8990> (error: (null))
-2026-12-28 18:34:39.009 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.009 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.009 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.009 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.101 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:39.101 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x1298eb660> (error: (null))
-2026-12-28 18:34:39.253 Df runningboardd[2700:1262b] [com.apple.runningboard:assertion] Assertion did invalidate due to timeout: 2700-2700-2428 (target:[app<boo.fini.widget((null))>:17497])
-2026-12-28 18:34:39.547 Df runningboardd[2700:11e37] [com.apple.runningboard:ttl] Suspending assertion 2700-17497-2431 (target:[xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}:17576])
-2026-12-28 18:34:39.547 Df runningboardd[2700:11e37] [com.apple.runningboard:ttl] Suspending assertion 2700-17497-2432 (target:[xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}:17578])
-2026-12-28 18:34:39.548 Df runningboardd[2700:1262b] [com.apple.runningboard:ttl] [xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}:17578] Suspending task.
-2026-12-28 18:34:39.548 Df runningboardd[2700:12626] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget((null))>: running-suspended (role: None) (endowments: (null))
-2026-12-28 18:34:39.548 Df runningboardd[2700:12626] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}: running-suspended (role: None) (endowments: (null))
-2026-12-28 18:34:39.549 Df SpringBoard[2696:12639] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-suspended-NotVisible
-2026-12-28 18:34:39.549 Df chronod[2760:117c4] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-suspended-NotVisible
-2026-12-28 18:34:39.549 Df runningboardd[2700:12626] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}: running-active (role: NonUserInteractive) (endowments: (null))
-2026-12-28 18:34:39.549 Df SpringBoard[2696:11833] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-suspended-NotVisible
-2026-12-28 18:34:39.549 Df SpringBoard[2696:12639] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:39.550 Df SpringBoard[2696:cabe] [com.apple.FrontBoard:Process] [app<boo.fini.widget>:17497] Setting process task state to: Suspended
-2026-12-28 18:34:39.550 Df SpringBoard[2696:2ec9] [com.apple.SpringBoard:Common] Application process state changed for boo.fini.widget: <SBApplicationProcessState: 0x129bc1b40; pid: 17497; taskState: Suspended; visibility: Background>
-2026-12-28 18:34:39.553 E  runningboardd[2700:1262b] [com.apple.runningboard:process] [xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}:17578] pid_suspend() failed with error 1: Operation not permitted
-2026-12-28 18:34:39.553 Df runningboardd[2700:1262b] [com.apple.runningboard:ttl] [xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}:17578] Set darwin role to: None
-2026-12-28 18:34:39.553 Df runningboardd[2700:1262b] [com.apple.runningboard:ttl] [app<boo.fini.widget((null))>:17497] Suspending task.
-2026-12-28 18:34:39.554 Df Finiboo[17497:1283c] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, unknown-NotVisible
-2026-12-28 18:34:39.555 Df testmanagerd[5938:1262f] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-suspended-NotVisible
-2026-12-28 18:34:39.556 Df testmanagerd[5938:1262f] [com.apple.dt.xctest:Default] Computed display ID boo.fini.widget from embeddedApplicationIdentifier: boo.fini.widget, xpcServiceIdentifier: (null), bundleID: boo.fini.widget
-2026-12-28 18:34:39.556 Df testmanagerd[5938:1262f] [com.apple.dt.xctest:Default] <XCTDProcessMonitor: 0x101cb13c0> passing update boo.fini.widget@/Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Bundle/Application/E540122A-7150-499D-8CFD-23323A762164/Finiboo.app processName: Finiboo pid: 17497 state: background suspended to <XCTDProcessManagementServicesProvider: 0x101de8870>
-2026-12-28 18:34:39.556 Df testmanagerd[5938:1262f] [com.apple.dt.xctest:Default] <XCTestSession: 0x101e283c0> pid 21337 boo.fini.widget@/Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Bundle/Application/E540122A-7150-499D-8CFD-23323A762164/Finiboo.app processName: Finiboo pid: 17497 state: background suspended
-2026-12-28 18:34:39.556 Df testmanagerd[5938:1262f] [com.apple.dt.xctest:Default] Test session requested listening for crashes of extra processes named Finiboo (requested by 21337)
-2026-12-28 18:34:39.556 Df testmanagerd[5938:1262f] [com.apple.dt.xctest:Default] Starting observing in XCCrashReportObserver extra processes crashes for Finiboo
-2026-12-28 18:34:39.556 Df testmanagerd[5938:1262f] [com.apple.dt.xctest:Default] Starting observing in XCCrashReportObserver extra processes crashes for Finiboo
-2026-12-28 18:34:39.557 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-suspended-NotVisible
-2026-12-28 18:34:39.557 Df runningboardd[2700:1262b] [com.apple.runningboard:ttl] [app<boo.fini.widget((null))>:17497] Set darwin role to: None
-2026-12-28 18:34:39.558 Df locationd[2723:11e3b] [com.apple.runningboard:monitor] Received state update for 17497 (app<boo.fini.widget((null))>, running-suspended-NotVisible
-2026-12-28 18:34:39.558 Df locationd[2723:12632] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor process monitor update handler invoked", "pid":17497, "bundleID":boo.fini.widget, "state":3}
-2026-12-28 18:34:39.558 Df locationd[2723:12634] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":BackgroundTaskSuspended, "pid":17497, "bundleId":boo.fini.widget}
-2026-12-28 18:34:39.558 Df locationd[2723:11e3b] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AppMonitor notification", "notification":2, "pid":17497, "bundleId":boo.fini.widget, "ClientKey":iboo.fini.widget:}
-2026-12-28 18:34:39.555 Df SpringBoard[2696:cabe] [com.apple.UserNotifications:RemoteNotifications] [boo.fini.widget] boo.fini.widget application state changed to <RBSProcessState| task:running-suspended debug:none>
-2026-12-28 18:34:39.558 Df locationd[2723:12632] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-suspended-NotVisible
-2026-12-28 18:34:39.559 Df locationd[2723:12632] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:39.559 Df mediaremoted[2704:119cf] [com.apple.runningboard:monitor] Received state update for 17576 (xpcservice<com.apple.WebKit.GPU([app<boo.fini.widget((null))>:17497])>{vt hash: 223737757}[uuid:CC051FA7-6DB9-4D31-A703-144B4B345BF0]{definition:com.apple.WebKit.GPU[extension][client]}, running-active-NotVisible
-2026-12-28 18:34:39.559 Df mediaremoted[2704:119cf] [com.apple.runningboard:monitor] Received state update for 17578 (xpcservice<com.apple.WebKit.Networking([app<boo.fini.widget((null))>:17497])>{vt hash: 114736818}[uuid:322C679B-6ABD-45F4-9B3F-27B3B5B4BB64]{definition:com.apple.WebKit.Networking[extension][client]}, running-suspended-NotVisible
-2026-12-28 18:34:39.624 Df SpringBoard[2696:2ec9] [com.apple.chrono:ViewController] [0x119c1c700-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Invalidating detached scene timer for reason: Timer fired (no longer foreground)
-2026-12-28 18:34:39.956 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.956 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.956 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:39.956 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:40.046 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:40.046 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x1298eb8a0> (error: (null))
-2026-12-28 18:34:40.988 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:40.989 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:40.989 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:40.989 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:41.077 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:41.078 Df SpringBoard[2696:12639] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x1298e8720> (error: (null))
-2026-12-28 18:34:42.021 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.022 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.022 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.022 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.115 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:42.115 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x11590ae50> (error: (null))
-2026-12-28 18:34:42.956 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.956 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.956 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:42.956 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:43.026 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:43.026 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x11590b360> (error: (null))
-2026-12-28 18:34:43.979 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:43.979 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:43.979 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:43.980 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:44.061 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:44.061 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x11590aaf0> (error: (null))
-2026-12-28 18:34:44.960 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:44.960 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:44.960 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:44.960 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:45.136 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:45.136 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x115909080> (error: (null))
-2026-12-28 18:34:45.151 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:45.151 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:45.151 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:45.152 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match)
-2026-12-28 18:34:45.365 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:45.365 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Cell
-    ↪︎ Elements matching predicate 'label CONTAINS "Finiboo"' (First Match) with results: <XCTElementQueryResults: 0x11590b480> (error: (null))
-2026-12-28 18:34:45.524 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Checking 'Finiboo' for privileged AX value slot attributes
-2026-12-28 18:34:45.526 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Icon, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, {{0.0, 0.0}, {0.0, 0.0}}, including at this point anyway (rdar://problem/20738636)
-2026-12-28 18:34:45.526 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Icon, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'FinibooTests-Runner', label: 'FinibooTests-Runner' is not actually a child of Icon, {{0.0, 0.0}, {0.0, 0.0}}, including at this point anyway (rdar://problem/20738636)
-2026-12-28 18:34:45.526 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Icon, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, {{0.0, 0.0}, {0.0, 0.0}}, including at this point anyway (rdar://problem/20738636)
-2026-12-28 18:34:45.654 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:45.655 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:45.655 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:45.655 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:45.698 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.700 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.710 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.711 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.712 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.713 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.714 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.715 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.772 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.773 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.802 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.804 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:45.868 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:45.869 Df SpringBoard[2696:cabe] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match) with results: <XCTElementQueryResults: 0x11590afd0> (error: (null))
-2026-12-28 18:34:46.932 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:46.932 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:46.932 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:46.932 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:46.951 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.951 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.955 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.955 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.955 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.955 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.956 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.956 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.978 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.978 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.989 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:46.989 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:47.010 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:47.010 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match) with results: <XCTElementQueryResults: 0x11590bf30> (error: (null))
-2026-12-28 18:34:48.018 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Received request to fetch matches for query: ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:48.018 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Evaluating query:
- ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:48.018 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Decomposed transformers into first match sequences:
-↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:48.018 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] Beginning first match sequence for input App element pid: 2696 with transformers 
-↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match)
-2026-12-28 18:34:48.046 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.047 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.052 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.053 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.053 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.054 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.054 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.055 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.083 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.083 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.092 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] iteration with input StaticText and transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.093 Df SpringBoard[2696:2ec9] [com.apple.dt.xctest:Default] [First Match] no match found for transformer `Elements matching predicate '"Finiboo" IN identifiers'`
-2026-12-28 18:34:48.116 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match) found matching snapshots: {(
-)} (error: (null))
-2026-12-28 18:34:48.116 Df SpringBoard[2696:11833] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type StaticText
-    ↪︎ Elements matching predicate '"Finiboo" IN identifiers' (First Match) with results: <XCTElementQueryResults: 0x11590b8a0> (error: (null))
-2026-12-28 18:34:48.196 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Checking 'Finiboo' for privileged AX value slot attributes
-2026-12-28 18:34:48.198 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Icon, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, {{0.0, 0.0}, {0.0, 0.0}}, including at this point anyway (rdar://problem/20738636)
-2026-12-28 18:34:48.198 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Icon, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'FinibooTests-Runner', label: 'FinibooTests-Runner' is not actually a child of Icon, {{0.0, 0.0}, {0.0, 0.0}}, including at this point anyway (rdar://problem/20738636)
-2026-12-28 18:34:48.198 Df testmanagerd[5938:12621] [com.apple.dt.xctest:Default] Icon, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, {{0.0, 0.0}, {0.0, 0.0}}, including at this point anyway (rdar://problem/20738636)
-2026-12-28 18:34:48.477 Df backboardd[2720:12f8a] [com.apple.iohid:default] Connection removed: IOHIDEventSystemConnection uuid:B8FCE1EC-E23F-4BA0-AC18-893081E8530C pid:21337 process:FinibooTests-Runner type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 296 attributes:{
+}; contentType: Timeline; requestedMode: live; effectiveMode: live; invalidat<…> handled action(s): <decode: missing data>
+2026-12-28 19:07:23.411 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewControllerTouch] [0x11bac9c00-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Updating touch delivery policies for layers: {(
+    <FBSceneLayer: 0x12c7d6c00; type: context; contextID: 0x29d49f77 (701800311); renderID: 0x26a8343c3e06dc72; alignment: scene>
+)}
+2026-12-28 19:07:25.300 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x11baca300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Invalidated
+2026-12-28 19:07:25.317 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]-pid:2701--0BEC3992E02B::0x11bac8000)] Scene for widget did disconnect
+2026-12-28 19:07:25.317 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]-pid:2701--0BEC3992E02B::0x11bac8000)] Detected foreground -> disconnected.  Bouncing through backgrounded first.
+2026-12-28 19:07:25.317 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]-pid:2701--0BEC3992E02B::0x11bac8000)] Did background
+2026-12-28 19:07:25.318 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetRendererSession] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]--0BEC3992E02B::0x11bac8000)] Task priority did change: backgroundOpportunistic
+2026-12-28 19:07:25.318 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:keepalive] Removed: Widget UI [boo.fini.widget.home:boo.fini.widget.home] (scene: Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]-pid:2701--0BEC3992E02B::0x11bac8000))
+2026-12-28 19:07:25.318 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]-pid:2701--0BEC3992E02B::0x11bac8000)] Current entry isn't snapshottable.
+2026-12-28 19:07:25.318 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]-pid:2701--0BEC3992E02B::0x11bac8000)] Invalidate connection - reason: scene did disconnect
+2026-12-28 19:07:25.319 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetRendererSession] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]--0BEC3992E02B::0x11bac8000)] Invalidated
+2026-12-28 19:07:25.319 Df chronod[2764:13a7c] [com.apple.chrono:widgetRendererSession] [<WidgetRenderSession--3223299982634240317-scene::64A3F2D7-B5B2-4563-AC9A-0BEC3992E02B::0x11bac8000-[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]>] Task priority did change: backgroundOpportunistic
+2026-12-28 19:07:25.321 Df chronod[2764:13a7c] [com.apple.chrono:widgetRendererServer] [WidgetRenderer[4025]] Unsubscribe from <WidgetRenderSession--3223299982634240317-scene::64A3F2D7-B5B2-4563-AC9A-0BEC3992E02B::0x11bac8000-[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]>.
+2026-12-28 19:07:25.321 Df chronod[2764:13a7c] [com.apple.chrono:widgetRendererSession] [<WidgetRenderSession--3223299982634240317-scene::64A3F2D7-B5B2-4563-AC9A-0BEC3992E02B::0x11bac8000-[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]>] Invalidated
+2026-12-28 19:07:25.321 Df chronod[2764:13a7c] [com.apple.chrono:placeholder.store] boo.fini.widget::boo.fini.widget.home:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium::349.67/164.33/27.94:(null)~(null)] on local assertion released (0)
+2026-12-28 19:07:25.321 Df chronod[2764:13a7c] [com.apple.chrono:placeholder.store] boo.fini.widget::boo.fini.widget.home:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium::349.67/164.33/27.94:(null)~(null)] on local:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium::349.67/164.33/27.94:(null)~(null)] on local Removed variant from store
+2026-12-28 19:07:25.322 Df chronod[2764:13a7c] [com.apple.chrono:snapshot.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local assertion released (0)
+2026-12-28 19:07:25.320 Df WidgetRenderer_Default[4025:12f21] [com.apple.chrono:widgetRendererClient] Unsubscribing from session: <WidgetRenderSession--3223299982634240317-scene::64A3F2D7-B5B2-4563-AC9A-0BEC3992E02B::0x11bac8000-[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]>
+2026-12-28 19:07:25.324 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:snapshot] Removing entry: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local
+2026-12-28 19:07:25.334 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]-pid:2701--E9DEB15F1957::0x11bacaa00)] Scene for widget did disconnect
+2026-12-28 19:07:25.334 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]-pid:2701--E9DEB15F1957::0x11bacaa00)] Detected foreground -> disconnected.  Bouncing through backgrounded first.
+2026-12-28 19:07:25.334 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]-pid:2701--E9DEB15F1957::0x11bacaa00)] Did background
+2026-12-28 19:07:25.334 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetRendererSession] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]--E9DEB15F1957::0x11bacaa00)] Task priority did change: backgroundOpportunistic
+2026-12-28 19:07:25.335 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:keepalive] Removed: Widget UI [boo.fini.widget.home:boo.fini.widget.home] (scene: Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]-pid:2701--E9DEB15F1957::0x11bacaa00))
+2026-12-28 19:07:25.335 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]-pid:2701--E9DEB15F1957::0x11bacaa00)] Current entry isn't snapshottable.
+2026-12-28 19:07:25.335 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]-pid:2701--E9DEB15F1957::0x11bacaa00)] Invalidate connection - reason: scene did disconnect
+2026-12-28 19:07:25.322 Df chronod[2764:13a7c] [com.apple.chrono:snapshot.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local Removed variant from store
+2026-12-28 19:07:25.341 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetRendererSession] [Preview[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]--E9DEB15F1957::0x11bacaa00)] Invalidated
+2026-12-28 19:07:25.342 Df WidgetRenderer_Default[4025:12f21] [com.apple.chrono:widgetRendererClient] Unsubscribing from session: <WidgetRenderSession-174105850073220731-scene::C3547C2B-EE15-46D9-89CA-E9DEB15F1957::0x11bacaa00-[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]>
+2026-12-28 19:07:25.347 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:snapshot] Removing entry: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local
+2026-12-28 19:07:25.357 Df WidgetRenderer_Default[4025:439c] [com.apple.chrono:widgetscene] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]-pid:2701--388B5E48F0E3::0x106b26300)] Did background
+2026-12-28 19:07:27.824 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Button, identifier: 'DeleteButton' is not actually a child of Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.824 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.825 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Button, identifier: 'DeleteButton' is not actually a child of Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.826 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.829 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.830 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.831 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.842 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner', label: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.842 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.978 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Button, identifier: 'DeleteButton' is not actually a child of Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.978 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.978 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Button, identifier: 'DeleteButton' is not actually a child of Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.978 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo', value: Widget is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.979 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.981 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.982 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.985 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner', label: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:27.985 Df SpringBoard[2701:13778] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo', label: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.282 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Button, identifier: 'DeleteButton' is not actually a child of Icon, identifier: 'Finiboo', including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.282 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.282 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Button, identifier: 'DeleteButton' is not actually a child of Icon, identifier: 'Finiboo', including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.283 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.283 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.284 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.302 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.307 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'FinibooTests-Runner' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:28.307 Df SpringBoard[2701:13456] [com.apple.dt.xctest:Default] Icon, identifier: 'Finiboo' is not actually a child of Icon, including at this point anyway (rdar://problem/20738636)
+2026-12-28 19:07:44.494 Df backboardd[2722:13c07] [com.apple.iohid:default] Connection removed: IOHIDEventSystemConnection uuid:33B92366-1B40-4481-8DBD-26AC8EED47B3 pid:23985 process:FinibooTests-Runner type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 296 attributes:{
     HighFrequency = 0;
     bundleID = "boo.fini.widget.tests.xctrunner";
-    pid = 21337;
+    pid = 23985;
 } state:0x1 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE
-2026-12-28 18:34:48.477 Df backboardd[2720:12f8a] [com.apple.BackBoard:HID] Removing client connection <BKHIDClientConnection: 0x113604580; IOHIDEventSystemConnectionRef: 0x105b44c00; vpid: 21337(vA7AD); taskPort: 0x2C663; bundleID: boo.fini.widget.tests.xctrunner> for client: IOHIDEventSystemConnection uuid:B8FCE1EC-E23F-4BA0-AC18-893081E8530C pid:21337 process:FinibooTests-Runner type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 296 attributes:{
+2026-12-28 19:07:44.494 Df backboardd[2722:13c07] [com.apple.BackBoard:HID] Removing client connection <BKHIDClientConnection: 0x10ce12940; IOHIDEventSystemConnectionRef: 0x105361600; vpid: 23985(vBC80); taskPort: 0x4B9DB; bundleID: boo.fini.widget.tests.xctrunner> for client: IOHIDEventSystemConnection uuid:33B92366-1B40-4481-8DBD-26AC8EED47B3 pid:23985 process:FinibooTests-Runner type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 296 attributes:{
     HighFrequency = 0;
     bundleID = "boo.fini.widget.tests.xctrunner";
-    pid = 21337;
+    pid = 23985;
 } state:0x1 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE source:HID
-2026-12-28 18:34:48.477 Df SpringBoard[2696:cabe] [com.apple.FrontBoard:ProcessWorkspace] [app<boo.fini.widget.tests.xctrunner>:21337] Workspace connection invalidated.
-2026-12-28 18:34:48.477 Df SpringBoard[2696:cabe] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21337] Now flagged as pending exit for reason: workspace client connection invalidated
-2026-12-28 18:34:48.494 Df runningboardd[2700:12626] [com.apple.runningboard:process] XPC connection invalidated: [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.494 Df runningboardd[2700:12626] [com.apple.runningboard:ttl] Invalidating assertion 2700-5938-2384 (target:[app<boo.fini.widget.tests.xctrunner((null))>:21337]) from originator [osservice<com.apple.testmanagerd>:5938]
-2026-12-28 18:34:48.509 Df runningboardd[2700:1262b] [com.apple.runningboard:ttl] [app<boo.fini.widget.tests.xctrunner((null))>:21337] termination reported by launchd (0, 0, 256)
-2026-12-28 18:34:48.509 Df runningboardd[2700:1262b] [com.apple.runningboard:process] Removing process: [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.509 Df runningboardd[2700:1262b] [com.apple.runningboard:job] Removing launch job for: [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.510 Df runningboardd[2700:1262b] [com.apple.runningboard:job] Removed job for [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.510 Df runningboardd[2700:1262b] [com.apple.runningboard:process] Removing assertions for terminated process: [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.510 Df runningboardd[2700:1262b] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<boo.fini.widget.tests.xctrunner((null))>
-2026-12-28 18:34:48.510 Df runningboardd[2700:12f91] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:2696] that process [app<boo.fini.widget.tests.xctrunner((null))>:21337] exited with context <RBSProcessExitContext| voluntary>
-2026-12-28 18:34:48.510 Df runningboardd[2700:12f92] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget.tests.xctrunner((null))>: none (role: None) (endowments: (null))
-2026-12-28 18:34:48.511 Df runningboardd[2700:12f91] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget.tests.xctrunner((null))>: none (role: None) (endowments: (null))
-2026-12-28 18:34:48.511 Df SpringBoard[2696:cabe] [com.apple.runningboard:process] Calling process death completion block for handle [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.511 Df SpringBoard[2696:cabe] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21337] Process exited: <RBSProcessExitContext| voluntary>.
-2026-12-28 18:34:48.511 Df SpringBoard[2696:cabe] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21337] Setting process task state to: Not Running
-2026-12-28 18:34:48.511 Df SpringBoard[2696:cabe] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21337] Setting process visibility to: Unknown
-2026-12-28 18:34:48.511 Df SpringBoard[2696:126f9] [com.apple.FrontBoard:ProcessWorkspace] [app<boo.fini.widget.tests.xctrunner>:21337] Invalidating workspace.
-2026-12-28 18:34:48.511 Df SpringBoard[2696:12639] [com.apple.runningboard:monitor] Received state update for 21337 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
-2026-12-28 18:34:48.511 Df SpringBoard[2696:126f9] [com.apple.FrontBoard:ProcessWorkspace] Removing source registration for processHandle: [app<boo.fini.widget.tests.xctrunner((null))>:21337]
-2026-12-28 18:34:48.511 Df SpringBoard[2696:126f9] [com.apple.FrontBoard:ProcessScene] [0x120219800:(FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default] Invalidated for connection: 0x12188fc60.
-2026-12-28 18:34:48.511 Df SpringBoard[2696:126f9] [com.apple.FrontBoard:Process] Removing: <FBApplicationProcess: 0x104a3d080; app<boo.fini.widget.tests.xctrunner>:21337(vA7AD)>
-2026-12-28 18:34:48.511 Df SpringBoard[2696:2ec9] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x104a3d080; app<boo.fini.widget.tests.xctrunner>:21337(vA7AD)> -> <RBSProcessExitContext| voluntary>
-2026-12-28 18:34:48.514 Df SpringBoard[2696:2ec9] [com.apple.SpringBoard:Common] Application process state changed for boo.fini.widget.tests.xctrunner: (null)
-2026-12-28 18:34:48.515 Df SpringBoard[2696:2ec9] [com.apple.FrontBoard:Scene] Invalidating scene: (FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default
-2026-12-28 18:34:48.515 Df SpringBoard[2696:2ec9] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default][1] Scene invalidated.
-2026-12-28 18:34:48.515 E  SpringBoard[2696:2ec9] [com.apple.FrontBoard:Scene] Ignoring update for invalidated scene: (FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default
-2026-12-28 18:34:48.515 Df SpringBoard[2696:2ec9] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x120237540> Presentation environment invalidated: <_UISceneKeyboardProxyLayerForwardingPresentationScene: 0x12188d3b0> Tracking scene: <FBScene: 0x120121100; (null):sceneID:boo.fini.widget.tests.xctrunner-default>
-2026-12-28 18:34:48.520 Df locationd[2723:119f5] [com.apple.runningboard:monitor] Received state update for 21337 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
-2026-12-28 18:34:48.520 Df locationd[2723:12634] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor process monitor update handler invoked", "pid":21337, "bundleID":boo.fini.widget.tests.xctrunner, "state":1}
-2026-12-28 18:34:48.520 Df locationd[2723:11e3b] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":21337, "bundleId":boo.fini.widget.tests.xctrunner, "isUserKill":0}
-2026-12-28 18:34:48.520 Df locationd[2723:11e3b] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":21337, "bundleId":boo.fini.widget.tests.xctrunner}
-2026-12-28 18:34:48.521 Df locationd[2723:12946] [com.apple.locationd.Core:Core] {"msg":"#Warning #ClientResolution the passed keyPath is not registered. Resolving to #nullCKP", "InputCKP":iboo.fini.widget.tests.xctrunner:}
-2026-12-28 18:34:48.521 Df locationd[2723:12946] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AppMonitor notification", "notification":1, "pid":21337, "bundleId":boo.fini.widget.tests.xctrunner, "ClientKey":iboo.fini.widget.tests.xctrunner:}
-2026-12-28 18:34:48.521 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 21337 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
-2026-12-28 18:34:48.522 Df SpringBoard[2696:126f9] [com.apple.UserNotifications:RemoteNotifications] [boo.fini.widget.tests.xctrunner] boo.fini.widget.tests.xctrunner application state changed to <RBSProcessState| task:none debug:none>
-2026-12-28 18:34:48.544 Df mediaremoted[2704:11e49] [com.apple.runningboard:monitor] Received state update for 21337 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
-2026-12-28 18:34:48.545 Df locationd[2723:12634] [com.apple.runningboard:monitor] Received state update for 21337 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
-2026-12-28 18:34:48.602 E  runningboardd[2700:12f91] [com.apple.runningboard:general] RBSStateCapture remove item called for untracked item 2700-5938-2384 (target:[app<boo.fini.widget.tests.xctrunner((null))>:21337])
+2026-12-28 19:07:44.495 Df SpringBoard[2701:13456] [com.apple.FrontBoard:ProcessWorkspace] [app<boo.fini.widget.tests.xctrunner>:23985] Workspace connection invalidated.
+2026-12-28 19:07:44.495 Df SpringBoard[2701:13456] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:23985] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-28 19:07:44.622 Df runningboardd[2704:13ade] [com.apple.runningboard:process] XPC connection invalidated: [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.625 Df runningboardd[2704:13ade] [com.apple.runningboard:ttl] Invalidating assertion 2704-5689-3075 (target:[app<boo.fini.widget.tests.xctrunner((null))>:23985]) from originator [osservice<com.apple.testmanagerd>:5689]
+2026-12-28 19:07:44.634 Df runningboardd[2704:13731] [com.apple.runningboard:ttl] [app<boo.fini.widget.tests.xctrunner((null))>:23985] termination reported by launchd (0, 0, 0)
+2026-12-28 19:07:44.634 Df runningboardd[2704:13731] [com.apple.runningboard:process] Removing process: [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.636 Df runningboardd[2704:13731] [com.apple.runningboard:job] Removing launch job for: [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.637 Df runningboardd[2704:13731] [com.apple.runningboard:job] Removed job for [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.637 Df runningboardd[2704:13731] [com.apple.runningboard:process] Removing assertions for terminated process: [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.638 Df runningboardd[2704:13731] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<boo.fini.widget.tests.xctrunner((null))>
+2026-12-28 19:07:44.639 Df runningboardd[2704:13adf] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:2701] that process [app<boo.fini.widget.tests.xctrunner((null))>:23985] exited with context <RBSProcessExitContext| voluntary>
+2026-12-28 19:07:44.639 Df runningboardd[2704:13adf] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget.tests.xctrunner((null))>: none (role: None) (endowments: (null))
+2026-12-28 19:07:44.640 Df runningboardd[2704:13adf] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget.tests.xctrunner((null))>: none (role: None) (endowments: (null))
+2026-12-28 19:07:44.663 Df SpringBoard[2701:13456] [com.apple.runningboard:process] Calling process death completion block for handle [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.663 Df SpringBoard[2701:13456] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:23985] Process exited: <RBSProcessExitContext| voluntary>.
+2026-12-28 19:07:44.663 Df SpringBoard[2701:13456] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:23985] Setting process task state to: Not Running
+2026-12-28 19:07:44.663 Df SpringBoard[2701:13456] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:23985] Setting process visibility to: Unknown
+2026-12-28 19:07:44.663 Df SpringBoard[2701:13456] [com.apple.FrontBoard:ProcessWorkspace] [app<boo.fini.widget.tests.xctrunner>:23985] Invalidating workspace.
+2026-12-28 19:07:44.663 Df SpringBoard[2701:13456] [com.apple.FrontBoard:ProcessWorkspace] Removing source registration for processHandle: [app<boo.fini.widget.tests.xctrunner((null))>:23985]
+2026-12-28 19:07:44.664 Df SpringBoard[2701:13456] [com.apple.FrontBoard:ProcessScene] [0x122c3ab80:(FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default] Invalidated for connection: 0x122e1a940.
+2026-12-28 19:07:44.665 Df SpringBoard[2701:13456] [com.apple.FrontBoard:Process] Removing: <FBApplicationProcess: 0x122f1d500; app<boo.fini.widget.tests.xctrunner>:23985(vBC80)>
+2026-12-28 19:07:44.666 Df SpringBoard[2701:2e80] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x122f1d500; app<boo.fini.widget.tests.xctrunner>:23985(vBC80)> -> <RBSProcessExitContext| voluntary>
+2026-12-28 19:07:44.668 Df SpringBoard[2701:13ae5] [com.apple.runningboard:monitor] Received state update for 23985 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-28 19:07:44.673 Df SpringBoard[2701:2e80] [com.apple.SpringBoard:Common] Application process state changed for boo.fini.widget.tests.xctrunner: (null)
+2026-12-28 19:07:44.674 Df SpringBoard[2701:2e80] [com.apple.FrontBoard:Scene] Invalidating scene: (FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default
+2026-12-28 19:07:44.675 Df SpringBoard[2701:2e80] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default][1] Scene invalidated.
+2026-12-28 19:07:44.676 E  SpringBoard[2701:2e80] [com.apple.FrontBoard:Scene] Ignoring update for invalidated scene: (FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default
+2026-12-28 19:07:44.679 Df SpringBoard[2701:2e80] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x122e1e7c0> Presentation environment invalidated: <_UISceneKeyboardProxyLayerForwardingPresentationScene: 0x108b94ae0> Tracking scene: <FBScene: 0x117898b00; (null):sceneID:boo.fini.widget.tests.xctrunner-default>
+2026-12-28 19:07:44.692 Df mediaremoted[2708:13b15] [com.apple.runningboard:monitor] Received state update for 23985 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-28 19:07:44.696 Df locationd[2725:13736] [com.apple.runningboard:monitor] Received state update for 23985 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-28 19:07:44.696 Df locationd[2725:139d8] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor process monitor update handler invoked", "pid":23985, "bundleID":boo.fini.widget.tests.xctrunner, "state":1}
+2026-12-28 19:07:44.697 Df locationd[2725:13b12] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":23985, "bundleId":boo.fini.widget.tests.xctrunner, "isUserKill":0}
+2026-12-28 19:07:44.697 Df locationd[2725:13b12] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":23985, "bundleId":boo.fini.widget.tests.xctrunner}
+2026-12-28 19:07:44.698 Df locationd[2725:13b14] [com.apple.locationd.Core:Core] {"msg":"#Warning #ClientResolution the passed keyPath is not registered. Resolving to #nullCKP", "InputCKP":iboo.fini.widget.tests.xctrunner:}
+2026-12-28 19:07:44.698 Df locationd[2725:13b14] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AppMonitor notification", "notification":1, "pid":23985, "bundleId":boo.fini.widget.tests.xctrunner, "ClientKey":iboo.fini.widget.tests.xctrunner:}
+2026-12-28 19:07:44.701 Df mediaremoted[2708:121c8] [com.apple.runningboard:monitor] Received state update for 23985 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-28 19:07:44.725 E  runningboardd[2704:13c11] [com.apple.runningboard:general] RBSStateCapture remove item called for untracked item 2704-5689-3075 (target:[app<boo.fini.widget.tests.xctrunner((null))>:23985])
+2026-12-28 19:07:44.780 Df locationd[2725:139d8] [com.apple.runningboard:monitor] Received state update for 23985 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-28 19:07:44.781 Df SpringBoard[2701:13456] [com.apple.UserNotifications:RemoteNotifications] [boo.fini.widget.tests.xctrunner] boo.fini.widget.tests.xctrunner application state changed to <RBSProcessState| task:none debug:none>
+2026-12-28 19:07:54.884 Df SpringBoard[2701:2e80] [com.apple.chrono:ViewController] [0x106b26300-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Invalidating detached scene timer for reason: Timer fired (no longer foreground)
+2026-12-28 19:08:00.602 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion: acquired (5)
+2026-12-28 19:08:00.602 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local assertion: acquired (3)
+2026-12-28 19:08:00.602 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion: acquired (6)
+2026-12-28 19:08:00.602 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local assertion: acquired (2)
+2026-12-28 19:08:00.603 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion: acquired (7)
+2026-12-28 19:08:00.606 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion released (6)
+2026-12-28 19:08:00.607 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local assertion released (2)
+2026-12-28 19:08:00.607 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local assertion released (5)
+2026-12-28 19:08:00.607 Df chronod[2764:13c15] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]:[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local assertion released (1)
+2026-12-28 19:08:00.620 Df chronod[2764:13c15] [com.apple.chrono:processmonitor] Updating existing process monitor for bundle identifiers: ["boo.fini.widget.home", "com.apple.Maps.GeneralMapsWidget", "com.apple.news.widget", "com.apple.Batteries.BatteriesAvocadoWidgetExtension", "com.apple.mobilecal.CalendarWidgetExtension", "com.apple.mobileslideshow.PhotosReliveWidget", "com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension", "com.apple.Maps", "com.apple.Batteries", "com.apple.Preferences", "com.apple.news", "com.apple.mobilecal", "com.apple.mobileslideshow", "boo.fini.widget", "com.apple.ScreenTimeWidgetApplication", "com.apple.chrono.WidgetRenderer-Default"]
+2026-12-28 19:08:00.632 Df chronod[2764:13ec8] [com.apple.runningboard:monitor] Received state update for 16599 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2764])>{vt hash: 17135421}[uuid:94815463-07E4-436B-928C-866A5BAD5FCB]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-28 19:08:00.641 Df WidgetRenderer_Default[4025:13a7d] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge::349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemLarge----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.642 Df WidgetRenderer_Default[4025:139df] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:03:59 +0000, lastModifiedDate: 2026-12-28 19:03:59 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.642 Df WidgetRenderer_Default[4025:13a7d] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall::164.33/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemSmall----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.642 Df WidgetRenderer_Default[4025:139df] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:04:03 +0000, lastModifiedDate: 2026-12-28 19:04:03 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemSmall--878029041451252306----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.642 Df WidgetRenderer_Default[4025:13a7d] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge::349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemLarge----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.642 Df WidgetRenderer_Default[4025:139df] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:03:59 +0000, lastModifiedDate: 2026-12-28 19:03:59 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.643 Df WidgetRenderer_Default[4025:13a7d] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium::349.67/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemMedium----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.643 Df WidgetRenderer_Default[4025:139df] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:04:01 +0000, lastModifiedDate: 2026-12-28 19:04:01 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemMedium--878029041451252306----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.643 Df WidgetRenderer_Default[4025:13a7d] [com.apple.chrono:placeholder] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge::349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 18:52:17 +0000, lastModifiedDate: 2026-12-28 18:52:17 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/placeholders/boo.fini.widget.home/systemLarge----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-28 19:08:00.644 Df WidgetRenderer_Default[4025:139df] [com.apple.chrono:timeline] Ignoring reloading contents for key because it's the exact same as we already have loaded: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local (cachedLastModifiedDate: 2026-12-28 19:03:59 +0000, lastModifiedDate: 2026-12-28 19:03:59 +0000, url: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/5F5DC805-76D4-4C0E-B566-1F16F25538DE/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline
