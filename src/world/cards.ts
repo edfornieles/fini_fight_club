@@ -84,6 +84,9 @@ const RARER: Record<RarityId, readonly [health: number, strength: number]> = { c
 /** The most each number can be. */
 export const FULL: Stats = { health: 120, strength: 99, speed: 99, wits: 99, luck: 99 };
 
+/** A new special whose numbers would be wrong for who it is has two of them changed round. The sum stays the same. */
+const CHANGED_ROUND: Record<number, readonly [Stat, Stat]> = { 11818: ["speed", "wits"] };
+
 /** Its five numbers. The same Finiboo always gets the same ones, and nobody needs to store them. */
 export function statsOf(f: { tokenId: number; family: Family; clan: string }, rarity: RarityId): Stats {
   const s = { ...EVEN[roleForClan(f.clan)] }, own = elementsOf(f);
@@ -99,6 +102,8 @@ export function statsOf(f: { tokenId: number; family: Family; clan: string }, ra
     if (more[at] < 9) { more[at]++; left--; }
   }
   for (const k of STATS) s[k] = Math.min(FULL[k], s[k] + more[k]);
+  const [a, b] = CHANGED_ROUND[f.tokenId] ?? [];
+  if (a && b) [s[a], s[b]] = [s[b], s[a]];
   return s;
 }
 
@@ -109,7 +114,7 @@ export function rate(s: Stats, asks: Partial<Stats>): number {
   return all ? sum / all : 0;
 }
 
-export interface Power { id: string; name: string; when: "start" | "once"; does: "block" | "first" | "recover" | "double" | "cheer"; words: string }
+export interface Power { id: string; name: string; when: "start" | "once"; does: "block" | "first" | "recover" | "double" | "cheer" | "share"; words: string }
 const POWERS: Record<FamilyRole, Power> = {
   tank: { id: "shell_up", name: "Shell Up", when: "start", does: "block", words: "Shrugs off the first thing that hits it." },
   striker: { id: "first_bounce", name: "First Bounce", when: "start", does: "first", words: "Gets its move in before anyone is ready." },
@@ -120,7 +125,14 @@ const SPECIALS: Partial<Record<RarityId, Power>> = {
   ultra: { id: "rainbow", name: "Rainbow Burst", when: "once", does: "double", words: "Once a game, does something twice as hard." },
   mythic: { id: "crown", name: "Crown Cheer", when: "once", does: "cheer", words: "Once a game, picks up the whole team." },
 };
-export const powersOf = (f: { clan: string }, rarity: RarityId): Power[] => [POWERS[roleForClan(f.clan)], ...(SPECIALS[rarity] ? [SPECIALS[rarity]!] : [])];
+/** A few new specials have a power nobody else has, in place of the one their rarity brings. */
+const OWN: Record<number, Power> = {
+  11818: { id: "share", name: "Fair Shares", when: "once", does: "share", words: "Once a game, evens things out with someone who has more." },
+};
+export const powersOf = (f: { clan: string; tokenId?: number }, rarity: RarityId): Power[] => {
+  const own = OWN[f.tokenId ?? -1] ?? SPECIALS[rarity];
+  return [POWERS[roleForClan(f.clan)], ...(own ? [own] : [])];
+};
 
 const FAMILY_WORDS: Record<Family, string> = {
   BTC: "Keeplings lock the door, check it, then go back and check it again.",
@@ -165,6 +177,7 @@ const WORDS: Record<number, string> = {
   1034: "Hard to find, worth the trouble, and aware of both.",
   1039: "Uncurls a little more each time you visit.",
   1251: "Bends in every argument and is still standing at the end.",
+  11818: "Woofers of the world, unite! You have nothing to lose but your leads.",
   1: "Number one of ten thousand. Mentions it about once a day.",
 };
 export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? GEN_ONE_WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);

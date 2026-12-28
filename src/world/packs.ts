@@ -1,5 +1,5 @@
 /** Who comes out of a pack. The database draws with the same chances for signed-in players (migration 0044). */
-import { firstThirty, roster } from "../game/run/roster";
+import { firstThirty, ordinary, roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
 
 /** Out of 100 cards. A rarity that is all found gives its share to the others. */
@@ -36,7 +36,7 @@ export function drawOnDevice(owned: readonly number[], count: number, random: ()
   while (out.length < count && mine.size < START.cards) {
     const held = (rarity: RarityId) => roster.filter((f) => mine.has(f.tokenId) && !original.has(f.tokenId) && rarityForFini(f).id === rarity).length;
     const full = new Set((["ultra", "mythic"] as const).filter((r) => held(r) >= START[r]) as RarityId[]);
-    const [next] = drawCards(roster.filter((f) => !mine.has(f.tokenId) && (original.has(f.tokenId) || !full.has(rarityForFini(f).id))), 1, random);
+    const [next] = drawCards(ordinary.filter((f) => !mine.has(f.tokenId) && (original.has(f.tokenId) || !full.has(rarityForFini(f).id))), 1, random);
     if (!next) break;
     mine.add(next.tokenId);
     out.push(next.tokenId);
