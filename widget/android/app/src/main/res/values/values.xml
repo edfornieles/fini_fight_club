@@ -2,6 +2,7 @@
 <resources>
     <string name="widget_description">Your favourite Finiboo, reacting to the things you love</string>
     <string name="scores_by">Data by SportScore</string>
+    <string name="coins_by">Data provided by CoinLore</string>
     <color name="ink">#16121D</color>
     <color name="soft">#625C6D</color>
     <style name="Fini" parent="android:Theme.Material.Light.NoActionBar">

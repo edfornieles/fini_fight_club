@@ -240,6 +240,30 @@ public class SourcesTest {
         assertEquals(r.mood, Reading.from(r.json()).mood);
     }
 
+    private static String coin(String closes, String latest) {
+        long at = java.time.LocalDateTime.parse(latest).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return "{\"closes\":[" + closes + "],\"at\":[" + (at - 86_400_000L) + "," + at + "]}";
+    }
+
+    @Test public void aCoinIsFeltButTakesMoreToMove() throws Exception {
+        web.put("fini.boo/api/coin?coin=dogecoin", coin("0.05,0.048", now.minusMinutes(9).toString()));
+        Reading r = sources().read("coin", pick("dogecoin", "Dogecoin"));
+        assertEquals("Down 4.0% today", r.headline);
+        assertEquals("$0.0480", r.detail);
+        assertEquals("down", r.pose);
+        web.put("fini.boo/api/coin?coin=bitcoin", coin("50000,42000", now.minusDays(2).toString()));
+        r = sources().read("coin", pick("bitcoin", "Bitcoin"));
+        assertEquals("Down 16.0% on Friday", r.headline); // an old price never passes for today's
+        assertEquals("$42,000.00", r.detail);
+        assertEquals("tears", r.pose);
+    }
+
+    @Test public void onlyEightCoinsCanBePicked() throws Exception {
+        assertEquals("dogecoin", sources().search("coin", "Dog").getJSONObject(0).getString("value"));
+        assertEquals("ripple", sources().search("coin", "xrp").getJSONObject(0).getString("value"));
+        assertEquals(0, sources().search("coin", "shiba").length());
+    }
+
     @Test public void londonPricesAreInPence() throws Exception {
         web.put("chart/TSCO.L", chart("GBp", 380, "400,380"));
         Reading r = sources().read("company", pick("TSCO.L", "Tesco PLC"));
@@ -368,7 +392,7 @@ public class SourcesTest {
     }
 
     @Test public void noInternetIsNeverSad() throws Exception {
-        for (String s : new String[] {"weather", "football", "company", "steam", "chess"}) {
+        for (String s : new String[] {"weather", "football", "company", "coin", "steam", "chess"}) {
             Reading r = sources().read(s, pick("1,2", "x"));
             assertEquals(s, Reading.CALM, r.mood);
             assertFalse(s, r.problem.isEmpty());

@@ -34,6 +34,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 | Weather | MET Norway (api.met.no), which looks nine days ahead | Free for any use, with credit (CC BY 4.0) |
 | Towns | GeoNames, as a list inside the app (`scripts/towns.mjs`) | Free for any use, with credit (CC BY 4.0) |
 | My team (football, basketball) | SportScore | Free while we are small, with a "Data by SportScore" link wherever its scores show |
+| A coin | [CoinLore](https://www.coinlore.com/cryptocurrency-data-api), through fini.boo/api/coin | Free for commercial use, named in the app |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |

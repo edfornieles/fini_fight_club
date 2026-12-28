@@ -415,7 +415,7 @@ export function App() {
               <span><b>{reading ? reading.headline : "Having a look"}</b><small>{reading ? [[reading.subject, there].filter(Boolean).join(", "), reading.detail].filter(Boolean).join(" · ") : about(link.source, link.config)}</small></span>
               <em>Change</em>
             </button>
-            {link.source === "football" && <a className="credit" href={sourceOf("football").by![1]}>{sourceOf("football").by![0]}</a>}
+            {(link.source === "football" || link.source === "coin") && <a className="credit" href={sourceOf(link.source).by![1]}>{sourceOf(link.source).by![0]}</a>}
             {link.source === "weather" && <div className="towns" role="group" aria-label="Places">
               {townsOf(link).length > 1 && townsOf(link).map((t) => <button key={t.value} aria-pressed={t.value === link.config.value} onClick={() => { sound.tap(); haptic("tick"); g.set({ links: { ...g.links, [showing]: { source: "weather", config: goTo(link, t) } } }); }}>{t.label}</button>)}
               <button className="add" onClick={() => { sound.tap(); setLinking(sourceOf("weather")); }}>{townsOf(link).length > 1 ? "Edit" : "Add a place"}</button>

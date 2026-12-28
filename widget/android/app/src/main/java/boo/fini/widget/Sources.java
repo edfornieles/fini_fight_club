@@ -56,6 +56,7 @@ final class Sources {
                 case "weather": r = weather(config); break;
                 case "football": r = football(config); break;
                 case "company": r = company(config); break;
+                case "coin": r = coin(config); break;
                 case "investments": r = investments(config); break;
                 case "steam": r = steam(config); break;
                 case "chess": r = chess(config); break;
@@ -109,6 +110,8 @@ final class Sources {
                     out.put(new JSONObject().put("sport", s.name()).put("value", t.getString("slug")).put("label", clean(t.getString("name"))));
                 }
             }
+        } else if (source.equals("coin")) {
+            for (String[] c : KNOWN) if (c[1].toLowerCase(Locale.ROOT).startsWith(q.trim().toLowerCase(Locale.ROOT))) out.put(new JSONObject().put("value", c[0]).put("label", c[1]));
         } else if (source.equals("company") || source.equals("investments")) {
             JSONArray quotes = json("https://query1.finance.yahoo.com/v1/finance/search?newsCount=0&quotesCount=12&q=" + enc(q)).optJSONArray("quotes");
             for (int i = 0; quotes != null && i < quotes.length() && out.length() < 6; i++) {
@@ -122,6 +125,9 @@ final class Sources {
     }
 
     private static final Pattern COINS = Pattern.compile("crypto|bitcoin|ethereum|\\bether\\b|solana|dogecoin|litecoin|\\bxrp\\b|blockchain|stablecoin", Pattern.CASE_INSENSITIVE);
+
+    /** The only coins there are here, the same as on the website: nobody should meet one that was made up last week to be sold to them. */
+    private static final String[][] KNOWN = {{"bitcoin", "Bitcoin"}, {"ethereum", "Ethereum"}, {"solana", "Solana"}, {"dogecoin", "Dogecoin"}, {"litecoin", "Litecoin"}, {"cardano", "Cardano"}, {"ripple", "XRP"}, {"chainlink", "Chainlink"}};
 
     /** Shares and funds only, and none that are really coins in disguise. */
     static boolean tradable(String type, boolean fundsToo, String name) {
@@ -481,6 +487,25 @@ final class Sources {
         r.headline = move(q.change()) + when(q.old);
         r.detail = money(q.price, q.currency) + " a share";
         feel(r, q.change(), 1, q.old != null);
+        return r;
+    }
+
+    /** How a coin has been, from our own website (api/coin.js): everybody shares one answer, and it can find another source without a new app. */
+    private Reading coin(JSONObject c) throws IOException, JSONException {
+        String name = c.optString("label");
+        if (c.optString("value").isEmpty()) return Reading.problem(name, "Pick a coin");
+        JSONObject q = json("https://fini.boo/api/coin?coin=" + enc(c.getString("value")));
+        double[] closes = numbers(q.getJSONArray("closes"));
+        if (closes.length < 2) throw new IOException("no prices");
+        JSONArray at = q.getJSONArray("at");
+        double price = closes[closes.length - 1], change = (price / closes[closes.length - 2] - 1) * 100;
+        Instant from = Instant.ofEpochMilli(at.getLong(at.length() - 1));
+        Reading r = new Reading();
+        r.subject = name;
+        r.series = closes;
+        r.headline = move(change) + when(ChronoUnit.HOURS.between(from, instant()) < 12 ? null : from.atZone(ZoneId.systemDefault()).toLocalDate());
+        r.detail = price < 1 ? String.format(Locale.UK, "$%.4f", price) : money(price, "USD");
+        feel(r, change, 2, false); // coins jump about more, so it takes more to move a flower
         return r;
     }
 
