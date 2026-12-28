@@ -121,6 +121,7 @@ try {
   sh(`am start -W -n ${APP}/.MainActivity`);
   await attach();
   note("WebView " + (await page("navigator.userAgent.match(/Chrome\\/[\\d.]+/)[0]")));
+  note(`graphics: ${await page("document.documentElement.dataset.graphics ?? ''")}, ${await page("document.querySelector('canvas')?.width")} across`);
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);

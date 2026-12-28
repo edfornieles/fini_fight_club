@@ -19,7 +19,7 @@ import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, stars
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
 import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
-import { ease, SHARP } from "./ease";
+import { ease, firstSharp, SHARP } from "./ease";
 import { countOnce, countOpen, setCounted } from "./totals";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
@@ -57,7 +57,7 @@ useGame.subscribe((now, was) => { if (now.names !== was.names) called(); });
 
 export function App() {
   const g = useGame();
-  const [sharp, setSharp] = useState(SHARP[0]);
+  const [from] = useState(firstSharp), [sharp, setSharp] = useState(SHARP[from]);
   const [asleep, setAsleep] = useState(false); // out of sight, so draw nothing
   const [phone, setPhone] = useState<Status>(status);
   const [screen, setScreen] = useState<Screen>(() => (!g.adult ? "age" : !g.finis.length ? "pack" : !g.favourite ? "choose" : "home"));
@@ -324,7 +324,7 @@ export function App() {
               talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
             }} />
         ))}
-        <Ease onChange={setSharp} />
+        <Ease from={from} onChange={setSharp} />
         {at === "home" && <Follow actor={actor} guest={guestActor} />}
         <Ready />
       </Canvas>
@@ -465,8 +465,8 @@ export function App() {
     </div>
   );
 }
-function Ease({ onChange }: { onChange: (sharp: number) => void }) {
-  const next = useMemo(ease, []);
+function Ease({ from, onChange }: { from: number; onChange: (sharp: number) => void }) {
+  const next = useMemo(() => ease(from), [from]);
   useFrame((_, dt) => { const sharp = next(dt * 1000); if (sharp) onChange(sharp); });
   return null;
 }
