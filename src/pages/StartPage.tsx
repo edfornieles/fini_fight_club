@@ -142,11 +142,11 @@ function Room({ starters }: { starters: number[] }) {
   function wear(id: number, gear: GearId, quick: boolean) {
     const name = nameOf(id), old = energy.equipped[id];
     setHeld(null);
-    if (old === gear) return setNote(`${name} is already wearing one.`);
+    if (old === gear) return setNote(`${name} already has one.`);
     setNote(null); setFlying({ item: gear, to: id, n: Date.now(), quick });
     later(quick ? 380 : 1150, () => {
       energy.equip(id, gear); setFlying(null);
-      setNote(`${name} is wearing the ${GEAR[gear].name}.${old ? ` The ${GEAR[old].name} is back on the shelf.` : ""}`);
+      setNote(old ? `${name} has the ${GEAR[gear].name}. The ${GEAR[old].name} is back on the shelf.` : `${name} has the ${GEAR[gear].name} now.`);
       act([id], "fin_superhappy_jumpwave");
       later(2600, () => act([id], null));
     });
@@ -154,7 +154,6 @@ function Room({ starters }: { starters: number[] }) {
   function takeOff(id: number) {
     const on = energy.equipped[id];
     if (!on || leaving || flying || sheet) return;
-    if (held) return give(id, held);
     energy.equip(id, null);
     setNote(`The ${GEAR[on].name} is back on the shelf.`);
   }
@@ -202,7 +201,7 @@ function Room({ starters }: { starters: number[] }) {
   const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
 
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
-  const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who wears it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
+  const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
     : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Drag something up to one of them.");
 
@@ -212,8 +211,8 @@ function Room({ starters }: { starters: number[] }) {
       <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName}>
         <Suspense fallback={null}>
           <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
-            things={things} layout={layout} held={held} flying={flying} wearing={energy.equipped} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
-            onBanner={() => !leaving && setSheet("banner")} onThing={take} onGrab={grab} onDrop={drop} onTakeOff={takeOff} onPantry={() => !leaving && navigate("/pantry")} onNothing={() => { if (!sheet && !leaving) { setHeld(null); setPicked(null); } }} />
+            things={things} layout={layout} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
+            onBanner={() => !leaving && setSheet("banner")} onThing={take} onGrab={grab} onDrop={drop} onPantry={() => !leaving && navigate("/pantry")} onNothing={() => { if (!sheet && !leaving) { setHeld(null); setPicked(null); } }} />
         </Suspense>
         {!leaving && !sheet && (
           <>
@@ -227,7 +226,7 @@ function Room({ starters }: { starters: number[] }) {
                 <div>
                   <h2>{displayFiniName(who)}</h2>
                   <p>{about}</p>
-                  {energy.equipped[who.tokenId] && <p className="guys-on">Wearing the {GEAR[energy.equipped[who.tokenId]!].name}. <button type="button" onClick={() => takeOff(who.tokenId)}>Take it off</button></p>}
+                  {energy.equipped[who.tokenId] && <p className="guys-on">Carrying the {GEAR[energy.equipped[who.tokenId]!].name}. <button type="button" onClick={() => takeOff(who.tokenId)}>Take it back</button></p>}
                 </div>
                 <div className="guys-go"><Link className="fb-button fb-button--light" to={`/fini/${who.tokenId}`}>Go to {displayFiniName(who)}</Link><button type="button" className="fb-button is-over" onClick={() => offer(who.tokenId)}>Feed</button><button type="button" className="fb-button is-over" onClick={() => setPicked(null)}>Back</button></div>
               </div>
@@ -243,7 +242,7 @@ function Room({ starters }: { starters: number[] }) {
           <div className="guys-keys">
             {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}`}</button>)}
             {!sheet && !who && things.map((t) => <button key={t.id} type="button" aria-pressed={held === t.id} onClick={() => take(t.id)}>{`${itemName(t.id)}, you have ${t.n}`}</button>)}
-            {!sheet && !who && team.map((f) => energy.equipped[f.tokenId] && <button key={f.tokenId} type="button" onClick={() => takeOff(f.tokenId)}>{`Take the ${GEAR[energy.equipped[f.tokenId]!].name} off ${displayFiniName(f)}`}</button>)}
+            {!sheet && !who && team.map((f) => energy.equipped[f.tokenId] && <button key={f.tokenId} type="button" onClick={() => takeOff(f.tokenId)}>{`Take the ${GEAR[energy.equipped[f.tokenId]!].name} back from ${displayFiniName(f)}`}</button>)}
             {!sheet && <Link to="/pantry">Pantry</Link>}
           </div>
         )}
