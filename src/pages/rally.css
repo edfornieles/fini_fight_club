@@ -257,6 +257,11 @@
   .race-place { font-size: 88px; }
   .race-order li { padding-block: 3px; }
 }
+/* Low and wide: everything after a race in one row, so the prizes stay clear of the place. */
+@media (max-height: 820px) and (min-aspect-ratio: 10/11) {
+  .race-after { grid-template-columns: 1fr 1.25fr; gap: 10px; }
+  .race-after .race-loud { font-size: 24px; }
+}
 /* A phone held sideways. */
 @media (max-height: 520px) and (min-aspect-ratio: 10/11) {
   .race-title { top: calc(var(--safe-t) + 60px); bottom: auto; left: auto; right: 5vw; font-size: 52px; }
@@ -270,8 +275,6 @@
   .race-courses button:disabled svg + svg { top: 12px; width: 24px; }
   .rally .race-go { min-height: 54px; }
   .race-go .race-loud { font-size: 32px; }
-  .race-after { grid-template-columns: 1fr 1.25fr; gap: 10px; }
-  .race-after .race-loud { font-size: 24px; }
   .race-panel h2 { font-size: 52px; margin: 0; }
   .rally .race-plain { min-height: 44px; }
   .race-place { left: auto; right: 7vw; font-size: 92px; }
