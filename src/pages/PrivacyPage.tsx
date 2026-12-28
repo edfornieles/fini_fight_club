@@ -49,6 +49,7 @@ export function PrivacyPage() {
         <p>Your browser then tells us to add one to a daily total, up to five times in all: when you first come, give your first spark, send your first link, return the next day, and return a week later. Each message says which total to add to and the day you first came. It doesn't include your name, your account or a code for your device. Our servers see your internet (IP) address, as any website's do, but we don't store it with the totals.</p>
         <p>We only use this to improve Finiboo. We don't count you if your browser asks websites not to track you.</p>
         <VisitSwitch />
+        <p><b>In the app.</b> The app counts in the same way. Your phone keeps the day you first opened Finiboo, the day you first put the widget on your home screen, and what you've already been counted for. It tells us to add one to a daily total when you first open the app, give your first spark, first sign in, or first add the widget. It does the same if you open the app, or still have the widget, the next day and a week later. We don't receive your name, your account or a code for your phone. You can turn this off in the app's settings.</p>
       </PolicySection>
 
       <PolicySection title="When you chat with your Finiboo">
@@ -76,7 +77,7 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games people send us, and the visit totals, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games people send us, and the visit and app totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
@@ -86,6 +87,12 @@ export function PrivacyPage() {
           <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>
           <li>Discord is only contacted if you’re an adult and choose to link your account. We tell it your Finiboo’s family, check once whether you have our original holder role, and don’t keep your Discord details.</li>
         </ul>
+        <p><b>In the app</b>, these are only contacted if you connect a Finiboo to them. Like any website, they can see your internet (IP) address. They don't get your name or email.</p>
+        <ul>
+          <li><b>MET Norway</b> gives us the weather. It receives roughly where the town you picked is, to about a kilometre. For a town in the United States, the <b>National Weather Service</b> receives it too, for warnings. The app never asks your phone where you are, and looks up towns on the phone itself.</li>
+          <li><b>SportScore</b> gives us the scores. It receives the name of your team.</li>
+        </ul>
+        <p>Finiboos that aren't already in the app are downloaded from fini.boo.</p>
         <p>Some of these companies work outside the UK, including in the United States.</p>
       </PolicySection>
 
@@ -94,8 +101,13 @@ export function PrivacyPage() {
         <p>Parents and guardians can email <HelpEmail /> to see or delete what we hold about their child.</p>
       </PolicySection>
 
+      {/* The app stores are given this address, fini.boo/privacy#delete. */}
+      <PolicySection id="delete" title="Delete your Finiboo account">
+        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. You can also email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats. Shop orders may need to be kept longer for tax records.</p>
+      </PolicySection>
+
       <PolicySection title="How long we keep it, and your choices">
-        <p>We keep your account until you ask us to delete it. Email <HelpEmail /> from the address you log in with and we'll delete it within one month. Shop orders may need to be kept longer for tax records.</p>
+        <p>We keep your account until you delete it or ask us to.</p>
         <p>You can also ask for a copy of your information, ask us to correct it, or object to how we use it. We use your account details to provide the account you asked for, and login records because we have a legitimate interest in keeping Finiboo secure.</p>
         <p>If you're unhappy with how we've handled your information, you can complain to the UK's Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
       </PolicySection>

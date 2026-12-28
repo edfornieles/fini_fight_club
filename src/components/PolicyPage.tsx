@@ -1,11 +1,13 @@
 /** Shared layout for the plain-language pages: /privacy, /terms and /memory. */
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import "./policyPage.css";
 
 export const HelpEmail = () => <a href="mailto:help@fini.boo">help@fini.boo</a>;
 
 export function PolicyPage({ title, updated, children }: { title: string; updated?: string; children: ReactNode }) {
+  const { hash } = useLocation();
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
   return (
     <main className="policy">
       <div>
@@ -18,9 +20,9 @@ export function PolicyPage({ title, updated, children }: { title: string; update
   );
 }
 
-export function PolicySection({ title, children }: { title: string; children: ReactNode }) {
+export function PolicySection({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section>
+    <section id={id}>
       <h2>{title}</h2>
       {children}
     </section>
