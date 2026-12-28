@@ -1,6 +1,5 @@
 /** The words on a Finiboo's own page: what it is like, and how it writes its diary.
  *  They read like the back of a good trading card: short, sure of themselves, one odd fact at a time. The line on the card is in cards.ts. */
-import type { SnackKind } from "../game/energy";
 import type { Family } from "./cards";
 import type { WeatherKind } from "../lib/weather";
 import type { DiaryEntry } from "../lib/moodSources";
@@ -56,37 +55,6 @@ const EACH: Record<number, (name: string) => string> = {
 export const loreOf = (tokenId: number, family: Family | undefined, name: string) =>
   EACH[tokenId]?.(name) ?? (family ? FAMILY[family] : `Nobody has written ${name} down yet. All we know is that something keeps moving the biscuits.`);
 
-/** By how close you are: new pals, buddies, best friends, soulmates. */
-export const bondLore = (index: number, name: string) => [
-  `${name} watches you from behind something slightly too small to hide it.`,
-  `${name} knows your footsteps now, and gets to the door first.`,
-  `${name} saves you the warm half of the blanket.`,
-  `${name} finishes your sentences, and most of your snacks.`,
-][index] ?? "";
-
-export const energyLore = (left: number, name: string) => [
-  `${name} has turned into a cushion.`, "Down to its last wobble.", "Yawning, but still up for trouble.", "Halfway between a nap and an adventure.", "Bouncing on the spot.", "So full of beans that the floor hums.",
-][Math.max(0, Math.min(5, left))];
-
-const TREATS: Record<SnackKind, string> = {
-  berry: "Eats the big ones first, in case of emergency.", acorn: "Wears the lids as hats. Has quite a collection.", chili: "Steam comes out of its ears. It asks for seconds.",
-  chamomile: "One sip and its ears droop. Two and it's snoring.", lucky_charm: "Finds a coin within the hour, every time.", honey: "Can hear a jar being opened from two streets away.",
-  fizzy_pop: "One bubble too many and it floats.", picnic: "Guards the sandwiches. Badly.",
-};
-export const treatLore = (treat: SnackKind) => TREATS[treat];
-
-export const battleLore = (won: number, fought: number, name: string) =>
-  !fought ? `${name} has been practising its battle cry. It's mostly a squeak.`
-  : !won ? "Hasn't won yet. Has never once looked worried about it."
-  : won / fought > 0.6 ? "Rivals hear the squeak and start packing."
-  : "Gets knocked down, bounces, gets back up. It's mainly the bouncing.";
-
-export const linkLore = (source: string | null, name: string) => source === "weather" ? `${name} feels this sky wherever it is. Rain there, wet feet here.`
-  : source === "sports" ? `${name} plays every match in its sleep. The kicking is real.`
-  : source === "game" ? `${name} feels every win in its toes.`
-  : source === "daycycle" ? `${name} has a small clock where its appendix should be.`
-  : `Give ${name} a team or a town, and it will feel everything that happens there.`;
-
 // ---- the diary, in its own words
 const SKIES: Record<WeatherKind, readonly string[]> = {
   clear: ["Lay in the sun until I was the same temperature as toast.", "My shadow was excellent today. Very sharp. We went everywhere together.", "Found the warmest stone in the world. Told nobody."],
@@ -117,14 +85,14 @@ const HOURS: Record<string, readonly string[]> = {
   Evening: ["Sat and watched the light go. It does it every day and I still clap."], Bedtime: ["Lay down for one minute. That's the last thing I remember."],
 };
 
-export type Page = { when: string; words: string; /** What really happened, when that is worth saying plainly. */ fact?: string };
+export type Page = { when: string; at?: number; words: string; /** What really happened, when that is worth saying plainly. */ fact?: string };
 
 /** What it writes about a day in the life of its town or team. */
 export function pageAbout(tokenId: number, e: DiaryEntry): Page {
   const seed = `${e.when} ${tokenId}`;
-  if (e.weather) return { when: e.when, words: pick(SKIES[e.weather], seed), fact: e.text };
+  if (e.weather) return { when: e.when, at: e.at, words: pick(SKIES[e.weather], seed), fact: e.text };
   const match = (Object.keys(MATCHES) as (keyof typeof MATCHES)[]).find((k) => e.text.startsWith(k));
-  if (match) return { when: e.when, words: pick(MATCHES[match], seed), fact: e.text };
+  if (match) return { when: e.when, at: e.at, words: pick(MATCHES[match], seed), fact: match === "Next up" ? `${e.text}, ${e.when}` : e.text };
   return HOURS[e.when] ? { when: e.when, words: pick(HOURS[e.when], seed) } : { when: e.when, words: e.text };
 }
 /** One page for each day, newest first, never the same sentence twice. */
@@ -138,3 +106,16 @@ export function pagesAbout(tokenId: number, diary: readonly DiaryEntry[]): Page[
     return [page];
   });
 }
+
+/** Pages written before the words were redone, in today's words. `won`: how many battles it came on in and won. */
+export function retold(text: string, won: number): string {
+  const rival = /^We (beat|lost to) (.+?)(?: together\.| today\.|\. |!)/.exec(text), who = rival?.[2].replace(/^Player team$/, "another player's team");
+  if (rival?.[1] === "beat" && !won) return `The team beat ${who}. I stayed on the bench and shouted advice. You're welcome.`;
+  if (/getting braver/.test(text)) return `We beat ${who} today. I did the squeak. It works.`;
+  if (/even harder/.test(text)) return `We lost to ${who}. I'd like it written down that I bounced beautifully.`;
+  const fed = /^You gave me (.+?) at the offering tray/.exec(text);
+  if (fed) return `You gave me ${fed[1]}. Gone in four seconds. A personal best.`;
+  return text.replace("Player team", "another player's team");
+}
+/** One diary from both, newest first. Pages with no day of their own are about today. */
+export const inOrder = (pages: readonly Page[], now: number) => pages.map((p) => ({ ...p, at: p.at ?? now })).sort((a, b) => b.at - a.at);

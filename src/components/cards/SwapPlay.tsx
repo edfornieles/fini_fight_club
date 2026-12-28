@@ -17,7 +17,7 @@ export default function SwapPlay({ gave, got, onBurst }: { gave: number; got: nu
   ]);
   return (
     <div className="swap-play" aria-hidden="true">
-      <Canvas dpr={[1, 1.75]} camera={{ fov: 26, position: [0, 0, 12] }} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <Canvas dpr={[1, 1.75]} gl={{ stencil: true }} camera={{ fov: 26, position: [0, 0, 12] }} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <hemisphereLight args={["#ffffff", "#ffd2a0", 1.5]} />
         <directionalLight position={[-3, 6, 6]} intensity={2.1} />
         <Fitted ids={[gave, got]} onTime={(s) => { while (beats.length && s >= beats[0].at) beats.shift()!.go(); }} />

@@ -105,7 +105,7 @@ describe("Acornwood Circuit", () => {
     const first = award(null, r);
     r.elapsed = 55;
     r.place = 1;
-    expect(award(first, r)).toEqual({ best: 54, place: 1, races: 2, wins: 1 });
+    expect(award(first, r)).toEqual({ best: 54, place: 1, races: 2, wins: 1, board: 54 });
   });
 });
 

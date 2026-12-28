@@ -8,10 +8,11 @@ import type { SnackKind } from "../../game/energy";
 import type { Fini } from "../../game/run/roster";
 import { clanColor } from "../../lib/clanColor";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
+import { favouriteFood } from "../../world/home";
 import { applyExpression, applyMoodFace } from "../../lib/finiFaceMood";
 import { BannerCloth } from "../TeamBanner";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
-import { DojoHall, GRASS, point, SEAT, unpoint } from "./DojoHall";
+import { DojoHall, GRASS, onTable, type OnTable, point, SEAT, unpoint } from "./DojoHall";
 import { FiniModel } from "./FiniModel";
 import { FlyingSnack } from "./OfferingShrine";
 
@@ -24,12 +25,14 @@ const AWAKE: Record<"wide" | "narrow", Place[]> = {
 const ASLEEP_NARROW: Place[] = [{ x: -0.74, z: 0.3, turn: -0.1 }, { x: -0.2, z: -0.75, turn: 0 }, { x: 0.74, z: 0.3, turn: -0.1 }];
 /** Out over the grass, one behind the other. */
 const AWAY: Place[] = [{ x: -0.7, z: -8, turn: Math.PI }, { x: 0.2, z: -9.6, turn: Math.PI }, { x: 0.8, z: -7.2, turn: Math.PI }];
+/** The table stands in front, where it hides nobody's energy. */
+const TABLE: [number, number, number] = [0, 0, 3.9];
 const IDLE = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 /** You can see how they are doing: bouncing about, standing still, or yawning. */
 const idle = (energy: number, i: number) => (energy >= 4 ? IDLE[i % IDLE.length] : energy > 1 ? "fin_neutral_idle" : "fin_neutral_yawn");
 const SHUT = { eyes: EXPRESSIONS.eyes.indexOf("closed"), mouth: EXPRESSIONS.mouth.indexOf("o"), brows: 0 };
 
-export type View = "all" | "close" | "over-panel" | "leaving";
+export type View = "all" | "close" | "over-tray" | "leaving";
 export type Treat = { kind: SnackKind; to: number; n: number };
 type Props = {
   /** Left, middle, right. */
@@ -43,11 +46,20 @@ type Props = {
   phase: DayPhase;
   narrow: boolean;
   name: string;
-  treats: SnackKind[];
+  treats: OnTable[];
+  /** The treat you have picked up. */
+  held: SnackKind | null;
   flying: Treat | null;
   onPick: (id: number) => void;
+  /** The board is being written on. */
+  naming: boolean;
   onName: () => void;
-  onTreats: () => void;
+  onNamed: (name: string | null) => void;
+  onBanner: () => void;
+  onTreat: (kind: SnackKind) => void;
+  onPantry: () => void;
+  /** Pressed on nothing in particular. */
+  onNothing: () => void;
 };
 
 export default function TeamRoom3D(props: Props) {
@@ -55,7 +67,7 @@ export default function TeamRoom3D(props: Props) {
   useEffect(() => unpoint, []);
   return (
     <ArenaErrorBoundary fallback={null} resetKey={team.map((f) => f.tokenId).join("-")}>
-      <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 1.35, 8] }} style={{ position: "absolute", inset: 0 }}>
+      <Canvas shadows onPointerMissed={props.onNothing} dpr={[1, 2]} camera={{ fov: 30, position: [0, 1.35, 8] }} style={{ position: "absolute", inset: 0 }}>
         <Scene {...props} />
         <hemisphereLight args={["#eef6ff", PHASE_LIGHT[phase].bounce, phase === "night" ? 0.91 : 1.3]} />
         <directionalLight position={[-3, 6.5, 6]} intensity={phase === "night" ? 1.37 : 1.95} color={PHASE_LIGHT[phase].key} />
@@ -65,31 +77,37 @@ export default function TeamRoom3D(props: Props) {
   );
 }
 
-function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, treats, flying, onPick, onName, onTreats }: Props) {
+function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, treats, held, flying, onPick, naming, onName, onNamed, onBanner, onTreat, onPantry }: Props) {
   const seats = team.map((f, i) => (narrow && asleep(f.tokenId) ? ASLEEP_NARROW : AWAKE[narrow ? "narrow" : "wide"])[i]);
-  const table: [number, number, number] = narrow ? [0, 0, 3.1] : [0.78, 0, 2.6]; // in front, clear of the lights on the cushions
   const near = seats[team.findIndex((f) => f.tokenId === picked)], fed = seats[team.findIndex((f) => f.tokenId === flying?.to)];
   return (
     <>
       <Framing view={view} narrow={narrow} at={view === "close" && near ? near.x : 0} />
-      <DojoHall phase={phase} half={narrow ? 2.35 : 3.3} name={view === "all" || view === "leaving" ? name : null} onName={onName} table={table} treats={treats} onTreats={onTreats}
+      <DojoHall phase={phase} half={narrow ? 2.35 : 3.3} name={view === "all" || view === "leaving" ? name : null} onName={onName} table={view === "all" || view === "leaving" ? TABLE : null} treats={treats} held={held} onTreat={onTreat} onPantry={onPantry}
         cushions={AWAKE[narrow ? "narrow" : "wide"].slice(0, team.length).map((p, i) => ({ at: [p.x, p.z], colour: clanColor(team[i].clan), energy: energyOf(team[i].tokenId) }))}>
-        {!narrow && view === "all" && <Html position={[5.2, 2.4, -3.3]} transform distanceFactor={4.6} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}><BannerCloth name={name} /></Html>}
+        {naming && view === "all" && <Html center position={[0, 4.33, -3.4]} zIndexRange={[3, 3]}><BoardInput name={name} onNamed={onNamed} /></Html>}
+        {!narrow && view === "all" && <Html position={[5.2, 2.4, -3.3]} transform distanceFactor={4.6} zIndexRange={[1, 0]} ><button type="button" className="guys-banner" aria-label="Change the banner" onClick={onBanner}><BannerCloth name={name} /></button></Html>}
       </DojoHall>
       {team.map((f, i) => (
         <ArenaErrorBoundary key={f.tokenId} fallback={null}>
           <Suspense fallback={null}>
             <Guy fini={f} seat={seats[i]} to={view === "leaving" ? AWAY[i] : seats[i]} asleep={view !== "leaving" && asleep(f.tokenId)} mirror={narrow && i === 0}
-              clip={doing[f.tokenId] ?? (picked === f.tokenId && energyOf(f.tokenId) > 1 ? "fin_happy_idle2" : idle(energyOf(f.tokenId), i))} speed={0.92 + i * 0.07}
-              ring={view === "over-panel" && picked === f.tokenId} onPress={() => onPick(f.tokenId)} />
+              clip={doing[f.tokenId] ?? (held && favouriteFood(f.tokenId) === held ? "fin_happy_jumpwave" : null) ?? (picked === f.tokenId && energyOf(f.tokenId) > 1 ? "fin_happy_idle2" : idle(energyOf(f.tokenId), i))} speed={0.92 + i * 0.07}
+              ring={view === "over-tray" && picked === f.tokenId} onPress={() => onPick(f.tokenId)} />
           </Suspense>
         </ArenaErrorBoundary>
       ))}
-      {flying && fed && <Handed key={flying.n} kind={flying.kind} from={[table[0], 0.4, table[2]]} to={[fed.x, asleep(flying.to) ? 0.5 : 0.95, fed.z + 0.2]} />}
+      {flying && fed && <Handed key={flying.n} kind={flying.kind} from={[onTable(treats.length, treats.findIndex((t) => t.kind === flying.kind)), 0.5, TABLE[2]]} to={[fed.x, asleep(flying.to) ? 0.5 : 0.95, fed.z + 0.2]} />}
     </>
   );
 }
 
+/** The board under the beam, to write on. It keeps what you wrote when you leave it, as in the notebook. */
+function BoardInput({ name, onNamed }: { name: string; onNamed: (name: string | null) => void }) {
+  const drop = useRef(false);
+  return <input className="guys-board" autoFocus defaultValue={name} maxLength={28} aria-label="Team name" autoComplete="off" enterKeyHint="done" onFocus={(e) => e.target.select()}
+    onKeyDown={(e) => { if (e.key === "Escape") drop.current = true; if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }} onBlur={(e) => onNamed(drop.current ? null : e.target.value)} />;
+}
 function Handed({ kind, from, to }: { kind: SnackKind; from: [number, number, number]; to: [number, number, number] }) {
   const clock = useThree((s) => s.clock), start = useMemo(() => clock.elapsedTime, [clock]);
   return <FlyingSnack kind={kind} from={from} to={to} start={start} />;
@@ -125,10 +143,10 @@ function Guy({ fini, seat, to, asleep, mirror, clip, speed, ring, onPress }: { f
 
 /** `y`: how far down the screen the middle of them goes. `high`: how much of the room fits from top to bottom. */
 function frame(view: View, narrow: boolean) {
-  if (view === "over-panel") return narrow ? { y: 0.34, high: 8.6 } : { y: 0.33, high: 6.6 };
+  if (view === "over-tray") return narrow ? { y: 0.34, high: 8 } : { y: 0.3, high: 6.5 };
   if (view === "close") return narrow ? { y: 0.45, high: 5.7 } : { y: 0.6, high: 4.3 };
   if (view === "leaving") return narrow ? { y: 0.6, high: 6.4 } : { y: 0.6, high: 5 };
-  return narrow ? { y: 0.67, high: 6.3 } : { y: 0.69, high: 5.5 };
+  return narrow ? { y: 0.6, high: 6.35 } : { y: 0.585, high: 5.85 };
 }
 function Framing({ view, narrow, at }: { view: View; narrow: boolean; at: number }) {
   const now = useRef({ ...frame(view, narrow), at });
