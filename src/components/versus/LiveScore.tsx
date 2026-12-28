@@ -1,6 +1,7 @@
 import "./versus.css";
-export const LiveScore = ({ score: [you, them] }: { score: [number, number] }) => (
-  <p className="live-score" aria-label={`You ${you}, your friend ${them}`}>
-    You <b>{you}</b>–<b>{them}</b> Friend
+/** `solo`: the other side is three Finiboos and not a friend. */
+export const LiveScore = ({ score: [you, them], solo }: { score: [number, number]; solo?: boolean }) => (
+  <p className="live-score" aria-label={`You ${you}, ${solo ? "them" : "your friend"} ${them}`}>
+    You <b>{you}</b>–<b>{them}</b> {solo ? "Them" : "Friend"}
   </p>
 );

@@ -12,36 +12,41 @@ import { freshRace } from "../game/rally/duel";
 import { useNarrow } from "../hooks/useNarrow";
 import { newCode } from "../live/room";
 import { GAMES, type Kind, kinds, type Plan } from "../live/table";
+import { freshParty, partyKinds } from "../game/party/party";
 import { useTable } from "../live/useTable";
 import { useAccount } from "../state/accountStore";
 import "../styles/finiboo.css";
 import "./battle.css";
+import "../components/party/party.css";
 import "../components/versus/versus.css";
 
 const HomeScene = lazy(() => import("../components/home/HomeScene"));
 const Podium = lazy(() => import("../components/battle/Podium"));
 const TheirStumps = lazy(() => import("../components/versus/TheirStumps"));
 const Tournament = lazy(() => import("./DojoPage").then((m) => ({ default: m.Tournament })));
+const PartyPage = lazy(() => import("./PartyPage").then((m) => ({ default: m.PartyPage })));
 const RallyPage = lazy(() => import("./RallyPage").then((m) => ({ default: m.RallyPage })));
 
 const GLAD = [["fin_superhappy_jumpwave", "fin_happy_jump"], ["fin_dance"], ["fin_happy_jumpwave", "fin_superhappy_jumpwave"]];
 const minutes = (n: number) => `About ${n === 1 ? "a minute" : `${n} minutes`}.`;
 
 export function VersusPage() {
-  const { hash } = useLocation(), go = useNavigate();
+  const { hash, search } = useLocation(), go = useNavigate();
   const room = readLive(hash);
   useEffect(() => {
-    if (!room) go(`#${newCode()}`, { replace: true });
-  }, [room, go]);
-  return room && <Versus key={room.code} code={room.code} theirTeam={room.team} />;
+    if (!room) go(`${search}#${newCode()}`, { replace: true });
+  }, [room, go, search]);
+  // "?solo": against three Finiboos who play by themselves.
+  const solo = new URLSearchParams(search).has("solo");
+  return room && <Versus key={room.code} code={room.code} theirTeam={room.team} solo={solo} />;
 }
 
 /** `theirTeam` came with the link, so whoever has it was invited. The other one opened the table and chooses. */
-function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
+function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; solo: boolean }) {
   const go = useNavigate(), narrow = useNarrow();
   const starters = useAccount((s) => s.starters);
   const [team] = useState(() => newDojoRun(1, starters).team);
-  const table = useTable(code, team.map((u) => u.tokenId), () => go("/run"));
+  const table = useTable(code, team.map((u) => u.tokenId), () => go("/run"), solo);
   const { kind, mine, theirs, here, full, connected, port, leave } = table;
   const [choice, choose] = useState<Kind | "set">("set");
   const [sent, setSent] = useState(false);
@@ -54,9 +59,11 @@ function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
   if (kind === "battle") return <Tournament key={mine.round} port={port("battle", freshBattle)} />;
   if (kind === "race") return <RallyPage key={mine.round} port={port("race", () => freshRace(mine.faces[0]))} />;
 
+  if (kind) return <PartyPage key={mine.round} kind={kind} port={port("party", () => freshParty(mine.faces[0]))} />;
+
   const invited = !!theirTeam, [you, them] = mine.score;
   const ended = mine.round > 0, won = you > them;
-  const plan: Plan = choice === "set" ? { to: 3 } : { to: 1, kind: choice };
+  const plan: Plan = choice === "set" ? { to: 3, ...(solo && { small: true }) } : { to: 1, kind: choice };
   async function invite() {
     const url = liveLink(code, team);
     try {
@@ -68,7 +75,7 @@ function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
       if ((e as Error).name !== "AbortError") window.prompt("Copy this link", url);
     }
   }
-  const title = full ? "Taken" : ended ? (won ? "You win!" : you < them ? "They win" : "A draw") : here ? "They're here" : "Play a friend";
+  const title = full ? "Taken" : ended ? (won ? "You win!" : you < them ? "They win" : "A draw") : solo ? "Pick a game" : here ? "They're here" : "Play a friend";
   const text = full
     ? "Two friends are already playing here."
     : !here
@@ -84,7 +91,7 @@ function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
       : invited
         ? "Your friend is choosing the game."
         : choice === "set"
-          ? "Battles and races. First to win three. About 5 minutes."
+          ? `${solo ? "A mix of all three" : "Battles, races and small games"}. First to win three. About 5 minutes.`
           : `${GAMES[choice].goal} ${minutes(GAMES[choice].minutes)}`;
   return (
     <main className="fight versus" data-phase="golden">
@@ -105,7 +112,7 @@ function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
         <h1>{title}</h1>
         {ended && mine.plan?.to !== 1 && (
           <p className="versus-score">
-            You <b>{you}</b>–<b>{them}</b> Friend
+            You <b>{you}</b>–<b>{them}</b> {solo ? "Them" : "Friend"}
           </p>
         )}
         <p>{text}</p>
@@ -121,7 +128,7 @@ function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
               <button type="button" aria-pressed={choice === "set"} onClick={() => choose("set")}>
                 First to three
               </button>
-              {kinds.map((k) => (
+              {(solo ? partyKinds : kinds).map((k) => (
                 <button key={k} type="button" aria-pressed={choice === k} onClick={() => choose(k)}>
                   {GAMES[k].name}
                 </button>
@@ -142,9 +149,16 @@ function Versus({ code, theirTeam }: { code: string; theirTeam?: string }) {
             Battle their team without them
           </Link>
         ) : (
-          <button type="button" className="fb-button is-star" onClick={() => void invite()}>
-            {sent ? "Send it again" : "Send link"}
-          </button>
+          <>
+            <button type="button" className="fb-button is-star" onClick={() => void invite()}>
+              {sent ? "Send it again" : "Send link"}
+            </button>
+            {!solo && (
+              <Link className="fight-link" to={`/versus?solo#${newCode()}`}>
+                Nobody about? Play some Finiboos
+              </Link>
+            )}
+          </>
         )}
       </div>
     </main>

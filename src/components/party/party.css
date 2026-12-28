@@ -1,0 +1,19 @@
+.party-says { position: absolute; z-index: 5; left: 16px; right: 16px; top: max(74px, calc(env(safe-area-inset-top) + 66px)); font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-align: center; text-wrap: balance; text-shadow: 0 2px 18px rgba(22, 18, 29, 0.6); pointer-events: none; }
+.party-says.is-now { font-size: clamp(32px, 9vw, 60px); }
+.party-clock { font-variant-numeric: tabular-nums; }
+.party-count h1 { font-size: clamp(110px, 34vw, 240px) !important; }
+.party-hint { font-size: 15px; font-weight: 600; text-align: center; text-shadow: 0 1px 10px rgba(22, 18, 29, 0.7); }
+.party .fight-go { display: flex; gap: 10px; width: 100%; }
+.party .fb-button:disabled { opacity: 0.55; cursor: default; }
+.party-pad { width: 100%; height: clamp(88px, 17dvh, 150px); border: 0; border-radius: var(--fb-radius); background: var(--fb-star); color: var(--fb-ink); font: 700 26px var(--fb-font); letter-spacing: -0.02em; cursor: pointer; touch-action: none; -webkit-touch-callout: none; transition: transform 0.12s, opacity 0.15s; }
+.party-pad:is(.is-down, :active:not(:disabled)) { transform: scale(0.96); }
+.party-pad:disabled { opacity: 0.45; cursor: default; }
+.party-berries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.party-berries button { display: grid; place-items: center; height: clamp(84px, 14dvh, 120px); border: 3px solid transparent; border-radius: var(--fb-radius); background: var(--fb-over); cursor: pointer; }
+.party-berries button:disabled { opacity: 0.6; cursor: default; }
+.party-berries button[aria-pressed="true"] { border-color: var(--fb-star); opacity: 1; }
+.party-berries button.is-sour { background: #6d9d2f; opacity: 1; }
+.party-berries .item-icon { width: 64px; height: 64px; margin: 0; }
+.versus .fight-choice { flex-wrap: wrap; justify-content: center; }
+@media (max-height: 600px) { .party-says { top: 62px; } .party-hint { display: none; } }
+.party-says small { display: block; margin-top: 6px; font-size: 17px; font-weight: 600; letter-spacing: 0; }

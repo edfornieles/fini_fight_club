@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { openLine } from "./line";
+import { Robot } from "./robot";
 import { newCode, Room, type RoomView } from "./room";
 import { begin, emptyTable, follow, giveWay, heardOf, isTable, kindOf, moveOn, onward, setOver, settle, type Plan, type Table } from "./table";
 
@@ -26,6 +27,8 @@ export type Port<P> = {
   next: () => void;
   leave: () => void;
   score: [number, number];
+  /** Against Finiboos on their own, not a friend. */
+  solo: boolean;
   /** They are waiting for you to press Next. */
   keen: boolean;
 };
@@ -53,14 +56,15 @@ function load(code: string, faces: number[]): { who: string; play: Table } {
 }
 const nothing = () => () => {};
 
-/** Sits you down at a table for two. */
-export function useTable(code: string, faces: number[], leave: () => void) {
+/** Sits you down at a table for two. With `solo`, three Finiboos take the other side and play by themselves. */
+export function useTable(code: string, faces: number[], leave: () => void, solo = false) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const start = useMemo(() => load(code, faces), [code]);
   const [room, open] = useState<Room<Table> | null>(null);
   useEffect(() => {
     // Read again: React may set this up twice, and the first go may have said something already.
-    const next = new Room<Table>(code, openLine, { who: start.who, play: load(code, start.play.faces).play }, isTable);
+    const robot = solo ? new Robot(code, start.play.faces) : null;
+    const next = new Room<Table>(code, robot?.line ?? openLine, { who: start.who, play: load(code, start.play.faces).play }, isTable);
     open(next);
     const gone = () => next.leave(), back = () => next.back();
     window.addEventListener("pagehide", gone);
@@ -69,9 +73,10 @@ export function useTable(code: string, faces: number[], leave: () => void) {
       window.removeEventListener("pagehide", gone);
       window.removeEventListener("pageshow", back);
       next.close();
+      robot?.close();
       open(null);
     };
-  }, [code, start]);
+  }, [code, start, solo]);
   const heard = useSyncExternalStore(room?.subscribe ?? nothing, () => room?.view ?? null);
   const view: RoomView<Table> = heard ?? { connected: false, mine: start.play, here: false, full: false, waves: 0, first: true };
   const { mine, theirs, here } = view;
@@ -100,7 +105,7 @@ export function useTable(code: string, faces: number[], leave: () => void) {
     leave();
   };
   /** `fresh` is how the game begins. It is said out loud as soon as the game is on screen. */
-  const port = <K extends "battle" | "race">(k: K, fresh: () => NonNullable<Table[K]>): Port<NonNullable<Table[K]>> => {
+  const port = <K extends "battle" | "race" | "party">(k: K, fresh: () => NonNullable<Table[K]>): Port<NonNullable<Table[K]>> => {
     type P = NonNullable<Table[K]>;
     return {
       mine: (mine[k] as P | undefined) ?? fresh(),
@@ -121,6 +126,7 @@ export function useTable(code: string, faces: number[], leave: () => void) {
       next,
       leave: leaveNow,
       score: mine.score,
+      solo,
       keen: here && (theirs?.round ?? 0) > mine.round,
     };
   };
