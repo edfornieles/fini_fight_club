@@ -1652,6 +1652,108 @@ def kick(arm):
     checks(arm, "Fin_Bone_Hand_R", (66, 90))
     return P.act
 
+def spun(S, f):
+    """Turning on the spot: (frame, degrees), + is to its right."""
+    return -keyed(S, f)[0]
+
+def shoot(arm):
+    """Basketball. Picks the ball up from by its right foot (f16), bounces it once at its side (f34), turns to the hoop over its right
+    shoulder, dips (f50), and up it goes (lets go f58). Watches it, on tiptoe, leaning to help it in (f66-84). It's in: YES (f94)."""
+    n = 136
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+        (15,   6, -52, -12,  22, -40, -12, 24,  8,  12,  10,  4,  .66),    # got it
+        (27,  -8, -62, -58,  -8, -62, -58,  0,  0,   4,   4,  0,  .10),
+        (34,  -6, -50, -30,  -6, -50, -30,  8,  0,  16,   4,  0,  .34),    # bounce
+        (42,  -8, -66, -62,  -8, -66, -62,  0,  0,  -8,  10,  0,  .10),
+        (51,  -6, -84, -70,  -6, -84, -70,  9,  0, -12,  10,  0,  .62),    # and...
+        (58,   8,-158, -18,   8,-158, -18, -8,  0, -20,  10,  0, -.40),
+        (68,  12,-150,  -8,  12,-150,  -8, -6,  0, -18,  10,  0, -.34),
+        (76,  34, -70, -40,  34, -70, -40, -2,-10, -14,  10,-12, -.24),    # go on
+        (86,  34, -70, -40,  34, -70, -40, -2, 10, -14,  10, 12, -.24),
+        (94, 124,  -4, -10, 124,  -4, -10,-10,  0, -18,   0,  0, -.20),    # YES
+        (112,118,  -4, -10, 118,  -4, -10, -8,  0, -14,   0,  0,  .08),
+        (136, 12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+    ]
+    S = [(0, 0), (27, 0), (42, 34), (50, 78), (88, 78), (98, 0), (136, 0)]
+    P = Pose(arm, "fin_custom_shoot", n)
+    for f in range(n + 1):
+        fan(f, K, P, dict(spin=spun(S, f)), up=bell(f, 53, 67) * .13 + bell(f, 88, 102) * .11 + bell(f, 102, 112) * .05)
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (15, 27, 34, 42, 51, 58))
+    return P.act
+
+def throw(arm):
+    """A long pass, or a pitch. Scoops the ball up from by its right foot (f14), paw back behind its ear with the other one pointing (f30),
+    and lets fly (f42). Then a paw over its eyes to see how far that went (f66-96)."""
+    n = 118
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+        (14,  24, -20, -20,  24, -34, -10, 24, 10,  12,  10,  4,  .66),    # got it
+        (28,  30, -84, -10,  96,  26, -76, -8, -8,  -4,   0, -4,  .06),    # back...
+        (36,  26, -92,  -6, 100,  38, -84,-13,-10,  -8,   0, -6,  .02),
+        (42,  50,  10, -20,  62,-112, -14, 12,  6,   2,   0,  4, -.10),    # and there it goes
+        (49,  56,  30, -30,  -6, -56, -20, 24,  8,   0,   0,  6,  .38),
+        (60,  30,   0, -20,  20, -20, -20,  4,  0, -12,   0,  0,  .10),
+        (68,  12,  -6, -14,  58, -78, -66, -2,  2, -14,   8,  4, -.10),
+        (96,  12,  -6, -14,  58, -78, -66, -2,  2, -14,  -8, -4, -.10),
+        (118, 12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+    ]
+    S = [(0, 0), (16, 0), (30, 38), (36, 40), (43, -14), (50, -20), (64, 0), (118, 0)]
+    P = Pose(arm, "fin_custom_throw", n)
+    for f in range(n + 1):
+        lift = bell(f, 24, 42)                                                     # the front foot comes up for it
+        fan(f, K, P, dict(spin=spun(S, f)), up=bell(f, 40, 48) * .03, legsx={"L": lift * .55})
+    checks(arm, "Fin_Bone_Hand_R", (14, 28, 36, 42, 49)); checks(arm, "Fin_Bone_Hand_L", (28, 36))
+    return P.act
+
+def swing(arm):
+    """At bat. Two paws by its right shoulder, bat up, waggling it (f12-36), a little step, and swings right round (meets the ball f44, bat over
+    its left shoulder f52). Lets it down, and looks up after the ball with a paw over its eyes (f68-100)."""
+    n = 124
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+        (12, -42, -78, -26,  30, -56, -92,  6,  4,   0, -12, -4,  .34),    # ready
+        (34, -42, -78, -26,  30, -56, -92,  6,  4,   0, -12, -4,  .38),
+        (39, -46, -74, -34,  38, -44, -98,  4,  8,   0, -14, -6,  .44),
+        (44,   8, -74,  -8,  -8, -74,  -8,  4,  0,   4,   0,  0,  .16),    # crack
+        (52,  42, -86, -80, -48, -92, -36, -4, -6,  -8,  10,  4,  .04),
+        (62,  38, -76, -80, -44, -82, -36, -4, -4, -14,  10,  4,  .04),
+        (70,  58, -78, -66,  14,  -8, -14, -2, -2, -16,  -6, -4, -.10),    # look at it go
+        (100, 58, -78, -66,  14,  -8, -14, -2, -2, -16,   8,  4, -.10),
+        (124, 12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+    ]
+    S = [(0, 0), (12, 26), (34, 26), (39, 38), (44, 0), (52, -46), (62, -40), (72, 0), (124, 0)]
+    P = Pose(arm, "fin_custom_swing", n)
+    for f in range(n + 1):
+        wag = math.sin((f - 12) / 6 * math.pi) * bell(f, 12, 36)
+        fan(f, K, P, dict(spin=spun(S, f), side=wag * 3, re=wag * 6, cr=abs(wag) * .06), up=bell(f, 42, 50) * .02, legsx={"L": bell(f, 34, 43) * .5})
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (12, 34, 39, 44, 52, 62))
+    return P.act
+
+def slap(arm):
+    """A slap shot. Leans over its stick (f12), taps the ice twice (f18, f26), winds up to its left (f38), and hits it away past its right side
+    (f46). Slides after it a little on one skate, sees it go in, and up goes the stick: YES (f72)."""
+    n = 122
+    K = [
+        (0,   12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+        (12,  10, -44, -20,   2, -34, -12, 16,  6,   8,  12,  2,  .42),
+        (28,  10, -44, -20,   2, -34, -12, 16,  6,   8,  12,  2,  .42),
+        (38,  76, -46, -30, -34, -70, -20,  6, -8,   2,  14, -4,  .20),    # winds up
+        (46, -14, -46, -10,  34, -30,  -8, 20,  8,   4,  12,  4,  .56),    # bang
+        (54, -46, -84, -10,  78, -40, -10,  2,  6,  -8,  14,  2,  .10),
+        (64, -30, -74, -10,  60, -44, -10,  2,  2, -10,  14,  0,  .10),
+        (72,  34, -40, -40, 132,  -8,  -8, -9,  0, -16,   0,  0, -.20),    # YES
+        (98,  34, -40, -40, 126,  -8,  -8, -7,  0, -14,   0,  6,  .06),
+        (122, 12,  -6, -14,  12,  -6, -14,  2,  0,  -4,   0,  0,  .12),
+    ]
+    S = [(0, 0), (12, 24), (28, 24), (38, 6), (46, 40), (54, 74), (64, 70), (74, 0), (122, 0)]
+    P = Pose(arm, "fin_custom_slap", n)
+    for f in range(n + 1):
+        tap = bell(f, 15, 21) + bell(f, 23, 29)
+        fan(f, K, P, dict(spin=spun(S, f), rf=tap * 10, lf=tap * 8), up=bell(f, 66, 80) * .12 + bell(f, 82, 94) * .06, legsx={"R": bell(f, 48, 66) * .5})
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (12, 38, 46, 54, 72))
+    return P.act
+
 def cantlook(arm):
     """Can't watch. Both paws over its eyes (f12-60), one comes down to peep (f64-92), no, no, back up (f96-128), and a deep breath (f140)."""
     n = 168
@@ -1894,7 +1996,7 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
                    ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
                    ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter),
-                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit),
+                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
                    ("sneeze", sneeze), ("hum", hum), ("plop", plop)):
     if name in WANT:
         built[name] = make(arm)

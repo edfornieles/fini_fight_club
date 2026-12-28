@@ -27,7 +27,7 @@ final class Reading {
     String spell = "";
     /** Recent values, oldest first, for the flowers that grow as a chart. */
     double[] series = {};
-    /** Football only: the game this is about, for the scoreboard. See Game in days.ts. */
+    /** A team only: the game this is about, for the scoreboard. See Game in days.ts. */
     JSONObject game;
     /** How many seconds ahead of Greenwich the clocks are there. Only the weather link knows. */
     Long ahead;

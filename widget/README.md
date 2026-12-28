@@ -32,7 +32,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 | --- | --- | --- |
 | Weather warnings, US only | National Weather Service (api.weather.gov) | Free for any use |
 | Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
-| Football | TheSportsDB, shared test key | Needs their paid key |
+| My team (football, American football, basketball, baseball, ice hockey) | TheSportsDB, shared test key | Needs their paid key |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |
