@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: [group-evening 0 1200, group-dusk 0 1200, lights 1207 560, rain 1207 560, win 1207 560, moon 1207 560, love 1207 560, rain 1024 560, win 1024 560, lights 1024 560]
+        shot: [group-dusk 0 1200, group-golden 0 1200]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -23,6 +23,7 @@ jobs:
       - run: cd site && npm ci && npx playwright install --with-deps chromium
       - run: |
           mkdir -p look/out site/look; cp look/share.* site/look/
+          sed -i 's/    g.scale.setScalar(1 + lean.current \* 0.12);/&\n    (window as any).feel?.(tokenId, g);/' site/src/components/home/HomeScene.tsx; grep -n feel site/src/components/home/HomeScene.tsx
           (cd site && VITE_ASSET_CDN=https://fini.boo npx vite --port 5199) &
           sleep 8
           (cd site && OUT=$GITHUB_WORKSPACE/look/out timeout 900 node look/share.mjs ${{ matrix.shot }} 2>&1 | tail -20) || true
