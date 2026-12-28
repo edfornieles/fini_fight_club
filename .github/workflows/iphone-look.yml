@@ -1,0 +1,33 @@
+# Temporary, for this branch only, agreed by ed on 28 Dec 2026: puts the pictures, short film and test logs from one run of
+# "Finiboo for iPhone" (its number is in look/run.txt) on this branch, small, so they can be looked at. Remove before merging.
+name: Look at the iPhone pictures
+on:
+  push:
+    branches: [claude/project-thread-n8fsnm]
+    paths: [look/run.txt]
+permissions: { contents: write, actions: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "id=$(cat look/run.txt)" >> "$GITHUB_OUTPUT"
+        id: run
+      - uses: actions/download-artifact@v4
+        with: { name: finiboo-iphone-pictures, path: /tmp/shots, run-id: '${{ steps.run.outputs.id }}', github-token: '${{ github.token }}' }
+      - run: |
+          pip install -q pillow
+          rm -rf look/shots; mkdir -p look/shots
+          python3 - <<'P'
+          import glob, os, shutil
+          from PIL import Image
+          for f in sorted(glob.glob('/tmp/shots/*')):
+              n = os.path.basename(f)
+              if n.endswith('.png'):
+                  im = Image.open(f).convert('RGB'); im.thumbnail((700, 1400)); im.save('look/shots/' + n[:-4] + '.jpg', quality=80)
+              elif n.endswith('.mp4') and os.path.getsize(f) < 3e6: shutil.copy(f, 'look/shots/')
+              elif n.endswith('.txt'): open('look/shots/' + n, 'w').write(open(f, errors='replace').read()[-60000:])
+          P
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add look; git commit -qm "Pictures from the simulated iPhone, to look at"; git push
