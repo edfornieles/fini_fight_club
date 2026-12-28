@@ -1,0 +1,16 @@
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at parseJSONFromBytes (node:internal/deps/undici/undici:5959:19)
+    at successSteps (node:internal/deps/undici/undici:5940:27)
+    at fullyReadBody (node:internal/deps/undici/undici:4832:9)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at consumeBody (node:internal/deps/undici/undici:5949:7)
+    at /home/runner/work/fini_fight_club/fini_fight_club/.github/tmp/scan.ts:7:188
+    at ViteNodeRunner.runModule (file:///home/runner/work/fini_fight_club/fini_fight_club/node_modules/vite-node/dist/client.mjs:399:5)
+    at ViteNodeRunner.directRequest (file:///home/runner/work/fini_fight_club/fini_fight_club/node_modules/vite-node/dist/client.mjs:381:5)
+    at ViteNodeRunner.cachedRequest (file:///home/runner/work/fini_fight_club/fini_fight_club/node_modules/vite-node/dist/client.mjs:206:14)
+
+Node.js v22.24.0
