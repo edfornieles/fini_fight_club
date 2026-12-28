@@ -14,15 +14,15 @@ const LIFE: Record<string, [life: object, phase: string]> = {
   love: [{ mood: "happy", source: "weather", sky: "clear", pose: "loveroaring" }, "golden"],
 };
 const CAST = [
-  { tokenId: 1024, x: -2.75, z: -0.35, turn: 0.3, clips: ["fin_happy_jumpwave"] },
-  { tokenId: 1034, x: -1.4, z: 0.1, turn: 0.18, clips: ["fin_neutral_wave"] },
-  { tokenId: 1207, x: 0, z: 0.55, turn: 0, clips: ["fin_superhappy_jumpwave"] },
-  { tokenId: 1095, x: 1.4, z: 0.1, turn: -0.18, clips: ["fin_dance"] },
-  { tokenId: 1077, x: 2.75, z: -0.35, turn: -0.3, clips: ["fin_happy_workout"] },
+  { tokenId: 1024, x: -2.05, z: 0.45, turn: 0.22, clips: ["fin_happy_jumpwave"] },
+  { tokenId: 1034, x: -3.25, z: -0.5, turn: 0.32, clips: ["fin_neutral_wave"] },
+  { tokenId: 1207, x: -0.45, z: 0.1, turn: 0, clips: ["fin_superhappy_jumpwave"] },
+  { tokenId: 1095, x: 1.25, z: 0.5, turn: -0.12, clips: ["fin_dance"] },
+  { tokenId: 1077, x: 2.75, z: 0, turn: -0.28, clips: ["fin_happy_jumpwave"] },
 ];
 function Shot() {
   const frame = useRef<HTMLDivElement>(null);
-  if (shot.startsWith("group")) return <HomeScene cast={CAST} phase={shot.split("-")[1] as never} aim={{ x: 0.5, y: 0.66, tall: 0.46 }} />;
+  if (shot.startsWith("group")) return <HomeScene cast={CAST} phase={shot.split("-")[1] as never} aim={{ x: 0.5, y: 0.7, tall: 0.44 }} />;
   const [life, phase] = LIFE[shot];
   return <div ref={frame} style={{ position: "absolute", inset: 0 }}><LivingScene tokenId={id} life={{ sleep: "", ...life } as never} phase={phase as never} year={{ season: null, special: "" }} doing="" treats={[]} quiet tired={false} lift={0} frame={frame} onStroke={nobody} onFeed={() => false} onRally={nobody} onSees={nobody} onUp={nobody} /></div>;
 }

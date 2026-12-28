@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: [group-golden 0 1200, group-evening 0 1200, lights 1207 1680, rain 1207 1680, win 1207 1680, moon 1034 1680, rain 1077 1680, win 1077 1680, lights 1077 1680, love 1207 1680]
+        shot: [group-evening 0 1200, group-dusk 0 1200, lights 1207 560, rain 1207 560, win 1207 560, moon 1207 560, love 1207 560, rain 1024 560, win 1024 560, lights 1024 560]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
