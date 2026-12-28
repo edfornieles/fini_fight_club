@@ -4,6 +4,7 @@
  * Home Screen"). Self-contained: no nav, no chrome, just the creature, its mood,
  * its playful voice bubble, and tap-to-pet care.
  */
+import { countOnce } from "../lib/visits";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { Fini3DPreview } from "../components/Fini3DPreview";
@@ -98,9 +99,11 @@ export function FiniWidgetPage() {
     try {
       if (navigator.share) {
         await navigator.share({ title: name, text, url });
+        void countOnce("link");
         return;
       }
       await navigator.clipboard.writeText(url);
+      void countOnce("link");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
