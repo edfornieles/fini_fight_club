@@ -56,7 +56,7 @@
 .gear-does > span { display: grid; grid-template-columns: 54px minmax(0, 1fr); }
 .gear-does b { color: var(--fb-star); font-weight: 700; }
 .item-open .gear-does { margin-top: 14px; font-size: 19px; line-height: 1.25; }
-.item-open .gear-does > span { grid-template-columns: 66px minmax(0, 1fr); }
+.item-open .gear-does > span { grid-template-columns: 74px minmax(0, 1fr); }
 @media (hover: hover) { .pantry__look:hover .pantry__piece { background: radial-gradient(closest-side, rgba(255, 232, 160, 0.9), rgba(255, 214, 140, 0.25) 62%, transparent); } }
 
 /* Your three, come along to choose. */
@@ -91,7 +91,6 @@
 .item-open__side { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 32px 36px 32px 8px; }
 .item-open h2 { margin: 0; font-size: clamp(38px, 5vw, 60px); font-weight: 700; line-height: 0.95; letter-spacing: -0.045em; }
 .item-open p { margin: 0; font-size: 17px; line-height: 1.35; }
-.item-open__effect { margin-top: 10px !important; color: var(--fb-star); font-size: 21px !important; font-weight: 700; }
 .item-open__about { margin-top: 8px !important; }
 .item-open .price { position: relative; width: 100%; height: 56px; margin-top: 20px; border-radius: 16px; font-size: 22px; box-shadow: 0 5px 0 #c98a1f; }
 .item-open .price.is-short { box-shadow: none; }

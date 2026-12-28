@@ -1,13 +1,13 @@
 /** A closer look at one thing off the shelf: what it is, what it does, and what it costs. */
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { GEAR, GEAR_RACES, type GearId } from "../../game/gear";
-import { MAX_ENERGY, PANTRY_SNACKS, type SnackKind } from "../../game/energy";
+import { PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 import type { Fini } from "../../game/run/roster";
 import { displayFiniName } from "../../state/finiNamesStore";
 import { favouriteFood } from "../../world/home";
 import { ItemIcon } from "../ItemIcon";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
-import { GearDoes } from "./GearDoes";
+import { GearDoes, TreatDoes, inBattle } from "./GearDoes";
 import { Price } from "./Price";
 
 const ItemScene = lazy(() => import("./ItemScene"));
@@ -19,7 +19,6 @@ const GLOW: Record<Thing, string> = {
   berry: "#ff6f7d", acorn: "#f0a04b", chili: "#ff6a3c", chamomile: "#7fd0a8", lucky_charm: "#8fd05f", honey: "#ffc23d", fizzy_pop: "#ff6fae", picnic: "#ff8a6b",
   acornhelm: "#e8a55a", teacosy: "#58c4b4", chiliscarf: "#ff5f4c", berrypack: "#8ccf5a", starboots: "#7d9bff",
 };
-const inWords = ({ team, energy }: (typeof PANTRY_SNACKS)[SnackKind]) => (team ? `+${energy} energy for your three` : energy >= MAX_ENERGY ? "All their energy back" : `+${energy} energy`);
 
 /** `got` goes up by one each time one is bought, and `news` says how it went. */
 export function ItemOpen({ id, have, team, got, news, onGet, onClose }: { id: Thing; have: number; team: Fini[]; got: number; news: string; onGet: () => void; onClose: () => void }) {
@@ -35,8 +34,8 @@ export function ItemOpen({ id, have, team, got, news, onGet, onClose }: { id: Th
         </div>
         <div className="item-open__side">
           <h2>{name}</h2>
-          {isGear(id) ? <GearDoes id={id} /> : <p className="item-open__effect">{inWords(PANTRY_SNACKS[id])}</p>}
-          <p className="item-open__about">{isGear(id) ? `Lasts one battle cup or ${GEAR_RACES} races.` : PANTRY_SNACKS[id].blurb}{fans.length > 0 && ` ${fans.join(" and ")} ${fans.length > 1 ? "love" : "loves"} it.`}</p>
+          {isGear(id) ? <GearDoes id={id} /> : <TreatDoes id={id} />}
+          <p className="item-open__about">{isGear(id) ? `Lasts one battle cup or ${GEAR_RACES} races.` : PANTRY_SNACKS[id].blurb}{fans.length > 0 && ` ${fans.join(" and ")} ${fans.length > 1 ? "love" : "loves"} it.`}{!isGear(id) && inBattle(id) && " Feed it to them, or pack it for a battle."}</p>
           <Price name={name} price={price} onGet={onGet}><span>Get one</span></Price>
           <p className="item-open__have" role="status">{news && `${news} `}{have ? `You have ${have}.` : "You have none."}</p>
         </div>
