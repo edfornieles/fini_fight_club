@@ -60,6 +60,12 @@
 .age-ask div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .age-ask button { min-height: 48px; padding: 0 6px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: var(--fb-paper); font: 600 16px var(--fb-font); cursor: pointer; }
 .age-ask > button { min-height: 44px; margin-top: 4px; background: none; color: var(--fb-quiet); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.keep-ask { margin-bottom: 8px; padding-bottom: 14px; }
+.keep-ask p { margin-bottom: 6px; }
+.keep-ask ul { list-style: none; margin: 0 0 14px; padding: 0; }
+.keep-ask div { grid-template-columns: 1fr 1fr; }
+.keep-ask small { display: block; margin-top: 10px; color: var(--fb-quiet); font-size: 14px; }
+.keep-ask a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .age-ask button:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 2px; }
 .home-chat form button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: #fff; cursor: pointer; }
 .home-chat form button[type="button"] { background: none; color: var(--fb-ink); }

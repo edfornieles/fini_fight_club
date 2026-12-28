@@ -1,6 +1,7 @@
 /** /privacy: what Fini keeps, in plain words. Keep it true to the code: update it
  *  whenever accountStore, moodSources or an outside service changes. */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { isCounted, setCounted } from "../lib/visits";
 import { HelpEmail, PolicyPage, PolicySection } from "../components/PolicyPage";
 
@@ -28,6 +29,7 @@ export function PrivacyPage() {
           <li><b>Your name</b>, if you log in with Google. Google also sends us your Google account ID and a link to your profile picture. We don't show these to other players.</li>
           <li><b>Your Finiboos and stars</b>: the cards you own, your team of three and your favourite, so you can see them on another device.</li>
           <li><b>How you look after them</b>: the names you give them, their treats, accessories and energy, how close you are, and your daily gift and jobs. Only you can see these.</li>
+          <li><b>What your Finiboos remember about you</b>, if you've said they can: short notes from your chats, such as a hobby or a day you're looking forward to. Not the chats themselves.</li>
           <li><b>Your swaps</b>: the offers you make and the cards you've swapped. Anyone with the link to an offer can see the two cards in it, but not who made it.</li>
           <li><b>How many chat messages you've sent today</b>, because there is a daily limit. We keep the count, not the messages.</li>
           <li><b>The sports team or city you connect</b>, so your Finiboo feels the same on every device.</li>
@@ -38,7 +40,7 @@ export function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="What stays on your device">
-        <p>If you play without an account, everything stays in your browser, apart from what you type when you chat and the visit totals described below. With an account, your browser still keeps your battle results, your Finiboos' diary, what you tell them when you chat, and the nickname they call you. It also remembers that you're logged in.</p>
+        <p>If you play without an account, everything stays in your browser, apart from what you type when you chat and the visit totals described below. With an account, your browser still keeps your battle results, your Finiboos' diary, the last few lines of your chats, and the nickname they call you. It also remembers that you're logged in.</p>
         <p>This stays in your browser after you log out. To remove it, clear the site data for fini.boo in your browser settings. If you do this without an account, your Finiboos will be lost.</p>
       </PolicySection>
 
@@ -51,6 +53,9 @@ export function PrivacyPage() {
 
       <PolicySection title="When you chat with your Finiboo">
         <p>What you type, and what your Finiboo knows about you two (such as its name, your battles, and what you linked it to), goes to Anthropic, whose AI writes the answer. We don't send them your email.</p>
+        <p>The first time you tell your Finiboo something it would like to remember, it asks if it can. If you say no, it keeps no notes about you. If you say yes, it writes short notes, such as "Learning the drums", and uses them in later chats. They go to Anthropic with your messages so the answer can use them.</p>
+        <p>You can read, change and delete every note on <Link to="/memory">What they remember about you</Link>, or turn remembering off, which deletes them all. With an account the notes are stored there. Without one they stay in your browser. Nobody else playing Finiboo can see them. We don't use them for adverts, and we don't sell them.</p>
+        <p>Finiboos are told never to note your full name, school, address or contact details, or anything about health, sexuality, religion, politics or other people's private business, and a filter checks each note. No filter catches everything, so please don't tell your Finiboo things you want kept private. Notes about plans are deleted two weeks after the day, and notes about what's going on lately after about six weeks, the next time you visit. The rest stay until you delete them or your account.</p>
         <p>You can send a few messages without an account. To keep that fair, we count how many come from your internet connection each day. We store the count under a scrambled code that changes every day, not your internet (IP) address, and delete it once the next day's chats begin.</p>
         <p>Before your first chat we ask roughly how old you are: 14 to 17, 18 to 29, or 30 and over. You don't have to say. Your answer changes how your Finiboo talks, not what is safe to talk about. It is kept in your browser, not in your account, and goes to Anthropic with your messages. You can change it on your Finiboo's page.</p>
         <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. It goes off when you press it again, leave the page, or stay quiet for a while.</p>

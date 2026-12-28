@@ -1,6 +1,8 @@
 /** Talking to a Finiboo: only what they say shows, in a bubble over their head. Below, a box to type or speak in. */
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Link } from "react-router-dom";
 import { greetingMoment, line } from "../../game/budTalk";
+import { toAsk } from "../../game/notes";
 import { useKeyboardRoom } from "../../hooks/useKeyboardRoom";
 import { bubbles, readingTime } from "../../lib/bubbles";
 import { speakCute } from "../../lib/finiBabble";
@@ -8,6 +10,8 @@ import { isNewDay, sinceLast } from "../../game/sinceLast";
 import type { LinkedMood } from "../../hooks/useLinkedMood";
 import { useAccount } from "../../state/accountStore";
 import { useAge } from "../../state/ageStore";
+import { useChatMemory } from "../../state/chatMemoryStore";
+import { keepInAccount } from "../../state/chatMemorySync";
 import { useDojoCareer } from "../../state/dojoStore";
 import { useFriendship } from "../../state/friendshipStore";
 import { AGES, type Age } from "../../world/ages";
@@ -15,20 +19,28 @@ import { pagesAbout } from "../../world/lore";
 import { questionFor } from "../../world/questions";
 import { Helplines, MicIcon, SignInToChat, useBudChat, type BudEnv } from "../TalkToBud";
 
-/** The first thing they say when you turn up. */
-export function useHello() {
+/** The first thing they say when you turn up. If something you told them about is over, they ask how it went, once.
+ *  `heard`: they are awake, so it counts as asked. */
+export function useHello(tokenId: number, heard = true) {
+  const [due] = useState(() => toAsk(useChatMemory.getState().byFini[tokenId], Date.now()));
+  useEffect(() => {
+    keepInAccount();
+    if (!due || !heard) return;
+    const t = window.setTimeout(() => useChatMemory.getState().asked(tokenId, due), 2500);
+    return () => window.clearTimeout(t);
+  }, [due, heard, tokenId]);
   const nickname = useFriendship((s) => s.nickname);
   return useMemo(() => {
-    const greeting = line(greetingMoment(useFriendship.getState().lastSeen));
-    return nickname ? `Hi ${nickname}. ${greeting}` : greeting;
-  }, [nickname]);
+    const greeting = due?.ask ?? line(greetingMoment(useFriendship.getState().lastSeen));
+    return { hello: nickname ? `Hi ${nickname}. ${greeting}` : greeting, asks: !!due };
+  }, [nickname, due]);
 }
 
 /** When it last told you its news, so nothing is news twice. */
 const toldKey = (tokenId: number) => `fini.account.${useAccount.getState().id ?? "guest"}.told.${tokenId}`;
 /** On a new day, what has happened since the last one. Otherwise just hello. */
 function useNews(tokenId: number, linked: LinkedMood) {
-  const hello = useHello(), career = useDojoCareer();
+  const { hello, asks } = useHello(tokenId), career = useDojoCareer();
   const [came] = useState(() => {
     const now = Date.now();
     let told = 0;
@@ -37,15 +49,15 @@ function useNews(tokenId: number, linked: LinkedMood) {
   });
   const fresh = isNewDay(came.lastSeen, came.now);
   // What it is linked to has to be looked up first. If that takes too long, it says something else.
-  const [late, setLate] = useState(false), waiting = fresh && linked.linked && !linked.reading && !linked.error && !late;
+  const [late, setLate] = useState(false), waiting = fresh && !asks && linked.linked && !linked.reading && !linked.error && !late;
   useEffect(() => { const t = window.setTimeout(() => setLate(true), 4000); return () => window.clearTimeout(t); }, []);
   useEffect(() => { if (fresh) try { localStorage.setItem(toldKey(tokenId), String(came.now)); } catch { /* blocked */ } }, [fresh, tokenId, came]);
   const [news, setNews] = useState<string | null>(null);
   // Settled once: a bubble shouldn't start again because a score came in.
   useEffect(() => {
     if (waiting || news !== null) return;
-    setNews(sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
-  }, [waiting, news, tokenId, came, linked, hello]);
+    setNews(asks ? hello : sinceLast({ tokenId, ...came, pages: linked.linked ? pagesAbout(tokenId, linked.diary) : [] }) ?? hello);
+  }, [waiting, news, tokenId, came, linked, hello, asks]);
   return news;
 }
 
@@ -143,6 +155,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
     <>
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
       <div ref={box} className="home-chat">
+        <MayIKeep tokenId={tokenId} name={name} />
         {micNote && <p className="talk-note" role="status">{micNote}</p>}
         {!mayTalk ? <SignInToChat name={name} className="fb-button fb-button--light" /> : wants ? <AgeAsk name={name} onSaid={(said) => {
           useAge.getState().say(said);
@@ -162,6 +175,20 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
         </form>}
       </div>
     </>
+  );
+}
+
+/** Asked once, the first time one of them would like to write something down. Until there's a yes, nothing is kept. */
+function MayIKeep({ tokenId, name }: { tokenId: number; name: string }) {
+  const asking = useChatMemory((s) => (s.may === null && s.asking?.id === tokenId ? s.asking : null)), allow = useChatMemory((s) => s.allow);
+  if (!asking) return null;
+  return (
+    <div className="age-ask keep-ask" role="group" aria-labelledby="keep-ask">
+      <p id="keep-ask"><b>Can {name} remember this?</b></p>
+      <ul>{asking.written.map((w, i) => w.do === "keep" && <li key={i}>{w.text}</li>)}</ul>
+      <div><button type="button" onMouseDown={keep} onClick={() => allow(true)}>Yes</button><button type="button" onMouseDown={keep} onClick={() => allow(false)}>No thanks</button></div>
+      <small>If you say yes, your Finiboos keep short notes about what you tell them. <Link to="/memory">Read, change or delete them</Link> any time.</small>
+    </div>
   );
 }
 
