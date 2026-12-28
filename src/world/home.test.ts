@@ -1,10 +1,13 @@
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MAX_ENERGY, PANTRY_SNACKS } from "../game/energy";
 import type { Door } from "./account";
 import { apply, cleanHome, closeness, dayOf, deed, emptyHome, favouriteFood, feedsLeft, giftNow, jobsFor, JOBS, newHome, type Act, type Home } from "./home";
 import { act, alone, joinHome, leaveHome, saveHome, settle, shown, type Kept } from "./homeSync";
 
 const T = Date.parse("2026-12-27T12:00:00Z"), DAY = 864e5;
+// Joining an account is stamped with the real time, so the clock stands still at T whatever day the tests run.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: T }); });
+afterEach(() => { vi.useRealTimers(); });
 const PIP = 1077;
 const run = (h: Home, ...acts: Act[]) => acts.reduce((x, a) => apply(x, deed(a, T)).home, h);
 const other = (Object.keys(PANTRY_SNACKS) as (keyof typeof PANTRY_SNACKS)[]).find((k) => k !== "picnic" && k !== favouriteFood(PIP))!;

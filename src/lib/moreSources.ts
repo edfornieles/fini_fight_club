@@ -5,7 +5,9 @@ import type { DiaryEntry, MoodReading, MoodSource } from "./moodSources";
 import type { FiniLiveMood } from "./finiMood";
 import type { Money } from "../components/three/money/moods";
 import { against, clamp, moves } from "./form";
+import { moonAt, shapeOf } from "./moon";
 import { tooHeavy } from "./tooHeavy";
+export { moonAt };
 
 const DAY = 864e5;
 async function getJson(url: string): Promise<any> {
@@ -60,19 +62,11 @@ export const coin: MoodSource = {
 
 /* ------------------------------------------------------------------ the Moon */
 const rad = Math.PI / 180;
-/** How much of it is lit, 0 to 1, and whether it is growing. Good to about a hundredth (Meeus, Astronomical Algorithms, chapter 48). */
-export function moonAt(at: number): { lit: number; growing: boolean } {
-  const t = (at / DAY + 2440587.5 - 2451545) / 36525;
-  const D = (297.8501921 + 445267.1114034 * t) % 360, M = (357.5291092 + 35999.0502909 * t) % 360, m = (134.9633964 + 477198.8675055 * t) % 360, s = (x: number) => Math.sin(x * rad);
-  const i = 180 - D - 6.289 * s(m) + 2.1 * s(M) - 1.274 * s(2 * D - m) - 0.658 * s(2 * D) - 0.214 * s(2 * m) - 0.11 * s(D);
-  return { lit: (1 + Math.cos(i * rad)) / 2, growing: (((180 - i) % 360) + 360) % 360 < 180 };
-}
 /** Days until it is next full. */
 export function toFull(at: number): number {
   for (let h = 0; h < 30 * 24; h++) if (moonAt(at + h * 36e5).growing && !moonAt(at + (h + 1) * 36e5).growing) return h / 24;
   return 0;
 }
-const shapeOf = ({ lit, growing }: { lit: number; growing: boolean }) => lit > 0.97 ? "full" : lit < 0.03 ? "new" : lit > 0.45 && lit < 0.55 ? "half" : growing ? "growing" : "shrinking";
 export function moonReading(at = Date.now()): MoodReading {
   const m = moonAt(at), is = shapeOf(m), full = Math.round(toFull(at)), per = Math.round(m.lit * 100);
   const next = is === "full" ? "It's full tonight" : full < 1 ? "It's full by tomorrow" : `Full in ${full} ${full === 1 ? "day" : "days"}`;

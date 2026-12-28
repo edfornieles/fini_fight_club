@@ -162,7 +162,7 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
 
       {step === "hold" && (
         <section className="soul__panel" aria-live="polite">
-          <h2 ref={heading} tabIndex={-1}>{failed ? "I looked everywhere. Nothing." : reading ? reading.now ?? plain(reading.headline) : `${name} is looking`}</h2>
+          <h2 ref={heading} tabIndex={-1}>{failed ? "I looked everywhere. Nothing." : reading ? brief(reading.now ?? plain(reading.headline)) : `${name} is looking`}</h2>
           {failed ? <button type="button" className="fb-button soul__go" onClick={again}>Try another</button> : <Hold hold={hold} still={still} ready={!!reading} label={`Hold to let ${soul.ask ? "it" : soul.it} in`} onDone={begin} />}
           <div className="soul__quiet">{!failed && <button type="button" onClick={again}>Something else</button>}{credit && <a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a>}</div>
         </section>
@@ -179,6 +179,8 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
   );
 }
 const NOTHING = {};
+/** Room for two lines under the glass. The rest comes home with it. */
+const brief = (said: string) => said.length > 70 ? said.match(/^.+?[.!?](?= )/)?.[0] ?? said : said;
 const shortly = (r: MoodReading | null) => (r?.subject ?? "it").replace(/^The /, "the ");
 
 /** Fills while you hold it, and empties if you let go. Enter, Space and screen readers only have to press. */

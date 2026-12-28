@@ -15,6 +15,7 @@ import { type StarApi, Starry } from "../../../src/components/three/weather/Star
 import { Butterfly, type Flight, Sunny } from "../../../src/components/three/weather/Sunny";
 import { Windy } from "../../../src/components/three/weather/Windy";
 import { isDark } from "../../../src/lib/dayparts";
+import { moonAt, shapeOf } from "../../../src/lib/moon";
 import { BASK, BORED, BREATHE, CANTWAIT, CHEER, COCOA, COSY, DROWSY, FRET, GALE, GAZE, GIGGLE, HELLO, HUM, KNOCK, MARCH, MOOD_CLIP, MOONCUP, NOD, PLOP, SIP, STRETCH, SURPRISE, TILTS, TWIRL, WASH, WAVE, WELCOME, WISH, YAWN } from "./clips";
 import { calm, type Life, passed } from "./life";
 import { FACES } from "./MoneyLife";
@@ -22,6 +23,12 @@ import { haptic, type Mood } from "./native";
 import { lantern, steaming } from "./props";
 import { ambience, sound, type Weather } from "./sound";
 import { bigMug, calendar, cushion, glass, type Leaf, stump } from "./soulThings";
+
+/** Growing covers everything from a sliver to nearly full, so if that is how the Moon really is, it is drawn as it really is. */
+function tonight(soul: Soul) {
+  const is = STATES[soul], m = moonAt(Date.now());
+  return soul === `moon${shapeOf(m)}` ? { ...is, moon: Math.acos(2 * m.lit - 1) * (m.growing ? 1 : -1) } : is;
+}
 
 type Play = { clip: string; secs?: number };
 const JUMPS: Play = { clip: GIGGLE, secs: 5.6 }, CHEERS: Play = { clip: CHEER }, WAVES: Play = { clip: WAVE }, GASPS: Play = { clip: SURPRISE, secs: 2.6 }, LAUGHS = MOOD_CLIP.happy;
@@ -83,7 +90,7 @@ const thirsty = (s: Soul) => [...DAYS[s].first, ...DAYS[s].then].some((p) => p.c
 export const isWrapped = (s: Soul) => STATES[s].setting === "nook" || STATES[s].setting === "drowsy" || s === "grave";
 
 export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has dropped in, and is standing at its side. */ company: boolean; /** Only the place, for backgrounds. */ empty: boolean }) {
-  const { actor, phase, holding, tucked, still, living, burst, sees, soul, gust, company, empty } = life, is = DAYS[soul], at = STATES[soul], dark = isDark(phase), set = at.setting;
+  const { actor, phase, holding, tucked, still, living, burst, sees, soul, gust, company, empty } = life, is = DAYS[soul], at = useMemo(() => tonight(soul), [soul]), dark = isDark(phase), set = at.setting;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), since = useMemo(() => ({ value: 1e6 }), []), full = useMemo(() => ({ value: 0 }), []), lit = useMemo(() => ({ value: 0 }), []);
   const puff = useRef<PuffApi>(null), tap = useRef<TapApi>(null), star = useRef<StarApi>(null), glow = useRef<PointLight>(null), fly = useRef<Flight>({ to: new Vector3(1.4, 2, 0), sits: false });
   const cup = useRef<Group>(null), moon = useRef<Group>(null), stand = useRef<Group>(null), post = useRef<Group>(null), seat = useRef<Group>(null), lamp = useRef<Group>(null), passing = useRef<Mesh>(null);
