@@ -15,7 +15,8 @@ import { useEnergy } from "../state/energyStore";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
-import { supabase } from "../lib/supabase";
+import { freeLeft, useFreeChats } from "../state/freeChats";
+import { isOnline, supabase } from "../lib/supabase";
 import { SignInDialog } from "./SignInDialog";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { roster } from "../game/run/roster";
@@ -69,7 +70,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   /** The same, known at once: an older bubble finishing must not open the microphone while they think. */
   const busy = useRef(false);
   const setThinking = (on: boolean) => { busy.current = on; show(on); };
-  const signedIn = useAccount((s) => !!s.email);
+  const signedIn = useAccount((s) => !!s.email), free = useFreeChats(freeLeft);
   const points = useFriendPoints(tokenId);
   const nickname = useFriendship((s) => s.nickname);
   const career = useDojoCareer();
@@ -152,9 +153,19 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
         if (data.silent) { setThinking(false); talk.current?.resume(); return; }
         reply = data.text ?? "";
         if (data.left === 10 || (data.left > 0 && data.left <= 3)) setMicNote(`${data.left} ${data.left === 1 ? "message" : "messages"} left today.`);
+        // Only real answers have a `left`; it is null for a guest.
+        if (data.left === null) {
+          const more = useFreeChats.getState().use();
+          setMicNote(more ? `${more} free ${more === 1 ? "message" : "messages"} left.` : "");
+          if (!more) talk.current?.stop();
+        }
         if (data.remember) useChatMemory.getState().learn(tokenId, data.remember);
       } else if (r.status === 429) { reply = ENOUGH; talk.current?.stop(); }
-      else if (r.status === 401) { talk.current?.stop(); reply = "You've been signed out. Log in again and we'll carry on."; }
+      else if (r.status === 401) {
+        talk.current?.stop();
+        if (auth.session) reply = "You've been signed out. Log in again and we'll carry on.";
+        else { useFreeChats.getState().shutToday(); reply = "I'm out of free chats today. Log in and we'll carry on."; }
+      }
     } catch { /* offline: use the built-in replies */ }
     setThinking(false);
     if (!reply) reply = replyTo(t);
@@ -195,7 +206,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
   }, []);
 
   return {
-    signedIn, answer, listen, phase, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false),
+    /** Signed in, or with a free answer to go. */ mayTalk: isOnline && (signedIn || free > 0), answer, listen, phase, heard, micNote, thinking, canListen: !!Recognition, care, closeCare: () => setCare(false),
     /** The answer has been read, so it's their turn to talk. */
     yourTurn: () => { if (!busy.current) talk.current?.resume(); },
   };
@@ -214,13 +225,13 @@ export function Helplines({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Chatting needs a free account, so there can be a fair daily limit. */
+/** After a few free messages, chatting needs a free account, so there can be a fair daily limit. */
 export function SignInToChat({ name, className }: { name: string; className?: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), met = useFreeChats((s) => s.used > 0);
   return (
     <>
-      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>Log in to talk to {name}</button>
-      {open && <SignInDialog why={`Log in and ${name} can talk back. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
+      <button type="button" className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>Log in to {met ? "keep talking" : "talk"} to {name}</button>
+      {open && <SignInDialog why={`Log in and ${name} can ${met ? "carry on" : "talk back"}. It's free, and up to 50 messages a day.`} onClose={() => setOpen(false)} />}
     </>
   );
 }
