@@ -285,3 +285,9 @@
   .race-glitter i, .race-go::after, .race-shout, .race-panel, .race-title, .race-place, .race-tip, .race-sheet[open], .race-drift.is-calling, .race-courses .is-new, .race-wheel.is-teaching i { animation: none !important; }
   .race-glitter:not(.is-falling) i { opacity: 0.8; }
 }
+
+/* Racing a friend who is there now. */
+.race-top.is-live { justify-content: center; }
+.race-panel .race-top.is-live { position: static; }
+.race-place.is-words { font-size: clamp(64px, 19vw, 150px); }
+.rally .race-leave { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 8px rgba(22, 18, 29, 0.7); }

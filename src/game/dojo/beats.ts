@@ -32,14 +32,17 @@ let speed = (() => { try { const n = Number(localStorage.getItem(SPEED_KEY)); re
 /** Below 1 while a moment is shown again slowly. */
 let slow = 1;
 export const setSlow = (n: number) => { slow = n; };
-export const playbackSpeed = () => speed * slow;
+/** Two people watching the same battle see it at the same pace. */
+let steady = false;
+export const setSteady = (on: boolean) => { steady = on; };
+export const playbackSpeed = () => (steady ? 1 : speed) * slow;
 export const chosenSpeed = () => speed;
 export function setPlaybackSpeed(n: number) {
   speed = n === 2 || n === 3 ? n : 1;
   try { localStorage.setItem(SPEED_KEY, String(speed)); } catch { /* private mode */ }
 }
 /** Seconds of battle time since `start` (a performance.now() mark). */
-export const beatClock = (start: number) => ((performance.now() - start) / 1000) * speed * slow;
+export const beatClock = (start: number) => ((performance.now() - start) / 1000) * playbackSpeed();
 
 /** Seconds. Each shot charges, flies, then lands before the next one starts. */
 export const SHOT = 1.4;

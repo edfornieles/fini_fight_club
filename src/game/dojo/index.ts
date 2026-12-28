@@ -221,18 +221,19 @@ function snap(u: RuntimeUnit): DojoUnit {
   };
 }
 
-/** `big` is your one big move. Everything up to the moment it was made plays out exactly as it did without it. */
-export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], seed: number, big?: BigMove): DojoBattleResult {
+/** `big` is your one big move, and `theirs` a friend's when you play live. Everything up to the moment one was made
+ *  plays out exactly as it did without it. */
+export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], seed: number, big?: BigMove, theirs?: BigMove): DojoBattleResult {
   // A little luck: a few hits land 1 harder or 1 softer. Seeded, so a replay plays out the same,
   // but the same two teams don't always end the same way, and good prep shifts the odds.
   // Each roll depends only on the seed, the attacker and how many times it has swung, so the
   // same match reads the same from either side, and a mirror match stays a draw.
-  const swings = new Map<number, number>();
+  const swings = { you: new Map<number, number>(), them: new Map<number, number>() };
   // Seed 0 means no luck at all: the exact rules, for tests and puzzles that must be exact.
-  const luckFor = (id: number) => {
+  const luckFor = (side: "you" | "them", id: number) => {
     if (seed === 0) return 50;
-    const n = (swings.get(id) ?? 0) + 1;
-    swings.set(id, n);
+    const n = (swings[side].get(id) ?? 0) + 1;
+    swings[side].set(id, n);
     let h = Math.imul(seed ^ Math.imul(id, 2654435761) ^ Math.imul(n, 40503), 2246822519) >>> 0;
     h ^= h >>> 15; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 13;
     return (h % 100) + 1;
@@ -363,12 +364,12 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
   };
 
   /** A normal attack, or a Mega if this Fini has lasted long enough. */
-  const strike = (u: RuntimeUnit, foe: RuntimeUnit, mult: number, mega: boolean, move?: BigMove["kind"]) => {
+  const strike = (u: RuntimeUnit, foe: RuntimeUnit, mult: number, mega: boolean, all = false, blocked = false) => {
     const burst = u.burstNow ? 2 : 1;
     u.burstNow = false;
-    const roll = luckFor(u.tokenId);
+    const roll = luckFor(sideOf(u), u.tokenId);
     const swing = roll <= 15 ? 1 : roll > 88 ? -1 : 0;
-    return applyDamage(u, foe, Math.max(1, u.atk * ((mega ? MEGA_POWER : 1) + (move === "strike" ? BIG_POWER : 0)) * burst + swing), mult, "", mega, move === "block");
+    return applyDamage(u, foe, Math.max(1, u.atk * ((mega ? MEGA_POWER : 1) + (all ? BIG_POWER : 0)) * burst + swing), mult, "", mega, blocked);
   };
 
   pushFrame();
@@ -416,7 +417,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     return true;
   };
 
-  let moved = false;
+  /** Each side's big move, until it has been spent. */
+  const waiting = [big, theirs];
   for (let turn = 0; turn < 60; turn++) {
     const a = you.find((u) => u.hp > 0);
     const b = them.find((u) => u.hp > 0);
@@ -479,12 +481,17 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     // Both blows land at the same moment, so whether each is a Mega is settled before either.
     const from = [a, b].map((u) => (u.sparks >= MEGA_FULL ? 0 : u.sparks + (u.fill ?? MEGA_FILL)));
     const first = hits.length;
-    const move: BigMove["kind"] | undefined = big && !moved && frames.length > big.after ? big.kind : undefined;
-    moved ||= !!move;
-    const dealtA = strike(a, b, mA, a.sparks >= MEGA_FULL, move === "strike" ? move : undefined);
-    if (move === "strike") hits[first].big = move;
+    const [moveA, moveB] = waiting.map((m, i) => {
+      if (!m || frames.length <= m.after) return undefined;
+      waiting[i] = undefined;
+      return m.kind;
+    });
+    // What reaches the other: everything they have, unless it is stopped.
+    const dealtA = strike(a, b, mA, a.sparks >= MEGA_FULL, moveA === "strike", moveB === "block");
+    if (moveA === "strike" && moveB !== "block") hits[first].big = moveA;
     const second = hits.length;
-    const dealtB = strike(b, a, mB, b.sparks >= MEGA_FULL, move === "block" ? move : undefined);
+    const dealtB = strike(b, a, mB, b.sparks >= MEGA_FULL, moveB === "strike", moveA === "block");
+    if (moveB === "strike" && moveA !== "block") hits[second].big = moveB;
     const slip = (u: RuntimeUnit, dealt: number) => (!u.steady && dealt >= u.maxHp * BAD_HURT ? MEGA_SLIP : 0);
     const slipA = slip(a, dealtB), slipB = slip(b, dealtA);
     // For the screen: the first blow fills one bar and may knock the other, then the second does.

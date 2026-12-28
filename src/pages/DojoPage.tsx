@@ -32,6 +32,11 @@ import { turningPoint } from "../game/dojo/turning";
 import { DailyEnd } from "../components/battle/DailyEnd";
 import { TeamUpBook, TeamUpButton } from "../components/battle/TeamUpBook";
 import { squadKey, starsForBattle } from "../state/dojoStore";
+import { useLiveBattle } from "../hooks/useLiveBattle";
+import type { LivePlay } from "../game/dojo/live";
+import type { Port } from "../live/useTable";
+import { LiveNote, liveTitle } from "../components/battle/LiveBits";
+import { LiveScore } from "../components/versus/LiveScore";
 /**
  * Cozy Dojo (`/run`) — full-screen 3D camp & battle arena.
  *
@@ -224,6 +229,7 @@ function CoachDetail({ unit, index }: { unit: DojoUnit; index: number }) {
   );
 }
 
+const fightingLive = (run: DojoRun, at: number) => run.phase === "battle" && at < run.battle!.frames.length - 1;
 /** Extra seconds before a Mega lands, while you still have your big move. */
 const BREATH = 2;
 /** How fast the deciding moment is shown again. */
@@ -496,16 +502,19 @@ function SpeedButton() {
   );
 }
 
-function Tournament() {
+/** `port` is there when this is a battle with a friend who is there now. */
+export function Tournament({ port }: { port?: Port<LivePlay> }) {
   const starters = useAccount((s) => s.starters);
   const names = useFiniNames((s) => s.namesByToken);
   const teamName = useTeamStore((s) => s.teamName);
   const { owner, cup, save, recordBattleResult, unsaved, teamUps, daily, resting } = useDojoCareer();
   const [initial] = useState(() => newDojoRun(Math.floor(Math.random() * 2147483647), starters, names));
   const compatible = cup && (!starters || starters.every((id) => yours(cup).some((u) => u.tokenId === id)));
-  const [practice, practiceWith] = useState<Practice | null>(null);
+  const [practice, practiceWith] = useState<Practice | null>(() => (port ? { run: initial, live: true } : null));
   const chosen = compatible ? cup : (resting[squadKey(initial)] ?? initial);
-  const run = practice?.run ?? chosen;
+  /** A battle with a friend who is there now. */
+  const live = useLiveBattle(port, port?.own ?? []);
+  const run = live?.run ?? practice?.run ?? chosen;
   useEffect(() => {
     const live = useDojoCareer.getState();
     // A very quick tap can enter a cup before this first save runs; never write over that newer cup.
@@ -516,6 +525,7 @@ function Tournament() {
     save({ cup: chosen, resting: parked });
   }, [compatible, owner, cup, chosen, resting, save]);
   const setRun = (next: DojoRun) => {
+    if (live) return live.lineUp(next);
     if (!practice) return save({ cup: next });
     practiceWith({ ...practice, run: next });
     if (practice.daily && daily) save({ daily: { ...daily, run: next } });
@@ -544,6 +554,7 @@ function Tournament() {
   /** Who got a snack this round, so giving, undoing and giving again counts once. */
   const treated = useRef(new Set<number>());
   function switchMode(next: Practice | null) {
+    if (port) return port.leave();
     setSelectedSlot(null);
     meet(false);
     // Coming back from trying a lost battle again: that battle is over, so it doesn't play a second time.
@@ -575,7 +586,7 @@ function Tournament() {
   }, []);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   // A battle already watched to the end opens on its result after a reload instead of replaying.
-  const watchedKey = run.battle ? `fini-dojo-watched:${run.round}:${run.wins}:${run.battle.frames.length}` : "";
+  const watchedKey = run.battle && !live ? `fini-dojo-watched:${run.round}:${run.wins}:${run.battle.frames.length}` : "";
   const [frameIdx, setFrameIdx] = useState(() =>
     run.phase === "battle" && run.battle && localStorage.getItem(watchedKey) ? run.battle.frames.length - 1 : 0,
   );
@@ -589,8 +600,19 @@ function Tournament() {
   const turn = useMemo(() => (run.phase === "battle" && run.battle ? turningPoint(run.battle) : null), [run.phase, run.battle]);
 
   const playing = run.phase === "battle" ? run.battle?.frames[frameIdx] : undefined;
-  /** Somebody's next attack is a Mega and your big move is still there: a breath to think. */
-  const tense = !!playing && frameIdx > 0 && !run.big && [playing.you, playing.them].some((side) => (side.find((u) => u.hp > 0)?.sparks ?? 0) >= MEGA_FULL);
+  /** A live battle starts from its beginning, or from where a reload left it. */
+  const bout = !!live?.bout;
+  useEffect(() => {
+    if (!bout || !live) return;
+    const last = live.run.battle!.frames.length - 1, at = Math.min(live.mine.at, last);
+    setFrameIdx(at);
+    setAgain(at === last ? "seen" : "no");
+    setSelectedSlot(null);
+    lift(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bout]);
+  /** Somebody's next attack is a Mega and there is a big move left: a breath to think. Both phones wait alike. */
+  const tense = !!playing && frameIdx > 0 && !(live ? live.spent : run.big) && [playing.you, playing.them].some((side) => (side.find((u) => u.hp > 0)?.sparks ?? 0) >= MEGA_FULL);
   const began = useRef({ playing, at: performance.now() });
   useEffect(() => {
     if (run.phase !== "battle" || !run.battle) return;
@@ -600,11 +622,19 @@ function Tournament() {
     const long = ((beatSeconds(frames[frameIdx], frameIdx, frames[frameIdx - 1]) + (tense ? BREATH : 0)) * 1000) / playbackSpeed();
     // Making your big move changes what comes next, not how far this moment has got.
     const t = setTimeout(
-      () => setFrameIdx((i) => Math.min(frames.length - 1, i + 1)),
+      () => (step.current ? step.current(frameIdx + 1) : setFrameIdx((i) => Math.min(frames.length - 1, i + 1))),
       Math.max(300, long - (performance.now() - began.current.at)),
     );
     return () => clearTimeout(t);
   }, [run.phase, run.battle, frameIdx, playing, tense]);
+
+  /** Playing live, the next moment waits until both have seen this one. */
+  const step = useRef<((at: number) => void) | null>(null);
+  step.current = live ? live.reach : null;
+  const onward = !!live && fightingLive(run, frameIdx) && live.mayShow(frameIdx + 1);
+  useEffect(() => {
+    if (onward) setFrameIdx((i) => i + 1);
+  }, [onward, frameIdx]);
 
   /** The cup to open next. After a loss that is the same one again. */
   function startNew(next?: Tier) {
@@ -644,6 +674,7 @@ function Tournament() {
 
   function fight() {
     lift(null);
+    if (live) return live.ready(true);
     setLastGift(null);
     treated.current.clear();
     // A cup battle needs a proper entry (energy paid, gear worn). Friendlies are practice runs.
@@ -659,6 +690,7 @@ function Tournament() {
 
   function bigMove(kind: BigMove["kind"]) {
     chargeSound();
+    if (live) return live.move(kind, frameIdx);
     setRun(stepDojo(run, { type: "big", move: { kind, after: frameIdx } }));
   }
 
@@ -667,6 +699,7 @@ function Tournament() {
 
   function advance() {
     if (!run.battle) return;
+    if (live) return live.next();
     if (practice?.daily && daily) {
       const go = goOn({ ...daily, run });
       save({ daily: go });
@@ -721,6 +754,20 @@ function Tournament() {
   const beat = useDojoBeat(frame, run.battle?.frames[at - 1], !fighting || at === 0 || again === "seen");
   const battleDone = !!run.battle && frameIdx >= run.battle.frames.length - 1;
   const watching = fighting && !battleDone;
+  const finish = live?.finish, outcome = run.battle?.outcome;
+  useEffect(() => {
+    if (finish && battleDone && outcome) finish(outcome);
+  }, [finish, battleDone, outcome]);
+  const [waving, setWaving] = useState<{ you?: boolean; them?: boolean }>({});
+  const waveFrom = useCallback((side: "you" | "them") => {
+    setWaving((w) => ({ ...w, [side]: true }));
+    return setTimeout(() => setWaving((w) => ({ ...w, [side]: false })), 2600);
+  }, []);
+  const theirWaves = live?.waves ?? 0, wavesSeen = useRef(theirWaves);
+  useEffect(() => {
+    if (theirWaves > wavesSeen.current) waveFrom("them");
+    wavesSeen.current = theirWaves;
+  }, [theirWaves, waveFrom]);
   const nextBeat = () => (again === "now" ? endReplay() : setFrameIdx((i) => Math.min(run.battle!.frames.length - 1, i + 1)));
   const endReplay = useCallback(() => {
     setSlow(1);
@@ -865,7 +912,9 @@ function Tournament() {
   const final = inCup && run.round >= TOTAL_ROUNDS;
   const over = fighting && battleDone && beat.settled && again === "seen";
   const inHand = lifted === null ? undefined : run.bag[lifted];
-  const stake = practice?.retry
+  const stake = live
+    ? liveTitle(live).text
+    : practice?.retry
     ? "The same battle again, for nothing. What would you change?"
     : practice && !isDaily
     ? "Just for fun. Nothing to lose."
@@ -903,14 +952,17 @@ function Tournament() {
             setSelectedSlot(null);
             setRun(stepDojo(run, { type: "move", from, to }));
           }}
+          waving={live ? waving : undefined}
         />
       </Suspense>
-      {(watching || again === "now") && <div className="fight-tap" aria-hidden="true" onClick={nextBeat} />}
+      {(live ? again === "now" : watching || again === "now") && <div className="fight-tap" aria-hidden="true" onClick={nextBeat} />}
 
       <header className="fight-top">
-        <Link to="/start" className="fight-chip" aria-label={`Back to ${teamName}`}>
-          <Back />
-        </Link>
+        {!live && (
+          <Link to="/start" className="fight-chip" aria-label={`Back to ${teamName}`}>
+            <Back />
+          </Link>
+        )}
         {(!practice || isDaily) && (
           <ol className="fight-path" aria-label={`${isDaily ? "Cup of the day" : `${tournament.name} Cup`}, battle ${run.round} of ${TOTAL_ROUNDS}`}>
             {Array.from({ length: TOTAL_ROUNDS }, (_, i) => (
@@ -918,7 +970,14 @@ function Tournament() {
             ))}
           </ol>
         )}
-        {fighting ? (
+        {live && <LiveScore score={live.score} />}
+        {live?.here ? (
+          <button type="button" className="fight-chip" onClick={() => { live.wave(); waveFrom("you"); }}>
+            Wave
+          </button>
+        ) : live ? (
+          <span />
+        ) : fighting ? (
           <SpeedButton />
         ) : (
           <button type="button" className="fight-chip" aria-label="How it works" onClick={() => guide.current?.showModal()}>
@@ -979,7 +1038,7 @@ function Tournament() {
       )}
       {!fighting && (
         <div className="fight-title">
-          <h1>{final ? bossFor(run.tier).unit.name : run.rivalLabel}</h1>
+          <h1>{live ? liveTitle(live).title : final ? bossFor(run.tier).unit.name : run.rivalLabel}</h1>
           <p>{stake}</p>
         </div>
       )}
@@ -987,7 +1046,7 @@ function Tournament() {
         <div className="fight-title is-big" role="status">
           <h1>{scored === "you" ? "You won!" : scored === "them" ? "They won" : "A draw"}</h1>
           <p>
-            {practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run)} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
+            {live ? (live.keen ? "Your friend is ready for the next one." : live.here ? "" : "Your friend has gone.") : practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run)} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
           </p>
           {turn && <p className="is-turn">Where it turned: {turn.line}</p>}
         </div>
@@ -999,17 +1058,22 @@ function Tournament() {
       {over ? (
         <div className="fight-foot">
           {!practice && !recap && <BattleBud team={run.team} moment={scored === "you" ? "won" : "lost"} />}
-          {scored === "them" && !isDaily && run.before !== undefined && (
+          {scored === "them" && !isDaily && !live && run.before !== undefined && (
             <button type="button" className="fb-button is-star" onClick={practice && !practice.retry ? () => setRun({ ...run, phase: "camp", battle: undefined, big: undefined, seed: run.before! }) : tryAgain}>
               Try that battle again
             </button>
           )}
-          <button type="button" className="fb-button fb-button--light" onClick={advance}>
-            {practice && !isDaily ? "Back to the cup" : isDaily && final ? "See how you did" : final && scored !== "them" ? "Lift the trophy" : scored === "them" && !isDaily && (final || run.hearts === 1) ? "Continue" : "Next battle"}
+          <button type="button" className={`fb-button ${live ? "is-star" : "fb-button--light"}`} onClick={advance}>
+            {live ? "Next" : practice && !isDaily ? "Back to the cup" : isDaily && final ? "See how you did" : final && scored !== "them" ? "Lift the trophy" : scored === "them" && !isDaily && (final || run.hearts === 1) ? "Continue" : "Next battle"}
           </button>
           <button type="button" className="fight-link" aria-expanded={recap} onClick={() => expand(!recap)}>
             {recap ? "Close" : "What happened?"}
           </button>
+          {live && (
+            <button type="button" className="fight-link" onClick={() => switchMode(null)}>
+              Leave
+            </button>
+          )}
         </div>
       ) : again === "now" ? (
         <div className="fight-foot">
@@ -1020,7 +1084,7 @@ function Tournament() {
         </div>
       ) : fighting ? (
         <div className="fight-foot">
-          <button type="button" className="fight-says" aria-live="polite" onClick={nextBeat}>
+          <button type="button" className="fight-says" aria-live="polite" onClick={live ? undefined : nextBeat}>
             {unsaved ? "Your progress can't be saved on this device." : handoff || statusLine}
           </button>
           <div className={`big-moves${tense && beat.settled && watching ? " is-now" : ""}`}>
@@ -1049,16 +1113,20 @@ function Tournament() {
               )
             )}
           </div>
-          <button
-            type="button"
-            className="fight-link"
-            onClick={() => {
-              setAgain("seen");
-              setFrameIdx(run.battle!.frames.length - 1);
-            }}
-          >
-            Skip to the end
-          </button>
+          {live ? (
+            <LiveNote live={live} />
+          ) : (
+            <button
+              type="button"
+              className="fight-link"
+              onClick={() => {
+                setAgain("seen");
+                setFrameIdx(run.battle!.frames.length - 1);
+              }}
+            >
+              Skip to the end
+            </button>
+          )}
         </div>
       ) : (
         <div className="fight-foot">
@@ -1131,13 +1199,17 @@ function Tournament() {
                 }}
               />
             )}
-            <button type="button" className="fb-button is-star" onClick={fight}>
-              Battle
+            <button type="button" className="fb-button is-star" disabled={live?.mine.ready} onClick={fight}>
+              {live ? "Ready" : "Battle"}
             </button>
           </div>
-          {practice ? (
+          {live?.mine.ready && live.here && !live.theirs?.ready ? (
+            <button type="button" className="fight-link" onClick={() => live.ready(false)}>
+              Change something
+            </button>
+          ) : practice ? (
             <button type="button" className="fight-link" onClick={() => switchMode(null)}>
-              {isDaily ? "Carry on later" : "Back to the cup"}
+              {live ? "Leave" : isDaily ? "Carry on later" : "Back to the cup"}
             </button>
           ) : (
             invited && <DojoClub cup={run} play={switchMode} className="fight-link" />

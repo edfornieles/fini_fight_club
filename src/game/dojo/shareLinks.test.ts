@@ -2,7 +2,7 @@ import { roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
-import { sharePath } from "./shareLinks";
+import { readLive, sharePath } from "./shareLinks";
 // @ts-expect-error plain JS, shared with the Vercel functions
 import { FINIS, readShare, teamIds } from "../../../api/_lib/share.js";
 // @ts-expect-error plain JS
@@ -57,5 +57,21 @@ describe("daily Discord post", () => {
   });
   it("refuses callers without the secret", async () => {
     expect((await GET(new Request("https://fini.boo/api/daily"))).status).toBe(401);
+  });
+});
+
+describe("live battle links", () => {
+  const code = "abcdefgh23", team = snapshot(newDojoRun(4).team);
+  it("lead to the same room, with the team in case nobody is there", () => {
+    expect(sharePath(`/live/${code}/${team}`)).toBe(`/versus#${code}/${team}`);
+    expect(readLive(`#${code}/${team}`)).toEqual({ code, team });
+    expect(readLive(`#${code}`)).toEqual({ code, team: undefined });
+    expect(q(`live=${code}&code=${encodeURIComponent(team)}`).to).toBe(`/versus#${code}/${team}`);
+    expect(q(`live=${code}`).to).toBe(`/versus#${code}`);
+  });
+  it("ignore anything else", () => {
+    expect(readLive("#short")).toBeNull();
+    expect(readLive(`#${code}/"><script>`)).toBeNull();
+    expect(q(`live="><script>&code=${encodeURIComponent(team)}`).to).toBe("/versus");
   });
 });

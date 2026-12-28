@@ -3,6 +3,8 @@ import { friendly, readSnapshot } from "../game/dojo/challenges";
 import { teamLink } from "../game/dojo/shareLinks";
 import { useDojoCareer } from "../state/dojoStore";
 import type { DojoRun } from "../game/dojo";
+import { Link } from "react-router-dom";
+import { newCode } from "../live/room";
 
 /** A battle outside your own cup. */
 export type Practice = {
@@ -11,6 +13,8 @@ export type Practice = {
   daily?: true;
   /** A battle just lost, once more, for nothing. */
   retry?: true;
+  /** With a friend who is there now. */
+  live?: true;
 };
 export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Practice) => void; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,8 +54,11 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
               Close
             </button>
           </header>
-          <p>One friendly battle. Your cup stays saved.</p>
-          <h3>Challenge a friend</h3>
+          <p>Send a link and play together, now. Battles, races, or first to three.</p>
+          <Link className="fb-button is-star" to={`/versus#${newCode()}`}>
+            Play live
+          </Link>
+          <h3>When they can’t play now</h3>
           <p>
             Copy your current order, stats, moves and gear. Names stay private. Friends can paste the code on
             their own game.

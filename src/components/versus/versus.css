@@ -1,0 +1,9 @@
+p.live-score { display: flex; align-items: center; gap: 7px; min-height: 44px; margin: 0; padding: 0 12px; border-radius: var(--fb-radius-small); background: var(--fb-over); color: #fff; font: 600 15px/1 var(--fb-font); }
+p.live-score b { font-size: 20px; }
+.versus-score { display: flex; justify-content: center; align-items: baseline; gap: 14px; margin: 0; font-size: 18px; font-weight: 600; }
+.versus-score b { font-size: 52px; line-height: 1; letter-spacing: -0.04em; }
+@media (max-height: 700px) {
+  .fight-title .versus-score { margin-top: 4px; }
+  .versus-score b { font-size: 38px; }
+  .versus-score + p { margin-top: 2px; font-size: 16px; }
+}

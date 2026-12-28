@@ -28,6 +28,11 @@ import { launch, clock, laps, newRace, step } from "../game/rally/race";
 import { length, courses, type Track } from "../game/rally/course";
 import { edgeOf, edgeWords, freshen } from "../world/edge";
 import { Circuit } from "../components/rally/Circuit";
+import { LiveScore } from "../components/versus/LiveScore";
+import { duelTrack, type RacePlay } from "../game/rally/duel";
+import { useDuel } from "../hooks/useDuel";
+import { GAMES } from "../live/table";
+import type { Port } from "../live/useTable";
 import "./rally.css";
 
 type Mode = "menu" | "count" | "driving" | "paused" | "results";
@@ -61,30 +66,32 @@ const mapBox = (track: Track) => {
   return `${minX - pad} ${minZ - pad} ${maxX - minX + pad * 2} ${maxZ - minZ + pad * 2}`;
 };
 
-export function RallyPage() {
+/** `port` is there when this is a race against a friend who is there now. */
+export function RallyPage({ port }: { port?: Port<RacePlay> }) {
   const account = useAccount((s) => s.id),
     starters = useAccount((s) => s.starters);
   const { load, bestBud, accountId } = useBestBud();
   useEffect(() => {
     if (accountId !== account) load(account);
   }, [load, account, accountId]);
-  const team = (starters ?? []).flatMap((id) => roster.filter((f) => f.tokenId === id));
+  const team = (port?.own ?? starters ?? []).flatMap((id) => roster.filter((f) => f.tokenId === id));
   const favorite = account === accountId ? bestBud : null;
   return (
     <Rally
       key={JSON.stringify([account, starters, favorite])}
       team={team}
       favorite={favorite}
-      owner={team.length ? (account ?? "guest") : "loaner"}
+      owner={starters?.length ? (account ?? "guest") : "loaner"}
+      port={port}
     />
   );
 }
 
-function Rally({ team, favorite, owner }: { team: typeof roster; favorite: number | null; owner: string }) {
+function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite: number | null; owner: string; port?: Port<RacePlay> }) {
   const [driver, choose] = useState(
     () => { const awake = team.filter((f) => useEnergy.getState().energyOf(f.tokenId)); return awake.find((f) => f.tokenId === favorite) ?? awake[0] ?? team[0] ?? roster.find((f) => f.tokenId === 1214)!; },
   );
-  const ids = [
+  const ids = port ? [driver.tokenId, port.theirs?.driver ?? port.faces?.[0] ?? 1083] : [
     driver.tokenId,
     ...[1083, 121, 1077, 1045, 1029].filter((i) => i !== driver.tokenId).slice(0, 4),
   ];
@@ -103,10 +110,11 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   );
   const [justOpened, setJustOpened] = useState<Track | null>(null);
   const asked = search.get("track");
-  const track: Track = asked === "star" && starOpen ? "star" : asked === "cove" && coveOpen ? "cove" : "wood";
+  const track: Track = port ? duelTrack(port.code, port.round) : asked === "star" && starOpen ? "star" : asked === "cove" && coveOpen ? "cove" : "wood";
   const [race] = useState(() => newRace(1, 0, track));
   // Local testing only: lets a script see where the kart is.
   if (import.meta.env.DEV) Object.assign(window, { rally: race });
+  const duel = useDuel(port, race);
   const path = useMemo(() => mapPath(track), [track]);
   function selectTrack(value: Track) {
     Object.assign(race, newRace(1, cup, value));
@@ -156,6 +164,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     choose(f);
     setBook(next);
     setPaint(next?.paint ?? 0);
+    duel?.pick(f.tokenId);
     if ((next?.races ?? 0) < activeCup.unlock) setCup(0);
   }
   const [mode, setMode] = useState<Mode>("menu");
@@ -211,6 +220,18 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     again.current = 0;
   }
   function start() {
+    if (duel) {
+      paid.current = false;
+      replay.current = [];
+      trace.current = [[0, 0, 0, 0]];
+      duel.start();
+      clear();
+      timer.current = 3;
+      pending.current = 0;
+      showCount(3);
+      ping(430);
+      return setMode("count");
+    }
     if (sound) unlock();
     // Same ⚡ pool as cups: every race costs energy, and nobody races without any.
     paid.current = ownsDriver && !useEnergy.getState().enterCup([driver.tokenId]).length;
@@ -233,7 +254,28 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     ping(430);
     setMode("count");
   }
+  const together = !!duel?.both && !duel.mine.at && duel.mine.done === undefined;
+  useEffect(() => {
+    if (together && mode === "menu") start();
+  }, [together, mode]);
+  // The page was loaded again in the middle of a race: that one is lost.
+  const dropped = !!duel?.mine.at && mode === "menu";
+  useEffect(() => {
+    if (!dropped) return;
+    if (duel!.mine.done === undefined) duel!.out();
+    setMode("results");
+  }, [dropped]);
+  // Out of time.
+  const late = duel?.call === 0;
+  useEffect(() => {
+    if (!late || mode !== "driving") return;
+    clear();
+    duel!.out();
+    setMode("results");
+  }, [late, mode]);
   function pause() {
+    // Nobody can stop a race that somebody else is in.
+    if (duel) return clear();
     clear();
     setMode("paused");
   }
@@ -336,6 +378,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           ping(1175, 0.31, 0.08);
           ping(1568, 0.37, 0.17);
         }
+        duel?.go();
         setMode("driving");
       }
       return;
@@ -367,6 +410,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       pending.current -= 1 / 90;
       drop.current = false;
     }
+    if (!race.finished) duel?.tick();
     if (steer && (steered.current += dt) > 0.7) learn("steer");
     if (driftTier(charge) && !race.charge && race.boost > 0) learn("drift");
     if (using) learn("item");
@@ -401,6 +445,11 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     }
     if (race.finished) {
       clear();
+      if (duel) {
+        duel.home();
+        setMode("results");
+        return [523, 659, 784, 1047].forEach((n, i) => ping(n, 0.42, i * 0.11));
+      }
       const ghostTime = replay.current.length ? replay.current[replay.current.length - 1][0] : 0;
       const { book: result, amount, pay, best } = settle(book, race, trace.current, paintIndex, ghostTime, careers(owner));
       const account = useAccount.getState();
@@ -511,7 +560,48 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         />
       </Canvas>
 
-      {mode === "menu" && (
+      {duel && mode === "menu" && (
+        <>
+          <div className="race-shade" />
+          <Glitter world={track} />
+          {team.length > 0 && <PortraitCanvas />}
+          <header className="race-top is-live">
+            <LiveScore score={duel.score} />
+          </header>
+          <h1 className="race-loud race-title">{COURSE[track].name}</h1>
+          <section className="race-pick">
+            <p className="race-says" role="status">
+              {!duel.here ? "Your friend's connection dropped. Hold on a moment." : duel.mine.ready ? "You're ready. They're still choosing." : duel.left <= 10 ? `${duel.left} seconds left.` : GAMES.race.goal}
+            </p>
+            {team.length > 0 && (
+              <div className="race-drivers" role="group" aria-label="Who drives">
+                {team.map((f) => (
+                  <button key={f.tokenId} aria-pressed={driver.tokenId === f.tokenId} disabled={duel.mine.ready} onClick={() => pickDriver(f)}>
+                    <span>
+                      <Portrait f={f} />
+                    </span>
+                    <b>{displayFiniName(f)}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              className="race-go"
+              disabled={duel.mine.ready}
+              onClick={() => {
+                if (sound) unlock();
+                duel.ready();
+              }}
+            >
+              <span className="race-loud">Ready</span>
+            </button>
+            <button className="race-leave" onClick={duel.leave}>
+              Leave
+            </button>
+          </section>
+        </>
+      )}
+      {!duel && mode === "menu" && (
         <>
           <div className="race-shade" />
           <Glitter world={track} />
@@ -617,9 +707,11 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
             </span>
           </aside>
           <aside className="race-side">
-            <button className="race-round" aria-label="Pause" onClick={pause}>
-              {icons.pause}
-            </button>
+            {!duel && (
+              <button className="race-round" aria-label="Pause" onClick={pause}>
+                {icons.pause}
+              </button>
+            )}
             <svg viewBox="-10 -90 180 205" aria-hidden="true">
               <polygon points={path} />
               <polygon points={path} />
@@ -659,6 +751,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
               {race.message}
             </div>
           ) : null}
+          {duel?.call != null && <div className="race-word is-danger">They’re home. {duel.call} seconds left</div>}
           {race.boost > 0 && <div className="race-speedlines" />}
           {car.mist > 0 && <div className="rally-mist" />}
           {race.shots.some((s) => s.target === 0) && <div className="race-word is-danger">Look out behind!</div>}
@@ -714,7 +807,39 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
         </section>
       )}
 
-      {mode === "results" && (
+      {duel && mode === "results" && (
+        <>
+          <Glitter world={track} count={duel.winner === "you" ? 34 : 12} falling />
+          <h2 className="race-loud race-place is-words">{!duel.winner ? "Home!" : duel.winner === "you" ? "You won!" : duel.winner === "them" ? "They won" : "A draw"}</h2>
+          <section className="race-panel">
+            <header className="race-top is-live">
+              <LiveScore score={duel.score} />
+            </header>
+            <ol className="race-order" aria-label="How you both finished">
+              {[
+                { you: true, id: ids[0], done: duel.mine.done },
+                { you: false, id: ids[1], done: duel.theirs?.done },
+              ]
+                .sort((a, b) => (a.done || 9999) - (b.done || 9999))
+                .map(({ you, id, done }, i) => (
+                  <li key={you ? "you" : "them"} className={you ? "is-you" : ""}>
+                    <i>{i + 1}</i>
+                    <b>{you ? `Your ${name}` : `Their ${roster.find((f) => f.tokenId === id)!.name}`}</b>
+                    <span>{done ? clock(done) : done === 0 || !duel.here ? "Didn’t finish" : "Still racing"}</span>
+                  </li>
+                ))}
+            </ol>
+            {duel.keen && <p className="race-news">Your friend is ready for the next one</p>}
+            <button className="race-go" disabled={!duel.winner} onClick={duel.next}>
+              <span className="race-loud">Next</span>
+            </button>
+            <button className="race-leave" onClick={duel.leave}>
+              Leave
+            </button>
+          </section>
+        </>
+      )}
+      {!duel && mode === "results" && (
         <>
           <Glitter world={track} count={race.place <= 3 ? 34 : 12} falling />
           <h2 className="race-loud race-place">{ordinal[race.place]}</h2>

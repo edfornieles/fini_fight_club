@@ -22,10 +22,12 @@ function why(f: DojoFrame, prev: DojoFrame, side: Side): string {
   const out = (h: DojoHit) => find(other(side), h.targetId)!.hp <= 0 && prev[other(side)].find((u) => u.tokenId === h.targetId)!.hp > 0;
   const best = [...mine].sort((a, b) => b.damage - a.damage)[0];
 
+  /** A big move is the player's doing, not the Finiboo's. */
+  const boss = side === "you" ? "You" : "They";
   const block = saved.find((h) => h.big === "block");
-  if (block) return `You had ${block.target} block ${block.mega ? `${block.attacker}'s Mega` : "at the right moment"}.`;
+  if (block) return `${boss} had ${block.target} block ${block.mega ? `${block.attacker}'s Mega` : "at the right moment"}.`;
   const all = mine.find((h) => h.big === "strike");
-  if (all) return `You told ${all.attacker} to give it everything. ${all.damage} on ${all.target}.`;
+  if (all) return `${boss} told ${all.attacker} to give it everything. ${all.damage} on ${all.target}.`;
   const stopped = saved.find((h) => h.mega);
   if (stopped) return `${stopped.target} blocked ${stopped.attacker}'s Mega.`;
   const mega = mine.find((h) => h.mega);

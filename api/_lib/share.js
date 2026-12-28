@@ -57,6 +57,17 @@ export function teamIds(code) {
 /** What a shared link is about. Anything unexpected falls back to the general card. */
 export function readShare(params) {
   const code = params.get("code") ?? "";
+  if (params.has("live")) {
+    const room = params.get("live") ?? "", team = teamIds(code);
+    const names = team?.map((id) => FINIS[id][0]);
+    return {
+      ids: team ?? ["1077", "1207", "1034"],
+      title: "Play me. I'm here now.",
+      text: names ? `${names[0]}, ${names[1]} and ${names[2]} are waiting.` : "Two of you, live.",
+      to: /^[a-z2-9]{10}$/.test(room) ? `/versus#${room}${team ? "/" + code : ""}` : "/versus",
+      query: team ? "code=" + encodeURIComponent(code) : "",
+    };
+  }
   const team = teamIds(code);
   if (team) {
     const names = team.map((id) => FINIS[id][0]);

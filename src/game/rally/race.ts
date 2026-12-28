@@ -1,5 +1,6 @@
 import { steerKart, driftBoost, driftTier } from "./handling";
 import type { RaceGear } from "../gear";
+import type { Spot, Use } from "./duel";
 import { announce, collect, tickItems, useItem, itemLook, items, slowFor, spared, type Item, type Shot } from "./items";
 import {
   cups,
@@ -36,6 +37,8 @@ export function newRace(seed = 1, cup = 0, track: Track = "wood", gear: RaceGear
     gear,
     /** Bumps it will still shrug off. */
     guard: gear.guard ?? 0,
+    /** Racing somebody live: the second kart is theirs, and goes where their phone says. See duel.ts. */
+    friend: undefined as { spot: Spot | null; heard: number; used: Use[] } | undefined,
     seed,
     track,
     cup,
@@ -157,6 +160,41 @@ function racingLine(r: Race, i: number) {
   return lane;
 }
 
+/** Moves a friend's kart to where it should be by now, smoothly. */
+function followFriend(r: Race, car: Race["cars"][number], dt: number) {
+  const { spot } = r.friend!;
+  if (!spot) return;
+  // Past this without news they are probably stuck, so the kart stops too.
+  const since = clamp(r.elapsed - spot.t, 0, 1);
+  const goal = spot.distance + spot.speed * since, next = car.distance + spot.speed * dt;
+  car.speed = spot.speed;
+  car.distance = Math.abs(goal - next) > 16 ? goal : Math.max(car.distance, next + (goal - next) * (1 - Math.exp(-dt * 6)));
+  car.lane += (spot.lane - car.lane) * (1 - Math.exp(-dt * 9));
+  car.air = Math.max(0, car.air - dt / (car.soaring ? 1.32 : 1));
+  car.slow = Math.max(0, car.slow - dt);
+  car.turbo = Math.max(0, car.turbo - dt);
+  const d = wrap(car.distance);
+  // Whether it caught them is for their phone to say. Here it is only used up.
+  for (const trap of r.traps)
+    if (trap.life && trap.kind !== "Peony" && trap.owner !== 1 && !car.air && !car.shield && Math.abs(trap.distance - d) < 1 && Math.abs(trap.lane - car.lane) < 1.45) {
+      trap.life = 0;
+      r.pulses.push({ distance: car.distance, lane: car.lane, life: 0.48, radius: 2.6, color: items[trap.kind][3] });
+      announce(r, "Caught them!");
+    }
+}
+/** Two karts touching push each other aside. */
+function jostle(r: Race, car: Race["cars"][number], dt: number) {
+  const hero = r.cars[0];
+  if (hero.phase || car.phase || hero.air || car.air || Math.abs(hero.distance - car.distance) >= 1.7 || Math.abs(hero.lane - car.lane) >= 1.48) return;
+  const push = Math.sign(hero.lane - car.lane) || 1;
+  hero.lane = clamp(hero.lane + push * dt * 4, -6.05, 6.05);
+  car.lane = clamp(car.lane - push * dt * 5, -6, 6);
+  if (!r.bump && !r.boost) {
+    hero.speed *= 0.89;
+    r.bump = 0.52;
+  }
+}
+
 type Crossing = { index: number; driver: number; time: number; offset: number };
 const starTurbo = 0.7;
 function resolvePickups(r: Race, crossings: Crossing[]) {
@@ -258,6 +296,10 @@ export function step(r: Race, controls: Controls, dt: number) {
 
   r.cars.forEach((car, i) => {
     if (car.finishTime) return;
+    if (i && r.friend) {
+      followFriend(r, car, dt);
+      return jostle(r, car, dt);
+    }
     car.turbo = Math.max(0, car.turbo - dt);
     car.slow = Math.max(0, car.slow - dt);
     if (car.roulette) {
@@ -269,6 +311,7 @@ export function step(r: Race, controls: Controls, dt: number) {
     if (car.held && car.air === 0 && (i ? car.delay === 0 : controls.drop)) {
       const kind = useItem(r, i);
       if (!i && kind) announce(r, itemLook(kind, r.track).name + " · " + items[kind][0]);
+      if (!i && kind) r.friend?.used.push({ n: r.friend.used.length + 1, kind, lane: car.lane, distance: car.distance });
     }
     const curve = i ? bend(car.distance) : turn;
     // Faster opponents bank corner exits more often. Their pace never depends on player rank.
@@ -441,23 +484,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         announce(r, "Landing boost!");
       }
     }
-    if (
-      i &&
-      !hero.phase &&
-      !car.phase &&
-      !hero.air &&
-      !car.air &&
-      Math.abs(hero.distance - car.distance) < 1.7 &&
-      Math.abs(hero.lane - car.lane) < 1.48
-    ) {
-      const push = Math.sign(hero.lane - car.lane) || 1;
-      hero.lane = clamp(hero.lane + push * dt * 4, -6.05, 6.05);
-      car.lane = clamp(car.lane - push * dt * 5, -6, 6);
-      if (!r.bump && !r.boost) {
-        hero.speed *= 0.89;
-        r.bump = 0.52;
-      }
-    }
+    if (i) jostle(r, car, dt);
   });
   resolvePickups(r, crossings);
   const rank =

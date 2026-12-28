@@ -236,6 +236,7 @@ function ArenaFighter({
   heldX,
   snack,
   strong = 1,
+  waving = false,
 }: {
   unit: DojoUnit;
   side: Side;
@@ -262,6 +263,7 @@ function ArenaFighter({
   snack?: SnackId;
   /** Before a battle: how hard the one of yours facing this rival hits it. Over 1 is strong. */
   strong?: number;
+  waving?: boolean;
 }) {
   const ref = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -394,7 +396,7 @@ function ArenaFighter({
     ? "fin_neutral_idle"
     : battleWon
       ? ["fin_superhappy_jumpwave", "fin_dance", "fin_happy_jumpwave"][index]
-      : selected || show
+      : selected || show || waving
         ? "fin_happy_jumpwave"
         : !isFront
           ? ["fin_neutral_wave", "fin_happy_idle2", "fin_neutral_idle2"][unit.tokenId % 3]
@@ -635,6 +637,7 @@ export default function DojoArena3D({
   onSelectUnit,
   onMoveUnit,
   onFace,
+  waving,
 }: {
   frame: DojoFrame;
   beat: DojoBeat;
@@ -653,6 +656,8 @@ export default function DojoArena3D({
   onMoveUnit?: (from: number, to: number) => void;
   /** Called with a picture of each Fini's face once its model is ready. */
   onFace: (tokenId: number, url: string) => void;
+  /** Playing live: whose Finiboos are waving at the other side. */
+  waving?: Partial<Record<Side, boolean>>;
 }) {
   const isCamp = mode === "camp";
   const { shown, landed, settled, start } = beat;
@@ -686,8 +691,9 @@ export default function DojoArena3D({
         beat={beat}
         beatIdx={frameIdx}
         battleWon={done && outcome === side}
-        strong={isCamp && side === "them" ? familyMultiplier((drag || selectedSlot === null ? line[i] : line[selectedSlot]).family, u.family) : 1}
+        strong={isCamp && !waving && side === "them" ? familyMultiplier((drag || selectedSlot === null ? line[i] : line[selectedSlot]).family, u.family) : 1}
         campMode={isCamp}
+        waving={waving?.[side]}
         shooters={shooters}
         selected={side === "you" && isCamp && selectedSlot === i}
         snack={
@@ -723,7 +729,7 @@ export default function DojoArena3D({
           pair={!isCamp && frame.teamUp ? { side: frame.teamUp.side, aimed: !!teamUp(frame.teamUp.id).hurt } : null}
         />
         {isCamp && onMoveUnit && <Finger along={along} />}
-        {isCamp && <Opposite you={line} them={frame.them} />}
+        {isCamp && !waving && <Opposite you={line} them={frame.them} />}
         <Formation camp={isCamp}>
           {fighters("you", shown.you)}
           {fighters("them", shown.them)}
