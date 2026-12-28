@@ -1,6 +1,7 @@
 set -x
-[ $1 = 0 ] && node widget/scripts/stickers.mjs moves fin_custom_cantlook,fin_distresssway,fin_mope,fin_shiver,fin_neutral_littlecold,fin_supersad_laying,fin_bored,fin_happy_dancesequence,fin_custom_plop,fin_custom_whosthere
-node widget/scripts/stickers.mjs $(echo "newyear,never gohome,friday,whatever wink,valentine lunar,nottoday carnaval,aura freezing,spill" | cut -d' ' -f$(($1+1)))
+for i in 9077 731; do curl -sf --retry 5 -o widget/.public/characters/$i.glb https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/characters/$i.glb; done
+if [ $1 = 0 ]; then node widget/scripts/stickers.mjs moves fin_custom_cantlook,fin_distresssway,fin_mope,fin_shiver,fin_neutral_littlecold,fin_supersad_laying,fin_bored,fin_happy_dancesequence,fin_custom_plop,fin_custom_whosthere; fi
+node widget/scripts/stickers.mjs $(echo "cubacandle,newyear,never cubaheart,gohome,friday cubabongo,wink,valentine cubapalm,lunar,nottoday carnaval,aura,whatever freezing,spill" | cut -d' ' -f$(($1+1))) | grep -v '\.e[sn]\|\.pt'
 mkdir -p look/first; cp widget/stickers/out/moves/*.png look/first/ 2>/dev/null
 cat > /tmp/f.py <<'P'
 from pathlib import Path

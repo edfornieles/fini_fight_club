@@ -2,7 +2,7 @@
  *  Everything is modelled from simple shapes, for a Fini of size 1 standing at rest: every Fini shares one body. */
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, Quaternion, Shape, SphereGeometry, SRGBColorSpace, type SkinnedMesh, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  MeshLambertMaterial, MeshStandardMaterial, RepeatWrapping, type Object3D, PlaneGeometry, Quaternion, Shape, SphereGeometry, SRGBColorSpace, type SkinnedMesh, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { leafShape, paintLeaf } from "../../../src/components/three/weather/Rain";
 import type { FaceName } from "./models";
@@ -344,6 +344,25 @@ const plumes = () => {
 };
 const swaying = (g: Object3D, u: number) => g.children.forEach((c, i) => { const f = c.getObjectByName(`plume${i}`); if (f) f.rotation.z = -(i - 3) * 0.36 + wobble(u * 2 + i * 0.12) * 0.05; });
 
+/** A lit candle, held in both paws. */
+export const candle = () => group([0, 0.4, 0.52], m(rod(0.075, 0.3), skin("#fff6e6", 0.6, 0.22)), m(lathe([[0, 0], [0.13, 0], [0.16, 0.035], [0.15, 0.045], [0, 0.02]]), skin("#ffcf6a", 0.35), [0, -0.17, 0]), m(rod(0.008, 0.05), "#5a4a63", [0, 0.17, 0]),
+  Object.assign(group([0, 0.19, 0], m(lathe([[0, -0.01], [0.045, 0.03], [0.052, 0.065], [0.03, 0.125], [0, 0.18]]), flat("#ffae2e")), m(lathe([[0, 0], [0.024, 0.025], [0.027, 0.05], [0, 0.105]]), flat("#fff3b8"), [0, 0, 0.034])), { name: "flame" }));
+const lit = (g: Object3D, u: number) => { const f = g.getObjectByName("flame"); if (f) { f.scale.set(1 + wobble(u * 3) * 0.05, 1 + wobble(u * 2 + 0.2) * 0.1, 1); f.rotation.z = wobble(u) * 0.09; } };
+/** A heart in the colours of Cuba's flag. */
+export const heartForCuba = () => {
+  const flag = drawn(256, 256, (c) => {
+    for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#1d4fb8"; c.fillRect(0, 26 + i * 41, 256, 42); }
+    c.fillStyle = "#1d4fb8"; c.fillRect(0, 0, 256, 27); c.fillRect(0, 230, 256, 26);
+    c.fillStyle = "#d8202f"; c.beginPath(); c.moveTo(0, 0); c.lineTo(150, 122); c.lineTo(0, 246); c.fill();
+    c.fillStyle = "#ffffff"; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 31, a = (i * Math.PI) / 5; c.lineTo(66 + Math.sin(a) * r, 112 - Math.cos(a) * r); } c.fill();
+  });
+  flag.wrapS = flag.wrapT = RepeatWrapping;
+  flag.repeat.set(1 / 0.5, 1 / 0.5); // the shape's own measurements, 0.5 across
+  flag.offset.set(0.5, 0.5);
+  const shape = cut((s) => { s.moveTo(0, -0.23); s.bezierCurveTo(-0.4, 0.04, -0.2, 0.33, 0, 0.13); s.bezierCurveTo(0.2, 0.33, 0.4, 0.04, 0, -0.23); }, 0.06, 0.028);
+  return group([0, 0.42, 0.54], m(shape, new MeshStandardMaterial({ map: flag, roughness: 0.45, emissiveMap: flag, emissive: "#ffffff", emissiveIntensity: 0.18 })));
+};
+
 const hearts = () => {
   const h = cut((s) => { s.moveTo(0, -0.1); s.bezierCurveTo(-0.18, 0.02, -0.09, 0.145, 0, 0.055); s.bezierCurveTo(0.09, 0.145, 0.18, 0.02, 0, -0.1); }, 0.03, 0.02);
   return group([0, 0.75, 0.3], ...[0, 1, 2, 3].map((i) => m(h, skin(i % 2 ? "#ff8fb4" : "#ff4f86", 0.3, 0.35))));
@@ -395,6 +414,8 @@ const P = {
   hat: { on: "head", make: partyHat, above: -0.05 },
   posy: { on: "right", make: () => group([0, -0.12, 0.04], flower("#ff8fb4", 0.16, 0.5, -0.62)), tick: (o, u) => { o.rotation.z = 0.12 + wobble(u) * 0.05; } },
   popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
+  candle: { on: "chest", make: candle, left: [0.1, -0.06, 0], right: [-0.1, -0.06, 0], tick: lit },
+  cuba: { on: "chest", make: heartForCuba, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
   letter: { on: "chest", make: loveLetter, left: [0.25, -0.02, 0], right: [-0.25, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.06; } },
   envelope: { on: "chest", make: redEnvelope, left: [0.17, -0.02, 0], right: [-0.17, -0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   plumes: { on: "head", make: plumes, tick: swaying },
