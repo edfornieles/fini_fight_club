@@ -56,6 +56,8 @@ const CUDDLES = ["fin_happy_jump", "fin_dance", "fin_hugesurprise", "fin_happy_b
 const CUDDLE_WORDS = ["That tickles.", "Go on, again.", "I like you. Don't tell anyone.", "All right, one more.", "Hug?"];
 const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
+/** How long the three of them take to walk out of the door. */
+const WALK_OUT = 2900;
 const TAUGHT = "fini.larder.used";
 function useWide() {
   const [wide, setWide] = useState(innerWidth);
@@ -190,10 +192,13 @@ function Room({ starters }: { starters: number[] }) {
     });
   }
 
+  /** Which game they are walking to. Press the room to be there at once. */
+  const going = useRef<string | null>(null);
   function leave(game: Game) {
     if (leaving) return;
     close(); setLeaving(true); look3d();
-    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1900, () => navigate(game.to));
+    going.current = game.to;
+    later(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : WALK_OUT, () => navigate(game.to));
   }
 
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
@@ -203,12 +208,12 @@ function Room({ starters }: { starters: number[] }) {
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
   const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
-    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Drag something up to one of them.");
+    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Tap a treat, then tap who it's for. Or drag it up.");
 
   return (
     <>
       <h1 className="sr-only">{teamName}</h1>
-      <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName}>
+      <section className={`guys-room is-${view}`} style={{ "--larder": `${layout.high}px` } as CSSProperties} aria-label={teamName} onClick={leaving ? () => going.current && navigate(going.current) : undefined}>
         <Suspense fallback={null}>
           <TeamRoom3D team={team} picked={picked} asleep={asleep} energyOf={left} doing={doing} view={view} phase={phase} narrow={narrow} name={teamName}
             things={things} layout={layout} held={held} flying={flying} onPick={press} naming={sheet === "name"} onName={() => !leaving && setSheet("name")} onNamed={(n) => { if (n !== null) useTeamStore.getState().setTeamName(n); setSheet(null); }}
@@ -240,8 +245,8 @@ function Room({ starters }: { starters: number[] }) {
         {/* The room itself can only be pressed with a finger or a mouse. */}
         {!leaving && (
           <div className="guys-keys">
-            {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}`}</button>)}
             {!sheet && !who && things.map((t) => <button key={t.id} type="button" aria-pressed={held === t.id} onClick={() => take(t.id)}>{`${itemName(t.id)}, you have ${t.n}`}</button>)}
+            {team.map((f) => <button key={f.tokenId} type="button" onClick={() => press(f.tokenId)}>{held ? `Give it to ${displayFiniName(f)}` : f.tokenId === picked ? `Cuddle ${displayFiniName(f)}` : `Be with ${displayFiniName(f)}, energy ${left(f.tokenId)} of ${MAX_ENERGY}`}</button>)}
             {!sheet && !who && team.map((f) => energy.equipped[f.tokenId] && <button key={f.tokenId} type="button" onClick={() => takeOff(f.tokenId)}>{`Take the ${GEAR[energy.equipped[f.tokenId]!].name} back from ${displayFiniName(f)}`}</button>)}
             {!sheet && <Link to="/pantry">Pantry</Link>}
           </div>
