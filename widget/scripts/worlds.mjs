@@ -1,6 +1,6 @@
 /** Photographs the app's own scenes with nobody in them, for the widget: every place, weather and kind of money day, at three times of day.
  *  Also the flowers it plants for a week of prices, and the rain, snow and lights that move in front of it all.
- *  Run `npm run widget:dev` first, then `node widget/scripts/worlds.mjs [only names with this in]`. Needed again after changing how a scene looks. */
+ *  Run `npm run widget:dev` first, then `node widget/scripts/worlds.mjs [only names with this in]`. The painted cities are apart: `worlds.mjs cities [only names with this in]`. Needed again after changing how a scene looks. */
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
