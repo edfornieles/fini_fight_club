@@ -1,1 +1,0 @@
-sed -i 's/    if (race.finished) {/    if (!race.finished \&\& (window as any).__end) { race.finished = true; race.cars[0].finishTime = race.elapsed = 58.2; race.place = 1; }\n    if (race.finished) {/' src/pages/RallyPage.tsx
