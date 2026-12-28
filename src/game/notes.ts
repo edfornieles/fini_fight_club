@@ -30,12 +30,17 @@ export const kept = (b: Book | undefined, now: number): Note[] => (b ? tidyBook(
 const same = (a: string, b: string) => a.toLowerCase().replace(/\W+/g, " ").trim() === b.toLowerCase().replace(/\W+/g, " ").trim();
 const cross = (n: Note, now: number): Note => ({ id: n.id, kind: "fact", text: "", at: n.at, edited: now, gone: true });
 
-/** `shown`: the notes as the Finiboo saw them, which its FORGET numbers count from 1. */
+/** The same thing in other words: "Has a maths test" and "Takes a maths test", both on Thursday. */
+const long = (s: string): string[] => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
+export const alike = (a: { text: string; day?: string }, b: { text: string; day?: string }) =>
+  same(a.text, b.text) || (!!a.day && a.day === b.day && long(a.text).some((w) => long(b.text).includes(w)));
+
+/** `shown`: the notes as the Finiboo saw them, which the numbers it crosses out count from 1. */
 export function write(b: Book, written: readonly Written[], shown: readonly Note[], now: number, id: () => string = () => crypto.randomUUID()): Book {
   let notes = b.notes;
   for (const w of written) {
     if (w.do === "drop") { const it = shown[w.n - 1]; if (it) notes = notes.map((n) => (n.id === it.id ? cross(n, now) : n)); continue; }
-    const again = notes.find((n) => !n.gone && same(n.text, w.text));
+    const again = notes.find((n) => !n.gone && alike(n, w));
     const { do: _, ...what } = w;
     notes = again ? notes.map((n) => (n === again ? { ...n, ...what, edited: now } : n)) : [{ id: id(), ...what, at: now, edited: now }, ...notes];
   }

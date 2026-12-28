@@ -2,7 +2,7 @@
  *  only kept once you've said yes, and then also in your account when you're logged in (chatMemorySync.ts). */
 import { create } from "zustand";
 import type { Written } from "../../api/_lib/keep.js";
-import { cleanBook, correct, forget, joinBooks, kept, markAsked, spelled, tidyBook, write, type Book, type May, type Note } from "../game/notes";
+import { alike, cleanBook, correct, forget, joinBooks, kept, markAsked, spelled, tidyBook, write, type Book, type May, type Note } from "../game/notes";
 import { useAccount } from "./accountStore";
 
 export type ChatLine = { role: "user" | "assistant"; text: string; at: number };
@@ -65,7 +65,10 @@ export const useChatMemory = create<State>((set, get) => {
       if (confessed) put(id, { ...mem(id), confessed: now });
       if (!written.length || may?.yes === false) return;
       if (may) return put(id, { ...mem(id), ...write(mem(id), written, shown, now) });
-      if (written.some((w) => w.do === "keep")) set({ asking: { id, written: [...(get().asking?.id === id ? get().asking!.written : []), ...written].slice(-6), shown } });
+      if (written.some((w) => w.do === "keep")) {
+        const before = (get().asking?.id === id ? get().asking!.written : []).filter((b) => !written.some((w) => b.do === "keep" && w.do === "keep" && alike(b, w)));
+        set({ asking: { id, written: [...before, ...written].slice(-6), shown } });
+      }
     },
     allow: (yes) => {
       const now = Date.now(), { asking, byFini } = get();

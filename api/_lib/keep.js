@@ -24,27 +24,62 @@ export const mayKeep = (text) => { const t = String(text ?? ""); return !!t.trim
 const LONG = 110;
 const tidy = (s, n = LONG) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 /** As it reads on the memory page: a capital in front, no full stop. */
-const neat = (s) => tidy(s).replace(/[.;,\s]+$/, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase());
-const MARK = /(?:^|\s)(?=(?:REMEMBER|LATELY|COMING UP|FORGET|CONFESSED)\b)/;
+const neat = (s) => tidy(s).replace(/ (on|for) \d{4}-\d\d-\d\d/, "").replace(/[.;,\s]+$/, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
-/** Splits a reply from the notes written under it. Shapes: "REMEMBER: ...", "LATELY: ...",
- *  "COMING UP 2026-12-31: ... | a question for afterwards", "FORGET 3", "CONFESSED". `cut`: the last one may be half a note. */
-export function notesIn(raw, { today, cut = false } = {}) {
-  const [said, ...rest] = String(raw ?? "").split(MARK);
-  if (cut) rest.pop();
-  const notes = [];
-  let confessed = false;
-  for (const line of rest) {
-    let m;
-    if (/^CONFESSED/.test(line)) confessed = true;
-    else if ((m = /^FORGET:? *#?(\d{1,2})/.exec(line))) notes.push({ do: "drop", n: Number(m[1]) });
-    else if ((m = /^(REMEMBER|LATELY): *(.+)/s.exec(line))) { if (mayKeep(m[2])) notes.push({ do: "keep", kind: m[1] === "LATELY" ? "now" : "fact", text: neat(m[2]) }); }
-    else if ((m = /^COMING UP:? *(\d{4}-\d\d-\d\d):? *([^|]+)(?:\| *(.+))?/s.exec(line))) {
-      const days = (Date.parse(m[1]) - Date.parse(today ?? "")) / 864e5;
-      if (!(days >= 0 && days <= 370) || !mayKeep(m[2])) continue;
-      const ask = tidy(m[3], 90);
-      notes.push({ do: "keep", kind: "day", day: m[1], text: neat(m[2]), ...(ask.endsWith("?") && mayKeep(ask) ? { ask } : {}) });
-    }
+/** What the model must fill in with every reply (structured outputs). Asked for as extra lines under the reply, it left
+ *  the notes out on the live site, and still said it would remember. They come first, so the reply can go by them. */
+export const answerShape = (mayWrite) => {
+  const text = (description) => ({ type: "string", description });
+  const notes = {
+    notes: {
+      type: "array",
+      description: "What the newest message tells you about your friend or their life that a good friend would still know next week: plans, tests, hobbies, tastes, pets, projects, people by first name. One thing in each, two at most. Empty if it tells you nothing new, or only things you must never write down.",
+      items: {
+        type: "object", additionalProperties: false, required: ["kind", "text", "day", "ask"],
+        properties: {
+          kind: { type: "string", enum: ["stays", "lately", "day"], description: "stays: likely true for years. lately: going on now, will change. day: happens on a day you can work out." },
+          text: text("Third person, starting with a verb, under 15 words, clear on its own in a month's time. No date, no weekday, no 'today'."),
+          day: { type: ["string", "null"], description: "Only for kind day: the date, as YYYY-MM-DD. Otherwise null." },
+          ask: { type: ["string", "null"], description: "Only for kind day: the short, warm question to ask them once it's over. Otherwise null." },
+        },
+      },
+    },
+    forget: { type: "array", items: { type: "integer" }, description: "Numbers of your old notes that are wrong now, finished, or that they want gone. Usually empty." },
+  };
+  const properties = {
+    ...(mayWrite ? notes : {}),
+    confessed: { type: "boolean", description: "True only if this reply tells them your secret for the first time." },
+    reply: text("What you say out loud, and nothing else. Small talk: one sentence, 15 words at most. A real question: two or three short sentences, 30 words at most in all, unless your instructions allow more. At most one question."),
+  };
+  return { type: "object", additionalProperties: false, required: Object.keys(properties), properties };
+};
+
+/** The model's answer, taken apart. `dropped` counts notes that may not be kept. Null when there is no reply in it. */
+export function readAnswer(raw, today) {
+  let a;
+  try { a = JSON.parse(raw); } catch { return /^\s*[{[]/.test(raw) ? null : { said: raw.trim(), notes: [], dropped: 0, confessed: false }; }
+  if (!a || typeof a.reply !== "string") return null;
+  const notes = (Array.isArray(a.forget) ? a.forget : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 5).map((n) => ({ do: "drop", n }));
+  let dropped = 0;
+  for (const n of (Array.isArray(a.notes) ? a.notes : []).slice(0, 3)) {
+    if (!mayKeep(n?.text)) { dropped++; continue; }
+    const text = neat(n.text), days = /^\d{4}-\d\d-\d\d$/.test(n.day ?? "") ? (Date.parse(n.day) - Date.parse(today)) / 864e5 : NaN;
+    if (n.kind !== "day" || !(days >= 0 && days <= 370)) { notes.push({ do: "keep", kind: n.kind === "stays" ? "fact" : "now", text }); continue; }
+    const ask = tidy(n.ask, 90);
+    notes.push({ do: "keep", kind: "day", day: n.day, text, ...(ask.endsWith("?") && mayKeep(ask) ? { ask } : {}) });
   }
-  return { said: said.trim(), notes: notes.slice(0, 3), confessed };
+  return { said: a.reply.trim(), notes, dropped, confessed: a.confessed === true };
+}
+
+const PROMISE = /\b(I'll|I will|I'm going to) (always |definitely )?(remember|keep that in mind)|\bI (won't|will not) forget|\b(noted|made a note|making a note|wr(ote|itten) (it|that|this) down|writing (it|that|this) down|(it's|that's) in my notes)\b/i;
+const ASKED = /\b(remember|don'?t forget|note (it|that|this)|write (it|that|this) down|make a note)\b/i;
+/** Never lets it say it will remember something when nothing was noted: that sentence goes, and the truth is told. */
+export function honest(said, { kept, dropped, mayWrite, asked, hasNotes }) {
+  const says = said.replace(/[\u2018\u2019]/g, "'");
+  if (kept || !PROMISE.test(says) || (hasNotes && !ASKED.test(asked))) return said;
+  const rest = said.split(/(?<=[.!?\u2026]) +/).filter((s) => !PROMISE.test(s.replace(/[\u2018\u2019]/g, "'"))).join(" ");
+  const truth = !mayWrite ? "My memory is switched off, so I won't keep that. You can switch it on from my page."
+    : dropped ? "That's one to keep for yourself, so I haven't written it down."
+    : "I haven't managed to write that down. Can you tell me once more?";
+  return `${rest} ${truth}`.trim();
 }

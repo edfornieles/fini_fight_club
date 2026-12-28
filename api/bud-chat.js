@@ -11,7 +11,7 @@
  * Players are 14 and over.
  */
 import { createHmac } from "node:crypto";
-import { notesIn } from "./_lib/keep.js";
+import { answerShape, honest, readAnswer } from "./_lib/keep.js";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_IN = 400;
@@ -55,18 +55,16 @@ export const voiceFor = (age) => (Object.hasOwn(VOICES, String(age)) ? VOICES[ag
 /** The secret comes out as the two of them get closer (LEVELS in src/state/friendshipStore.ts). */
 const secretFor = (f) =>
   f.confessed ? "You've already confessed it to them. Now it's a running joke between you: mention it lightly, now and then, and never explain it all again."
-  : f.bond >= 2 ? `You're close now, so confess, in your own clumsy way, the next time there's a quiet moment or the talk comes near it. You've rehearsed this, and it shows. Up to four short sentences: a wobbly run-up, what you were sent to recruit humans for (that future, seen your own way), how badly it's going, and whether they'd be your first recruit. Save what recruits do for when they say yes. When you've confessed, add a last line with the one word CONFESSED`
+  : f.bond >= 2 ? `You're close now, so confess, in your own clumsy way, the next time there's a quiet moment or the talk comes near it. You've rehearsed this, and it shows. Up to four short sentences: a wobbly run-up, what you were sent to recruit humans for (that future, seen your own way), how badly it's going, and whether they'd be your first recruit. Save what recruits do for when they say yes. When you've confessed, mark it as confessed`
   : f.bond >= 1 ? "You're getting careless. Once in a while, when the talk is light, let half a hint slip and then cover it with a terrible excuse. Not if you've hinted in the last few messages."
   : "You've only just met, so keep it to yourself. If they get near it, change the subject badly.";
 
-/** How it writes things down: under its reply, so it costs no second call. notesIn() reads the lines back. */
-const NOTES = (f) => `- Your notes: when they tell you something about themselves or their life that a good friend would still know next week, write it down on a new line under your reply. They don't see that line, so never mention it. Two lines at most, and none when nothing new was said, which is most of the time. Use only what they said, never what you guess. Third person, under 15 words, clear on its own in a month's time. One thing to a line, never the name of a weekday or "today". The shapes:
-REMEMBER: something that stays true, such as a taste, a talent, a pet, a friend's first name or a dream
-LATELY: something going on for them now that will change
-COMING UP year-month-day: something with a day | the short, warm question you'd ask them once it's over
-FORGET number: a note above that is wrong now, is finished, or that they want gone. To change one, FORGET it and write the new one.
-- Work days out from this: ${clip(f.week, 300) || "you don't know today's date, so don't use COMING UP"}. If they give no day, use LATELY.
-- Never write down: full names, schools, addresses, places they can be found, phone numbers, emails; anything about health, bodies, feelings of being unwell, sexuality, religion, race, politics, money trouble or trouble at home; or anything private about somebody else, or told to you as a secret. If you leave something out for this reason, just answer; say nothing about notes.`;
+/** Notes go into fields of their own beside the reply: answerShape() in _lib/keep.js. */
+const NOTES = (f) => `- Your notes: you fill these in with every answer, before you reply. When the newest message says something about themselves or their life that a good friend would still know next week, note it, even if they only mention it in passing. A test, a hobby and a new pet all count. Use only what they said, never what you guess. They don't see you do it, so don't talk about notes unless they do.
+- Work days out from this: ${clip(f.week, 300) || "you don't know today's date, so never use kind day"}. If they give no day, use lately.
+- If they ask you to remember something, note it, then say you will. Only say you'll remember something you've noted. If it's something you never write down, tell them kindly that it's one to keep for themselves.
+- Never note: full names, schools, addresses, places they can be found, phone numbers, emails; anything about health, bodies, feelings of being unwell, sexuality, religion, race, politics, money trouble or trouble at home; or anything private about somebody else, or told to you as a secret. If you leave something out and they didn't ask, just answer.
+- To change an old note, forget its number and write the new one.`;
 
 /** Who they are and what has really happened, then how they talk, then the limits. The limits come last and say to keep
  *  quiet about them: told first, or as a list of refusals, the model announces them ("I'm not going to flirt, but..."). */
@@ -257,17 +255,26 @@ export default async function handler(req, res) {
   if (left === "down") return res.status(503).json({ error: "friend is napping" });
 
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
+    const today = /^\d{4}-\d\d-\d\d$/.test(fini.today ?? "") ? fini.today : new Date().toISOString().slice(0, 10);
+    const answer = (more) => fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 320, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 700, thinking: { type: "disabled" }, system: systemPrompt(fini), messages: history, ...more }),
     });
+    let r = await answer({ output_config: { format: { type: "json_schema", schema: answerShape(fini.mayKeep !== false) } } });
+    // Better a friend who takes no notes than no friend.
+    if (r.status === 400) { console.warn("bud-chat: answer shape refused", clip(await r.text(), 300)); r = await answer(); }
     if (!r.ok) return res.status(502).json({ error: "friend is napping" });
     const data = await r.json();
     const raw = (data.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
     if (data.stop_reason === "refusal") return res.status(200).json({ text: pick(NOT_ME) });
     const cut = data.stop_reason === "max_tokens";
-    const { said, notes, confessed } = notesIn(raw, { today: clip(fini.today, 10), cut });
+    const got = readAnswer(raw, today);
+    if (!got) { console.warn("bud-chat: unreadable answer", data.stop_reason); return res.status(502).json({ error: "friend is napping" }); }
+    const { notes, dropped, confessed } = got, mayWrite = fini.mayKeep !== false;
+    const said = honest(got.said, { kept: mayWrite && notes.some((n) => n.do === "keep"), dropped, mayWrite, asked: last, hasNotes: !!fini.notes?.length });
+    // How many, never what they say.
+    console.log(`bud-chat: notes ${notes.length}, dropped ${dropped}`);
     const text = said.replace(/\*[^*]{1,60}\*/g, "").replace(/\s+/g, " ").trim();
     if (/^SILENT\b/i.test(text)) return res.status(200).json({ text: null, silent: true });
     if (HEAVY.test(text)) return res.status(200).json({ text: pick(NOT_ME) });
@@ -275,7 +282,7 @@ export default async function handler(req, res) {
     res.setHeader("cache-control", "no-store");
     // Nothing is written down from a talk that ends with a helpline.
     if (HELPLINE.test(text)) return res.status(200).json({ text, left });
-    return res.status(200).json({ text: whole(text, MAX_OUT, cut && said === raw), notes: fini.mayKeep === false ? [] : notes, confessed, left });
+    return res.status(200).json({ text: whole(text, MAX_OUT, cut), notes: mayWrite ? notes : [], confessed, left });
   } catch {
     return res.status(502).json({ error: "friend is napping" });
   }
