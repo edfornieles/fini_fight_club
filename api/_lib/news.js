@@ -9,17 +9,18 @@ const SETTLED = 60 * 60e3;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** Left out altogether: a Finiboo talks to people of 14 and up, and these need more care than a few short sentences. */
-const NOT_THIS = /\b(rap(e[ds]?|ist)|sexual\w*|sex (abuse|traffick\w*|offen\w*)|porn\w*|paedophil\w*|pedophil\w*|child abuse|molest\w*|suicides?|self-harm|tortur\w*|behead\w*|dismember\w*|mutilat\w*)\b/i;
+const NOT_THIS = /\b(rap(e[ds]?|ist)|sexual\w*|sex (abuse|traffick\w*|offen\w*)|porn\w*|paedophil\w*|pedophil\w*|child abuse|molest\w*|suicides?(?! (bomb|attack|vest))|self-harm|tortur\w*|behead\w*|dismember\w*|mutilat\w*)\b/i;
 
 const ENTITIES = { nbsp: " ", ndash: "–", mdash: "–", amp: "&", quot: '"', lt: "<", gt: ">" };
 const plain = (s) => {
-  let t = s.replace(/\[(https?:)?\/\/[^\]]*\]/g, "");
+  let t = s.replace(/\[(https?:)?\/\/[^\]]*\]/g, "")
+    .replace(/\{\{\s*(?:convert|cvt)\s*\|([^|{}]*)\|([^|{}]*)[^{}]*\}\}/gi, "$1 $2").replace(/\{\{\s*(?:nowrap|abbr|nobr)\s*\|([^|{}]*)[^{}]*\}\}/gi, "$1").replace(/\{\{\s*lang\s*\|[^|{}]*\|([^|{}]*)[^{}]*\}\}/gi, "$1");
   for (let was = ""; was !== t; ) { was = t; t = t.replace(/\{\{[^{}]*\}\}/g, ""); }
   return t.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]*>/g, "")
     .replace(/&(\w+);/g, (m, e) => ENTITIES[e] ?? " ").replace(/\s+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
 };
 /** Cut at the end of a sentence where there is one. */
-const short = (s, n = 300) => (s.length <= n ? s : s.slice(0, n).replace(/(?<=[.!?]) [^.!?]*$/, "").replace(/\s\S*$/, (m) => (/[.!?]$/.test(m) ? m : "…")));
+const short = (s, n = 480) => (s.length <= n ? s : s.slice(0, n).replace(/(?<=[.!?]) [^.!?]*$/, "").replace(/\s\S*$/, (m) => (/[.!?]$/.test(m) ? m : "…")));
 
 /** One day's page, as a list of stories. Only lines that name a source count. */
 export function readPage(wikitext, day) {
@@ -68,18 +69,38 @@ export async function theNews(now = Date.now(), get = fetch) {
   return (await Promise.all(days.map((d) => page(d, now, get)))).flat();
 }
 
-const COMMON = new Set("about after again also been before being could does doing done ever from give going good have hear heard here into just know latest like make more most much news over please really said should some something tell than that them then there they thing think this today tomorrow very want week were what when where which while will with world would year yesterday your happened happening".split(" "));
-const wordsIn = (s) => new Set((s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[\p{L}\d]{3,}/gu) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.replace(/s$/, "")));
+const COMMON = new Set(`a about after again all also and any anything are around as at been before being big but by came can come could day days did do does doing done else ever everything for from gave get give goes going good got had happen happened happening has have hear heard her here him his how into its just know last latest like let made make many may more most much new news not nothing now off our out over please read really said saw say see she should some someone something story such tell than that the their them then there these they thing things think this those today tomorrow tonight too took two very want was way week well went were what when where which while who why will with world would year yesterday yet you your`.split(" "));
+const wordsIn = (s) => new Set((s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[\p{L}\d]{3,}/gu) ?? []).filter((w) => !COMMON.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w)));
 
-/** What it has in mind for this answer: stories from the newest days, a few from each subject so it isn't all war, and
- *  anything from the week that has to do with what was just said. */
-export function pickNews(stories, said, { latest = 14, about = 6 } = {}) {
-  const asked = wordsIn(said), score = (s) => { const w = wordsIn(`${s.topic} ${s.text}`); return [...asked].filter((x) => w.has(x)).length; };
-  const near = asked.size ? stories.map((s) => [score(s), s]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, about).map(([, s]) => s) : [];
+/** What people call a subject, and the page's heading for it. */
+const SUBJECTS = [
+  [/\b(sports?|football|soccer|match(es)?|cup|league|teams?|rugby|cricket|tennis|olympics?|basketball|boxing|f1|formula one)\b/i, /sport/i],
+  [/\b(science|space|nasa|rockets?|planets?|tech(nology)?|computers?|a\.?i|robots?|discover(y|ies|ed)|invent\w*)\b/i, /science|tech/i],
+  [/\b(arts?|culture|music|songs?|films?|movies?|books?|tv|celebrit(y|ies)|actors?|singers?|awards?)\b/i, /\barts?\b|culture/i],
+  [/\b(nature|animals?|environment|climate|health|vaccines?|diseases?)\b/i, /health|environment/i],
+  [/\b(business|money|econom(y|ics)|jobs?|strikes?|compan(y|ies)|shops?|prices?)\b/i, /business|econom/i],
+  [/\b(politics?|elections?|president|prime minister|government|vot(e|es|ing))\b/i, /politic|election/i],
+  [/\b(wars?|fighting|conflicts?|peace|ceasefire|truce)\b/i, /conflict/i],
+  [/\b(disasters?|accidents?|earthquakes?|storms?|floods?|crash(es)?|volcano(es)?)\b/i, /disaster|accident/i],
+  [/\b(crimes?|courts?|trials?|police|laws?)\b/i, /law|crime/i],
+];
+/** Most days, most of the page is these. They matter, but they aren't all that happened. */
+const GRIM = /conflict|disaster|crime/i;
+
+/** What it has in mind for this answer: first whatever has to do with what was just said, then a mix. The mix takes a few
+ *  from every subject, the newest first. Grim ones only from the last two days, the others from the whole week, because
+ *  Wikipedia writes down far fewer of them. */
+export function pickNews(stories, said, { latest = 14, about = 7 } = {}) {
+  const asked = wordsIn(said), wanted = SUBJECTS.filter(([word]) => word.test(said)).map(([, section]) => section);
+  const score = (s) => { const w = wordsIn(`${s.topic} ${s.text}`); return [...asked].filter((x) => w.has(x)).length + (wanted.some((r) => r.test(s.section)) ? 2 : 0); };
+  const near = stories.map((s) => [score(s), s]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, about).map(([, s]) => s);
   const newest = [...new Set(stories.map((s) => s.day))].slice(0, 2), piles = new Map();
-  for (const s of stories) if (newest.includes(s.day) && !near.includes(s)) piles.set(s.section, [...(piles.get(s.section) ?? []), s]);
+  for (const s of stories) {
+    const grim = GRIM.test(s.section), pile = piles.get(s.section) ?? [];
+    if (!near.includes(s) && (!grim || newest.includes(s.day)) && pile.length < (grim ? 2 : 4)) piles.set(s.section, [...pile, s]);
+  }
   const mix = [];
-  for (let i = 0; mix.length < latest && [...piles.values()].some((p) => p[i]); i++) for (const p of piles.values()) if (p[i] && mix.length < latest) mix.push(p[i]);
+  for (let i = 0; i < 4; i++) for (const p of piles.values()) if (p[i] && mix.length < latest) mix.push(p[i]);
   return [...near, ...mix];
 }
 
