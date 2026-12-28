@@ -1,0 +1,41 @@
+/** The App Store's pictures, straight from a simulated iPhone: the app and its widget themselves, with real Finiboos, on made-up days
+ *  (`iphone.sh store`, after `iphone.sh try` or on a phone with the app on it). iphone-cards.mjs puts them on their coloured cards. */
+import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { roster } from "../../src/game/run/roster";
+import { favouriteFood, newHome } from "../../src/world/home";
+
+const here = fileURLToPath(new URL("../iphone", import.meta.url)), phone = process.env.PHONE!, LEEDS = "53.79648,-1.54785", kick = new Date(2027, 1, 17, 12).getTime();
+const all = [1077, 1068, 1046, 1095, 1003, 1207, 1, 1034, 1179, 2078, 1563, 10, 1083, 1030, 1251], home = newHome();
+const weather = (id: number) => [`${id}|weather|${LEEDS}|`, { source: "weather", config: { value: LEEDS, label: "Leeds" } }] as const;
+const state = (id: number, link: object) => ({
+  // Chosen the day after tomorrow, so it isn't out exploring.
+  adult: true, finis: all, favourite: id, met: Math.floor(new Date(2027, 1, 19).getTime() / 60_000), unwrapped: Math.floor(new Date(2027, 1, 17).getTime() / 86_400_000), finds: [], kept: { home, waiting: [], joined: false },
+  larder: { day: "", treats: home.treats, loves: Object.fromEntries(all.map((f) => [f, favouriteFood(f)])), fed: {} }, called: Object.fromEntries(all.map((f) => [f, roster.find((r) => r.tokenId === f)?.name ?? "Finiboo"])), links: { [id]: link },
+});
+type Scene = { at: [number, number]; on?: "widget"; wait?: number; press?: string; state: object; readings?: object };
+const sky = (id: number, reading: object) => { const [key, link] = weather(id); return { state: state(id, link), readings: { [key]: { subject: "Leeds", detail: "", series: [], problem: "", ...reading } } }; };
+// Nobody could mistake these for real teams.
+const game = { kind: "win", us: "Acorn Rovers", foe: "Puddle United", home: true, score: [2, 1], kick: 0, next: kick + 3 * 86_400_000, sleeps: 3, form: "DLWWW", colours: ["#2f6bd8", "#ffd84d"] };
+const scenes: Record<string, Scene> = {
+  "1-widget": { at: [12, 0], on: "widget", ...sky(1077, { mood: "happy", pose: "rain", headline: "Raining, 9°C", say: "It's raining! I found a leaf AND a puddle!", sky: "rain" }) },
+  "2-weather": { at: [12, 0], ...sky(1207, { mood: "thrilled", pose: "snow", headline: "Snowing, 1°C", say: "SNOW! Put your boots on!", sky: "snow" }) },
+  "3-team": { at: [12, 0], on: "widget", state: state(1068, { source: "football", config: { value: "acorn", label: "Acorn Rovers", sport: "soccer", colours: "#2f6bd8,#ffd84d" } }), readings: { "1068|football|acorn|soccer": { mood: "happy", pose: "win", subject: "Acorn Rovers", headline: "Beat Puddle United 2-1", detail: "Next: Mitten Rovers, Sat 20 Feb", say: "We WON! I'm doing a lap of the garden!", sky: "", series: [], problem: "", game } } },
+  "4-pack": { at: [12, 0], wait: 30, state: { adult: true, finis: [], favourite: 0, links: {}, met: 0 } },
+  "5-night": { at: [23, 13], on: "widget", ...sky(1095, { mood: "calm", pose: "sun", headline: "Clear, 4°C", say: "", sky: "clear" }) },
+  "6-play": { at: [16, 45], wait: 45, press: "0.935,0.677,5", ...sky(1077, { mood: "happy", pose: "sun", headline: "Clear, 12°C", say: "What a sky! Everybody out!", sky: "clear" }) },
+  "7-collection": { at: [12, 0], wait: 40, press: "0.12,0.115,6 0.84,0.23,14", ...sky(1077, { mood: "happy", pose: "sun", headline: "Clear, 12°C", say: "What a sky! Everybody out!", sky: "clear" }) },
+};
+const run = (test: string, env: Record<string, string>) => {
+  const r = spawnSync("perl", ["-e", "alarm shift; exec @ARGV or exit 127", "300", "xcodebuild", "test-without-building", "-project", "Finiboo.xcodeproj", "-scheme", "Finiboo", "-destination", `id=${phone}`, "-derivedDataPath", "build", `-only-testing:FinibooTests/PhoneTest/${test}`],
+    { cwd: here, env: { ...process.env, ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, encoding: "utf8" });
+  console.log(new Date().toISOString().slice(11, 19), test, env.SCENE ?? "", r.status === 0 ? "ok" : `FAILED ${(r.stdout ?? "").split("\n").filter((l) => /error:/.test(l)).join("\n").slice(0, 600)}`);
+  if (r.status !== 0) process.exitCode = 1;
+};
+const only = process.argv.slice(2), two = (n: number) => String(n).padStart(2, "0");
+if (!only.length) run("test6Clean", {});
+for (const [name, s] of Object.entries(scenes)) {
+  if (only.length && !only.includes(name)) continue;
+  execFileSync("xcrun", ["simctl", "status_bar", phone, "override", "--time", s.at.map(two).join(":")]);
+  run("test7Scene", { SCENE: name, ON: s.on ?? "", WAIT: String(s.wait ?? 75), PRESS: s.press ?? "", FINI_STATE: JSON.stringify(s.state), FINI_READINGS: JSON.stringify(s.readings ?? {}), FINI_SHIFT: String(new Date(2027, 1, 17, ...s.at).getTime() - Date.now()) });
+}

@@ -11,7 +11,7 @@ concurrency:
 jobs:
   iphone:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,9 +27,13 @@ jobs:
         working-directory: widget/iphone
       - run: xcodebuild -version; xcrun simctl list runtimes
       - run: widget/scripts/iphone.sh build
+        id: build
         timeout-minutes: 15
       - run: widget/scripts/iphone.sh try
-        timeout-minutes: 40
+        timeout-minutes: 35
+      - run: widget/scripts/iphone.sh store
+        if: always() && steps.build.outcome == 'success'
+        timeout-minutes: 25
       # Pictures and a short film only. No signature, so there is nothing here anyone could put on a phone.
       - uses: actions/upload-artifact@v4
         if: always()

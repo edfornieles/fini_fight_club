@@ -2,45 +2,46 @@ import XCTest
 
 /// Uses the app and the widget on a simulated iPhone the way a person would, and keeps pictures. scripts/iphone.sh runs these in order.
 final class PhoneTest: XCTestCase {
-    private let app = XCUIApplication(), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private let app = XCUIApplication(), home = XCUIApplication(bundleIdentifier: "com.apple.springboard"), given = ProcessInfo.processInfo.environment
     private let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SHOTS"] ?? "/tmp/finiboo-shots")
 
     override func setUp() { continueAfterFailure = true; try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
 
     private func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(name).png")) }
     private func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
-    private func says(_ t: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", t)).firstMatch }
+
+    // The 3D page keeps a simulated phone so busy that asking what is on it can time out. So the page is pressed by place, and the pictures tell.
+    private func press(_ x: Double, _ y: Double) { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() }
 
     /// From the first question to a Finiboo at home, by hand.
     func test1Begin() {
         app.launch()
-        let old = says("14 or over")
-        XCTAssertTrue(old.waitForExistence(timeout: 90))
+        wait(25)
         shot("01-age")
-        old.tap()
+        press(0.5, 0.52)
         wait(20)
         shot("02-pack")
-        for i in 0..<5 where !says("turn it over").exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)).tap(); wait(12); if i == 0 { shot("03-rip") } }
-        shot("04-card")
+        for i in 0..<5 { press(0.5, 0.42); wait(10); shot("03-rip-\(i)") }
     }
 
     /// Someone who has been here a while. The state comes with the launch. It stays open while the widget's pictures are taken.
     func test2AtHome() {
-        app.launchEnvironment["FINI_STATE"] = ProcessInfo.processInfo.environment["FINI_STATE"] ?? "{}"
+        app.launchEnvironment["FINI_STATE"] = given["FINI_STATE"] ?? "{}"
         app.launch()
         wait(40)
         shot("10-home")
-        wait(Double(ProcessInfo.processInfo.environment["PHOTOS"] ?? "240") ?? 240)
+        wait(Double(given["PHOTOS"] ?? "") ?? 240)
         shot("11-home-later")
-        XCTAssertTrue(app.webViews.buttons["Chat"].waitForExistence(timeout: 10))
-        // By where it is: while the page draws itself again, a button can be there one moment and not found the next.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.935, dy: 0.733)).tap()
+        press(0.935, 0.733)
         wait(3)
         shot("12-chat")
     }
 
     /// Puts a widget on the home screen: hold an empty part of it, Edit, Add Widget, and look for ours.
     private func add(_ swipes: Int) {
+        // Twice: the first may only leave the app, and the second goes to the first page.
+        XCUIDevice.shared.press(.home)
+        wait(2)
         XCUIDevice.shared.press(.home)
         wait(2)
         home.swipeLeft()
@@ -75,26 +76,54 @@ final class PhoneTest: XCTestCase {
         shot("30-widget-large")
         wait(1)
         shot("31-widget-large-later")
-        let pat = home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pat '")).firstMatch
-        XCTAssertTrue(pat.waitForExistence(timeout: 10), home.debugDescription)
-        pat.tap()
-        wait(1)
-        shot("32-pat")
-        wait(6)
-        shot("33-after-pat")
-        home.buttons["Feed"].firstMatch.tap()
-        wait(1)
-        shot("34-feed")
-        wait(6)
-        let pin = home.buttons["Next place"].firstMatch
-        XCTAssertTrue(pin.exists)
-        if pin.exists { pin.tap(); wait(8); shot("35-next-town") }
     }
 
-    func test4Others() {
+    /// None of these may open the app.
+    func test4Touch() {
+        XCUIDevice.shared.press(.home)
+        wait(2)
+        let there = { (_ what: String) in
+            self.wait(1)
+            self.shot(what)
+            XCTAssertEqual(self.app.state == .runningForeground, false, "\(what) opened the app")
+            if self.app.state == .runningForeground { XCUIDevice.shared.press(.home) }
+            self.wait(6)
+        }
+        let pat = home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pat '")).firstMatch
+        XCTAssertTrue(pat.waitForExistence(timeout: 10))
+        pat.tap()
+        there("32-pat")
+        home.buttons["Feed"].firstMatch.tap()
+        there("34-feed")
+        home.buttons["Next place"].firstMatch.tap()
+        there("35-next-town")
+    }
+
+    func test5Others() {
         add(1)
         shot("40-with-medium")
         add(0)
         shot("41-with-small")
+    }
+
+    /// For the store's pictures: a page with nothing on it but the widget, because a second big one doesn't fit beside the apps.
+    func test6Clean() {
+        add(2)
+        add(2)
+        shot("store-page")
+    }
+
+    /// One of the store's pictures (scripts/iphone-store.ts).
+    func test7Scene() {
+        for k in ["FINI_STATE", "FINI_READINGS", "FINI_SHIFT"] { app.launchEnvironment[k] = given[k] }
+        app.launch()
+        wait(Double(given["WAIT"] ?? "") ?? 60)
+        for at in (given["PRESS"] ?? "").split(separator: " ") {
+            let p = at.split(separator: ",").compactMap { Double($0) }
+            press(p[0], p[1])
+            wait(p.count > 2 ? p[2] : 4)
+        }
+        if given["ON"] == "widget" { XCUIDevice.shared.press(.home); wait(12) }
+        shot("store-\(given["SCENE"] ?? "")")
     }
 }

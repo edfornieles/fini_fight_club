@@ -44,6 +44,9 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
         w.scrollView.contentInsetAdjustmentBehavior = .never
         w.scrollView.delegate = self
         #if DEBUG
+        if let ms = ProcessInfo.processInfo.environment["FINI_SHIFT"].flatMap(Double.init) {
+            c.userContentController.addUserScript(WKUserScript(source: "{ const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + \(ms)); } static now() { return D.now() + \(ms); } }; }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         w.isInspectable = true
         #endif
         return w
@@ -65,10 +68,18 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
     })();
     """
 
+    #if DEBUG
+    /// Weather and results for the store's pictures, by what they are for (Store.key).
+    private let pretend = (ProcessInfo.processInfo.environment["FINI_READINGS"].flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) }) as? [String: Json] ?? [:]
+    #endif
+
     override func viewDidLoad() {
         super.viewDidLoad()
         #if DEBUG
-        if let seed = ProcessInfo.processInfo.environment["FINI_STATE"] { store.saveState(seed) }
+        let given = ProcessInfo.processInfo.environment
+        if let seed = given["FINI_STATE"] { store.saveState(seed) }
+        store.shift = Double(given["FINI_SHIFT"] ?? "") ?? 0
+        for (key, r) in pretend { store.save(reading: r.merging(["at": Date().timeIntervalSince1970 * 1000]) { $1 }, key) }
         #endif
         view.backgroundColor = UIColor(named: "Sky")
         web.frame = view.bounds
@@ -240,6 +251,9 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
             return
         }
         if method == "apple" { return apple(id, a["nonce"] as? String ?? "") }
+        #if DEBUG
+        if method == "read", let r = pretend[Store.key((a["fini"] as? NSNumber)?.intValue ?? 0, a)] { return answer(id, r) }
+        #endif
         Task {
             do {
                 switch method {

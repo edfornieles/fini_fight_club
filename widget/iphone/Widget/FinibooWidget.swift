@@ -42,7 +42,7 @@ struct Teller: AppIntentTimelineProvider {
 
     /// `look` is whether it may look at the world first. A widget that has just been touched answers straight away and leaves that for later.
     private func plan(_ i: Choose, look: Bool) async -> ([Moment], Date) {
-        let store = Store(), state = store.state, fini = store.who(i.who?.id ?? 0), town = store.town(fini), now = Date(), later = now + 30 * 60
+        let store = Store(), state = store.state, fini = store.who(i.who?.id ?? 0), town = store.town(fini), now = Date(), shift = store.shift, later = now + 30 * 60
         guard let link = Core.shared.now("link", ["state": state, "fini": fini, "town": town])?["link"] as? Json else { return ([], later) }
         let key = Store.key(fini, link), touched = store.touch(fini)
         var reading = store.reading(key)
@@ -55,9 +55,9 @@ struct Teller: AppIntentTimelineProvider {
                 if !keep { reading = fresh; store.save(reading: fresh, key) }
             }
         }
-        let ask: Json = ["state": state, "fini": fini, "town": town, "reading": reading ?? NSNull(), "now": Date().timeIntervalSince1970 * 1000, "touched": touched ?? NSNull()]
+        let ask: Json = ["state": state, "fini": fini, "town": town, "reading": reading ?? NSNull(), "now": Date().timeIntervalSince1970 * 1000 + shift, "touched": touched ?? NSNull()]
         guard let out = try? await Core.shared.ask("plan", ask) as? Json, let entries = out["entries"] as? [Json] else { return ([], later) }
-        let date = { (v: Any?) in Date(timeIntervalSince1970: ((v as? NSNumber)?.doubleValue ?? 0) / 1000) }
+        let date = { (v: Any?) in Date(timeIntervalSince1970: (((v as? NSNumber)?.doubleValue ?? 0) - shift) / 1000) }
         return (entries.map { Moment(date: date($0["at"]), look: $0["look"] as? Json ?? [:]) }, date(out["again"]))
     }
 }
@@ -133,7 +133,7 @@ struct Home: View {
     private func headline(_ size: CGFloat) -> some View { Text(now.text("headline")).font(.system(size: size, weight: .bold)).foregroundStyle(.white).lineLimit(2).shadow(color: Color.shade, radius: 3, y: 1) }
     @ViewBuilder private func say(_ size: CGFloat) -> some View {
         if !now.text("say").isEmpty {
-            Text(now.text("say")).font(.system(size: size)).foregroundStyle(Color(red: 0.086, green: 0.071, blue: 0.114)).lineLimit(3).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+            Text(now.text("say")).font(.system(size: size)).foregroundStyle(Color(red: 0.086, green: 0.071, blue: 0.114)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12).padding(.vertical, 6).background(.white.opacity(0.96), in: RoundedRectangle(cornerRadius: 14))
         }
     }
@@ -142,11 +142,12 @@ struct Home: View {
     @ViewBuilder private func body(_ most: Int) -> some View {
         let frames = now.fini == 0 ? [] : store.frames(now.fini, now.text("pose"), most: most)
         if frames.isEmpty { Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity) } else {
-            Button(intent: Pat(now.fini)) {
-                Moving(pictures: frames, andBack: true, from: now.date, still: now.yes("still"), light: now.light).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Pat \(now.text("name")). \(now.text("headline"))")
+            // The button lies on top: with the clocks of Moving inside it, a tap opened the app instead.
+            Moving(pictures: frames, andBack: true, from: now.date, still: now.yes("still"), light: now.light).accessibilityHidden(true)
+                .overlay {
+                    Button(intent: Pat(now.fini)) { Rectangle().fill(.white.opacity(0.001)) }.buttonStyle(.plain)
+                        .accessibilityLabel("Pat \(now.text("name")). \(now.text("headline"))")
+                }
         }
     }
 

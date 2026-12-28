@@ -86,6 +86,16 @@ struct Store {
     var shown: Int { (read("shown.json") as? [NSNumber])?.first?.intValue ?? 0 }
     func shown(_ fini: Int) { if shown != fini { write("shown.json", [fini]) } }
 
+    /// For the store's pictures: how far from today the phone pretends to be, in milliseconds. Always none in a released app.
+    #if DEBUG
+    var shift: Double {
+        get { (read("shift.json") as? [NSNumber])?.first?.doubleValue ?? 0 }
+        nonmutating set { write("shift.json", [newValue]) }
+    }
+    #else
+    let shift = 0.0
+    #endif
+
     // ---- The day's totals: one is added when a widget is first put on the home screen, and if it is still there the next day and a
     //      week later. Nothing about the phone or the person is sent. Totals.java does the same, and the reasons are in web/src/totals.ts.
 
