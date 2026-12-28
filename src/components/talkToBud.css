@@ -1,12 +1,25 @@
-.talk-pill { display: flex; align-items: center; gap: 4px; max-width: 340px; padding: 4px; background: rgba(255,255,255,.75); backdrop-filter: blur(8px); border: 1.5px solid rgba(17,17,17,.15); border-radius: 999px; font-family: Fredoka, sans-serif; }
-.talk-pill input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 10px; font: 15px Fredoka, sans-serif; outline: none; }
-.talk-pill__mic, .talk-pill__send { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; cursor: pointer; font-size: 17px; background: transparent; }
-.talk-pill__send { background: #111; color: #fff; font-weight: 700; }
-.talk-pill.is-listening .talk-pill__mic { background: #ffd0e2; animation: talkPulse 1s ease-in-out infinite; }
-@keyframes talkPulse { 50% { transform: scale(1.12); } }
+/* One slim box to type or speak in, and their words over their head. Used wherever a Finiboo stands in a 3D view. */
+.talk-pill { display: flex; align-items: center; gap: 2px; width: min(380px, 100%); box-sizing: border-box; height: 54px; padding: 0 6px; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); }
+.talk-pill:focus-within { box-shadow: 0 0 0 3px var(--fb-star); }
+.talk-pill input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0 8px; background: none; color: inherit; font: 500 17px var(--fb-font); }
+.talk-pill input::placeholder { color: var(--fb-quiet); opacity: 1; }
+.talk-pill button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--fb-radius-small); background: none; color: inherit; font: 600 20px/1 var(--fb-font); cursor: pointer; }
+.talk-pill button:focus-visible { outline: 3px solid var(--fb-star); }
+.talk-pill .talk-pill__send { background: var(--fb-ink); color: var(--fb-paper); }
+.talk-pill.is-listening .talk-pill__mic { background: var(--fb-star); }
+.talk-note { margin: 8px 0 0; padding: 8px 12px; border-radius: var(--fb-radius-small); background: var(--fb-over); color: var(--fb-paper); font: 500 15px/1.35 var(--fb-font); }
 
-/* The Fini's own words, floating over their head in the 3D space */
-.bud-bubble { position: absolute; top: 6%; left: 50%; z-index: 6; max-width: min(260px, 80%); padding: 10px 14px; background: #fff; border: 2.5px solid #111; border-radius: 20px; font: 600 15px/1.3 Fredoka, sans-serif; color: #111; text-align: center; pointer-events: none; transform: translateX(-50%); box-shadow: 0 4px 0 rgba(0,0,0,.15); animation: bubbleIn .35s cubic-bezier(.2,1.6,.4,1) both, bubbleOut .5s ease-in var(--bubble-stay, 4s) forwards; }
-.bud-bubble::after { content: ""; position: absolute; bottom: -11px; left: 50%; width: 16px; height: 16px; background: #fff; border-right: 2.5px solid #111; border-bottom: 2.5px solid #111; transform: translateX(-50%) rotate(45deg); }
-@keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.6); } }
-@keyframes bubbleOut { to { opacity: 0; transform: translateX(-50%) translateY(-12px); } }
+.bud-bubble { position: absolute; top: 6%; left: 50%; z-index: 6; max-width: min(300px, 80%); padding: 11px 16px; border-radius: var(--fb-radius-bubble); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px/1.35 var(--fb-font); text-align: center; text-wrap: balance; pointer-events: none; transform: translateX(-50%); animation: bubbleIn 0.25s cubic-bezier(0.2, 1.3, 0.4, 1) both, bubbleOut 0.4s ease-in var(--bubble-stay, 4s) forwards; }
+.bud-bubble::after { content: ""; position: absolute; bottom: -8px; left: 50%; border: 9px solid transparent; border-top-color: var(--fb-paper); border-bottom: 0; transform: translateX(-50%); }
+@keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.92); } }
+@keyframes bubbleOut { to { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+
+.helplines { max-width: 400px; padding: 18px; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px/1.4 var(--fb-font); display: grid; gap: 12px; text-align: left; }
+.helplines p { margin: 0; }
+.helplines a { color: inherit; font-weight: 600; }
+.helplines a:first-of-type { padding: 14px; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: var(--fb-paper); text-align: center; text-decoration: none; }
+.helplines small { font-size: 15px; color: var(--fb-quiet); }
+.helplines button { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fb-quiet); font: 500 16px var(--fb-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .bud-bubble { animation: bubbleOut 0.4s ease-in var(--bubble-stay, 4s) forwards; } }
+button.talk-pill--ask { justify-content: center; padding: 0 22px; border: 0; color: var(--fb-ink); font: 600 17px var(--fb-font); cursor: pointer; }
+button.talk-pill--ask:hover { background: var(--fb-star); }

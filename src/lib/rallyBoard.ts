@@ -2,16 +2,18 @@
 import { useEffect, useState } from "react";
 import { isOnline, supabase } from "./supabase";
 import type { Track } from "../game/rally/course";
+import { boardTime, type RecordBook } from "../game/rally/race";
 
 export type BoardRow = { token: number; best: number; races: number; wins: number; you: boolean };
 
-/** Sends a driver's record after a race. Quietly does nothing offline or signed out. */
-export async function submitRally(track: Track, token: number, book: { best: number; races: number; wins: number } | null) {
-  if (!book) return;
+/** Sends a driver's record after a race: their best without gear, so everyone on the board raced on the same terms. Quietly does nothing offline or signed out. */
+export async function submitRally(track: Track, token: number, book: RecordBook | null) {
+  const time = boardTime(book);
+  if (!book || time === null) return;
   if (!isOnline) return;
   const { data } = await supabase.auth.getSession();
   if (!data.session) return;
-  await supabase.rpc("rally_submit", { course: track, fini: token, time_s: book.best, raced: book.races, won: book.wins });
+  await supabase.rpc("rally_submit", { course: track, fini: token, time_s: time, raced: book.races, won: book.wins });
 }
 
 export function readBoard(data: unknown, known: Set<number>): BoardRow[] {

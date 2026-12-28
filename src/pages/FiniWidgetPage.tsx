@@ -117,7 +117,7 @@ export function FiniWidgetPage() {
           <div className="fini-widget__headline" style={{ maxWidth: 300 }}>
             Sign in, rip open a pack of ten random Finiboos, and pick your official three. Then unlock their living widgets!
           </div>
-          <Link to="/start?pack=1" className="fini-widget__gate-cta">
+          <Link to="/meet" className="fini-widget__gate-cta">
             Rip open a test pack →
           </Link>
           <Link to={`/widget/${tokenId}?preview=1`} className="fini-widget__plush">

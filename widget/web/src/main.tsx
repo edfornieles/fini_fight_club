@@ -23,6 +23,7 @@ class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
 if (import.meta.env.DEV && location.search.includes("flower=")) void import("./PlaceShot").then(({ PlaceShot }) => createRoot(document.getElementById("root")!).render(<PlaceShot />));
 else if (import.meta.env.DEV && location.search.includes("crowd=")) void import("./crowdShot").then((m) => m.crowdShot());
 else if (import.meta.env.DEV && location.search.includes("land=")) void import("./LandShot").then(({ LandShot }) => createRoot(document.getElementById("root")!).render(<LandShot />));
+else if (import.meta.env.DEV && location.search.includes("sticker=")) void import("./stickerShot").then((m) => m.stickerShot());
 else if (import.meta.env.DEV && location.search.includes("film=")) void import("./Film").then(({ Film }) => createRoot(document.getElementById("root")!).render(<Film />));
 else if (import.meta.env.DEV && location.search.includes("look=")) void import("./look").then((m) => m.look());
 else if (__DESK__ || (import.meta.env.DEV && location.search.includes("desk"))) void import("./pretend").then(async ({ desk, begin }) => {

@@ -11,6 +11,7 @@
 import { roleForClan, type FamilyRole } from "../game/familyRoles";
 import type { Fini } from "../game/run/roster";
 import type { RarityId } from "../lib/packRarity";
+import { GEN_ONE_WORDS } from "./genOneWords";
 
 export type Element = "stone" | "spark" | "metal" | "earth" | "fire" | "light" | "sky" | "sugar" | "spore" | "leaf" | "water" | "shadow";
 export type Family = Fini["family"];
@@ -50,7 +51,7 @@ const CLANS: Partial<Record<Element, string>> = {
   sugar: "Candy Kids, Ice Cream Splats, Candy Splats, Creamies, Honey Monsters, Choccies, Yummies, Pop Pops, Strawberries, Raspberries",
   spore: "Enoki, Agaricaz, Polypore Dreamers, Hiratake Ancients",
   leaf: "Healthies, Leafies, Lushies, Nurses, Doctors",
-  water: "Splash Dragons, Sea Dragons, Royal Water, Coral Kids, Oyster Lords, Sailers, Navy, Pirates, Swim Team, Inkcappers, Reedies, Flowsies, Coolies",
+  water: "Splash Dragons, Sea Dragons, Royal Water, Coral Kids, Oyster Lords, Sailers, Navy, Pirates, Swim Team, Inkcappers, Reedies, Flowsies, Coolers",
   shadow: "Death, Goth-WAVE, Inner Seers, Thieves, Sarks, Ginza, Boogies, Richies, Soldiers of Fate, Thorny Punks",
 };
 const CLAN_ELEMENT = new Map((Object.keys(CLANS) as Element[]).flatMap((e) => CLANS[e]!.split(", ").map((c) => [c, e] as const)));
@@ -133,6 +134,7 @@ const FAMILY_WORDS: Record<Family, string> = {
   MATIC: "Toadstools come up overnight and act as if they were always there.",
   XTZ: "Mosslings never hurry. Moss doesn't.",
 };
+/** `{name}`: what its own person calls it. */
 const WORDS: Record<number, string> = {
   1077: "Guards a gate that nobody has used in years. Says that's how you know it's working.",
   1029: "Has never followed a recipe to the end. Has never needed to.",
@@ -155,7 +157,7 @@ const WORDS: Record<number, string> = {
   1563: "Nobody has seen it arrive. It's just there, and it's a bit cooler.",
   1071: "Up at five every day. Assumes you are too.",
   1565: "Knows how this ends. Won't spoil it.",
-  1207: "Mostly air, if you ask a scientist. Floss doesn't ask scientists.",
+  1207: "Mostly air, if you ask a scientist. {name} doesn't ask scientists.",
   112: "Laughs first and finds out why later.",
   1020: "Goes quiet in warm rooms.",
   2078: "Will not discuss anything until everyone has eaten.",
@@ -165,4 +167,4 @@ const WORDS: Record<number, string> = {
   1251: "Bends in every argument and is still standing at the end.",
   1: "Number one of ten thousand. Mentions it about once a day.",
 };
-export const wordsAbout = (f: { tokenId: number; family: Family }) => WORDS[f.tokenId] ?? FAMILY_WORDS[f.family];
+export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? GEN_ONE_WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);

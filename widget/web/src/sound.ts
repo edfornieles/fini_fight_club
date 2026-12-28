@@ -170,6 +170,12 @@ export const sound = {
   },
   /** A boot on a ball. */
   thump: (vol = 1) => { tone(150, 0, 0.16, 0.34 * vol, "sine", 0.45); hiss(0, 0.05, 0.22 * vol, 1200, 500, 1); },
+  /** A ball coming off the middle of the bat. */
+  crack: () => { tone(980, 0, 0.09, 0.2, "triangle", 0.55); tone(410, 0, 0.13, 0.22, "square", 0.6); hiss(0, 0.06, 0.34, 2600, 1100, 1.1); },
+  /** A stick on the ice, and on the puck. */
+  clack: (vol = 1) => { tone(620, 0, 0.06, 0.13 * vol, "triangle", 0.7); hiss(0, 0.045, 0.26 * vol, 2100, 1200, 1.4); hiss(0.03, 0.22, 0.06 * vol, 5200, 3000, 0.7); },
+  /** Nothing but net. */
+  net: () => { hiss(0, 0.2, 0.17, 3200, 1500, 1); hiss(0.07, 0.17, 0.09, 1800, 900, 1.2); },
   /** A number turning over on the scoreboard. */
   flip: () => { hiss(0, 0.05, 0.2, 2200, 900, 1.3); tone(330, 0.03, 0.09, 0.09, "triangle", 0.8); tone(520, 0.11, 0.06, 0.05, "triangle", 0.9); },
   /** Two wooden needles. */

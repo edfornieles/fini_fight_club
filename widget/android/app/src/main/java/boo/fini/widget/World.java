@@ -43,7 +43,11 @@ final class World {
         String place = place(source), sky = r == null ? "" : r.sky, pose = r == null ? "" : r.pose;
         if (place.equals("meadow") && sky.matches("clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost")) return place + "-" + sky;
         if (place.equals("garden") && pose.matches("bigup|up|level|down|bigdown|rebound|swing|shut")) return place + "-" + pose;
-        if (place.equals("pitch") && pose.matches("matchday|playing|bigwin|win|draw|loss|bigloss|match|rest")) return place + "-" + pose;
+        if (place.equals("pitch") && pose.matches("matchday|playing|bigwin|win|draw|loss|bigloss|match|rest")) {
+            Sources.Sport sport = Sources.Sport.of(r.game == null ? "" : r.game.optString("sport"));
+            if (sport == Sources.Sport.soccer) return place + "-" + pose; // only football has a photograph for every kind of day
+            return sport + "-" + (pose.contains("loss") ? "loss" : pose.matches("bigwin|win|playing") ? "win" : "match");
+        }
         return place;
     }
 
@@ -59,7 +63,7 @@ final class World {
         float[] l = phase.equals("night") ? new float[] {0.7f, 0.74f, 0.96f} : phase.equals("dusk") ? new float[] {1, 0.9f, 0.86f} : new float[] {1, 1, 1};
         float[] by = scene.endsWith("-rain") ? new float[] {0.88f, 0.94f, 0.96f} : scene.endsWith("-storm") || scene.endsWith("-tornado") ? new float[] {0.96f, 0.84f, 0.74f} // lamplight
             : scene.endsWith("-bigdown") ? new float[] {0.8f, 0.78f, 0.88f} : scene.endsWith("-down") ? new float[] {0.92f, 0.92f, 0.95f} : new float[] {1, 1, 1};
-        if (phase.equals("night") && scene.matches("pitch-(playing|bigwin|win|draw|loss|bigloss)")) by = new float[] {1.2f, 1.18f, 1.02f}; // floodlights
+        if (phase.equals("night") && scene.matches("pitch-(playing|bigwin|win|draw|loss|bigloss)|(gridiron|basketball|baseball|hockey)-(win|loss)")) by = new float[] {1.2f, 1.18f, 1.02f}; // floodlights
         for (int i = 0; i < 3; i++) l[i] *= by[i];
         return l;
     }

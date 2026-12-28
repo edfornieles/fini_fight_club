@@ -36,7 +36,7 @@ export function useCupGhosts(run: DojoRun, enabled: boolean) {
         .from("dojo_ghosts")
         .select("id,units")
         .eq("cup_tier", run.tier ?? "meadow")
-        .eq("round", run.wins + 1)
+        .eq("round", run.round)
         .eq("units->>attempt", String(run.round));
       const { data } = await query
         .order("created_at", { ascending: false })
@@ -47,11 +47,12 @@ export function useCupGhosts(run: DojoRun, enabled: boolean) {
       const pool = (data ?? [])
         .filter((row) => !current.ownGhostIds.includes(row.id))
         .map((row) => opponent(row.units, run.round))
-        .filter((team) => team !== null);
+        .filter((team) => team !== null)
+        .filter((team) => !team.some((u) => run.met?.includes(u.tokenId)));
       const rival = pool[Math.floor(Math.random() * pool.length)];
       save({
         cup: rival
-          ? { ...run, rival, matched: "player", rivalLabel: "Player team" }
+          ? { ...run, rival, matched: "player", rivalLabel: "Another player's team" }
           : { ...run, matched: "generated" },
       });
     }

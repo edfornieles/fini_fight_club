@@ -126,7 +126,7 @@ export function metadataToOwnedFini(
   };
   return {
     tokenId,
-    name: meta.name ?? `Fini #${tokenId}`,
+    name: meta.name ?? `Finiboo #${tokenId}`,
     traits: metadataToTraits(meta, tokenId),
     artwork,
   };

@@ -8,9 +8,11 @@
  */
 import { useEffect, useState } from "react";
 import { useMoodLinks } from "../state/moodLinkStore";
+import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { useFiniRecords } from "../state/finiRecords";
 import { moodSourceById, type MoodReading, type DiaryEntry } from "../lib/moodSources";
 import type { FiniLiveMood } from "../lib/finiMood";
+import type { Game } from "../components/three/football/days";
 import type { WeatherKind } from "../lib/weather";
 
 const REFRESH_MS = 10 * 60 * 1000; // 10 min — these signals move slowly
@@ -28,6 +30,12 @@ export interface LinkedMood {
   tempC: number | null;
   /** What the sky is doing, when linked to weather. */
   weather: WeatherKind | null;
+  /** Where that sky is. */
+  spot: { lat: number; lng: number } | null;
+  /** Linked to a team whose sport has a ground of its own. */
+  football: boolean;
+  /** What that ground shows today. */
+  game: Game | null;
   diary: DiaryEntry[];
 }
 
@@ -39,13 +47,18 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
   subject: null,
   tempC: null,
   weather: null,
+  spot: null,
+  football: false,
+  game: null,
   diary: [],
 };
 
 export function useLinkedMood(tokenId: number): LinkedMood {
   const saved = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
   const link = saved && moodSourceById(saved.sourceId) ? saved : undefined; // a source we no longer offer counts as not linked
-  const record = useFiniRecords((s) => s.records[tokenId]);
+  // Battles from the first arena, and every cup since.
+  const old = useFiniRecords((s) => s.records[tokenId]), cups = recordFor(useDojoCareer(), tokenId);
+  const wins = (old?.wins ?? 0) + cups.won, losses = (old?.losses ?? 0) + cups.fought - cups.won, draws = old?.draws ?? 0;
   const [reading, setReading] = useState<MoodReading | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,9 +84,7 @@ export function useLinkedMood(tokenId: number): LinkedMood {
       try {
         const ctx = {
           tokenId,
-          gameRecord: record
-            ? { wins: record.wins, losses: record.losses, draws: record.draws }
-            : { wins: 0, losses: 0, draws: 0 },
+          gameRecord: { wins, losses, draws },
         };
         const r = await source.resolve(link.config, ctx);
         if (active) { setReading(r); setError(null); }
@@ -87,7 +98,7 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     const id = setInterval(run, REFRESH_MS);
     return () => { active = false; ctrl.abort(); clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkKey, tokenId, record?.wins, record?.losses, record?.draws]);
+  }, [linkKey, tokenId, wins, losses, draws]);
 
   if (!link) return { ...CALM, linked: false, sourceId: null };
   return {
@@ -100,6 +111,9 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     subject: reading?.subject ?? null,
     tempC: reading?.tempC ?? null,
     weather: reading?.weather ?? null,
+    spot: reading?.spot ?? null,
+    football: reading?.football ?? false,
+    game: reading?.game ?? null,
     diary: reading?.diary ?? [],
   };
 }

@@ -48,20 +48,39 @@ export interface DojoUnit {
   held: SnackId | null;
   /** What it holds is its favourite, and it gained FAVE_HP for it. Taking the snack back takes that back too. */
   treated?: boolean;
-  /** Turns lasted since stepping in or since the last Mega. At MEGA_AT the next attack is a Mega. */
+  /** How full the Mega bar is, 0 to MEGA_FULL. Attacks fill it, bad blows knock some off. */
   sparks: number;
+  /** What each attack adds to the Mega bar, if not the usual. */
+  fill?: number;
   /** The held item was triggered this battle and will be consumed after it ends. */
   spent?: boolean;
   /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. */
   special?: "bubble" | "rainbow" | "crown";
+  /** A boss's one rule of its own. See bosses.ts. */
+  rule?: BossRule;
+  /** Starts the next battle with a full Mega bar. */
+  charged?: boolean;
+  /** Met on the way and here only until the cup ends. One of your three rests meanwhile. */
+  guest?: boolean;
 }
+
+/** Drinks back health every round; begins with a full Mega bar; grows stronger with each knockout. */
+export type BossRule = "regrow" | "wave" | "charge";
+
+/** What turns up between battles. You take one of three. */
+export type Surprise =
+  | { kind: "snack"; snack: SnackId }
+  | { kind: "mega" }
+  | { kind: "star" }
+  | { kind: "picnic" }
+  | { kind: "friend"; unit: DojoUnit };
 
 /** A held item or move doing something, so the screen can point at it. */
 export interface ItemUse {
   tokenId?: number;
   side: "you" | "them";
   name: string;
-  item: SnackId | MoveId;
+  item: SnackId | MoveId | "rule";
   text: string;
   worked: boolean;
   /** Which of the beat's hits set it off. */
@@ -80,6 +99,10 @@ export interface DojoHit {
   mega?: boolean;
   /** Only regular exchanges spend or earn a star. */
   sparksAfter?: number;
+  /** The Mega bar of whoever was hit, just after. */
+  targetSparks?: number;
+  /** The blow was bad enough to knock their Mega bar back. */
+  slipped?: boolean;
   note: string;
 }
 
@@ -112,6 +135,8 @@ export interface DojoRun {
   tier?: import("./ladder").Tier;
   ghostRounds?: { stage: number; attempt: number; team: DojoUnit[] }[];
   matched?: "player" | "generated" | "boss";
+  /** Everyone already fought in this cup. */
+  met?: number[];
   entered?: boolean;
   seed: number;
   /** Which journey this cup takes: every battle is in another place. Older runs have none. */
@@ -123,6 +148,12 @@ export interface DojoRun {
   bag: SnackId[];
   /** Still packing: how many snacks fit in the bag. Gone once the cup begins. */
   packing?: number;
+  /** Three surprises to choose from before the next battle. Gone once one is taken. */
+  offer?: Surprise[];
+  /** Kinds already offered in this cup, so new ones come first. */
+  seen?: Surprise["kind"][];
+  /** Whoever is resting while a new friend stands in. */
+  resting?: DojoUnit;
   phase: "camp" | "battle" | "won" | "lost";
   team: DojoUnit[]; // always your exact 3 Finis
   rival: DojoUnit[]; // async ghost snapshot (same round strength)

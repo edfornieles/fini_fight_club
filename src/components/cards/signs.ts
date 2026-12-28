@@ -21,3 +21,7 @@ export const SHAPES: Record<Element, string> = {
 /** How rare it is, in one sign: a dot, a diamond, a star, two stars, a crown of three. */
 const STAR = "M0-5 1.5-1.6 5-1.3 2.3 1 3.1 4.6 0 2.7-3.1 4.6-2.3 1-5-1.3-1.5-1.6Z";
 export const SIGNS: Record<RarityId, [path: string, at: number[]]> = { common: ["M-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0", [0]], uncommon: ["M0-5 4.4 0 0 5-4.4 0Z", [0]], rare: [STAR, [0]], ultra: [STAR, [-5.5, 5.5]], mythic: [STAR, [-11, 0, 11]] };
+
+const QUIET: Element[] = ["stone", "metal", "shadow"];
+/** Of its elements, the one whose colour makes the better light. */
+export const brightest = (own: readonly Element[]) => own.find((e) => !QUIET.includes(e)) ?? own[own.length - 1];

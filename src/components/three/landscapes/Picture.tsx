@@ -21,6 +21,7 @@ const vec = (c: string, v = new Vector3()) => { const o = new Color(c).getRGB({ 
 /** What the season does to green leaves: the two colours they turn, and how many of them. */
 const TURN: Record<Leaves, { to: [string, string]; much: number }> = {
   summer: { to: ["#ffffff", "#ffffff"], much: 0 }, spring: { to: ["#ffffff", "#ffffff"], much: 0 }, autumn: { to: ["#ffc04a", "#f0683a"], much: 1 }, winter: { to: ["#ffffff", "#ffffff"], much: 0 },
+  acorn: { to: ["#ffc04a", "#f0683a"], much: 1 },
 };
 type Uniforms = Record<string, { value: unknown }>;
 

@@ -1,0 +1,5 @@
+.terms-gate { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 20px; background: var(--fb-over); font-family: var(--fb-font); color: var(--fb-ink); }
+.terms-gate > div { width: min(420px, 100%); box-sizing: border-box; padding: 28px; border-radius: var(--fb-radius); background: var(--fb-paper); display: grid; gap: 14px; }
+.terms-gate h2 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: var(--fb-tight); }
+.terms-gate p { margin: 0 0 6px; font-size: 17px; line-height: 1.45; }
+.terms-gate a { justify-self: center; padding: 8px; color: var(--fb-quiet); font-size: 16px; text-underline-offset: 3px; }

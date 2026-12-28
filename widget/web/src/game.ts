@@ -1,6 +1,6 @@
 /** Who you have, what they're called, what they're linked to. Saved on the phone on every change. */
 import { create } from "zustand";
-import { roster, type Fini } from "../../../src/game/run/roster";
+import { firstThirty, roster, type Fini } from "../../../src/game/run/roster";
 import { alone, cleanKept, type Kept } from "../../../src/world/homeSync";
 import { PACK_STARS, WELCOME_STARS } from "../../../src/world/account";
 import { larder } from "./care";
@@ -41,8 +41,10 @@ export type Saved = Mine & {
   told: string[];
   /** The last day it was woken in the morning. */
   woke: number;
+  /** Who put its suitcase down to play with you, and which day: "1077 20815". */
+  unpacked: string;
 };
-export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
+export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0, unpacked: "" };
 
 const read = (): Saved => { const s = load(); const known = (l?: FindId[]) => (l ?? []).filter((f) => f in FINDS); /* the duck was taken out */ return { ...FRESH, ...s, finds: known(s.finds), out: known(s.out), kept: cleanKept(s.kept) ?? alone() }; };
 
@@ -63,7 +65,8 @@ export const nameOf = (id: number, names = useGame.getState().names) => names[id
 /** Rarer Finis turn up less often. Always new ones, and a first pack always has something special in it. */
 const ODDS: Record<string, number> = { common: 10, uncommon: 6, rare: 3.5, ultra: 2, mythic: 1 };
 export function drawPack(owned: number[], count: number, random: () => number = Math.random): number[] {
-  const left = roster.filter((f) => !owned.includes(f.tokenId));
+  // Without an account the app deals only who it has inside, so it works with no signal.
+  const left = firstThirty.filter((f) => !owned.includes(f.tokenId));
   const out: Fini[] = [];
   const take = (from: Fini[]) => {
     let r = random() * from.reduce((n, f) => n + ODDS[rarity(f).id], 0);

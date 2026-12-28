@@ -45,11 +45,11 @@ it("keeps legacy Acornwood times separate from Coral Cove and shares driver prog
     ],
     1,
   );
-  expect(amount).toBe(47);
+  expect(amount).toBe(35); // third 10, first podium 25
   expect(book.races).toBe(5);
   expect(trackBook(book, "wood")).toEqual(legacy);
-  expect(trackBook(book, "cove")).toEqual({ best: 60, races: 1, wins: 0, place: 3 });
+  expect(trackBook(book, "cove")).toEqual({ best: 60, races: 1, wins: 0, place: 3, board: 60 });
   expect(book.cups?.[cupSlot("wood", 0)]).toBeUndefined();
   expect(book.cups?.[cupSlot("cove", 0)].seed).toBe(123);
-  expect(settle(book, race, [], 1).amount).toBe(22);
+  expect(settle(book, race, [], 1).amount).toBe(10);
 });

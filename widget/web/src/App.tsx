@@ -21,7 +21,7 @@ import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
-import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
+import { addStickers, call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
 import type { RipApi } from "../../../src/components/home/RipPack";
 import { onTheWay, useComing } from "./coming";
@@ -30,7 +30,7 @@ import { PackScene } from "./PackScene";
 import { arrange, type Slot, type Sort } from "../../../src/components/cards/arrange";
 import { Binder } from "../../../src/components/cards/Binder";
 import { CardOpen } from "../../../src/components/cards/CardOpen";
-import { roster } from "../../../src/game/run/roster";
+import { firstThirty, roster } from "../../../src/game/run/roster";
 import { useFiniNames } from "../../../src/state/finiNamesStore";
 import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
@@ -43,6 +43,7 @@ import { music, pauseSound, setQuiet, sound, speak } from "./sound";
 import { remark as opinion } from "./taste";
 import { openStudio } from "./studio";
 import { about, type Source, sourceOf, SOURCES } from "./sources";
+import { ours, withOthers } from "./teams";
 import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow } from "./trips";
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
@@ -81,7 +82,7 @@ export function App() {
 
   const link = g.links[showing] ?? NO_LINK, land = paintedLand(townOf(link)), reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = hourAt(now, link, reading), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, unpacked = `${showing} ${Math.floor(minute / 1440)}`, pose: Pose | undefined = isPose(doing) && !gift && !(doing === "packed" && g.unpacked === unpacked) ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
@@ -298,7 +299,7 @@ export function App() {
         ) : (
           <HomeScene fini={showing} mood={mood} source={link.source} land={land} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} game={reading?.game} phase={phase} year={year} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
             sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
-            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
+            onPlay={() => { if (pose === "packed") g.set({ unpacked }); }} onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
             onStroke={() => { act({ do: "cuddle", fini: showing }); if (home === "back") unwrap(); }}
             treats={treats}
             onFeed={(what, visitor) => {
@@ -435,7 +436,7 @@ export function App() {
       )}
 
       {sheet === "finis" && (
-        <Collection showing={showing} stars={stars} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packReady ? () => void anotherPack() : undefined} />
+        <Collection stickers={phone.stickers} showing={showing} stars={stars} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packReady ? () => void anotherPack() : undefined} />
       )}
       {sheet === "finds" && <FindsSheet onClose={() => setSheet("")} />}
       {sheet === "today" && <Sheet title="Today" onClose={() => setSheet("")}><Today onOpen={packReady ? () => void anotherPack() : undefined} /></Sheet>}
@@ -447,7 +448,7 @@ export function App() {
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
-          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Football by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
+          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
         </Sheet>
       )}
@@ -498,15 +499,17 @@ function Ready() {
 }
 
 /** Your binder, the same one as on the website: a pocket for every Finiboo there is. Take a card out to read it and to do things with whoever is on it. */
-function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
+function Collection({ stickers, showing, stars, onClose, onShow, onOpen }: { /** There is a WhatsApp on this phone. */ stickers?: boolean; showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
   const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
+  // Packs hold only the first thirty until there is an account to keep the others on.
+  const all = g.account ? roster : firstThirty;
   const { pockets, groups } = useMemo(() => {
     const own = new Set(g.finis);
-    return arrange(roster.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
-  }, [g.finis, g.favourite, by, only]);
+    return arrange(all.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
+  }, [g.finis, g.favourite, by, only, all]);
   const yours = pockets.filter((s): s is Slot => !!s?.have), at = yours.findIndex((s) => s.fini.tokenId === chosen);
   return (
-    <Sheet title={`Your binder, ${g.finis.length} of ${roster.length}`} className="tall is-binder" onClose={onClose}>
+    <Sheet title={`Your binder, ${g.finis.length} of ${all.length}`} className="tall is-binder" onClose={onClose}>
       <div className="sort">
         <div role="group" aria-label="Group by">
           {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}
@@ -517,6 +520,7 @@ function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: numb
       {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < 30 && (
         <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} stars to your next pack</small></div>
       )}
+      {stickers && <button className="quiet" onClick={() => { sound.tap(); addStickers(); }}>Add Finiboo stickers to WhatsApp</button>}
       {at >= 0 && (
         <CardOpen slot={yours[at]} onClose={() => setChosen(0)} onStep={yours.length > 1 ? (n) => { sound.swish(); setChosen(yours[(at + n + yours.length) % yours.length].fini.tokenId); } : undefined}>
           <CardMenu key={chosen} id={chosen} here={chosen === showing} onShow={() => onShow(chosen)} />
@@ -594,7 +598,9 @@ function Ask({ source, old, towns, onBack, onDone, onDrop }: { source: Source; o
     setBad("");
     if (!searching || text.trim().length < 2) { setFound(null); return; }
     let live = true;
-    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(r); }, () => { if (live) { setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
+    const known = source.id === "football" ? ours(text) : null;
+    if (known?.length) setFound(known);
+    const t = setTimeout(() => call<Suggestion[]>("search", { source: source.id, q: text }).then((r) => { if (live) setFound(known ? withOthers(known, r) : r); }, () => { if (live) { if (!known?.length) setFound(null); setBad("Couldn't look that up. Are you online?"); } }), 350);
     return () => { live = false; clearTimeout(t); };
   }, [text, searching, source.id]);
   function done(e: FormEvent) {
@@ -619,7 +625,7 @@ function Ask({ source, old, towns, onBack, onDone, onDrop }: { source: Source; o
           <ul className="found">{found.map((f) => (
             <li key={f.value}><button type="button" onClick={() => {
               sound.tap();
-              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}) });
+              if (source.kind === "search") return onDone({ value: f.value, label: f.label, ...(f.colours ? { colours: f.colours } : {}), ...(f.sport ? { sport: f.sport } : {}) });
               if (!own.some((h) => h.value === f.value)) setOwn([...own, { value: f.value, label: f.label, shares: 1 }]);
               setText("");
             }}><b>{f.label}</b><small>{f.detail}</small></button></li>

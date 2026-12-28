@@ -3,9 +3,8 @@
  * clearing is (hand-shaded vertex colours, leaf-card tree crowns, soft halos),
  * with a trophy shaped like its world. Everything is made in code.
  */
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { createRng, type RNG } from "../../game/rng";
@@ -90,7 +89,7 @@ function noise(x: number, z: number) {
 /* ------------------------------------------------------------- islands */
 
 const PALETTE: Record<Kind, { top: string[]; edge: string; strata: string[]; shadow: string }> = {
-  acorn: { top: ["#5fae48", "#8fd15a", "#c8ea78"], edge: "#4f9a3c", strata: ["#b9875a", "#9a6a45", "#c79a6a", "#7d5738"], shadow: "#5a4a6e" },
+  acorn: { top: ["#b8702c", "#e0a040", "#ffdc86"], edge: "#8a4a24", strata: ["#b9875a", "#9a6a45", "#c79a6a", "#7d5738"], shadow: "#5a4a6e" },
   beach: { top: ["#f0d79c", "#f8e7b8", "#fff4d6"], edge: "#e2c387", strata: ["#e0b98a", "#c99a6c", "#f0cda0", "#b98a62"], shadow: "#6a6a9a" },
   scifi: { top: ["#9aa7e6", "#c4c9f5", "#eef0ff"], edge: "#7a82c9", strata: ["#5c5f9e", "#4a4c86", "#6d70b0", "#3d3f73"], shadow: "#2a2550" },
 };
@@ -196,7 +195,7 @@ function Meadow() {
   const blade = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.02, 0, 0, 0.02, 0, 0, 0.004, 1, 0.03]), 3));
-    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array([0.3, 0.55, 0.22, 0.3, 0.55, 0.22, 0.62, 0.82, 0.36]), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array([0.62, 0.32, 0.1, 0.62, 0.32, 0.1, 0.95, 0.66, 0.24]), 3));
     return g;
   }, []);
   useLayoutEffect(() => {
@@ -445,7 +444,7 @@ function Island({ kind, theme }: { kind: Kind; theme: IslandTheme }) {
       {kind === "acorn" && (
         <>
           <Meadow />
-          <Crowns spots={[[-0.82, -0.35, 0.95], [0.78, -0.5, 1.1], [-0.55, 0.7, 0.7], [0.92, 0.35, 0.65]]} shades={["#3f7f56", "#5fa352", "#92c654", "#c6e274"]} />
+          <Crowns spots={[[-0.82, -0.35, 0.95], [0.78, -0.5, 1.1], [-0.55, 0.7, 0.7], [0.92, 0.35, 0.65]]} shades={["#96412f", "#d0702f", "#f2a93f", "#ffd97a"]} />
           {/* acorns lying in the grass */}
           {[[0.45, 0.75], [-0.35, 0.55], [0.6, -0.1]].map(([x, z], i) => (
             <group key={i} position={[x, 0.06, z]} rotation={[0.3, i, 1.2]} scale={0.06}>
@@ -705,10 +704,11 @@ function LightningCup({ glow }: { glow: string }) {
 
 /* ------------------------------------------------------------- scene */
 
-/** A painted studio for the metal to reflect: warm sky, soft window, cool floor. Cheap, no downloads. */
-function PaintedReflections({ glow }: { glow: string }) {
-  const scene = useThree((s) => s.scene);
-  useEffect(() => {
+/** A painted studio for the metal to reflect: warm sky, soft window, cool floor. Cheap, no downloads.
+ *  Only on what is inside, so whoever stands beside a trophy keeps their own light. */
+function Reflecting({ glow, children }: { glow: string; children: ReactNode }) {
+  const inside = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
     const t = canvasTex(256, (g, sz) => {
       const sky = g.createLinearGradient(0, 0, 0, sz);
       sky.addColorStop(0, "#fff6e0");
@@ -725,13 +725,13 @@ function PaintedReflections({ glow }: { glow: string }) {
       g.fillRect(sz * 0.8, sz * 0.25, sz * 0.15, sz * 0.2);
     });
     t.mapping = THREE.EquirectangularReflectionMapping;
-    scene.environment = t;
-    return () => {
-      scene.environment = null;
-      t.dispose();
-    };
-  }, [scene, glow]);
-  return null;
+    inside.current!.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m?.isMeshStandardMaterial) { m.envMap = t; m.needsUpdate = true; }
+    });
+    return () => t.dispose();
+  }, [glow]);
+  return <group ref={inside}>{children}</group>;
 }
 
 function Halo({ color, y, s }: { color: string; y: number; s: number }) {
@@ -754,23 +754,29 @@ function Drift({ children }: { children: ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-export function CupIsland({ theme, locked }: { theme: IslandTheme; locked: boolean }) {
-  const kind: Kind = theme.scifi ? "scifi" : theme.beach ? "beach" : "acorn";
+const kindOf = (theme: IslandTheme): Kind => (theme.scifi ? "scifi" : theme.beach ? "beach" : "acorn");
+
+/** The cup itself, about 1.4 high, standing on the ground. */
+export function Trophy({ theme }: { theme: IslandTheme }) {
+  const kind = kindOf(theme);
   return (
-    <Canvas camera={{ position: [0, 1.1, 6.6], fov: 32 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }} onCreated={({ camera }) => camera.lookAt(0, -0.45, 0)}>
-      <hemisphereLight args={["#fff8ef", "#c9d8ff", 1.4]} />
-      <directionalLight position={[-3, 5, 4]} intensity={1.6} color="#fff0d6" />
-      <PaintedReflections glow={theme.glow} />
-      <Drift>
-        <group position={[0, kind === "scifi" ? -0.72 : -0.45, 0]} rotation-x={0.06} scale={kind === "scifi" ? 0.86 : 1}>
-          <Halo color={theme.glow} y={1.25} s={2.6} />
-          <Island kind={kind} theme={theme} />
-          {kind === "acorn" && <AcornCup />}
-          {kind === "beach" && <BeachCup />}
-          {kind === "scifi" && <LightningCup glow={theme.glow} />}
-        </group>
-      </Drift>
-      <Sparkles count={locked ? 10 : 28} scale={[3.4, 2.6, 2]} size={2.6} speed={0.35} color={theme.glow} />
-    </Canvas>
+    <Reflecting key={kind} glow={theme.glow}>
+      {kind === "acorn" ? <AcornCup /> : kind === "beach" ? <BeachCup /> : <LightningCup glow={theme.glow} />}
+    </Reflecting>
+  );
+}
+
+/** A cup's island, adrift, with its trophy on top. Goes inside any scene. */
+export function CupIsland({ theme }: { theme: IslandTheme }) {
+  const kind = kindOf(theme);
+  return (
+    <Drift key={kind}>
+      <group position={[0, kind === "scifi" ? -0.72 : -0.45, 0]} rotation-x={0.06} scale={kind === "scifi" ? 0.86 : 1}>
+        <Halo color={theme.glow} y={1.25} s={3.4} />
+        <Island kind={kind} theme={theme} />
+        <group scale={1.3}><Trophy theme={theme} /></group>
+      </group>
+      <Sparkles count={30} scale={[3.8, 3, 2]} size={5} speed={0.35} color={theme.glow} />
+    </Drift>
   );
 }

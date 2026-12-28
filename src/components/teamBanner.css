@@ -1,20 +1,19 @@
-.banner-cloth { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; width: 84px; height: 112px; border: 3px solid #111; border-radius: 8px 8px 0 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); box-shadow: inset 0 6px 0 rgba(0,0,0,.12); font-family: Fredoka, sans-serif; text-align: center; animation: bannerSway 4s ease-in-out infinite; transform-origin: top center; }
-.banner-cloth::before { content: ""; position: absolute; top: -9px; left: -10px; right: -10px; height: 7px; background: #3a2416; border-radius: 4px; }
+.banner-cloth { position: relative; display: grid; place-items: center; width: 84px; height: 112px; padding-bottom: 14px; box-sizing: border-box; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); font-family: var(--fb-font); text-align: center; animation: banner-sway 4s ease-in-out infinite; transform-origin: top center; }
 .banner-cloth.is-sm { width: 46px; height: 62px; }
-.banner-cloth__icon { font-size: 30px; }
-.banner-cloth.is-sm .banner-cloth__icon { font-size: 18px; }
-.banner-cloth__name { font-size: 11px; font-weight: 700; padding: 0 4px; line-height: 1.1; }
+.banner-cloth__name { font-size: 15px; font-weight: 700; padding: 0 5px; line-height: 1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .banner-cloth.is-sm .banner-cloth__name { display: none; }
-@keyframes bannerSway { 50% { transform: rotate(1.5deg); } }
-.banner-picker { position: fixed; inset: auto 16px 16px auto; z-index: 60; width: min(420px, calc(100vw - 32px)); background: #fff8e8; border: 3px solid #111; border-radius: 22px; padding: 14px; box-shadow: 0 8px 0 #111; font-family: Fredoka, sans-serif; }
-.banner-picker__head { display: flex; justify-content: space-between; margin-bottom: 8px; }
-.banner-picker__head button { border: 0; background: none; font-size: 18px; cursor: pointer; }
-.banner-picker__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.banner-picker__item { display: grid; justify-items: center; gap: 2px; text-align: center; }
-.banner-picker__item small { font-size: 11px; }
-.banner-picker__xp { color: #8a6a3a; }
-.banner-picker__swatch { width: 54px; height: 64px; border: 2.5px solid #111; border-radius: 8px; display: grid; place-items: center; font-size: 22px; cursor: pointer; }
-.banner-picker__item.is-on .banner-picker__swatch { outline: 3px solid #ff5fa2; outline-offset: 2px; }
-.banner-picker__item.is-locked .banner-picker__swatch { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
-.banner-picker__note { font-size: 12px; color: #6a5a3a; margin: 10px 0 8px; }
-.banner-picker__err { color: #b3322a; font-size: 13px; }
+@keyframes banner-sway { 50% { transform: rotate(1.5deg); } }
+.banner-picker { position: absolute; right: 16px; bottom: 16px; z-index: 60; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; box-sizing: border-box; padding: 20px; border-radius: var(--fb-radius); background: linear-gradient(rgba(255, 190, 110, 0.16), transparent 40%), repeating-linear-gradient(90deg, rgba(20, 8, 20, 0.2) 0 2px, transparent 2px 92px), #6a3f30; color: #fff; font-family: var(--fb-font); }
+.banner-picker__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 22px; letter-spacing: -0.02em; }
+.banner-picker__head button { min-height: 44px; border: 0; background: none; color: inherit; font: 500 16px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.banner-picker__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+.banner-picker__item { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; }
+.banner-picker__item small { font-size: 14px; line-height: 1.2; }
+.banner-picker__xp { opacity: 0.8; }
+.banner-picker__swatch { width: 100%; height: 64px; padding: 0; border: 0; border-radius: var(--fb-radius-small); box-shadow: inset 0 0 0 1px rgba(22, 18, 29, 0.12); display: grid; place-items: center; font-size: 14px; cursor: pointer; }
+.banner-picker__item.is-on .banner-picker__swatch { outline: 3px solid var(--fb-star); outline-offset: 2px; }
+.banner-picker__item.is-locked .banner-picker__swatch { opacity: 0.35; cursor: default; }
+.banner-picker .banner-cloth { display: none; }
+.banner-picker .banner-picker__note { margin: 14px 0 0; font-size: 15px; opacity: 0.8; }
+.banner-picker .banner-picker__err { margin-top: 10px; font-size: 15px; color: #ffd0c4; }
+@media (prefers-reduced-motion: reduce) { .banner-cloth { animation: none; } }

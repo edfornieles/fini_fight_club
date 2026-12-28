@@ -32,7 +32,7 @@ GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then 
 | --- | --- | --- |
 | Weather warnings, US only | National Weather Service (api.weather.gov) | Free for any use |
 | Weather | Open-Meteo | Free for non-commercial use only: needs their paid plan |
-| Football | TheSportsDB, shared test key | Needs their paid key |
+| My team (football, American football, basketball, baseball, ice hockey) | TheSportsDB, shared test key | Needs their paid key |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |
@@ -71,3 +71,12 @@ Familjen Grotesk, under the SIL Open Font License 1.1 (https://openfontlicense.o
 ## Cards and the binder
 
 The website's own: `../src/components/cards/` (the card, the binder, a card out of its pocket), `../src/world/cards.ts` (stats) and `../src/components/home/RipPack.tsx` (the pack). Change them there. Only `web/src/CardAlive.tsx` is the app's: it stands in for the website's (see `web/vite.config.ts`), so the moving Finiboo on a card is drawn by the game's one renderer.
+
+## Stickers for WhatsApp
+
+Twenty moments, each a different Finiboo, listed in `stickers/moments.json` (who, what they do, the words). To change one:
+
+1. `node widget/scripts/stickers.mjs <id>` films it, with `npm run widget:dev` running and the real models prepared.
+2. `python3 widget/scripts/pack_stickers.py` makes the pack in `stickers/app/`, and GIFs in `stickers/out/`.
+
+`Stickers.java` hands the pack over when the person presses "Add Finiboo stickers to WhatsApp" under the binder, which only shows on phones with WhatsApp. WhatsApp then asks them itself. It turns the whole pack away if one sticker breaks its rules, so `web/src/stickers.test.ts` checks them all. If you change a sticker people already have, raise `image_data_version` in the pack script, or WhatsApp keeps showing the old one.

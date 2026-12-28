@@ -1,0 +1,134 @@
+/** Under the scene: their card with what they are like and how the two of you are doing, today's gift and jobs, and their diary. */
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { formatWait, MAX_ENERGY, msToNext, PANTRY_SNACKS } from "../../game/energy";
+import { readRecord, recordKey } from "../../game/rally/records";
+import type { Fini } from "../../game/run/roster";
+import type { LinkedMood } from "../../hooks/useLinkedMood";
+import { RARITY_PERKS, rarityForTier } from "../../lib/packRarity";
+import { useAwaken } from "../../state/awakenStore";
+import { ALL_JOBS_BONUS, JOB_STARS, JOBS, STREAK_GIFTS, useDaily } from "../../state/dailyStore";
+import { remember, useDiary } from "../../state/diaryStore";
+import { recordFor, useDojoCareer } from "../../state/dojoStore";
+import { useEnergy } from "../../state/energyStore";
+import { levelFromXp } from "../../state/finiRecords";
+import { levelFor, useFriendPoints, useFriendship } from "../../state/friendshipStore";
+import { useMoodLinks } from "../../state/moodLinkStore";
+import { favouriteFood } from "../../world/home";
+import { GEAR } from "../../game/gear";
+import { Stitches } from "./Stitches";
+import { CardOpen } from "../cards/CardOpen";
+import { FiniCard } from "../cards/FiniCard";
+import "../notebook.css";
+import { inOrder, loreOf, pagesAbout, retold, type Page } from "../../world/lore";
+
+type Props = { tokenId: number; fini?: Fini; name: string; mine: boolean; isBud: boolean; linked: LinkedMood };
+
+export function AboutThem({ tokenId, fini, name, mine, isBud, linked }: Props) {
+  const xp = useDojoCareer().xpByToken[String(tokenId)] ?? 0, level = mine ? levelFromXp(xp) : undefined;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <section className="them__about" id="about">
+        {fini && <button type="button" className="them__card" aria-label={`Pick up ${name}'s card`} onClick={() => setOpen(true)}><FiniCard fini={fini} level={level} tilt /></button>}
+        <div className="them__facts">
+          <h2 className="sr-only">About {name}</h2>
+          <p className="them__lore">{loreOf(tokenId, fini?.family, name)}</p>
+          {mine ? <YouTwo tokenId={tokenId} fini={fini} name={name} linked={linked} /> : <p>{name} keeps a diary. It's locked, and {name} is sitting on it.</p>}
+        </div>
+      </section>
+      {open && fini && <CardOpen slot={{ fini, level } as Parameters<typeof CardOpen>[0]["slot"]} onClose={() => setOpen(false)} />}
+      {isBud && <Today name={name} />}
+      {mine && <Diary tokenId={tokenId} name={name} isBud={isBud} linked={linked} />}
+    </>
+  );
+}
+
+function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini; name: string; linked: LinkedMood }) {
+  const points = useFriendPoints(tokenId), { level: bond, index, next } = levelFor(points);
+  const energy = useEnergy(), left = energy.energyOf(tokenId), career = useDojoCareer(), record = recordFor(career, tokenId), races = readRecord(recordKey(career.owner, tokenId));
+  const nickname = useFriendship((s) => s.nickname), loves = favouriteFood(tokenId);
+  const [editing, setEditing] = useState(false);
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    useFriendship.getState().setNickname(String(new FormData(e.currentTarget).get("text") ?? "").trim());
+    setEditing(false);
+  };
+  return (
+      <dl>
+        <div><dt>Friendship</dt><dd>{bond.name}{next && <small>{next.at - points} {next.at - points === 1 ? "heart" : "hearts"} to {next.name.toLowerCase()}</small>}</dd></div>
+        <div>
+          <dt>Energy</dt>
+          <dd>
+            <Stitches left={left} />
+            <small>{left < MAX_ENERGY ? `One more in ${formatWait(msToNext(energy.energy[tokenId], Date.now()))}` : "Full"}</small>
+          </dd>
+        </div>
+        <div><dt>Loves</dt><dd>{PANTRY_SNACKS[loves].name}</dd></div>
+        <div><dt>Battles</dt><dd>{record.fought ? `${record.won} won of ${record.fought}` : "None yet"}</dd></div>
+        <div><dt>Races</dt><dd>{races ? `${races.wins} won of ${races.races}` : "None yet"}</dd></div>
+        <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}
+          <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
+        {index >= 1 && <div className="is-wide"><dt>Calls you</dt><dd>{editing ? (
+          <form onSubmit={save}>
+            <input name="text" autoFocus defaultValue={nickname} maxLength={16} aria-label="What they call you" autoComplete="off" onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} />
+            <button className="fb-button">Save</button>
+          </form>
+        ) : <>{nickname || "Nothing yet"}<span className="them__acts"><button type="button" onClick={() => setEditing(true)}>{nickname ? "Change" : "Pick a name"}</button></span></>}</dd></div>}
+        <Awaken tokenId={tokenId} fini={fini} name={name} close={index >= 3} />
+      </dl>
+  );
+}
+
+function Awaken({ tokenId, fini, name, close }: { tokenId: number; fini?: Fini; name: string; close: boolean }) {
+  const steps = useAwaken((s) => s.steps[tokenId] ?? 0), tier = fini?.tier ?? 1;
+  const is = rarityForTier(tier + steps), up = rarityForTier(Math.min(6, tier + steps + 1)), talent = (id: typeof is.id) => RARITY_PERKS[id].special?.name;
+  if (steps > 0) return <div className="is-wide"><dt>Awakened</dt><dd>Now {is.label.toLowerCase()}{talent(is.id) && `, with ${talent(is.id)}`}</dd></div>;
+  if (!close || tier >= 6) return null;
+  return (
+    <div className="is-wide"><dt>Ready to awaken</dt><dd><span className="them__acts"><button type="button" onClick={() => { useAwaken.getState().awaken(tokenId); remember("awaken", "✨", `Something woke up inside me today. It was me, but shinier.`, [tokenId]); }}>
+      Awaken {name}: {is.label.toLowerCase()} to {up.label.toLowerCase()}{talent(up.id) && `, with ${talent(up.id)}`}
+    </button></span></dd></div>
+  );
+}
+
+const list = (words: string[]) => words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+const inside = (day: number) => { const g = STREAK_GIFTS[day - 1]; return list([`${g.stars} stars`, ...g.snacks.map((s) => PANTRY_SNACKS[s].name.toLowerCase()), ...g.gear.map((x) => GEAR[x].name)]); };
+
+function Today({ name }: { name: string }) {
+  const { gift, jobs, progress, paid, claim } = useDaily(), [got, setGot] = useState(0);
+  return (
+    <section className="them__today">
+      <h2>Today</h2>
+      <div className="them__gift">
+        {gift.ready ? <><p>{name} is hiding something behind its back.<small>Day {gift.day} of 7 in a row</small></p><button type="button" className="fb-button" onClick={() => setGot(claim()?.day ?? 0)}>Open it</button></>
+          : <p>{got ? `You got ${inside(got)}.` : "You've had today's gift."}<small>Tomorrow: {inside((gift.day % 7) + 1)}</small></p>}
+      </div>
+      <ul className="them__jobs">
+        {jobs.map((j) => { const done = paid.includes(j); return <li key={j} className={done ? "is-done" : ""}><span>{JOBS[j].text}</span><b>{done ? "Done" : JOBS[j].need > 1 ? `${progress[j] ?? 0} of ${JOBS[j].need}` : `${JOB_STARS} stars`}</b></li>; })}
+      </ul>
+      <p className="them__quiet">All three get you {ALL_JOBS_BONUS} more stars and some honey.</p>
+    </section>
+  );
+}
+
+/** In the same old exercise book as the team's record. The favourite also writes down what the two of you did. */
+function Diary({ tokenId, name, isBud, linked }: { tokenId: number; name: string; isBud: boolean; linked: LinkedMood }) {
+  const kept = useDiary((s) => s.entries), { won } = recordFor(useDojoCareer(), tokenId);
+  const ours: Page[] = isBud ? kept.slice(0, 4).map((e) => ({ when: "", at: e.at, words: retold(e.text, won) })) : [];
+  const pages = inOrder([...ours, ...pagesAbout(tokenId, linked.diary)], Date.now()).slice(0, 6);
+  const day = (at: number) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return (
+    <section className="guys-book them__diary" aria-label={`${name}'s diary`}>
+      <div className="guys-book__page">
+        <h2>{name}'s diary</h2>
+        <p>Private. Do not read, unless it's you.</p>
+        <ol>
+          {pages.length ? pages.map((p, i) => (
+            <li key={i}>{(!i || day(p.at) !== day(pages[i - 1].at)) && <b>{day(p.at)}</b>}<span>{p.words}</span>{p.fact && <small>{p.fact}</small>}</li>
+          )) : <li><span>Nothing has happened to me yet. I've sharpened the pencil, though.</span></li>}
+        </ol>
+      </div>
+    </section>
+  );
+}

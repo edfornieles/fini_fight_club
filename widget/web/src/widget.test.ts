@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { FEEDS_A_DAY } from "../../../src/world/home";
-import { roster } from "../../../src/game/run/roster";
+import { firstThirty, roster } from "../../../src/game/run/roster";
 
 const java = (f: string) => readFileSync(new URL(`../../android/app/src/main/java/boo/fini/widget/${f}.java`, import.meta.url), "utf8");
 
@@ -37,7 +37,7 @@ describe("packs", () => {
   });
   it("finish the collection without repeats", () => {
     let own: number[] = [];
-    while (own.length < roster.length) own = [...own, ...game.drawPack(own, game.NEXT_PACK)];
+    while (own.length < firstThirty.length) own = [...own, ...game.drawPack(own, game.NEXT_PACK)];
     expect(new Set(own).size).toBe(30);
     expect(game.drawPack(own, 3)).toEqual([]);
   });
@@ -77,7 +77,7 @@ describe("the collection", () => {
   it("has a pocket for every Fini, by family and by clan, under names people know", async () => {
     const { arrange } = await import("../../../src/components/cards/arrange");
     for (const by of ["family", "clan"] as const) {
-      const { pockets, groups } = arrange(roster.map((fini, i) => ({ fini, have: !i })), by), all = pockets.flatMap((p) => (p ? [p.fini.tokenId] : []));
+      const { pockets, groups } = arrange(firstThirty.map((fini, i) => ({ fini, have: !i })), by), all = pockets.flatMap((p) => (p ? [p.fini.tokenId] : []));
       expect(all.length).toBe(30);
       expect(new Set(all).size).toBe(30);
       expect(groups.reduce((n, g) => n + g.have, 0)).toBe(1);

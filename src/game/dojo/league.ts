@@ -1,7 +1,7 @@
 /**
  * Weekly leagues. Everyone starts in Acorn. A season runs Monday to Sunday.
- * Points come from cup battles; harder cups are worth more, and only the first
- * BATTLE_CAP battles of the week count, so winning well beats playing all day.
+ * Points come from cup battles and races; harder ones are worth more, and only the first
+ * BATTLE_CAP battles and races of the week count, so winning well beats playing all day.
  * Top PROMOTE of a group of GROUP move up, bottom DEMOTE move down (never below Acorn).
  * Nothing is lost but your place: rewards are a season ribbon and bragging rights.
  */
@@ -18,15 +18,17 @@ export const PROMOTE = 4;
 export const DEMOTE = 4;
 export const BATTLE_CAP = 30;
 export const CUP_MULT: Record<Tier, number> = { meadow: 1, sunset: 2, moonlit: 3 };
-export const WIN_PTS = 3;
+/** A clean sweep of a cup comes to 9 a battle at most, which is what the server allows. */
+export const WIN_PTS = 2;
 export const DRAW_PTS = 1;
-export const CUP_BONUS = 5;
+export const CUP_BONUS = 3;
 
 export interface LeagueGroup { seat: number; rivals: { seat: number; points: number; finis: number[] }[] }
 export interface LeagueState {
   week: string;
   rung: number;
   points: number;
+  /** Battles and races counted this week, up to BATTLE_CAP. */
   battles: number;
   wins: number;
   /** Damage each of your Finis dealt this week (only counted battles). */
@@ -38,7 +40,7 @@ export interface LeagueState {
   holds?: { week: string; rung: number };
   /** Your seat and the real teams in your group, from the server. */
   group?: LeagueGroup;
-  /** Unopened Acorn Packs. */
+  /** Unopened treat packs. */
   packs?: number;
   /** Extra coins waiting for your next cup run (from packs). */
   headStart?: number;
@@ -62,11 +64,6 @@ export function weekEnds(week: string): Date {
   const [y, m, d] = week.split("-").map(Number);
   return new Date(y, m - 1, d + 7);
 }
-/** 0 at Monday 00:00, 1 at the end of Sunday. */
-export function weekProgress(week: string, t = Date.now()): number {
-  const end = weekEnds(week).getTime();
-  return Math.min(1, Math.max(0, 1 - (end - t) / (7 * 864e5)));
-}
 
 export const freshLeague = (t = Date.now()): LeagueState => ({ week: weekOf(t), rung: 0, points: 0, battles: 0, wins: 0, ribbons: [] });
 
@@ -84,7 +81,18 @@ export function addBattle(s: LeagueState, outcome: "you" | "them" | "draw", tier
   return { ...cur, damage, battles: cur.battles + 1, wins: cur.wins + Number(outcome === "you"), points: cur.points + pointsFor(outcome, tier, cupWon) };
 }
 
-// ── Rivals: real teams where players have joined, practice teams in the empty seats ───────────────────────────
+/** What each place in a race is worth, times 1, 2 or 3 for Easy, Medium and Hard. Three easy wins are worth the same
+ *  as sweeping an easy cup, for the same energy. The server allows 9 a game at most, which is one win on Hard. */
+export const RACE_PTS = [3, 2, 1, 0, 0] as const;
+export const racePoints = (place: number, cup: number) => (RACE_PTS[place - 1] ?? 0) * (cup + 1);
+/** Add one race. It shares the weekly cap with battles. */
+export function addRace(s: LeagueState, place: number, cup: number, t = Date.now()): LeagueState {
+  const cur = rollover(s, t, finalPlace);
+  if (cur.battles >= BATTLE_CAP) return cur;
+  return { ...cur, battles: cur.battles + 1, wins: cur.wins + Number(place === 1), points: cur.points + racePoints(place, cup) };
+}
+
+// ── Rivals: the real teams in your group ───────────────────────────
 const NAMES = ["Puddle Pals", "Mochi Squad", "Starlight Trio", "Moss Gang", "Bun Brigade", "Tea Kettles", "Pebble Pack", "Cloud Hoppers", "Honey Bees", "Sprout Crew", "Pickle Club", "Sock Puppets", "Jelly Jam", "Comet Kids", "Button Bunch", "Wobble Team", "Petal Party", "Snuggle Force", "Nimbus Nine", "Paper Lanterns"];
 function rng(seed: number) {
   return () => {
@@ -118,27 +126,12 @@ export function readGroup(data: unknown, known: Set<number>): LeagueGroup | null
     .map(({ seat, points, finis }) => ({ seat, points, finis }));
   return { seat: d.seat, rivals };
 }
-export interface Row { name: string; points: number; you?: boolean; real?: boolean; finis?: number[]; dmg?: number[] }
+export interface Row { name: string; points: number; you?: boolean; finis: number[] }
 
-/** Your group of GROUP: you, the real teams in it, and practice rivals whose points grow through the week. */
-export function standings(s: LeagueState, rosterIds: number[], you: { name: string; finis: number[] }, t = Date.now()): Row[] {
-  const r = rng(hash(s.week + ":" + s.rung));
-  const p = weekProgress(s.week, t);
-  const mySeat = s.group?.seat ?? GROUP - 1;
-  // Higher leagues have stronger, busier rivals.
-  const scale = 40 + s.rung * 18;
-  const rows: Row[] = Array.from({ length: GROUP }, (_, seat): Row => {
-    const name = seatName(s.week, seat);
-    const talent = 0.35 + r() * 0.9;
-    const pick = () => rosterIds[Math.floor(r() * rosterIds.length)];
-    const points = Math.round(scale * talent * Math.pow(p, 0.8));
-    const share = [r(), r(), r()];
-    const sum = share[0] + share[1] + share[2];
-    return { name, points, finis: [pick(), pick(), pick()], dmg: share.map((x) => Math.round(points * 2.4 * (x / sum))) };
-  });
-  for (const { seat, points, finis } of s.group?.rivals ?? []) rows[seat] = { name: rows[seat].name, points, finis, real: true };
-  rows.splice(mySeat, 1);
-  rows.push({ name: you.name, points: s.points, you: true, finis: you.finis, dmg: you.finis.map((id) => s.damage?.[id] ?? 0) });
+/** You and the real teams in your group, best first. Empty seats stay empty. */
+export function standings(s: LeagueState, you: { name: string; finis: number[] }): Row[] {
+  const rows: Row[] = (s.group?.rivals ?? []).map(({ seat, points, finis }) => ({ name: seatName(s.week, seat), points, finis }));
+  rows.push({ name: you.name, points: s.points, you: true, finis: you.finis });
   return rows.sort((a, b) => b.points - a.points || Number(!!b.you) - Number(!!a.you));
 }
 
@@ -151,41 +144,27 @@ export function rollover(s: LeagueState, t = Date.now(), finalPlace?: (old: Leag
   let to = s.rung;
   if (played && place <= PROMOTE) to = Math.min(RUNGS.length - 1, s.rung + 1);
   else if (played && place > GROUP - DEMOTE) to = Math.max(0, s.rung - 1);
-  const ribbons = played && place <= 3 ? [...(s.ribbons ?? []), { week: s.week, rung: s.rung, place }] : s.ribbons ?? [];
-  const holds = played && place === 1 ? { week, rung: s.rung } : undefined;
-  const packs = (s.packs ?? 0) + packsFor(played ? place : GROUP + 1, s.battles);
+  // A place means something only once somebody else is in the group.
+  const raced = played && !!s.group?.rivals.length;
+  const ribbons = raced && place <= 3 ? [...(s.ribbons ?? []), { week: s.week, rung: s.rung, place }] : s.ribbons ?? [];
+  const holds = raced && place === 1 ? { week, rung: s.rung } : undefined;
+  const packs = (s.packs ?? 0) + packsFor(s.points);
   return { week, rung: to, damage: {}, holds, packs, headStart: s.headStart, points: 0, battles: 0, wins: 0, ribbons, last: played ? { week: s.week, place, from: s.rung, to } : s.last };
 }
 
-/** Where you finished in a season's group, judged at the very end of its week. */
+/** Where you finished among the real teams in your group. */
 export const finalPlace = (s: LeagueState) =>
-  standings(s, [0], { name: "", finis: [] }, weekEnds(s.week).getTime() - 1).findIndex((r) => r.you) + 1;
+  standings(s, { name: "", finis: [] }).findIndex((r) => r.you) + 1;
 /** Bring a saved league up to this week. */
 export const currentLeague = (s: LeagueState | undefined, t = Date.now()) => {
   const cur = rollover(s ?? freshLeague(t), t, finalPlace);
   return cur.rung < RUNGS.length ? cur : { ...cur, rung: RUNGS.length - 1 };
 };
 
-/** The three Finis in the group who dealt the most damage this week. */
-export function mightiest(rows: Row[]) {
-  return rows
-    .flatMap((r) => (r.finis ?? []).map((id, i) => ({ id, team: r.name, you: !!r.you, damage: r.dmg?.[i] ?? 0 })))
-    .sort((a, b) => b.damage - a.damage)
-    .slice(0, 3);
-}
-
-// ── Acorn Packs ─────────────────────────────────────────────────────────────
-/** Packs earned at the end of a season: by place, plus one for taking part. */
-export const PACK_PRIZES: { place: string; packs: number; extra?: string }[] = [
-  { place: "1st", packs: 3, extra: "and the Acorn Cup" },
-  { place: "2nd", packs: 2 },
-  { place: "3rd – 5th", packs: 1 },
-];
-export const TAKING_PART = 10;
-export function packsFor(place: number, battles: number): number {
-  const byPlace = place === 1 ? 3 : place === 2 ? 2 : place <= 5 ? 1 : 0;
-  return byPlace + (battles >= TAKING_PART ? 1 : 0);
-}
+// ── Treat packs ─────────────────────────────────────────────────────────────
+/** Points in a week that each earn a pack. It never depends on how anyone else does. */
+export const PACK_POINTS = [10, 25, 45] as const;
+export const packsFor = (points: number) => PACK_POINTS.filter((n) => points >= n).length;
 
 export type PackCard =
   | { kind: "souvenir"; id: string; label: string; emoji: string; rare: true }

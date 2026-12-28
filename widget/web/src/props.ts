@@ -11,7 +11,7 @@ type V3 = [number, number, number];
 /** Which part of the body it moves with. "ground" stays put. */
 type On = "ground" | "chest" | "head" | "right" | "left";
 type Prop = {
-  on: On; /** `team` is two colours, for things that come in them. */ make: (team?: [string, string]) => Object3D;
+  on: On; /** `team` is its colours, for things that come in them. */ make: (team?: readonly string[]) => Object3D;
   /** Where the paws go, in the prop's own space. */
   left?: V3; right?: V3;
   /** `u` runs from 0 to 1 and starts again: it is how far through its little loop we are. */
@@ -96,9 +96,9 @@ export const trophy = () => group([0, 0.36, 0.52],
   m(cut(star(0.085), 0.02), "#fff3c4", [0, 0.27, 0.215], [-0.1, 0, 0]));
 
 const TEAM = ["#e5395c", "#ffffff"];
-function scarf(a = TEAM[0], b = TEAM[1]) {
-  const stripes = drawn(512, 32, (c) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(i * 32, 0, 32, 32); } c.fillStyle = "rgba(0,0,0,.05)"; for (let i = 0; i < 512; i += 5) c.fillRect(i, 0, 2, 32); });
-  const down = drawn(32, 256, (c) => { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(0, i * 43, 32, 43); } c.fillStyle = "rgba(0,0,0,.05)"; for (let i = 0; i < 32; i += 4) c.fillRect(i, 0, 1.5, 256); });
+function scarf(...[a = TEAM[0], b = TEAM[1], c3 = b]: readonly string[]) {
+  const stripes = drawn(512, 32, (c) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(i * 32, 0, 32, 32); if (i % 2 && c3 !== b) { c.fillStyle = c3; c.fillRect(i * 32 + 11, 0, 10, 32); } } c.fillStyle = "rgba(0,0,0,.05)"; for (let i = 0; i < 512; i += 5) c.fillRect(i, 0, 2, 32); });
+  const down = drawn(32, 256, (c) => { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(0, i * 43, 32, 43); if (i % 2 && c3 !== b) { c.fillStyle = c3; c.fillRect(0, i * 43 + 15, 32, 13); } } c.fillStyle = "rgba(0,0,0,.05)"; for (let i = 0; i < 32; i += 4) c.fillRect(i, 0, 1.5, 256); });
   const wool = (map: CanvasTexture) => new MeshStandardMaterial({ map, roughness: 0.95, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.12 });
   const round = m(ring(0.35, 0.085), wool(stripes), [0, 0.615, 0.02], [Math.PI / 2 + 0.12, 0, 0], [1, 0.95, 0.95]);
   const tail = (x: number, long: number, lean: number) => {
@@ -275,6 +275,14 @@ function leaf() {
 
 export const parcel = () => group([0, 0.4, 0.5], m(soft(0.36, 0.3, 0.3, 0.035), "#ffd7a1"), m(soft(0.375, 0.09, 0.313, 0.03), skin("#ff5f9e", 0.35), [0, 0.105, 0]), m(soft(0.06, 0.31, 0.313, 0.02), skin("#ff5f9e", 0.35)),
   ...[-1, 1].map((k) => m(ring(0.062, 0.02), skin("#ff5f9e", 0.35), [k * 0.065, 0.2, 0], [0, 0, k * 0.5], [1.15, 0.75, 1])), m(ball(0.032), skin("#ff5f9e", 0.35), [0, 0.17, 0]));
+/** For watching other people's drama. */
+const popcorn = () => {
+  const stripes = drawn(256, 64, (c) => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#ef5a5a"; c.fillRect(i * 21.34, 0, 22, 64); } });
+  const card = new MeshStandardMaterial({ map: stripes, roughness: 0.7, emissiveMap: stripes, emissive: "#ffffff", emissiveIntensity: 0.14, side: DoubleSide });
+  return group([0, 0.4, 0.5], m(new CylinderGeometry(0.2, 0.145, 0.27, 32, 1, true), card), m(rod(0.185, 0.02), "#ffe9a8", [0, 0.11, 0]),
+    ...Array.from({ length: 16 }, (_, i) => m(ball(1), i % 3 ? "#fff3c9" : "#ffdf86", [Math.cos(i * 2.4) * 0.042 * Math.sqrt(i), 0.17 - i * 0.0035, Math.sin(i * 2.4) * 0.042 * Math.sqrt(i)], [i, i * 2, 0], [0.058, 0.046, 0.052])));
+};
+
 const hearts = () => {
   const h = cut((s) => { s.moveTo(0, -0.1); s.bezierCurveTo(-0.18, 0.02, -0.09, 0.145, 0, 0.055); s.bezierCurveTo(0.09, 0.145, 0.18, 0.02, 0, -0.1); }, 0.03, 0.02);
   return group([0, 0.75, 0.3], ...[0, 1, 2, 3].map((i) => m(h, skin(i % 2 ? "#ff8fb4" : "#ff4f86", 0.3, 0.35))));
@@ -292,7 +300,7 @@ const P = {
   leaf: { on: "right", make: leaf, tick: (o, u) => { o.rotation.z = wobble(u) * 0.02; } },
   lit: { on: "ground", make: () => group([0.72, 0.36, 0.35], lantern()) },
   zzz: { on: "ground", make: zzz, tick: snoring },
-  scarf: { on: "chest", make: (team?: [string, string]) => scarf(...(team ?? TEAM)) },
+  scarf: { on: "chest", make: (team) => scarf(...(team ?? TEAM)) },
   woolly: { on: "chest", make: () => scarf("#45b6a5", "#fff1d6") },
   snowman: { on: "ground", make: snowman, tick: (o, u) => { o.rotation.z = wobble(u) * 0.025; } },
   mug: { on: "chest", make: () => mug(), left: [0.15, 0.0, 0.0], right: [-0.15, 0.0, 0.0], tick: steaming },
@@ -325,6 +333,8 @@ const P = {
   cake: { on: "chest", make: cake, left: [0.27, -0.08, 0], right: [-0.27, -0.08, 0], tick: burning },
   parcel: { on: "chest", make: parcel, left: [0.2, 0, 0], right: [-0.2, 0, 0] },
   hat: { on: "head", make: partyHat, above: -0.05 },
+  posy: { on: "right", make: () => group([0, -0.12, 0.04], flower("#ff8fb4", 0.16, 0.5, -0.62)), tick: (o, u) => { o.rotation.z = 0.12 + wobble(u) * 0.05; } },
+  popcorn: { on: "chest", make: popcorn, left: [0.19, -0.02, 0], right: [-0.19, -0.02, 0] },
   strawberry: { on: "chest", make: strawberry, left: [0.14, -0.1, 0], right: [-0.14, -0.1, 0] },
 } satisfies Record<string, Prop>;
 
@@ -385,6 +395,7 @@ export const POSES = {
   eat: { clip: "fin_neutral_idle", face: "munch", props: ["strawberry"] },
 } satisfies Record<string, { clip: string; face: FaceName; props: (keyof typeof P)[] }>;
 export type Pose = keyof typeof POSES;
+export type PropName = keyof typeof P;
 export const isPose = (s: string): s is Pose => s in POSES;
 
 // ----------------------------------------------------------------- wearing
@@ -393,15 +404,15 @@ const BONE: Record<Exclude<On, "ground">, string> = { chest: "Fin_Bone_Spine002"
 const _inv = new Matrix4(), _q = new Quaternion(), _p = new Quaternion(), a = new Vector3(), b = new Vector3(), c = new Vector3(), aim = new Vector3();
 
 export type Dressed = { things: Group; tick: (u: number, t: number) => void; off: () => void };
-/** Gives a Fini its things. Call `tick` after its move has been played for the frame. */
-export function dress(root: Object3D, pose: Pose, team?: [string, string]): Dressed {
+/** Gives a Fini its things: those of a pose, or any you name. Call `tick` after its move has been played for the frame. */
+export function dress(root: Object3D, pose: Pose | PropName[], team?: readonly string[]): Dressed {
   const things = new Group(), bones = new Map<string, { bone: Object3D; rest: Matrix4 }>();
   things.name = "things";
   root.traverse((o) => {
     const s = (o as SkinnedMesh).skeleton;
     if (s) s.bones.forEach((bone, i) => bones.set(bone.name, { bone, rest: s.boneInverses[i] }));
   });
-  const held = (POSES[pose].props as (keyof typeof P)[]).map((k) => {
+  const held = (typeof pose === "string" ? (POSES[pose].props as PropName[]) : pose).map((k) => {
     const p: Prop = P[k], hold = new Group(), made = p.make(team), at = p.on === "ground" ? undefined : bones.get(BONE[p.on]);
     hold.matrixAutoUpdate = false;
     hold.add(made);

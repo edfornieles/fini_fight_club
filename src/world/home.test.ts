@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { MAX_ENERGY, PANTRY_SNACKS } from "../game/energy";
 import type { Door } from "./account";
 import { apply, cleanHome, closeness, dayOf, deed, emptyHome, favouriteFood, feedsLeft, giftNow, jobsFor, JOBS, newHome, type Act, type Home } from "./home";
@@ -6,6 +6,9 @@ import { act, alone, joinHome, leaveHome, saveHome, settle, shown, type Kept } f
 
 const T = Date.parse("2026-12-27T12:00:00Z"), DAY = 864e5;
 const PIP = 1077;
+// Joining a home reads the clock, so it has to be the same day as T.
+beforeAll(() => { vi.useFakeTimers({ now: T, toFake: ["Date"] }); });
+afterAll(() => { vi.useRealTimers(); });
 const run = (h: Home, ...acts: Act[]) => acts.reduce((x, a) => apply(x, deed(a, T)).home, h);
 const other = (Object.keys(PANTRY_SNACKS) as (keyof typeof PANTRY_SNACKS)[]).find((k) => k !== "picnic" && k !== favouriteFood(PIP))!;
 

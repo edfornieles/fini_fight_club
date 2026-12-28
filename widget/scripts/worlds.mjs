@@ -11,7 +11,7 @@ for (const d of [out, air]) mkdirSync(d, { recursive: true });
 const PLACES = { meadow: "daylight", pitch: "football", garden: "company", den: "steam", party: "countdown" };
 const SKIES = ["clear", "cloud", "fog", "rain", "storm", "tornado", "snow", "wind", "hot", "frost"], MONEY = ["bigup", "up", "level", "down", "bigdown", "rebound", "swing", "shut"];
 const GAMES = { matchday: "Match day", playing: "Playing now", bigwin: "Big win", win: "Win", draw: "Draw", loss: "Loss", bigloss: "Big loss", match: "Between games", rest: "Summer break" }; // the names are pretend.ts's
-const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${source}&sky=`]), ...SKIES.map((s) => [`meadow-${s}`, `source=weather&sky=${s}`]), ...MONEY.map((m) => [`garden-${m}`, `source=company&sky=&pose=${m}&series=1,2,3,4,5,6,7,8`]), ...Object.entries(GAMES).map(([k, name]) => [`pitch-${k}`, `source=football&sky=&game=${name}`])];
+const scenes = [...Object.entries(PLACES).map(([p, source]) => [p, `source=${source}&sky=`]), ...SKIES.map((s) => [`meadow-${s}`, `source=weather&sky=${s}`]), ...MONEY.map((m) => [`garden-${m}`, `source=company&sky=&pose=${m}&series=1,2,3,4,5,6,7,8`]), ...Object.entries(GAMES).map(([k, name]) => [`pitch-${k}`, `source=football&sky=&game=${name}`]), ...["gridiron", "basketball", "baseball", "hockey"].flatMap((sport) => ["match", "win", "loss"].map((k) => [`${sport}-${k}`, `source=football&sky=&sport=${sport}&game=${GAMES[k]}`]))];
 // `cities` photographs the painted ones, which are samples: they go in widget/samples, for the simulated phone only.
 const cities = only === "cities", lands = ["london", "new-york", "shanghai", "berlin"].flatMap((l) => SKIES.map((s) => [`${l}-${s}`, `source=weather&where=${l}&sky=${s}`]));
 const jobs = (cities ? lands : scenes).flatMap(([name, ask]) => ["day", "dusk", "night"].map((phase) => ({ name: `${name}-${phase}`, size: [1200, 800], ask: `film=1&fini=0&${ask}&phase=${phase}` })));
@@ -26,6 +26,7 @@ await Promise.all([0, 1, 2].map(async () => {
     await page.goto(at + "?" + job.ask);
     if (job.ask.startsWith("film")) {
       await page.waitForFunction(() => window.__to);
+      if (cities) await page.waitForFunction(() => performance.getEntriesByName("place").length); // not before the painting is there
       await page.waitForTimeout(2000);
       save(`${out}${job.name}.webp`, await page.evaluate(() => { for (let t = 0; t < 9; t += 1 / 15) window.__to(t, false); window.__to(9, true); return window.__shot("image/webp", 0.8); }));
     } else {
