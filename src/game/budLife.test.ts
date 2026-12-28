@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BattleLog, FiniRecord } from "../state/dojoStore";
 import { isRude } from "../lib/rude";
 import { roster } from "./run/roster";
-import { mindOf } from "../world/minds";
+import { hopeOf, mindOf } from "../world/minds";
 import { agoWords, battlesOf, racesOf } from "./budLife";
 
 const now = 1_800_000_000_000, hour = 36e5;
@@ -36,6 +36,9 @@ it("has a mind of its own for each one in the game, short enough to be sent whol
   const minds = roster.map((f) => mindOf(f.tokenId, f.family));
   expect(new Set(minds).size).toBe(roster.length);
   for (const m of minds) { expect(m.length).toBeLessThan(700); }
+  const hopes = roster.map((f) => hopeOf(f.tokenId));
+  expect(new Set(hopes).size).toBe(roster.length);
+  for (const h of hopes) expect(h.length).toBeLessThan(260); // the chat cuts it there
   expect(mindOf(5555, "XTZ")).toContain("slow things");
 });
 

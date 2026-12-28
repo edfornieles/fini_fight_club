@@ -88,6 +88,15 @@ it("changes its voice with age, never its limits, and treats anyone unknown as a
   for (const age of [undefined, null, "", 45, "constructor", "GROWN"]) expect(systemPrompt({ name: "Luna", age })).toBe(teen);
 });
 
+it("lets its secret out only as the two of you get closer, and confesses once", () => {
+  const p = (bond: number, facts: string[] = []) => systemPrompt({ name: "Luna", bond, facts });
+  expect(p(0)).toContain("keep it to yourself");
+  expect(p(1)).toContain("terrible excuse");
+  expect(p(3)).toContain("so confess");
+  expect(p(3, ["Has a cat", "Knows your secret"])).not.toContain("so confess");
+  for (const b of [0, 1, 2]) expect(p(b)).toContain("They may tell anyone");
+});
+
 describe("how long a reply may be", () => {
   const drew = "Don't talk to me about it. We drew 1–1 with RB Leipzig on the 18th, and I'm still not sure I got over it.";
   it("never stops in mid-sentence when the model runs out of room", async () => {

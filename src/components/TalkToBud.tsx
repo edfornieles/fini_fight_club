@@ -6,7 +6,7 @@ import { moodFor } from "../game/budMood";
 import { HandsFree, wakeEars, type Phase, type Rec } from "../lib/handsFree";
 import { isRude } from "../lib/rude";
 import { loreOf, retold } from "../world/lore";
-import { mindOf } from "../world/minds";
+import { hopeOf, mindOf } from "../world/minds";
 import { useChatMemory } from "../state/chatMemoryStore";
 import { useLinkedMood } from "../hooks/useLinkedMood";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
@@ -118,6 +118,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             role: f ? ROLE_META[f.role]?.name : "",
             rarity: f ? rarityForFini(f).label : "",
             friendship: levelFor(points).level.name,
+            bond: levelFor(points).index,
             life: [...racesOf(book, now), ...battlesOf(tokenId, career.history, rec, now)],
             energy: Math.floor(energyNow(energy, Date.now())),
             memories: isBestBud ? memories.slice(0, 8).map((m) => `${ago(now - m.at)} ago: ${retold(m.text, won)}`) : [],
@@ -133,6 +134,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
               pantryWords,
             ].filter(Boolean).join(" "),
             mind: mindOf(tokenId, f?.family),
+            hope: hopeOf(tokenId),
             lore: loreOf(tokenId, f?.family, name),
             ...(() => {
               const seen = useFriendship.getState().lastSeen;
