@@ -74,3 +74,5 @@
   .make__game--yours { height: 230px; border-radius: 22px; }
   .make__game--yours b { left: 14px; bottom: 50px; font-size: min(72px, calc(150cqw / var(--letters))); -webkit-text-stroke-width: 10px; }
 }
+/* The browser scrolls to a box that needs filling in: clear of the menu. */
+.make__form :is(input, textarea) { scroll-margin: 130px 0 90px; }
