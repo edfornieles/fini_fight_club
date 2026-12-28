@@ -32,7 +32,7 @@ export function PantryPage() {
     const { name, price } = thing(id), short = price - useAccount.getState().stars, n = (till?.n ?? 0) + 1;
     if (short > 0) return setTill({ id, ok: false, words: `${short} more ${short === 1 ? "Star" : "Stars"} to get the ${name}.`, n });
     if (!(isGear(id) ? e.buyGear(id) : e.buySnack(id))) return setTill({ id, ok: false, words: "That didn't go through. Try again.", n });
-    setTill({ id, ok: true, words: !team.length ? "It's yours." : isGear(id) ? "Put it on them in My Guys." : "On the table in My Guys.", n });
+    setTill({ id, ok: true, words: !team.length ? "It's yours." : isGear(id) ? "Put it on them in My Guys." : "On the shelf in My Guys.", n });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     page.current?.querySelector(`[data-thing="${id}"] .item-icon`)?.animate(
       [{ transform: "none" }, { transform: "scale(1.12, 0.8)", offset: 0.18 }, { transform: "translateY(-46px) rotate(-10deg) scale(1.14)", offset: 0.5 }, { transform: "scale(1.1, 0.88)", offset: 0.82 }, { transform: "none" }],
@@ -109,7 +109,7 @@ export function PantryPage() {
           <p key={till.n}>
             <ItemIcon id={till.id} />
             <span>{till.ok && <b>{thing(till.id).name}</b>}{till.words}</span>
-            {till.ok && team.length > 0 && <Link to={isGear(till.id) ? `/start?wear=${till.id}` : "/start"}>Go there</Link>}
+            {till.ok && team.length > 0 && <Link to={`/start?wear=${till.id}`}>Go there</Link>}
           </p>
         )}
       </div>
