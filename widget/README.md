@@ -79,4 +79,6 @@ Twenty moments, each a different Finiboo, listed in `stickers/moments.json` (who
 1. `node widget/scripts/stickers.mjs <id>` films it, with `npm run widget:dev` running and the real models prepared.
 2. `python3 widget/scripts/pack_stickers.py` makes the pack in `stickers/app/`, and GIFs in `stickers/out/`.
 
+`stickers/more.json` holds ten more for GIPHY, which are not in the app's pack. Add `more` to the end of either command to make those, into `stickers/out/`.
+
 `Stickers.java` hands the pack over when the person presses "Add Finiboo stickers to WhatsApp" under the binder, which only shows on phones with WhatsApp. WhatsApp then asks them itself. It turns the whole pack away if one sticker breaks its rules, so `web/src/stickers.test.ts` checks them all. If you change a sticker people already have, raise `image_data_version` in the pack script, or WhatsApp keeps showing the old one.
