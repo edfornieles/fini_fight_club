@@ -21,7 +21,7 @@ import { PackBag } from "../components/battle/PackBag";
 import { roundLight } from "../components/battle/stage";
 import { currentPhase } from "../lib/daylight";
 import { Back, CupLadder } from "../components/CupLadder";
-import { cupFor } from "../game/dojo/ladder";
+import { cupFor, type Tier } from "../game/dojo/ladder";
 import { useCupGhosts } from "../hooks/useCupGhosts";
 import { useLeagueGroup } from "../hooks/useLeagueGroup";
 import { DojoClub, type Practice } from "../components/DojoClub";
@@ -72,7 +72,7 @@ const bagRoom = () => {
   const { league, save } = useDojoCareer.getState();
   const head = league?.headStart ?? 0;
   if (head && league) save({ league: { ...league, headStart: 0 } });
-  // Each pack card counts 2. Two of every snack is the most a bag can hold.
+  // Each pack card counts 2.
   return Math.min(SNACK_LIST.length * MOST_OF_ONE, BAG_SIZE + (heldCup(league) != null ? TROPHY_SNACKS : 0) + Math.ceil(head / 2));
 };
 import { useTeamStore } from "../state/teamStore";
@@ -232,11 +232,11 @@ function useGains(run: DojoRun, on: boolean): Give[] {
   const { team, rival, bag, phase } = run;
   return useMemo(() => {
     if (!on || phase !== "camp") return [];
-    const now = oddsOf(team, rival);
+    const now = trial(team, rival);
     return [...new Set(bag)].flatMap((snack) =>
       team.flatMap((u, target) => {
         const given = giveSnack(u, snack);
-        return given ? [{ snack, target, gain: oddsOf(team.map((x, k) => (k === target ? given.unit : x)), rival) - now }] : [];
+        return given ? [{ snack, target, gain: better(now, trial(team.map((x, k) => (k === target ? given.unit : x)), rival)) }] : [];
       }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -246,6 +246,16 @@ const bestOf = (gains: Give[]): Give | null =>
   gains.reduce<Give | null>((best, g) => (g.gain >= WORTH_IT && g.gain > (best?.gain ?? 0) ? g : best), null);
 /** Smaller changes than this are mostly luck. */
 const WORTH_IT = 4;
+
+/** Whether who goes first decides much of this battle, however your three stand now. Says nothing about who is ahead. */
+function useOrderMatters(run: DojoRun, on: boolean): boolean {
+  const { team, rival, phase } = run;
+  return useMemo(() => {
+    if (!on || phase !== "camp" || team.length !== 3) return false;
+    const all = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((o) => trial(o.map((k) => team[k]), rival, 16).won);
+    return Math.max(...all) - Math.min(...all) >= 60;
+  }, [on, phase, team, rival]);
+}
 
 /** After a battle: Coach's Grade plus what every item and move actually did. */
 function ItemRecap({ battle, faces }: { battle: NonNullable<DojoRun["battle"]>; faces: Faces }) {
@@ -463,14 +473,20 @@ function BattleBud({ team, moment }: { team: DojoRun["team"]; moment: Moment }) 
 
 /** Replays the coming fight many times, only to pick which item to suggest. Players never see the
  *  number: how a battle goes is a surprise. */
-const oddsOf = (team: DojoUnit[], rival: DojoUnit[], n = 40) => {
-  let won = 0;
+const trial = (team: DojoUnit[], rival: DojoUnit[], n = 40) => {
+  let won = 0, left = 0;
+  const health = (side: DojoUnit[]) => side.reduce((sum, u) => sum + Math.max(0, u.hp), 0);
   for (let i = 0; i < n; i++) {
-    const o = resolveDojoBattle(team, rival, 7919 * (i + 1)).outcome;
+    const { outcome: o, frames } = resolveDojoBattle(team, rival, 7919 * (i + 1));
+    const end = frames[frames.length - 1];
     won += o === "you" ? 1 : o === "draw" ? 0.5 : 0;
+    left += health(end.you) - health(end.them);
   }
-  return (won / n) * 100;
+  return { won: (won / n) * 100, left: left / n };
 };
+type Trial = ReturnType<typeof trial>;
+/** How much a change helps. Far behind, one snack rarely turns a battle, so there a closer fight counts too. */
+const better = (was: Trial, now: Trial) => now.won - was.won + (was.won < 50 ? 2 * Math.max(0, now.left - was.left) : 0);
 
 /** 1× → 2× → 3× battle playback, remembered between visits. Takes effect from the next beat. */
 function SpeedButton() {
@@ -521,6 +537,7 @@ function Tournament() {
   useCupGhosts(run, !practice && !ladder && !!compatible);
   useLeagueGroup();
   const [recap, expand] = useState(false);
+  const [at, openAt] = useState<Tier>();
   /** Has seen who waits at the end of this cup, so can go on to pack. */
   const [met, meet] = useState(false);
   /** The snack lifted out of the basket, by its place in it. */
@@ -558,7 +575,9 @@ function Tournament() {
     return () => clearTimeout(t);
   }, [run.phase, run.battle, frameIdx]);
 
-  function startNew() {
+  /** The cup to open next. After a loss that is the same one again. */
+  function startNew(next?: Tier) {
+    openAt(next);
     setSelectedSlot(null);
     setFrameIdx(0);
     expand(false);
@@ -636,7 +655,7 @@ function Tournament() {
   }
 
   function leaveCup() {
-    if (window.confirm(`Leave the ${cupFor(run.tier).name} Cup? Your Finiboos keep all their XP.`)) startNew();
+    if (window.confirm(`Leave the ${cupFor(run.tier).name} Cup? Your Finiboos keep all their XP.`)) startNew(run.tier);
   }
 
   const guide = useRef<HTMLDialogElement>(null);
@@ -681,6 +700,7 @@ function Tournament() {
   /** Weekly puzzles and friendlies are for working out alone, so they get no hints. */
   const gains = useGains(run, !practice && !ladder);
   const tip = bestOf(gains);
+  const orderMatters = useOrderMatters(run, !practice && !ladder);
   const swapped = tip && run.team[tip.target].held;
   // Any other change makes the undo out of date.
   const undo = lastGift?.after === run ? lastGift : null;
@@ -718,6 +738,7 @@ function Tournament() {
   if (ladder)
     return (
       <CupLadder
+        first={at}
         enter={(tier) =>
           setRun({
             ...(() => {
@@ -738,7 +759,7 @@ function Tournament() {
   const tournament = cupFor(run.tier);
   if (!practice && run.packing)
     return met ? (
-      <PackBag team={run.team} size={run.packing} boss={bossFor(run.tier)} go={(bag) => setRun(stepDojo(run, { type: "pack", bag }))} />
+      <PackBag team={run.team} size={run.packing} boss={bossFor(run.tier)} go={(bag) => useEnergy.getState().packForCup(bag) && setRun(stepDojo(run, { type: "pack", bag }))} />
     ) : (
       <MeetBoss tier={run.tier} go={() => meet(true)} />
     );
@@ -750,7 +771,7 @@ function Tournament() {
         <p>Finding a team…</p>
       </main>
     );
-  if (run.phase === "won" || run.phase === "lost") return <CupEnd run={run} again={startNew} />;
+  if (run.phase === "won" || run.phase === "lost") return <CupEnd run={run} again={() => startNew(run.phase === "lost" ? run.tier : undefined)} />;
 
   const final = !practice && run.round >= TOTAL_ROUNDS;
   const over = fighting && battleDone && beat.settled;
@@ -918,18 +939,25 @@ function Tournament() {
                 Give
               </button>
             </div>
-          ) : (
-            undo && (
-              <div className="camp-note" role="status">
-                <ItemIcon id={undo.snack} />
+          ) : !undo ? (
+            orderMatters && (
+              <div className="camp-note">
                 <span>
-                  <b>{undo.text}</b>
+                  <b>The order matters here</b>
+                  <small>The next one steps in when one is knocked out. Slide them to change places.</small>
                 </span>
-                <button type="button" className="fb-button" onClick={() => setRun(undo.before)}>
-                  Undo
-                </button>
               </div>
             )
+          ) : (
+            <div className="camp-note" role="status">
+              <ItemIcon id={undo.snack} />
+              <span>
+                <b>{undo.text}</b>
+              </span>
+              <button type="button" className="fb-button" onClick={() => setRun(undo.before)}>
+                Undo
+              </button>
+            </div>
           )}
           <div className="coach-row">
             {run.team.map((u, i) => (
