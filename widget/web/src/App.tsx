@@ -81,7 +81,7 @@ export function App() {
 
   const link = g.links[showing] ?? NO_LINK, reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = hourAt(now, link, reading), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, unpacked = `${showing} ${Math.floor(minute / 1440)}`, pose: Pose | undefined = isPose(doing) && !gift && !(doing === "packed" && g.unpacked === unpacked) ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
@@ -298,7 +298,7 @@ export function App() {
         ) : (
           <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} game={reading?.game} phase={phase} year={year} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
             sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
-            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
+            onPlay={() => { if (pose === "packed") g.set({ unpacked }); }} onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
             onStroke={() => { act({ do: "cuddle", fini: showing }); if (home === "back") unwrap(); }}
             treats={treats}
             onFeed={(what, visitor) => {

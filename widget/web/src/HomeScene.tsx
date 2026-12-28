@@ -55,6 +55,8 @@ type Props = {
   onFeed: (what: Treat, visitor: boolean) => boolean;
   /** What it is doing about its news. Put down while you feed it or play. */
   pose?: Pose;
+  /** Fed, stroked, tapped or about to play ball. */
+  onPlay?: () => void;
   /** Who has dropped in, if anyone. */
   guest: number; guestMood: Mood; guestActor: React.MutableRefObject<ActorApi | null>; onPoke: () => void;
   ball: BallId; onBall: (n: BallNews) => void;
@@ -105,7 +107,7 @@ const INDOORS: FindId[] = [];
 const homeOf = (i: number, of: number): [number, number, number] => { const x = i - (of - 1) / 2; return [x * (of > 3 ? 0.42 : 0.55), 0.26, 1.95 - x * x * 0.1]; };
 const ray = new Raycaster(), ndc = new Vector2(), hit = new Vector3(), mouth = new Vector3(), v = new Vector3();
 
-export function HomeScene({ fini, mood, source, sky: above, series: told, game: match, panel, lift, eye, phase: light, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
+export function HomeScene({ fini, mood, source, sky: above, series: told, game: match, panel, lift, eye, phase: light, year, spell: lasted, actor, onStroke, treats, onFeed, pose: news, guest, guestMood, guestActor, onPlay, onPoke, ball, onBall, out, gift, sleep, visit, onSees, onUp }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,8 +124,16 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
   const bed = useBedtime({ actor, burst, sleep, visit, busy: !!panel || !!gift, company: !!guest, onSees, onUp }), pose = bed.up ? (news === "asleep" ? undefined : news) : bed.pose;
   const kindNow = lifeFor(source, sky, phase), fond = fondOf(fini, kindNow);
   const handHeld = useRef(false), sees = useRef<Sees>(null), senses = useSenses({ actor, guestActor, burst, weather: sky, fond, who: `${fini} ${source} ${visit}`, guest, free: bed.up && !panel && !gift, idle: !guest && !handHeld.current, sees, at, pastimes: panel || gift || !bed.up ? NONE : kindNow ? (LIVES[kindNow].news.includes(pose) && PASTIMES[kindNow]) || NONE : pose ? NONE : ANYTIME });
-  const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: onStroke, onHush: bed.hush, onTap: () => { actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
+  const touch = useTouch({ actor, burst, asleep: !bed.up, free: bed.up && !panel && !gift, at, onCuddle: () => { onPlay?.(); onStroke(); }, onHush: bed.hush, onTap: () => { onPlay?.(); actor.current?.boing(0.35); bed.nudge(); senses.tapped(); } });
   handHeld.current = touch.held;
+  // A packed suitcase goes as soon as you want to do something together, in a puff, and stays gone.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (panel === "feed" || panel === "play" || touch.held) onPlay?.(); }, [panel, touch.held, news]);
+  const carried = useRef("");
+  useEffect(() => {
+    if (carried.current === `packed ${fini}` && !news) burst.current?.("puff", hit.set(0, 0.7, 0.7), 14, 1.1);
+    carried.current = `${news} ${fini}`;
+  }, [news, fini]);
 
   // ---- feeding
   const offer = treats.slice(0, 5), had = useRef(new Set<Treat>()).current;
