@@ -174,6 +174,7 @@
 .cup-end__prize li { display: grid; justify-items: center; gap: 2px; line-height: 1.15; text-align: center; font-size: 15px; animation: prize-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .cup-end__prize li:nth-child(1) { animation-delay: 0.5s; } .cup-end__prize li:nth-child(2) { animation-delay: 0.62s; } .cup-end__prize li:nth-child(3) { animation-delay: 0.74s; } .cup-end__prize li:nth-child(n + 4) { animation-delay: 0.86s; }
 .cup-end__prize :is(svg, .item-icon) { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 10px rgba(22, 18, 29, 0.5)); }
+.cup-end__less { margin: 0; font-size: 15px; font-weight: 500; text-align: center; }
 @keyframes prize-in { from { transform: translateY(-90px) scale(0.2) rotate(-40deg); opacity: 0; } }
 
 /* ── How it works, and playing a friend ── */
@@ -228,7 +229,7 @@
   .fight-says { min-height: 30px; }
   .coach { min-height: 52px; }
   .fight-go .basket { height: 60px; }
-  .cup-end__prize { display: none; }
+  .cup-end__prize, .cup-end__less { display: none; }
   .fight-foot > .fb-button { min-height: 48px; }
 }
 @media (min-width: 821px) {
