@@ -4,13 +4,13 @@
 import { SLUGS } from "../components/three/football/slugs";
 import { FACTS, type Sport } from "../components/three/football/sports";
 import { PICKS } from "../components/three/football/teams";
-import type { Event } from "./football";
+import { type Event, LIVE } from "./football";
 
 export const SPORTSCORE = { words: "Data by SportScore", href: "https://sportscore.com/" };
 const HOUR = 3_600_000;
 
 /** One game, as SportScore tells it. */
-export type Match = { home: string; away: string; home_slug: string; away_slug: string; home_score: number | string | null; away_score: number | string | null; status: string; time: string };
+export type Match = { home: string; away: string; home_slug: string; away_slug: string; home_score: number | string | null; away_score: number | string | null; status: string; live_minute?: number | string | null; time: string };
 
 const theirs = (sport: Sport) => (sport === "soccer" ? "football" : sport === "basketball" ? "basketball" : null);
 /** What we call each team, from its address there. */
@@ -25,11 +25,11 @@ export function sorted(matches: readonly Match[], slug: string, sport: Sport, no
     const at = Date.parse(m.time), status = (m.status ?? "").trim().toLowerCase(), key = `${m.time} ${m.home_slug} ${m.away_slug}`;
     if (!Number.isFinite(at) || (m.home_slug !== slug && m.away_slug !== slug) || /postponed|cancell?ed|abandoned|interrupted/.test(status) || seen.has(key)) return [];
     seen.add(key);
-    const h = goals(m.home_score), a = goals(m.away_score), ended = status === "finished", over = ended || now >= at + FACTS[sport].long * HOUR;
+    const h = goals(m.home_score), a = goals(m.away_score), ended = status === "finished", on = !ended && now >= at && now < at + 5 * HOUR && (status === "live" || (h !== null && a !== null && status !== "upcoming")), over = ended || (!on && now >= at + FACTS[sport].long * HOUR);
     const e: Event = {
       idHomeTeam: m.home_slug, strHomeTeam: called(m.home, m.home_slug, sport), strAwayTeam: called(m.away, m.away_slug, sport), intHomeScore: h, intAwayScore: a,
       // These times are always real ones, midnight too, and dateEvent has the hour in it so the day is right wherever you are.
-      dateEvent: new Date(at).toISOString(), strTimestamp: new Date(at).toISOString(), strTimeLocal: "known", strStatus: ended ? "FT" : null,
+      dateEvent: new Date(at).toISOString(), strTimestamp: new Date(at).toISOString(), strTimeLocal: "known", strStatus: ended ? "FT" : on ? LIVE : null, minute: (on && goals(m.live_minute ?? null)) || undefined,
     };
     return [{ e, at, over, told: ended && h !== null && a !== null }];
   }).sort((x, y) => x.at - y.at);

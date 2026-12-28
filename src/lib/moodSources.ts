@@ -288,7 +288,6 @@ const sportsSource: MoodSource = {
     if (!t?.idTeam) return neutral(`Couldn't find "${team}"`);
     const sport = t.strSport ?? results[0]?.strSport, football = !!sportOf(sport), called = ours?.name ?? t.strTeam;
     const game = football ? gameOf({ ...t, strSport: sport, called }, results, nextEvent) : undefined;
-    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game, credit };
     const atHome = (ev: any) => (ev.idHomeTeam && t.idTeam ? String(ev.idHomeTeam) === String(t.idTeam) : ev.strHomeTeam === t.strTeam);
     const read = (ev: any) => {
       const home = atHome(ev);
@@ -302,6 +301,17 @@ const sportsSource: MoodSource = {
       }
       return { mood, icon, verb, us, them, margin: us - them, rest: `${foe} ${us}–${them}`, line: `${verb} ${foe} ${us}–${them}`, when: ev.dateEvent ? fmtDay(ev.dateEvent) : "" };
     };
+    // It is on now: it feels the score as it stands, and nothing counts for the games until it is over.
+    if (game?.kind === "playing" && game.score) {
+      const [us, them] = game.score, lead = us - them, line = `${us}–${them}`;
+      return {
+        credit, football, game, subject: called, mood: lead > 0 ? "happy" : lead < 0 ? "sad" : "neutral",
+        now: `${called} ${lead > 0 ? `winning ${line} against` : lead < 0 ? `losing ${line} to` : `level ${line} with`} ${game.foe} right now.`,
+        headline: `${FACTS[game.sport ?? "soccer"].emoji} ${called} ${lead > 0 ? "winning" : lead < 0 ? "losing" : "level"} ${line} ${lead < 0 ? "to" : lead > 0 ? "against" : "with"} ${game.foe} right now`,
+        diary: [{ when: fmtDay(new Date().toISOString()), emoji: "📅", text: `Playing now: ${game.foe}`, mood: "neutral", at: Date.now() }, ...results.map((ev) => { const r = read(ev); return { when: r.when, emoji: r.icon, text: r.line, mood: r.mood, at: Date.parse(ev.dateEvent) || undefined }; })],
+      };
+    }
+    if (!results.length) return { ...neutral(`${called}: no recent games`), subject: called, football, game, credit };
     const latest = read(results[0]);
     const diary: DiaryEntry[] = results.map((ev) => {
       const r = read(ev);
@@ -406,17 +416,21 @@ export function moodSourceById(id: string): MoodSource | undefined {
   return MOOD_SOURCES.find((s) => s.id === id);
 }
 
-const kept = new Map<string, { at: number; reading: Promise<MoodReading> }>();
-const FRESH = 9 * 60_000;
+type Kept = { at: number; reading: Promise<MoodReading>; lively?: boolean };
+const kept = new Map<string, Kept>();
+const FRESH = 9 * 60_000, SOON = 50_000;
+/** Changing by the minute: its game is on, or about to be. */
+export const lively = (r: MoodReading | null | undefined, now = Date.now()) => !!r?.game && (r.game.kind === "playing" || (r.game.kick > now && r.game.kick - now < 10 * 60_000));
 /** What a link says today. Asked at most once every nine minutes, however many places want to know. */
 export function readLink(link: { sourceId: string; config: Record<string, string> }, ctx: ResolveCtx): Promise<MoodReading> {
   const source = moodSourceById(link.sourceId);
   if (!source) return Promise.reject(new Error("Unknown source"));
   if (source.id === "game" || source.id === "daycycle") return source.resolve(link.config, ctx);
   const key = JSON.stringify([link.sourceId, link.config]), was = kept.get(key);
-  if (was && Date.now() - was.at < FRESH) return was.reading;
+  if (was && Date.now() - was.at < (was.lively ? SOON : FRESH)) return was.reading;
   const reading = source.resolve(link.config, ctx), forget = () => { if (kept.get(key)?.reading === reading) kept.delete(key); };
-  kept.set(key, { at: Date.now(), reading });
-  reading.then((r) => { if (/^couldn't/i.test(r.headline)) forget(); }, forget);
+  const now: Kept = { at: Date.now(), reading };
+  kept.set(key, now);
+  reading.then((r) => { now.lively = lively(r); if (/^couldn't/i.test(r.headline)) forget(); }, forget);
   return reading;
 }

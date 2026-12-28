@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PICKS } from "../components/three/football/teams";
 import { SLUGS } from "../components/three/football/slugs";
 import { gameOf } from "./football";
-import { moodSourceById } from "./moodSources";
+import { lively, moodSourceById } from "./moodSources";
 import { type Match, sorted } from "./sportscore";
 
 const now = Date.parse("2026-12-28T13:00:00Z");
@@ -28,6 +28,14 @@ describe("results from SportScore", () => {
     expect(sorted([match("2026-12-27T15:00", "Arsenal", null, null, "Everton")], "arsenal", "soccer", now).results).toEqual([]);
     expect(sorted([match("2026-12-28T12:30", "Arsenal", 1, 0, "Everton", "live")], "arsenal", "soccer", now).results).toEqual([]);
   });
+  // Al Ahly's game of 28 Dec 2026, as it was told in the 59th minute.
+  const live = { ...match("2026-12-28T18:00", "Al Ahly FC", 2, 0, "Ittihad Alexandria SC", "live"), home_score: "2", away_score: "0", live_minute: "59" };
+  it("follows a game while it is on, into extra time too", () => {
+    const at = (t: string) => { const when = Date.parse(t), { results, next } = sorted([live], "al-ahly-fc", "soccer", when); return gameOf({ idTeam: "al-ahly-fc", strTeam: "Al Ahly", strSport: "Soccer" }, results, next, when); };
+    expect(at("2026-12-28T19:22Z")).toMatchObject({ kind: "playing", us: "Al Ahly", foe: "Ittihad Alexandria SC", score: [2, 0], minute: 59 });
+    expect(at("2026-12-28T20:30Z").kind).toBe("playing");
+    expect(at("2026-12-29T03:30Z").kind).not.toBe("playing");
+  });
   it("believes in a tip-off at midnight", () => {
     const tip = Date.parse("2026-12-29T00:00Z"), { results, next } = sorted([match("2026-12-29T00:00", "Miami Heat", null, null, "Orlando Magic", "upcoming")], "miami-heat", "basketball", now);
     expect(gameOf({ idTeam: "miami-heat", strTeam: "Miami Heat", strSport: "Basketball" }, results, next, now).next).toBe(tip);
@@ -51,6 +59,15 @@ describe("whose scores they are", () => {
   it("says SportScore when it was SportScore", async () => {
     vi.stubGlobal("fetch", answer(true));
     expect(await ask()).toMatchObject({ credit: { words: "Data by SportScore" }, now: expect.stringContaining("drew with Crystal Palace 1–1") });
+  });
+  it("is happy while they're ahead and sad while they're behind, and lets neither count for the games yet", async () => {
+    const on = (h: number, a: number) => vi.fn(async () => Response.json({ matches: [{ ...match("2026-12-27T17:30", "Fulham", h, a, "Arsenal", "live"), time: new Date(Date.now() - 36e5).toISOString() }] }));
+    vi.stubGlobal("fetch", on(0, 1));
+    const up = await ask();
+    expect(up).toMatchObject({ mood: "happy", now: "Arsenal winning 1–0 against Fulham right now." });
+    expect([up.form, lively(up)]).toEqual([undefined, true]);
+    vi.stubGlobal("fetch", on(2, 1));
+    expect(await ask()).toMatchObject({ mood: "sad", now: "Arsenal losing 1–2 to Fulham right now." });
   });
   it("falls back to TheSportsDB, and thanks them instead", async () => {
     vi.stubGlobal("fetch", answer(false));

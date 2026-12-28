@@ -10,13 +10,13 @@ import { useEffect, useState } from "react";
 import { useMoodLinks } from "../state/moodLinkStore";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { useFiniRecords } from "../state/finiRecords";
-import { moodSourceById, readLink, type MoodReading, type DiaryEntry } from "../lib/moodSources";
+import { lively, moodSourceById, readLink, type MoodReading, type DiaryEntry } from "../lib/moodSources";
 import { keepEdge } from "../world/edge";
 import type { FiniLiveMood } from "../lib/finiMood";
 import type { Game } from "../components/three/football/days";
 import type { WeatherKind } from "../lib/weather";
 
-const REFRESH_MS = 10 * 60 * 1000; // 10 min — these signals move slowly
+const REFRESH_MS = 10 * 60 * 1000, LIVE_MS = 60_000; // 10 min — these signals move slowly, unless its team is playing
 
 export interface LinkedMood {
   mood: FiniLiveMood;
@@ -77,9 +77,10 @@ export function useLinkedMood(tokenId: number): LinkedMood {
       setError(null);
       return;
     }
-    let active = true;
+    let active = true, timer = 0;
     const ctrl = new AbortController();
     const run = async () => {
+      let next = REFRESH_MS;
       setLoading(true);
       try {
         const ctx = {
@@ -89,15 +90,15 @@ export function useLinkedMood(tokenId: number): LinkedMood {
         const r = await readLink(link, ctx);
         keepEdge(tokenId, link, r);
         if (active) { setReading(r); setError(null); }
+        next = lively(r) ? LIVE_MS : REFRESH_MS;
       } catch (e) {
         if (active) { setReading({ mood: "neutral", headline: "Couldn't reach the data — resting" }); setError(String(e)); }
       } finally {
-        if (active) setLoading(false);
+        if (active) { setLoading(false); timer = window.setTimeout(run, next); }
       }
     };
-    run();
-    const id = setInterval(run, REFRESH_MS);
-    return () => { active = false; ctrl.abort(); clearInterval(id); };
+    void run();
+    return () => { active = false; ctrl.abort(); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkKey, tokenId, wins, losses, draws]);
 
