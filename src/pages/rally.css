@@ -257,8 +257,8 @@
   .race-place { font-size: 88px; }
   .race-order li { padding-block: 3px; }
 }
-/* Low and wide: everything after a race in one row, so the prizes stay clear of the place. */
-@media (max-height: 820px) and (min-aspect-ratio: 10/11) {
+/* Not much height: everything after a race in one row, so the prizes stay clear of the place and the driver's face. */
+@media (max-height: 820px) {
   .race-after { grid-template-columns: 1fr 1.25fr; gap: 10px; }
   .race-after .race-loud { font-size: 24px; }
 }
