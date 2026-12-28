@@ -1,2 +1,2 @@
 # The stickers to film. Changing this file films them (see README.md).
-thetip leftshift weekendwon contactless dontgetit
+leftshift.pt

@@ -28,9 +28,10 @@ rows, names = [], {}
 for k in day["kept"]:
     s = bold[k["id"]]
     words = {"en": s["words"], **s.get("also", {})}
+    film = lambda g: k["id"] if g == "en" or not (HERE / "filmed" / f'{k["id"]}.{g}.webp').exists() else f'{k["id"]}.{g}'  # English until the other language is filmed
     names[k["id"]] = " ".join(s["words"].split())
     pics = "".join(
-        f'<img class="{g}" width="330" height="330" src="{picture(k["id"] if g == "en" else k["id"] + "." + g)}" alt="{html.escape(" ".join(w.split()) + ". " + s["alt"])}">'
+        f'<img class="{g}" width="330" height="330" src="{picture(film(g))}" alt="{html.escape(" ".join(w.split()) + ". " + s["alt"])}">'
         for g, w in words.items())
     links = " and ".join(f'<a href="{html.escape(u)}">{html.escape(urlparse(u).netloc.removeprefix("www."))}</a>' for u in k["sources"])
     rows.append(f'''<article data-id="{k["id"]}"><div class="pic">{pics}</div><div><h2>{html.escape(k["headline"])}</h2><p>From {links}</p>
