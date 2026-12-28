@@ -1,34 +1,36 @@
 import type { Race } from "./race";
 import { wrap, length } from "./course";
 
-// Short verb for the wheel, longer explanation in the field guide.
+/** Between an item's name and what it does, when it comes out of a box. */
+export const ITEM_SAYS = " · ";
+// What it does in a few plain words, then the longer explanation for the guide.
 export const items = {
-  Pearl: ["Fire", "Save it to block one incoming shot, or fire it straight ahead.", 1, "#82f8ed"],
-  Fizz: ["Lob", "Toss a fizzy fruit ahead. It bursts after a bounce, slowing nearby rivals.", 1, "#ff7e59"],
-  Honey: ["Drop", "A sticky puddle slows the next kart.", 1, "#ffae31"],
-  Hive: ["Drop", "Three honey drops. Save one for the next bend.", 3, "#ffc039"],
-  Puff: ["Drop", "Bounce a tailgater sideways.", 1, "#ff76ae"],
-  Acorn: ["Shoot", "A rolling acorn ricochets down the road.", 1, "#c57a3e"],
-  Oak: ["Shoot", "Three bank shots, fired separately.", 3, "#ad6023"],
-  Wisp: ["Seek", "Chase the racer just ahead. A Shellbell can clear it.", 1, "#40f1ee"],
-  Choir: ["Seek", "Send out three seeking wisps, one at a time.", 3, "#42e6dd"],
-  Crown: ["Seek", "Send a golden comet after the leader.", 1, "#ffda44"],
-  Peony: ["Drop", "A flower bursts on contact or after two seconds. Keep clear!", 1, "#ff5789"],
-  Peach: ["Dash", "Burst forward, even over grass.", 1, "#ff956e"],
-  Basket: ["Dash", "Three peach boosts. Time each exit.", 3, "#ff9d85"],
-  Nectar: ["Dash", "Tap repeatedly for four seconds of boosts.", 1, "#ffca46"],
-  Kite: ["Glide", "Ride the wind on autopilot and bump rivals aside.", 1, "#65beff"],
-  Pollen: ["Mist", "Cover the edges of rivals’ goggles ahead. They ease off.", 1, "#d6ef73"],
-  Frost: ["Chill", "Briefly shrink and slow rivals. They lose their held item.", 1, "#8fdfff"],
-  Aurora: ["Shield", "Three seconds of protected turbo. Bump rivals aside.", 1, "#89ffbb"],
-  Ember: ["Shoot", "Fire bouncing sparks for four seconds.", 1, "#ff5837"],
-  Maple: ["Return", "Three throws. Each leaf sweeps out and back.", 3, "#ff803a"],
-  Bud: ["Guard", "A little bloom clears nearby threats and boosts on contact.", 1, "#97ef57"],
-  Shellbell: ["Pulse", "Clear incoming shots and traps. Push back nearby rivals.", 1, "#ffb2e5"],
-  Picnic: ["Mix", "Eight treats in order. Tap once for each.", 8, "#bf8aff"],
-  Dew: ["Grow", "Gain two drops. Each adds a little top speed for this race, up to six.", 1, "#5cddea"],
-  Spring: ["Hop", "Leap over hazards and boost on landing.", 1, "#b9ff7b"],
-  Veil: ["Phase", "Pass through hazards and borrow a rival’s held item.", 1, "#cebcff"],
+  Pearl: ["Shoots ahead", "Save it to block one incoming shot, or fire it straight ahead.", 1, "#82f8ed"],
+  Fizz: ["Splats rivals ahead", "Toss a fizzy fruit ahead. It bursts after a bounce, slowing nearby rivals.", 1, "#ff7e59"],
+  Honey: ["Slows whoever's behind", "A sticky puddle slows the next kart.", 1, "#ffae31"],
+  Hive: ["Three sticky puddles", "Three honey drops. Save one for the next bend.", 3, "#ffc039"],
+  Puff: ["Bounces whoever's behind", "Bounce a tailgater sideways.", 1, "#ff76ae"],
+  Acorn: ["Rolls ahead", "A rolling acorn ricochets down the road.", 1, "#c57a3e"],
+  Oak: ["Rolls ahead, three times", "Three bank shots, fired separately.", 3, "#ad6023"],
+  Wisp: ["Chases the one ahead", "Chase the racer just ahead. A Shellbell can clear it.", 1, "#40f1ee"],
+  Choir: ["Three that chase", "Send out three seeking wisps, one at a time.", 3, "#42e6dd"],
+  Crown: ["Chases the leader", "Send a golden comet after the leader.", 1, "#ffda44"],
+  Peony: ["Bursts behind you", "A flower bursts on contact or after two seconds. Keep clear!", 1, "#ff5789"],
+  Peach: ["Speed boost", "Burst forward, even over grass.", 1, "#ff956e"],
+  Basket: ["Three speed boosts", "Three peach boosts. Time each exit.", 3, "#ff9d85"],
+  Nectar: ["Keep tapping to go faster", "Tap repeatedly for four seconds of boosts.", 1, "#ffca46"],
+  Kite: ["Flies you forward", "Ride the wind on autopilot and bump rivals aside.", 1, "#65beff"],
+  Pollen: ["Slows everyone ahead", "Cover the edges of rivals’ goggles ahead. They ease off.", 1, "#d6ef73"],
+  Frost: ["Slows every rival", "Briefly shrink and slow rivals. They lose their held item.", 1, "#8fdfff"],
+  Aurora: ["Fast, and nothing hurts", "Three seconds of protected turbo. Bump rivals aside.", 1, "#89ffbb"],
+  Ember: ["Keep tapping to shoot", "Fire bouncing sparks for four seconds.", 1, "#ff5837"],
+  Maple: ["Flies out and back", "Three throws. Each leaf sweeps out and back.", 3, "#ff803a"],
+  Bud: ["Guards you", "A little bloom clears nearby threats and boosts on contact.", 1, "#97ef57"],
+  Shellbell: ["Clears what's near you", "Clear incoming shots and traps. Push back nearby rivals.", 1, "#ffb2e5"],
+  Picnic: ["Eight items in a row", "Eight treats in order. Tap once for each.", 8, "#bf8aff"],
+  Dew: ["A bit faster all race", "Gain two drops. Each adds a little top speed for this race, up to six.", 1, "#5cddea"],
+  Spring: ["Jumps over trouble", "Leap over hazards and boost on landing.", 1, "#b9ff7b"],
+  Veil: ["Steals an item", "Pass through hazards and borrow a rival’s held item.", 1, "#cebcff"],
 } as const;
 export type Item = keyof typeof items;
 export function itemLook(kind: Item, track: Race["track"]) {

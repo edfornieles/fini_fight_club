@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent } from "react";
 import { driftColors, driftTier } from "../../game/rally/handling";
-import { items, itemLook, type Item } from "../../game/rally/items";
+import { itemLook, type Item } from "../../game/rally/items";
 import type { Race } from "../../game/rally/race";
 import { ItemIcon } from "./ItemIcon";
 
@@ -81,13 +81,13 @@ export function ThumbSteering({ stick, keys, teach }: { stick: MutableRefObject<
     <div ref={zone} className="race-road" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
       <div ref={wheel} className={"race-wheel" + (teach ? " is-teaching" : "")}>
         <i />
-        {teach && <span className="race-tip">Slide your thumb to steer</span>}
+        {teach && <span className="race-tip">Move your thumb to steer</span>}
       </div>
     </div>
   );
 }
 
-/** Drift and the item, for whichever thumb isn't steering. With a keyboard they show their keys instead. */
+/** Slide (a drift, in plain words) and the item, for whichever thumb isn't steering. With a keyboard they show their keys instead. */
 export function RaceButtons({ race, held, rolling, revving, touch, lesson, press }: {
   race: Race;
   held: Item | null;
@@ -111,7 +111,7 @@ export function RaceButtons({ race, held, rolling, revving, touch, lesson, press
     onLostPointerCapture: () => press(what, false),
   });
   const ring = { "--full": race.charge, "--spark": driftColors[tier] } as CSSProperties;
-  const word = revving ? "Rev" : tier ? "Let go" : "Drift";
+  const word = revving ? "Go" : tier ? "Let go" : "Slide";
   return (
     <div className="race-buttons">
       <button
@@ -122,7 +122,7 @@ export function RaceButtons({ race, held, rolling, revving, touch, lesson, press
         {...hold("drop")}
       >
         {held ? <ItemIcon kind={held} ball={look?.ball} /> : <BoxIcon />}
-        {held && !rolling && <b>{items[held][0]}</b>}
+        {held && !rolling && <b>{look!.name}</b>}
         {held && !rolling && (car.window > 0 || car.uses > 1) && <em>{car.window ? Math.ceil(car.window) + "s" : "×" + car.uses}</em>}
         {!touch && <kbd>E</kbd>}
         {lesson === "item" && <span className="race-tip">{touch ? "Tap to use it" : "Press E to use it"}</span>}

@@ -14,4 +14,4 @@ export const countGame = (g: GamesPaid | undefined, at = Date.now()): GamesPaid 
 export const shareOf = (stars: number, share = 1) => (stars > 0 ? Math.max(1, Math.round(stars * share)) : 0);
 
 /** Said before a game. */
-export const payWords = (left: number) => (left ? `Full pay, ${left} left today` : "A quarter of the Stars until tomorrow");
+export const payWords = (left: number) => (left ? `Full Stars for ${left} more ${left === 1 ? "game" : "games"} today` : "A quarter of the Stars until tomorrow");
