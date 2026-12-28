@@ -1,4 +1,5 @@
 /** Choosing what a Finiboo cares about, and the moment it moves in. Turn the ring, pick one, say which, then press and hold. */
+import { countOnce } from "../../lib/visits";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { linkFailed } from "../../game/meet";
@@ -105,6 +106,7 @@ export default function SoulPage({ tokenId }: { tokenId: number }) {
     if (!link || !reading || failed || step === "moment") return;
     hold.current = 1;
     useMoodLinks.getState().setLink(tokenId, link);
+    void countOnce("spark");
     keepEdge(tokenId, link, reading);
     remember("link", "", inkOf(link.sourceId, reading), [tokenId]);
     arrive(tokenId, link.sourceId, reading, clanColor(fini?.clan));

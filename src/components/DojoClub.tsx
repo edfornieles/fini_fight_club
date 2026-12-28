@@ -1,3 +1,4 @@
+import { countOnce } from "../lib/visits";
 import { useRef, useState, useEffect } from "react";
 import { friendly, readSnapshot } from "../game/dojo/challenges";
 import { teamLink } from "../game/dojo/shareLinks";
@@ -62,6 +63,7 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(link);
+                void countOnce("link");
                 copy(true);
               } catch {
                 dialog.current?.querySelector("input")?.focus();

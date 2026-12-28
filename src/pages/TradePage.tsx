@@ -3,6 +3,7 @@
  * Reached from My Collection, or straight from a friend's link (`/trade#offer=<id>`).
  * `/trade?give=<id>` starts an offer with that card already picked.
  */
+import { countOnce } from "../lib/visits";
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CardOpen } from "../components/cards/CardOpen";
@@ -140,6 +141,7 @@ export function TradePage() {
     const link = offerLink(id, location.origin);
     try {
       await navigator.clipboard.writeText(link);
+      void countOnce("link");
       setCopied(id);
       setTimeout(() => setCopied(null), 2600);
     } catch {
@@ -149,6 +151,7 @@ export function TradePage() {
   async function shareLink(id: string) {
     try {
       await navigator.share({ title: "Swap Finiboos with me", url: offerLink(id, location.origin) });
+      void countOnce("link");
     } catch (e) {
       // Closing the phone's own list of friends isn't a problem.
       if ((e as Error).name !== "AbortError") await copyLink(id);

@@ -1,5 +1,6 @@
 /** /visit: send a Fini to a friend with a note. The friend opens the link, finds the Fini at their door,
  *  and sends it home with an answer. No account and no database: see game/visit.ts. */
+import { countOnce } from "../lib/visits";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Fini3DPreview } from "../components/Fini3DPreview";
@@ -121,16 +122,16 @@ function Write({ title, placeholder, make, say, gone }: {
     setLink(visitLink(location.origin, make(from, note)));
   }
   async function copy() {
-    try { await navigator.clipboard.writeText(link); setCopied("yes"); } catch { setCopied("no"); }
+    try { await navigator.clipboard.writeText(link); setCopied("yes"); void countOnce("link"); } catch { setCopied("no"); }
   }
 
   if (link)
     return (
       <>
         <h1>{gone}</h1>
-        <a className="meet__go visit__whatsapp" href={whatsAppLink(say(link))} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+        <a className="meet__go visit__whatsapp" href={whatsAppLink(say(link))} target="_blank" rel="noopener noreferrer" onClick={() => void countOnce("link")}>Send on WhatsApp</a>
         <div className="meet__next">
-          {"share" in navigator && <button type="button" onClick={() => void navigator.share({ text: say(link) }).catch(() => {})}>Send another way</button>}
+          {"share" in navigator && <button type="button" onClick={() => void navigator.share({ text: say(link) }).then(() => countOnce("link"), () => {})}>Send another way</button>}
           <button type="button" onClick={copy}>{copied === "yes" ? "Link copied" : "Copy the link"}</button>
           <button type="button" onClick={() => { setLink(""); setCopied(""); }}>Change the note</button>
         </div>
