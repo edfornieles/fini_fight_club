@@ -70,7 +70,7 @@ export function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="Your location">
-        <p>Finiboo only uses your location if you connect a Finiboo to the weather near you and your browser asks you to allow it. Your location then goes to Open-Meteo, a weather service, to get the forecast. We don't save it. You can type a city instead, or turn location off in your browser at any time.</p>
+        <p>Finiboo only uses your location if you connect a Finiboo to the weather near you and your browser asks you to allow it. Roughly where you are, to about a kilometre, then goes to our server, which asks MET Norway, Norway's weather service, for the forecast. We don't save where you are, or tell MET Norway who is asking. You can type a city instead, or turn location off in your browser at any time.</p>
       </PolicySection>
 
       <PolicySection title="Who helps us run Finiboo">
@@ -80,7 +80,8 @@ export function PrivacyPage() {
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
-          <li><b>Open-Meteo</b> (weather and waves), <b>TheSportsDB</b> (teams), <b>Yahoo Finance</b> (companies), <b>CoinGecko</b> (coin prices), <b>Wikipedia</b> (what people are reading about), <b>NOAA</b> (northern lights), the <b>US Geological Survey</b> (earthquakes) and <b>wheretheiss.at</b> (the Space Station) are only contacted if you link a Finiboo to them, or look at them while choosing. They receive what you typed or chose, such as a city, a team or a company, but not your name or email.</li>
+          <li><b>Open-Meteo</b> (waves), <b>TheSportsDB</b> (teams), <b>Yahoo Finance</b> (companies), <b>CoinGecko</b> (coin prices), <b>Wikipedia</b> (what people are reading about), <b>NOAA</b> (northern lights), the <b>US Geological Survey</b> (earthquakes) and <b>wheretheiss.at</b> (the Space Station) are only contacted if you link a Finiboo to them, or look at them while choosing. They receive what you typed or chose, such as a city, a team or a company, but not your name or email.</li>
+          <li>The weather comes from <a href="https://www.met.no/en">MET Norway</a>, and the list of towns from <a href="https://www.geonames.org">GeoNames</a> (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), told in our own words. Our server asks for the weather, and sends only where the town is. Your browser remembers the last week's weather over the towns you link, for your Finiboo's diary.</li>
           <li>The day's news that Finiboos talk about comes from Wikipedia's <a href="https://en.wikipedia.org/wiki/Portal:Current_events">current events pages</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), told in their own words. Our server fetches it, and sends nothing about you.</li>
           <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>
           <li>Discord is only contacted if you’re an adult and choose to link your account. We tell it your Finiboo’s family, check once whether you have our original holder role, and don’t keep your Discord details.</li>

@@ -1,5 +1,6 @@
 /** Everything you can put inside a Finiboo: what it is called, how its sky looks, and what has to be asked first. The readings are in
  *  lib/moodSources.ts and lib/moreSources.ts, the little worlds in Things.tsx. To take one away, set `off`. */
+import { findTowns } from "../../lib/forecast";
 import { moodSourceById } from "../../lib/moodSources";
 import { tooHeavy } from "../../lib/tooHeavy";
 import type { WeatherKind } from "../../lib/weather";
@@ -31,7 +32,7 @@ const COINS = [money("Bitcoin", "bitcoin"), money("Ethereum", "ethereum"), money
 const ALL: Soul[] = [
   { id: "moon", name: "The Moon", it: "the Moon", line: "Grows, shrinks, and drags the sea about.", wants: "Is it heavy?", sky: ["#0c1138", "#33418f", "#a9b4ee", "#fff3cf", "#fff8e2"] },
   { id: "weather", name: "The weather", it: "the weather", line: "The real sky over any town on Earth.", wants: "Will I get wet? I don't mind.", sky: ["#2f7fe0", "#7cc6ff", "#fff0c9", "#ffe58a", "#ffffff"],
-    ask: { question: "Whose sky?", hint: "Any town or city", none: "I can't find that town.", find: (q) => places(q, town), popular: [town("London", "", "51.507,-0.128"), town("Tokyo", "", "35.690,139.692"), town("New York", "", "40.714,-74.006"), town("Reykjavík", "", "64.135,-21.895"), town("Lagos", "", "6.454,3.395"), town("Sydney", "", "-33.868,151.207")] } },
+    ask: { question: "Whose sky?", hint: "Any town or city", none: "I can't find that town.", find: async (q) => (await findTowns(q)).map((t) => town(t.name, t.where, t.at)), popular: [town("London", "", "51.507,-0.128"), town("Tokyo", "", "35.690,139.692"), town("New York", "", "40.714,-74.006"), town("Reykjavík", "", "64.135,-21.895"), town("Lagos", "", "6.454,3.395"), town("Sydney", "", "-33.868,151.207")] } },
   { id: "wonder", name: "Anything you love", it: "it", line: "A band, a game, an animal, a black hole. It feels it when the world is thinking about it.", wants: "Anything? ANYTHING?", sky: ["#3b1a6e", "#a24bd6", "#ffc4e6", "#ffd9f6", "#ffe066"],
     ask: { question: "What do you love?", hint: "Anything at all", none: "I can't find that, or it's too heavy for me.", popular: [page("Minecraft"), page("Taylor Swift"), page("Octopus"), page("Studio Ghibli"), page("Black holes", "Black hole"), page("Formula One"), page("Pizza"), page("BTS")],
       find: async (q) => {
