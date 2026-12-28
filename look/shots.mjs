@@ -62,9 +62,9 @@ const shoot = async ([name, screen, id, hour, code, act]) => {
     const K = screen === "small" ? 260 : 380;
     await p.evaluate(() => scrollTo(0, 30)); console.log(name, "before", await at());
     await p.tap(".home-chat input"); await kb(K); await step(12); await p.keyboard.type("Hey"); console.log(name, "typing", await at());
-    await p.screenshot({ path: `${out}/${name}-typing.jpg`, type: "jpeg", quality: 88 });
+    await p.screenshot({ path: `${out}/${name}-typing.jpg`, type: "jpeg", quality: 88, timeout: 150000 });
     await p.tap('.home-chat button[type="submit"]'); await step(8); console.log(name, "reply", await at());
-    await p.screenshot({ path: `${out}/${name}-reply.jpg`, type: "jpeg", quality: 88 });
+    await p.screenshot({ path: `${out}/${name}-reply.jpg`, type: "jpeg", quality: 88, timeout: 150000 });
     await p.locator('.home-told [aria-label="Next"]').tap().catch(() => {}); await step(3); console.log(name, "next", await at());
     await kb(K, 40); await step(2); console.log(name, "panned", await at()); await kb(0); await step(6); console.log(name, "keyboard down, still in the box", await at());
     await p.tap(".home-chat input"); await kb(K); await step(3); console.log(name, "again", await at());

@@ -10,7 +10,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { what: [type-them, type-home, type-small, type-home-small, phone-rain, phone-whole] } }
+    strategy: { fail-fast: false, matrix: { what: [type-home, type-home-small] } }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
