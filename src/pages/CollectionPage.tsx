@@ -8,7 +8,7 @@
  */
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { arrange, type Slot, type Sort } from "../components/cards/arrange";
+import { arrange, tally, type Slot, type Sort } from "../components/cards/arrange";
 import { Binder } from "../components/cards/Binder";
 import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
@@ -69,8 +69,7 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
-  // A binder that is mostly gaps opens on the cards that are in it.
-  const mine = only ?? have.size < roster.length / 4;
+  const mine = !!only;
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
     const has = (f: Fini) => have.has(f.tokenId);
@@ -79,6 +78,12 @@ export function CollectionPage() {
       .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
     return arrange(cards, sort);
   }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
+  const sums = useMemo(() => tally(roster, (f) => have.has(f.tokenId), sort), [have, sort]);
+  // It opens where their favourite lives, or the first card in it, with everyone still missing around them.
+  const start = useMemo(() => {
+    const favourite = pockets.findIndex((s) => s?.mark === "Favourite");
+    return find ? 0 : Math.max(0, favourite < 0 ? pockets.findIndex((s) => s?.have) : favourite);
+  }, [pockets, find]);
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
@@ -169,7 +174,8 @@ export function CollectionPage() {
       <header className="cards-top">
         <div>
           <h1>Your binder</h1>
-          <p>{have.size} of {roster.length} found{have.size < roster.length ? `, ${roster.length - have.size} still out there` : ""}.</p>
+          <p className="cards-count"><b>{have.size}</b> of {roster.length} found</p>
+          <i className="cards-found" aria-hidden="true"><i style={{ width: `max(12px, ${(have.size / roster.length) * 100}%)` }} /></i>
         </div>
         {canBuyPack && <a href="#next-pack">A pack is waiting</a>}
       </header>
@@ -191,7 +197,7 @@ export function CollectionPage() {
           </select>
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
         </div>
-        {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} onOpen={setOpenId} />
+        {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} sums={sums} start={start} onOpen={setOpenId} />
           : <p className="binder__none">Nobody like that in here.</p>}
       </section>
 

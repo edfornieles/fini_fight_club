@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { useSwipe } from "../../hooks/useSwipe";
 import { CUTE_FAMILY } from "../../lib/familyTheme";
 import { displayFiniName } from "../../state/finiNamesStore";
+import { ELEMENTS, FAMILY_ELEMENT } from "../../world/cards";
 import type { Group, Slot } from "./arrange";
 import { ElementIcon } from "./ElementIcon";
 import { cardPicture, FiniCard } from "./FiniCard";
@@ -12,14 +13,19 @@ import "./binder.css";
 const POCKETS = 9, TURN_MS = 620;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Binder({ slots, groups, narrow, onOpen }: { /** With gaps where a pocket stays empty. */ slots: (Slot | undefined)[]; /** Each has a tab at the top. */ groups: Group[]; narrow: boolean; onOpen: (tokenId: number) => void }) {
+export function Binder({ slots, groups, sums, start = 0, narrow, onOpen }: { /** With gaps where a pocket stays empty. */ slots: (Slot | undefined)[]; /** Each has a tab at the top. */ groups: Group[]; /** Found and to find, by the group's name. */ sums?: Map<string, { have: number; of: number }>; /** The pocket to open at. */ start?: number; narrow: boolean; onOpen: (tokenId: number) => void }) {
   const each = narrow ? 1 : 2, pages = Math.max(1, Math.ceil(slots.length / POCKETS)), last = Math.max(0, Math.ceil(pages / each) * each - each);
-  const [open, setOpen] = useState(0);
+  const first = Math.floor(start / POCKETS), [open, setOpen] = useState(first), many = useRef(slots.length);
   const [from, setFrom] = useState<number | null>(null);
   const at = Math.min(open - (open % each), last);
   const starts = useMemo(() => new Map(groups.map((g) => [g.at, g])), [groups]);
 
-  useEffect(() => { setOpen(0); setFrom(null); }, [slots.length]);
+  useEffect(() => {
+    if (many.current === slots.length) return;
+    many.current = slots.length;
+    setOpen(first);
+    setFrom(null);
+  }, [slots.length, first]);
   useEffect(() => {
     if (from === null) return;
     const t = window.setTimeout(() => setFrom(null), TURN_MS);
@@ -48,12 +54,13 @@ export function Binder({ slots, groups, narrow, onOpen }: { /** With gaps where 
     <div className={`binder${narrow ? " binder--one" : ""}`} onKeyDown={keys}>
       {groups.length > 1 && (
         <nav ref={tabs} className="binder__tabs" aria-label="Go to">
-          {groups.map((g) => (
-            <button key={g.name} type="button" className={g === current ? "is-open" : undefined} aria-current={g === current || undefined} style={{ "--group": g.color } as CSSProperties} onClick={() => go(Math.floor(g.at / POCKETS))} title={g.name} aria-label={`${g.name}, ${g.have} of ${g.count}`}>
+          {groups.map((g) => { const sum = sums?.get(g.name); return (
+            <button key={g.name} type="button" className={g === current ? "is-open" : undefined} aria-current={g === current || undefined} style={{ "--group": g.color } as CSSProperties} onClick={() => go(Math.floor(g.at / POCKETS))} title={g.name} aria-label={sum ? `${g.name}, ${sum.have} of ${sum.of} found` : g.name}>
               {g.element && <ElementIcon of={g.element} label={false} />}
               {(!g.element || g === current) && <span>{g.name}</span>}
+              {sum && <small className={sum.have === sum.of ? "is-all" : undefined}>{sum.have}/{sum.of}</small>}
             </button>
-          ))}
+          ); })}
         </nav>
       )}
       <div className="binder__sheet">
@@ -99,7 +106,7 @@ function Page({ slots, from, starts, onOpen, blank }: { slots: (Slot | undefined
             {s.mark && <b>{s.mark}</b>}
           </button>
         ) : (
-          <div key={i} className="pocket pocket--empty" role="img" aria-label={`Number ${s.fini.tokenId}, not found yet`}>
+          <div key={i} className="pocket pocket--empty" style={{ "--theirs": ELEMENTS[FAMILY_ELEMENT[s.fini.family]].color } as CSSProperties} role="img" aria-label={`Number ${s.fini.tokenId}, not found yet`}>
             <img src={cardPicture(s.fini.tokenId)} alt="" loading="lazy" draggable={false} />
             {sign}
             <span>{s.fini.tokenId}</span>
