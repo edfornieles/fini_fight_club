@@ -15,7 +15,8 @@ export type Config = { value?: string; label?: string; /** A team's two colours,
 export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport };
 export type Status = {
-  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
+  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** There is a WhatsApp here to give our stickers to. */ stickers?: boolean; /** Where the browser came back to after signing in. */ back: string;
+  /** A released app, whose totals count (totals.ts). */ counts?: boolean; platform?: "android" | "iphone" | "mac";
 };
 /** Something done on the home screen while the app was shut. */
 export type Done = { do: "feed" | "cuddle"; fini: number; treat: string; at: number };
@@ -28,6 +29,7 @@ type Native = {
   haptic(kind: string): void;
   frames(fini: number, mood: string): number;
   pin(): void;
+  stickers(): void;
   call(id: number, method: string, json: string): void;
 };
 declare global {
@@ -64,6 +66,7 @@ const pretend = (): Native => {
     haptic: () => {},
     frames: (fini, mood) => (desk.on ? desk.count(fini, mood) : 99),
     pin: () => desk.pinned(),
+    stickers: () => {},
     call: (id, method, json) => {
       const a = JSON.parse(json);
       if (method === "frame") desk.keep(a.fini, a.mood, a.i, a.data);
@@ -92,6 +95,7 @@ export const doneOutside = (): Done[] => JSON.parse(native.done());
 export const haptic = (kind: "tick" | "click" | "heavy" | "double") => native.haptic(kind);
 export const framesTaken = (fini: number, mood: string) => native.frames(fini, mood);
 export const pinWidget = () => native.pin();
+export const addStickers = () => native.stickers();
 
 export function call<T>(method: "read" | "search" | "frame" | "chat" | "look", args: object): Promise<T> {
   const id = next++;

@@ -1,8 +1,8 @@
 name: Fini widget app
 on:
   push:
-    branches: [fini-phone, claude/project-thread-57wy72]
-    paths: ['widget/**', 'src/world/**', 'src/styles/**', '.github/workflows/fini-widget.yml']
+    branches: [fini-phone, claude/project-thread-57wy72, claude/project-thread-2sbzuk]
+    paths: ['widget/**', 'src/world/**', 'src/components/three/landscapes/**', 'src/styles/**', '.github/workflows/fini-widget.yml']
 permissions:
   contents: read
 concurrency:
@@ -46,6 +46,8 @@ jobs:
           name: fini-widget
           path: widget/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      # What Google Play takes. Unsigned: nobody can install it, it only shows that it still builds, and how big it is.
+      - run: gradle -p widget/android bundleRelease && ls -l widget/android/app/build/outputs/bundle/release/
       # The same app as one web page, to open on a computer straight from the run.
       - run: npm run widget:laptop
       - uses: actions/upload-artifact@v7
@@ -53,7 +55,7 @@ jobs:
   phone:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,3 +85,32 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fini-widget-pictures, path: widget/shots }
+  # Android 16, whose back button works differently. Quick: it opens the app, looks around and goes back.
+  sixteen:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: fini-widget, path: /tmp/apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots quick
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-16-pictures, path: widget/shots }

@@ -7,6 +7,7 @@ import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -15,6 +16,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -66,6 +68,8 @@ public class MainActivity extends Activity {
             bridge.insets(Math.round(bars.top / d), Math.round(bars.bottom / d), Math.round(keys.bottom / d));
             return WindowInsets.CONSUMED;
         });
+        // From Android 16 the phone no longer calls onBackPressed.
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         web.loadUrl(HOME + "index.html");
     }
 
@@ -127,7 +131,10 @@ public class MainActivity extends Activity {
     }
 
     @SuppressLint("GestureBackNavigation")
-    @Override public void onBackPressed() {
+    @Override public void onBackPressed() { back(); }
+
+    /** Closes whatever is open in the page, or puts the app away. */
+    private void back() {
         web.evaluateJavascript("window.__finiBack ? window.__finiBack() : false", used -> { if (!"true".equals(used)) moveTaskToBack(true); });
     }
 

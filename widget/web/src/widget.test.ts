@@ -106,7 +106,7 @@ describe("the widget's world", () => {
   const world = java("World"), desk = readFileSync(new URL("./Desk.tsx", import.meta.url), "utf8"), lists = (s: string) => [...s.matchAll(/(clear\|cloud[\w|]+|bigup\|[\w|]+)/g)].map((m) => m[1]);
   it("has a photograph for every place, weather and money day, at every time of day", () => {
     const [skies, money] = lists(world).map((s) => s.split("|")), names = ["meadow", "pitch", "garden", "den", "party", ...skies.map((s) => `meadow-${s}`), ...money.map((m) => `garden-${m}`)];
-    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`flower-${i}`, `flower-${i}-sad`])];
+    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...["up", "shut", "down", "bigdown"].flatMap((m) => [0, 1, 2, 3, 4].map((i) => `flower-${m}-${i}`))];
     for (const f of files) expect(existsSync(new URL(`../public/worlds/${f}.webp`, import.meta.url)), f).toBe(true);
   });
   it("is lit and laid out the same in the simulated phone", () => {
@@ -200,6 +200,20 @@ describe("places", () => {
     expect(ahead(now, at(1), { ahead: -18000 } as never) - here).toBe(-300);
     expect(ahead(now, { source: "battery", config: {} })).toBe(0);
     expect(hourAt(now, at(3))).toBe(new Date(now.getTime() + (540 + here) * 60000).getHours());
+  });
+});
+
+describe("rain in a city", () => {
+  it("is for hiding under a newspaper, and says so", async () => {
+    const { poseIn, sayIn } = await import("./town");
+    expect(poseIn("rain", "london")).toBe("paper");
+    expect(sayIn("It's raining! I found a leaf AND a puddle!", "new-york")).toBe("It's raining! I found a newspaper AND a puddle!");
+    expect(sayIn("I stand under a big leaf. It mostly works.", "berlin")).toBe("I stand under a big newspaper. It mostly works.");
+    expect(poseIn("snow", "london")).toBe("snow");
+  });
+  it("is still for leaves everywhere else", async () => {
+    const { poseIn, sayIn } = await import("./town");
+    for (const land of [null, "seaside", "mountains"] as const) { expect(poseIn("rain", land)).toBe("rain"); expect(sayIn("I found a leaf.", land)).toBe("I found a leaf."); }
   });
 });
 

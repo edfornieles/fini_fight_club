@@ -520,6 +520,7 @@ final class Sources {
         double c = change / scale;
         if (shut) { r.pose = "shut"; r.mood = Reading.CALM; r.say = "The market's shut. The flowers are having a lie-in."; }
         else if (c >= 3) { r.pose = "bigup"; r.mood = Reading.THRILLED; r.say = "Look at it GO! It's taller than me!"; }
+        else if (c <= -7) { r.pose = "tears"; r.mood = Reading.POORLY; r.say = "That was a big one. I had a little cry. Sit with me a minute?"; } // rare, and never anybody's fault
         else if (c <= -3) { r.pose = "bigdown"; r.mood = Reading.POORLY; r.say = "It's all blowing about. I'm holding on to our flower."; }
         else if (c >= 0.3 && falls(r.series) >= 3) { r.pose = "rebound"; r.mood = Reading.HAPPY; r.say = "It's UP again! After " + falls(r.series) + " days of down!"; }
         else if (wobbly(r.series, scale)) { r.pose = "swing"; r.mood = Reading.CALM; r.say = "Up, down, up, down. I feel a bit seasick."; }

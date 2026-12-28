@@ -770,6 +770,8 @@ function Tournament() {
     <main className={`fight ${fighting ? "is-battle" : "is-camp"}${over ? " is-over" : ""}`} data-phase={practice ? currentPhase() : roundLight(run.tier, run.round)}>
       <Suspense fallback={null}>
         <DojoArena3D
+          tour={run.tour}
+          round={run.round}
           frame={frame}
           beat={beat}
           onFace={onFace}

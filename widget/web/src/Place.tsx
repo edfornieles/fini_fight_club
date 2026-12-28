@@ -4,6 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { AdditiveBlending, CanvasTexture, Color, type Group, type InstancedMesh, Object3D, SRGBColorSpace } from "three";
 import { type Gust, PaintedMeadow } from "../../../src/components/three/PaintedMeadow";
+import { Landscape } from "../../../src/components/three/landscapes/Landscape";
+import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import { rainShade } from "../../../src/components/three/weather/Rain";
 import { frostShade, hoar } from "../../../src/components/three/weather/Frosty";
 import { heatShade } from "../../../src/components/three/weather/Heat";
@@ -16,6 +18,7 @@ import { type Money, moneyShade } from "../../../src/components/three/money/mood
 import { stormShade } from "../../../src/components/three/weather/Stormy";
 import { twisterShade } from "../../../src/components/three/weather/Twister";
 import { sunShade } from "../../../src/components/three/weather/Sunny";
+import { Shine } from "./Shine";
 import type { Season } from "./seasons";
 import { type DayPart, isDark, partLight } from "../../../src/lib/dayparts";
 
@@ -24,11 +27,15 @@ export type PlaceName = "meadow" | "pitch" | "garden" | "den" | "party";
 export const placeFor = (source: string): PlaceName =>
   source === "football" ? "pitch" : source === "company" || source === "investments" ? "garden" : source === "steam" || source === "chess" ? "den" : source === "countdown" ? "party" : "meadow";
 
-export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, game = null, gust, season }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** The ground is a living one: the crowd, the scoreboard and the ball are drawn elsewhere. */ game?: Game | null; /** How hard it blows this moment. */ gust?: Gust; season?: Season | null }) {
+export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, game = null, gust, season, land = null, photo }: { /** Nobody is in it: it is having its picture taken. */ photo?: boolean; /** The painted place its own town looks like. Without a town it lives in the meadow. */ land?: LandName | null; name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** The ground is a living one: the crowd, the scoreboard and the ball are drawn elsewhere. */ game?: Game | null; /** How hard it blows this moment. */ gust?: Gust; season?: Season | null }) {
   const day = game?.kind, alive = weather || !!money || !!day, light = partLight(phase), dim = day && GROUNDS[day].lights && isDark(phase) ? 1.02 : day === "bigloss" ? 0.78 : day === "loss" ? 0.88 : money === "bigdown" ? 0.72 : money === "down" ? 0.84 : isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" || sky === "tornado" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
+  const sunny = money ? { bigdown: 0.3, down: 0.95, level: 0.9, shut: 0.6 }[money as string] ?? 1.1 : /^(rain|storm|tornado|fog)$/.test(sky) ? 0 : sky === "cloud" || sky === "snow" ? 0.4 : day === "bigloss" ? 0.35 : day === "loss" ? 0.6 : 1;
   const meadow = useRef<Group>(null), white = alive && (sky === "snow" || sky === "frost");
+  const shade = day ? groundShade(day, phase) : money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "tornado" ? twisterShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined;
+  const cold = (ground: Object3D) => frost(ground, phase, sky === "frost" ? hoar(phase) : undefined);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (white && !land) cold(meadow.current!); }, [white, phase, sky, land]);
   const floor = name === "pitch" ? game?.sport ?? "" : "", indoors = floor === "basketball" || floor === "hockey";
-  useLayoutEffect(() => { if (white) frost(meadow.current!, phase, sky === "frost" ? hoar(phase) : undefined); }, [white, phase, sky]);
   useLayoutEffect(() => { // the site looks from further away: up close, the nearest flowers are only big white blobs
     meadow.current!.traverse((m) => {
       const f = m as InstancedMesh;
@@ -36,7 +43,7 @@ export function Place({ name, phase, sky, series, bare = false, alive: weather =
       for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, o.matrix); if (o.matrix.elements[14] > 1.6) f.setMatrixAt(i, o.matrix.makeScale(0, 0, 0)); }
       f.instanceMatrix.needsUpdate = true;
     });
-  }, [floor, white]);
+  }, [floor, white, land]);
   // No grass comes up through a floor, or the ice, or a raked infield.
   useLayoutEffect(() => {
     if (!indoors && floor !== "baseball") return;
@@ -49,10 +56,11 @@ export function Place({ name, phase, sky, series, bare = false, alive: weather =
   }, [indoors, floor]);
   return (
     <>
-      <group ref={meadow}><PaintedMeadow key={white ? `${sky} ${phase}` : `grass ${floor}`} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={day ? groundShade(day, phase) : money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "tornado" ? twisterShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined} /></group>
+      <group ref={meadow}>{land ? <Landscape name={land} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} snow={white} lies={white ? `${sky} ${phase}` : ""} cover={white ? cold : undefined} /> : <PaintedMeadow key={white ? `${sky} ${phase}` : `grass ${floor}`} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} />}</group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
+      {!indoors && <Shine phase={phase} much={sunny} photo={photo} painted={!!land} />}
       {name === "pitch" && <Stand colours={game?.colours} look={game?.look} sport={game?.sport} lights={day ? floodlit(day, phase) : isDark(phase) ? 1 : 0} dark={isDark(phase)} gust={gust} />}
       {name === "garden" && !bare && !money && <Garden series={series} />}
       {name === "den" && <Den />}

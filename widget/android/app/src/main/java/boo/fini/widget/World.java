@@ -42,6 +42,7 @@ final class World {
     static String scene(String source, Reading r) {
         String place = place(source), sky = r == null ? "" : r.sky, pose = r == null ? "" : r.pose;
         if (place.equals("meadow") && sky.matches("clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost")) return place + "-" + sky;
+        if (place.equals("garden") && pose.equals("tears")) return place + "-bigdown"; // the same garden, with somebody crying in it
         if (place.equals("garden") && pose.matches("bigup|up|level|down|bigdown|rebound|swing|shut")) return place + "-" + pose;
         if (place.equals("pitch") && pose.matches("matchday|playing|bigwin|win|draw|loss|bigloss|match|rest")) {
             Sources.Sport sport = Sources.Sport.of(r.game == null ? "" : r.game.optString("sport"));
@@ -118,8 +119,7 @@ final class World {
         if (b == null) b = picture(c, place(source) + "-" + phase);
         if (b != null) g.drawBitmap(b, null, new Rect(0, 0, WIDE, HIGH), new Paint(Paint.FILTER_BITMAP_FLAG));
         if (r != null && place(source).equals("garden")) {
-            lanterns(g, r.series, !phase.equals("day") || r.pose.equals("shut"), from);
-            flowers(c, g, r.series, lit(light));
+            flowers(c, g, r, lit(light));
         }
         if (!place(source).matches("garden|pitch") && Sun.lightsUp(LocalDate.now())) lights(g, !phase.equals("day"), from);
         if (!scene.endsWith("-storm") && !scene.endsWith("-tornado")) finds(g, finds, lit(light)); // brought in, out of the weather
@@ -162,40 +162,6 @@ final class World {
         }
     }
 
-    /** The last month of prices, hung up as paper lanterns. */
-    private static void lanterns(Canvas g, double[] v, boolean lit, Rect in) {
-        int n = Math.min(22, v.length);
-        if (n < 8) return;
-        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
-        for (int i = v.length - n; i < v.length; i++) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float wasX = 0, wasY = 0, top = in.top + in.height() * (in.width() > in.height() * 1.4f ? 0.04f : 0.25f);
-        int[] paper = {0xffff99a8, 0xffffe09e, 0xffb8a8ff}, edge = {0xffe0708a, 0xffeab95c, 0xff8f7be0};
-        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < n; i++) { // the string first, then what hangs on it
-            double t = hi == lo ? 0.5 : (v[v.length - n + i] - lo) / (hi - lo);
-            float x = in.left + in.width() * (-0.01f + 1.02f * i / (n - 1)), y = top + in.height() * 0.11f * (1 - (float) t);
-            if (pass == 0) {
-                p.setColor(0xcc5a4a48);
-                p.setStrokeWidth(2.5f);
-                if (i > 0) g.drawLine(wasX, wasY, x, y, p);
-            } else {
-                boolean last = i == n - 1, on = lit || last;
-                float s = last ? 17 : 11, cy = y + 5 + s;
-                if (on) {
-                    p.setShader(new RadialGradient(x, cy, s * 3, 0x70ffc46a, 0x00ffc46a, Shader.TileMode.CLAMP));
-                    g.drawCircle(x, cy, s * 3, p);
-                }
-                p.setShader(new RadialGradient(x - s * 0.25f, cy - s * 0.3f, s * 1.3f, on ? 0xfffff6cf : paper[i % 3], on ? 0xffffb65c : edge[i % 3], Shader.TileMode.CLAMP));
-                g.drawOval(x - s, cy - s * 0.92f, x + s, cy + s * 0.92f, p);
-                p.setShader(null);
-                p.setColor(0xff5a4450);
-                g.drawRoundRect(x - s * 0.36f, y + 2, x + s * 0.36f, y + 7, 2, 2, p);
-            }
-            wasX = x;
-            wasY = y;
-        }
-    }
-
     /** The coloured lights, strung across whatever part can be seen. */
     private static void lights(Canvas g, boolean dark, Rect in) {
         int[] bulbs = {0xffffd36b, 0xffff8f8f, 0xff8fe0ff, 0xffa8f0a0, 0xffffb0e0};
@@ -223,21 +189,23 @@ final class World {
         }
     }
 
-    /** Where the six days before today grow: across, down, and how big a metre is there. Oldest on the left; today's flower is the one it is holding. */
-    private static final int[][] BEDS = {{100, 690, 263}, {190, 613, 206}, {300, 575, 182}, {520, 575, 182}, {622, 613, 206}, {702, 686, 251}};
+    /** Where the six days before today grow, across and down. They are a graph: oldest on the left, taller when the price was higher. Today's is the one it has with it. */
+    private static final int[][] BEDS = {{112, 664}, {158, 660}, {204, 664}, {250, 660}, {590, 660}, {642, 664}};
 
-    private static void flowers(Context c, Canvas g, double[] v, Paint light) {
+    private static void flowers(Context c, Canvas g, Reading r, Paint light) {
+        double[] v = r.series;
         int n = Math.min(7, v.length);
         if (n < 2) return;
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
         for (int i = v.length - n; i < v.length; i++) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
-        for (int far = 0; far < 3; far++) for (int i = 0; i < n - 1; i++) { // the ones at the back first
-            int bed = 7 - n + i, at = v.length - n + i;
-            if (Math.min(bed, 5 - bed) != 2 - far) continue;
-            Bitmap b = picture(c, "flower-" + bed + (at > 0 && v[at] < v[at - 1] ? "-sad" : ""));
+        double span = Math.max(hi - lo, Math.abs(hi) * 0.02); // a week that hardly moved looks like one
+        String mood = r.pose.matches("bigdown|tears") ? "bigdown" : r.pose.matches("down|shut") ? r.pose : "up"; // they all feel the same thing at once
+        for (int i = 0; i < n - 1; i++) {
+            Bitmap b = span == 0 ? null : picture(c, "flower-" + mood + "-" + Math.round((0.5 + (v[v.length - n + i] - (hi + lo) / 2) / span) * 4));
             if (b == null) continue;
-            float k = BEDS[bed][2] / 250f * (0.75f + 0.75f * (hi == lo ? 0.5f : (float) ((v[at] - lo) / (hi - lo)))), x = BEDS[bed][0], y = BEDS[bed][1];
-            g.drawBitmap(b, null, new RectF(x - 120 * k, y - 320 * k, x + 120 * k, y + 80 * k), light);
+            int[] at = BEDS[7 - n + i];
+            int x = at[0] + (mood.endsWith("down") ? 22 : 0); // a bowed head reaches to the left, and has to stay in the picture
+            g.drawBitmap(b, null, new RectF(x - 142, at[1] - 451, x + 143, at[1] + 62), light);
         }
     }
 

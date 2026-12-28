@@ -24,8 +24,8 @@ export const about = (id: string, c: Config) => (id === "investments" ? `${c.hol
 const POSES_OF: Record<string, Pose[]> = {
   weather: ["rain", "sun", "toast", "fog", "wind", "snow", "cold", "hot", "storm", "evening"],
   football: ["match", "matchday", "playing", "win", "bigwin", "draw", "loss", "bigloss", "rest"],
-  company: ["up", "down", "level", "shut", "bigup", "bigdown", "rebound", "swing"],
-  investments: ["up", "down", "level", "shut", "bigup", "bigdown", "rebound", "swing"],
+  company: ["up", "down", "level", "shut", "bigup", "bigdown", "tears", "rebound", "swing"],
+  investments: ["up", "down", "level", "shut", "bigup", "bigdown", "tears", "rebound", "swing"],
   steam: ["game"],
   chess: ["chess", "checkmate"],
   countdown: ["balloon", "packed", "cake"],

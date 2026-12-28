@@ -321,6 +321,48 @@ def leaf(arm):
     checks(arm, "Fin_Bone_Hand_L", (0, 111, 126))
     return P.act
 
+PAPER = dict(up=60, down=92, soaks=112, shakes=(134, 140, 146), end=180)
+def paper(arm):
+    """In the city, in the rain: both paws hold a newspaper up over its head. Sways to the patter, peeks up to read
+    a line of it (f60-92), and one drop comes right through (f112). Laughs, gives the paper a good shake (f130-150). Loops."""
+    B, n = PAPER, PAPER["end"]
+    K = [  # frame, arms out, fwd, fore, spine, nod (-=up), turn, tilt, crouch
+        (0,    102,  46,  14,   2,  -2,  0,  0, .18),
+        (52,   102,  46,  14,   2,  -2,  0,  0, .18),
+        (64,   108,  50,  14,  -4, -17, -5,  8, .04),   # what does it say?
+        (76,   108,  50,  14,  -4, -17,  6,  8, .04),   # the next line
+        (88,   108,  50,  14,  -4, -17, -4, -6, .04),
+        (100,  102,  46,  14,   2,  -4,  0,  0, .18),
+        (111,  102,  46,  14,   2,  -4,  0,  0, .18),
+        (115,   96,  46,  14,   7,  10,  0, -5, .46),   # plip!
+        (126,   98,  46,  14,   4,   2,  0,  8, .30),
+        (132,  112,  54,  10,  -3,  -6,  0,  0, -.10),  # up it goes, and SHAKE
+        (150,  112,  54,  10,  -3,  -6,  0,  0, -.10),
+        (160,  100,  46,  14,   4,   0,  0,  5, .30),
+        (180,  102,  46,  14,   2,  -2,  0,  0, .18),
+    ]
+    P = Pose(arm, "fin_custom_paper", n)
+    for f in range(n + 1):
+        out, fwd, fore, sp, hd, turn, tilt, cr = keyed(K, f)
+        t = f / n
+        still = 1 - .8 * ease((f - 104) / 8) * (1 - ease((f - 156) / 14))
+        sway, beat = sin(t * 3) * still, abs(sin(t * 6)) * still
+        gig = math.sin((f - 118) / 2.6 * math.pi) * bell(f, 116, 131)
+        shake = math.sin((f - 131) / 3 * math.pi) * bell(f, 130, 152) ** .6 if 130 < f < 152 else 0
+        c = cr + beat * .10
+        rots = {
+            "Fin_Bone_UpperArm_L": [(Y, -D(out + sway * 3 + shake * 9)), (X, D(fwd))], "Fin_Bone_ForeArm_L": [(X, D(fore))],
+            "Fin_Bone_UpperArm_R": [(Y, D(out - sway * 3 - shake * 9)), (X, D(fwd))], "Fin_Bone_ForeArm_R": [(X, D(fore))],
+            "Fin_Bone_Pelvis": [(Y, sway * D(4) + shake * D(4))],
+            "Fin_Bone_Spine001": [(X, D(sp)), (Y, -sway * D(2) - shake * D(2)), (Z, D(turn) * .3)],
+            "Fin_Bone_Head": [(X, D(hd) + gig * D(2)), (Z, D(turn)), (Y, D(tilt) + sway * D(3.5) - gig * D(3) - shake * D(4))],
+            **legs(max(c, 0)),
+        }
+        sq = 1 - max(c, 0) * .08 - min(c, 0) * .3 + .03 * bell(f, 56, 96) - abs(shake) * .015
+        P.key(f, rots, locs={"Fin_Bone_Pelvis": Vector((sway * .02, 0, -max(c, 0) * .06))}, scales={"Fin_Bone_Spine001": (1 + (1 - sq) * .6, 1, sq)})
+    checks(arm, "Fin_Bone_Hand_R", (0, 70, 115, 140)); checks(arm, "Fin_Bone_Hand_L", (0, 70, 115, 140)); checks(arm, "Fin_Bone_Head", (0,))
+    return P.act
+
 PUDDLE = dict(leave=36, land=51, stomps=(70, 80, 90), back=112, home=121, end=132)
 def puddle(arm):
     """Spots a puddle, wiggles, jumps in with both feet (lands f51), stomps three times (f70, 80, 90),
@@ -1778,6 +1820,40 @@ def cantlook(arm):
     for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (30, 80, 110))
     return P.act
 
+SOBS = [58, 74, 90, 106, 124, 142]
+def weep(arm):
+    """A really big loss. Holds it in, with a sniff and another (f16, 34), and can't (f50): paws to its chest, six sobs that shake
+    all of it (f58-142), one eye wiped and then the other (f168, 194), a long breath in and out (f226), and a brave little nod (f246)."""
+    n = 264
+    K = [  # frame, armL out, fwd, fore, armR out, fwd, fore, spine, side, nod, turn, tilt, crouch
+        (0,   10,  -4, -10,  10,  -4, -10,   8,  0,  10,   0,  0,  .24),
+        (14,   6,  -8, -16,   6,  -8, -16,  -2,  0,  -8,   0,  2,  .02),   # chin up
+        (30,   4, -12, -24,   4, -12, -24,   0,  0,  -4,   0, -3,  .06),
+        (42,   2, -18, -34,   2, -18, -34,  -3,  0, -10,   0,  2,  .00),
+        (56, -26, -46, -86, -26, -46, -86,  15,  0,  15,   0,  0,  .42),   # oh
+        (100,-26, -48, -88, -26, -48, -88,  17,  3,  17,  -5,  4,  .48),
+        (150,-26, -46, -86, -26, -46, -86,  15, -3,  14,   5, -4,  .42),
+        (164, -8, -98, -62, -22, -40, -80,   9,  0,   6,   8,  8,  .30),   # this one
+        (182, -8, -98, -62, -22, -40, -80,   9,  0,   6,   8,  8,  .30),
+        (194,-20, -40, -76,  -8, -98, -62,   8,  0,   6,  -8, -8,  .28),   # and that one
+        (210,-20, -40, -76,  -8, -98, -62,   8,  0,   6,  -8, -8,  .28),
+        (226, 14, -10, -24,  14, -10, -24,  -7,  0, -11,   0,  0, -.05),   # in
+        (240, 10,  -4, -12,  10,  -4, -12,   7,  0,   4,   0,  0,  .20),   # and out
+        (264, 10,  -4, -10,  10,  -4, -10,   8,  0,  10,   0,  0,  .24),
+    ]
+    P = Pose(arm, "fin_custom_weep", n)
+    for f in range(n + 1):
+        sniff = bell(f, 13, 22) + bell(f, 31, 40)
+        sob = sum(bell(f, s - 3, s + 11) for s in SOBS)
+        brr = math.sin(f / 1.6 * math.pi) * (bell(f, 40, 58) * .7 + sob * .8 + bell(f, 212, 228) * .5)
+        rub = math.sin((f - 160) / 3.6 * math.pi)
+        l, r = rub * bell(f, 160, 186), rub * bell(f, 190, 214)
+        nod = bell(f, 242, 252)
+        fan(f, K, P, dict(sp=-sob * 7 - sniff * 4, hd=-sob * 8 - sniff * 9 + nod * 9, sq=sob * .05 + sniff * .03, side=brr * .8, tilt=brr * 1.1 + (l + r) * 2,
+                          lo=sob * 7 + l * 9, ro=sob * 7 + r * 9, lf=-sob * 5, rf=-sob * 5))
+    for b in "LR": checks(arm, f"Fin_Bone_Hand_{b}", (30, 80, 172, 202))
+    return P.act
+
 CLAPS = [30, 42, 54, 66, 78, 90, 102]
 def applaud(arm):
     """Claps them off, whatever the score: paws up in front of it, seven claps, the last ones the hardest, and a nod (f118-134)."""
@@ -1989,6 +2065,8 @@ if "eat" in WANT:
     built["eat"] = eat(arm)
 if "leaf" in WANT:
     built["leaf"] = leaf(arm)
+if "paper" in WANT:
+    built["paper"] = paper(arm)
 if "puddle" in WANT:
     built["puddle"] = puddle(arm)
 for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", stargaze), ("wish", wish), ("snowflake", snowflake), ("snowplay", snowplay),
@@ -1996,7 +2074,7 @@ for name, make in (("bask", bask), ("butterfly", butterfly), ("stargaze", starga
                    ("gale", gale), ("kite", kite), ("peer", peer), ("whosthere", whosthere),
                    ("swelter", swelter), ("lolly", lolly), ("stamp", stamp), ("slip", slip),
                    ("water", water), ("inspect", inspect), ("tend", tend), ("brace", brace), ("huddle", huddle), ("thunder", thunder), ("shelter", shelter),
-                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
+                   ("scarf", scarf), ("windmill", windmill), ("kick", kick), ("cantlook", cantlook), ("weep", weep), ("applaud", applaud), ("knit", knit), ("shoot", shoot), ("throw", throw), ("swing", swing), ("slap", slap),
                    ("sneeze", sneeze), ("hum", hum), ("plop", plop)):
     if name in WANT:
         built[name] = make(arm)

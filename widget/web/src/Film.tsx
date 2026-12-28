@@ -1,6 +1,7 @@
 /** The home scene with its clock worked by hand, so scripts/film.mjs can take every frame of it, however slow the computer.
  *  `?film=1&fini=1077&sky=rain&mood=happy&phase=day&panel=&pose=&guest=1068&out=pond,gnome&gift=cake`
  *  or `?film=1&fini=1077&move=fin_dance` for one move on a plain ground. Never reached in the app. */
+import type { LandName } from "../../../src/components/three/landscapes/scenes";
 import { useEffect, useMemo, useRef } from "react";
 import { advance, Canvas } from "@react-three/fiber";
 import { Vector3 } from "three";
@@ -55,7 +56,7 @@ type Sound = keyof typeof sound;
 const heard: { at: number; name: Sound; args: unknown[] }[] = [];
 let clock = 0;
 
-/** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh. */
+/** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh, or five seconds from `from`. */
 let down = false;
 function hand(what: string | null, s: number, on: HTMLCanvasElement, a: ActorApi | null) {
   if (what === "ball" && s > 3) { if (down) return; down = true; const r = on.getBoundingClientRect(), wide = r.width / r.height > 1; on.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + r.width * (wide ? 0.43 : 0.345), clientY: r.top + r.height * (wide ? 0.82 : 0.735), bubbles: true, pointerId: 1 })); return; } // the ball at the ground, once
@@ -76,12 +77,12 @@ export function Film() {
   return (
     <Canvas flat shadows="soft" dpr={1} frameloop="never" gl={{ preserveDrawingBuffer: true, antialias: true }} style={{ position: "fixed", inset: 0 }} camera={{ position: [0, 1.5, 6.6], fov: 40 }}
       onCreated={({ gl }) => {
-        window.__ready = () => !!actor.current?.paw("R", new Vector3());
+        window.__ready = () => (!p.get("where") || performance.getEntriesByName("place").length > 0) && !!actor.current?.paw("R", new Vector3());
         // A frame nobody will look at still has to happen, but needn't be drawn: that is nearly all of the time it takes.
         const draw = gl.render.bind(gl);
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
-        window.__to = (s, d) => { hand(p.get("hand"), s, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
+        window.__to = (s, d) => { hand(p.get("hand"), s - Number(p.get("from") ?? 2) + 2, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
         const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series), game = gameFor(p.get("source") ?? "", p.get("sky") ?? "rain", acted);
         window.__listen = (s) => listen(s, game ? PLAYING[game.kind].air : money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
@@ -95,7 +96,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} game={acted} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} land={p.get("where") as LandName | null} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} game={acted} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );

@@ -19,9 +19,11 @@ import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, stars
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
 import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
+import { ease, firstSharp, SHARP } from "./ease";
+import { countOnce, countOpen, setCounted } from "./totals";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
-import { call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
+import { addStickers, call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
 import { LOGO } from "./logo";
 import type { RipApi } from "../../../src/components/home/RipPack";
 import { onTheWay, useComing } from "./coming";
@@ -34,7 +36,9 @@ import { firstThirty, roster } from "../../../src/game/run/roster";
 import { useFiniNames } from "../../../src/state/finiNamesStore";
 import { isDark } from "../../../src/lib/dayparts";
 import { yearAt } from "./seasons";
-import { lightAt } from "./light";
+import { paintedLand } from "./painted";
+import { goesToTown, poseIn, sayIn } from "./town";
+import { lightAt, townOf } from "./light";
 import type { Sleep } from "./bedtime";
 import { isPose, type Pose } from "./props";
 import { findPhoto, photograph, photographFinds } from "./shooter";
@@ -55,6 +59,7 @@ useGame.subscribe((now, was) => { if (now.names !== was.names) called(); });
 
 export function App() {
   const g = useGame();
+  const [from] = useState(firstSharp), [sharp, setSharp] = useState(SHARP[from]);
   const [asleep, setAsleep] = useState(false); // out of sight, so draw nothing
   const [phone, setPhone] = useState<Status>(status);
   const [screen, setScreen] = useState<Screen>(() => (!g.adult ? "age" : !g.finis.length ? "pack" : !g.favourite ? "choose" : "home"));
@@ -79,9 +84,9 @@ export function App() {
   const minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.met, g.unwrapped), away = trip.state === "away" && g.finis.length > 1;
   const showing = wanted, home = showing === g.favourite ? trip.state : "home";
 
-  const link = g.links[showing] ?? NO_LINK, reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
+  const link = g.links[showing] ?? NO_LINK, land = paintedLand(townOf(link)), reading = readings[readingKey(showing, link)] ?? null, name = nameOf(showing, g.names);
   const mood = reading?.mood ?? "happy", hour = hourAt(now, link, reading), phase = lightAt(now, link, g.links), night = isDark(phase), year = yearAt(now, link, g.links);
-  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, pose: Pose | undefined = isPose(doing) && !gift ? doing : undefined;
+  const news = (hour >= 23 || hour < 6) && !reading?.warn && (mood !== "thrilled" || !!reading?.sky) ? "asleep" : reading?.pose ?? "", doing = reading?.warn ? news : home === "back" ? "parcel" : home === "packing" || home === "away" ? "packed" : news, unpacked = `${showing} ${Math.floor(minute / 1440)}`, pose: Pose | undefined = isPose(doing) && !gift && !(doing === "packed" && g.unpacked === unpacked) ? doing : undefined;
   // Asleep at night, but it wakes when you look in. The first look of the day finds it still in bed.
   const [visit, setVisit] = useState(0), today = Math.floor(minute / 1440), sleep: Sleep = doing === "asleep" ? "night" : home === "home" && !reading?.warn && hour >= 5 && hour < 11 && g.woke < today ? "morning" : "", sleeping = useRef(sleep);
   sleeping.current = sleep;
@@ -138,6 +143,8 @@ export function App() {
       return false;
     };
   }, [linking, gift, sheet, panel, screen, showing, g.links]);
+  useEffect(() => { if (g.adult) void countOpen(); }, [g.adult, visit]);
+  useEffect(() => { if (g.account?.id) void countOnce("signed_in"); }, [g.account?.id]);
   useEffect(() => setQuiet(g.quiet), [g.quiet]);
   useEffect(() => { if (!g.quiet && !asleep && screen !== "age") return music(night); }, [night, g.quiet, screen, asleep]);
   useEffect(() => {
@@ -178,7 +185,7 @@ export function App() {
       setReadings((all) => ({ ...all, [readingKey(showing, JSON.parse(key) as Link)]: r }));
       return r;
     }).catch(() => undefined);
-    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk((!r.warn && !r.spell && Math.random() < 0.6 && opinion(showing, lifeFor(link.source, r.sky, phase))) || r.say); });
+    void look().then((r) => { if (live && r && screen === "home" && !sleeping.current) talk((!r.warn && !r.spell && Math.random() < 0.6 && opinion(showing, lifeFor(link.source, r.sky, phase))) || sayIn(r.say, paintedLand(townOf(link)))); });
     const every = setInterval(() => void look(), 10 * 60_000);
     return () => { live = false; clearInterval(every); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,7 +237,7 @@ export function App() {
   // Widget pictures: whoever you are with first, then your best pal.
   useEffect(() => {
     if (!g.favourite || screen === "pack") return;
-    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, now: readings[readingKey(fini, g.links[fini])]?.pose })), () => g.set({})), 1200); // saving again redraws the widget
+    const t = setTimeout(() => void photograph([...new Set([showing || g.favourite, g.favourite, ...g.finis])].map((fini) => ({ fini, travels: fini === g.favourite, source: (g.links[fini] ?? NO_LINK).source, city: goesToTown(g.links[fini] ?? NO_LINK), now: poseIn(readings[readingKey(fini, g.links[fini])]?.pose ?? "", paintedLand(townOf(g.links[fini] ?? NO_LINK))) })), () => g.set({})), 1200); // saving again redraws the widget
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.favourite, g.finis.length, screen === "pack", key, showing, !far, reading?.pose, readings[readingKey(g.favourite, g.links[g.favourite])]?.pose]);
@@ -278,6 +285,7 @@ export function App() {
 
   function setLink(source: string, config: Config) {
     g.set({ links: { ...g.links, [showing]: { source, config } } });
+    void countOnce("spark");
     if (source !== "weather") setReadings(({ [showing]: _, ...rest }) => rest);
     setLinking(null);
     haptic("click");
@@ -290,15 +298,15 @@ export function App() {
 
   return (
     <div className="app" style={space} data-screen={screen} data-night={night}>
-      <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
+      <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={Math.min(sharp, Math.max(1, devicePixelRatio))} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
           <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} pack={sealed} />
         ) : at === "choose" ? (
           <ChooseScene ids={g.finis} picked={picked} onPick={setPicked} />
         ) : (
-          <HomeScene fini={showing} mood={mood} source={link.source} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} game={reading?.game} phase={phase} year={year} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
+          <HomeScene fini={showing} mood={mood} source={link.source} land={land} sky={reading?.sky ?? ""} spell={reading?.spell ?? ""} series={reading?.series ?? NONE} game={reading?.game} phase={phase} year={year} panel={screen === "home" ? panel : ""} pose={pose} guest={guest} guestMood={bond === RIVALS ? "calm" : "happy"} guestActor={guestActor} out={g.out} gift={gift?.find ?? null} ball={g.ball}
             sleep={sleep} visit={`${showing} ${visit}`} onSees={() => talk(sleep === "morning" ? "Morning! You came!" : "Oh. It's you. Hello.")} onUp={() => { if (sleep === "morning") g.set({ woke: today }); }}
-            onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
+            onPlay={() => { if (pose === "packed") g.set({ unpacked }); }} onPoke={() => remark("poked")} lift={screen === "link" ? 0.25 : screen === "pin" ? 0.14 : panel === "chat" && phone.keyboard > 0 ? 0.1 : 0} actor={actor}
             onStroke={() => { act({ do: "cuddle", fini: showing }); if (home === "back") unwrap(); }}
             treats={treats}
             onFeed={(what, visitor) => {
@@ -318,6 +326,7 @@ export function App() {
               talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
             }} />
         ))}
+        <Ease from={from} onChange={setSharp} />
         {at === "home" && <Follow actor={actor} guest={guestActor} />}
         <Ready />
       </Canvas>
@@ -327,9 +336,10 @@ export function App() {
           <h1 className="logo"><svg viewBox="-30 -30 1528 410" role="img" aria-label="Finiboo"><g fill="#fff" stroke="#fff" strokeWidth="46" strokeLinejoin="round">{LOGO.map(([, d]) => <path key={d} d={d} />)}</g>{LOGO.map(([colour, d]) => <path key={d} fill={colour} fillRule="evenodd" d={d} />)}</svg></h1>
           {screen === "age" ? (
             <>
-              <p>A small creature for your home screen. It cares about whatever you care about.</p>
+              <p>Tell it what you love. It feels what happens.</p>
               <button className="go" onClick={() => { sound.tap(); g.set({ adult: true }); setScreen(g.finis.length ? "home" : "pack"); }}>I'm 14 or over</button>
               <button className="quiet" onClick={() => setScreen("young")}>I'm under 14</button>
+              <p className="fine">We count how many people start and come back, never who. You can turn that off in the settings.</p>
             </>
           ) : (
             <>
@@ -435,7 +445,7 @@ export function App() {
       )}
 
       {sheet === "finis" && (
-        <Collection showing={showing} stars={stars} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packReady ? () => void anotherPack() : undefined} />
+        <Collection stickers={phone.stickers} showing={showing} stars={stars} onClose={() => setSheet("")} onShow={(id) => { setShowing(id); setPanel(""); setSheet(""); sound.swish(); }} onOpen={packReady ? () => void anotherPack() : undefined} />
       )}
       {sheet === "finds" && <FindsSheet onClose={() => setSheet("")} />}
       {sheet === "today" && <Sheet title="Today" onClose={() => setSheet("")}><Today onOpen={packReady ? () => void anotherPack() : undefined} /></Sheet>}
@@ -446,14 +456,21 @@ export function App() {
           {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Finiboo on the home screen"}</small></button>}
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
+          <label className="row"><b>Count me in the totals</b><small>How many people start and come back, never who</small><input type="checkbox" role="switch" checked={!g.uncounted} onChange={(e) => setCounted(e.target.checked)} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
-          <p className="fine">Weather by Open-Meteo.com, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by TheSportsDB.com. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
+          <p className="fine">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a>, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by <a href="https://www.thesportsdb.com/">TheSportsDB.com</a>. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
+          <a className="row" href="https://fini.boo/privacy" target="_top"><b>Privacy</b><small>What we keep, and how to ask for it or delete it</small></a>
         </Sheet>
       )}
       {!inApp && !desk.on && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}
     </div>
   );
+}
+function Ease({ from, onChange }: { from: number; onChange: (sharp: number) => void }) {
+  const next = useMemo(() => ease(from), [from]);
+  useFrame((_, dt) => { const sharp = next(dt * 1000); if (sharp) onChange(sharp); });
+  return null;
 }
 const NONE: number[] = [];
 const A: Record<Treat, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "some chamomile", lucky_charm: "a lucky charm", honey: "some honey", fizzy_pop: "a fizzy pop", picnic: "a picnic" };
@@ -498,7 +515,7 @@ function Ready() {
 }
 
 /** Your binder, the same one as on the website: a pocket for every Finiboo there is. Take a card out to read it and to do things with whoever is on it. */
-function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
+function Collection({ stickers, showing, stars, onClose, onShow, onOpen }: { /** There is a WhatsApp on this phone. */ stickers?: boolean; showing: number; stars: number; onClose: () => void; onShow: (id: number) => void; onOpen?: () => void }) {
   const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
   // Packs hold only the first thirty until there is an account to keep the others on.
   const all = g.account ? roster : firstThirty;
@@ -519,6 +536,7 @@ function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: numb
       {onOpen ? <button className="go" onClick={onOpen}>Open a new pack, {PACK_STARS} stars</button> : g.finis.length < 30 && (
         <div className="next"><progress max={PACK_STARS} value={stars} /><small>{PACK_STARS - stars} stars to your next pack</small></div>
       )}
+      {stickers && <button className="quiet" onClick={() => { sound.tap(); addStickers(); }}>Add Finiboo stickers to WhatsApp</button>}
       {at >= 0 && (
         <CardOpen slot={yours[at]} onClose={() => setChosen(0)} onStep={yours.length > 1 ? (n) => { sound.swish(); setChosen(yours[(at + n + yours.length) % yours.length].fini.tokenId); } : undefined}>
           <CardMenu key={chosen} id={chosen} here={chosen === showing} onShow={() => onShow(chosen)} />
@@ -662,6 +680,7 @@ function Chat({ name, link, reading, full, hearts, online, onSay, actor }: { nam
       return { text: notMySky(who ? { name: nameOf(who, g.names), place: g.links[who].config.label! } : undefined) };
     }
     const own = reply(asked, { name, reading, told: g.told, full, hour: clock().getHours(), date: clock().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), hearts, last: said.current.filter((l) => !l.me).pop()?.text });
+    own.text = sayIn(own.text, paintedLand(townOf(link)));
     if (own.remember && !g.told.includes(own.remember)) g.set({ told: [...g.told, own.remember].slice(-20) });
     if (online) {
       try {

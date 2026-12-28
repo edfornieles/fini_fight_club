@@ -8,6 +8,7 @@ export const MOST = 6;
 export const SOMEWHERE: Place[] = [
   { value: "51.50853,-0.12574", label: "London" }, { value: "40.71427,-74.00597", label: "New York" }, { value: "31.22222,121.45806", label: "Shanghai" }, { value: "35.6895,139.69171", label: "Tokyo" },
   { value: "-33.86785,151.20732", label: "Sydney" }, { value: "64.13548,-21.89541", label: "Reykjavik" }, { value: "30.06263,31.24967", label: "Cairo" }, { value: "-22.90642,-43.18223", label: "Rio de Janeiro" },
+  { value: "52.52437,13.41053", label: "Berlin" },
 ];
 
 export const townsOf = (link?: Link): Place[] => {

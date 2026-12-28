@@ -112,6 +112,10 @@ export const sound = {
   choo: () => { hiss(0, 0.05, 0.3, 4200, 2600, 0.8); hiss(0.03, 0.4, 0.34, 2600, 620, 0.7); tone(760, 0, 0.32, 0.16, "triangle", 0.42); },
   /** Humming to itself. Each time you hear one, the tune has got a little further. */
   hum: (n = 0) => { const s = [4, 5, 7, 5, 4, 2, 4][n % 7]; tone(note(s, 262), 0, 0.42, 0.09, "triangle", 1.01); tone(note(s, 262) * 2, 0.01, 0.3, 0.016); },
+  /** A small sob, each a little different, and a sniff. */
+  sob: (n = 0) => { const f = [392, 349, 415, 370][n % 4]; hiss(0, 0.12, 0.05, 700, 1500, 1.2); tone(f, 0.08, 0.24, 0.055, "triangle", 0.8); tone(f * 0.86, 0.3, 0.22, 0.035, "triangle", 0.84); },
+  sniff: () => { hiss(0, 0.13, 0.08, 1500, 3600, 1.4); hiss(0.18, 0.16, 0.1, 1700, 4200, 1.4); },
+  tear: () => plip(0, 0.035),
   /** One long breath out. */
   sigh: () => { hiss(0, 0.8, 0.05, 900, 380, 0.7); },
   /** A star going over. */
@@ -140,7 +144,8 @@ export const sound = {
   thunder: (near: number) => { hiss(0, 1.4 + near, 0.1 + near * 0.4, 190, 46, 0.6); hiss(0.12, 2.2, 0.08 + near * 0.16, 95, 40, 0.8); if (near > 0.6) { hiss(0, 0.16, 0.22, 1500, 280, 0.6); tone(62, 0, 1.3, 0.3, "sine", 0.6); } },
   /** A string pulled tight. */
   twang: (n = 0) => { tone(note(2 + n, 196), 0, 0.5, 0.12, "triangle", 1.06); },
-  rustle: () => { for (let i = 0; i < 5; i++) hiss(i * 0.07, 0.06, 0.09, 2600 + Math.random() * 1500, 1400, 1.2); },
+  /** Paper: a crackle each time it is moved. */
+  rustle: (hard = 1) => { for (let i = 0; i < 5; i++) hiss(i * 0.07 * (0.6 + 0.4 * hard), 0.06, 0.09 * hard, 2600 + Math.random() * 1500, 1400, 1.2); },
   /** Something green going up, and the flower opening at the top. */
   grow: (high = 1) => { const n = 5 + Math.round(high * 5); for (let i = 0; i < n; i++) pluck(note(i, 294), i * 0.06, 0.09); hiss(0, 0.5, 0.05, 700, 2600, 1.4); for (let i = 0; i < 5 * high; i++) tone(2100 + Math.random() * 2200, n * 0.06 + i * 0.06, 0.4, 0.022); },
   /** Something green coming down. */
@@ -190,6 +195,8 @@ type Bed = { from: number; to: number; loud: number; every: [number, number]; al
 const AIR = {
   /** Rain on grass, and drops tapping on a leaf. */
   rain: { from: 700, to: 5200, loud: 0.028, every: [180, 440], also: () => { for (let i = 0; i < 2; i++) tone(240 + Math.random() * 190, Math.random() * 0.3, 0.05, 0.012 + Math.random() * 0.02, "triangle", 0.7); } },
+  /** Rain on paving, and drops drumming on newspaper. */
+  streets: { from: 900, to: 6000, loud: 0.026, every: [110, 300], also: () => { for (let i = 0; i < 2; i++) hiss(Math.random() * 0.2, 0.035, 0.014 + Math.random() * 0.02, 1300 + Math.random() * 700, 900, 2.2); } },
   /** A warm breeze, and birds a little way off. */
   sun: { from: 250, to: 900, loud: 0.012, every: [1800, 4200], also: () => { const f = 2500 + Math.random() * 1300, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.14), i * 0.13, 0.09, 0.011, "sine", i % 2 ? 0.86 : 1.2); } },
   /** Crickets, taking turns. */
@@ -216,7 +223,7 @@ const AIR = {
   after: { from: 180, to: 460, loud: 0.02, every: [3200, 6800], also: () => { if (Math.random() < 0.5) hiss(0, 0.9, 0.012, 500, 260, 0.9); else [4, 2, 0].forEach((s, i) => tone(note(s, 196), i * 0.6, 0.8, 0.007, "triangle", 0.99)); } },
 } satisfies Record<string, Bed>;
 export type Air = keyof typeof AIR;
-export type Weather = Exclude<Air, "terrace" | "match" | "after">;
+export type Weather = Exclude<Air, "streets" | "terrace" | "match" | "after">;
 /** Returns a way to stop it. */
 export function ambience(kind: Air) {
   const air: Bed = AIR[kind];

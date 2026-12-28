@@ -1,6 +1,6 @@
 /** Packs a whole phone into one web page, home screen, widget and app, for trying on a computer: widget/dist/finiboo-phone.html.
  *  Run it after `widget:prepare`. The readings in it are made up, because only the phone can fetch real ones. */
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
@@ -11,6 +11,8 @@ await build({
   configFile: at("../web/vite.config.ts"), logLevel: "warn",
   build: { outDir: web, assetsInlineLimit: (f) => f.endsWith(".webp") || undefined, rollupOptions: { output: { inlineDynamicImports: true } } },
 });
+
+cpSync(at("../samples/"), `${web}worlds/`, { recursive: true }); // the painted cities behind the widget: samples, so never in the app itself
 
 const kinds = { glb: "model/gltf-binary", png: "image/png", svg: "image/svg+xml", webp: "image/webp", woff2: "font/woff2", js: "text/javascript", wasm: "application/wasm", json: "application/json" };
 const all = readdirSync(web, { recursive: true }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(web + f).isFile());

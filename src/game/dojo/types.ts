@@ -139,6 +139,8 @@ export interface DojoRun {
   met?: number[];
   entered?: boolean;
   seed: number;
+  /** Which journey this cup takes: every battle is in another place. Older runs have none. */
+  tour?: number;
   round: number; // Attempts, including draws and losses
   hearts: number; // 3, 2 or 1 depending on Cup
   wins: number; // 3 wins = Cup!

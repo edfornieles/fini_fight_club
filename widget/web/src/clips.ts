@@ -19,6 +19,8 @@ export const TWIRL = { clip: "fin_dancingwithstars", spins: [1.2, 2.4, 4.6, 6.6]
 
 /** In the rain: a leaf to stand under, and a puddle. Times are in seconds, and match scripts/anim/make_clips.py. */
 export const LEAF = { clip: "fin_custom_leaf", up: 62 / 30, down: 92 / 30, drip: 100 / 30, plip: 112 / 30, settled: 140 / 30 };
+/** The same in a city, where it is a newspaper. */
+export const PAPER = { clip: "fin_custom_paper", up: 60 / 30, turns: 76 / 30, down: 92 / 30, drip: 104 / 30, soaks: 112 / 30, shakes: [134 / 30, 140 / 30, 146 / 30], settled: 160 / 30 };
 export const PUDDLE = { clip: "fin_custom_puddle", spots: 10 / 30, go: 34 / 30, land: 51 / 30, stomps: [70 / 30, 80 / 30, 90 / 30], proud: 96 / 30, home: 121 / 30, reach: 0.6 };
 
 /** Clear skies and snow. Same rule: seconds, matching make_clips.py. */
@@ -58,6 +60,8 @@ export const WATER = { clip: "fin_custom_water", hup: 14 / 30, tips: 40 / 30, st
 export const INSPECT = { clip: "fin_custom_inspect", close: 36 / 30, other: 60 / 30, boop: 87 / 30, back: 93 / 30, nods: [110 / 30, 119 / 30] };
 export const TEND = { clip: "fin_custom_tend", under: 40 / 30, up: 64 / 30, tells: [70 / 30, 84 / 30, 98 / 30], down: 113 / 30, gone: 124 / 30, pats: [136 / 30, 146 / 30] };
 export const BRACE = { clip: "fin_custom_brace", blown: 12 / 30, holds: 54 / 30, peeps: 126 / 30, goes: 150 / 30 };
+/** Trying not to, and then not managing it. Same rule. */
+export const WEEP = { clip: "fin_custom_weep", sniffs: [16 / 30, 34 / 30], gives: 50 / 30, sobs: [58, 74, 90, 106, 124, 142].map((f) => f / 30), wipes: [168 / 30, 194 / 30], dry: 212 / 30, breath: 226 / 30, brave: 246 / 30 };
 /** Old moves for money, with how much of each is used. */
 export const COUGH = { clip: "fin_cough", secs: 6 }, FRET = { clip: "fin_distresssway", secs: 6.5 }, SHIVER = { clip: "fin_shiver", secs: 5 }, HUNGRY = { clip: "fin_hungrystomach", secs: 6.5 }, CROSS = { clip: "fin_angry", secs: 6 }, HELLO = { clip: "fin_neutral_wave", secs: 6 }, YAWN = { clip: "fin_neutral_yawn", secs: 7 };
 export const TILTS = "fin_neutral_idle2", HOPELESS = "fin_supersad_idle", DROWSY = "fin_neutral_sleepyeyes";
@@ -84,7 +88,7 @@ export const PLOP = { clip: "fin_custom_plop", bump: 23 / 30, leans: 44 / 30, lo
 export const SHELTER = { clip: "fin_custom_shelter", hears: 6 / 30, ducks: 34 / 30, peeks: 138 / 30 };
 
 /** Where in the move the widget's little loop is taken from: start and length, in seconds. */
-export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog" | "frost" | "storm", { clip: string; from: number; length: number }> = {
+export const LOOP: Record<Mood | "rain" | "paper" | "asleep" | "wind" | "fog" | "frost" | "storm", { clip: string; from: number; length: number }> = {
   thrilled: { clip: "fin_dance", from: 1, length: 1.1 },
   happy: { clip: "fin_happy_idle2", from: 0.4, length: 1.2 },
   calm: { clip: "fin_neutral_idle", from: 0.5, length: 1.4 },
@@ -97,4 +101,5 @@ export const LOOP: Record<Mood | "rain" | "asleep" | "wind" | "fog" | "frost" | 
   storm: { clip: "fin_custom_huddle", from: 4.8, length: 1.2 },
   frost: { clip: "fin_custom_stamp", from: 0.25, length: 1.5 },
   rain: { clip: "fin_custom_leaf", from: 4.7, length: 1.2 },
+  paper: { clip: "fin_custom_paper", from: 0.2, length: 1.2 },
 };

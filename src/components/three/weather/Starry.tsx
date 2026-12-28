@@ -1,8 +1,8 @@
 /** A clear night: deep sky, a river of stars, a big soft moon, and shooting stars to wish on. */
-import { forwardRef, useImperativeHandle, useMemo } from "react";
+import { forwardRef, useContext, useImperativeHandle, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, ShaderMaterial, Vector4 } from "three";
-import { cards, FLAT, NOISE, rgb, type Time, useDrawn } from "./kit";
+import { cards, FLAT, NOISE, rgb, Skyline, type Time, useDrawn } from "./kit";
 
 /** Sends a shooting star across, from the left of the picture to the right. */
 export type StarApi = () => void;
@@ -15,12 +15,12 @@ const SKY = {
 };
 type When = keyof typeof SKY;
 function Heavens({ time, shot, when }: { time: Time; shot: Vector4; when: When }) {
-  const t = SKY[when];
+  const t = SKY[when], own = useContext(Skyline);
   const m = useDrawn(() => new ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: time, uTop: { value: rgb(t.top) }, uMid: { value: rgb(t.mid) }, uLow: { value: rgb(t.low) }, uHill: { value: rgb(t.hill) }, uShot: { value: shot }, uMany: { value: t.many } },
+    uniforms: { uTime: time, uTop: { value: rgb(t.top) }, uMid: { value: rgb(t.mid) }, uLow: { value: rgb(t.low) }, uHill: { value: rgb(t.hill) }, uShot: { value: shot }, uMany: { value: t.many }, uHills: { value: own ? 0 : 1 } },
     vertexShader: "varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec2 vP; uniform float uTime; uniform vec3 uTop, uMid, uLow, uHill; uniform vec4 uShot; uniform float uMany; ${NOISE}
+    fragmentShader: `varying vec2 vP; uniform float uTime; uniform vec3 uTop, uMid, uLow, uHill; uniform vec4 uShot; uniform float uMany, uHills; ${NOISE}
       vec3 stars(vec2 p, float cell, float much, float big){
         vec2 g = p / cell, id = floor(g); vec3 sum = vec3(0.);
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
@@ -60,10 +60,10 @@ function Heavens({ time, shot, when }: { time: Time; shot: Vector4; when: When }
         }
         // Hills, so the sky has something to stand on.
         float ridge = -9.3 + noise(vec2(vP.x * .16, 3.)) * 3.1 + noise(vec2(vP.x * .55, 8.)) * .7;
-        c = mix(c, mix(uHill, uLow, .32), smoothstep(.12, -.12, vP.y - ridge));
+        c = mix(c, mix(uHill, uLow, .32), uHills * smoothstep(.12, -.12, vP.y - ridge));
         gl_FragColor = vec4(c, smoothstep(-12.2, -9.8, vP.y));
       }`,
-  }), [time, shot, when]);
+  }), [time, shot, when, own]);
   return <mesh position={[0, 12.6, -31]} material={m} raycast={() => null}><planeGeometry args={[136, 26]} /></mesh>;
 }
 

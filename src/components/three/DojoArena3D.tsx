@@ -6,7 +6,7 @@ import { Friendship } from "./DojoRewards";
  * Battles are one against one, like a Pokémon duel: the next Fini pops in
  * when a teammate is knocked out, and nobody acts from off screen.
  */
-import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { Fragment, useCallback, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html } from "@react-three/drei";
 import {
@@ -26,9 +26,11 @@ import { MegaCharge } from "./MegaCharge";
 import { MatchLines } from "./MatchLines";
 import { Shot, STAR, type Shooters } from "./FiniShots";
 import { FiniLighting } from "./FiniLighting";
+import { Landscape, prepare } from "./landscapes/Landscape";
 import type { Tier } from "../../game/dojo/ladder";
 import { CupWorld } from "./CupWorld";
 import { PaintedMeadow } from "./PaintedMeadow";
+import { stop } from "./landscapes/tour";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { itemModel } from "./itemModels";
 import { ItemIcon } from "../ItemIcon";
@@ -606,6 +608,8 @@ function Opposite({ you, them }: { you: DojoUnit[]; them: DojoUnit[] }) {
 }
 
 export default function DojoArena3D({
+  tour = 1,
+  round = 1,
   frame,
   beat,
   phase,
@@ -620,6 +624,9 @@ export default function DojoArena3D({
   onMoveUnit,
   onFace,
 }: {
+  /** The cup's journey and how far along it is: together they say where this battle is. */
+  tour?: number;
+  round?: number;
   frame: DojoFrame;
   beat: DojoBeat;
   phase: DayPart;
@@ -641,7 +648,10 @@ export default function DojoArena3D({
   const isCamp = mode === "camp";
   const { shown, landed, settled, start } = beat;
   const small = useMemo(() => window.innerWidth < 700, []);
+  const place = stop(tour, round);
   const shooters = useMemo<Shooters>(() => new Map(), []);
+  // Once this place is up, the next one is painted ready.
+  const paintNext = useCallback(() => { const next = stop(tour, round + 1); if (next) prepare(next, phase, small); }, [tour, round, phase, small]);
   // A Fini at zero health stays up until the beat ends, so it can answer back.
   const lead = beat.lead;
   const hits = isCamp ? [] : frame.hits;
@@ -694,7 +704,7 @@ export default function DojoArena3D({
         dpr={[1, 1.5]}
         style={{ width: "100%", height: "100%" }}
       >
-        {world ? <CupWorld tier={world} phase={phase} light={small} /> : <PaintedMeadow phase={phase} light={small} />}
+        {world ? <CupWorld tier={world} phase={phase} light={small} /> : place ? <Landscape name={place} phase={phase} light={small} onReady={paintNext} /> : <PaintedMeadow phase={phase} light={small} />}
         <FiniLighting phase={phase} sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
         {final && <Festival fire={done && outcome !== "them"} />}
         {done && outcome !== "draw" && <WinnersLight side={outcome} />}

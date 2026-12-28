@@ -1,5 +1,5 @@
 /** What every weather is made with. Colours in these shaders are written as they should look on screen. */
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { createContext, useContext, forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferAttribute, Color, InstancedBufferAttribute, InstancedBufferGeometry, ShaderMaterial, SRGBColorSpace, Vector3 } from "three";
 import { createRng } from "../../../game/rng";
@@ -39,12 +39,16 @@ export function useDrawn<T extends { dispose(): void }>(make: () => T, on: unkno
 /** The vertex shader of a plain flat picture. */
 export const FLAT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 
+/** True in a place painted as a picture. It has its own skyline, so the night brings no hills, and clouds are softer, to match its brush. */
+export const Skyline = createContext(false);
+
 /** A sky full of cloud, over the painted one. */
 export function Overcast({ time, high, low }: { time: Time; high: string; low: string }) {
+  const soft = useContext(Skyline);
   const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: time, uHigh: { value: rgb(high) }, uLow: { value: rgb(low) } },
+    transparent: true, depthWrite: false, uniforms: { uSoft: { value: soft ? 1 : 0 }, uTime: time, uHigh: { value: rgb(high) }, uLow: { value: rgb(low) } },
     vertexShader: FLAT,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uHigh, uLow; ${NOISE}
+    fragmentShader: `varying vec2 vUv; uniform float uTime, uSoft; uniform vec3 uHigh, uLow; ${NOISE}
       void main(){
         // Heaps of cloud in rows, the near ones bigger and higher. Each is lit along its crown and dark in the belly.
         float up = smoothstep(.1, .42, vUv.y);
@@ -53,8 +57,9 @@ export function Overcast({ time, high, low }: { time: Time; high: string; low: s
           float k = float(i), size = 124. - k * 17., base = .085 + k * .048;
           float x = vUv.x * size + uTime * (.012 + k * .007) * 2. + k * 17.3;
           float heap = fbm(vec2(x * .55, k * 5.)) * .105 + abs(sin(x * 1.9 + noise(vec2(x, k)) * 3.)) * .015 + noise(vec2(x * 3.3, k)) * .01;
+          if (uSoft > .5) heap = fbm(vec2(x * .34, k * 5.)) * .15 + pow(abs(sin(x * .8 + noise(vec2(x * .5, k)) * 2.)), .6) * .022;
           float above = base + heap - vUv.y;                            // how far below its crown this point is
-          float body = smoothstep(0., .0025, above);
+          float body = smoothstep(0., mix(.0025, .03, uSoft), above);
           float depth = clamp(above / .085, 0., 1.);
           vec3 crown = mix(uLow, vec3(1.), .4 - k * .06), belly = mix(uHigh, uLow, .3 - k * .075);
           float dab = (noise(vec2(x * 2.6, vUv.y * 130.)) - .5) * .16;
@@ -62,7 +67,7 @@ export function Overcast({ time, high, low }: { time: Time; high: string; low: s
         }
         gl_FragColor = vec4(c, smoothstep(.0, .2, vUv.y));
       }`,
-  }), [high, low, time]);
+  }), [high, low, time, soft]);
   return <mesh position={[0, 12.6, -31]} material={m} raycast={() => null}><planeGeometry args={[136, 26]} /></mesh>;
 }
 
