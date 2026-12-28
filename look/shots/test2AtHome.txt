@@ -1,0 +1,41 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test2AtHome"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-28 18:20:44.283730+0000 FinibooTests-Runner[12814:44361] [Default] Running tests...
+2026-12-28 18:20:44.456065+0000 FinibooTests-Runner[12814:44584] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 18:20:44.555548+0000 FinibooTests-Runner[12814:44586] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 18:20:45.609.
+Test Suite 'FinibooTests.xctest' started at 2026-12-28 18:20:45.610.
+Test Suite 'PhoneTest' started at 2026-12-28 18:20:45.610.
+Test Case '-[FinibooTests.PhoneTest test2AtHome]' started.
+    t =     0.00s Start Test at 2026-12-28 18:20:45.611
+2026-12-28 18:20:49.533 xcodebuild[11471:40611] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-28 18:20:49.535 xcodebuild[11471:40611] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.22s Set Up
+    t =     0.22s Open boo.fini.widget
+    t =     0.22s     Launch boo.fini.widget
+objc[12814]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10965c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1089ec398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =    10.17s         Setting up automation session
+    t =    11.12s         Wait for boo.fini.widget to idle
+    t =   295.94s Waiting 10.0s for "Chat" Button to exist
+    t =   297.11s     Checking `Expect predicate `existsNoRetry == 1` for object "Chat" Button`
+    t =   297.18s         Checking existence of `"Chat" Button`
+    t =   306.78s         Capturing element debug description
+    t =   306.83s     Checking existence of `"Chat" Button`
+    t =   338.06s     Checking existence of `"Chat" Button` (retry 1)
+    t =   369.92s     Checking existence of `"Chat" Button` (retry 2)
+/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/Tests/PhoneTest.swift:35: error: -[FinibooTests.PhoneTest test2AtHome] : Failed to get matching snapshots: Timed out while evaluating UI query.
+    t =   401.98s Tear Down
+Test Case '-[FinibooTests.PhoneTest test2AtHome]' failed (415.394 seconds).
+Test Suite 'PhoneTest' failed at 2026-12-28 18:27:41.008.
+	 Executed 1 test, with 1 failure (0 unexpected) in 415.394 (415.398) seconds
+Test Suite 'FinibooTests.xctest' failed at 2026-12-28 18:27:41.010.
+	 Executed 1 test, with 1 failure (0 unexpected) in 415.394 (415.400) seconds
+Test Suite 'Selected tests' failed at 2026-12-28 18:27:41.010.
+	 Executed 1 test, with 1 failure (0 unexpected) in 415.394 (415.401) seconds
+2026-12-28 18:28:14.781678+0000 FinibooTests-Runner[12814:44588] [Default] Xcode took 33.67 seconds to acknowledge that testing finished.
+widget/scripts/iphone.sh: line 8: 11471 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV or exit 127' "$@"

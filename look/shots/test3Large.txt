@@ -1,0 +1,137 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test3Large"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-28 18:29:22.927820+0000 FinibooTests-Runner[16404:57040] [Default] Running tests...
+2026-12-28 18:29:23.105363+0000 FinibooTests-Runner[16404:57368] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+    t =      nans Interface orientation changed to Portrait
+2026-12-28 18:29:24.946755+0000 FinibooTests-Runner[16404:57364] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'Selected tests' started at 2026-12-28 18:29:24.986.
+Test Suite 'FinibooTests.xctest' started at 2026-12-28 18:29:24.987.
+Test Suite 'PhoneTest' started at 2026-12-28 18:29:24.987.
+Test Case '-[FinibooTests.PhoneTest test3Large]' started.
+    t =     0.00s Start Test at 2026-12-28 18:29:24.988
+    t =     0.14s Set Up
+    t =     0.14s Pressing Home button
+objc[16404]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1088e4310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108848398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.84s Swipe left Application 'com.apple.springboard'
+    t =     2.84s     Wait for com.apple.springboard to idle
+    t =     2.99s     Find the Application 'com.apple.springboard'
+    t =     3.15s     Check for interrupting elements affecting " " Application
+    t =     3.25s     Synthesize event
+    t =     3.68s     Wait for com.apple.springboard to idle
+    t =     6.18s Press Application 'com.apple.springboard'[0.50, 0.72] for 2.5 seconds
+    t =     6.18s     Wait for com.apple.springboard to idle
+    t =     6.19s     Find the Application 'com.apple.springboard'
+    t =     6.25s     Check for interrupting elements affecting " " Application
+    t =     6.32s     Synthesize event
+    t =     6.32s         Find the Application 'com.apple.springboard'
+    t =     6.36s         Find the Application 'com.apple.springboard'
+    t =     6.41s         Find the Application 'com.apple.springboard'
+    t =     9.18s     Wait for com.apple.springboard to idle
+    t =    11.19s Waiting 5.0s for "Edit" Button to exist
+    t =    12.23s     Checking `Expect predicate `existsNoRetry == 1` for object "Edit" Button`
+    t =    12.24s         Checking existence of `"Edit" Button`
+    t =    12.48s Tap "Edit" Button
+    t =    12.48s     Wait for com.apple.springboard to idle
+    t =    12.50s     Find the "Edit" Button
+    t =    12.67s     Check for interrupting elements affecting "Edit" Button
+    t =    12.79s     Synthesize event
+    t =    14.73s     Wait for com.apple.springboard to idle
+    t =    16.92s Waiting 5.0s for Button (First Match) to exist
+    t =    17.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    17.93s         Checking existence of `Button (First Match)`
+    t =    18.31s Tap Button (First Match)
+    t =    18.31s     Wait for com.apple.springboard to idle
+    t =    18.32s     Find the Button (First Match)
+    t =    18.63s     Check for interrupting elements affecting "Add Widget" Button
+    t =    18.81s     Synthesize event
+    t =    19.93s     Wait for com.apple.springboard to idle
+    t =    20.91s Waiting 20.0s for SearchField (First Match) to exist
+    t =    21.96s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    21.96s         Checking existence of `SearchField (First Match)`
+    t =    22.05s Tap SearchField (First Match)
+    t =    22.05s     Wait for com.apple.springboard to idle
+    t =    22.06s     Find the SearchField (First Match)
+    t =    22.12s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    22.17s     Synthesize event
+    t =    22.67s     Wait for com.apple.springboard to idle
+    t =    22.74s Type 'Finiboo' into "Search Widgets" SearchField
+    t =    22.74s     Wait for com.apple.springboard to idle
+    t =    23.12s     Find the "Search Widgets" SearchField
+    t =    23.41s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    23.64s     Synthesize event
+    t =    24.02s     Wait for com.apple.springboard to idle
+    t =    27.32s Waiting 10.0s for Cell (First Match) to exist
+    t =    28.37s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =    28.38s         Checking existence of `Cell (First Match)`
+    t =    28.47s Tap Cell (First Match)
+    t =    28.47s     Wait for com.apple.springboard to idle
+    t =    28.47s     Find the Cell (First Match)
+    t =    28.58s     Check for interrupting elements affecting "Finiboo" Cell
+    t =    28.64s     Synthesize event
+    t =    29.18s     Wait for com.apple.springboard to idle
+    t =    34.12s Swipe left Application 'com.apple.springboard'
+    t =    34.12s     Wait for com.apple.springboard to idle
+    t =    34.12s     Find the Application 'com.apple.springboard'
+    t =    34.18s     Check for interrupting elements affecting " " Application
+    t =    34.24s     Synthesize event
+    t =    34.75s     Wait for com.apple.springboard to idle
+    t =    36.67s Swipe left Application 'com.apple.springboard'
+    t =    36.67s     Wait for com.apple.springboard to idle
+    t =    36.68s     Find the Application 'com.apple.springboard'
+    t =    36.84s     Check for interrupting elements affecting " " Application
+    t =    36.93s     Synthesize event
+    t =    37.51s     Wait for com.apple.springboard to idle
+    t =    40.15s Tap Button (First Match)
+    t =    40.15s     Wait for com.apple.springboard to idle
+    t =    40.19s     Find the Button (First Match)
+    t =    40.98s     Check for interrupting elements affecting " Add Widget" Button
+    t =    41.87s     Synthesize event
+    t =    44.16s     Wait for com.apple.springboard to idle
+    t =    48.13s Checking existence of `"Done" Button`
+    t =    48.58s Tap "Done" Button
+    t =    48.58s     Wait for com.apple.springboard to idle
+    t =    49.03s     Find the "Done" Button
+    t =    49.47s     Check for interrupting elements affecting "Done" Button
+    t =    50.26s     Synthesize event
+    t =    50.79s     Wait for com.apple.springboard to idle
+    t =    59.84s Waiting 10.0s for Button (First Match) to exist
+    t =    60.90s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    60.90s         Checking existence of `Button (First Match)`
+    t =    61.17s Tap Button (First Match)
+    t =    61.17s     Wait for com.apple.springboard to idle
+    t =    61.18s     Find the Button (First Match)
+    t =    61.29s     Check for interrupting elements affecting "Pat Pip. Cloudy, 7°C" Button
+    t =    61.35s     Synthesize event
+    t =    61.76s     Wait for com.apple.springboard to idle
+    t =    70.25s Tap "Feed" Button
+    t =    70.25s     Wait for com.apple.springboard to idle
+    t =    70.28s     Find the "Feed" Button
+    t =    71.51s         Find the "Feed" Button (retry 1)
+    t =    72.61s         Find the "Feed" Button (retry 2)
+    t =    72.72s Requesting snapshot of accessibility hierarchy for app with pid 2696
+/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/Tests/PhoneTest.swift:85: error: -[FinibooTests.PhoneTest test3Large] : Failed to tap "Feed" Button: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate '"Feed" IN identifiers'`, given input App element pid: 2696
+    t =    73.12s Tear Down
+Test Case '-[FinibooTests.PhoneTest test3Large]' failed (74.003 seconds).
+Test Suite 'PhoneTest' failed at 2026-12-28 18:30:38.992.
+	 Executed 1 test, with 1 failure (0 unexpected) in 74.003 (74.005) seconds
+Test Suite 'FinibooTests.xctest' failed at 2026-12-28 18:30:38.994.
+	 Executed 1 test, with 1 failure (0 unexpected) in 74.003 (74.008) seconds
+Test Suite 'Selected tests' failed at 2026-12-28 18:30:39.002.
+	 Executed 1 test, with 1 failure (0 unexpected) in 74.003 (74.016) seconds
+2026-12-28 18:32:46.521 xcodebuild[15462:54440] [MT] IDETestOperationsObserverDebug: 210.432 elapsed -- Testing started completed.
+2026-12-28 18:32:47.255 xcodebuild[15462:54440] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 18:32:47.255 xcodebuild[15462:54440] [MT] IDETestOperationsObserverDebug: 210.439 sec, +210.439 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.28_18-29-11-+0000.xcresult
+
+Failing tests:
+	PhoneTest.test3Large()
+
+** TEST EXECUTE FAILED **
+
+Testing started
