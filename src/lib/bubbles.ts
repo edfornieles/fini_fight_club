@@ -30,7 +30,9 @@ function broken(sentence: string): string[] {
   return [...out, rest];
 }
 
+/** A new line always starts a new bubble, so what has come so far keeps its bubbles while the rest arrives. */
 export function bubbles(text: string): string[] {
+  if (text.includes("\n")) return text.split("\n").filter((t) => t.trim()).flatMap(bubbles);
   const out: string[] = [];
   let open = false; // whether the last bubble may take another sentence
   for (const s of sentences(text)) {
@@ -42,5 +44,5 @@ export function bubbles(text: string): string[] {
   return out;
 }
 
-/** How long a bubble stays before the next, in ms: an easy reading pace. */
-export const readingTime = (bubble: string) => 1400 + bubble.length * 60;
+/** How long a bubble stays before the next, in ms: a brisk reading pace (ed, 28 December 2026: "speed the chat up"); it can be turned back. */
+export const readingTime = (bubble: string) => 900 + bubble.length * 45;

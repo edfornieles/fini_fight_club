@@ -29,8 +29,8 @@ describe("new specials", () => {
   it("bring their own way of seeing into the chat; the others keep small talk plain, and the limits stay last for all", () => {
     const view = viewOf(11818)!, marx = systemPrompt({ name: "Marxboo", view }), other = systemPrompt({ name: "Wags" });
     expect(marx).toContain(view);
-    expect(marx).not.toContain("Don't steer small talk back");
-    expect(other).toContain("Don't steer small talk back");
+    expect(other).not.toContain("HOW YOU SEE EVERYTHING");
+    expect(other).toContain("BEING FUN TO TALK TO");
     expect(marx.lastIndexOf("LIMITS")).toBeGreaterThan(marx.indexOf(view));
   });
 });

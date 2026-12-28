@@ -113,7 +113,7 @@ function Told({ words }: { words: string }) {
 /** The box, and the helplines when someone needs them. `onSaid` gets the reply, or "" when the helplines speak instead. */
 export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: number; name: string; env: BudEnv; onSaid: (text: string) => void; onThinking: (on: boolean) => void }) {
   const [draft, setDraft] = useState("");
-  const { mayTalk, answer, listen, phase, heard, micNote, thinking, canListen, care, closeCare, yourTurn } = useBudChat({
+  const { mayTalk, answer, listen, phase, heard, micNote, thinking, canListen, care, closeCare, yourTurn, wake } = useBudChat({
     tokenId, name, env,
     // The helplines carry their own words, so the bubble keeps out of the way.
     onReply: (text, serious) => {
@@ -162,7 +162,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
           setWants(null);
           if (wants === "send") void ask(); else listen();
         }} /> : <form data-mic={talking ? phase : undefined} onSubmit={(e) => { e.preventDefault(); if (draft.trim()) begin("send"); }}>
-          <input value={talking ? heard : draft} readOnly={talking} onChange={(e) => setDraft(e.target.value)} maxLength={200}
+          <input value={talking ? heard : draft} readOnly={talking} onFocus={wake} onChange={(e) => setDraft(e.target.value)} maxLength={200}
             placeholder={hearing ? "Listening, go ahead" : phase === "opening" ? "One moment" : talking ? (thinking ? `${name} is thinking` : `${name} is talking`) : `Say something to ${name}`} aria-label={`Say something to ${name}`} />
           {/* The keys keep these two apart: as one button, the press that stops the microphone would also send. */}
           {(draft.trim() && !talking) || !canListen ? (
