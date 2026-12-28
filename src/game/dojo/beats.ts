@@ -29,13 +29,17 @@ export const ATTACKS: Record<DojoUnit["family"], Attack> = {
  *  beat reads time through beatClock so the whole battle speeds up together. */
 const SPEED_KEY = "fini.dojo.speed";
 let speed = (() => { try { const n = Number(localStorage.getItem(SPEED_KEY)); return n === 2 || n === 3 ? n : 1; } catch { return 1; } })();
-export const playbackSpeed = () => speed;
+/** Below 1 while a moment is shown again slowly. */
+let slow = 1;
+export const setSlow = (n: number) => { slow = n; };
+export const playbackSpeed = () => speed * slow;
+export const chosenSpeed = () => speed;
 export function setPlaybackSpeed(n: number) {
   speed = n === 2 || n === 3 ? n : 1;
   try { localStorage.setItem(SPEED_KEY, String(speed)); } catch { /* private mode */ }
 }
 /** Seconds of battle time since `start` (a performance.now() mark). */
-export const beatClock = (start: number) => ((performance.now() - start) / 1000) * speed;
+export const beatClock = (start: number) => ((performance.now() - start) / 1000) * speed * slow;
 
 /** Seconds. Each shot charges, flies, then lands before the next one starts. */
 export const SHOT = 1.4;
@@ -43,14 +47,20 @@ export const FIRE_AT = 0.52;
 export const LAND_AT = 0.9;
 /** A Mega powers up for this long first. */
 export const MEGA_WIND = 0.95;
+/** A Mega, or everything they have: it powers up before it goes. */
+export const windsUp = (h: { mega?: boolean; big?: string }) => !!h.mega || h.big === "strike";
 /** When shot `i` of a beat starts. A Mega pushes itself and everything after it back. */
 export const shotAt = (hits: DojoHit[], i: number) =>
-  i * SHOT + MEGA_WIND * hits.slice(0, i + 1).filter((h) => h.mega).length;
+  i * SHOT + MEGA_WIND * hits.slice(0, i + 1).filter(windsUp).length;
 /** Walk in, face each other, bow. */
 export const WALK_IN = 1.7;
 export const BOW_AT = 1.95;
 export const BOW = 1.05;
 export const INTRO = 3.3;
+
+/** A team-up has done its work by the first, and is over by the second. */
+export const TEAM_UP_AT = 1.25;
+export const TEAM_UP_TIME = 2.6;
 
 const standing = (f: DojoFrame) => [...f.you, ...f.them].filter((u) => u.hp > 0).length;
 
@@ -58,8 +68,8 @@ const standing = (f: DojoFrame) => [...f.you, ...f.them].filter((u) => u.hp > 0)
 export const settleAt = (frame: DojoFrame) =>
   frame.hits.length
     ? shotAt(frame.hits, frame.hits.length - 1) + LAND_AT + 0.35
-    : frame.talents?.length
-      ? 1.7
+    : frame.teamUp
+      ? TEAM_UP_AT
       : 1.1;
 
 /** A carried snack is eaten once the blows have landed, and the battle waits for it. */
@@ -69,6 +79,7 @@ export const isEaten = (use: ItemUse) => use.item in SNACKS && !!SNACKS[use.item
 /** Full length of a beat, with time for the next Fini to step up. */
 export function beatSeconds(frame: DojoFrame, index: number, prev?: DojoFrame): number {
   if (index === 0) return INTRO;
+  if (frame.teamUp) return TEAM_UP_TIME;
   const swap = prev && standing(frame) < standing(prev);
   return settleAt(frame) + (frame.uses?.some(isEaten) ? EAT_TIME : 0) + (swap ? 1.5 : 0.35);
 }

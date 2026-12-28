@@ -3,6 +3,7 @@
  */
 import type { FamilyRole } from "../familyRoles";
 import type { Fini } from "../run/roster";
+import type { TeamUpId } from "./teamups";
 
 export type MoveId = "shell_up" | "cheer" | "tea_time" | "first_bounce" | "tag_back" | "counter_pop";
 
@@ -22,7 +23,7 @@ export interface SnackDef {
    * A Fini eats this by itself: as it steps in, after it is first hurt, or once it is down to
    * half health. The extra health and attack last for that battle.
    */
-  eat?: { when: "enter" | "hurt" | "low"; hp?: number; atk?: number };
+  eat?: { when: "enter" | "hurt" | "low"; hp?: number; atk?: number; /** Fills the Mega bar. */ mega?: true };
 }
 
 export type SouvenirId = "tv" | "cushion" | "mushroom" | "flower" | "cup" | "rug";
@@ -103,7 +104,16 @@ export interface DojoHit {
   targetSparks?: number;
   /** The blow was bad enough to knock their Mega bar back. */
   slipped?: boolean;
+  /** Your one big move went into this blow. */
+  big?: BigMove["kind"];
   note: string;
+}
+
+/** Yours to make once in a battle: stop the next blow, or put everything into the next attack. */
+export interface BigMove {
+  kind: "block" | "strike";
+  /** The frame on screen when it was made. It counts the next time blows are traded. */
+  after: number;
 }
 
 export interface DojoFrame {
@@ -112,8 +122,9 @@ export interface DojoFrame {
   hits: DojoHit[];
   notes: string[];
   uses?: ItemUse[];
+  /** Two neighbours doing something together. It has the beat to itself. */
+  teamUp?: { side: "you" | "them"; id: TeamUpId; front: number; back: number };
   /** Finis that have just stepped in and are using their entrance move. */
-  talents?: { side: "you" | "them"; source: number; target: number; text: string }[];
   entrants?: { tokenId?: number; side: "you" | "them"; name: string }[];
 }
 
@@ -159,6 +170,10 @@ export interface DojoRun {
   rival: DojoUnit[]; // async ghost snapshot (same round strength)
   rivalLabel: string;
   battle?: DojoBattleResult;
+  /** The seed the last battle began from, so it can be tried again just as it was. */
+  before?: number;
+  /** Your one big move, once you have made it in this battle. */
+  big?: BigMove;
   rewardSouvenir?: SouvenirDef;
 }
 

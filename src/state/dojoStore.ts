@@ -8,6 +8,8 @@ import { countGame, nextShare, shareOf, type GamesPaid } from "../game/fullPay";
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
 import { atHome } from "./homeStore";
+import type { DailyGo } from "../game/dojo/daily";
+import type { TeamUpId } from "../game/dojo/teamups";
 import type { Track } from "../game/rally/course";
 import type { DojoCareer, DojoRun } from "../game/dojo/types";
 
@@ -20,7 +22,10 @@ type Journal = DojoCareer & {
   resting: Record<string, DojoRun>;
   bonds: Record<number, number>;
   friends: { label: string; code: string }[];
-  best: Record<string, number>;
+  /** Team-ups found so far, and who did each one first. */
+  teamUps: Partial<Record<TeamUpId, [number, number]>>;
+  /** The latest cup of the day you began. */
+  daily?: DailyGo;
   /** Per Fini, across every battle: fought, won, knockouts, damage, best hit, Megas, times knocked out. */
   record: Record<number, FiniRecord>;
   /** Newest first. */
@@ -50,7 +55,7 @@ const blank = (): Journal => ({
   starsByToken: {},
   bonds: {},
   friends: [],
-  best: {},
+  teamUps: {},
   record: {},
   history: [],
   races: [],

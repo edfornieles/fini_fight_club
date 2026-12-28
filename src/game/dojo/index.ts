@@ -6,7 +6,7 @@
  * then auto-battle async rival ghost trios until three wins or the last heart.
  */
 import { cupFor, type Tier } from "./ladder";
-import { signature } from "./signatures";
+import { between } from "./teamups";
 import { bossFor, CHARGE, REGROW } from "./bosses";
 import { offerFor, takeSurprise } from "./surprises";
 import { giveSnack, MOVE_LIST, SNACKS } from "./items";
@@ -23,6 +23,7 @@ import type {
   ItemUse,
   MoveId,
   SnackId,
+  BigMove,
   SouvenirDef,
 } from "./types";
 
@@ -39,12 +40,12 @@ export const MEGA_FILL = 50;
 /** What one bad blow knocks off it: any that takes this share of the health they step in with. */
 export const MEGA_SLIP = 25;
 export const BAD_HURT = 0.4;
-/** Where Fizzy Pop starts it. */
-const MEGA_HEAD_START = 70;
 /** Hurt enough for their Mega bar to waver, unless something keeps it steady. */
 export const isShaky = (u: DojoUnit) => u.hp > 0 && u.hp <= (u.maxHp ?? u.hp) * 0.4 && u.held !== "chamomile";
 const bar = (n: number) => Math.min(MEGA_FULL, Math.max(0, n));
 export const MEGA_POWER = 2;
+/** What striking with everything adds, in whole attacks. */
+export const BIG_POWER = 1;
 
 export const SOUVENIRS: SouvenirDef[] = [
   { id: "cup", label: "Acorn Cup", emoji: "🏆" },
@@ -176,7 +177,7 @@ export function newDojoRun(
 
 type RuntimeUnit = DojoUnit & {
   maxHp: number;
-  shields: ("shell_up" | "acorn" | "bubble")[];
+  shields: ("shell_up" | "acorn" | "bubble" | "ring")[];
   specialReady: boolean;
   burstNow?: boolean;
   /** Still has something to eat. */
@@ -198,7 +199,7 @@ function hydrate(team: DojoUnit[]): RuntimeUnit[] {
     charmReady: u.held === "lucky_charm",
     steady: u.held === "chamomile",
     damageDealt: 0,
-    sparks: u.charged || u.rule === "wave" ? MEGA_FULL : u.held === "fizzy_pop" ? MEGA_HEAD_START : 0,
+    sparks: u.charged || u.rule === "wave" ? MEGA_FULL : 0,
   }));
 }
 
@@ -220,7 +221,8 @@ function snap(u: RuntimeUnit): DojoUnit {
   };
 }
 
-export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], seed: number): DojoBattleResult {
+/** `big` is your one big move. Everything up to the moment it was made plays out exactly as it did without it. */
+export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], seed: number, big?: BigMove): DojoBattleResult {
   // A little luck: a few hits land 1 harder or 1 softer. Seeded, so a replay plays out the same,
   // but the same two teams don't always end the same way, and good prep shifts the odds.
   // Each roll depends only on the seed, the attacker and how many times it has swung, so the
@@ -257,10 +259,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     if (item === u.held) u.spent = true;
   };
 
-  let talents: NonNullable<DojoFrame["talents"]> = [];
-  const pushFrame = (entrants?: DojoFrame["entrants"]) => {
-    frames.push({ you: you.map(snap), them: them.map(snap), hits, notes, uses, entrants, talents });
-    talents = [];
+  const pushFrame = (entrants?: DojoFrame["entrants"], teamUp?: DojoFrame["teamUp"]) => {
+    frames.push({ you: you.map(snap), them: them.map(snap), hits, notes, uses, entrants, ...(teamUp && { teamUp }) });
     hits = [];
     notes = [];
     uses = [];
@@ -275,7 +275,8 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     const atk = snack.eat.atk ?? 0;
     u.hp += hp;
     u.atk += atk;
-    const gain = [hp && `+${hp} ♥`, atk && `+${atk} ⚔`].filter(Boolean).join(" ");
+    if (snack.eat.mega) u.sparks = MEGA_FULL;
+    const gain = [snack.eat.mega && "Full Mega", hp && `+${hp} ♥`, atk && `+${atk} ⚔`].filter(Boolean).join(" ");
     notes.push(`${u.name} had ${snack.name} (${gain})`);
     used(u, snack.id, `Yum! ${gain}`);
     return true;
@@ -288,9 +289,25 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     mult = 1,
     label = "",
     mega = false,
+    blocked = false,
   ) => {
     if (target.hp <= 0) return 0;
     const power = Math.max(1, Math.round(raw * mult));
+    if (blocked) {
+      hits.push({
+        attackerId: attacker.tokenId,
+        targetId: target.tokenId,
+        attacker: attacker.name,
+        target: target.name,
+        targetSide: sideOf(target),
+        damage: 0,
+        multiplier: mult,
+        mega,
+        big: "block",
+        note: `${target.name} blocked a ${mega ? "Mega" : "blow"} worth ${power}!`,
+      });
+      return 0;
+    }
     const shield = target.shields.shift();
     if (shield) {
       hits.push({
@@ -302,9 +319,10 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
         damage: 0,
         multiplier: mult,
         mega,
-        note: `${target.name}'s ${shield === "acorn" ? "Acorn" : shield === "bubble" ? "🫧 Bubble Guard" : "Shell Up"} blocked ${mega ? "the Mega" : "it"}!`,
+        note: `${target.name}'s ${shield === "acorn" ? "Acorn" : shield === "bubble" ? "🫧 Bubble Guard" : shield === "ring" ? "Fairy Ring" : "Shell Up"} blocked ${mega ? "the Mega" : "it"}!`,
       });
       if (shield === "bubble") notes.push(`🫧 ${target.name}'s Bubble Guard blocked ${power} damage`);
+      else if (shield === "ring") notes.push(`${target.name}'s Fairy Ring blocked ${power} damage`);
       else used(target, shield, `Blocked ${power} damage${mega ? " from a Mega" : ""}`);
       return 0;
     }
@@ -345,20 +363,12 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
   };
 
   /** A normal attack, or a Mega if this Fini has lasted long enough. */
-  const strike = (u: RuntimeUnit, foe: RuntimeUnit, mult: number, mega: boolean) => {
+  const strike = (u: RuntimeUnit, foe: RuntimeUnit, mult: number, mega: boolean, move?: BigMove["kind"]) => {
     const burst = u.burstNow ? 2 : 1;
     u.burstNow = false;
     const roll = luckFor(u.tokenId);
     const swing = roll <= 15 ? 1 : roll > 88 ? -1 : 0;
-    const dealt = applyDamage(u, foe, Math.max(1, u.atk * (mega ? MEGA_POWER : 1) * burst + swing), mult, "", mega);
-    if (mega && u.held === "fizzy_pop" && !u.spent)
-      used(
-        u,
-        "fizzy_pop",
-        dealt ? `Early Mega hit for ${hits[hits.length - 1].damage}` : "Early Mega, but it was blocked",
-        dealt > 0,
-      );
-    return dealt;
+    return applyDamage(u, foe, Math.max(1, u.atk * ((mega ? MEGA_POWER : 1) + (move === "strike" ? BIG_POWER : 0)) * burst + swing), mult, "", mega, move === "block");
   };
 
   pushFrame();
@@ -406,6 +416,7 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     return true;
   };
 
+  let moved = false;
   for (let turn = 0; turn < 60; turn++) {
     const a = you.find((u) => u.hp > 0);
     const b = them.find((u) => u.hp > 0);
@@ -413,25 +424,27 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
 
     const arriving = [a, b].filter((u) => !entered.has(u));
     if (arriving.length) {
-      // Resolve both teams' conditions against the same pre-entry stats.
-      const triggered = arriving.filter((u) => {
-        const line = you.includes(u) ? you : them;
-        return line.length === 3 && signature(u).ready(u, u === a ? b : a, line.indexOf(u));
-      });
-      for (const u of triggered) {
-        const line = you.includes(u) ? you : them;
-        const next = line[line.indexOf(u) + 1];
-        const target = u.role === "healer" && next ? next : u;
-        const hp = u.role === "tank" ? 2 : u.role === "healer" ? (next ? 3 : 1) : 0;
-        target.hp += hp;
-        target.maxHp += hp;
-        if (!hp) target.atk++;
-        const text =
-          u.name + " · " + signature(u).name + " → " + target.name + (hp ? " +" + hp + " ♥" : " +1 ⚔");
-        talents.push({ side: sideOf(u), source: u.tokenId, target: target.tokenId, text });
-        notes.push(text);
+      // Whoever steps in may team up with the one behind them. Help comes before harm, so it is the same from either side.
+      const together = arriving
+        .flatMap((u) => {
+          const line = you.includes(u) ? you : them, back = line[line.indexOf(u) + 1], t = between(u, back);
+          return t ? [{ u, back, t, line, foes: line === you ? them : you, foe: u === a ? b : a }] : [];
+        })
+        .sort((x, y) => Number(!!x.t.hurt) - Number(!!y.t.hurt));
+      for (const { u, back, t, line, foes, foe } of together) {
+        const grow = (x: RuntimeUnit, { hp = 0, atk = 0 }: { hp?: number; atk?: number }) => { x.hp += hp; x.maxHp += hp; x.atk += atk; };
+        const hurt = (x: RuntimeUnit, n: number) => { if (x.hp > 0) x.hp = Math.max(1, x.hp - n); };
+        if (t.front) {
+          grow(u, t.front);
+          u.sparks = bar(u.sparks + (t.front.mega ?? 0));
+          if (t.front.shield) u.shields.push("ring");
+        }
+        if (t.all) for (const x of line) if (x.hp > 0) grow(x, t.all);
+        if (t.hurt?.front) hurt(foe, t.hurt.front);
+        if (t.hurt?.all) for (const x of foes) hurt(x, t.hurt.all);
+        notes.push(`${t.story}.`);
+        pushFrame(undefined, { side: sideOf(u), id: t.id, front: u.tokenId, back: back.tokenId });
       }
-      if (talents.length) pushFrame();
       // Defences must be in place before either side fires First Bounce.
       const entrants = arriving
         .sort((x, y) => Number(x.move === "first_bounce") - Number(y.move === "first_bounce"))
@@ -466,9 +479,12 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     // Both blows land at the same moment, so whether each is a Mega is settled before either.
     const from = [a, b].map((u) => (u.sparks >= MEGA_FULL ? 0 : u.sparks + (u.fill ?? MEGA_FILL)));
     const first = hits.length;
-    const dealtA = strike(a, b, mA, a.sparks >= MEGA_FULL);
+    const move: BigMove["kind"] | undefined = big && !moved && frames.length > big.after ? big.kind : undefined;
+    moved ||= !!move;
+    const dealtA = strike(a, b, mA, a.sparks >= MEGA_FULL, move === "strike" ? move : undefined);
+    if (move === "strike") hits[first].big = move;
     const second = hits.length;
-    const dealtB = strike(b, a, mB, b.sparks >= MEGA_FULL);
+    const dealtB = strike(b, a, mB, b.sparks >= MEGA_FULL, move === "block" ? move : undefined);
     const slip = (u: RuntimeUnit, dealt: number) => (!u.steady && dealt >= u.maxHp * BAD_HURT ? MEGA_SLIP : 0);
     const slipA = slip(a, dealtB), slipB = slip(b, dealtA);
     // For the screen: the first blow fills one bar and may knock the other, then the second does.
@@ -552,6 +568,9 @@ export function slide<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** The luck of a battle that began from this seed. */
+const battleSeed = (before: number) => nextSeed(createRng(before));
+
 export type DojoAction =
   | { type: "pack"; bag: SnackId[] }
   | { type: "give"; snack: SnackId; targetIndex: number }
@@ -561,6 +580,8 @@ export type DojoAction =
   /** One of the three surprises, and which of yours it is for if it needs one. */
   | { type: "take"; index: number; target?: number }
   | { type: "fight" }
+  /** Your one big move, made while the battle is on. */
+  | { type: "big"; move: BigMove }
   | { type: "continue" };
 
 export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
@@ -632,6 +653,14 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
     };
   }
 
+  if (state.phase === "battle" && action.type === "big") {
+    if (state.big || state.before === undefined) return state;
+    const battle = resolveDojoBattle(state.team, state.rival, battleSeed(state.before), action.move);
+    // What has been seen stays the very same, so the screen carries on without a hitch.
+    const seen = state.battle!.frames.slice(0, action.move.after + 1);
+    return { ...state, big: action.move, battle: { ...battle, frames: [...seen, ...battle.frames.slice(seen.length)] } };
+  }
+
   if (state.phase !== "camp") return state;
   const rng = createRng(state.seed);
 
@@ -665,7 +694,7 @@ export function stepDojo(state: DojoRun, action: DojoAction): DojoRun {
       return takeSurprise(state, action.index, action.target) ?? state;
     case "fight": {
       const battle = resolveDojoBattle(state.team, state.rival, nextSeed(rng));
-      return { ...state, offer: undefined, phase: "battle", battle, seed: nextSeed(rng) };
+      return { ...state, before: state.seed, big: undefined, offer: undefined, phase: "battle", battle, seed: nextSeed(rng) };
     }
     default:
       return state;
