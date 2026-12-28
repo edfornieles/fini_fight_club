@@ -31,7 +31,7 @@ final class World {
     static String place(String source) {
         switch (source) {
             case "football": return "pitch";
-            case "company": case "investments": return "garden";
+            case "company": case "coin": case "investments": return "garden";
             case "steam": case "chess": return "den";
             case "countdown": return "party";
             default: return "meadow";

@@ -129,6 +129,7 @@ final class Room: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScript
     func opened(_ url: URL) {
         guard url.scheme == "finiboo" else { return }
         // A widget can only open its own app, so its credits come by here.
+        if url.host == "coins" { return UIApplication.shared.open(URL(string: "https://www.coinlore.com/")!) }
         if url.host == "scores" { return UIApplication.shared.open(URL(string: "https://sportscore.com/")!) }
         if url.host == "open" {
             let asked = Dictionary((URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })

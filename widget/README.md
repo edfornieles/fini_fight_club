@@ -56,11 +56,12 @@ GitHub does all this on a Mac (`.github/workflows/fini-iphone.yml`). It never si
 | Towns | GeoNames, as a list inside the app (`scripts/towns.mjs`) | Free for any use, with credit (CC BY 4.0) |
 | My team (football, basketball) | SportScore | Free while we are small, with a "Data by SportScore" link wherever its scores show |
 | A company, Investments | Yahoo Finance's unofficial feed | Has no terms for this: needs a licensed price feed |
+| A coin | CoinLore, through our own `fini.boo/api/coin`, eight of them | Free for any use, with "Data provided by CoinLore" linked wherever its prices show |
 | Steam | Public profile pages | The profile has to be public. Check Steam's terms |
 | Chess | Chess.com's public API | Check their terms |
 | Countdown, Battery, Day and night | The phone | Nothing |
 
-Prices only ever cover shares and funds.
+A coin is only ever a price to feel: no buying, no wallets, no advice. It is switched off in the store version (`IN_STORE` in `web/src/sources.ts`) until the first release is out. Company and Investments still leave coin funds out.
 
 Norway's rules (https://docs.api.met.no/doc/TermsOfService) shape `Forecasts.java`: it asks at most once an hour for a town, never while the screen is off, sends back `If-Modified-Since`, and says which app it is (`SAYS` in `build.gradle`). Norway only looks ahead, so "day 6 of rain" comes from a diary the phone keeps itself, and starts after about two weeks. American football, baseball and ice hockey still have their grounds, but no scores until there is a feed we may use. The page for a computer still asks Open-Meteo, which is only free while nothing is sold.
 

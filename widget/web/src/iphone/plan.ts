@@ -16,7 +16,7 @@ export type State = { finis?: number[]; favourite?: number; called?: Record<stri
 export type Look = {
   /** 0 before the first pack. */ fini: number; name: string; title: string; headline: string; detail: string; say: string; warn: boolean;
   source: string; pose: string; /** The pose of its news alone, and the numbers behind it, for the scenery. */ news: string; series: number[]; scene: string; phase: DayPhase; light: Light; air: string; finds: string[]; hung: boolean;
-  /** Hold everything still. */ still: boolean; /** The town it is in, and whether there is another to go to. */ town: string; travels: boolean; /** Scores are on it, so it says whose they are. */ scores: boolean;
+  /** Hold everything still. */ still: boolean; /** The town it is in, and whether there is another to go to. */ town: string; travels: boolean; /** Whose numbers are on it, for the two that ask to be named wherever they are. */ credit: "" | "scores" | "coins";
 };
 export type Entry = { at: number; look: Look };
 
@@ -38,8 +38,8 @@ const withBall = (pose: string, r: Reading | null) => { const s = r?.game?.sport
 
 export function lookAt(s: State, fini: number, town: string, r: Reading | null, now: Date): Look {
   const link = linkOf(s, fini, town), { source } = link, part: DayPart = lightAt(now, link, s.links ?? {}), phase = PAINTING[part], still = !!s.still;
-  const place = { source, phase, finds: s.out ?? [], hung: specialAt(now) === "lights", still, town: source === "weather" ? link.config.value ?? "" : "", travels: !!nextTown(link), news: r?.pose ?? "", series: r?.series ?? [], scores: !!r?.game };
-  if (!fini) return { ...place, fini: 0, name: "Finiboo", title: "Finiboo", headline: "Tap to open your pack", detail: "", say: "Is it time?", warn: false, pose: "", scene: "meadow", light: [1, 1, 1], air: isDark(part) ? "glow" : "", finds: [], news: "", series: [], scores: false };
+  const place = { source, phase, finds: s.out ?? [], hung: specialAt(now) === "lights", still, town: source === "weather" ? link.config.value ?? "" : "", travels: !!nextTown(link), news: r?.pose ?? "", series: r?.series ?? [], credit: !r || r.problem ? "" : source === "coin" ? "coins" : r.game ? "scores" : "" } as const;
+  if (!fini) return { ...place, fini: 0, name: "Finiboo", title: "Finiboo", headline: "Tap to open your pack", detail: "", say: "Is it time?", warn: false, pose: "", scene: "meadow", light: [1, 1, 1], air: isDark(part) ? "glow" : "", finds: [], news: "", series: [], credit: "" };
   const name = s.called?.[fini] ?? "Finiboo", minute = minuteOf(now), hour = hourAt(now, link, r), scene = sceneOf(source, r), warn = !!r?.warn;
   // Out on its daily adventure, about to go, or just back with something. Only the favourite goes. A warning comes before any adventure.
   const trip = fini === s.favourite ? tripNow(fini, minute, (s.finis?.length ?? 0) < 2 ? 0 : s.met ?? 0, s.unwrapped ?? 0) : null;

@@ -40,7 +40,7 @@ export async function read(net: Net, phone: Phone, now: Date, source: string, co
   let r: Reading;
   try {
     r = source === "weather" ? await weather(net, now, config) : source === "football" ? await team(net, now, config) : source === "company" ? await company(get, now, config)
-      : source === "investments" ? await investments(get, now, config) : source === "steam" ? await steam(get, config) : source === "chess" ? await chess(get, now, config)
+      : source === "coin" ? await coin(get, now, config) : source === "investments" ? await investments(get, now, config) : source === "steam" ? await steam(get, config) : source === "chess" ? await chess(get, now, config)
       : source === "battery" ? battery(phone) : source === "countdown" ? countdown(now, config) : daylight(now);
   } catch {
     r = { ...problem(config.label ?? "", "Couldn't check just now"), say: "I can't see it from here. I'll keep trying." };
@@ -207,7 +207,9 @@ async function team(net: Net, now: Date, c: Config): Promise<Reading> {
 
   const home = (g: Json) => id === g.home_slug, foe = (g: Json) => clean((home(g) ? g.away : g.home) ?? "someone");
   const isGoals = (v: unknown) => /^\d+$/.test(str(v)), scored = (g: Json) => isGoals(g.home_score) && isGoals(g.away_score), goals = (g: Json, ours: boolean) => Number(home(g) === ours ? g.home_score : g.away_score);
-  const age = (g: Json) => dayOf(now) - dayOf(starts(g)!), ends = (g: Json) => +starts(g)! + facts.long * HOUR;
+  const age = (g: Json) => dayOf(now) - dayOf(starts(g)!), told = (g: Json) => status(g) === "live" && scored(g);
+  // Going on now, as far as the clock can tell. Extra time and penalties can take another hour, when they say it is still live.
+  const ends = (g: Json) => +starts(g)! + (facts.long + (status(g) === "live" ? 1 : 0)) * HOUR;
   const on = (g: Json) => status(g) !== "finished" && +now >= +starts(g)! && +now < ends(g);
   const ended = (g: Json) => status(g) === "finished" || +now >= ends(g);
   const result = (g: Json) => { const a = goals(g, true), b = goals(g, false); return `${a > b ? "Beat " : a < b ? "Lost to " : "Drew with "}${foe(g)} ${a}-${b}`; };
@@ -226,6 +228,12 @@ async function team(net: Net, now: Date, c: Config): Promise<Reading> {
   if (live) {
     board = live;
     Object.assign(r, { pose: "playing", mood: "happy", headline: `Playing ${foe(live)} now`, detail: sport === "soccer" ? "Score at full time" : "Score when it's over", say: "I can't look. Tell me. No, don't." });
+    if (told(live)) { // it is about a minute behind, and a widget looks again only every half hour: so say when it was
+      const a = goals(live, true), b = goals(live, false), minute = str(live.live_minute);
+      r.headline = `${a}-${b}${a > b ? " up against " : a < b ? " down to " : " with "}${foe(live)}`;
+      r.detail = /^[1-9]\d{0,2}$/.test(minute) && sport === "soccer" ? `After ${minute} minute${minute === "1" ? "" : "s"}` : "Still playing";
+      if (a !== b) Object.assign(r, { mood: a > b ? "happy" : "sad", say: a > b ? "We're WINNING! Shh. Don't scare it off." : "We can still do this. I'm wearing both scarves." });
+    }
   } else if (waiting) {
     board = waiting;
     Object.assign(r, { pose: "match", headline: over, detail: `Waiting for the score against ${foe(waiting)}`, say: "It's finished! Has anyone got the score?" });
@@ -252,7 +260,7 @@ async function team(net: Net, now: Date, c: Config): Promise<Reading> {
   }
   const millis = (g: Json | null) => (g ? +starts(g)! : 0);
   r.game = {
-    kind: r.pose, us, foe: board ? foe(board) : "", home: !board || home(board), score: board && board === last ? [goals(last!, true), goals(last!, false)] : null,
+    kind: r.pose, us, foe: board ? foe(board) : "", home: !board || home(board), score: board && (board === last || (board === live && told(board))) ? [goals(board, true), goals(board, false)] : null,
     kick: millis(board), next: millis(next), sleeps: nights, form: form.slice(-5), colours: colours(str(c.colours)), sport,
   } as Reading["game"];
   return r;
@@ -287,6 +295,19 @@ async function company(get: Get, now: Date, c: Config): Promise<Reading> {
   const q = await quote(get, now, symbol), r = blank();
   Object.assign(r, { subject: name, series: q.closes, headline: move(change(q)) + when(q.old), detail: `${money(q.price, q.currency)} a share` });
   feel(r, change(q), 1, q.old !== null);
+  return r;
+}
+
+/** How a coin has been, from our own website, which asks CoinLore: every phone shares one answer, and it can find another source without a new app. */
+async function coin(get: Get, now: Date, c: Config): Promise<Reading> {
+  const name = c.label ?? "";
+  if (!c.value) return problem(name, "Pick a coin");
+  const q = await json(get, `https://fini.boo/api/coin?coin=${enc(str(c.value))}`), closes = (q.closes as (number | null)[]).filter((v): v is number => v != null); // oldest first, and the last one is now
+  const price = closes[closes.length - 1], from = new Date(q.at[q.at.length - 1]);
+  if (closes.length < 2 || Number.isNaN(from.getTime())) throw new Error("no prices");
+  const change = (price / closes[closes.length - 2] - 1) * 100, r = blank();
+  Object.assign(r, { subject: name, series: closes, headline: move(change) + when(+now - +from < 12 * HOUR ? null : dayOf(from)), detail: `One costs ${price < 1 ? `$${price.toFixed(4)}` : money(price, "USD")}` });
+  feel(r, change, 2, false); // coins jump about more, so it takes more to move a flower, and their market never shuts
   return r;
 }
 

@@ -212,7 +212,7 @@ try {
 
   // Every link, for real.
   const real = {
-    weather: { value: "51.5,-0.12", label: "London" }, football: null, company: { value: "AAPL", label: "Apple" },
+    weather: { value: "51.5,-0.12", label: "London" }, football: null, company: { value: "AAPL", label: "Apple" }, coin: { value: "bitcoin", label: "Bitcoin" },
     investments: { holdings: [{ value: "VOD.L", label: "Vodafone", shares: 10 }, { value: "MSFT", label: "Microsoft", shares: 1 }] },
     steam: { value: "76561197960435530" }, chess: { value: "hikaru" }, battery: {}, countdown: { value: `${new Date().getFullYear() + 1}-12-25`, label: "Christmas" }, daylight: {},
   };
@@ -225,10 +225,17 @@ try {
     note(`${it ? "ok  " : "SKIP"} team ${q}: ${JSON.stringify(it || team).slice(0, 200)}`);
     if (it) note(`     ${await page(`__ask('read',${JSON.stringify({ source: "football", config: it })})`)}`);
   }
+  note(`     Brighton, by its address: ${await page(`__ask('read',${JSON.stringify({ source: "football", config: { value: "brighton-hove-albion", label: "Brighton and Hove Albion", sport: "soccer" } })})`)}`);
   note(`     by number: ${await page(`__ask('read',${JSON.stringify({ source: "football", config: { value: "133604", label: "Arsenal", sport: "soccer" } })})`)}`);
   for (const [source, config] of Object.entries(real)) {
     const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source, config })})`));
     note(`${r.error || r.problem ? "SKIP" : "ok  "} ${source}: ${JSON.stringify(r).slice(0, 420)}`);
+  }
+
+  // Every coin we offer, once fini.boo/api/coin is live.
+  for (const [label, value] of Object.entries({ Ethereum: "ethereum", Solana: "solana", Dogecoin: "dogecoin", Litecoin: "litecoin", Cardano: "cardano", XRP: "ripple", Chainlink: "chainlink" })) {
+    const r = JSON.parse(await page(`__ask('read',${JSON.stringify({ source: "coin", config: { value, label } })})`));
+    note(`${r.error || r.problem ? "SKIP" : "ok  "} coin ${label}: ${JSON.stringify(r).slice(0, 420)}`);
   }
 
   try { const t = await (await fetch("https://steamcommunity.com/profiles/76561197960435530/?xml=1")).text(); note("steam from here: " + t.slice(0, 200).replace(/\s+/g, " ")); } catch (e) { note("steam from here: " + e); }
@@ -370,7 +377,7 @@ try {
     { const l = await lines(); check("the widget says it is out", /is out \/ Off exploring/.test(l), l); }
     shot("25-widget-out");
     sh(`am start -n ${APP}/.MainActivity`);
-    await wait(2000);
+    await wait(12000); // the scene is drawn without a graphics chip here: starting it twice at once can hold the phone up for the five seconds after which Android closes an app
     await home({ met: minute - 60, unwrapped: 0 });
     { const l = await lines(); check("the widget says it is back", /I'm home!/.test(l), l); }
     shot("26-widget-back");

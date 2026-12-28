@@ -138,7 +138,19 @@ public class SourcesTest {
         games(played("Fulham", "Arsenal", "\"1\"", "\"0\"", kick, "live"), chelsea); // a score so far is not a result
         r = arsenal();
         assertEquals("playing", r.pose);
-        assertTrue(r.game.isNull("score"));
+        assertEquals("0-1 down to Fulham", r.headline);
+        assertEquals("[0,1]", r.game.get("score").toString());
+        assertEquals("not in the last results yet", "L", r.game.getString("form"));
+        assertEquals(Reading.SAD, r.mood);
+        games(played("Fulham", "Arsenal", "\"1\"", "\"2\"", kick, "live").replace("\"status\"", "\"live_minute\":\"34\",\"status\""), chelsea);
+        assertEquals("2-1 up against Fulham", arsenal().headline);
+        assertEquals("After 34 minutes", arsenal().detail);
+        games(played("Fulham", "Arsenal", "null", "null", kick, "live"), chelsea);
+        assertEquals("Playing Fulham now", arsenal().headline);
+        assertTrue(arsenal().game.isNull("score"));
+        now = kick.plusMinutes(150);
+        games(played("Fulham", "Arsenal", "\"1\"", "\"1\"", kick, "live"), chelsea);
+        assertEquals("extra time", "1-1 with Fulham", arsenal().headline);
         now = kick.plusMinutes(125);
         games(played("Fulham", "Arsenal", "null", "null", kick, "unknown"), chelsea);
         r = arsenal();
@@ -238,6 +250,24 @@ public class SourcesTest {
         assertEquals("$206.00 a share", r.detail);
         assertEquals(3, r.series.length);
         assertEquals(r.mood, Reading.from(r.json()).mood);
+    }
+
+    private static String coin(String closes, LocalDateTime latest) {
+        long at = latest.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return "{\"closes\":[" + closes + "],\"at\":[" + (at - 86_400_000L) + "," + at + "]}";
+    }
+
+    @Test public void aCoinIsFeltButTakesMoreToMove() throws Exception {
+        web.put("fini.boo/api/coin?coin=dogecoin", coin("0.05,0.048", now.minusMinutes(9)));
+        Reading r = sources().read("coin", pick("dogecoin", "Dogecoin"));
+        assertEquals("Down 4.0% today", r.headline);
+        assertEquals("One costs $0.0480", r.detail);
+        assertEquals("down", r.pose);
+        web.put("fini.boo/api/coin?coin=bitcoin", coin("50000,42000", now.minusDays(2)));
+        r = sources().read("coin", pick("bitcoin", "Bitcoin"));
+        assertEquals("an old price never passes for today's", "Down 16.0% on Friday", r.headline);
+        assertEquals("One costs $42,000.00", r.detail);
+        assertEquals("tears", r.pose);
     }
 
     @Test public void londonPricesAreInPence() throws Exception {
@@ -368,7 +398,7 @@ public class SourcesTest {
     }
 
     @Test public void noInternetIsNeverSad() throws Exception {
-        for (String s : new String[] {"weather", "football", "company", "steam", "chess"}) {
+        for (String s : new String[] {"weather", "football", "company", "coin", "steam", "chess"}) {
             Reading r = sources().read(s, pick("1,2", "x"));
             assertEquals(s, Reading.CALM, r.mood);
             assertFalse(s, r.problem.isEmpty());

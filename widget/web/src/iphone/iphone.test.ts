@@ -70,7 +70,14 @@ describe("readings", () => {
     expect(await arsenal()).toMatchObject({ pose: "matchday", headline: "Fulham today", detail: "Kick-off 15:00", game: { kick: kick.getTime(), home: false } });
     now = new Date(kick.getTime() + 50 * 60_000);
     games(played("Fulham", "Arsenal", 1, 0, kick, "live"), chelsea); // a score so far is not a result
-    expect(await arsenal()).toMatchObject({ pose: "playing", game: { score: null } });
+    expect(await arsenal()).toMatchObject({ pose: "playing", headline: "0-1 down to Fulham", detail: "Still playing", mood: "sad", game: { score: [0, 1], form: "L" } });
+    games({ ...played("Fulham", "Arsenal", 1, 2, kick, "live"), live_minute: "34" }, chelsea);
+    expect(await arsenal()).toMatchObject({ headline: "2-1 up against Fulham", detail: "After 34 minutes" });
+    games(played("Fulham", "Arsenal", null, null, kick, "live"), chelsea);
+    expect(await arsenal()).toMatchObject({ headline: "Playing Fulham now", game: { score: null } });
+    now = new Date(kick.getTime() + 150 * 60_000); // extra time
+    games(played("Fulham", "Arsenal", 1, 1, kick, "live"), chelsea);
+    expect((await arsenal()).headline).toBe("1-1 with Fulham");
     now = new Date(kick.getTime() + 125 * 60_000);
     games(played("Fulham", "Arsenal", null, null, kick, "unknown"), chelsea);
     expect(await arsenal()).toMatchObject({ pose: "match", headline: "Full time" });
@@ -131,6 +138,14 @@ describe("readings", () => {
     web["chart/TSCO.L"] = chart("GBp", 380, [400, 380]);
     expect(await ask("company", { value: "TSCO.L", label: "Tesco PLC" })).toMatchObject({ detail: "£3.80 a share", headline: "Down 5.0% today" });
   });
+  it("feels a coin, but it takes more to move", async () => {
+    fresh();
+    const coin = (closes: number[], ago: number) => JSON.stringify({ closes, at: [now.getTime() - ago - 86_400_000, now.getTime() - ago] });
+    web["fini.boo/api/coin?coin=dogecoin"] = coin([0.05, 0.048], 9 * 60_000);
+    expect(await ask("coin", { value: "dogecoin", label: "Dogecoin" })).toMatchObject({ headline: "Down 4.0% today", detail: "One costs $0.0480", pose: "down" });
+    web["fini.boo/api/coin?coin=bitcoin"] = coin([50000, 42000], 2 * 86_400_000); // an old price never passes for today's
+    expect(await ask("coin", { value: "bitcoin", label: "Bitcoin" })).toMatchObject({ headline: "Down 16.0% on Friday", detail: "One costs $42,000.00", pose: "tears" });
+  });
   it("adds investments up in one currency", async () => {
     fresh();
     Object.assign(web, { "chart/TSCO.L": chart("GBp", 400, [400, 400]), "chart/AAPL": chart("USD", 220, [200, 220]), "chart/USDGBP": chart("GBP", 0.5, [0.5, 0.5]) });
@@ -172,7 +187,7 @@ describe("readings", () => {
     expect((await ask("countdown", { value: "2026-12-28", label: "Holiday" })).headline).toBe("1 sleep to go");
     expect((await ask("countdown", { value: "soon" })).problem).toBeTruthy();
     expect((await ask("battery", {}, { battery: 8, charging: false })).mood).toBe("poorly");
-    for (const s of ["weather", "football", "company", "steam", "chess"]) expect(await ask(s, { value: "1,2", label: "x" })).toMatchObject({ mood: "calm", headline: "Couldn't check just now" });
+    for (const s of ["weather", "football", "company", "coin", "steam", "chess"]) expect(await ask(s, { value: "1,2", label: "x" })).toMatchObject({ mood: "calm", headline: "Couldn't check just now" });
   });
   it("says what the Android widget says", () => {
     const java = readFileSync(new URL("../../../android/app/src/main/java/boo/fini/widget/Sources.java", import.meta.url), "utf8"), ours = readFileSync(new URL("./sources.ts", import.meta.url), "utf8");

@@ -155,11 +155,11 @@ struct Home: View {
     @ViewBuilder private var pin: some View { if now.yes("travels") { Button(intent: NextTown(now.fini)) { Icon(d: Icon.place) }.buttonStyle(.plain).accessibilityLabel("Next place") } }
     private func link(_ panel: String, _ d: String, _ name: String) -> some View { Link(destination: open(panel)) { Icon(d: d) }.accessibilityLabel(name) }
 
-    /// SportScore asks for this wherever its scores are. The smallest widget is one big button, so there it only says it, and the app has the link.
+    /// SportScore and CoinLore ask for this wherever their numbers are. The smallest widget is one big button, so there it only says it, and the app has the link.
     @ViewBuilder private var credit: some View {
-        if now.yes("scores") {
-            let words = Text("Data by SportScore").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.8).shadow(color: Color.shade, radius: 2, y: 1)
-            if shape == .systemSmall { words } else { Link(destination: URL(string: "finiboo://scores")!) { words } }
+        if !now.text("credit").isEmpty {
+            let words = Text(now.text("credit") == "coins" ? "Data provided by CoinLore" : "Data by SportScore").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.8).shadow(color: Color.shade, radius: 2, y: 1)
+            if shape == .systemSmall { words } else { Link(destination: URL(string: "finiboo://\(now.text("credit"))")!) { words } }
         }
     }
 
