@@ -7,7 +7,7 @@ import "./signInDialog.css";
 
 /** `why`: what signing in is for, when something asked for it. */
 export function SignInDialog({ onClose, why }: { onClose: () => void; why?: string }) {
-  const { id, playOnThisDevice } = useAccount();
+  const { id, email, starters, playOnThisDevice } = useAccount();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -19,6 +19,7 @@ export function SignInDialog({ onClose, why }: { onClose: () => void; why?: stri
       <div className="sign-in__box" role="dialog" aria-modal="true" aria-label="Log in or sign up" onClick={(e) => e.stopPropagation()}>
         <h2>Log in or sign up</h2>
         <p>{why ?? "Your Finiboos, Stars and chats, on every device. It's free."}</p>
+        {starters && !email && <p>New here? The Finiboos on this device come with you. If you already have an account, you'll get the ones on it, and these stay behind.</p>}
         <SignIn />
         {/* Start the guest account first, so closing keeps them on the page instead of going home. */}
         <button type="button" className="sign-in__quiet" onClick={() => { if (!id) playOnThisDevice(); onClose(); }}>Not now</button>

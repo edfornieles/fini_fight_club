@@ -305,6 +305,26 @@ async function saveToUser(starters: number[], bestBud?: number) {
   if (error) console.warn("[account] starters not saved to the account yet:", error.message);
 }
 
+/** Battles, the week's points, trophies and the cup they're in the middle of (dojoStore.ts), and what each driver has
+ *  done in races (game/rally). The account store reads them again when it switches player, so this runs before that. */
+function bringGames(id: string) {
+  const move = (from: string, to: string, change = (saved: string) => saved) => {
+    const saved = read(from);
+    if (saved === null) return;
+    if (read(to) === null) write(to, change(saved));
+    write(from, null);
+  };
+  move(`fini.dojo.v2.${GUEST}`, `fini.dojo.v2.${id}`, (saved) => {
+    // Teams still waiting to be shared were a guest's, and the server only takes a player's own.
+    try { return JSON.stringify({ ...JSON.parse(saved), pendingGhosts: [] }); } catch { return saved; }
+  });
+  move(`fini.rally.closet.v1.${GUEST}`, `fini.rally.closet.v1.${id}`);
+  let kept: string[] = [];
+  try { kept = Object.keys(localStorage); } catch { /* blocked */ }
+  for (const start of ["fini.rally.v1.", "fini.diary."])
+    for (const k of kept) if (k.startsWith(`${start}${GUEST}.`)) move(k, start + id + k.slice(start.length + GUEST.length));
+}
+
 /** Playing first and signing in later must not cost anyone their Fini: move the rest of what
  *  this device kept for the guest to the new account. Returns the guest's best bud. */
 function bringGuestThings(id: string): number | null {
@@ -314,6 +334,7 @@ function bringGuestThings(id: string): number | null {
     if (saved !== null && read(to) === null) write(to, saved);
     write(from, null);
   }
+  bringGames(id);
   const bud = Number(read(`fini.account.${GUEST}.bestBud`));
   clearBestBud(GUEST);
   return bud || null;

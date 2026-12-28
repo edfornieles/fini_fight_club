@@ -215,6 +215,9 @@
   .cup-end__prize li { font-size: 14px; }
   .cup-end__prize :is(svg, .item-icon) { width: 34px; height: 34px; }
 }
+/* A tablet held upright: the title stays on one line, clear of the rivals. */
+@media (min-width: 600px) and (max-aspect-ratio: 94/100) { .is-camp .fight-title h1 { font-size: 56px; } .is-camp .fight-title p { margin-top: 6px; } }
+@media (max-width: 345px) { .fight.is-camp .fight-title h1 { font-size: 29px; } }
 @media (max-width: 345px) { .fight-choice { gap: 6px; } .fight-choice button { padding: 0 11px; font-size: 16px; } .coach { padding: 8px 6px; } .coach strong { font-size: 15px; } .coach > span { font-size: 14px; } }
 @media (max-height: 500px) and (orientation: landscape) {
   .fight-title { top: 12px; left: 90px; right: 90px; }

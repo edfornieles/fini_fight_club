@@ -122,8 +122,10 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
   useKeyboardRoom(box);
   // The helplines need the room the keyboard takes.
   useEffect(() => { if (care) box.current?.querySelector("input")?.blur(); }, [care]);
+  const sent = useRef(0);
   const ask = async () => {
     const text = draft;
+    sent.current = performance.now();
     setDraft("");
     await answer(text);
   };
@@ -141,7 +143,7 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
             </button>
           ) : (
-            <button key="mic" type="button" onClick={() => { if (heard) setDraft(heard); listen(); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
+            <button key="mic" type="button" onClick={() => { if (performance.now() - sent.current < 700) return; /* a second tap on Send */ if (heard) setDraft(heard); listen(); }} aria-label={talking ? "Turn the microphone off" : `Speak to ${name}`} aria-pressed={talking}><MicIcon /></button>
           )}
         </form>}
       </div>
