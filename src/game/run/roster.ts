@@ -60,6 +60,8 @@ export type Fini = {
   clan: string;
   role: FamilyRole;
   tokenId: number;
+  /** A new special that could only be had for a while: what its card says instead of a number out of 10,000. */
+  only?: string;
   name: string;
   tier: number;
   ability: string;
@@ -71,29 +73,45 @@ export type Fini = {
   honey: boolean;
   boost: number;
 };
-export const roster: Fini[] = (Object.keys(families) as Fini["family"][]).flatMap((family) =>
-  families[family].map(([clan, tokenId, tier, name, ability]) => {
-    const role = roleForClan(clan);
-    return {
-      family,
-      clan,
-      role,
-      tokenId,
-      name,
-      tier,
-      ability,
-      atk: { tank: 2, striker: 4, healer: 3 }[role] + tier - 1,
-      hp: { tank: 6, striker: 3, healer: 4 }[role] + tier - 1,
-      owned: false,
-      merges: 0,
-      shield: false,
-      honey: false,
-      boost: 0,
-    };
-  }),
+function fini(family: Fini["family"], clan: string, tokenId: number, tier: number, name: string, ability: string): Fini {
+  const role = roleForClan(clan);
+  return {
+    family,
+    clan,
+    role,
+    tokenId,
+    name,
+    tier,
+    ability,
+    atk: { tank: 2, striker: 4, healer: 3 }[role] + tier - 1,
+    hp: { tank: 6, striker: 3, healer: 4 }[role] + tier - 1,
+    owned: false,
+    merges: 0,
+    shield: false,
+    honey: false,
+    boost: 0,
+  };
+}
+/** Everyone an ordinary pack or a rival team can hold: one for each family and role. Battles are balanced around them. */
+export const ordinary: Fini[] = (Object.keys(families) as Fini["family"][]).flatMap((family) =>
+  families[family].map(([clan, tokenId, tier, name, ability]) => fini(family, clan, tokenId, tier, name, ability)),
 );
+const abilities = new Map(ordinary.map((f) => [skill(f), f.ability]));
+/** New specials, made after the original 10,000, so their numbers start above them. Each can be had for one month (fini_visitors()
+ *  in the database says when) and is kept for good. How one is made: scripts/new-fini/README.md */
+const NEW: [Fini["family"], number, number, string][] = [["DOGE", 11818, 5, "Marxboo"]];
+/** Every Finiboo there is in the game. */
+export const roster: Fini[] = [
+  ...ordinary,
+  ...NEW.map(([family, id, tier, name]) => {
+    const f = fini(family, "Specials", id, tier, name, "");
+    return { ...f, only: "One month only", ability: abilities.get(skill(f))! };
+  }),
+];
 export const level = (f: Fini) => (f.merges >= 5 ? 3 : f.merges >= 2 ? 2 : 1);
-export const skill = (f: Fini) => f.family + "-" + f.role;
+export function skill(f: Fini) {
+  return f.family + "-" + f.role;
+}
 export const treats = [
   { name: "Strawberry", icon: "🍓", tier: 1, detail: "+1 attack and +1 HP" },
   { name: "Cookie", icon: "🍪", tier: 1, detail: "+2 HP" },

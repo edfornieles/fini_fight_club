@@ -489,11 +489,11 @@ function Collection({ showing, stars, onClose, onShow, onOpen }: { showing: numb
   const g = useGame(), [by, setBy] = useState<Sort>("family"), [only, setOnly] = useState(false), [chosen, setChosen] = useState(0);
   const { pockets, groups } = useMemo(() => {
     const own = new Set(g.finis);
-    return arrange(roster.filter((f) => !only || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
+    return arrange(roster.filter((f) => (!only && !f.only) || own.has(f.tokenId)).map((fini): Slot => ({ fini, have: own.has(fini.tokenId), mark: fini.tokenId === g.favourite ? "Favourite" : undefined })), by);
   }, [g.finis, g.favourite, by, only]);
   const yours = pockets.filter((s): s is Slot => !!s?.have), at = yours.findIndex((s) => s.fini.tokenId === chosen);
   return (
-    <Sheet title={`Your binder, ${g.finis.length} of ${roster.length}`} className="tall is-binder" onClose={onClose}>
+    <Sheet title={`Your binder, ${g.finis.length} of ${roster.filter((f) => !f.only || g.finis.includes(f.tokenId)).length}`} className="tall is-binder" onClose={onClose}>
       <div className="sort">
         <div role="group" aria-label="Group by">
           {(["family", "clan"] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => { sound.tap(); setBy(k); }}>{k === "family" ? "Family" : "Clan"}</button>)}

@@ -955,6 +955,12 @@ function Tournament() {
           <small>{teamUp(pairNow.id).does}</small>
         </div>
       )}
+      {fighting && again === "no" && frame.own && (
+        <div className="fight-pair" key={`own-${at}`} role="status">
+          <b>{frame.own.name}</b>
+          <small>{frame.own.does}</small>
+        </div>
+      )}
       {again === "now" && <div className="fight-replay" aria-hidden="true" />}
 
       {fighting && !over && (

@@ -42,6 +42,8 @@
 .fc__special { width: 7.6cqw; height: 7.6cqw; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 9%, transparent 22%), radial-gradient(circle at 60% 66%, rgba(255, 255, 255, 0.2), rgba(125, 211, 252, 0.75) 62%, rgba(192, 132, 252, 0.9)); box-shadow: inset 0 0 0 0.3cqw rgba(255, 255, 255, 0.7); }
 .fc__special.is-rainbow { background: radial-gradient(circle at 50% 100%, transparent 0 24%, #7ab4ff 25% 36%, #7dffb0 37% 48%, #ffe27a 49% 60%, #ff8f6b 61% 72%, transparent 73%); border-radius: 50% 50% 0 0; box-shadow: none; }
 .fc__special.is-crown { border-radius: 0; box-shadow: none; background: linear-gradient(#ffd95f, #e39b12); clip-path: polygon(4% 24%, 28% 50%, 50% 10%, 72% 50%, 96% 24%, 88% 86%, 12% 86%); }
+/* A biscuit cut into two equal halves. */
+.fc__special.is-share { background: linear-gradient(90deg, transparent 46%, #e6c9a8 46% 54%, transparent 54%), radial-gradient(circle at 30% 32%, #6b3a1c 0 6%, transparent 7%), radial-gradient(circle at 28% 66%, #6b3a1c 0 7%, transparent 8%), radial-gradient(circle at 70% 30%, #6b3a1c 0 7%, transparent 8%), radial-gradient(circle at 74% 64%, #6b3a1c 0 6%, transparent 7%), radial-gradient(circle at 40% 30%, #f3b765, #d08a35 70%, #a9651f); box-shadow: none; }
 .fc__stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 1.6cqw !important; padding: 1.4cqw 0 1.2cqw !important; border-radius: 1.8cqw; background: rgba(255, 255, 255, 0.72); text-align: center; }
 .fc__stats div { display: flex; flex-direction: column-reverse; }
 .fc__stats dt { font-size: 3.1cqw; font-weight: 600; line-height: 1.1; text-transform: capitalize; }
