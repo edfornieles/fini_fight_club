@@ -5,33 +5,16 @@ import { type Group, Shape, ShapeGeometry } from "three";
 import { roster } from "../../game/run/roster";
 import { cardPicture } from "../cards/FiniCard";
 import { landSound } from "../../lib/packSound";
-import { CARD, paintCard, paintFoil } from "../cards/paintCard";
+import { paintCardBack } from "../../lib/packWrapper";
+import { CARD, paintCard } from "../cards/paintCard";
 import { CardWindow } from "./CardWindow";
 import { canvas, Foil, picture, useStudio } from "./foil";
 
 export const W = 1.66, H = W * CARD;
-const PX = 340, EDGE = 14;
+const PX = 340;
 const w = W * PX, h = H * PX;
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** The back: foil to the edge, and a window in it. */
-function cardBack(paint: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void) {
-  return canvas(w, h, (g) => {
-    paintFoil(g, w, h);
-    g.save();
-    g.beginPath();
-    g.roundRect(EDGE, EDGE, w - EDGE * 2, h - EDGE * 2, 24);
-    g.clip();
-    paint(g, EDGE, EDGE, w - EDGE * 2, h - EDGE * 2);
-    g.restore();
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(255,255,255,.95)";
-    g.beginPath();
-    g.roundRect(EDGE, EDGE, w - EDGE * 2, h - EDGE * 2, 24);
-    g.stroke();
-  });
-}
 
 /** A card with round corners, its picture filling it. */
 export function useCardShape() {
@@ -46,19 +29,14 @@ export function useCardShape() {
   return shape;
 }
 
-/** The back every card has: the logo on violet. */
+/** The back every card has: the pack's foil and logo. */
 export function useCardBack() {
-  const back = useMemo(() => cardBack((g, x, y, w, h) => { g.fillStyle = "#4429c4"; g.fillRect(x, y, w, h); }), []);
+  const back = useMemo(() => canvas(w, h, (g) => paintCardBack(g, w, h, null)), []);
   useEffect(() => {
     let live = true;
     void picture("/finiboo-logo.svg").then((logo) => {
       if (!live || !logo) return;
-      const g = (back.image as HTMLCanvasElement).getContext("2d")!, lw = w * 0.66, lh = (lw * logo.height) / logo.width;
-      g.fillStyle = "#fff";
-      g.beginPath();
-      g.roundRect((w - lw) / 2 - 24, (h - lh) / 2 - 20, lw + 48, lh + 40, 22);
-      g.fill();
-      g.drawImage(logo, (w - lw) / 2, (h - lh) / 2, lw, lh);
+      paintCardBack((back.image as HTMLCanvasElement).getContext("2d")!, w, h, logo);
       back.needsUpdate = true;
     });
     return () => { live = false; };

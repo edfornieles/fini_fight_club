@@ -7,10 +7,15 @@
 .fc.is-back { --turn: 180deg; }
 .fc--tilt .fc__body { transition-duration: 0.5s; transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
 .fc--tilt[style*="--rx"] .fc__body { transition-duration: 0.12s; }
+/* iPhones go on drawing the moving Finiboo through the back of the card, so the front goes away by itself as the card passes edge on. */
+.fc__face:not(.fc__face--back) { transition: visibility 0s var(--edge-on, 0.06s); }
+.fc--tilt { --edge-on: 0.07s; }
+.fc--tilt[style*="--rx"] { --edge-on: 0.02s; }
+.fc.is-back .fc__face:not(.fc__face--back) { visibility: hidden; }
 .fc__face { position: absolute; inset: 0; box-sizing: border-box; padding: var(--edge); border-radius: 5.2cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: color-mix(in srgb, var(--element) 88%, #fff); box-shadow: 0 0.6cqw 2.4cqw rgba(30, 18, 70, 0.26), inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.6); }
 /* The rarer it is, the more its edge does: plain colour, silver, foil, foil, gold. */
 .fc[data-rarity="uncommon"] .fc__face { background: linear-gradient(115deg, #b9bccb, #f7f8fc 28%, #a9adc0 46%, #eef0f7 66%, #b3b7c8); background-size: 180% 180%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
-.fc:is([data-rarity="rare"], [data-rarity="ultra"]) .fc__face, .fc .fc__face--back { background: var(--foil) calc(50% + var(--rx, 0) * 45%) calc(50% + var(--ry, 0) * 45%) / 118% 118%; }
+.fc:is([data-rarity="rare"], [data-rarity="ultra"]) .fc__face { background: var(--foil) calc(50% + var(--rx, 0) * 45%) calc(50% + var(--ry, 0) * 45%) / 118% 118%; }
 .fc[data-rarity="mythic"] .fc__face:not(.fc__face--back) { background: linear-gradient(115deg, #b87a12, #ffe08a 24%, #fff6cf 38%, #d89a25 55%, #ffe9a6 74%, #b87a12); background-size: 200% 200%; background-position: calc(50% + var(--rx, 0) * 50%) calc(50% + var(--ry, 0) * 50%); }
 .fc__sheet { position: relative; height: 100%; box-sizing: border-box; padding: 2.4cqw 3cqw 2cqw; border-radius: 3cqw; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(120% 60% at 20% 0, color-mix(in srgb, var(--element) 26%, #fff), transparent 70%), linear-gradient(165deg, color-mix(in srgb, var(--element) 66%, #fff), color-mix(in srgb, var(--element) 44%, #fff) 55%, color-mix(in srgb, var(--element) 70%, #fff)); box-shadow: 0 0 0 0.35cqw rgba(255, 255, 255, 0.85); }
 .fc .element { width: 6.4cqw; height: 6.4cqw; flex: none; display: block; }
@@ -66,15 +71,13 @@
 .fc__holo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at calc(50% + var(--rx, 0) * 55%) calc(20% + var(--ry, 0) * 50%), rgba(255, 255, 255, 0.55), transparent 44%); mix-blend-mode: soft-light; }
 .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__holo { background: radial-gradient(circle at calc(50% + var(--rx, 0) * 55%) calc(20% + var(--ry, 0) * 50%), rgba(255, 255, 255, 0.5), transparent 44%), repeating-linear-gradient(118deg, rgba(255, 122, 208, 0.28) 0 5%, rgba(255, 226, 122, 0.28) 9%, rgba(125, 255, 217, 0.28) 13%, rgba(122, 180, 255, 0.28) 17%, rgba(255, 122, 208, 0.28) 22%) calc(50% + var(--rx, 0) * 40%) calc(50% + var(--ry, 0) * 40%) / 220% 220%; mix-blend-mode: hard-light; opacity: 0.5; }
 
-.fc__face--back { transform: rotateY(180deg); }
-.fc__face--back .fc__sheet { background: #4429c4; display: grid; place-items: center; }
-.fc__face--back img { width: 66%; box-sizing: border-box; padding: 4cqw 5cqw; border-radius: 4cqw; background: #fff; }
+/* The pack's foil and logo, painted once for every card (cardArt.ts). */
+.fc[data-rarity] .fc__face.fc__face--back { transform: rotateY(180deg); background: var(--fb-card-back, linear-gradient(150deg, #ff9fd8, #c4adff 28%, #8fe3f7 55%, #ffe588 80%, #ff9d85)) center / cover; }
 
 /* Too small to read: the name, the picture and what matters most, larger. The health and the elements move under the picture, so a name has the whole width. */
 @container (max-width: 215px) {
   .fc__kind, .fc__powers, .fc__stats, .fc__odds, .fc__words { display: none !important; }
   .fc__sheet { display: grid; grid-template: auto minmax(0, 1fr) auto auto / 1fr auto auto; align-items: center; column-gap: 1.6cqw; }
-  .fc__face--back .fc__sheet { grid-template: 1fr / 1fr; }
   .fc header { display: contents; }
   .fc h3 { grid-area: 1 / 1 / 2 / -1; margin-block: 0 1cqw; font-size: 13cqw; line-height: 1.15; }
   .fc__art { grid-area: 2 / 1 / 3 / -1; align-self: stretch; aspect-ratio: auto; }
@@ -93,4 +96,4 @@
   .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::after { top: 124cqw; }
   .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { background: linear-gradient(rgba(255, 255, 255, 0.6), transparent 34cqw 118cqw, color-mix(in srgb, var(--element) 50%, #fff) 142cqw); }
 }
-@media (prefers-reduced-motion: reduce) { .fc__body { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fc__body, .fc__face:not(.fc__face--back) { transition: none; } }

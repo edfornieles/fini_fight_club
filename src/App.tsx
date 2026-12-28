@@ -30,8 +30,10 @@ const Fini3DTestPage = lazy(() => import("./pages/Fini3DTestPage").then(m => ({ 
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
 const AnimLabPage = lazy(() => import("./pages/AnimLabPage").then(m => ({ default: m.AnimLabPage })));
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+class ErrorBoundary extends Component<{ children: ReactNode; page?: string }, { error: string | null }> {
   state = { error: null };
+  // One broken page must not take the others with it.
+  componentDidUpdate(was: { page?: string }) { if (this.state.error && was.page !== this.props.page) this.setState({ error: null }); }
   static getDerivedStateFromError(e: unknown) {
     if (e instanceof Error && STALE.test(e.message)) reloadForNewVersion();
     return { error: e instanceof Error ? e.message + "\n" + (e as Error).stack : String(e) };
@@ -79,7 +81,7 @@ function MainApp() {
       {!isWidget && <SiteNav />}
       {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves. */}
       {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
-      <ErrorBoundary>
+      <ErrorBoundary page={pathname}>
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<LandingPage />} />

@@ -117,6 +117,48 @@ export async function openStarPack(): Promise<number[]> {
   return serverOwnsCards(id) ? [] : useAccount.getState().buyBonusPack();
 }
 
+let watch: { id: string; users: number; stop: () => void } | null = null, watches = 0;
+/**
+ * Keeps the mat up to date while anything on the page shows it. Everything shares one live channel: the
+ * library hands back a channel of the same name until the server has closed it, and adding a listener to
+ * one that is already open throws. So each new watch also gets a name of its own.
+ */
+export function watchSwaps(id: string) {
+  if (watch?.id !== id) {
+    watch?.stop();
+    const refresh = () => {
+      if (!document.hidden) void sendTrade();
+    };
+    refresh();
+    const receipts = supabase
+      .channel(`dojo-receipts-${id}-${++watches}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "dojo_activity", filter: "player=eq." + id },
+        refresh,
+      )
+      .subscribe();
+    const timer = setInterval(refresh, 8000);
+    document.addEventListener("visibilitychange", refresh);
+    watch = {
+      id,
+      users: 0,
+      stop: () => {
+        void supabase.removeChannel(receipts);
+        clearInterval(timer);
+        document.removeEventListener("visibilitychange", refresh);
+      },
+    };
+  }
+  const mine = watch!;
+  mine.users++;
+  return () => {
+    if (--mine.users || watch !== mine) return;
+    mine.stop();
+    watch = null;
+  };
+}
+
 export function useTradeMat() {
   const id = useAccount((s) => s.id);
   const signed = useAccount((s) => !!s.email && !!s.starters);
@@ -140,25 +182,7 @@ export function useTradeMat() {
   }, [latest, seenKey]);
   useEffect(() => {
     if (!signed || !id) return;
-    const refresh = () => {
-      if (!document.hidden) void sendTrade();
-    };
-    refresh();
-    const receipts = supabase
-      .channel("dojo-receipts-" + id)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "dojo_activity", filter: "player=eq." + id },
-        refresh,
-      )
-      .subscribe();
-    const timer = setInterval(refresh, 8000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      void supabase.removeChannel(receipts);
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
+    return watchSwaps(id);
   }, [id, signed]);
   return { ...mat, unread, online: !!id && id !== "guest", signed };
 }
