@@ -223,7 +223,10 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
       {care && <div className="home-care"><Helplines onClose={closeCare} /></div>}
       <div ref={box} className="home-chat">
         <MayIKeep tokenId={tokenId} name={name} />
-        {micNote ? <p className="talk-note" role="status">{micNote}</p> : scored && <p className="talk-note"><a href={SPORTSCORE.href} target="_blank" rel="noopener noreferrer">{SPORTSCORE.words}</a></p>}
+        {(micNote || scored) && <p className="talk-note" role="status">
+          {micNote}{micNote && scored && " "}
+          {scored && <a href={SPORTSCORE.href} target="_blank" rel="noopener noreferrer">{SPORTSCORE.words}</a>}
+        </p>}
         {!mayTalk ? <SignInToChat name={name} className="fb-button fb-button--light" /> : wants ? <AgeAsk name={name} onSaid={(said) => {
           useAge.getState().say(said);
           setWants(null);
