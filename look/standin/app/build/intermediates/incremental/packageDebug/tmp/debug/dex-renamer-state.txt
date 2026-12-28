@@ -1,0 +1,7 @@
+#Mon Dec 28 00:03:29 UTC 2026
+base.1=/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/build/intermediates/dex/debug/mergeProjectDexDebug/8/classes.dex
+path.1=8/classes.dex
+base.0=/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex
+renamed.1=classes2.dex
+renamed.0=classes.dex
+path.0=0/classes.dex

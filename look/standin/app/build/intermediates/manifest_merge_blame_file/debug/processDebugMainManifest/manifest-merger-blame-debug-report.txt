@@ -1,0 +1,54 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.whatsapp"
+4    android:versionCode="1"
+5    android:versionName="1" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="30"
+9        android:targetSdkVersion="35" />
+10
+11    <permission
+11-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:2:3-91
+12        android:name="com.whatsapp.sticker.READ"
+12-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:2:15-55
+13        android:protectionLevel="normal" />
+13-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:2:56-88
+14
+15    <uses-permission android:name="com.whatsapp.sticker.READ" />
+15-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:3:3-63
+15-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:3:20-60
+16
+17    <queries>
+17-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:4:3-64
+18        <package android:name="boo.fini.widget" />
+18-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:4:12-54
+18-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:4:21-51
+19    </queries>
+20
+21    <application
+21-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:3-6:177
+22        android:debuggable="true"
+23        android:extractNativeLibs="false"
+24        android:label="Stand-in" >
+24-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:16-40
+25        <activity
+25-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:41-6:163
+26            android:name="standin.Ask"
+26-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:51-77
+27            android:exported="true" >
+27-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:78-101
+28            <intent-filter>
+28-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:102-6:152
+29                <action android:name="com.whatsapp.intent.action.ENABLE_STICKER_PACK" />
+29-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:5-77
+29-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:13-74
+30
+31                <category android:name="android.intent.category.DEFAULT" />
+31-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:77-136
+31-->/home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:87-133
+32            </intent-filter>
+33        </activity>
+34    </application>
+35
+36</manifest>

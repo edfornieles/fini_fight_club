@@ -1,0 +1,61 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:1:1-7:12
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:1:1-7:12
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:1:1-7:12
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:1:1-7:12
+	package
+		INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:1:11-69
+permission#com.whatsapp.sticker.READ
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:2:3-91
+	android:protectionLevel
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:2:56-88
+	android:name
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:2:15-55
+uses-permission#com.whatsapp.sticker.READ
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:3:3-63
+	android:name
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:3:20-60
+queries
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:4:3-64
+package#boo.fini.widget
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:4:12-54
+	android:name
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:4:21-51
+application
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:3-6:177
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:3-6:177
+	android:extractNativeLibs
+		INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+	android:label
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:16-40
+activity#standin.Ask
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:41-6:163
+	android:exported
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:78-101
+	android:name
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:51-77
+intent-filter#action:name:com.whatsapp.intent.action.ENABLE_STICKER_PACK+category:name:android.intent.category.DEFAULT
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:5:102-6:152
+action#com.whatsapp.intent.action.ENABLE_STICKER_PACK
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:5-77
+	android:name
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:13-74
+category#android.intent.category.DEFAULT
+ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:77-136
+	android:name
+		ADDED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml:6:87-133
+uses-sdk
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/runner/work/fini_fight_club/fini_fight_club/look/standin/app/src/main/AndroidManifest.xml
