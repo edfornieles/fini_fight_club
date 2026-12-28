@@ -32,9 +32,9 @@ final class PhoneTest: XCTestCase {
         shot("10-home")
         wait(Double(ProcessInfo.processInfo.environment["PHOTOS"] ?? "240") ?? 240)
         shot("11-home-later")
-        let chat = app.webViews.buttons["Chat"]
-        XCTAssertTrue(chat.waitForExistence(timeout: 10))
-        chat.tap()
+        XCTAssertTrue(app.webViews.buttons["Chat"].waitForExistence(timeout: 10))
+        // By where it is: while the page draws itself again, a button can be there one moment and not found the next.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.935, dy: 0.733)).tap()
         wait(3)
         shot("12-chat")
     }
