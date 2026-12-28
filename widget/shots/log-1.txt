@@ -1,0 +1,92 @@
+Aston Villa {"id":"133601","name":"Aston Villa","league":"English Premier League","gender":"Male","tried":0}
+Coventry City {"id":"133625","name":"Coventry City","league":"English Premier League","gender":"Male","tried":0}
+Leeds United {"id":"133635","name":"Leeds United","league":"English Premier League","gender":"Male","tried":0}
+Middlesbrough {"id":"133628","name":"Middlesbrough","league":"English League Championship","gender":"Male","tried":0}
+Southampton {"id":"134778","name":"Southampton","league":"English League Championship","gender":"Male","tried":0}
+Wolverhampton Wanderers {"id":"133599","name":"Wolverhampton Wanderers","league":"English League Championship","gender":"Male","tried":0}
+Charlton Athletic {"id":"133851","name":"Charlton Athletic","league":"English League Championship","gender":"Male","tried":0}
+Plymouth Argyle {"id":"133836","name":"Plymouth Argyle","league":"English League 1","gender":"Male","tried":0}
+Wrexham {"id":"134775","name":"Wrexham","league":"English League Championship","gender":"Male","tried":0}
+Notts County {"id":"134373","name":"Notts County","league":"English League 1","gender":"Male","tried":0}
+Rangers {"id":"133642","name":"Rangers","league":"Scottish Premier League","gender":"Male","tried":0}
+Motherwell {"id":"133640","name":"Motherwell","league":"Scottish Premier League","gender":"Male","tried":0}
+Athletic Bilbao {"id":"133727","name":"Athletic Bilbao","league":"Spanish La Liga","gender":"Male","tried":0}
+Celta Vigo {"id":"133937","name":"Celta Vigo","league":"Spanish La Liga","gender":"Male","tried":0}
+Mallorca {"id":"133733","name":"Mallorca","league":"Spanish La Liga 2","gender":"Male","tried":0}
+Lazio {"id":"133668","name":"Lazio","league":"Italian Serie A","gender":"Male","tried":0}
+Sampdoria {"id":"133683","name":"Sampdoria","league":"Italian Serie B","gender":"Male","tried":0}
+Bayern Munich {"id":"133664","name":"Bayern Munich","league":"German Bundesliga","gender":"Male","tried":0}
+VfB Stuttgart {"id":"133660","name":"Stuttgart","league":"German Bundesliga","gender":"Male","tried":0}
+Hertha BSC {"others":["Hertha BSC: Hertha/Soccer/German 2. Bundesliga/133658","Hertha Berlin: Hertha Berlin Women/Soccer/DFB-Pokal Frauen/156039"]}
+St Pauli {"id":"133813","name":"St Pauli","league":"German 2. Bundesliga","gender":"Male","tried":0}
+Lille {"others":["Lille: Lille/Field Hockey/Euro Hockey League/151561","LOSC Lille: "]}
+Strasbourg {"id":"133882","name":"Strasbourg","league":"French Ligue 1","gender":"Male","tried":0}
+Ajax {"id":"133772","name":"Ajax","league":"Dutch Eredivisie","gender":"Male","tried":0}
+Fenerbahçe {"id":"133807","name":"Fenerbahçe","league":"Turkish Super Lig","gender":"Male","tried":0}
+Corinthians {"id":"134284","name":"Corinthians","league":"Brazilian Serie A","gender":"Male","tried":0}
+Tigres UANL {"id":"134197","name":"Tigres UANL","league":"Mexican Primera League","gender":"Male","tried":0}
+England {"id":"133914","name":"England","league":"FIFA World Cup","gender":"Male","tried":0}
+Germany {"id":"133907","name":"Germany","league":"FIFA World Cup","gender":"Male","tried":0}
+Croatia {"id":"133912","name":"Croatia","league":"FIFA World Cup","gender":"Male","tried":0}
+USA {"id":"134514","name":"USA","league":"FIFA World Cup","gender":"Male","tried":0}
+Nigeria {"id":"134512","name":"Nigeria","league":"World Cup Qualifying CAF","gender":"Male","tried":0}
+Poland {"id":"133901","name":"Poland","league":"World Cup Qualifying UEFA","gender":"Male","tried":0}
+Charlotte FC {"id":"140078","name":"Charlotte FC","league":"American Major League Soccer","gender":"Male","tried":0}
+FC Dallas {"id":"134146","name":"FC Dallas","league":"American Major League Soccer","gender":"Male","tried":0}
+Montreal Impact {"id":"134150","name":"CF Montréal","league":"American Major League Soccer","gender":"Male","tried":0}
+Philadelphia Union {"id":"134142","name":"Philadelphia Union","league":"American Major League Soccer","gender":"Male","tried":0}
+Sporting Kansas City {"id":"134143","name":"Sporting Kansas City","league":"American Major League Soccer","gender":"Male","tried":0}
+Baltimore Ravens {"id":"134922","name":"Baltimore Ravens","league":"NFL","gender":"Male","tried":0}
+Dallas Cowboys {"id":"134934","name":"Dallas Cowboys","league":"NFL","gender":"Male","tried":0}
+Jacksonville Jaguars {"id":"134928","name":"Jacksonville Jaguars","league":"NFL","gender":"Male","tried":0}
+Minnesota Vikings {"id":"134941","name":"Minnesota Vikings","league":"NFL","gender":"Male","tried":0}
+Pittsburgh Steelers {"id":"134925","name":"Pittsburgh Steelers","league":"NFL","gender":"Male","tried":0}
+Atlanta Hawks {"id":"134880","name":"Atlanta Hawks","league":"NBA","gender":"Male","tried":0}
+Dallas Mavericks {"id":"134875","name":"Dallas Mavericks","league":"NBA","gender":"Male","tried":0}
+Los Angeles Clippers {"id":"134866","name":"Los Angeles Clippers","league":"NBA","gender":"Male","tried":0}
+New Orleans Pelicans {"id":"134878","name":"New Orleans Pelicans","league":"NBA","gender":"Male","tried":0}
+Portland Trail Blazers {"id":"134888","name":"Portland Trail Blazers","league":"NBA","gender":"Male","tried":0}
+Atlanta Dream {"id":"136447","name":"Atlanta Dream","league":"WNBA","gender":"Female","tried":0}
+Las Vegas Aces {"id":"136437","name":"Las Vegas Aces","league":"WNBA","gender":"Female","tried":0}
+Seattle Storm {"id":"136448","name":"Seattle Storm","league":"WNBA","gender":"Female","tried":0}
+Baltimore Orioles {"id":"135251","name":"Baltimore Orioles","league":"MLB","gender":"Male","tried":0}
+Colorado Rockies {"id":"135271","name":"Colorado Rockies","league":"MLB","gender":"Male","tried":0}
+Miami Marlins {"id":"135273","name":"Miami Marlins","league":"MLB","gender":"Male","tried":0}
+Pittsburgh Pirates {"id":"135277","name":"Pittsburgh Pirates","league":"MLB","gender":"Male","tried":0}
+Texas Rangers {"id":"135264","name":"Texas Rangers","league":"MLB","gender":"Male","tried":0}
+Calgary Flames {"id":"134848","name":"Calgary Flames","league":"NHL","gender":"Male","tried":0}
+Detroit Red Wings {"id":"134832","name":"Detroit Red Wings","league":"NHL","gender":"Male","tried":0}
+Nashville Predators {"id":"134858","name":"Nashville Predators","league":"NHL","gender":"Male","tried":0}
+Pittsburgh Penguins {"id":"134844","name":"Pittsburgh Penguins","league":"NHL","gender":"Male","tried":0}
+Utah Mammoth {"id":"148494","name":"Utah Mammoth","league":"NHL","gender":"Male","tried":0}
+Arizona Wildcats football {"id":"136171","name":"Arizona","league":"NCAA Division 1","gender":"Male","tried":0}
+Arizona Wildcats basketball {"others":["Arizona: Arizona/American Football/NCAA Division 1/136171","Arizona Wildcats: Arizona/American Football/NCAA Division 1/136171","Arizona Basketball: Arizona State Women/Basketball/NCAA Div
+California Golden Bears football {"id":"136872","name":"California","league":"NCAA Division 1 Football","gender":"Male","tried":0}
+California Golden Bears basketball {"others":["California: California/American Football/NCAA Division 1 Football/136872","California Golden Bears: California Golden Bears Women/Soccer/_No League Soccer/156927","California Basketball: C
+Florida Gators football {"id":"136887","name":"Florida","league":"NCAA Division 1","gender":"Male","tried":0}
+Florida Gators basketball {"others":["Florida: Florida/American Football/NCAA Division 1/136887","Florida Gators: Florida/American Football/NCAA Division 1/136887","Florida Basketball: UCF Women/Basketball/NCAA Division I Bask
+Houston Cougars football {"id":"136895","name":"Houston","league":"NCAA Division 1","gender":"Male","tried":0}
+Houston Cougars basketball {"others":["Houston: Houston/American Football/NCAA Division 1/136895","Houston Cougars: Houston/American Football/NCAA Division 1/136895","Houston Basketball: Houston Women/Basketball/NCAA Division I
+Kansas State Wildcats football {"id":"136901","name":"Kansas State","league":"NCAA Division 1","gender":"Male","tried":0}
+Kansas State Wildcats basketball {"others":["Kansas State: Kansas State/American Football/NCAA Division 1/136901","Kansas State Wildcats: Kansas State/American Football/NCAA Division 1/136901","Kansas State Basketball: Kansas State W
+Miami Hurricanes football {"others":["Miami: Miami/Basketball/NCAA Division I Basketball Mens/138616","Miami Hurricanes: Miami (FL)/American Football/NCAA Division 1/136913","Miami American Football: ","Miami Football: Miami F
+Miami Hurricanes basketball {"id":"138616","name":"Miami","league":"NCAA Division I Basketball Mens","gender":"Male","tried":0}
+Nebraska Cornhuskers football {"id":"136923","name":"Nebraska","league":"NCAA Division 1","gender":"Male","tried":0}
+Nebraska Cornhuskers basketball {"others":["Nebraska: Nebraska/American Football/NCAA Division 1/136923","Nebraska Cornhuskers: Nebraska Women/Basketball/NCAA Division I Basketball Women/151549","Nebraska Basketball: Omaha Women/Bas
+Oklahoma Sooners football {"others":["Oklahoma: Oklahoma/Basketball/NCAA Division I Basketball Mens/138591","Oklahoma Sooners: Oklahoma/Basketball/NCAA Division I Basketball Mens/138591","Oklahoma American Football: ","Oklahom
+Oklahoma Sooners basketball {"id":"138591","name":"Oklahoma","league":"NCAA Division I Basketball Mens","gender":"Male","tried":0}
+Pittsburgh Panthers football {"id":"136941","name":"Pittsburgh","league":"NCAA Division 1","gender":"Male","tried":0}
+Pittsburgh Panthers basketball {"others":["Pittsburgh: Pittsburgh/American Football/NCAA Division 1/136941","Pittsburgh Panthers: Pittsburgh/American Football/NCAA Division 1/136941","Pittsburgh Basketball: Pittsburgh Women/Basketb
+St Johns Red Storm football {"others":["St Johns: St Johns/Basketball/NCAA Division I Basketball Mens/138660","St Johns Red Storm: ","St Johns American Football: ","St Johns Football: Johnstone Burgh/Soccer/Scottish Lowland Leag
+St Johns Red Storm basketball {"id":"138660","name":"St Johns","league":"NCAA Division I Basketball Mens","gender":"Male","tried":0}
+Texas A&M Aggies football {"id":"136959","name":"Texas A and M","league":"NCAA Division 1","gender":"Male","tried":1}
+Texas A&M Aggies basketball {"others":["Texas A&M: Texas/Basketball/NCAA Division I Basketball Mens/138594","Texas A&M Aggies: Texas A and M/American Football/NCAA Division 1/136959","Texas A&M Basketball: Texas Women/Basketball
+Villanova Wildcats football {"id":"137092","name":"Villanova","league":"NCAA Division 1","gender":"Male","tried":0}
+Villanova Wildcats basketball {"others":["Villanova: Villanova/American Football/NCAA Division 1/137092","Villanova Wildcats: Villanova/American Football/NCAA Division 1/137092","Villanova Basketball: ","Villanova Basketball: "]}
+Wisconsin Badgers football {"others":["Wisconsin: Wisconsin/Ice Hockey/NCAA Division 1 Ice Hockey/148667","Wisconsin Badgers: Wisconsin/Ice Hockey/NCAA Division 1 Ice Hockey/148667","Wisconsin American Football: ","Wisconsin Fo
+Wisconsin Badgers basketball {"others":["Wisconsin: Wisconsin/Ice Hockey/NCAA Division 1 Ice Hockey/148667","Wisconsin Badgers: Wisconsin/Ice Hockey/NCAA Division 1 Ice Hockey/148667","Wisconsin Basketball: Wisconsin Women/Basket
+total 36
+drwxr-xr-x 2 runner runner  4096 Dec 28 01:01 .
+drwxr-xr-x 7 runner runner  4096 Dec 28 01:01 ..
+-rw-r--r-- 1 runner runner 11079 Dec 28 01:12 log-1.txt
+-rw-r--r-- 1 runner runner 12547 Dec 28 01:12 names-1.json
