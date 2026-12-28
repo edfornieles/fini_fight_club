@@ -2,7 +2,7 @@ import { driftTier } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, racePay, RACE_ENERGY, type Trace } from "../game/rally/career";
 import { fullLeft, LATER, payWords, shareOf } from "../game/fullPay";
 import { useEnergy } from "../state/energyStore";
-import { GEAR, GEAR_RACES, type GearId } from "../game/gear";
+import { GEAR, GEAR_RACES } from "../game/gear";
 import { ItemIcon as GearPicture } from "../components/ItemIcon";
 import { formatWait, MAX_ENERGY, msToNext, type SnackKind } from "../game/energy";
 import { StarsChip } from "../components/StarsChip";
@@ -141,8 +141,6 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       here = false;
     };
   }, [driver.tokenId, ownsDriver]);
-  // What they set off in, so its last race still shows it.
-  const [raceGear, setRaceGear] = useState<GearId>();
   const [unlockText, setUnlockText] = useState("");
   const garage = useRef<HTMLDialogElement>(null);
   const trace = useRef<Trace>([]),
@@ -224,7 +222,6 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
       race,
       newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track, wearing ?? {}, ownsDriver ? edgeOf(driver.tokenId) : 0),
     );
-    setRaceGear(worn);
     if (worn) energy.raceInGear(driver.tokenId);
     // Local testing only: ?at=440 starts every kart that many metres into the lap.
     const jump = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get("at")) : 0;
@@ -510,7 +507,6 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
           race={race}
           view={mode === "menu" ? "menu" : mode === "paused" ? "paused" : mode === "results" ? "won" : "race"}
           ids={ids}
-          gear={mode === "menu" ? worn : raceGear}
           advance={advance}
           mirror={mirror}
         />

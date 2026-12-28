@@ -1,11 +1,9 @@
 import { Coachwork } from "./Coachwork";
 import { Grip } from "./Grip";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Mesh, type Group, type Material, type Object3D } from "three";
-import type { GearId } from "../../game/gear";
-import { itemModel } from "../three/itemModels";
+import type { Group, Object3D } from "three";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { applyExpression } from "../../lib/finiFaceMood";
@@ -56,7 +54,6 @@ export function Kart({
   id,
   preview,
   paint,
-  gear,
   chase = false,
 }: {
   race: Race;
@@ -64,7 +61,6 @@ export function Kart({
   id: number;
   preview: boolean;
   paint?: string;
-  gear?: GearId;
   chase?: boolean;
 }) {
   const base = useRef<Group>(null),
@@ -322,7 +318,6 @@ export function Kart({
             <meshBasicMaterial color="#ff485b" />
           </mesh>
         ))}
-        {gear && <CarriedGear key={gear} id={gear} />}
         <group ref={fire} position-z={-1.2}>
           {[-1, 1].map((n) => (
             <group key={n} position={[n * 0.45, 0.49, 0]}>
@@ -338,31 +333,6 @@ export function Kart({
           ))}
         </group>
       </group>
-    </group>
-  );
-}
-
-/** Gear rides on the back of the kart, where it shows from behind all race long. Finiboos' heads and feet are too different to dress alike. */
-function CarriedGear({ id }: { id: GearId }) {
-  const model = useMemo(() => itemModel(id), [id]),
-    sway = useRef<Group>(null);
-  useEffect(
-    () => () =>
-      model.traverse((o) => {
-        if (!(o instanceof Mesh)) return;
-        o.geometry.dispose();
-        (o.material as Material).dispose();
-      }),
-    [model],
-  );
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    sway.current!.rotation.set(0, Math.PI + 0.3 * Math.sin(t * 1.7), 0.07 * Math.sin(t * 6));
-    sway.current!.position.y = 1.28 + 0.03 * Math.sin(t * 8);
-  });
-  return (
-    <group ref={sway} position={[0, 1.28, -1.02]} scale={0.66}>
-      <primitive object={model} />
     </group>
   );
 }
