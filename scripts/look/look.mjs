@@ -39,31 +39,18 @@ try {
     }
   } else if (part === "move") {
     const at = await p.evaluate(async (K) => {
-      const D = await import("/src/game/dojo/index.ts"), { turningPoint } = await import("/src/game/dojo/turning.ts");
-      const T = [1077, 1068, 1052];
-      for (let n = 1; n < 20000; n++) {
-        const r = { ...D.newDojoRun(n, T, {}, "sunset"), entered: true, matched: "generated" }, f = D.stepDojo(r, { type: "fight" }), F = f.battle.frames;
-        if (f.battle.outcome !== "them" || r.rival.some((u) => u.tokenId === 1020)) continue;
-        for (let i = 1; i < F.length - 1; i++) {
-          const foe = F[i].them.find((u) => u.hp > 0), me = F[i].you.find((u) => u.hp > 0);
-          if (!foe || !me || foe.sparks < 100 || me.sparks >= 100) continue;
-          const g = D.stepDojo(f, { type: "big", move: { kind: "block", after: i } }), t = turningPoint(g.battle);
-          if (g.battle.outcome === "you" && t && /Mega/.test(t.line) && /block/.test(t.line) && t.at < g.battle.frames.length - 1 && g.battle.frames.length < 9) {
-            localStorage[K] = JSON.stringify({ ...JSON.parse(localStorage[K]), cup: r }); return i;
-          }
-          break;
-        }
-      }
-      return -1;
+      const D = await import("/src/game/dojo/index.ts");
+      // Lost without it; won by blocking the Mega after the third beat.
+      const r = { ...D.newDojoRun(198, [1077, 1068, 1052], {}, "sunset"), entered: true, matched: "generated" };
+      localStorage[K] = JSON.stringify({ ...JSON.parse(localStorage[K]), cup: r });
+      return 3;
     }, K);
     console.log("block after frame", at);
     await p.reload(); await p.locator(".coach").first().waitFor({ timeout: 60000 }); await settle(9000);
-    await tap(btn("Battle")); await p.waitForTimeout(4000); await freeze();
-    for (let k = 1; k < at; k++) { await tap(p.locator(".fight-says")); await p.clock.runFor(30); }
-    await roll(1); if (at > 0) { await tap(p.locator(".fight-says")); await p.clock.runFor(30); }
-    for (let k = 0; k < 80 && !(await p.locator(".big-moves.is-now").count()); k++) await roll(0.1);
+    await tap(btn("Battle")); await p.waitForTimeout(700); await freeze(); await roll(1);
+    for (let k = 0; k < 160 && !((await p.locator(".is-them .is-ready").count()) && (await p.locator(".big-moves.is-now").count())); k++) await roll(0.1);
     await roll(1); await shot("1"); await tap(btn(/Block/)); await roll(2.4); await shot("2"); await roll(2);
-    for (let k = 0; k < 12 && !(await p.locator(".fight-turn, .is-over").count()); k++) { if (await p.locator(".fight-says").count()) await tap(p.locator(".fight-says")); await p.clock.runFor(1200); }
+    for (let k = 0; k < 40 && !(await p.locator(".fight-turn, .is-over").count()); k++) { if (await p.locator(".fight-says").count()) await tap(p.locator(".fight-says")); await p.clock.runFor(1200); }
     for (let k = 0; k < 70 && !(await p.locator(".is-over").count()); k++) { await roll(0.1); if (k === 26) await shot("3"); }
     await roll(2); await shot("4");
   } else {

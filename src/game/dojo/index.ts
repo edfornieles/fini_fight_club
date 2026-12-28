@@ -304,7 +304,7 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
         multiplier: mult,
         mega,
         big: "block",
-        note: `${target.name} blocked ${mega ? "a Mega" : "it"} for ${power}!`,
+        note: `${target.name} blocked a ${mega ? "Mega" : "blow"} worth ${power}!`,
       });
       return 0;
     }

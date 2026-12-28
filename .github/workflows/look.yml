@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      matrix: { part: [pairs1, pairs2, move, daily] }
+      matrix: { part: [move] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
