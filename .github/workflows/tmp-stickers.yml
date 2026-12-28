@@ -1,0 +1,29 @@
+name: Temporary sticker pictures
+on:
+  push:
+    branches: [claude/project-thread-8ct3c4]
+    paths: ['look/go.txt']
+concurrency: { group: stickers, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { part: [0, 1] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1 }
+      - run: npm run widget:prepare && cp public/anim/*.glb widget/.public/anim/
+      - run: |
+          npm run widget:dev > /tmp/dev.txt & sleep 6
+          export CHROMIUM=/usr/bin/google-chrome
+          pip install -q pillow; which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) > /dev/null
+          bash look/go.txt ${{ matrix.part }} 2>&1 | tee look/log-${{ matrix.part }}.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look; git commit -qm "Temporary sticker pictures"; for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 6 + 1)); done
