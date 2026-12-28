@@ -102,7 +102,8 @@ function Falling({ count, tint }: { count: number; tint: string }) {
   const look = <meshBasicMaterial map={leaf} color={tint} alphaTest={0.5} side={DoubleSide} toneMapped={false} />;
   return (
     <>
-      <instancedMesh ref={air} args={[undefined, undefined, count]} frustumCulled={false} raycast={() => null}><planeGeometry />{look}</instancedMesh>
+      {/* With less movement asked for, they have all landed. */}
+      <instancedMesh ref={air} visible={!still} args={[undefined, undefined, count]} frustumCulled={false} raycast={() => null}><planeGeometry />{look}</instancedMesh>
       <instancedMesh ref={lying} args={[undefined, undefined, 150]} frustumCulled={false} raycast={() => null}><planeGeometry />{look}</instancedMesh>
     </>
   );
@@ -110,9 +111,9 @@ function Falling({ count, tint }: { count: number; tint: string }) {
 
 /** Drifts instead of blinking, so it reads as something alive. */
 function Fireflies({ count }: { count: number }) {
-  const all = useRef<Group>(null);
-  useFrame(({ clock }) => { all.current!.position.set(Math.sin(clock.elapsedTime * 0.3) * 0.4, 1.5 + Math.sin(clock.elapsedTime * 0.5) * 0.15, -1.6); });
-  return <group ref={all}><Sparkles count={count} scale={[9, 2.8, 5]} size={7} speed={calm() ? 0 : 0.5} color="#ffd95f" opacity={0.95} /></group>;
+  const all = useRef<Group>(null), still = useMemo(calm, []), t = (now: number) => (still ? 0 : now);
+  useFrame(({ clock }) => { all.current!.position.set(Math.sin(t(clock.elapsedTime) * 0.3) * 0.4, 1.5 + Math.sin(t(clock.elapsedTime) * 0.5) * 0.15, -1.6); });
+  return <group ref={all}><Sparkles count={count} scale={[9, 2.8, 5]} size={7} speed={still ? 0 : 0.5} color="#ffd95f" opacity={0.95} /></group>;
 }
 
 const TINT: Partial<Record<DayPart, string>> = { evening: "#a79bd0", night: "#8f96d6", dusk: "#ffdcc8" };

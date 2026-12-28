@@ -8,6 +8,10 @@ import { Sparkles } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { createRng, type RNG } from "../../game/rng";
+import { calm } from "./diorama";
+
+/** Stands still for anyone who has asked for less movement. */
+const timeOf = (clock: THREE.Clock) => (calm() ? 1 : clock.elapsedTime);
 
 export type IslandTheme = {
   grass: string; rock: string; metal: string; tree: string; glow: string; scifi?: boolean; beach?: boolean;
@@ -288,7 +292,7 @@ function Lagoon() {
 function Surf() {
   const foam = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
-    if (foam.current) foam.current.scale.setScalar(1.02 + Math.sin(clock.elapsedTime * 1.6) * 0.025);
+    if (foam.current) foam.current.scale.setScalar(1.02 + Math.sin(timeOf(clock) * 1.6) * 0.025);
   });
   return (
     <group position-y={-0.03}>
@@ -347,7 +351,7 @@ function City({ glow }: { glow: string }) {
   );
   const rail = useRef<THREE.Group>(null), cars = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+    const t = timeOf(clock);
     if (rail.current) rail.current.rotation.y = t * 0.6;
     if (cars.current) cars.current.children.forEach((c, i) => {
       const a = t * (0.8 + i * 0.25) + i * 2;
@@ -418,7 +422,7 @@ function City({ glow }: { glow: string }) {
 function Pebbles({ kind }: { kind: Kind }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (g.current) g.current.children.forEach((c, i) => (c.position.y = -0.9 - i * 0.35 + Math.sin(clock.elapsedTime * 1.2 + i) * 0.06));
+    if (g.current) g.current.children.forEach((c, i) => (c.position.y = -0.9 - i * 0.35 + Math.sin(timeOf(clock) * 1.2 + i) * 0.06));
   });
   const col = PALETTE[kind].strata[1];
   return (
@@ -499,8 +503,8 @@ function Spin({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (!ref.current) return;
-    ref.current.rotation.y = Math.sin(clock.elapsedTime * 0.5) * 0.9;
-    ref.current.position.y = 0.1 + Math.sin(clock.elapsedTime * 1.4) * 0.025;
+    ref.current.rotation.y = Math.sin(timeOf(clock) * 0.5) * 0.9;
+    ref.current.position.y = 0.1 + Math.sin(timeOf(clock) * 1.4) * 0.025;
   });
   return <group ref={ref}>{children}</group>;
 }
@@ -661,8 +665,8 @@ function Sparks({ color }: { color: string }) {
   const lines = useRef<THREE.Group>(null);
   const geos = useMemo(() => [0, 1, 2].map(() => new THREE.BufferGeometry()), []);
   useFrame(({ clock }) => {
-    if (Math.floor(clock.elapsedTime * 14) % 2) return;
-    const rng = createRng(Math.floor(clock.elapsedTime * 7));
+    if (Math.floor(timeOf(clock) * 14) % 2) return;
+    const rng = createRng(Math.floor(timeOf(clock) * 7));
     geos.forEach((g, k) => {
       const a = rng.range(0, 6.28), pts: number[] = [];
       for (let i = 0; i <= 6; i++) {
@@ -747,7 +751,7 @@ function Drift({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (!ref.current) return;
-    const t = clock.elapsedTime;
+    const t = timeOf(clock);
     ref.current.position.y = Math.sin(t * 0.8) * 0.06;
     ref.current.rotation.y = 0.35 + Math.sin(t * 0.25) * 0.12;
   });

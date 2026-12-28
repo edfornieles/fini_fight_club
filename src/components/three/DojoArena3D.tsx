@@ -47,6 +47,8 @@ import { EAT } from "../../lib/finiAssets";
 type Side = "you" | "them";
 type Spot = [x: number, z: number];
 
+/** Standing and breathing, for anyone who has asked for less movement. */
+const QUIET = "fin_neutral_idle";
 const calmMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function useStaging(camp: boolean) {
@@ -158,8 +160,9 @@ function BattleCamera({
 /** Knocked-out Finis sit and see stars. They never sink or vanish. */
 function DizzyStars() {
   const ref = useRef<Group>(null);
+  const calm = useMemo(calmMotion, []);
   useFrame(({ clock }) => {
-    ref.current!.rotation.y = clock.elapsedTime * 2.4;
+    if (!calm) ref.current!.rotation.y = clock.elapsedTime * 2.4;
   });
   return (
     <group ref={ref} position={[0, 1.72, 0.1]}>
@@ -392,6 +395,8 @@ function ArenaFighter({
 
   const clip = eating
     ? EAT.clip
+    : calm
+    ? QUIET
     : ko
     ? "fin_neutral_idle"
     : battleWon
@@ -719,7 +724,7 @@ export default function DojoArena3D({
         style={{ width: "100%", height: "100%" }}
       >
         {world ? <CupWorld tier={world} phase={phase} light={small} /> : <PaintedMeadow phase={phase} light={small} />}
-        <FiniLighting phase={phase} sparkles sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
+        <FiniLighting phase={phase} sparkles={!calmMotion()} sparkleCount={34} sparkleScale={[12, 3.6, 6]} />
         {final && <Festival fire={done && outcome !== "them"} />}
         {done && outcome !== "draw" && <WinnersLight side={outcome} />}
         <BattleCamera

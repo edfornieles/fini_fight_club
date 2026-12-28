@@ -27,6 +27,12 @@
 .fight-path li:last-child::before { content: none; }
 .fight-path li:last-child.is-now { background: var(--fb-star); }
 
+/* The path and the hearts keep to the middle together. */
+.fight-path:has(+ .fight-hearts) { margin-left: auto; }
+.fight-hearts { display: flex; gap: 3px; margin: 0 auto 0 14px; }
+.fight-hearts svg { width: 22px; height: 22px; fill: rgba(22, 18, 29, 0.45); stroke: #fff; stroke-width: 2; transition: fill 0.4s; }
+.fight-hearts .is-on { fill: #ff6f91; }
+
 /* ── The big words ── */
 .fight-title { position: absolute; z-index: 5; left: 16px; right: 16px; top: max(74px, calc(env(safe-area-inset-top) + 64px)); text-align: center; pointer-events: none; text-shadow: 0 2px 18px rgba(22, 18, 29, 0.45); animation: fight-in 0.35s cubic-bezier(0.2, 1.3, 0.4, 1); }
 .fight-title h1 { font-size: clamp(44px, min(12.5vw, 9dvh), 104px); font-weight: 700; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; }
@@ -69,6 +75,8 @@
 .coach > i { position: absolute; right: -2px; top: -20px; width: 46px; height: 46px; box-sizing: border-box; border: 2px dashed rgba(255, 255, 255, 0.75); border-radius: 50%; scale: 0.72; }
 .coach > .is-full { border: 0; scale: 1; }
 .coach .item-icon { display: block; width: 100%; height: 100%; margin: 0; filter: drop-shadow(0 2px 4px rgba(22, 18, 29, 0.5)); }
+.is-camp .coach-row { touch-action: pan-y; }
+.coach.is-slid { z-index: 3; background: var(--fb-paper); color: var(--fb-ink); transition: none; cursor: grabbing; }
 .coach.is-selected { background: var(--fb-paper); color: var(--fb-ink); transform: translateY(-6px); }
 .coach.is-asked { background: var(--fb-star); color: var(--fb-ink); animation: coach-ask 0.7s ease-in-out infinite alternate; }
 .coach:disabled { opacity: 0.45; animation: none; cursor: default; }
@@ -197,6 +205,11 @@
 .club input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-wash); color: inherit; font: 500 17px var(--fb-font); }
 .club .fb-button { margin: 8px 6px 8px 0; }
 .club .fb-button--light { background: var(--fb-wash); }
+.club__three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
+.matchups .club__three li { display: grid; justify-items: center; padding: 8px 6px; background: var(--fb-wash); text-align: center; }
+.club__three img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.matchups .club__three b { max-width: 100%; overflow: hidden; color: var(--fb-ink); font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.club .fb-button.is-star { width: 100%; min-height: 60px; margin-inline: 0; background: var(--fb-star); font-size: 20px; }
 .club h3 { margin: 18px 0 6px; }
 
 /* Little height: a small phone, or one held sideways. */
@@ -220,20 +233,29 @@
 @media (min-width: 600px) and (max-aspect-ratio: 94/100) { .is-camp .fight-title h1 { font-size: 56px; } .is-camp .fight-title p { margin-top: 6px; } }
 @media (max-width: 345px) { .fight.is-camp .fight-title h1 { font-size: 29px; } }
 @media (max-width: 345px) { .fight-choice { gap: 6px; } .fight-choice button { padding: 0 11px; font-size: 16px; } .coach { padding: 8px 6px; } .coach strong { font-size: 15px; } .coach > span { font-size: 14px; } }
+@media (max-width: 400px) { .fight-path:has(+ .fight-hearts) li + li { margin-left: 18px; } .fight-path:has(+ .fight-hearts) li + li::before { right: calc(100% + 5px); width: 14px; } .fight-hearts { gap: 1px; margin-left: 10px; } .fight-hearts svg { width: 19px; } }
 @media (max-height: 500px) and (orientation: landscape) {
+  .fight { min-height: 300px; }
   .fight-title { top: 12px; left: 90px; right: 90px; }
   .fight-title h1, .fight-title.is-big h1 { font-size: 34px; }
   .fight-title p { margin-top: 4px; font-size: 15px; }
   .duel { top: 12px; width: calc(50vw - 150px); }
   .duel.is-you { left: 76px; } .duel.is-them { right: 76px; }
   .fight-path { display: none; }
-  .is-camp .fight-foot { width: min(760px, 100%); gap: 6px; padding-bottom: 8px; }
+  .is-camp .fight-foot { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; width: min(800px, 100%); gap: 6px 14px; padding-bottom: 10px; }
+  .is-camp .fight-foot > :not(.coach-row, .fight-go) { grid-column: 1 / -1; }
+  .is-camp .coach-row { margin-top: 14px; }
   .is-camp .camp-note { min-height: 44px; padding-block: 4px; }
   .fight-says { min-height: 30px; }
   .coach { min-height: 52px; }
   .fight-go .basket { height: 60px; }
   .cup-end__prize, .cup-end__less { display: none; }
   .fight-foot > .fb-button { min-height: 48px; }
+  .club__three img { height: 84px; }
+  .matchups h2 { font-size: 26px; }
+  .matchups .club__three { margin: 8px 0; }
+  .club p { margin: 8px 0; font-size: 15px; }
+  .club .fb-button.is-star { min-height: 48px; }
 }
 @media (min-width: 821px) {
   .fight-top { left: 32px; right: 32px; top: 28px; }

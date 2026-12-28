@@ -1,4 +1,5 @@
 /** You against a friend who is there now: one game, or first to three wins. A link brings them to the same table. */
+import { countOnce } from "../lib/visits";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GAMES_PAGE, INVITE, PlayMore } from "../components/versus/PlayMore";
@@ -75,6 +76,7 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
   const [{ choice, sent }, setInvite] = useState<{ choice: Choice; sent: boolean }>(() => keep(code, "invite") ?? { choice: "set", sent: false });
   useEffect(() => void keep(code, "invite", { choice, sent }), [code, choice, sent]);
   const choose = (choice: Choice) => setInvite((i) => ({ ...i, choice })), setSent = () => setInvite((i) => ({ ...i, sent: true }));
+  const invites = () => { void countOnce("link"); setSent(); };
   const guest = useAccount((s) => !s.email), [signing, setSigning] = useState(false);
   const [growth] = useState(() => new Growth());
   const their = here && theirs ? theirs.faces.join() : "";
@@ -103,7 +105,7 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
     try {
       if (navigator.share) await navigator.share({ url, title: "Finiboo", text: words });
       else await navigator.clipboard.writeText(url);
-      setSent();
+      invites();
     } catch (e) {
       // Closing the share sheet is not a problem worth mentioning.
       if ((e as Error).name !== "AbortError") window.prompt("Copy this link", url);
@@ -203,7 +205,7 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
           <>
             {!solo && (
               <>
-                <a className="fb-button is-star" href={whatsAppLink(`${words} ${url}`)} target="_blank" rel="noopener noreferrer" onClick={setSent}>
+                <a className="fb-button is-star" href={whatsAppLink(`${words} ${url}`)} target="_blank" rel="noopener noreferrer" onClick={invites}>
                   {sent ? "Send it again" : "Send on WhatsApp"}
                 </a>
                 <div className="versus-more">

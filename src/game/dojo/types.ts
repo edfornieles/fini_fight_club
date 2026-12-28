@@ -172,6 +172,8 @@ export interface DojoRun {
   battle?: DojoBattleResult;
   /** The seed the last battle began from, so it can be tried again just as it was. */
   before?: number;
+  /** Where the cup goes after this battle, once it has been paid: rewards come with the result, not with the next press. */
+  settled?: DojoRun;
   /** Your one big move, once you have made it in this battle. */
   big?: BigMove;
   rewardSouvenir?: SouvenirDef;

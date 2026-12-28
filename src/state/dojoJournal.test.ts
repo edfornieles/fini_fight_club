@@ -20,12 +20,15 @@ it("isolates people on one browser, restores a fight and commits one reward", ()
     const restored = store().cup!;
     expect(restored).toEqual(run);
     const next = stepDojo(restored, { type: "continue" });
-    store().recordBattleResult(restored, next);
-    store().recordBattleResult(restored, next);
+    expect(store().recordBattleResult(restored, next)).toBeTruthy();
+    expect(store().recordBattleResult(restored, next)).toBeNull();
+    // The result stays up, and even a fresh look at it doesn't pay again.
+    expect(store().recordBattleResult(store().cup!, next)).toBeNull();
     switchTo("account2");
     expect(store().bonds).toEqual({});
     switchTo("account1");
-    expect(store().cup).toEqual({ ...next, share: 1 });
+    expect(store().cup).toEqual({ ...run, settled: { ...next, share: 1 } });
+    store().save({ cup: store().cup!.settled });
     expect(Object.values(store().bonds)).toEqual([1, 1, 1]);
     // The whole cup is one of the day's games, and later ones pay less.
     expect(store().paid?.used).toBe(1);

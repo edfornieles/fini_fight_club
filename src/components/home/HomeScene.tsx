@@ -1,5 +1,5 @@
 /** The top of the home page: real Finiboos standing in the painted meadow, in the light of the hour, or on a plain colour around a pack. */
-import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera, Vector3 } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
@@ -66,6 +66,8 @@ function Meadow({ phase, world }: { phase: DayPart; world?: World }) {
 
 function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, picked, measured }: Standing & { measured: boolean }) {
   const [step, setStep] = useState(-1);
+  // Standing and breathing is enough for anyone who has asked for less movement.
+  const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0);
   useEffect(() => {
     const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 || clips ? HELLO_MS : IDLE_MS);
@@ -88,7 +90,7 @@ function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, pic
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
       {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
-      <FiniModel tokenId={tokenId} mood="happy" clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
+      <FiniModel tokenId={tokenId} mood="happy" clip={still ? "fin_neutral_idle" : clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
     </group>
   );
 }

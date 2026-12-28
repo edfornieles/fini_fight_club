@@ -21,6 +21,8 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
   const [input, edit] = useState(() => (location.hash.startsWith("#v1.") ? location.hash.slice(1) : ""));
   const [label, name] = useState("");
   const [copied, copy] = useState(false);
+  /** Their link brought you here, so their team is all there is to see. */
+  const [sent, setSent] = useState(false);
   const code = input.trim().split(/[#/]/).at(-1) ?? "";
   const team = readSnapshot(code);
   const link = teamLink(cup.team);
@@ -28,6 +30,7 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
     const open = () => {
       if (location.hash.startsWith("#v1.")) {
         edit(location.hash.slice(1));
+        setSent(true);
         dialog.current?.showModal();
         history.replaceState(history.state, "", location.pathname + location.search);
       }
@@ -44,17 +47,18 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
     <>
       {(friends.length > 0 || team) && (
         <button type="button" className={className} onClick={() => dialog.current?.showModal()}>
-          Friends’ teams
+          {sent && team ? "Your friend’s team" : "Friends’ teams"}
         </button>
       )}
       <dialog className="matchups club" ref={dialog}>
         <div className="matchups__in">
           <header>
-            <h2>Friends’ teams</h2>
+            <h2>{sent && team ? "A friend sent you their team" : "Friends’ teams"}</h2>
             <button className="fb-button fb-button--light" onClick={() => dialog.current?.close()}>
               Close
             </button>
           </header>
+          {sent && team ? <TheirTeam team={team} play={() => launch(code, "Your friend")} /> : <>
           <h3>When they can’t play now</h3>
           <p>
             Copy your current order, stats, moves and gear. Names stay private. Friends can paste the code on
@@ -128,8 +132,28 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
               </button>
             </div>
           ))}
+          </>}
         </div>
       </dialog>
+    </>
+  );
+}
+
+/** Who they sent, and one thing to press. */
+function TheirTeam({ team, play }: { team: DojoRun["team"]; play: () => void }) {
+  return (
+    <>
+      <ol className="club__three">
+        {team.map((u) => (
+          <li key={u.tokenId}>
+            <img src={`/cards/${u.tokenId}.webp`} alt="" />
+            <b>{u.name}</b>
+            <span>⚔ {u.atk} ♥ {u.hp}</span>
+          </li>
+        ))}
+      </ol>
+      <p>Battle them now. Your friend doesn’t need to be there, and it’s just for fun.</p>
+      <button type="button" className="fb-button is-star" onClick={play}>Battle them</button>
     </>
   );
 }

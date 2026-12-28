@@ -48,6 +48,7 @@ export function friendly(cup: DojoRun, code: string): DojoRun | null {
     ...cup,
     phase: "camp",
     battle: undefined,
+    settled: undefined,
     rival,
     rivalLabel: "Friend’s snapshot",
     bag: [],

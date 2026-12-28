@@ -185,7 +185,8 @@ type Store = Journal & {
   owner: string;
   unsaved: boolean;
   save: (patch: Partial<Journal>) => void;
-  recordBattleResult: (run: DojoRun, next?: DojoRun) => void;
+  /** Pays for a battle, once. With `next` it is your cup's, which waits on the result with `next` in `settled`. Says whether it paid. */
+  recordBattleResult: (run: DojoRun, next?: DojoRun) => DojoRun | null;
   /** Writes a finished race down and returns the week's points it earned. */
   recordRace: (race: RaceLog) => number;
   /** Counts a finished race towards today's and returns the share of its Stars it pays. */
@@ -223,8 +224,8 @@ export const useDojoCareer = create<Store>((set, get) => ({
   },
   recordBattleResult: (run, next) => {
     const { owner, unsaved, save, recordBattleResult, recordRace, payRace, ...current } = get();
-    if (owner !== accountId() || !run.battle || (next && current.cup !== run)) return;
-    // The reward and the next camp share one write, so reload cannot claim twice.
+    if (owner !== accountId() || !run.battle || (next && (current.cup !== run || run.settled))) return null;
+    // The reward and the mark that it was paid share one write, so reload cannot claim twice.
     // Award a new decoration until the shelf is full.
     if (next?.phase === "won" && next.rewardSouvenir && current.souvenirs.includes(next.rewardSouvenir.id)) {
       const fresh = SOUVENIRS.filter((x) => !current.souvenirs.includes(x.id));
@@ -240,10 +241,11 @@ export const useDojoCareer = create<Store>((set, get) => ({
     save({
       ...progress,
       paid: begun ? current.paid : countGame(current.paid),
-      cup: next ?? current.cup,
+      cup: next ? { ...run, settled: next } : current.cup,
       pendingGhosts: rows.length ? [...current.pendingGhosts, ...rows] : current.pendingGhosts,
       ownGhostIds: [...current.ownGhostIds, ...rows.map((r) => r.id)].slice(-500),
     });
+    return next ?? run;
   },
 }));
 useAccount.subscribe(() => {

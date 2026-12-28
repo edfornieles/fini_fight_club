@@ -177,6 +177,7 @@ function CoachCard({
   selected,
   offered,
   onClick,
+  onMove,
 }: {
   unit: DojoUnit;
   /** Who fights when. The order often decides a battle. */
@@ -185,15 +186,24 @@ function CoachCard({
   /** The snack in your hand, if any: pressing gives it. */
   offered?: SnackId;
   onClick: () => void;
+  /** Along the line by one, with the arrow keys: -1 is nearer the front. */
+  onMove?: (by: number) => void;
 }) {
   const held = unit.held ? SNACKS[unit.held] : null;
   return (
     <button
       type="button"
+      onKeyDown={(e) => {
+        const way = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        if (!way || !onMove) return;
+        e.preventDefault();
+        // On a wide screen the line runs from the middle outwards, so the cards run right to left.
+        onMove(getComputedStyle(e.currentTarget.parentElement!).direction === "rtl" ? -way : way);
+      }}
       className={`coach${selected ? " is-selected" : ""}${offered ? " is-asked" : ""}`}
       aria-pressed={offered ? undefined : selected}
       disabled={!!offered && unit.held === offered}
-      aria-label={offered ? `Give ${SNACKS[offered].name} to ${unit.name}${held ? `, and take ${held.name} back` : ""}` : `${unit.name}, ${unit.atk} attack, ${unit.hp} health${unit.charged ? ", Mega bar full" : ""}${held ? `, carrying ${held.name}` : ""}`}
+      aria-label={offered ? `Give ${SNACKS[offered].name} to ${unit.name}${held ? `, and take ${held.name} back` : ""}` : `${order} in line: ${unit.name}, ${unit.atk} attack, ${unit.hp} health${unit.charged ? ", Mega bar full" : ""}${held ? `, carrying ${held.name}` : ""}. Arrow keys move them along the line, or press two to swap`}
       onClick={onClick}
     >
       <small>{order}</small>
@@ -204,6 +214,50 @@ function CoachCard({
       <i className={held ? "is-full" : ""}>{held && <ItemIcon id={held.id} />}</i>
     </button>
   );
+}
+
+/** Sliding the cards along the line, as you can the Finiboos above them. */
+function useSlideCards(move: (from: number, to: number) => void) {
+  const held = useRef<{ card: HTMLElement; id: number; x: number; moved: boolean } | null>(null);
+  const slid = useRef(false);
+  const cards = (row: HTMLElement) => [...row.querySelectorAll<HTMLElement>(".coach")];
+  const drop = () => {
+    held.current?.card.style.removeProperty("translate");
+    held.current?.card.classList.remove("is-slid");
+    held.current = null;
+  };
+  return {
+    onPointerDown(e: React.PointerEvent<HTMLElement>) {
+      slid.current = false;
+      const card = (e.target as HTMLElement).closest<HTMLElement>(".coach:not(.is-asked)");
+      if (card && !held.current && e.button === 0) held.current = { card, id: e.pointerId, x: e.clientX, moved: false };
+    },
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      const h = held.current;
+      if (!h || h.id !== e.pointerId) return;
+      const dx = e.clientX - h.x;
+      if (!h.moved && Math.abs(dx) < 8) return;
+      if (!h.moved) e.currentTarget.setPointerCapture(e.pointerId);
+      h.moved = slid.current = true;
+      h.card.classList.add("is-slid");
+      h.card.style.translate = `${dx}px 0`;
+    },
+    onPointerUp(e: React.PointerEvent<HTMLElement>) {
+      const h = held.current;
+      if (!h || h.id !== e.pointerId) return;
+      const row = cards(e.currentTarget), from = row.indexOf(h.card), moved = h.moved;
+      drop();
+      if (!moved) return;
+      const away = (c: HTMLElement) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - e.clientX); };
+      move(from, row.reduce((best, c, i) => (away(c) < away(row[best]) ? i : best), from));
+    },
+    onPointerCancel: drop,
+    /** Letting go after a slide is not a press. */
+    onClickCapture(e: React.MouseEvent) {
+      if (slid.current) e.stopPropagation();
+      slid.current = false;
+    },
+  };
 }
 
 /** "Steps in: blocks 1 hit" reads "Blocks 1 hit". */
@@ -230,6 +284,19 @@ function CoachDetail({ unit, index }: { unit: DojoUnit; index: number }) {
   );
 }
 
+const WATCHED = "fini-dojo-watched";
+/** Remembers how far into a battle you got. A battle is known by the seed it began from. */
+function keepWatched(battle: number, at: number) {
+  try { localStorage.setItem(WATCHED, `${battle}:${at}`); } catch { /* it plays from the start next time */ }
+}
+function watchedTo(run: DojoRun): number {
+  if (run.phase !== "battle" || !run.battle || run.before === undefined) return 0;
+  const last = run.battle.frames.length - 1;
+  if (run.settled) return last;
+  const [battle, at] = (localStorage.getItem(WATCHED) ?? "").split(":").map(Number);
+  return battle === run.before && at > 0 ? Math.min(at, last) : 0;
+}
+const isEnd = (run: DojoRun, at: number) => run.phase === "battle" && at > 0 && at >= (run.battle?.frames.length ?? 0) - 1;
 const fightingLive = (run: DojoRun, at: number) => run.phase === "battle" && at < run.battle!.frames.length - 1;
 /** Extra seconds before a Mega lands, while you still have your big move. */
 const BREATH = 2;
@@ -367,6 +434,15 @@ function ItemGuide({ mine }: { mine: DojoUnit["family"][] }) {
     </>
   );
 }
+
+/** What a loss costs: the cup ends when they are gone. */
+const Hearts = ({ left, of }: { left: number; of: number }) => (
+  <div className="fight-hearts" role="img" aria-label={`${left} of ${of} hearts left`}>
+    {Array.from({ length: of }, (_, i) => (
+      <svg key={i} viewBox="0 0 24 24" className={i < left ? "is-on" : ""}><path d="M12 20.500 4.200 12.800a5 5 0 0 1 7.100-7.100l.7.800.7-.8a5 5 0 0 1 7.100 7.100Z" /></svg>
+    ))}
+  </div>
+);
 
 /** The whole system on one page, with your own families first. */
 function MatchupGuide({
@@ -510,7 +586,9 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
   const teamName = useTeamStore((s) => s.teamName);
   const { owner, cup, save, recordBattleResult, paid, unsaved, teamUps, daily, resting } = useDojoCareer();
   const [initial] = useState(() => newDojoRun(Math.floor(Math.random() * 2147483647), starters, names));
-  const compatible = cup && (!starters || starters.every((id) => yours(cup).some((u) => u.tokenId === id)));
+  // A cup that ended on an earlier visit has had its party.
+  const [past] = useState(() => (cup && (cup.phase === "won" || cup.phase === "lost") ? cup : null));
+  const compatible = cup && cup !== past && (!starters || starters.every((id) => yours(cup).some((u) => u.tokenId === id)));
   const [practice, practiceWith] = useState<Practice | null>(() => (port ? { run: initial, live: true } : null));
   const chosen = compatible ? cup : (resting[squadKey(initial)] ?? initial);
   /** A battle with a friend who is there now. */
@@ -560,8 +638,9 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
     meet(false);
     // Coming back from trying a lost battle again: that battle is over, so it doesn't play a second time.
     const back = !next && chosen.phase === "battle" ? chosen.battle : undefined;
-    setFrameIdx(back ? back.frames.length - 1 : 0);
-    setAgain(back ? "seen" : "no");
+    const at = back ? back.frames.length - 1 : next ? watchedTo(next.run) : 0;
+    setFrameIdx(at);
+    setAgain(isEnd(next?.run ?? chosen, at) ? "seen" : "no");
     expand(false);
     lift(null);
     practiceWith(next);
@@ -586,18 +665,15 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
     return () => window.removeEventListener("hashchange", open);
   }, []);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
-  // A battle already watched to the end opens on its result after a reload instead of replaying.
-  const watchedKey = run.battle && !live ? `fini-dojo-watched:${run.round}:${run.wins}:${run.battle.frames.length}` : "";
-  const [frameIdx, setFrameIdx] = useState(() =>
-    run.phase === "battle" && run.battle && localStorage.getItem(watchedKey) ? run.battle.frames.length - 1 : 0,
-  );
+  // Coming back to a battle carries on from where you were, or on its result if you saw the end.
+  const [frameIdx, setFrameIdx] = useState(() => (live ? 0 : watchedTo(run)));
+  const keeps = !live && (!practice || !!practice.daily) && run.phase === "battle" ? run.before : undefined;
   useEffect(() => {
-    if (run.phase === "battle" && run.battle && watchedKey && frameIdx >= run.battle.frames.length - 1)
-      localStorage.setItem(watchedKey, "1");
-  }, [run.phase, run.battle, frameIdx, watchedKey]);
+    if (keeps !== undefined) keepWatched(keeps, frameIdx);
+  }, [keeps, frameIdx]);
 
   /** The moment that decided it, shown once more after the last blow: not yet, now, or done. */
-  const [again, setAgain] = useState<"no" | "now" | "seen">(() => (frameIdx > 0 ? "seen" : "no"));
+  const [again, setAgain] = useState<"no" | "now" | "seen">(() => (isEnd(run, frameIdx) ? "seen" : "no"));
   const turn = useMemo(() => (run.phase === "battle" && run.battle ? turningPoint(run.battle) : null), [run.phase, run.battle]);
 
   const playing = run.phase === "battle" ? run.battle?.frames[frameIdx] : undefined;
@@ -661,6 +737,13 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
     }
   }
 
+  function moveUnit(from: number, to: number) {
+    if (run.phase !== "camp" || to < 0 || to >= run.team.length || to === from) return;
+    setSelectedSlot(null);
+    setRun(stepDojo(run, { type: "move", from, to }));
+  }
+  const slideCards = useSlideCards(moveUnit);
+
   function give(snack: SnackId, targetIndex: number) {
     const next = stepDojo(run, { type: "give", snack, targetIndex });
     if (next === run) return;
@@ -696,24 +779,14 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
   }
 
   /** The battle just lost, from the start, for nothing. */
-  const tryAgain = () => switchMode({ run: { ...run, phase: "camp", battle: undefined, big: undefined, seed: run.before! }, retry: true });
+  const tryAgain = () => switchMode({ run: { ...run, phase: "camp", battle: undefined, settled: undefined, big: undefined, seed: run.before! }, retry: true });
 
-  function advance() {
-    if (!run.battle) return;
-    if (live) return live.next();
-    if (practice?.daily && daily) {
-      const go = goOn({ ...daily, run });
-      save({ daily: go });
-      if (isOver(go)) useAccount.getState().addStars(DAILY_STARS[go.run.phase === "won" ? "won" : "lost"]);
-      switchMode({ run: go.run, daily: true });
-      return;
-    }
-    if (practice) {
-      switchMode(null);
-      return;
-    }
-    const next = stepDojo(run, { type: "continue" });
-    recordBattleResult(run, next);
+  /** Pays for a cup battle as soon as its result is up, so leaving then loses nothing. */
+  function settle(): DojoRun | null {
+    if (!run.battle || run !== useDojoCareer.getState().cup) return null;
+    if (run.settled) return run.settled;
+    const next = recordBattleResult(run, stepDojo(run, { type: "continue" }));
+    if (!next) return null;
     // Snacks are earned by playing: one per win, and a cup pays a big hamper plus gear.
     const pantry = useEnergy.getState();
     if (run.battle.outcome === "you") {
@@ -732,6 +805,26 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
       pantry.addGear(prize.gear);
     }
     if (next.phase === "lost") pantry.loseCup(starters ?? []);
+    return next;
+  }
+
+  function advance() {
+    if (!run.battle) return;
+    if (live) return live.next();
+    if (practice?.daily && daily) {
+      const go = goOn({ ...daily, run });
+      save({ daily: go });
+      if (isOver(go)) useAccount.getState().addStars(DAILY_STARS[go.run.phase === "won" ? "won" : "lost"]);
+      switchMode({ run: go.run, daily: true });
+      return;
+    }
+    if (practice) {
+      switchMode(null);
+      return;
+    }
+    const next = settle();
+    if (!next) return;
+    save({ cup: next });
     expand(false);
     setFrameIdx(0);
     setAgain("no");
@@ -861,6 +954,14 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
               ? "Scout their lineup, then choose your order"
               : `${teamName} vs ${run.rivalLabel}`;
 
+  const over = fighting && battleDone && beat.settled && again === "seen";
+  const paidNow = useRef(settle);
+  paidNow.current = settle;
+  const due = over && !practice && !live && !run.settled;
+  useEffect(() => {
+    if (due) paidNow.current();
+  }, [due]);
+
   if (ladder)
     return (
       <CupLadder
@@ -913,7 +1014,6 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
   /** Part of a cup, or a go at a battle from one. */
   const inCup = !practice || isDaily || !!practice.retry;
   const final = inCup && run.round >= TOTAL_ROUNDS;
-  const over = fighting && battleDone && beat.settled && again === "seen";
   const inHand = lifted === null ? undefined : run.bag[lifted];
   const stake = live
     ? liveTitle(live).text
@@ -951,10 +1051,7 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
           mode={run.phase === "battle" ? "battle" : "camp"}
           selectedSlot={selectedSlot}
           onSelectUnit={handleUnitClick}
-          onMoveUnit={(from, to) => {
-            setSelectedSlot(null);
-            setRun(stepDojo(run, { type: "move", from, to }));
-          }}
+          onMoveUnit={moveUnit}
           waving={live ? waving : undefined}
         />
       </Suspense>
@@ -973,6 +1070,7 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
             ))}
           </ol>
         )}
+        {!practice && <Hearts left={(over && run.settled ? run.settled : run).hearts} of={tournament.hearts} />}
         {live && <LiveScore score={live.score} />}
         {live?.here ? (
           <button type="button" className="fight-chip" onClick={() => { live.wave(); waveFrom("you"); }}>
@@ -1049,7 +1147,7 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
         <div className="fight-title is-big" role="status">
           <h1>{scored === "you" ? "You won!" : scored === "them" ? "They won" : "A draw"}</h1>
           <p>
-            {live ? (live.keen ? "Your friend is ready for the next one." : live.here ? "" : "Your friend has gone.") : practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run, shareFor(run, paid))} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
+            {live ? (live.keen ? "Your friend is ready for the next one." : live.here ? "" : "Your friend has gone.") : practice ? (isDaily ? (final ? "" : "On to the next one.") : practice.retry ? "Nothing won, something learned." : "Good practice.") : `+${starsForBattle(run, shareFor(run.settled ?? run, paid))} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
           </p>
           {turn && <p className="is-turn">Where it turned: {turn.line}</p>}
         </div>
@@ -1063,7 +1161,7 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
           {!practice && !recap && <BattleBud team={run.team} moment={scored === "you" ? "won" : "lost"} />}
           {scored === "them" && !isDaily && !live && run.before !== undefined && (
             <button type="button" className="fb-button is-star" onClick={practice && !practice.retry ? () => setRun({ ...run, phase: "camp", battle: undefined, big: undefined, seed: run.before! }) : tryAgain}>
-              Try that battle again
+              Try again for practice
             </button>
           )}
           <button type="button" className={`fb-button ${live ? "is-star" : "fb-button--light"}`} onClick={advance}>
@@ -1179,9 +1277,9 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
               </button>
             </div>
           )}
-          <div className="coach-row">
+          <div className="coach-row" {...slideCards}>
             {run.team.map((u, i) => (
-              <CoachCard key={u.tokenId} unit={u} order={["1st", "2nd", "3rd"][i]} selected={selectedSlot === i} offered={inHand} onClick={() => handleUnitClick(i)} />
+              <CoachCard key={u.tokenId} unit={u} order={["1st", "2nd", "3rd"][i]} selected={selectedSlot === i} offered={inHand} onClick={() => handleUnitClick(i)} onMove={inHand ? undefined : (by) => moveUnit(i, i + by)} />
             ))}
             {known.map(({ at: i, t }) => (
               <div key={t.id} className={`coach-pair is-${i}`}>

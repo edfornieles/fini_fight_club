@@ -397,7 +397,8 @@ export function PaintedMeadow({ phase, light = false, shade = "#ffffff", gust = 
   useEffect(() => () => backdrop.dispose(), [backdrop]);
   useEffect(() => () => ground.dispose(), [ground]);
   const wind = useRef<WindRef>({ value: 0 });
-  useFrame(({ clock }) => { wind.current.value = clock.elapsedTime; });
+  const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  useFrame(({ clock }) => { if (!still) wind.current.value = clock.elapsedTime; });
   const tint = useMemo(() => "#" + new Color(PAINT[phase].tint).multiply(new Color(shade)).getHexString(), [phase, shade]);
   return (
     <>
