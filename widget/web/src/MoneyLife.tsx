@@ -1,4 +1,4 @@
-/** Your money, as a garden your Finiboo looks after. Seven plants are the last seven days and a string of lanterns is the last month.
+/** Your money, as a garden your Finiboo looks after. Seven flowers are the last seven days, and their heights are its graph.
  *  Today's plant stands right beside it, still as it was yesterday; then the price arrives, and it sees what happened.
  *  Tap a plant and it rustles; tap the can and it waters. */
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -7,11 +7,10 @@ import { type PointLight, Vector3 } from "three";
 import type { Gust } from "../../../src/components/three/PaintedMeadow";
 import { Can, type CanPose } from "../../../src/components/three/money/Can";
 import { Drift, type Drifting } from "../../../src/components/three/money/Drift";
-import { Lanterns } from "../../../src/components/three/money/Lanterns";
 import { days, FEELS, litBy, type Money } from "../../../src/components/three/money/moods";
 import { Brood, Fireworks } from "../../../src/components/three/money/Sky";
 import { Tears } from "../../../src/components/three/money/Tears";
-import { Border, Plants, type Today } from "../../../src/components/three/money/Plants";
+import { LongGrass, Plants, type Today } from "../../../src/components/three/money/Plants";
 import { Blooms } from "../../../src/components/three/weather/AtLast";
 import { Mist, type PuffApi, Puffs } from "../../../src/components/three/weather/kit";
 import { Starry } from "../../../src/components/three/weather/Starry";
@@ -75,7 +74,7 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
   /** The loss is a really big one. */ tears: boolean; who: number; /** You have hold of its paw. */ held: boolean; /** Told while it needs somebody. */ upset: MutableRefObject<boolean>; /** How many times it has been stroked. */ soothed: MutableRefObject<number> }) {
   const { actor, phase, holding, tucked, still, living, burst, sees, money, series, gust, company, onSeen, tears, who, held, upset, soothed } = life, day = `${who} ${new Date().toDateString()}`, [better, setBetter] = useState(() => eased.has(day)), weeps = tears && !better, is = weeps ? WEEPS : LIVING[money], dark = isDark(phase), lit = litBy(money, phase);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null);
-  const week = useMemo(() => days(series), [series]), month = useMemo(() => series.slice(-22), [series]);
+  const week = useMemo(() => days(series), [series]);
   const today = useRef<Today>({ root: new Vector3(0.9, 0, 0.06), head: new Vector3(0.9, 1, 0.1), lift: 0, nudge: () => {}, told: false, wet: 0 });
   const can = useRef<CanPose>({ grip: new Vector3(...REST), tip: 0, shown: true }), fly = useRef<Flight>({ to: new Vector3(1.6, 2, 0), sits: false });
   const flow = useRef(0), cheek = useCallback((side: "L" | "R", out: Vector3) => actor.current?.cheek(side, out) ?? false, [actor]);
@@ -259,9 +258,8 @@ export function MoneyLife(life: Life & { money: Money; series: number[]; gust: G
       {money === "rebound" && <Blooms time={time} />}
       {money === "bigup" && dark && !quiet && <Fireworks time={time} from={show} />}
       {is.drift && <Drift key={is.drift} what={is.drift} time={time} gust={gust} lit={lit} calm={quiet || money === "swing" || (money === "bigup" && dark)} />}
-      <Border x={life.empty ? 0.7 : 0} money={money} phase={phase} time={time} gust={gust} />
-      {!life.empty && <>{location.search.includes("garden=old") && <Lanterns month={month} money={money} phase={phase} time={time} gust={gust} lit={lit} />}
-      <Plants days={week} money={money} phase={phase} time={time} gust={gust} today={today} onTouch={touched} />
+      <LongGrass x={life.empty ? 0.7 : 0} money={money} phase={phase} time={time} gust={gust} />
+      {!life.empty && <><Plants days={week} money={money} phase={phase} time={time} gust={gust} today={today} onTouch={touched} />
       <Can pose={can} onto={today} onDrop={wet} /></>}
       <mesh position={[REST[0], 0.2, REST[2] + 0.1]} visible={false} onPointerDown={(e) => { e.stopPropagation(); sound.clank(); if (free && !company && today.current.told) play(WATERS); }}><sphereGeometry args={[0.22, 8, 6]} /></mesh>
       {tears && !life.empty && <Tears flow={flow} cheek={cheek} onLand={sound.tear} />}

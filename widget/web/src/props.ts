@@ -197,6 +197,31 @@ export function flower(petal: string, big: number, tall: number, bend = 0) {
   const long = Math.min(0.24, 0.1 + tall * 0.12);
   return group([0, 0, 0], m(tube(0.018, [0, 0, 0], [bend * tall * 0.05, tall * 0.5, 0], [bend * tall * 0.45, tall * (0.95 - Math.abs(bend) * 0.1), 0], top), "#4fa257"), leaf(tall * 0.3, 1, long), leaf(tall * 0.44, -1, long * 0.92), ...(tall > 1 ? [leaf(tall * 0.62, 1, long * 0.8), leaf(tall * 0.2, -1, long * 1.1)] : []), head);
 }
+/** The flower of the money garden: six petals that make one cup. `open` 0 is a bud and 1 is wide open; `bend` hangs its head to the side. */
+function tulip(big: number, tall: number, bend = 0, open = 0.8) {
+  const at: number[] = [], paint: number[] = [], idx: number[] = [], deep = new Color("#f4557f"), pale = new Color("#ff8aa6"), c = new Color(), NU = 10, NV = 8, long = big * 1.9;
+  for (let n = 0; n < 6; n++) {
+    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
+      const u = i / NU, w = (j / NV) * 2 - 1, a = (n / 3 + (n > 2 ? 1 / 6 : 0)) * Math.PI * 2 + w * 1.02 * Math.sqrt(Math.max(0, 1 - u ** 3.5));
+      const r = long * (0.36 * Math.sin(Math.PI * Math.min(u * 0.84 + 0.06, 1) ** 0.72) + (open - 0.62) * 0.3 * u ** 3) * (n > 2 ? 0.93 : 1);
+      at.push(Math.cos(a) * r, long * u * (n > 2 ? 0.96 : 1), Math.sin(a) * r);
+      c.lerpColors(deep, pale, Math.min(1, u * 1.5)).multiplyScalar(n > 2 ? 1.08 : 1.2);
+      paint.push(c.r, c.g, c.b);
+    }
+    const o = n * (NU + 1) * (NV + 1);
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const q = o + i * (NV + 1) + j; idx.push(q, q + NV + 1, q + 1, q + 1, q + NV + 1, q + NV + 2); }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(paint), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const top: V3 = [bend * tall * 0.5, tall * (1 - Math.abs(bend) * 0.16), 0], head = group(top, m(g, leafy));
+  head.name = "bloom";
+  head.rotation.set(0.12, 0, -bend * 1.5);
+  const leaf = (k: number, y: number, size: number) => { const l = blades("#4fa24f", "#9ad672", [{ spin: 0, long: size, wide: size * 0.17, out: 1.2, curl: 0.35, from: 0, lift: 0 }]); l.position.set(k * 0.01, y, 0.02); l.rotation.set(-0.5, 0, Math.PI / 2 - k * 0.42); return l; };
+  return group([0, 0, 0], m(tube(0.017, [0, 0, 0], [0, tall * 0.4, 0], [bend * tall * 0.16, tall * 0.8, 0], top), "#63b257"), leaf(1, 0.01, Math.min(0.62, tall * 0.62)), leaf(-1, 0, Math.min(0.5, tall * 0.5)), head);
+}
 const nodding = (g: Object3D, u: number) => { g.rotation.z = wobble(u) * 0.05; };
 const pot = (...grown: Object3D[]) => group([0, 0.33, 0.5],
   m(lathe([[0, -0.13], [0.11, -0.13], [0.155, 0.08], [0.18, 0.08], [0.185, 0.14], [0.15, 0.145], [0.14, 0.1], [0, 0.1]]), "#e07a4b"), m(rod(0.145, 0.02), "#6b452f", [0, 0.11, 0]), ...grown.map((o) => { o.position.y = 0.11; return o; }));
@@ -335,13 +360,13 @@ const P = {
   kite: { on: "left", make: kite, tick: (o, u) => { o.rotation.z = wobble(u) * 0.07; } },
   trophy: { on: "chest", make: trophy, left: [0.27, 0.2, 0], right: [-0.27, 0.2, 0] },
   football: { on: "ground", make: () => group([-0.62, 0.2, 0.35], football()), tick: (o, u) => { o.rotation.z = wobble(u) * 0.12; } },
-  bloom: { on: "ground", make: () => { const o = pot(flower("#ffc629", 0.25, 0.62)); o.position.set(-0.86, 0.13, 0.1); return o; } },
-  giant: { on: "ground", make: () => group([0.6, 0, -0.1], flower("#ffc629", 0.29, 1.35)), tick: nodding },
+  bloom: { on: "ground", make: () => { const o = pot(tulip(0.17, 0.58, 0, 1)); o.position.set(-0.86, 0.13, 0.1); return o; } },
+  giant: { on: "ground", make: () => group([0.6, 0, -0.1], tulip(0.24, 1.2, 0, 1)), tick: nodding },
   can: { on: "right", make: () => group([0, -0.06, 0.05], can()), tick: nodding },
   sprout: { on: "chest", make: () => pot(group([0, 0, 0], m(tube(0.016, [0, 0, 0], [0.01, 0.08, 0], [0, 0.16, 0]), "#5cb85f"), ...[-1, 1].map((k) => m(ball(1), "#7bd07a", [k * 0.075, 0.18, 0], [0, 0, k * 0.5], [0.085, 0.022, 0.05])))), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
-  droop: { on: "chest", make: () => pot(flower("#ffc23a", 0.18, 0.3, 0.72)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
-  rocky: { on: "chest", make: () => pot(flower("#ffc629", 0.17, 0.4)), left: [0.19, 0, 0], right: [-0.19, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.32; } },
-  bud: { on: "ground", make: () => { const o = pot(flower("#e8a9c4", 0.13, 0.5, 0.35)); o.position.set(0.8, 0.13, 0.1); return o; } },
+  droop: { on: "chest", make: () => pot(tulip(0.12, 0.34, 0.75, 0.3)), left: [0.19, 0, 0], right: [-0.19, 0, 0] },
+  rocky: { on: "chest", make: () => pot(tulip(0.13, 0.36)), left: [0.19, 0, 0], right: [-0.19, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.32; } },
+  bud: { on: "ground", make: () => { const o = pot(tulip(0.13, 0.46, 0.2, 0.2)); o.position.set(0.8, 0.13, 0.1); return o; } },
   gamepad: { on: "chest", make: gamepad, left: [0.23, -0.02, -0.03], right: [-0.23, -0.02, -0.03], tick: (o, u) => { o.rotation.z = wobble(u) * 0.1; } },
   knight: { on: "chest", make: () => knight(GOLD), left: [0.17, 0.02, 0], right: [-0.17, 0.02, 0] },
   pawn: { on: "chest", make: pawn, left: [0.12, 0, 0], right: [-0.12, 0, 0] },

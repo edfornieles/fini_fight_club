@@ -12,20 +12,19 @@ export type Feel = {
   /** Multiplied over the painted place. */
   shade: Record<DayPhase, string>;
   /** 0 a breeze, 1 a gale. */ gust: number;
-  /** How far every flower hangs its head, and how open it is. */ droop: number; open: number;
   /** Heaped cloud over the painted sky: high, low, and what gets through it. */ cloud?: Record<DayPhase, [string, string, string]>;
   /** Light on the Finiboo itself. */ glow: [colour: string, power: number];
 };
 const FAIR = { day: "#ffffff", dusk: "#ffffff", night: "#ffffff" };
 export const FEELS: Record<Money, Feel> = {
-  bigup: { shade: { day: "#fff4d2", dusk: "#fff0dc", night: "#e6e0ff" }, gust: 0.04, droop: -0.12, open: 1.12, glow: ["#ffd27a", 0.8] },
-  up: { shade: FAIR, gust: 0, droop: 0, open: 1, glow: ["#fff0c4", 0.6] },
-  level: { shade: { day: "#f3f5f4", dusk: "#f4ecf4", night: "#f0f2ff" }, gust: 0, droop: 0.1, open: 0.8, glow: ["#eef4ff", 0.25] },
-  down: { shade: { day: "#d5dbea", dusk: "#d8cbe0", night: "#c3cbea" }, gust: 0.16, droop: 0.55, open: 0.62, cloud: { day: ["#93a6cb", "#d3dcec", "#fff6e2"], dusk: ["#8d79b0", "#e0acbb", "#ffe0bd"], night: ["#1e2b5c", "#47599a", "#a9b9ea"] }, glow: ["#c9d8ff", 0.3] },
-  bigdown: { shade: { day: "#a9b3d2", dusk: "#ab98c6", night: "#97a3cf" }, gust: 0.82, droop: 1.05, open: 0.4, cloud: { day: ["#525f8c", "#8f9cc0", "#ffe9c4"], dusk: ["#5a4682", "#a87aa0", "#ffc39c"], night: ["#121b41", "#313f74", "#8c9dd8"] }, glow: ["#ffd9a8", 0.75] },
-  rebound: { shade: { day: "#fffaf0", dusk: "#fff4ea", night: "#f2f0ff" }, gust: 0.06, droop: 0, open: 1.05, glow: ["#ffe2a4", 0.6] },
-  swing: { shade: { day: "#ecf0ee", dusk: "#ecdeea", night: "#d5dcf6" }, gust: 0.4, droop: 0.2, open: 0.85, glow: ["#fff0d6", 0.35] },
-  shut: { shade: { day: "#eee9f6", dusk: "#f0e2ee", night: "#e4e6ff" }, gust: 0, droop: 0.34, open: 0.3, glow: ["#ffd9a0", 0.6] },
+  bigup: { shade: { day: "#fff4d2", dusk: "#fff0dc", night: "#e6e0ff" }, gust: 0.04, glow: ["#ffd27a", 0.8] },
+  up: { shade: FAIR, gust: 0, glow: ["#fff0c4", 0.6] },
+  level: { shade: { day: "#f3f5f4", dusk: "#f4ecf4", night: "#f0f2ff" }, gust: 0, glow: ["#eef4ff", 0.25] },
+  down: { shade: { day: "#d5dbea", dusk: "#d8cbe0", night: "#c3cbea" }, gust: 0.16, cloud: { day: ["#93a6cb", "#d3dcec", "#fff6e2"], dusk: ["#8d79b0", "#e0acbb", "#ffe0bd"], night: ["#1e2b5c", "#47599a", "#a9b9ea"] }, glow: ["#c9d8ff", 0.3] },
+  bigdown: { shade: { day: "#a9b3d2", dusk: "#ab98c6", night: "#97a3cf" }, gust: 0.82, cloud: { day: ["#525f8c", "#8f9cc0", "#ffe9c4"], dusk: ["#5a4682", "#a87aa0", "#ffc39c"], night: ["#121b41", "#313f74", "#8c9dd8"] }, glow: ["#ffd9a8", 0.75] },
+  rebound: { shade: { day: "#fffaf0", dusk: "#fff4ea", night: "#f2f0ff" }, gust: 0.06, glow: ["#ffe2a4", 0.6] },
+  swing: { shade: { day: "#ecf0ee", dusk: "#ecdeea", night: "#d5dcf6" }, gust: 0.4, glow: ["#fff0d6", 0.35] },
+  shut: { shade: { day: "#eee9f6", dusk: "#f0e2ee", night: "#e4e6ff" }, gust: 0, glow: ["#ffd9a0", 0.6] },
 };
 export const moneyShade = (m: Money, phase: DayPart) => blend({ day: { c: FEELS[m].shade.day }, dusk: { c: FEELS[m].shade.dusk }, night: { c: FEELS[m].shade.night } }, phase).c;
 /** Things standing in the garden are lit by its hour. */
