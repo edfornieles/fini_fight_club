@@ -55,8 +55,8 @@ export interface DojoUnit {
   fill?: number;
   /** The held item was triggered this battle and will be consumed after it ends. */
   spent?: boolean;
-  /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. */
-  special?: "bubble" | "rainbow" | "crown";
+  /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. Marxboo has his own, Fair Shares. */
+  special?: "bubble" | "rainbow" | "crown" | "share";
   /** A boss's one rule of its own. See bosses.ts. */
   rule?: BossRule;
   /** Starts the next battle with a full Mega bar. */
@@ -124,6 +124,8 @@ export interface DojoFrame {
   uses?: ItemUse[];
   /** Two neighbours doing something together. It has the beat to itself. */
   teamUp?: { side: "you" | "them"; id: TeamUpId; front: number; back: number };
+  /** A power only this Finiboo has, with the beat to itself. */
+  own?: { side: "you" | "them"; tokenId: number; name: string; does: string };
   /** Finis that have just stepped in and are using their entrance move. */
   entrants?: { tokenId?: number; side: "you" | "them"; name: string }[];
 }

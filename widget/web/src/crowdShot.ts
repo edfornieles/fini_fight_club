@@ -2,7 +2,7 @@
  *  never reached in the app. The layout is SHEET in football/Crowd.tsx. */
 import { AmbientLight, AnimationMixer, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, WebGLRenderer } from "three";
 import { POSES_DOWN, SHEET } from "../../../src/components/three/football/Crowd";
-import { roster } from "../../../src/game/run/roster";
+import { ordinary } from "../../../src/game/run/roster";
 import { MOOD_CLIP, SCARF } from "./clips";
 import { type FaceName, finiBody, fit, measure, move, wear } from "./models";
 
@@ -17,7 +17,7 @@ export function crowdShot() {
     gl.setSize(big, big, false);
     const camera = new OrthographicCamera(-view / 2, view / 2, view - foot, -foot, 0.1, 30), clips = await Promise.all(STANDS.map((s) => move(s.clip)));
     camera.position.z = 10;
-    for (const [i, { tokenId }] of roster.entries()) {
+    for (const [i, { tokenId }] of ordinary.entries()) {
       const body = await finiBody(tokenId), scene = new Scene(), sun = new DirectionalLight("#fff6e8", 1.95), rim = new DirectionalLight("#ffe9c9", 1.1), mixer = new AnimationMixer(body);
       sun.position.set(-3, 6.5, 6);
       rim.position.set(4.5, 3.2, -3.5);

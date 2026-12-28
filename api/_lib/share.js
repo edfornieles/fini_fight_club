@@ -4,6 +4,9 @@
  * list in step with the game's roster.
  */
 
+/** New specials, numbered after the original 10,000. Never a Fini of the day. */
+export const NEW_SPECIALS = { 11818: "Marxboo" };
+
 /** tokenId → [name, a line for Fini of the day] */
 export const FINIS = {
   1077: ["Pip", "Guarding the biscuit tin. Nobody asked, but somebody has to."],
@@ -47,11 +50,14 @@ const PAGES = {
 };
 
 const TEAM =
-  /^v1(?:[.~]\d{1,4}\.[1-9]\d?\.[1-9]\d?\.[a-z_]{1,24}\.[123]\.(?:-|[a-z_]{1,24})){3}$/;
+  /^v1(?:[.~]\d{1,5}\.[1-9]\d?\.[1-9]\d?\.[a-z_]{1,24}\.[123]\.(?:-|[a-z_]{1,24})){3}$/;
+
+/** What anyone in the game is called, or undefined. */
+export const nameOf = (id) => (Object.hasOwn(FINIS, id) ? FINIS[id][0] : Object.hasOwn(NEW_SPECIALS, id) ? NEW_SPECIALS[id] : undefined);
 
 /** Three different Finis we have pictures of, or null. */
 export function trio(ids) {
-  return ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => Object.hasOwn(FINIS, id))
+  return ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => nameOf(id))
     ? ids
     : null;
 }
@@ -67,7 +73,7 @@ export function readShare(params) {
   const code = params.get("code") ?? "";
   const team = teamIds(code);
   if (team) {
-    const names = team.map((id) => FINIS[id][0]);
+    const names = team.map(nameOf);
     return {
       ids: team,
       title: "Can you beat this team?",
@@ -99,10 +105,10 @@ export function readShare(params) {
   if (params.has("visit")) {
     // Only which Fini it is. The note stays after the # and never reaches us.
     const id = params.get("visit") ?? "";
-    const known = Object.hasOwn(FINIS, id);
+    const known = nameOf(id);
     return {
       ids: [known ? id : "1207"],
-      title: known ? `${FINIS[id][0]} is at your door` : "A Finiboo is at your door",
+      title: known ? `${known} is at your door` : "A Finiboo is at your door",
       text: "They've brought you a note.",
       to: "/visit",
       query: known ? "visit=" + id : "",
@@ -112,8 +118,8 @@ export function readShare(params) {
   }
   // The rest are ordinary pages of the site. vercel.json sends only chat apps here, never people.
   const fini = params.get("fini") ?? "";
-  if (Object.hasOwn(FINIS, fini)) {
-    return { ids: [fini], title: `This is ${FINIS[fini][0]}`, text: FINIS[fini][1], to: "/fini/" + fini, query: "fini=" + fini, stay: true };
+  if (nameOf(fini)) {
+    return { ids: [fini], title: `This is ${nameOf(fini)}`, text: FINIS[fini]?.[1] ?? "Open a free pack and see who you get.", to: "/fini/" + fini, query: "fini=" + fini, stay: true };
   }
   const page = params.get("page") ?? "";
   if (Object.hasOwn(PAGES, page)) return { ...PAGES[page], to: "/" + page, query: "page=" + page, stay: true };

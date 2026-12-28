@@ -13,13 +13,14 @@ import type { Act } from "../components/cards/SwapFx";
 import { flyTo, SwapTray } from "../components/cards/SwapTray";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
 import { ELEMENTS, elementsOf } from "../world/cards";
-import { roster, type Fini } from "../game/run/roster";
+import { ordinary, roster, type Fini } from "../game/run/roster";
 import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { displayFiniName } from "../state/finiNamesStore";
 import { offerFromHash, offerLink, type Offer } from "../state/tradeLinks";
 import { rarityForFini } from "../lib/packRarity";
 import { askTrade, closeOffer, openOffer, sendTrade, useTradeMat } from "../state/tradeMat";
+import { everyone, useVisitors } from "../state/visitors";
 import { SignInDialog } from "../components/SignInDialog";
 import "../styles/finiboo.css";
 import "./collection.css";
@@ -243,9 +244,10 @@ export function TradePage() {
     else toTop();
   }
 
+  const out = useVisitors();
   const nameOf = (id: number) => { const f = byId.get(id); return f ? displayFiniName(f) : ""; };
   // Somebody to show to a person who can't swap yet.
-  const lovely = roster.find((f) => !owned.includes(f.tokenId))?.tokenId ?? roster[0].tokenId;
+  const lovely = ordinary.find((f) => !owned.includes(f.tokenId))?.tokenId ?? roster[0].tokenId;
   if (!starters)
     return (
       <main className="cards-page swap-page">
@@ -370,7 +372,7 @@ export function TradePage() {
       {choosing && (
         <SwapTray side={side} onSide={setSide} chosen={side ? want : give} onPick={(id, card) => void pick(id, card)}
           empty={side ? "You have everyone there is." : "Nobody to give yet. Your favourite always stays with you, so open another pack first."}
-          choices={side ? roster.filter((f) => !owned.includes(f.tokenId)).map((fini) => ({ fini })) : offerable.map((fini) => ({ fini, not: waiting.some((o) => o.give === fini.tokenId) ? "Offered" : undefined }))} />
+          choices={side ? everyone(out, (id) => owned.includes(id)).filter((f) => !owned.includes(f.tokenId)).map((fini) => ({ fini })) : offerable.map((fini) => ({ fini, not: waiting.some((o) => o.give === fini.tokenId) ? "Offered" : undefined }))} />
       )}
       {!sure && (mine.length > 0 || mat.activity.length > 0) && (
         <div className="swap-after">

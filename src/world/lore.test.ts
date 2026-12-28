@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roster } from "../game/run/roster";
+import { ordinary } from "../game/run/roster";
 import type { DiaryEntry } from "../lib/moodSources";
 import { inOrder, loreOf, pageAbout, pagesAbout, retold } from "./lore";
 
@@ -7,9 +7,9 @@ const rain = (day: number): DiaryEntry => ({ when: `Day ${day}`, emoji: "", text
 
 describe("the words on a Finiboo's page", () => {
   it("has something of its own to say about every one of them", () => {
-    const all = roster.map((f) => loreOf(f.tokenId, f.family, f.name));
-    expect(new Set(all).size).toBe(roster.length);
-    roster.forEach((f, i) => expect(all[i], f.name).toContain(f.name)); // so it follows a new name
+    const all = ordinary.map((f) => loreOf(f.tokenId, f.family, f.name));
+    expect(new Set(all).size).toBe(ordinary.length);
+    ordinary.forEach((f, i) => expect(all[i], f.name).toContain(f.name)); // so it follows a new name
     expect(loreOf(4321, undefined, "Finiboo 4321")).toContain("4321");
   });
   it("writes the same page about the same day, and keeps what really happened", () => {

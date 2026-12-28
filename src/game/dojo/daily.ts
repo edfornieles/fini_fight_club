@@ -1,7 +1,7 @@
 /** The cup of the day: the same three, the same basket and the same rivals for everyone, and one go at it. */
 import { createRng } from "../rng";
 import { BROKEN } from "../meet";
-import { roster } from "../run/roster";
+import { ordinary } from "../run/roster";
 import { bossFor } from "./bosses";
 import { newDojoRun, resolveDojoBattle, SNACK_LIST, stepDojo, BAG_SIZE } from "./index";
 import { cups } from "./ladder";
@@ -28,7 +28,7 @@ function matters(run: DojoRun): number {
 export function dailyCup(day: string): DojoRun {
   const n = dayNumber(day);
   const rng = createRng(n * 7919 + 17);
-  const cast = roster.filter((f) => f.tokenId !== BROKEN && f.tokenId !== bossFor(cups[n % 3].id).unit.tokenId).map((f) => f.tokenId);
+  const cast = ordinary.filter((f) => f.tokenId !== BROKEN && f.tokenId !== bossFor(cups[n % 3].id).unit.tokenId).map((f) => f.tokenId);
   // A few possible days, and the one where the order matters most.
   const [best] = Array.from({ length: 5 }, () => {
     const three: number[] = [];

@@ -1,0 +1,13 @@
+/* The visitor's own page in the binder, in the red of the flag over the crowd. */
+.visitor { display: grid; grid-template-columns: min(38%, 400px) minmax(0, 620px); justify-content: center; align-items: center; gap: clamp(32px, 6vw, 96px); padding: 88px var(--in, 40px) 96px; background: #b3202c; color: #fff; scroll-margin-top: 64px; }
+.visitor__card .fc { width: 100%; }
+.cards-page .visitor h2 { font-size: clamp(40px, 5.2vw, 80px); letter-spacing: -0.045em; line-height: 0.92; }
+.visitor__words > p { margin-top: 20px; max-width: 26em; font-size: 19px; font-weight: 500; }
+.visitor__words > .visitor__left { width: max-content; margin: 0 0 18px; padding: 6px 14px; border-radius: 9px; background: var(--fb-star); color: var(--fb-ink); font-weight: 700; }
+.visitor__words > .fb-button { margin-top: 28px; }
+
+@media (max-width: 820px) {
+  .visitor { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px var(--in, 20px) 56px; }
+  .visitor__card { width: min(240px, 66vw); margin: 0 auto; }
+  .visitor__words > .fb-button { width: 100%; }
+}

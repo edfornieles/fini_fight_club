@@ -40,7 +40,7 @@ import { familyColor } from "../../lib/familyTheme";
 import { teamUp } from "../../game/dojo/teamups";
 import { familyMultiplier } from "../../game/dojo/matchups";
 import { Impact, Rays } from "./Magic";
-import { stunt, TeamUpShow } from "./TeamUpShow";
+import { ShareShow, stunt, TeamUpShow } from "./TeamUpShow";
 import { Fireworks, StringLights } from "./weather/Seasons";
 import { EAT } from "../../lib/finiAssets";
 
@@ -350,7 +350,7 @@ function ArenaFighter({
     m.gesture = ATTACKS[unit.family].gesture;
     m.acts = campMode ? [] : acts;
     m.takes = campMode ? [] : takes;
-    m.flourish = !!show || (entering && !acts.length);
+    m.flourish = !!show || (isFront && beat.frame.own?.tokenId === unit.tokenId && beat.frame.own.side === side) || (entering && !acts.length);
     m.bowing = intro;
     m.dizzy = ko;
     m.ready = isFront && !campMode;
@@ -526,6 +526,12 @@ function TeamUpAt({ up, start }: { up: NonNullable<DojoFrame["teamUp"]>; start: 
   const { tall } = useStaging(false);
   const at = (side: Side, index: number): [number, number, number] => { const [x, z] = spotFor(side, index, false, tall); return [x, 0, z]; };
   return <TeamUpShow id={up.id} start={start} front={at(up.side, 0)} back={at(up.side, HELPING)} foe={at(up.side === "you" ? "them" : "you", 0)} still={calmMotion()} />;
+}
+
+function ShareAt({ side, start }: { side: Side; start: DojoBeat["start"] }) {
+  const { tall } = useStaging(false);
+  const at = (s: Side): [number, number, number] => { const [x, z] = spotFor(s, 0, false, tall); return [x, 0, z]; };
+  return <ShareShow start={start} front={at(side)} foe={at(side === "you" ? "them" : "you")} still={calmMotion()} />;
 }
 
 /** Rays turning behind whoever won. */
@@ -721,7 +727,7 @@ export default function DojoArena3D({
           impactKey={landed ? `${frameIdx}-${landed}` : ""}
           power={hits[landed - 1] && windsUp(hits[landed - 1]) ? 2.4 : 1}
           winner={done && outcome !== "draw" ? outcome : null}
-          pair={!isCamp && frame.teamUp ? { side: frame.teamUp.side, aimed: !!teamUp(frame.teamUp.id).hurt } : null}
+          pair={!isCamp && frame.teamUp ? { side: frame.teamUp.side, aimed: !!teamUp(frame.teamUp.id).hurt } : !isCamp && frame.own ? { side: frame.own.side, aimed: true } : null}
         />
         {isCamp && onMoveUnit && <Finger along={along} />}
         {isCamp && <Opposite you={line} them={frame.them} />}
@@ -730,6 +736,7 @@ export default function DojoArena3D({
           {fighters("them", shown.them)}
         </Formation>
         {!isCamp && frame.teamUp && <TeamUpAt key={frameIdx} up={frame.teamUp} start={start} />}
+        {!isCamp && frame.own && <ShareAt key={`own-${frameIdx}`} side={frame.own.side} start={start} />}
         <FiniFaces shooters={shooters} onFace={onFace} />
         {hits.map((h, i) => {
           const side: Side = h.targetSide === "you" ? "them" : "you";

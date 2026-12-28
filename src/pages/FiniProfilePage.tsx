@@ -47,7 +47,7 @@ const FED: Record<SnackKind, string> = {
 
 export function FiniProfilePage() {
   const tokenId = Number(useParams().tokenId);
-  if (!Number.isInteger(tokenId) || tokenId <= 0 || tokenId > 10_000) return <Navigate to="/collection" replace />;
+  if (!Number.isInteger(tokenId) || tokenId <= 0 || (tokenId > 10_000 && !roster.some((f) => f.tokenId === tokenId))) return <Navigate to="/collection" replace />;
   return <Known key={tokenId} tokenId={tokenId} />;
 }
 
