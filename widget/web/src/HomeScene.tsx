@@ -146,12 +146,14 @@ export function HomeScene({ fini, mood, source, sky: above, series: told, game: 
     meal.pos.copy(foods.current[kind]!.position);
     sound.swish();
     haptic("click");
-    const move = (ev: PointerEvent) => { const p = at(ev.clientX, ev.clientY); if (p) meal.pos.set(p.x, Math.max(0.2, p.y + 0.18), p.z); };
-    const up = () => {
+    const x0 = e.nativeEvent.clientX, y0 = e.nativeEvent.clientY;
+    let tap = true; // pressed and let go in one place: it goes to the one who lives here
+    const move = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) tap = false; const p = at(ev.clientX, ev.clientY); if (p) meal.pos.set(p.x, Math.max(0.2, p.y + 0.18), p.z); };
+    const up = (ev: PointerEvent) => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", up);
-      const a = nearest(meal.pos);
+      const a = tap && ev.type === "pointerup" ? actor.current : nearest(meal.pos);
       meal.held = meal.near = null;
       for (const x of [actor.current, guestActor.current]) { x?.look(null); x?.face(null); }
       if (!a) return;
