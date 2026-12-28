@@ -1,6 +1,5 @@
-import { baseUnit, MOVE_LIST, SNACK_LIST, newDojoRun, type DojoRun, type DojoUnit } from "./index";
+import { baseUnit, MOVE_LIST, SNACK_LIST, type DojoRun, type DojoUnit } from "./index";
 import { roster } from "../run/roster";
-import { createRng } from "../rng";
 
 // No player identifiers, custom names, save files or executable effects in links.
 // Friendlies are unranked. Only the local Cup can award career progress.
@@ -42,19 +41,6 @@ export function readSnapshot(value: string): DojoUnit[] | null {
   return units;
 }
 
-export function weekOf(now = new Date()) {
-  const monday = new Date(now);
-  monday.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 6) % 7));
-  return monday.toISOString().slice(0, 10);
-}
-export function weekly(week: string) {
-  const seed = Number(week.replaceAll("-", ""));
-  const challenge = newDojoRun(seed);
-  const rng = createRng(seed);
-  const bag: DojoRun["bag"] = [];
-  while (bag.length < 3) bag.push(rng.pick(SNACK_LIST.filter((x) => !bag.includes(x.id))).id);
-  return { ...challenge, rivalLabel: "Meadow Monday", bag };
-}
 export function friendly(cup: DojoRun, code: string): DojoRun | null {
   const rival = readSnapshot(code);
   if (!rival) return null;
@@ -67,10 +53,4 @@ export function friendly(cup: DojoRun, code: string): DojoRun | null {
     bag: [],
     packing: undefined,
   };
-}
-export function challengeScore(b: NonNullable<DojoRun["battle"]>) {
-  const last = b.frames[b.frames.length - 1];
-  return (
-    (b.outcome === "you" ? 100 : b.outcome === "draw" ? 50 : 0) + last.you.reduce((sum, u) => sum + u.hp, 0)
-  );
 }
