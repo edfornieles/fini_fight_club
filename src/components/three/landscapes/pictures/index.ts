@@ -2,6 +2,7 @@
 import type { LandName } from "../scenes";
 import berlinBox from "./berlin/layers.json";
 import londonBox from "./london/layers.json";
+import losAngelesBox from "./los-angeles/layers.json";
 import newYorkBox from "./new-york/layers.json";
 import shanghaiBox from "./shanghai/layers.json";
 
@@ -81,5 +82,11 @@ export const PICTURES: Partial<Record<LandName, PictureOf>> = {
     left: { tall: 3, foot: [[0, 1738], [170, 1716], [330, 1575], [470, 1490], [560, 1385], [680, 1315], [800, 1300]], stir: [[1150, 160, 560, 380, 5], [560, 260, 300, 300, 3.5], [360, 920, 150, 130, 2.5], [620, 1080, 130, 160, 2.5], [120, 1380, 140, 140, 2]] },
     right: { tall: -2.45, foot: [[2270, 1440], [2390, 1480], [2510, 1510], [2590, 1590], [2880, 1730]], stir: [[2380, 350, 130, 480, 4], [2720, 720, 180, 220, 3], [2470, 1020, 130, 200, 3], [2560, 1290, 160, 110, 2.5]] },
     lamps: [[-4, 3.6, 0.6], [4.2, 3.8, -1.6]],
+  }),
+  "los-angeles": city("los-angeles", {
+    boxes: losAngelesBox, wall: 15, canopy: { cut: [610, 0, 1580, 560], tall: 1.9 },
+    left: { tall: 2.8, foot: [[0, 1385], [130, 1380], [250, 1345], [360, 1340], [480, 1290], [600, 1285], [700, 1255]], stir: [[1150, 160, 640, 400, 5], [560, 200, 340, 330, 3.5], [110, 1120, 120, 130, 2.5], [640, 1130, 70, 100, 2.5]] },
+    right: { tall: -2.45, foot: [[2260, 1325], [2350, 1410], [2520, 1465], [2660, 1515], [2760, 1560], [2880, 1580]], stir: [[2640, 400, 160, 520, 4], [2820, 130, 90, 220, 4], [2380, 1100, 130, 160, 3], [2780, 1250, 130, 260, 3]] },
+    lamps: [[-4.4, 2.6, 0.2], [4, 3.4, -1.6]],
   }),
 };
