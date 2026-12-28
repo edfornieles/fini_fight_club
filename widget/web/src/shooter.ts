@@ -1,5 +1,6 @@
 /** Takes the widget's pictures. Home screen widgets can't show 3D, so each Fini poses here, a few frames per pose,
  *  while you're doing something else. */
+import { sunlit } from "../../../src/lib/finiToon";
 import { AnimationMixer, Box3, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3 } from "three";
 import { LOOP } from "./clips";
 import { type FaceName, finiBody, measure, move, wear } from "./models";
@@ -120,7 +121,14 @@ export async function sitting(fini: number) {
       mixer.setTime(loop.from + (loop.length * i) / FRAMES);
       body.rotation.y = turn;
       things?.tick(i / FRAMES, i / FRAMES);
-      return snap(scene, cam, SIZE);
+      // The widget colours its pictures for the hour, so they are all taken in the same daylight.
+      const { sun, sunColour, grass } = sunlit, was = [sun.value, grass.value], colour = sunColour.value.getHex();
+      [sun.value, grass.value] = [0.85, 0.5];
+      sunColour.value.set("#ffe2a0");
+      const photo = snap(scene, cam, SIZE);
+      [sun.value, grass.value] = was;
+      sunColour.value.setHex(colour);
+      return photo;
     },
   };
 }
@@ -146,7 +154,7 @@ function shadow() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!, l = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-  l.addColorStop(0, "rgba(35,70,80,.5)");
+  l.addColorStop(0, "rgba(24,66,58,.68)");
   l.addColorStop(1, "rgba(35,70,80,0)");
   g.fillStyle = l;
   g.fillRect(0, 0, 128, 128);
