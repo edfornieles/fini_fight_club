@@ -6,7 +6,7 @@ database (`src/state/visitors.ts`), so nobody has to publish anything when the m
 To give a new special its banner:
 
 1. Set the scene in `speech.tsx`, or a new one beside it. It has to repeat exactly after `LOOP` seconds.
-2. Start vite on port 5199, then film: `node film.mjs crowd wide <folder>`, `him wide`, and the same for `tall` (the phone). If the special's model isn't in the
-   model store yet, serve it from your own computer with `VITE_FINI_ASSETS_ORIGIN`. The crowd can be filmed anywhere that reaches the model store.
-3. `cut.sh` lays him over the crowd and writes `wide.mp4`, `tall.mp4` and their stills into `public/specials/<number>/`.
+2. Start vite on port 5199, then film: `node film.mjs wide <folder>/wide` and `node film.mjs tall <folder>/tall` (the phone). It needs a computer that reaches
+   the model store; GitHub Actions does.
+3. `cut.sh <folder> public/specials/<number>` makes `wide.mp4`, `tall.mp4` and their stills.
 4. Add a line for the number to `FILMS` in `HomeSpecial.tsx`: what the film shows, for people who can't see it.

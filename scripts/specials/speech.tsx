@@ -1,34 +1,35 @@
 /** The film on Marxboo's banner: he talks to a crowd, on red. One picture that never cuts, and goes round without a seam:
  *  everything in it repeats after LOOP seconds, the length of his speech (fin_custom_speech).
- *  window.step(seconds) draws one moment. In the address: tall (the phone's picture), layer=all | crowd | him.
- *  He and the crowd can be drawn in different places and laid over each other, because his model may not be in the store yet
- *  and only GitHub can reach the whole cast. So nobody stands in front of him. See README.md. */
+ *  window.step(seconds) draws one moment. In the address: tall (the phone's picture). See README.md. */
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AnimationMixer, BoxGeometry, Color, type Group, type Mesh, type Object3D, type PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { FiniModel } from "../../src/components/three/FiniModel";
-import { FINI_ANIMATIONS_URL } from "../../src/lib/finiAssets";
 import { applyMoodFace, type FaceShape } from "../../src/lib/finiFaceMood";
 import { Painting, ramp, type V3 } from "../../src/components/three/paintKit";
 import { createRng } from "../../src/game/rng";
 
-const ask = new URLSearchParams(location.search), tall = ask.has("tall"), layer = (ask.get("layer") ?? "all") as "all" | "crowd" | "him";
+const ask = new URLSearchParams(location.search), tall = ask.has("tall");
 const LOOP = 8.2, ROUND = (Math.PI * 2) / LOOP;
 /** The moments of his speech, in seconds: three thumps, then the paw at the sky. */
 const THUMPS = [3.47, 3.93, 4.4], PAW = 6.33;
 const RED = "#d3202f";
-const CRATE = 1.1, BIG = 1.42, IDLE = 7.96; // how long fin_happy_idle lasts
+const CRATE = 1.45, BIG = 1.42, IDLE = 7.96; // how long fin_happy_idle lasts
 const ease = (a: number, b: number, t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 /** Seconds since a moment, going round. */
 const since = (moment: number, t: number) => (((t - moment) % LOOP) + LOOP) % LOOP;
 
-/** The working dogs stand nearest: a chimney sweep, miners, the foreman, the ones in braces. Then their friends. */
-const FACES = [3940, 2881, 3807, 1619, 661, 1401, 4784, 9143, 4074, 3151, 1268, 1102, 7397, 1029, 1251, 1068, 1052, 1039, 2078, 1003, 1034, 1077, 1145, 1081, 1004, 1565];
-const PLACES: [number, number][] = [
-  [-1.8, 0.2], [1.8, 0.25], [-2.15, 1.5], [2.15, 1.5], [-1.45, 2.7], [1.5, 2.75], [-2.95, 0.3], [2.95, 0.3], [0.03, 3.0], [-3.35, 1.45], [-2.35, -1.1], [2.4, -1.1], [3.3, 1.5],
-  [-4.55, 1.55], [-4.1, 0.2], [-2.85, 2.75], [2.95, 2.7], [-3.6, -1.1], [3.65, -1.1], [-5.3, 0.3], [-4.85, -1.15], [-4.2, 2.8], [-5.8, 1.6], [4.1, 0.3], [-6.5, 0.2], [-6.1, -1.2],
+/** Working people of his own time fill the ground in front of him: miners, a chimney sweep, the foreman, a nurse, a dockhand, the ones in braces.
+ *  Their friends stand further out. Who, and where: across, and how far in front of the crate. */
+const CROWD: [who: number, x: number, z: number][] = [
+  [1619, -1.4, 1.35], [2881, -0.5, 1.5], [9143, 0.45, 1.45], [1102, 1.35, 1.3],
+  [3940, -1.95, 2.2], [3807, -1.0, 2.35], [1401, 0.0, 2.45], [3151, 0.95, 2.35], [9640, 1.9, 2.2],
+  [4784, -1.5, 3.25], [661, -0.5, 3.4], [1268, 0.52, 3.35], [2634, 1.5, 3.25],
+  [7397, -2.35, 1.15], [4074, 2.3, 1.1], [1083, 2.85, 2.2], [397, -2.9, 2.2], [7322, -1.95, 0.1], [9749, 1.95, 0.05],
+  [1029, -3.3, 1.1], [1068, 3.25, 1.05], [1052, -2.95, 0.0], [1251, 2.95, 0.0], [1039, -3.85, 2.2], [2078, -4.25, 1.05], [1003, 2.45, 3.3], [1077, -2.5, 3.3], [1034, -3.9, -0.1],
+  [1145, -2.5, -1.2], [1081, 2.5, -1.2], [1004, -4.8, 2.1], [1565, -5.2, 0.9], [1095, -4.9, -0.2], [1024, 3.7, 2.1],
 ];
 
 const a = new Vector3(), b = new Vector3(), turn = new Quaternion(), world = new Quaternion(), above = new Quaternion(), none = new Quaternion();
@@ -60,7 +61,7 @@ function arm(rig: Object3D, side: "L" | "R", facing: number, x: number, y: numbe
 const face = (rig: Object3D, shape: FaceShape) => { if (rig.userData.shown !== shape) { applyMoodFace(rig, shape); rig.userData.shown = shape; } };
 
 function Him() {
-  const rig = useRef<Object3D | null>(null), move = useRef<AnimationMixer | null>(null), moves = useGLTF(FINI_ANIMATIONS_URL);
+  const rig = useRef<Object3D | null>(null), move = useRef<AnimationMixer | null>(null), moves = useGLTF("/anim/fin_custom_speech.glb");
   const blow = useMemo(() => ({ value: 0 }), []);
   useEffect(() => rig.current!.traverse((o) => {
     o.castShadow = true;
@@ -95,11 +96,11 @@ function Him() {
   return <group position={[0, CRATE, 0]} rotation-y={-0.1} scale={BIG}><FiniModel tokenId={11818} mood="happy" clip="fin_happy_idle" timeScale={0} compact rigRef={rig} /></group>;
 }
 
-function Someone({ id, at: [x, z], i }: { id: number; at: [number, number]; i: number }) {
+function Someone({ id, x, z, i }: { id: number; x: number; z: number; i: number }) {
   const rig = useRef<Object3D | null>(null), g = useRef<Group>(null);
   const r = useMemo(() => { const n = createRng(i * 77 + 5); return [n.next(), n.next(), n.next()]; }, [i]);
-  const size = 0.84 * (0.95 + r[0] * 0.1), to = Math.atan2(-x, 0.35 - z), facing = to * (Math.abs(to) > 2.3 ? 1 : 0.72); // towards him, and a little towards us
-  const high = Math.abs(x) < 1 ? 0.06 : 0.26; // the one at the front never reaches his feet
+  const size = 0.84 * (0.95 + r[0] * 0.1), to = Math.atan2(-x, 0.35 - z), facing = to * (Math.abs(to) > 2.3 && i % 3 ? 1 : 0.72); // towards him, and some of them a little towards us
+  const high = Math.abs(x) < 1.7 ? 0.09 : 0.26; // the ones in front never hide him
   const way = i % 4, first = r[1] > 0.5 ? "R" : "L", second = first === "R" ? "L" : "R";
   useEffect(() => g.current!.traverse((o) => { o.castShadow = true; }), []);
   useFrame(({ clock }) => {
@@ -147,8 +148,8 @@ function Camera() {
   const { camera, size, advance, gl } = useThree();
   useEffect(() => { Object.assign(window, { loop: LOOP, step: (t: number) => advance(t), drawn: () => gl.info.render.triangles }); }, [advance, gl]);
   useFrame(() => {
-    const c = camera as PerspectiveCamera, look: V3 = tall ? [0, 2.35, 0] : [0, 1.78, 0];
-    c.position.set(0, tall ? 3.0 : 2.7, 13);
+    const c = camera as PerspectiveCamera, look: V3 = tall ? [0, 2.6, 0] : [0, 2.0, 0];
+    c.position.set(0, tall ? 3.3 : 3.0, 13);
     c.lookAt(...look);
     c.fov = tall ? 32 : 21.5;
     // On a computer the words are on the left, so he stands right of the middle.
@@ -167,15 +168,16 @@ function Everyone() {
       <hemisphereLight args={["#fff1ea", "#c65a68", 1.3]} />
       <directionalLight position={[-4, 7, 7]} intensity={1.45} color="#fff3e4" castShadow shadow-mapSize={[2048, 2048]} shadow-radius={5} shadow-camera-left={-10} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-6} shadow-bias={-0.0006} shadow-normalBias={0.03} />
       <directionalLight position={[2, 5, -8]} intensity={1.3} color="#ffd2b0" />
-      {layer !== "him" && <><Floor /><primitive object={box} position={[0, CRATE / 2, 0]} />{PLACES.map((at, i) => <Someone key={i} id={FACES[i]} at={at} i={i} />)}</>}
-      {layer !== "crowd" && <Him />}
+      <Floor /><primitive object={box} position={[0, CRATE / 2, 0]} />
+      {CROWD.map(([id, x, z], i) => <Someone key={id} id={id} x={x} z={z} i={i} />)}
+      <Him />
     </>
   );
 }
 
 function Film() {
   return (
-    <Canvas shadows="soft" frameloop="never" dpr={1} gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }} camera={{ fov: 25, near: 0.5, far: 80 }} style={{ background: RED }} scene={{ background: layer === "him" ? null : new Color(RED) }}>
+    <Canvas shadows="soft" frameloop="never" dpr={1} gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }} camera={{ fov: 25, near: 0.5, far: 80 }} style={{ background: RED }} scene={{ background: new Color(RED) }}>
       <Camera />
       <Suspense fallback={null}><Everyone /></Suspense>
     </Canvas>
