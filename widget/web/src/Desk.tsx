@@ -69,10 +69,14 @@ export function Desk({ children }: { children: ReactNode }) {
   const now = clock(), minute = minuteOf(now), trip = tripNow(g.favourite, minute, g.finis.length < 2 ? 0 : g.met, g.unwrapped);
   const skip = (minutes: number) => { jump(minutes); again(); window.__finiEvent?.("time"); };
   const next = [trip.leaves, trip.back].find((t) => t > minute) ?? 0;
+  /** The town in front of you now, if there is one. */
+  const seen = g.links[(away ? desk.shown : desk.looking) || g.favourite], town = townsOf(seen).find((t) => t.value === ((away && desk.town) || seen?.config.value)) ?? null;
   // To see the weather, look at one that is never out on an adventure.
   const watch = (what: "weather" | "investments" | "football" = desk.market ? "investments" : desk.match ? "football" : "weather", live = false) => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    const stay = what === "weather" ? town : null; // the same town, whoever is there to see its weather
+    if (stay && g.links[who]?.config.value !== stay.value) g.set({ links: { ...g.links, [who]: { source: "weather", config: goTo(g.links[who], stay) } } });
+    else if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
     if (what !== "investments") desk.market = "";
     if (what !== "football") desk.match = "";
     if (what !== "weather") desk.sky = ""; else if (!live) desk.sky ||= "Clear";
@@ -126,7 +130,7 @@ export function Desk({ children }: { children: ReactNode }) {
         {g.favourite > 0 && <>
           <h2>Weather</h2>
           <div className="keys picks" role="group" aria-label="Weather"><button aria-pressed={!desk.sky && !desk.market && !desk.match} onClick={() => { desk.sky = ""; watch("weather", true); }}>Real, right now</button>{Object.keys(SKIES).map((s) => <button key={s} aria-pressed={desk.sky === s} onClick={() => { desk.sky = s; g.set({ woke: Math.floor(minute / 1440) }); watch("weather"); }}>{s}</button>)}</div>
-          <Towns at={desk.sky || desk.market || desk.match ? "" : g.links[(away ? desk.shown : desk.looking) || g.favourite]?.config.value ?? ""} onGo={send} />
+          <Towns at={desk.market || desk.match ? "" : town?.value ?? ""} onGo={send} />
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
           <h2>Football</h2>
