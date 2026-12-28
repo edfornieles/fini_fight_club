@@ -10,6 +10,7 @@ import { Camera } from "./camera";
 import { HomeScene, type Panel } from "./HomeScene";
 import { move } from "./models";
 import { sound, type Air } from "./sound";
+import type { Sport } from "../../../src/components/three/football/sports";
 import { gameFor, lifeFor, moneyFor } from "./HomeScene";
 import { PLAYING } from "./FootballLife";
 import { GAMES } from "./pretend";
@@ -57,7 +58,8 @@ let clock = 0;
 /** `hand=head`, `tummy`, `paw` or `tap`: someone touches it from the second second to the seventh. */
 let down = false;
 function hand(what: string | null, s: number, on: HTMLCanvasElement, a: ActorApi | null) {
-  if (!what || !a || s < 2 || (what === "tap" && s > 2.2) || (s > 7 && !down)) return;
+  if (what === "ball" && s > 3) { if (down) return; down = true; const r = on.getBoundingClientRect(), wide = r.width / r.height > 1; on.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + r.width * (wide ? 0.43 : 0.345), clientY: r.top + r.height * (wide ? 0.82 : 0.735), bubbles: true, pointerId: 1 })); return; } // the ball at the ground, once
+  if (!what || !a || what === "ball" || s < 2 || (what === "tap" && s > 2.2) || (s > 7 && !down)) return;
   const over = s > 7 || (what === "tap" && down), r = on.getBoundingClientRect(), side = what === "head" || what === "tummy" ? Math.sin((s - 2) * 7) * 0.12 : what === "paw" ? 0.17 : 0;
   const x = r.left + r.width * (0.5 + side), y = r.top + r.height * (what === "head" ? 0.42 : what === "paw" ? 0.6 : 0.6);
   const send = (type: string) => on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
@@ -66,6 +68,8 @@ function hand(what: string | null, s: number, on: HTMLCanvasElement, a: ActorApi
 
 export function Film() {
   const p = new URLSearchParams(location.search), actor = useRef<ActorApi | null>(null), other = useRef<ActorApi | null>(null), only = p.get("move"), fini = Number(p.get("fini") ?? 1077), mood = (p.get("mood") ?? "happy") as Mood;
+  /** Add us=, foe=, sport=, score=2,1 and away=1 to see real names and colours. */
+  const acted = useMemo(() => { const g = GAMES[p.get("game") ?? ""]?.game, n = p.get("score")?.split(",").map(Number); return g && { ...g, us: p.get("us") ?? g.us, foe: p.get("foe") ?? g.foe, sport: (p.get("sport") ?? g.sport) as Sport | undefined, home: !p.has("away"), score: n ? ([n[0], n[1]] as [number, number]) : g.score }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const series = useMemo(() => new URLSearchParams(location.search).get("series")?.split(",").map(Number) ?? NUMBERS, []);
   useEffect(() => { if (only) void move(only).then((c) => { window.__long = c.duration; }); }, [only]);
   useEffect(() => { for (const name of Object.keys(sound) as Sound[]) sound[name] = ((...args: unknown[]) => { heard.push({ at: clock, name, args }); }) as never; }, []);
@@ -78,7 +82,7 @@ export function Film() {
         let drawing = true;
         gl.render = (scene, camera) => { if (drawing) draw(scene, camera); else scene.updateMatrixWorld(); };
         window.__to = (s, d) => { hand(p.get("hand"), s, gl.domElement, actor.current); drawing = d; clock = s; advance(s); };
-        const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series), game = gameFor(p.get("source") ?? "", p.get("sky") ?? "rain", GAMES[p.get("game") ?? ""]?.game);
+        const phase = (p.get("phase") ?? "day") as DayPart, money = moneyFor(p.get("source") ?? "", p.get("sky") ?? "rain", p.get("pose") ?? undefined, series), game = gameFor(p.get("source") ?? "", p.get("sky") ?? "rain", acted);
         window.__listen = (s) => listen(s, game ? PLAYING[game.kind].air : money ? LIVING[money].air[isDark(phase) ? 1 : 0] : lifeFor("weather", p.get("sky") ?? "rain", phase));
         window.__shot = (type = "image/jpeg", quality = 0.9) => gl.domElement.toDataURL(type, quality);
       }}>
@@ -91,7 +95,7 @@ export function Film() {
           <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[1.25, 48]} /><meshBasicMaterial color="#cfd8e6" toneMapped={false} /></mesh>
           <Actor ref={actor} fini={fini} mood={mood} stance={only} />
         </>
-      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} game={GAMES[p.get("game") ?? ""]?.game} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
+      ) : <HomeScene fini={fini} mood={mood} source={p.get("source") ?? "weather"} sky={p.get("sky") ?? "rain"} spell={(p.get("spell") ?? "") as Spell} series={series} game={acted} year={{ season: (p.get("season") ?? null) as Season | null, special: (p.get("special") ?? "") as Special }} panel={(p.get("panel") ?? "") as Panel} phase={(p.get("phase") ?? "day") as DayPart} lift={0}
         actor={actor} onStroke={() => {}} treats={[]} onFeed={() => true} guest={Number(p.get("guest") ?? 0)} guestMood="happy" guestActor={other} onPoke={() => {}} ball="star" onBall={() => {}} out={(p.get("out")?.split(",") ?? NONE) as FindId[]} sleep={(p.get("sleep") ?? "") as Sleep} visit={String(fini)} onSees={() => {}} onUp={() => {}} gift={(p.get("gift") ?? null) as FindId | null} pose={(p.get("pose") ?? undefined) as Pose | undefined} />}
     </Canvas>
   );

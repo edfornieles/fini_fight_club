@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { clock, jump } from "./clock";
 import { nameOf, useGame } from "./game";
 import { isFootball } from "../../../src/components/three/football/days";
+import { FACTS, SPORTS } from "../../../src/components/three/football/sports";
 import type { DayPart } from "../../../src/lib/dayparts";
 import type { DayPhase } from "../../../src/lib/daylight";
 import { lightAt, PAINTING } from "./light";
@@ -71,7 +72,7 @@ export function Desk({ children }: { children: ReactNode }) {
   // To see the weather, look at one that is never out on an adventure.
   const watch = (what: "weather" | "investments" | "football" = desk.market ? "investments" : desk.match ? "football" : "weather", live = false) => {
     const who = desk.looking && desk.looking !== g.favourite && g.finis.includes(desk.looking) ? desk.looking : g.finis.find((f) => f !== g.favourite) ?? g.favourite;
-    if (g.links[who]?.source !== what) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC" } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
+    if (g.links[who]?.source !== what || (what === "football" && g.links[who].config.sport !== desk.sport)) g.set({ links: { ...g.links, [who]: { source: what, config: what === "weather" ? { value: LEEDS, label: "Leeds" } : what === "football" ? { value: "1", label: "Example FC", sport: desk.sport } : { holdings: [{ value: "EX", label: "Example", shares: 1 }] } } } });
     if (what !== "investments") desk.market = "";
     if (what !== "football") desk.match = "";
     if (what !== "weather") desk.sky = ""; else if (!live) desk.sky ||= "Clear";
@@ -128,8 +129,9 @@ export function Desk({ children }: { children: ReactNode }) {
           <Towns at={desk.sky || desk.market || desk.match ? "" : g.links[(away ? desk.shown : desk.looking) || g.favourite]?.config.value ?? ""} onGo={send} />
           <h2>Investments</h2>
           <div className="keys picks" role="group" aria-label="Investments">{Object.keys(MARKETS).map((s) => <button key={s} aria-pressed={desk.market === s} onClick={() => { desk.market = s; g.set({ woke: Math.floor(minute / 1440) }); watch("investments"); }}>{s}</button>)}</div>
-          <h2>Football</h2>
-          <div className="keys picks" role="group" aria-label="Football">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
+          <h2>Sport</h2>
+          <div className="keys picks" role="group" aria-label="Sport">{SPORTS.map((s) => <button key={s} aria-pressed={!!desk.match && desk.sport === s} onClick={() => { desk.sport = s; desk.match ||= "Match day"; watch("football"); }}>{FACTS[s].name}</button>)}</div>
+          <div className="keys picks" role="group" aria-label="Kind of day">{Object.keys(GAMES).map((s) => <button key={s} aria-pressed={desk.match === s} onClick={() => { desk.match = s; g.set({ woke: Math.floor(minute / 1440) }); watch("football"); }}>{s}</button>)}</div>
           <h2>Time of day</h2>
           <div className="keys picks" role="group" aria-label="Time of day">{TIMES.map(([t, label]) => <button key={t} aria-pressed={!!(desk.sky || desk.market || desk.match) && (abed ? t === "bed" : t === light)} onClick={() => until(t)}>{label}</button>)}</div>
         </>}
@@ -234,12 +236,15 @@ const sceneOf = (source: string, r: Reading | null) => {
   const place = placeFor(source);
   if (place === "meadow" && /^(clear|cloud|fog|rain|storm|tornado|snow|wind|hot|frost)$/.test(r?.sky ?? "")) return `${place}-${r!.sky}`;
   if (place === "garden" && /^(bigup|up|level|down|bigdown|rebound|swing|shut)$/.test(r?.pose ?? "")) return `${place}-${r!.pose}`;
-  if (place === "pitch" && isFootball(r?.pose)) return `${place}-${r!.pose}`;
+  if (place === "pitch" && isFootball(r?.pose)) {
+    const sport = r!.game?.sport ?? "soccer"; // only football has a photograph for every kind of day
+    return sport === "soccer" ? `${place}-${r!.pose}` : `${sport}-${/loss/.test(r!.pose) ? "loss" : /win|playing/.test(r!.pose) ? "win" : "match"}`;
+  }
   return place;
 };
 const airIn = (scene: string, phase: DayPhase) => (/-(rain|storm)$/.test(scene) ? "rain" : scene.endsWith("-snow") ? "snow" : phase === "day" || /-(cloud|fog|tornado|wind)$/.test(scene) ? "" : "glow");
 const lightIn = (scene: string, phase: DayPhase) => {
-  const by = phase === "night" && /^pitch-(playing|bigwin|win|draw|loss|bigloss)$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
+  const by = phase === "night" && /^(pitch-(playing|bigwin|win|draw|loss|bigloss)|(gridiron|basketball|baseball|hockey)-(win|loss))$/.test(scene) ? [1.2, 1.18, 1.02] : scene.endsWith("-rain") ? [0.88, 0.94, 0.96] : /-(storm|tornado)$/.test(scene) ? [0.96, 0.84, 0.74] : scene.endsWith("-bigdown") ? [0.8, 0.78, 0.88] : scene.endsWith("-down") ? [0.92, 0.92, 0.95] : [1, 1, 1];
   return ({ day: [1, 1, 1], dusk: [1, 0.9, 0.86], night: [0.7, 0.74, 0.96] } as Record<DayPhase, number[]>)[phase].map((x, i) => x * by[i]);
 };
 const BEDS = [[100, 690, 263], [190, 613, 206], [300, 575, 182], [520, 575, 182], [622, 613, 206], [702, 686, 251]], SPOTS = [[168, 660, 250], [640, 655, 250], [282, 600, 190], [530, 596, 190]];
