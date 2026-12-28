@@ -19,6 +19,7 @@ import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, stars
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
 import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
+import { ease, SHARP } from "./ease";
 import { countOnce, countOpen, setCounted } from "./totals";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
@@ -56,6 +57,7 @@ useGame.subscribe((now, was) => { if (now.names !== was.names) called(); });
 
 export function App() {
   const g = useGame();
+  const [sharp, setSharp] = useState(SHARP[0]);
   const [asleep, setAsleep] = useState(false); // out of sight, so draw nothing
   const [phone, setPhone] = useState<Status>(status);
   const [screen, setScreen] = useState<Screen>(() => (!g.adult ? "age" : !g.finis.length ? "pack" : !g.favourite ? "choose" : "home"));
@@ -294,7 +296,7 @@ export function App() {
 
   return (
     <div className="app" style={space} data-screen={screen} data-night={night}>
-      <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
+      <Canvas frameloop={asleep ? "never" : "always"} flat shadows="soft" resize={{ offsetSize: true }} dpr={Math.min(sharp, Math.max(1, devicePixelRatio))} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ position: [0, 1.5, 6.6], fov: 40 }} onCreated={({ gl }) => openStudio(gl)}>
         {screen !== "age" && screen !== "young" && (at === "pack" ? (
           <PackScene key={pack.join()} ids={pack} step={card.step} up={card.up} onOpen={() => setCard({ step: 0, up: false })} onTap={nextCard} pack={sealed} />
         ) : at === "choose" ? (
@@ -322,6 +324,7 @@ export function App() {
               talk(best && n.score > 5 ? "That's our best EVER!" : n.hits > 9 ? "I need a lie down." : n.hits > 2 ? "Again. Again!" : "Tap it when the ring gets small!");
             }} />
         ))}
+        <Ease onChange={setSharp} />
         {at === "home" && <Follow actor={actor} guest={guestActor} />}
         <Ready />
       </Canvas>
@@ -461,6 +464,11 @@ export function App() {
       {!inApp && !desk.on && screen === "home" && !sheet && !gift && <button className="demo" onClick={() => { jump(30); setNow(clock()); setFresh((n) => n + 1); }}>Preview, {clockTime(minute)}. Tap to skip 30 minutes</button>}
     </div>
   );
+}
+function Ease({ onChange }: { onChange: (sharp: number) => void }) {
+  const next = useMemo(ease, []);
+  useFrame((_, dt) => { const sharp = next(dt * 1000); if (sharp) onChange(sharp); });
+  return null;
 }
 const NONE: number[] = [];
 const A: Record<Treat, string> = { berry: "a berry", acorn: "an acorn", chili: "a chili", chamomile: "some chamomile", lucky_charm: "a lucky charm", honey: "some honey", fizzy_pop: "a fizzy pop", picnic: "a picnic" };
