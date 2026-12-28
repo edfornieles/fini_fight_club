@@ -15,17 +15,13 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function Binder({ slots, groups, sums, start = 0, narrow, onOpen }: { /** With gaps where a pocket stays empty. */ slots: (Slot | undefined)[]; /** Each has a tab at the top. */ groups: Group[]; /** Found and to find, by the group's name. */ sums?: Map<string, { have: number; of: number }>; /** The pocket to open at. */ start?: number; narrow: boolean; onOpen: (tokenId: number) => void }) {
   const each = narrow ? 1 : 2, pages = Math.max(1, Math.ceil(slots.length / POCKETS)), last = Math.max(0, Math.ceil(pages / each) * each - each);
-  const first = Math.floor(start / POCKETS), [open, setOpen] = useState(first), many = useRef(slots.length);
+  // Nobody has turned a page yet: it lies open where it starts, even if that is only known a moment later.
+  const [turned, setOpen] = useState<number | null>(null), open = turned ?? Math.floor(start / POCKETS);
   const [from, setFrom] = useState<number | null>(null);
   const at = Math.min(open - (open % each), last);
   const starts = useMemo(() => new Map(groups.map((g) => [g.at, g])), [groups]);
 
-  useEffect(() => {
-    if (many.current === slots.length) return;
-    many.current = slots.length;
-    setOpen(first);
-    setFrom(null);
-  }, [slots.length, first]);
+  useEffect(() => { setOpen(null); setFrom(null); }, [slots.length]);
   useEffect(() => {
     if (from === null) return;
     const t = window.setTimeout(() => setFrom(null), TURN_MS);
