@@ -24,7 +24,7 @@ const AWAKE: Record<"wide" | "narrow", Place[]> = {
 };
 /** Lying down takes more room. On phones the outer two move in, and the left one lies the other way round, so nobody is in front of a face. */
 const ASLEEP_NARROW: Place[] = [{ x: -1.2, z: -0.75, turn: -0.1 }, { x: -0.1, z: 0.85, turn: 0 }, { x: 1.2, z: -0.75, turn: -0.1 }];
-/** Where each of them is off to when they leave, far out over the grass, and how long before they set off. All three are out within WALK_OUT (StartPage). The middle one is nearest the door and goes first. */
+/** Where each of them is off to when they leave, far out over the grass, and how long before they set off. All three are out within WALK_OUT (StartPage). The one in front leads, between the other two. */
 const AWAY = [{ x: -0.7, z: -9, wait: 0.28 }, { x: 0.15, z: -11, wait: 0 }, { x: 0.8, z: -8.5, wait: 0.42 }];
 /** How far the feet push the ground back each second in these two moves, for a body whose head is BODY above its hips. Going at that speed keeps the feet from sliding. */
 const STRIDE = { fin_custom_walk: 0.5, fin_custom_run: 1.3 }, BODY = 0.44;

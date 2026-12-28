@@ -59,7 +59,7 @@ const CUDDLE_WORDS = ["That tickles.", "Go on, again.", "I like you. Don't tell 
 const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 /** How long the three of them take to walk out of the door. */
-const WALK_OUT = 2900;
+const WALK_OUT = 3200;
 /** The favourite who was last offered a place in the three and told "not now". */
 const ASKED = "fini.start.asked";
 const TAUGHT = "fini.larder.used";
