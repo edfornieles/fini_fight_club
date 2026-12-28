@@ -1,3 +1,0 @@
-weather | It's clear night in London, 11 degrees.
-weather home | Oh. That felt like swallowing the sky. It's clear night in London, 11 degrees.
-walk:desk:weather 93 s
