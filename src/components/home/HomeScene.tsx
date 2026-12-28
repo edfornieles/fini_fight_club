@@ -3,8 +3,7 @@ import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, type InstancedMesh, type Mesh, Object3D, type PerspectiveCamera } from "three";
 import { PaintedMeadow } from "../three/PaintedMeadow";
-import { CupWorld } from "../three/CupWorld";
-import type { Tier } from "../../game/dojo/ladder";
+import { CupWorld, type World } from "../three/CupWorld";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { HELLO_MS, IDLES } from "./idles";
@@ -27,7 +26,7 @@ export type Aim = { x: number; y: number; tall: number; across?: number; at?: nu
 
 const IDLE_MS = 9000;
 
-export default function HomeScene({ cast, phase, aim, plain = false, world, children }: { cast: Standing[]; phase: DayPart; /** A cup's own world instead of the meadow. */ world?: Tier; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
+export default function HomeScene({ cast, phase, aim, plain = false, world, children }: { cast: Standing[]; phase: DayPart; /** A game's own world instead of the meadow. */ world?: World; aim: Aim; /** No meadow: whatever colour the page is, shows through. */ plain?: boolean; children?: ReactNode }) {
   const light = partLight(plain ? "day" : phase), dim = !plain && isDark(phase) ? 0.7 : 1;
   const [box, onScreen] = useOnScreen();
   return (
@@ -49,7 +48,7 @@ export default function HomeScene({ cast, phase, aim, plain = false, world, chil
 }
 
 /** The nearest flowers are only big blobs from here, so they stay out of the picture. */
-function Meadow({ phase, world }: { phase: DayPart; world?: Tier }) {
+function Meadow({ phase, world }: { phase: DayPart; world?: World }) {
   const all = useRef<Group>(null);
   useLayoutEffect(() => {
     const o = new Object3D();

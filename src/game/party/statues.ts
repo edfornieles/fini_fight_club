@@ -1,18 +1,18 @@
 /**
- * Statues. Mossbeard is asleep: creep up while he sleeps, and be still when he looks. Holding on makes you faster, and
- * the faster you go the longer you take to stop. Both phones have the same naps, so nothing depends on the connection.
+ * Statues. Creep up while Medusa has her back to you, and be still when she turns round, or you are stone for a moment. Holding on makes you faster, and
+ * the faster you go the longer you take to stop. Both phones have the same turns, so nothing depends on the connection.
  */
 import { createRng } from "../rng";
 
 /** Seconds. */
 export const TIME = 45;
-export const NAPS = { stir: 0.75, /** His eyes are open, but he hasn't seen anything yet. */ blink: 0.18 };
+export const NAPS = { stir: 0.75, /** She is facing you, but she hasn't seen anything yet. */ blink: 0.18 };
 const SLOW = 3.6, FAST = 8.4, BUILD = 2.6, STOP = 15;
 /** How far you are sent back. */
 const BACK = 9, FROZEN = 1.1;
 
 export type Nap = { stir: number; wake: number; sleep: number };
-/** When he stirs, looks up, and drops off again. Sometimes he only stirs: `wake` and `sleep` are then the same moment. */
+/** When she stirs, looks round, and turns away again. Sometimes she only stirs: `wake` and `sleep` are then the same moment. */
 export function naps(seed: number): Nap[] {
   const rng = createRng(seed), all: Nap[] = [];
   for (let t = 1.4 + rng.next() * 1.6; t < TIME + 5; ) {
@@ -28,7 +28,7 @@ export function sleeper(all: Nap[], t: number): Sleeper {
   return !nap || t < nap.stir ? "asleep" : t < nap.wake ? "stirring" : "awake";
 }
 
-export type Creeper = { /** 0 at the start, 100 at his beard. */ far: number; speed: number; /** Can't move again before this. */ held: number; caught: number; done?: number };
+export type Creeper = { /** 0 at the start, 100 at her back. */ far: number; speed: number; /** Can't move again before this. */ held: number; caught: number; done?: number };
 export const newCreeper = (): Creeper => ({ far: 0, speed: 0, held: 0, caught: 0 });
 export function creep(c: Creeper, all: Nap[], t: number, dt: number, go: boolean): Creeper {
   if (c.done !== undefined) return c;
@@ -53,7 +53,7 @@ export function autoCreep(seed: number, wits: number) {
 }
 
 export type Crept = { far: number; done?: number };
-/** Whoever got there first, or was nearer when he got up. */
+/** Whoever got there first, or was nearer when time was up. */
 export function creptBest(mine: Crept, theirs: Crept): "you" | "them" | "draw" {
   const a = mine.done ?? 1000 - mine.far, b = theirs.done ?? 1000 - theirs.far;
   return Math.abs(a - b) < 0.05 ? "draw" : a < b ? "you" : "them";

@@ -18,19 +18,25 @@ import { useEnergy } from "../../state/energyStore";
 import { displayFiniName, useFiniNames } from "../../state/finiNamesStore";
 import { useFriendship } from "../../state/friendshipStore";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
+import { INVITE } from "../versus/PlayMore";
 import { HomeChat } from "./HomeChat";
 import type { Aim, Standing } from "./HomeScene";
 import type { RipApi } from "./RipPack";
+import { Growth } from "../three/Growing";
 import { fetchInside, useLanded, useTurning } from "./useTurning";
 
 const HomeScene = lazy(() => import("./HomeScene"));
 const PackCards = lazy(() => import("./PackCards").then((m) => ({ default: m.PackCards })));
+const Stumps = lazy(() => import("./StandingStumps"));
 const RipPack = lazy(() => import("./RipPack").then((m) => ({ default: m.RipPack })));
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
 
 /** One who is thrilled to see you. A phone has room for the pack and nothing else. */
 const GREETER: Standing[] = [{ key: "greeter", tokenId: 1068, x: 1.95, z: -0.7, turn: -0.4, clips: ["fin_superhappy_jumpwave", "fin_neutral_wave", "fin_happy_jumpwave"] }];
 const GAP = 1.75;
+/** Everyone out of the pack. A phone has room for three in front, and two on stumps behind them. */
+const STAND = [{ x: -1.3, h: 0 }, { x: -0.68, h: 1.15 }, { x: 0, h: 0 }, { x: 0.68, h: 1.15 }, { x: 1.3, h: 0 }];
+const BACK = -1.1;
 const SOLO = (narrow: boolean, at: number): Aim => narrow ? { x: 0.5, y: 0.5, tall: 0.38, across: 2.1, at } : { x: 0.5, y: 0.57, tall: 0.5, at };
 
 /** `favourite`: who to show, or null for a visitor. `onKept`: after they are named (the home page needs nothing more). */
@@ -44,29 +50,38 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const { turned, focus, press, turnNext, setFocus, swipe, all } = useTurning(pack, { ready: stage === "out", known: !!starters });
   const landed = useLanded(stage === "out", !!starters);
   const middle = (pack.length - 1) / 2, spotOf = (i: number) => (i - middle) * GAP;
+  // Once every card has been turned over, they all step out to be picked from.
+  const met = stage === "out" && !starters && all, close = narrow && pack.length === STAND.length;
+  const growth = useMemo(() => (met && close ? new Growth() : null), [met, close]);
   const chosen = favourite ?? (stage === "name" ? pack[focus] : null);
-  const spot = chosen !== null && pack[focus] === chosen && stage === "name" ? spotOf(focus) : 0;
+  const spot = chosen !== null && pack[focus] === chosen && stage === "name" ? (close && !starters ? STAND[focus].x : spotOf(focus)) : 0;
   const ripper = useRef<RipApi>(null);
 
   const cast: Standing[] =
     chosen !== null ? [{ tokenId: chosen, x: spot }]
+    : met ? pack.map((tokenId, i) => ({
+        tokenId, turn: (middle - i) * 0.09, onPress: () => press(i), picked: i === focus,
+        ...(growth ? { x: STAND[i].x, y: STAND[i].h, z: STAND[i].h ? BACK : 0.3, lift: () => growth.lift(i % 3) } : { x: spotOf(i), z: 0.1 }),
+      }))
     : stage === "out" ? (starters ? pack.map((tokenId, i) => ({ tokenId, x: spotOf(i), z: 0.1, turn: (middle - i) * 0.09, onPress: () => press(i), picked: i === focus })) : []) // out of a pack they stay on their cards
     : narrow ? [] : GREETER;
   const aim: Aim =
     chosen !== null ? SOLO(narrow, spot)
+    : growth ? { x: 0.5, y: 0.7, tall: 0.25, across: 4.1 }
     : stage === "out" ? (narrow ? { x: 0.5, y: starters ? 0.57 : 0.62, tall: starters ? 0.37 : 0.355, across: landed ? (starters ? 3.4 : 2.7) : 5.4, at: landed ? spotOf(focus) : 0 } : { x: 0.5, y: 0.63, tall: 0.35, across: 9.4 })
     : stage === "ripping" ? (narrow ? { x: 0.5, y: 0.73, tall: 0.36, across: 2.8 } : { x: 0.5, y: 0.7, tall: 0.46, across: 6 })
     : narrow ? { x: 0.5, y: 0.83, tall: 0.36, across: 2.6 } : { x: 0.635, y: 0.63, tall: 0.45, across: 7.2 };
   function openAnyway() { if (!hand.length) playOnThisDevice(); setStage("out"); }
 
   return (
-    <section {...swipe} className={`home-hero${favourite === null ? ` home-hero--${stage}` : ""}`} data-phase={phase}
+    <section {...swipe} className={`home-hero${favourite === null ? ` home-hero--${met ? "met" : stage}` : ""}`} data-phase={phase}
       style={{ "--fb-theirs": clanColor(byId.get(chosen ?? pack[focus])?.clan) } as CSSProperties}>
       {/* If the picture can't be drawn there is no pack to press, so a plain button leads to who's inside. */}
       <ArenaErrorBoundary fallback={stage === "sealed" && chosen === null ? <button type="button" className="fb-button fb-button--light home-hero__plain" onClick={openAnyway}>Open the pack</button> : null} resetKey={chosen ?? stage}>
         <Suspense fallback={null}>
-          <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null}>
-            {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
+          <HomeScene phase={phase} cast={cast} aim={aim} plain={chosen === null && !met}>
+            {growth && <Suspense fallback={null}><Stumps growth={growth} phase={phase} at={STAND.flatMap(({ x, h }, i) => (h ? { x, z: BACK, h, i: i % 3 } : []))} /></Suspense>}
+            {chosen === null && stage === "out" && !starters && !met && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
             {/* Stays while the cards come out, until the last bit of foil is down. */}
             {chosen === null && !starters && (
               <Suspense fallback={null}>
@@ -100,7 +115,7 @@ function PickOne({ pack, turned, focus, all, isNew, onFocus, onTurn, onPick }: {
         <p>{f && `${CUTE_FAMILY[f.family].name}, ${rarityForFini(f).label.toLowerCase()}`}</p>
       </div>
       <div className="home-pick">
-        <p>{all ? `${isNew ? "You keep all five. " : ""}Press your favourite.` : turned.length ? `${turned.length} of ${pack.length}` : "Turn them over, one at a time."}</p>
+        <p>{all ? `${isNew ? "They're all yours. " : ""}Who's your bestie?` : turned.length ? `${turned.length} of ${pack.length}` : "Turn them over, one at a time."}</p>
         {/* You press the Finiboos themselves. This is the same choice for a keyboard or a screen reader. */}
         {all && <div className="sr-only" role="group" aria-label="Your Finiboos">
           {pack.map((id, i) => <button key={id} type="button" aria-pressed={i === focus} onFocus={() => onFocus(i)} onClick={() => onFocus(i)}>{byId.get(id)?.name}</button>)}
@@ -159,6 +174,7 @@ function Favourite({ tokenId }: { tokenId: number }) {
         {linked.linked ? linked.subject && (
           <p>{linked.subject}{linked.tempC != null ? `, ${Math.round(linked.tempC)}°C` : ""}</p>
         ) : <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
+        <p className="home-hero__friend"><Link to={INVITE}>Play a friend</Link></p>
       </div>
       <HomeChat tokenId={tokenId} name={name} />
     </>

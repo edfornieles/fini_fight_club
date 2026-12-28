@@ -1,4 +1,4 @@
-/** The three small games in 3D, all in the acorn wood. Everything that moves reads the game itself, not the page. */
+/** The three small games in 3D: two in the acorn wood, and Statues at Medusa's temple. Everything that moves reads the game itself, not the page. */
 import { type MutableRefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Group, type Material, Mesh } from "three";
@@ -13,12 +13,14 @@ import { MagicStump } from "../three/MagicStump";
 import { woodTint } from "../three/AcornWood";
 import { Growth } from "../three/Growing";
 import { chestnutModel } from "./chestnutModel";
+import { petrify } from "./stone";
+import { PLINTH } from "./plinth";
 
 export type Live = { game: Player | null; theirs?: PartyPlay; /** The berry being pointed at or chosen. */ berry?: number };
 type Props = { live: MutableRefObject<Live>; you: number; them: number; narrow: boolean };
-const MOSSBEARD = 4208;
+const MEDUSA = 8853;
 
-const PHASE: Record<Player["kind"], DayPart> = { statues: "evening", chestnut: "dusk", berries: "golden" };
+const PHASE: Record<Player["kind"], DayPart> = { statues: "dusk", chestnut: "dusk", berries: "golden" };
 const AIMS: Record<Player["kind"], (narrow: boolean) => Aim> = {
   statues: (narrow) => (narrow ? { x: 0.5, y: 0.6, tall: 0.24, across: 3.7 } : { x: 0.5, y: 0.6, tall: 0.3, across: 7 }),
   chestnut: (narrow) => (narrow ? { x: 0.5, y: 0.56, tall: 0.26, across: 3.9 } : { x: 0.5, y: 0.6, tall: 0.36, across: 7 }),
@@ -28,18 +30,21 @@ const AIMS: Record<Player["kind"], (narrow: boolean) => Aim> = {
 export default function PartyScene({ kind, ...rest }: Props & { kind: Player["kind"] }) {
   const Game = { statues: Statues, chestnut: Chestnut, berries: Berries }[kind];
   return (
-    <HomeScene phase={PHASE[kind]} world="meadow" cast={[]} aim={AIMS[kind](rest.narrow)}>
+    <HomeScene phase={PHASE[kind]} world={kind === "statues" ? "temple" : "meadow"} cast={[]} aim={AIMS[kind](rest.narrow)}>
       <Game {...rest} />
     </HomeScene>
   );
 }
 
 /** Somebody who can be moved about every frame, and told what to do now and then. */
-function Actor({ id, move, act, scale = 1 }: { id: number; move: (g: Group, dt: number) => void; act: () => { clip: string; speed?: number }; scale?: number }) {
-  const g = useRef<Group>(null), [now, setNow] = useState(() => ({ speed: 1, ...act() })), latest = useRef({ move, act });
-  latest.current = { move, act };
+function Actor({ id, move, act, stone, scale = 1 }: { id: number; move: (g: Group, dt: number) => void; act: () => { clip: string; speed?: number }; /** Turned to stone right now. */ stone?: () => boolean; scale?: number }) {
+  const g = useRef<Group>(null), [now, setNow] = useState(() => ({ speed: 1, ...act() })), latest = useRef({ move, act, stone }), marble = useRef(false);
+  latest.current = { move, act, stone };
   useFrame((_, dt) => {
     latest.current.move(g.current!, Math.min(dt, 0.1));
+    const turned = !!latest.current.stone?.();
+    if (turned || marble.current) petrify(g.current!, turned);
+    marble.current = turned;
     const next = { speed: 1, ...latest.current.act() };
     if (next.clip !== now.clip || next.speed !== now.speed) setNow(next);
   });
@@ -58,6 +63,9 @@ const ease = (from: number, to: number, dt: number, quick = 8) => from + (to - f
 
 /* ── Statues ── */
 const NEAR = 1.7, FAR = -4.4;
+/** Two who moved at the wrong moment, a long time ago. */
+const BEFORE_YOU = [{ id: 1034, x: -PLINTH.x, turn: 0.5, clip: "fin_hugesurprise" }, { id: 1207, x: PLINTH.x, turn: -0.6, clip: "fin_neutral_wave" }];
+const always = () => true;
 const place = (far: number) => NEAR + (FAR - NEAR) * (far / 100);
 
 function Statues({ live, you, them }: Props) {
@@ -65,6 +73,8 @@ function Statues({ live, you, them }: Props) {
     let last = 0, still = 9, caught = 0, fright = 0;
     const far = () => (side ? live.current.theirs?.creep?.far : live.current.game?.creeper.far) ?? 0;
     const seen = () => (side ? live.current.theirs?.creep?.caught : live.current.game?.creeper.caught) ?? 0;
+    /** Whoever loses is a statue from then on. */
+    const lost = () => live.current.game?.winner === (side ? "you" : "them");
     return {
       move(g: Group, dt: number) {
         const want = far();
@@ -75,37 +85,42 @@ function Statues({ live, you, them }: Props) {
         still = Math.abs(now - last) > dt * 0.6 ? 0 : still + dt;
         last = now;
         g.position.set(side ? 0.88 : -0.88, 0, place(now));
-        g.rotation.y = ease(g.rotation.y, fright ? 0.2 * (side ? -1 : 1) : Math.PI + (side ? 0.12 : -0.12), dt, 10);
+        g.rotation.y = Math.PI + (side ? 0.12 : -0.12);
       },
       act() {
-        if (fright) return { clip: "fin_hugesurprise" };
-        if (far() >= 100) return { clip: "fin_superhappy_jumpwave" };
+        if (fright || lost()) return { clip: "fin_walk", speed: 0 };
+        if (far() >= 100 || live.current.game?.winner) return { clip: "fin_superhappy_jumpwave" };
         // Caught mid-step: a statue.
         return still > 0.12 && last > 0 ? { clip: "fin_walk", speed: 0 } : last > 0 ? { clip: "fin_walk", speed: 1.15 } : { clip: "fin_happy_idle2" };
       },
+      stone: () => fright > 0 || lost(),
     };
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const [mine, theirs] = useMemo(() => [creeper(0), creeper(1)], []);
   const look = () => live.current.game?.look() ?? "asleep";
-  const eyes = useDrawn(() => glow("#fff6c9", "#ffb43c")), beam = useRef<Group>(null);
+  const eyes = useDrawn(() => glow("#f4ffd0", "#6fe08a")), beam = useRef<Group>(null);
   return (
     <>
       <Actor
-        id={MOSSBEARD}
+        id={MEDUSA}
         scale={2.35}
         move={(g, dt) => {
-          const s = look(), up = s === "awake" ? 1 : s === "stirring" ? 0.45 : 0;
+          // Her back is turned while it's safe. She starts to come round, and then she looks straight at you.
+          const s = look(), turn = { asleep: Math.PI, stirring: Math.PI * 0.68, awake: 0 }[s];
           g.position.set(0, 0, FAR - 1.7);
-          g.rotation.x = ease(g.rotation.x, (1 - up) * 0.34, dt, s === "awake" ? 18 : 7);
-          g.rotation.z = s === "stirring" ? Math.sin(performance.now() / 45) * 0.05 : ease(g.rotation.z, (1 - up) * 0.12, dt);
+          g.rotation.y = ease(g.rotation.y, turn, dt, s === "awake" ? 22 : 9);
+          g.rotation.z = s === "stirring" ? Math.sin(performance.now() / 45) * 0.06 : ease(g.rotation.z, 0, dt);
           if (beam.current) beam.current.visible = s === "awake";
         }}
-        act={() => ({ clip: { asleep: "fin_neutral_sleepyeyes", stirring: "fin_neutral_yawn", awake: "fin_angry" }[look()], speed: look() === "asleep" ? 0.7 : 1 })}
+        act={() => ({ clip: look() === "awake" ? "fin_angry" : "fin_happy_idle2" })}
       />
       <group ref={beam} visible={false}><Halo map={eyes} size={6.6} at={[0, 2.8, FAR - 2.6]} opacity={0.75} /></group>
       <Actor id={you} {...mine} />
       <Actor id={them} {...theirs} />
+      {BEFORE_YOU.map(({ id, x, turn, clip }) => (
+        <Actor key={id} id={id} stone={always} move={(g) => { g.position.set(x, PLINTH.h, PLINTH.z); g.rotation.y = turn; }} act={() => ({ clip, speed: 0 })} />
+      ))}
     </>
   );
 }

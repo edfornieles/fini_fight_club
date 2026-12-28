@@ -54,29 +54,18 @@ export function teamIds(code) {
   return trio(code.slice(3).split("~").map((row) => row.split(".")[0]));
 }
 
-/** What an invitation to play live says, by game. The same words as DARES in src/live/table.ts. */
-export const DARES = {
-  set: "First to three wins?",
-  battle: "Battle me.",
-  race: "Race me.",
-  statues: "Play Statues with me.",
-  chestnut: "Play Hot chestnut with me.",
-  berries: "Play Bluff berries with me.",
-};
-
 /** What a shared link is about. Anything unexpected falls back to the general card. */
 export function readShare(params) {
   const code = params.get("code") ?? "";
   if (params.has("live")) {
     const room = params.get("live") ?? "", team = teamIds(code);
     const names = team?.map((id) => FINIS[id][0]);
-    const asked = params.get("game") ?? "", game = Object.hasOwn(DARES, asked) ? asked : "set";
     return {
       ids: team ?? ["1077", "1207", "1034"],
-      title: DARES[game],
-      text: names ? `${names[0]}, ${names[1]} and ${names[2]} are waiting. Play live, free.` : "Two of you, live. It's free.",
-      to: /^[a-z2-9]{10}$/.test(room) ? `/versus#${room}${team ? "/" + code + (game === "set" ? "" : "/" + game) : ""}` : "/versus",
-      query: `live=1&game=${game}${team ? "&code=" + encodeURIComponent(code) : ""}`,
+      title: "Play me on Finiboo.",
+      text: names ? `${names[0]}, ${names[1]} and ${names[2]} are waiting. You pick the game.` : "You pick the game.",
+      to: /^[a-z2-9]{10}$/.test(room) ? `/versus#${room}${team ? "/" + code : ""}` : "/versus",
+      query: `live=1${team ? "&code=" + encodeURIComponent(code) : ""}`,
     };
   }
   const team = teamIds(code);

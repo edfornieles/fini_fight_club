@@ -1,20 +1,16 @@
-/** Invited to a game without any Finiboos: the first pack from the home page, with who is waiting written above it. */
+/** Invited without any Finiboos: the same first steps as on the front page, and then the friend. */
 import { useState } from "react";
-import { type Choice, GAMES } from "../../live/table";
 import { HomeHero } from "../home/HomeHero";
 import { SignInDialog } from "../SignInDialog";
 import "../home/home.css";
 import "./versus.css";
 
-export default function FirstPack({ dare, onKept }: { dare?: Choice; onKept: () => void }) {
+export default function FirstPack({ invited, onKept }: { invited: boolean; onKept: () => void }) {
   const [signing, setSigning] = useState(false);
   return (
     <div className="home versus-new">
       <p className="versus-invite">
-        <span>
-          {dare && <b>{dare === "set" ? "Your friend is waiting" : `${GAMES[dare].name} with your friend`}</b>}
-          Open a free pack to join in.
-        </span>
+        <b>{invited ? "A friend wants to play you" : "Playing a friend"}</b>
         <button type="button" onClick={() => setSigning(true)}>
           Log in
         </button>

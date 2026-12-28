@@ -3,8 +3,6 @@ import { friendly, readSnapshot } from "../game/dojo/challenges";
 import { teamLink } from "../game/dojo/shareLinks";
 import { useDojoCareer } from "../state/dojoStore";
 import type { DojoRun } from "../game/dojo";
-import { Link } from "react-router-dom";
-import { newCode } from "../live/room";
 
 /** A battle outside your own cup. */
 export type Practice = {
@@ -43,21 +41,19 @@ export function DojoClub({ cup, play, className }: { cup: DojoRun; play: (p: Pra
   }
   return (
     <>
-      <button type="button" className={className} onClick={() => dialog.current?.showModal()}>
-        Play a friend
-      </button>
+      {(friends.length > 0 || team) && (
+        <button type="button" className={className} onClick={() => dialog.current?.showModal()}>
+          Friends’ teams
+        </button>
+      )}
       <dialog className="matchups club" ref={dialog}>
         <div className="matchups__in">
           <header>
-            <h2>Play a friend</h2>
+            <h2>Friends’ teams</h2>
             <button className="fb-button fb-button--light" onClick={() => dialog.current?.close()}>
               Close
             </button>
           </header>
-          <p>Send a link and play together, now. Battles, races, or first to three.</p>
-          <Link className="fb-button is-star" to={`/versus#${newCode()}`}>
-            Play live
-          </Link>
           <h3>When they can’t play now</h3>
           <p>
             Copy your current order, stats, moves and gear. Names stay private. Friends can paste the code on

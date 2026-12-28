@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import FightClubArt from "../fight-club/FightClubArt";
 import { useAccount } from "../../state/accountStore";
+import { GAMES_PAGE, INVITE } from "../versus/PlayMore";
 
 const RallyArt = lazy(() => import("../rally/RallyArt"));
 
@@ -39,6 +40,14 @@ export function HomeGames({ driver }: { driver: number }) {
           <span className="fb-button fb-button--light">Race</span>
         </div>
       </Link>
+      <div className="home-game home-friend">
+        <div>
+          <h2>Play a friend</h2>
+          <p>Send one link. They pick the game, and you both play now.</p>
+          <Link className="fb-button" to={INVITE}>Invite a friend</Link>
+          <Link className="fb-button fb-button--light" to={GAMES_PAGE}>All games</Link>
+        </div>
+      </div>
     </section>
   );
 }

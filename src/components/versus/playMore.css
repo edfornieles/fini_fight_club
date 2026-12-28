@@ -1,0 +1,2 @@
+p.play-more.play-more { display: flex; justify-content: center; gap: 0 10px; width: 100%; margin: 0; }
+.play-more a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: inherit; font: 600 17px var(--fb-font); text-decoration: underline; text-underline-offset: 4px; }

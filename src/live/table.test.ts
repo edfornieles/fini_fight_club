@@ -1,5 +1,6 @@
+import { partyKinds } from "../game/party/party";
 import { roster } from "../game/run/roster";
-import { begin, emptyTable, follow, giveWay, heardOf, isTable, kindOf, kinds, moveOn, onward, setOver, settle, type Table } from "./table";
+import { begin, emptyTable, follow, giveWay, heardOf, isTable, kindOf, moveOn, onward, setOver, settle, shared, type Table } from "./table";
 
 const faces = roster.slice(0, 3).map((f) => f.tokenId);
 const at = (t: Partial<Table>): Table => ({ ...emptyTable(faces), ...t });
@@ -29,10 +30,11 @@ describe("a set against a friend", () => {
   });
   it("brings every game round before one comes back, the same on both phones", () => {
     for (const code of ["abc", "def", "ghi", "jkl"])
-      for (let n = 1; n < 30; n += kinds.length) {
-        const some = kinds.map((_, i) => kindOf(code, { to: 3 }, n + i));
-        expect([...some].sort()).toEqual([...kinds].sort());
-      }
+      for (const [small, all] of [[false, shared], [true, partyKinds]] as const)
+        for (let n = 1; n < 30; n += all.length) {
+          const some = all.map((_, i) => kindOf(code, { to: 3, small }, n + i));
+          expect([...some].sort()).toEqual([...all].sort());
+        }
     expect(kindOf("abc", { to: 1, kind: "race" }, 3)).toBe("race");
   });
 });

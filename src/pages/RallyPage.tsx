@@ -1,3 +1,4 @@
+import { PlayMore } from "../components/versus/PlayMore";
 import { driftTier } from "../game/rally/handling";
 import { cupSlot, trackBook, ghostAt, cups, paints, settle, placePrize, RACE_ENERGY, type Trace } from "../game/rally/career";
 import { useEnergy } from "../state/energyStore";
@@ -683,6 +684,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
             <button className="race-go" disabled={tired} onClick={start}>
               <span className="race-loud">Race</span>
             </button>
+            <PlayMore />
           </section>
         </>
       )}
@@ -888,6 +890,7 @@ function Rally({ team, favorite, owner, port }: { team: typeof roster; favorite:
                 {justOpened ? `See ${COURSE[justOpened].name}` : "Done"}
               </button>
             </div>
+            <PlayMore />
           </section>
         </>
       )}

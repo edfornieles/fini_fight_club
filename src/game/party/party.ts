@@ -12,7 +12,7 @@ import { autoHold, CHESTNUTS, chestnutScore, fuses, gathered, LEAST, toss, type 
 import { autoCreep, creep, creptBest, naps, newCreeper, sleeper, TIME, type Creeper, type Crept, type Nap } from "./statues";
 
 export const PARTY = {
-  statues: { name: "Statues", goal: "Creep up on Mossbeard. Freeze when he looks.", minutes: 1, asks: { wits: 1 } },
+  statues: { name: "Statues", goal: "Creep up behind Medusa. Freeze when she turns round.", minutes: 1, asks: { wits: 1 } },
   chestnut: { name: "Hot chestnut", goal: "Hold it for points. Pass it before it pops.", minutes: 1, asks: { luck: 1 } },
   berries: { name: "Bluff berries", goal: "Make them pick the sour one.", minutes: 1, asks: { luck: 1, wits: 1 } },
 } as const satisfies Record<string, { name: string; goal: string; minutes: number; asks: Partial<Stats> }>;

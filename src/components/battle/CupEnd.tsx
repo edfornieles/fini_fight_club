@@ -1,4 +1,5 @@
 /** The end of a cup: your three with the trophy under fireworks, or a quiet night and another try. */
+import { PlayMore } from "../versus/PlayMore";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Link } from "react-router-dom";
@@ -73,6 +74,7 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
         )}
         <Link to="/start" className="fb-button fb-button--light">Back to My Guys</Link>
         <button type="button" className="fight-link" onClick={again}>{won ? "Choose another cup" : "Try again"}</button>
+        <PlayMore />
       </div>
     </main>
   );

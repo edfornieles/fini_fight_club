@@ -1,3 +1,4 @@
+import { GAMES_PAGE, INVITE } from "../components/versus/PlayMore";
 import { isOnline } from "../lib/supabase";
 import { remember } from "../state/diaryStore";
 import { useEnergy } from "../state/energyStore";
@@ -883,8 +884,10 @@ export function Tournament({ port }: { port?: Port<LivePlay> }) {
             <b>Cup of the day</b> {daily?.day === dayOf() ? (isOver(daily) ? "Done for today" : "Carry on") : "One go each"}
           </button>
           <TeamUpButton />
-          <DojoClub cup={run} play={switchMode} />
+          <Link to={INVITE}>Play a friend</Link>
+          <Link to={GAMES_PAGE}>All games</Link>
         </div>
+        <DojoClub cup={run} play={switchMode} className="fight-link" />
       </CupLadder>
     );
   const tournament = cupFor(run.tier);

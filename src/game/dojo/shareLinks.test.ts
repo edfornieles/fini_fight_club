@@ -2,10 +2,9 @@ import { roster } from "../run/roster";
 import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
-import { DARES, kinds } from "../../live/table";
 import { readLive, sharePath } from "./shareLinks";
 // @ts-expect-error plain JS, shared with the Vercel functions
-import { DARES as SAID, FINIS, readShare, teamIds } from "../../../api/_lib/share.js";
+import { FINIS, readShare, teamIds } from "../../../api/_lib/share.js";
 // @ts-expect-error plain JS
 import { finiFor, GET, messages } from "../../../api/daily.js";
 
@@ -70,17 +69,12 @@ describe("live battle links", () => {
     expect(q(`live=${code}&code=${encodeURIComponent(team)}`).to).toBe(`/versus#${code}/${team}`);
     expect(q(`live=${code}`).to).toBe(`/versus#${code}`);
   });
-  it("name the game you picked, in the link and in its preview", () => {
-    expect(SAID).toEqual(DARES);
-    for (const game of kinds) {
-      expect(sharePath(`/live/${code}/${team}/${game}`)).toBe(`/versus#${code}/${team}/${game}`);
-      expect(readLive(`#${code}/${team}/${game}`)).toEqual({ code, team, game });
-      const share = q(`live=${code}&code=${encodeURIComponent(team)}&game=${game}`);
-      expect(share).toMatchObject({ title: DARES[game], to: `/versus#${code}/${team}/${game}` });
-      expect(q(share.query)).toMatchObject({ title: share.title, text: share.text, ids: share.ids });
-    }
-    expect(readLive(`#${code}/${team}/poker`)?.game).toBeUndefined();
-    expect(q(`live=${code}&code=${encodeURIComponent(team)}&game=constructor`)).toMatchObject({ title: DARES.set, to: `/versus#${code}/${team}` });
+  it("say who is waiting, and that you pick the game", () => {
+    const share = q(`live=${code}&code=${encodeURIComponent(team)}`);
+    expect(share.text).toContain("You pick the game");
+    expect(q(share.query)).toMatchObject({ title: share.title, text: share.text, ids: share.ids });
+    // The first links named a game. They still open the room.
+    expect(readLive(`#${code}/${team}/race`)).toEqual({ code, team });
   });
   it("ignore anything else", () => {
     expect(readLive("#short")).toBeNull();

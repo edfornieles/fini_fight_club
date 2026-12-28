@@ -18,7 +18,7 @@ import "./battle.css";
 import "../components/party/party.css";
 
 const PartyScene = lazy(() => import("../components/party/PartyScene"));
-const LIGHT = { statues: "evening", chestnut: "dusk", berries: "golden" } as const;
+const LIGHT = { statues: "dusk", chestnut: "dusk", berries: "golden" } as const;
 const find = (id: number) => roster.find((f) => f.tokenId === id)!;
 const SIDES = ["Left", "Middle", "Right"];
 
@@ -112,7 +112,7 @@ export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKi
         )}
         {!playing && (
           <button type="button" className="fight-link" onClick={port.leave}>
-            Leave
+            {solo ? "All games" : "Leave"}
           </button>
         )}
         {playing && auto && <p className="party-hint">{name} is playing by itself.</p>}
@@ -125,10 +125,10 @@ export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKi
 function wordsFor(game: Player, theirs: PartyPlay | undefined, alone: string | null): { text: string; now?: boolean } {
   if (game.kind === "statues") {
     const look = game.look(), { caught, held } = game.creeper;
-    if (caught && game.t < held) return { text: "He saw you.", now: true };
+    if (caught && game.t < held) return { text: "She saw you. Stone!", now: true };
     if (look === "awake") return { text: "Don't move.", now: true };
-    if (look === "stirring") return { text: "He's stirring…", now: true };
-    return { text: `${Math.floor(game.creeper.far)} of 100 steps` };
+    if (look === "stirring") return { text: "She's turning…", now: true };
+    return { text: `Creep! ${Math.floor(game.creeper.far)} of 100 steps` };
   }
   if (game.kind === "chestnut") {
     const { mine, popped, held } = game.toss;
@@ -147,8 +147,8 @@ function wordsFor(game: Player, theirs: PartyPlay | undefined, alone: string | n
 function endOf(game: Player, theirs?: PartyPlay): string {
   if (game.kind !== "statues") return `${game.score[0]} to ${game.score[1]}`;
   const a = game.mine.creep, b = theirs?.creep;
-  if (a?.done && game.winner === "you") return `You touched his beard in ${a.done.toFixed(1)} seconds.`;
-  if (b?.done && game.winner === "them") return `They touched his beard in ${b.done.toFixed(1)} seconds.`;
+  if (a?.done && game.winner === "you") return `You tapped her back in ${a.done.toFixed(1)} seconds.`;
+  if (b?.done && game.winner === "them") return `They tapped her back in ${b.done.toFixed(1)} seconds.`;
   return `${Math.floor(a?.far ?? 0)} steps to ${Math.floor(b?.far ?? 0)}`;
 }
 

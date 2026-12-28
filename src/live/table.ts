@@ -12,20 +12,12 @@ export const GAMES = {
 } as const;
 export type Kind = keyof typeof GAMES;
 export const kinds = Object.keys(GAMES) as Kind[];
+/** What you can play with a friend for now. The small games work live too, but are only offered against Finiboos. */
+export const shared: Kind[] = ["battle", "race"];
 /** One game, or a set of three. */
 export type Choice = Kind | "set";
-/** What an invitation says. api/_lib/share.js has the same words for the preview. */
-export const DARES: Record<Choice, string> = {
-  set: "First to three wins?",
-  battle: "Battle me.",
-  race: "Race me.",
-  statues: "Play Statues with me.",
-  chestnut: "Play Hot chestnut with me.",
-  berries: "Play Bluff berries with me.",
-};
-
 export const isParty = (k: Kind): k is PartyKind => k in PARTY;
-/** One game you picked, or first to three wins with the games in a mixed-up order. `small` leaves out battles and races. */
+/** One game you picked, or first to three wins with the games in a mixed-up order. `small` is a set of the small games. */
 export type Plan = { to: 1 | 3; kind?: Kind; small?: boolean };
 export type Table = {
   /** Who came along. */
@@ -64,7 +56,7 @@ export function isTable(x: unknown): x is Table {
 /** The game of a round, the same on both phones. In a set every game comes round before one comes back. */
 export function kindOf(code: string, plan: Plan, round: number): Kind {
   if (plan.kind) return plan.kind;
-  const all: Kind[] = plan.small ? partyKinds : kinds, turn = Math.floor((round - 1) / all.length);
+  const all: Kind[] = plan.small ? partyKinds : shared, turn = Math.floor((round - 1) / all.length);
   const deck = [...all].sort((a, b) => numberFrom(`${code}-${turn}-${a}`) - numberFrom(`${code}-${turn}-${b}`));
   return deck[(round - 1) % all.length];
 }
