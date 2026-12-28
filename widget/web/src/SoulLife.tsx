@@ -15,13 +15,13 @@ import { type StarApi, Starry } from "../../../src/components/three/weather/Star
 import { Butterfly, type Flight, Sunny } from "../../../src/components/three/weather/Sunny";
 import { Windy } from "../../../src/components/three/weather/Windy";
 import { isDark } from "../../../src/lib/dayparts";
-import { BASK, BORED, BREATHE, CANTWAIT, CHEER, COCOA, COSY, DROWSY, FRET, GALE, GAZE, GIGGLE, HELLO, HUM, KNOCK, MARCH, MOOD_CLIP, MOONCUP, NOD, PLOP, SIP, STRETCH, SURPRISE, TILTS, TWIRL, WASH, WAVE, WELCOME, WISH, YAWN } from "./clips";
+import { BALANCE, BASK, BORED, BREATHE, CANTWAIT, CHEER, COCOA, COSY, DROWSY, FLOP, FRET, GALE, GAZE, GIGGLE, HEART, HELLO, HUM, JOG, KNOCK, LIFT, LIMBER, MARCH, MOOD_CLIP, MOONCUP, NOD, PLOP, PUFF, SIP, SORE, STRETCH, SURPRISE, TILTS, TWIRL, WASH, WAVE, WELCOME, WISH, YAWN } from "./clips";
 import { calm, type Life, passed } from "./life";
 import { FACES } from "./MoneyLife";
 import { haptic, type Mood } from "./native";
 import { lantern, steaming } from "./props";
 import { ambience, sound, type Weather } from "./sound";
-import { bigMug, calendar, cushion, glass, type Leaf, stump } from "./soulThings";
+import { barbell, bigMug, calendar, cushion, glass, type Leaf, mat, stump } from "./soulThings";
 
 type Play = { clip: string; secs?: number };
 const JUMPS: Play = { clip: GIGGLE, secs: 5.6 }, CHEERS: Play = { clip: CHEER }, WAVES: Play = { clip: WAVE }, GASPS: Play = { clip: SURPRISE, secs: 2.6 }, LAUGHS = MOOD_CLIP.happy;
@@ -31,6 +31,12 @@ export const DAYS: Record<Soul, Living> = {
   manysteps: { mood: "thrilled", stance: LAUGHS, first: [MARCH], then: [SIP, TWIRL, MARCH, JUMPS] },
   steps: { mood: "happy", stance: LAUGHS, first: [HELLO], then: [SIP, HUM, MARCH, PLOP] },
   fewsteps: { mood: "happy", stance: COSY.clip, first: [COCOA], then: [COCOA] },
+  setoff: { mood: "thrilled", stance: LAUGHS, first: [JOG], then: [JOG, LIMBER, JOG, JUMPS] },
+  ranhard: { mood: "happy", stance: PUFF.clip, first: [FLOP], then: [HEART, FLOP] },
+  cooldown: { mood: "happy", stance: TILTS, first: [HEART], then: [SIP, BREATHE, HEART, PLOP] },
+  lifted: { mood: "happy", stance: LAUGHS, first: [LIFT], then: [HEART, LIFT, CHEERS] },
+  limbered: { mood: "calm", stance: TILTS, first: [LIMBER], then: [BALANCE, BREATHE, LIMBER] },
+  soreday: { mood: "happy", stance: TILTS, first: [SORE], then: [LIMBER, SORE, HUM] },
   sleptwell: { mood: "happy", stance: LAUGHS, first: [STRETCH, WASH], then: [TWIRL, SIP, BASK, HUM] },
   shortnight: { mood: "sleepy", stance: DROWSY, first: [NOD], then: [YAWN, NOD, BREATHE] },
   putdown: { mood: "thrilled", stance: LAUGHS, first: [WELCOME], then: [TWIRL, HUM, WELCOME, PLOP] },
@@ -78,6 +84,8 @@ const ramp = (t: number, a: number, b: number) => { const u = Math.max(0, Math.m
 /** How full its lungs are, matching the move. */
 const breathAt = (t: number) => (t < BREATHE.in ? ramp(t, 0, BREATHE.in) : 1 - ramp(t, BREATHE.in, BREATHE.in + BREATHE.out));
 const LEAVES: Partial<Record<Soul, Leaf>> = { waitfar: "far", waitsoon: "soon", waittoday: "today", waitover: "over" };
+/** Where the weights wait to be picked up, for a Finiboo of size 1. */
+const BAR = { up: 0.23, out: 0.4 };
 /** Whoever has something to drink nearby. */
 const thirsty = (s: Soul) => [...DAYS[s].first, ...DAYS[s].then].some((p) => p.clip === SIP.clip);
 export const isWrapped = (s: Soul) => STATES[s].setting === "nook" || STATES[s].setting === "drowsy" || s === "grave";
@@ -85,14 +93,15 @@ export const isWrapped = (s: Soul) => STATES[s].setting === "nook" || STATES[s].
 export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has dropped in, and is standing at its side. */ company: boolean; /** Only the place, for backgrounds. */ empty: boolean }) {
   const { actor, phase, holding, tucked, still, living, burst, sees, soul, gust, company, empty } = life, is = DAYS[soul], at = STATES[soul], dark = isDark(phase), set = at.setting;
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), since = useMemo(() => ({ value: 1e6 }), []), full = useMemo(() => ({ value: 0 }), []), lit = useMemo(() => ({ value: 0 }), []);
-  const puff = useRef<PuffApi>(null), tap = useRef<TapApi>(null), star = useRef<StarApi>(null), glow = useRef<PointLight>(null), fly = useRef<Flight>({ to: new Vector3(1.4, 2, 0), sits: false });
+  const puff = useRef<PuffApi>(null), sweat = useRef<PuffApi>(null), bar = useRef<Group>(null), rug = useRef<Group>(null), tap = useRef<TapApi>(null), star = useRef<StarApi>(null), glow = useRef<PointLight>(null), fly = useRef<Flight>({ to: new Vector3(1.4, 2, 0), sits: false });
   const cup = useRef<Group>(null), moon = useRef<Group>(null), stand = useRef<Group>(null), post = useRef<Group>(null), seat = useRef<Group>(null), lamp = useRef<Group>(null), passing = useRef<Mesh>(null);
   const things = useMemo(() => ({
     drink: set === "nook" ? bigMug() : thirsty(soul) ? glass() : null, stump: thirsty(soul) ? stump() : null, calendar: LEAVES[soul] ? calendar(LEAVES[soul]!) : null,
+    bar: set === "gym" ? barbell() : null, mat: set === "mat" ? mat() : null,
     cushion: set === "nook" || soul === "grave" ? cushion() : null, lantern: set === "nook" || soul === "grave" || soul === "moonnew" ? lantern() : null,
   }), [set, soul]);
   useEffect(() => () => Object.values(things).forEach((o) => o?.traverse((c) => (c as Mesh).geometry?.dispose())), [things]);
-  const st = useRef({ wait: 1.1, on: false, queue: [...is.first], turn: 0, now: "", at: 0, eyes: { at: new Vector3(), now: false }, fling: -1, from: new Vector3(), off: new Vector3(), quake: 5, torn: false, left: 1 }).current;
+  const st = useRef({ wait: 1.1, on: false, queue: [...is.first], turn: 0, now: "", at: 0, eyes: { at: new Vector3(), now: false }, fling: -1, from: new Vector3(), off: new Vector3(), quake: 5, torn: false, left: 1, held: new Vector3(), breath: 0 }).current;
   useEffect(() => ambience(is.air ?? (dark ? "stars" : "sun")), [is, dark]);
 
   /** With somebody stood where its things are, it does its other things. */
@@ -119,6 +128,77 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
       if (on(MARCH.halt)) { sound.thump(0.5); haptic("heavy"); a.boing(-0.16); a.face("fierce", 650); dust(null, 12, 0.9); }
       if (on(MARCH.salutes)) { a.face("fierce", 850); sound.salute(); }
       if (on(MARCH.proud)) { a.face("smug", 1100); burst.current?.("star", a.top(v), 9, 0.9); sound.wish(); }
+    } else if (clip === JOG.clip) {
+      if (on(0.1)) a.face("grin", 1600);
+      JOG.lands.forEach((t, i) => { if (on(t)) { sound.step(i); if (i % 2) haptic("tick"); dust(i % 2 ? "L" : "R", 3, 0.5); if (i % 2) sound.pant(i % 4 === 1); } });
+      if (on(JOG.looks)) a.face("open", 420);
+      if (on(JOG.waves)) { a.face("laugh", 1000); sound.giggle(); }
+      if (on(JOG.faster)) a.face("fierce", 1100);
+      if (on(JOG.stops)) { sound.thump(0.35); a.boing(-0.12); dust(null, 8, 0.7); }
+      if (on(JOG.come)) { a.face("thrilled", 1100); sound.cheer(); burst.current?.("star", a.top(v), 7, 0.8); }
+    } else if (clip === PUFF.clip) {
+      if (on(0.05)) a.face("wince", 1250);
+      if (on(1.4)) a.face("open", 1150);
+      if (on(2.6)) a.face("wince", 1400);
+    } else if (clip === FLOP.clip) {
+      if (on(FLOP.moment)) a.face("wince", 1000);
+      FLOP.whoas.forEach((t, i) => { if (on(t)) { a.face(i ? "wow" : "open", 520); sound.twang(i); } });
+      if (on(FLOP.bump)) { a.face("wince", 420); a.boing(-0.2); sound.thump(0.6); haptic("heavy"); dust(null, 16, 1); }
+      if (on(FLOP.dizzy)) a.face("calm", 600);
+      if (on(FLOP.dizzy + 0.6)) a.face("wow", 380);
+      if (on(FLOP.thud)) { a.face("wince", 520); a.boing(-0.14); sound.thump(0.9); sound.rustle(); haptic("heavy"); if (a.paw("R", r)) puff.current?.(v.set(r.x * 0.6, 0.05, 0.3), { count: 20, size: 0.14, power: 1.2, up: 0.4, life: 0.9, fall: 2, spread: 0.3 }); }
+      if (on(FLOP.thud + 0.5)) a.face("open", 640);
+      if (on(FLOP.fine)) { a.face("smile", 900); sound.heart(1); }
+      if (on(FLOP.drops)) { a.face("wince", 500); sound.thump(0.2); }
+      if (on(FLOP.up)) { a.face("munch", 650); sound.strain(1); }
+      if (on(FLOP.brow)) { a.face("wince", 950); sound.rustle(); }
+      if (on(FLOP.flick) && a.paw("R", r)) { sweat.current?.(r, { count: 11, size: 0.13, power: 1.5, up: 0.9, life: 0.7, fall: 4, spread: 0.08 }); sound.plip(); a.face("munch", 420); }
+      if (on(FLOP.sees)) { a.face("laugh", 1150); sound.giggle(); burst.current?.("heart", a.top(v), 6, 0.8); }
+    } else if (clip === HEART.clip) {
+      if (on(0.15)) a.face("open", 560);
+      if (on(HEART.beats[0])) a.face("smug", 5000); // listening
+      HEART.beats.forEach((t, i) => { if (on(t)) { sound.pulse(); haptic("tick"); if (a.paw("L", l) && a.paw("R", r)) { v.copy(l).lerp(r, 0.5).add(w.set(0, 0.02, 0.24)); tap.current?.(v); if (i % 2 === 0) burst.current?.("heart", w.set((i % 4 ? 0.62 : -0.62) * a.size(), v.y + 0.1, 0.2), 1, 0.35); } } });
+      if (on(HEART.in)) a.face("blink", 420);
+      if (on(HEART.out)) { a.face("love", 1200); sound.sigh(); a.boing(-0.06); }
+    } else if (clip === LIFT.clip) {
+      if (on(0.1)) a.face("open", 480);
+      LIFT.rubs.forEach((t) => { if (on(t)) sound.rustle(); });
+      if (on(LIFT.rubs[0])) a.face("fierce", 1000);
+      if (on(LIFT.grips)) { a.face("munch", 280); sound.clank(); haptic("click"); }
+      LIFT.tugs.forEach((t, i) => { if (on(t)) { a.face("wince", 420); sound.strain(i); haptic("tick"); } });
+      if (on(LIFT.right)) a.face("cross", 260);
+      if (on(LIFT.heaves)) { a.face("wince", 620); sound.strain(3); haptic("heavy"); }
+      if (on(LIFT.up)) { a.face("wow", 820); a.boing(0.12); }
+      if (on(LIFT.shoves - 0.15)) { a.face("wince", 520); sound.strain(4); }
+      if (on(LIFT.top)) { a.face("thrilled", 950); sound.cheer(); burst.current?.("star", a.top(v), 10, 1); }
+      if (on(LIFT.lets)) a.face("wow", 700);
+      if (on(LIFT.lands)) { sound.drop(); haptic("heavy"); a.boing(0.16); for (const k of [-0.76, 0.76]) puff.current?.(v.set(k * a.size(), 0.04, BAR.out), { count: 10, size: 0.13, power: 1.1, up: 0.4, life: 0.8, fall: 2, spread: 0.12 }); }
+      if (on(LIFT.feet)) a.face("smile", 350);
+      LIFT.shows.forEach((t, i) => { if (on(t)) { a.face("smug", 800); sound.boing(i * 3); if (a.paw(i ? "R" : "L", l)) burst.current?.("star", l, 5, 0.6); } });
+    } else if (clip === LIMBER.clip) {
+      if (on(LIMBER.bump)) { sound.thump(0.25); haptic("tick"); a.face("smile", 500); }
+      LIMBER.bounces.forEach((t, i) => { if (on(t - 0.15)) { a.face("wince", 340); sound.boing(-i * 3); } });
+      if (on(LIMBER.looks)) a.face("calm", 420);
+      if (on(LIMBER.breath)) { a.face("munch", 420); sound.ah(1); }
+      if (on(LIMBER.reaches)) { a.face("wince", 720); sound.strain(2); }
+      if (on(LIMBER.got)) { a.face("thrilled", 900); sound.wish(); haptic("click"); if (a.paw("L", l) && a.paw("R", r)) burst.current?.("star", l.lerp(r, 0.5), 8, 0.7); }
+      LIMBER.leans.forEach((t, i) => { if (on(t)) { a.face("smug", 800); sound.ah(i); } });
+      if (on(LIMBER.up)) sound.boing(2);
+      if (on(LIMBER.lands)) a.face("happy", 700);
+    } else if (clip === BALANCE.clip) {
+      if (on(BALANCE.calm)) { a.face("smug", 2150); sound.breath("in"); }
+      if (on(BALANCE.hm)) a.face("open", 640);
+      if (on(BALANCE.uhoh)) { a.face("wow", 1250); sound.slip(); haptic("click"); }
+      BALANCE.hops.forEach((t, i) => { if (on(t)) { sound.boing(i * 2); dust("L", 5, 0.5); a.boing(-0.08); } });
+      if (on(BALANCE.holds)) { a.face("thrilled", 1000); sound.wish(); burst.current?.("star", a.top(v), 7, 0.8); }
+      if (on(BALANCE.bows)) a.face("smug", 700);
+    } else if (clip === SORE.clip) {
+      if (on(0.2)) a.face("munch", 700);
+      SORE.ows.forEach((t, i) => { if (on(t)) { a.face("wince", i ? 420 : 700); a.boing(0.14); sound.hic(); haptic("click"); } });
+      if (on(SORE.rubs)) { a.face("munch", 1350); sound.rustle(); }
+      SORE.creaks.forEach((t, i) => { if (on(t)) { a.face("wince", 300); sound.creak(i); haptic("tick"); } });
+      if (on(SORE.laughs)) { a.face("laugh", 1100); sound.giggle(); }
+      if (on(SORE.smiles)) a.face("love", 700);
     } else if (clip === COCOA.clip) {
       if (on(COCOA.smells)) a.face("smug", 650);
       COCOA.blows.forEach((t) => { if (on(t)) { a.face("munch", 480); sound.blow(); if (cup.current) puff.current?.(v.copy(cup.current.position).add(w.set(0, 0.2, 0.1)), { count: 6, size: 0.1, power: 0.7, up: 0.35, life: 0.8, fall: 0, spread: 0.05, forward: 0.7 }); } });
@@ -233,6 +313,36 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
     if (seat.current) { seat.current.position.set(Math.max(0.9 * s, half * 0.8 + 0.34), 0, 0.12); seat.current.scale.y += (1 - seat.current.scale.y) * Math.min(1, d * 7); seat.current.visible = !company; }
     if (lamp.current) lamp.current.position.set(-Math.max(0.78 * s, half * 0.75 + 0.2), 0.36, 0.24);
 
+    // Out of breath: you can hear it, and now and then a drop comes off its brow.
+    if (soul === "ranhard" && !tucked && holding) {
+      const n = Math.floor(now * 3);
+      if (n !== st.breath && c !== HEART.clip) {
+        st.breath = n;
+        if (n % 24 < 14 || c === FLOP.clip) sound.pant(n % 2 === 0);
+        if (n % 3 === 0 && !(c === FLOP.clip && t > FLOP.dizzy && t < FLOP.brow)) { a.top(v); sweat.current?.(l.set((n % 2 ? 0.34 : -0.34) * s, v.y - 0.32 * s, 0.36 * s), { count: 3, size: 0.13, power: 0.55, up: 0.8, life: 0.8, fall: 3.4, spread: 0.04 }); }
+      }
+    }
+
+    // The weights: on the grass, in its paws, and back on the grass rather suddenly.
+    if (bar.current) {
+      const g = bar.current, on = c === LIFT.clip, held = on && t < LIFT.lets ? ramp(t, LIFT.heaves + 0.05, LIFT.up) : 0, tug = on ? LIFT.tugs.reduce((k, u) => k + ramp(t, u, u + 0.15) * (1 - ramp(t, u + 0.2, u + 0.36)), 0) : 0;
+      const rest = v.set(0, BAR.up * s, BAR.out * s), fell = on ? t - LIFT.lets : -1;
+      if (held > 0 || fell < 0) {
+        a.paw("L", l); a.paw("R", r); mid.copy(l).lerp(r, 0.5);
+        g.position.copy(rest).lerp(l.set(mid.x, Math.max(mid.y, BAR.up * s), Math.max(mid.z + 0.2 * s, BAR.out * s)), held);
+        g.position.y += tug * 0.012;
+        a.paw("L", l);
+        g.rotation.set(0, 0, Math.sin(now * 46) * 0.018 * tug + (held > 0.5 ? Math.max(-0.12, Math.min(0.12, (l.y - r.y) * 0.8)) : 0));
+        st.held.copy(g.position);
+      } else {
+        const long = LIFT.lands - LIFT.lets, u = Math.min(1, fell / long), after = Math.max(0, fell - long), hop = after < 0.26 ? Math.sin((after / 0.26) * Math.PI) * 0.07 * s : 0;
+        g.position.copy(st.held).lerp(rest, u); g.position.y = st.held.y + (rest.y - st.held.y) * u * u + hop;
+        g.rotation.z *= 1 - Math.min(1, d * 14);
+      }
+      g.scale.setScalar(s * show * (company ? 0.82 : 1) || 0.0001);
+    }
+    if (rug.current) rug.current.scale.setScalar(s * show || 0.0001);
+
     // The moon, borrowed.
     if (moon.current) {
       const on = c === MOONCUP.clip, comes = on ? ramp(t, MOONCUP.reaches, MOONCUP.has) : 0, goes = on ? ramp(t, MOONCUP.goes, MOONCUP.bye + 0.3) : 0, here = comes * (1 - goes), g = moon.current;
@@ -304,6 +414,8 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
       {!empty && <>
         {things.stump && <group ref={stand}><primitive object={things.stump} /></group>}
         {things.drink && <group ref={cup}><primitive object={things.drink} /></group>}
+        {things.bar && <group ref={bar} onPointerDown={asked(LIFT)}><primitive object={things.bar} /><mesh visible={false}><boxGeometry args={[1.9, 0.46, 0.46]} /></mesh></group>}
+        {things.mat && <group ref={rug} onPointerDown={asked(LIMBER)}><primitive object={things.mat} /><mesh visible={false} position={[0, 0.04, 0.1]}><boxGeometry args={[1.7, 0.08, 1.1]} /></mesh></group>}
         {things.cushion && <group ref={seat} onPointerDown={asked(COCOA)}><primitive object={things.cushion} /></group>}
         {things.lantern && <group ref={lamp}><primitive object={things.lantern} /><pointLight color="#ffd08a" intensity={dark ? 1.5 : 0.5} distance={3.4} decay={1.3} position={[0.1, 0, 0.35]} /></group>}
         {things.calendar && <group ref={post}><primitive object={things.calendar} /><mesh position={[0, 0.72, 0.1]} visible={false} onPointerDown={asked(CANTWAIT)}><boxGeometry args={[0.6, 0.7, 0.2]} /></mesh></group>}
@@ -312,9 +424,10 @@ export function SoulLife(life: Life & { soul: Soul; gust: Gust; /** Somebody has
         <pointLight ref={glow} color="#ffe9b8" intensity={0} distance={2.6} decay={1.3} />
       </>}
       {[...is.first, ...is.then].includes(BREATHE) && <Breath time={time} full={full} on={lit} />}
-      {set === "glass" && <Taps ref={tap} time={time} />}
+      {(set === "glass" || [...is.first, ...is.then].includes(HEART)) && <Taps ref={tap} time={time} wide={set === "glass" ? 1 : 0.4} />}
       {set === "station" && <mesh ref={passing} raycast={() => null}><circleGeometry args={[0.2, 20]} /><meshBasicMaterial color={dark ? "#fffbe6" : "#ffffff"} transparent toneMapped={false} fog={false} blending={dark ? AdditiveBlending : 1} /></mesh>}
       {set === "flowers" && fair && <Butterfly flight={fly} colours={["#ff9ac0", "#ffe0ee", "#a8456b"]} size={0.14} time={time} seed={0.3} />}
+      <Puffs ref={sweat} colour="#9fe0ff" opacity={0.9} />
       <Puffs ref={puff} colour={set === "nook" ? "#ffffff" : dark ? "#8a7a86" : "#d8bf9c"} opacity={0.6} />
     </>
   );

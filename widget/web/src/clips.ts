@@ -111,3 +111,13 @@ export const BREATHE = { clip: "fin_custom_breathe", in: 4, out: 6 };
 export const SIP = { clip: "fin_custom_sip", takes: 12 / 30, has: 26 / 30, tips: 38 / 30, gulps: [46, 58, 70, 82].map((f) => f / 30), ahh: 95 / 30, hics: [122 / 30, 146 / 30], laughs: 150 / 30, puts: 177 / 30 };
 export const MOONCUP = { clip: "fin_custom_mooncup", sees: 10 / 30, reaches: 30 / 30, has: 58 / 30, down: 88 / 30, up: 140 / 30, goes: 160 / 30, bye: 204 / 30 };
 export const CANTWAIT = { clip: "fin_custom_cantwait", bounces: [18, 28, 38, 48, 58].map((f) => f / 30), looks: 62 / 30, holds: 84 / 30, rips: 90 / 30, flings: 100 / 30, dances: 112 / 30, ends: 154 / 30 };
+
+/** Going for a run, lifting things, stretching, and what it all feels like afterwards. Same rule. */
+export const JOG = { clip: "fin_custom_jog", lands: [16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128].map((f) => f / 30), looks: 54 / 30, waves: 66 / 30, faster: 94 / 30, stops: 132 / 30, come: 140 / 30 };
+export const PUFF = { clip: "fin_custom_puff" };
+export const FLOP = { clip: "fin_custom_flop", moment: 20 / 30, whoas: [60 / 30, 74 / 30], bump: 98 / 30, dizzy: 104 / 30, thud: 134 / 30, fine: 166 / 30, drops: 196 / 30, up: 210 / 30, brow: 236 / 30, flick: 262 / 30, sees: 276 / 30, stands: 334 / 30 };
+export const HEART = { clip: "fin_custom_heart", beats: [22, 31, 40, 50, 61, 73, 87, 104, 124, 147, 173].map((f) => f / 30), in: 176 / 30, out: 186 / 30 };
+export const LIFT = { clip: "fin_custom_lift", rubs: [16 / 30, 22 / 30, 28 / 30], grips: 48 / 30, tugs: [57 / 30, 70 / 30], right: 78 / 30, heaves: 84 / 30, up: 96 / 30, shoves: 131 / 30, top: 140 / 30, lets: 172 / 30, lands: 181 / 30, feet: 192 / 30, shows: [204 / 30, 229 / 30], ends: 250 / 30 };
+export const LIMBER = { clip: "fin_custom_limber", bump: 20 / 30, bounces: [44 / 30, 56 / 30], looks: 62 / 30, breath: 70 / 30, reaches: 84 / 30, got: 106 / 30, leans: [138 / 30, 162 / 30], up: 200 / 30, lands: 216 / 30 };
+export const BALANCE = { clip: "fin_custom_balance", calm: 12 / 30, hm: 80 / 30, uhoh: 100 / 30, hops: [130 / 30, 142 / 30], holds: 152 / 30, bows: 192 / 30 };
+export const SORE = { clip: "fin_custom_sore", ows: [29 / 30, 133 / 30], rubs: 44 / 30, creaks: [87 / 30, 99 / 30, 110 / 30], laughs: 145 / 30, smiles: 180 / 30 };

@@ -110,11 +110,11 @@ describe("the days a link gives it", () => {
       for (const c of [DAYS[s].stance, ...DAYS[s].first.map((p) => p.clip), ...DAYS[s].then.map((p) => p.clip)]) expect(clips, `${s} ${c}`).toContain(`"${c}"`);
       expect(isSoul(s) && !(s in POSES), s).toBe(true); // a name means one thing
     }
-    for (const c of ["march", "cosy", "cocoa", "nod", "welcome", "knock", "breathe", "sip", "mooncup", "cantwait"]) expect(existsSync(new URL(`../../../public/anim/fin_custom_${c}.glb`, import.meta.url)), c).toBe(true);
+    for (const c of ["march", "cosy", "cocoa", "nod", "welcome", "knock", "breathe", "sip", "mooncup", "cantwait", "jog", "puff", "flop", "heart", "lift", "limber", "balance", "sore"]) expect(existsSync(new URL(`../../../public/anim/fin_custom_${c}.glb`, import.meta.url)), c).toBe(true);
   });
-  it("is never sad or cross about your steps, your sleep or your screen", async () => {
+  it("is never sad or cross about your steps, your workouts, your sleep or your screen", async () => {
     const { DAYS } = await import("./SoulLife");
-    for (const s of ["manysteps", "steps", "fewsteps", "sleptwell", "shortnight", "putdown", "screens", "scrolling"] as const) expect(["sad", "poorly"], s).not.toContain(DAYS[s].mood);
+    for (const s of ["manysteps", "steps", "fewsteps", "setoff", "ranhard", "cooldown", "lifted", "limbered", "soreday", "sleptwell", "shortnight", "putdown", "screens", "scrolling"] as const) expect(["sad", "poorly"], s).not.toContain(DAYS[s].mood);
   });
   it("has nothing playful about an earthquake that hurt people", async () => {
     const { DAYS } = await import("./SoulLife"), { STATES } = await import("../../../src/components/three/soul/states");

@@ -92,7 +92,7 @@ export const gameFor = (source: string, sky: string, game?: Game): Game | null =
 const soulView = (s: Soul): { at: [number, number, number]; look: [number, number, number]; across: number } => {
   const { setting } = STATES[s];
   return setting === "moon" || setting === "lights" || setting === "station" ? { at: [0.1, 0.85, 6.8], look: [0.1, 1.3, 0], across: 3 } : setting === "trail" ? { at: [0.2, 2, 6.8], look: [0.2, 1.06, 0], across: 3 }
-    : setting === "nook" || s === "grave" ? { at: [0.16, 1.5, 6.6], look: [0.16, 0.92, 0], across: 2.9 } : setting === "glass" ? { at: [0.1, 1.45, 6.6], look: [0.1, 1.05, 0], across: 2.75 } : { at: [0.16, 1.4, 6.7], look: [0.16, 1.1, 0], across: 2.95 };
+    : setting === "gym" || setting === "mat" ? { at: [0.06, 1.75, 6.8], look: [0.06, 0.98, 0], across: setting === "gym" ? 3.05 : 2.85 } : setting === "nook" || s === "grave" ? { at: [0.16, 1.5, 6.6], look: [0.16, 0.92, 0], across: 2.9 } : setting === "glass" ? { at: [0.1, 1.45, 6.6], look: [0.1, 1.05, 0], across: 2.75 } : { at: [0.16, 1.4, 6.7], look: [0.16, 1.1, 0], across: 2.95 };
 };
 /** The logo's yellow, for the widget's backgrounds: they are for any team. */
 const PLAIN: Colours = ["#ffd95f", "#fffaf0", "#fffaf0"];

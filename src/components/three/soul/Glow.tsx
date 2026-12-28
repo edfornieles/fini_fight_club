@@ -84,22 +84,22 @@ export function Breath({ time, full, on }: { time: Time; full: Time; on: Time })
 /** Knocks on the inside of your screen: rings run out from where it tapped. `hard` is 0 to 1. */
 export type TapApi = (at: Vector3, hard?: number) => void;
 const KEEP = 5;
-export const Taps = forwardRef<TapApi, { time: Time }>(function Taps({ time }, api) {
+export const Taps = forwardRef<TapApi, { time: Time; /** How far the rings go: 1 is a knock, less is a heartbeat. */ wide?: number }>(function Taps({ time, wide = 1 }, api) {
   const taps = useMemo(() => Array.from({ length: KEEP }, () => new Vector3(0, 0, -99)), []), next = useRef(0);
   const m = useDrawn(() => new ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, uniforms: { uTime: time, uTaps: { value: taps } }, vertexShader: FLAT,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uTaps[${KEEP}];
+    transparent: true, depthWrite: false, depthTest: false, uniforms: { uTime: time, uTaps: { value: taps }, uWide: { value: wide } }, vertexShader: FLAT,
+    fragmentShader: `varying vec2 vUv; uniform float uTime, uWide; uniform vec3 uTaps[${KEEP}];
       void main(){
         vec2 p = vec2((vUv.x - .5) * 6., vUv.y * 6.); float a = 0.;
         for (int i = 0; i < ${KEEP}; i++) {
           float t = uTime - uTaps[i].z; if (t < 0. || t > 1.5) continue;
           float r = length(p - uTaps[i].xy), gone = pow(1. - t / 1.5, 1.6);
-          for (int k = 0; k < 3; k++) { float at = .05 + t * (.95 - float(k) * .27) - float(k) * .03; if (at > 0.) a += exp(-pow((r - at) / (.012 + t * .02), 2.)) * gone * (.9 - float(k) * .22); }
+          for (int k = 0; k < 3; k++) { float at = .05 + t * uWide * (.95 - float(k) * .27) - float(k) * .03; if (at > 0.) a += exp(-pow((r - at) / (.012 + t * .02), 2.)) * gone * (.9 - float(k) * .22); }
           a += smoothstep(.13, 0., r) * exp(-t * 7.) * .8;
         }
-        gl_FragColor = vec4(1., 1., 1., clamp(a, 0., .85));
+        gl_FragColor = vec4(1., 1., 1., clamp(a, 0., .85) * mix(.6, 1., uWide));
       }`,
-  }), [time, taps]);
+  }), [time, taps, wide]);
   useImperativeHandle(api, () => (at) => { taps[next.current++ % KEEP].set(at.x, at.y, time.value); }, [taps, time]);
   // Drawn on the glass, which is just in front of its paw. Its own middle is at the foot of the picture.
   return <mesh position={[0, 3, 1.75]} material={m} frustumCulled={false} raycast={() => null} renderOrder={12}><planeGeometry args={[6, 6]} /></mesh>;

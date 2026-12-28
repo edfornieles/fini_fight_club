@@ -117,6 +117,14 @@ export const sound = {
   miss: () => { tone(300, 0, 0.4, 0.16, "sine", 0.45); },
   heart: (n = 0) => { pluck(note(5 + (n % 6)), 0, 0.09); },
   purr: () => { hiss(0, 0.18, 0.16, 110, 90, 4); },
+  /** One quick breath, in or out. */
+  pant: (out: boolean) => { hiss(0, 0.17, out ? 0.075 : 0.045, out ? 1150 : 700, out ? 520 : 1300, 1.1); if (out) tone(300, 0, 0.12, 0.018, "triangle", 0.8); },
+  /** Pulling at something much too heavy. `n` is how hard. */
+  strain: (n = 1) => { for (let i = 0; i < 9; i++) tone(210 + n * 22 + i * 5, i * 0.045, 0.06, 0.05 + n * 0.012, "triangle", 1.04); },
+  /** Something very heavy, landing. */
+  drop: () => { tone(92, 0, 0.42, 0.42, "sine", 0.42); hiss(0, 0.12, 0.34, 900, 240, 0.8); tone(520, 0.01, 0.5, 0.05, "triangle", 0.98); tone(505, 0.17, 0.4, 0.03, "triangle", 0.98); tone(105, 0.17, 0.2, 0.16, "sine", 0.6); },
+  /** A stiff back, or an old gate. */
+  creak: (n = 0) => { for (let i = 0; i < 7; i++) tone(330 + n * 60 + i * 24 + (i % 2) * 30, i * 0.034, 0.045, 0.05, "sawtooth", 1.08); },
   /** Two soft beats of a heart. */
   pulse: () => { tone(74, 0, 0.16, 0.2, "sine", 0.7); tone(62, 0.19, 0.2, 0.13, "sine", 0.7); },
   /** Jumping in a puddle. `hard` is 0 to 1. */
@@ -134,6 +142,8 @@ export const sound = {
   /** One long breath out. */
   /** One foot of a march: a little drum, and the tune it has in its head. */
   march: (n = 0) => { tone(118, 0, 0.13, 0.22, "sine", 0.55); hiss(0, 0.05, 0.1, 1900, 1200, 0.8); if (n % 2) hiss(0.2, 0.035, 0.05, 2600, 1800, 0.8); pluck(note([4, 4, 5, 7, 5, 4, 2, 4][n % 8]), 0.01, 0.12); },
+  /** One light foot of a run. */
+  step: (n = 0) => { tone(150 + (n % 2) * 18, 0, 0.07, 0.13, "sine", 0.6); hiss(0, 0.04, 0.06, 1700, 900, 0.9); },
   /** Standing very straight. */
   salute: () => { pluck(note(4), 0, 0.12); pluck(note(4), 0.12, 0.1); pluck(note(9), 0.24, 0.16); },
   /** Blowing on something hot. */

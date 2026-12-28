@@ -5,7 +5,7 @@ import type { DayPhase } from "../../../lib/daylight";
 import { blend, type DayPart } from "../../../lib/dayparts";
 
 export const SOULS = [
-  /* how far you walked */ "manysteps", "steps", "fewsteps", /* how you slept */ "sleptwell", "shortnight", /* your phone: a long break from it, a usual day, a lot of it */ "putdown", "screens", "scrolling",
+  /* how far you walked */ "manysteps", "steps", "fewsteps", /* a workout, and after it: setting off, just back from a hard one, getting its breath, weights, yoga and stretching, and the day after */ "setoff", "ranhard", "cooldown", "lifted", "limbered", "soreday", /* how you slept */ "sleptwell", "shortnight", /* your phone: a long break from it, a usual day, a lot of it */ "putdown", "screens", "scrolling",
   "moonfull", "moonnew", "moonhalf", "moongrowing", "moonshrinking", "lightsstorm", "lightslively", "lightssoft", "lightsquiet",
   "seahuge", "seabig", "seafair", "seaflat", /* earthquakes. "grave" is one that has hurt people. */ "groundrestless", "groundstill", "groundusual", "grave",
   "stationday", "stationnight", "loveroaring", "lovesteady", "lovehushed", "waitfar", "waitsoon", "waittoday", "waitover", "battlewinning", "battlelosing", "battleeven",
@@ -14,7 +14,7 @@ export type Soul = (typeof SOULS)[number];
 export const isSoul = (s: string | undefined): s is Soul => (SOULS as readonly string[]).includes(s ?? "");
 
 /** What is there with it. */
-export type Setting = "trail" | "nook" | "drowsy" | "awake" | "flowers" | "glass" | "plain" | "moon" | "lights" | "wind" | "ground" | "station" | "calendar";
+export type Setting = "trail" | "nook" | "drowsy" | "awake" | "flowers" | "glass" | "plain" | "moon" | "lights" | "wind" | "ground" | "station" | "calendar" | "gym" | "mat";
 export type State = {
   setting: Setting;
   /** Multiplied over the painted place. */ shade?: Record<DayPhase, string>;
@@ -26,6 +26,7 @@ export type State = {
 const SOFT = { day: "#e9e6f4", dusk: "#ecdcea", night: "#dfe4fb" }, GOLD = { day: "#fff6da", dusk: "#fff0dc", night: "#eae4ff" }, STILL = { day: "#cfd5e4", dusk: "#cfc4dc", night: "#bcc6e6" };
 export const STATES: Record<Soul, State> = {
   manysteps: { setting: "trail", shade: GOLD }, steps: { setting: "trail" }, fewsteps: { setting: "nook", shade: SOFT },
+  setoff: { setting: "trail" }, ranhard: { setting: "trail", shade: GOLD }, cooldown: { setting: "plain", shade: SOFT }, lifted: { setting: "gym" }, limbered: { setting: "mat", shade: GOLD }, soreday: { setting: "mat", shade: SOFT },
   sleptwell: { setting: "awake", shade: GOLD }, shortnight: { setting: "drowsy", shade: SOFT },
   putdown: { setting: "flowers", shade: GOLD }, screens: { setting: "plain" }, scrolling: { setting: "glass" },
   moonfull: { setting: "moon", moon: 0 }, moonnew: { setting: "moon", moon: Math.PI }, moonhalf: { setting: "moon", moon: Math.PI / 2 }, moongrowing: { setting: "moon", moon: 2.05 }, moonshrinking: { setting: "moon", moon: -2.05 },
