@@ -1,3 +1,4 @@
+import "./lib/visits"; // first: it checks whether anything was saved on this device before today
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

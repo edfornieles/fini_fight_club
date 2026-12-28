@@ -1,4 +1,5 @@
 /** The end of the cup of the day: how many stood after each battle, and a picture of it to send. */
+import { countOnce } from "../../lib/visits";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { DAILY_STARS, type DailyGo } from "../../game/dojo/daily";
 import { bossFor } from "../../game/dojo/bosses";
@@ -39,10 +40,13 @@ export function DailyEnd({ go, back }: { go: DailyGo; back: () => void }) {
   async function send() {
     const url = dailyLink(go);
     try {
-      if (picture && navigator.canShare?.({ files: [picture.file] })) return await navigator.share({ files: [picture.file], text: `Same three, same boss. Your turn: ${url}` });
-      if (navigator.share) return await navigator.share({ url });
-      await navigator.clipboard.writeText(url);
-      say("Link copied");
+      if (picture && navigator.canShare?.({ files: [picture.file] })) await navigator.share({ files: [picture.file], text: `Same three, same boss. Your turn: ${url}` });
+      else if (navigator.share) await navigator.share({ url });
+      else {
+        await navigator.clipboard.writeText(url);
+        say("Link copied");
+      }
+      void countOnce("link");
     } catch {
       /* They closed the share sheet, or copying isn't allowed. */
     }
