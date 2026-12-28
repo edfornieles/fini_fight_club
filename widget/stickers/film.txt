@@ -1,2 +1,2 @@
 # The stickers to film. Changing this file films them (see README.md). Names that start with c- are actors: no white edge.
-c-host-sorry c-host-shock c-gil-sly c-gil-talk c-gil-stare c-rich-ask c-bot-sorry c-bot-yes
+c-bot-yes
