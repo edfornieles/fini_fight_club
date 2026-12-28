@@ -8,6 +8,7 @@ import type { LandName } from "../three/landscapes/scenes";
 import type { Tier } from "../../game/dojo/ladder";
 import { FiniModel } from "../three/FiniModel";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
+import type { FaceExpression } from "../../lib/finiFaceMood";
 import { HELLO_MS, IDLES } from "./idles";
 import { knownOutline } from "../../lib/finiFit";
 import { useOnScreen } from "../../hooks/useOnScreen";
@@ -17,6 +18,8 @@ export type Standing = {
   tokenId: number; x: number; z?: number; /** Off the ground, on something. */ y?: number; /** How much of that height there is right now, 0 to 1, while it is still growing. */ lift?: () => number; turn?: number;
   /** What to do over and over, instead of a hello and then quiet things. */
   clips?: string[];
+  /** The face they hold, instead of their own happy one. */
+  face?: FaceExpression;
   /** Tells it apart from the same Finiboo standing elsewhere: one watching the pack, one chosen from it. */
   key?: string;
   onPress?: () => void;
@@ -68,7 +71,7 @@ function Meadow({ phase, world }: { phase: DayPart; world?: Tier }) {
   return <group ref={all}>{world ? <CupWorld tier={world} phase={phase} light /> : <PaintedMeadow phase={phase} light />}</group>;
 }
 
-function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, picked, measured }: Standing & { measured: boolean }) {
+function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, face, onPress, picked, measured }: Standing & { measured: boolean }) {
   const [step, setStep] = useState(-1);
   const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0);
   useEffect(() => {
@@ -92,7 +95,7 @@ function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, onPress, pic
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
       {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
-      <FiniModel tokenId={tokenId} mood="happy" clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
+      <FiniModel tokenId={tokenId} mood="happy" face={face} clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
     </group>
   );
 }

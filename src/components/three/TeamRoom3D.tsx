@@ -3,14 +3,13 @@ import { Suspense, useEffect, useRef, useState, type MutableRefObject } from "re
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { MathUtils, Vector3, type Group, type Object3D, type PerspectiveCamera } from "three";
-import EXPRESSIONS from "../../../public/face/expressions.json";
 import type { Fini } from "../../game/run/roster";
 import { clanColor } from "../../lib/clanColor";
 import { PHASE_LIGHT, type DayPhase } from "../../lib/daylight";
 import type { LarderId, Owned, shelves } from "../../lib/larder";
 import { favouriteFood } from "../../world/home";
 import { clipUrl, loadClips } from "../../lib/clipCache";
-import { applyExpression, applyMoodFace } from "../../lib/finiFaceMood";
+import { DETERMINED, face, SULKS, type Sulk } from "../../lib/sulks";
 import { BannerCloth } from "../TeamBanner";
 import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { DojoHall, GRASS, point, SEAT, unpoint } from "./DojoHall";
@@ -31,7 +30,7 @@ const STRIDE = { fin_custom_walk: 0.5, fin_custom_run: 1.3 }, BODY = 0.44;
 const IDLE = ["fin_neutral_idle2", "fin_neutral_wave", "fin_happy_jumpwave"];
 /** You can see how they are doing: bouncing about, standing still, or yawning. */
 const idle = (energy: number, i: number) => (energy >= 4 ? IDLE[i % IDLE.length] : energy > 1 ? "fin_neutral_idle" : "fin_neutral_yawn");
-const SHUT = { eyes: EXPRESSIONS.eyes.indexOf("closed"), mouth: EXPRESSIONS.mouth.indexOf("o"), brows: 0 };
+const SHUT = face("closed", "o", "none");
 
 export type View = "all" | "close" | "over-tray" | "leaving";
 type Props = {
@@ -40,6 +39,8 @@ type Props = {
   picked: number | null;
   asleep: (id: number) => boolean;
   energyOf: (id: number) => number;
+  /** Who is still sorry about the last battle. */
+  sulking: (id: number) => boolean;
   /** What someone is busy doing instead of standing about. */
   doing: Record<number, string>;
   view: View;
@@ -82,7 +83,7 @@ export default function TeamRoom3D(props: Props) {
   );
 }
 
-function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, name, things, layout, held, flying, onPick, naming, onName, onNamed, onBanner, onThing, onGrab, onDrop, onPantry, onNothing }: Props) {
+function Scene({ team, picked, asleep, energyOf, sulking, doing, view, phase, narrow, name, things, layout, held, flying, onPick, naming, onName, onNamed, onBanner, onThing, onGrab, onDrop, onPantry, onNothing }: Props) {
   const seats = team.map((f, i) => (narrow && asleep(f.tokenId) ? ASLEEP_NARROW : AWAKE[narrow ? "narrow" : "wide"])[i]);
   const near = seats[team.findIndex((f) => f.tokenId === picked)];
   const { camera, size } = useThree(), open = view === "all", showing = useRef(open ? layout.high : 0), [aim, setAim] = useState<number | null>(null);
@@ -105,6 +106,7 @@ function Scene({ team, picked, asleep, energyOf, doing, view, phase, narrow, nam
         <ArenaErrorBoundary key={f.tokenId} fallback={null}>
           <Suspense fallback={null}>
             <Guy fini={f} seat={seats[i]} away={view === "leaving" ? AWAY[i] : null} asleep={view !== "leaving" && asleep(f.tokenId)} mirror={narrow && i === 0}
+              sulk={!doing[f.tokenId] && !held && sulking(f.tokenId) ? SULKS[i] : null}
               clip={doing[f.tokenId] ?? (held && favouriteFood(f.tokenId) === held ? "fin_happy_jumpwave" : null) ?? (picked === f.tokenId && energyOf(f.tokenId) > 1 ? "fin_happy_idle2" : idle(energyOf(f.tokenId), i))} speed={0.92 + i * 0.07}
               ring={(view === "over-tray" && picked === f.tokenId) || aim === f.tokenId} onPress={() => onPick(f.tokenId)} />
           </Suspense>
@@ -126,8 +128,8 @@ type Gait = { move: keyof typeof STRIDE; pace: number };
 const hip = new Vector3(), head = new Vector3();
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-function Guy({ fini, seat, away, asleep, mirror, clip, speed, ring, onPress }: { fini: Fini; seat: Place; away: (typeof AWAY)[number] | null; asleep: boolean; mirror: boolean; clip: string; speed: number; ring: boolean; onPress: () => void }) {
-  const g = useRef<Group>(null), rig = useRef<Object3D | null>(null), frames = useRef(0), dozing = useRef(false);
+function Guy({ fini, seat, away, asleep, mirror, sulk, clip, speed, ring, onPress }: { fini: Fini; seat: Place; away: (typeof AWAY)[number] | null; asleep: boolean; mirror: boolean; sulk: Sulk | null; clip: string; speed: number; ring: boolean; onPress: () => void }) {
+  const g = useRef<Group>(null), rig = useRef<Object3D | null>(null), frames = useRef(0);
   // Leaving: `since` they set off, how fast they go now, and how big they are.
   const out = useRef({ since: 0, v: 0, big: 1.2 }), [gait, setGait] = useState<Gait | null>(null);
   useEffect(() => { for (const move of Object.keys(STRIDE)) { const url = clipUrl(move); if (url) void loadClips(url); } }, []);
@@ -157,16 +159,12 @@ function Guy({ fini, seat, away, asleep, mirror, clip, speed, ring, onPress }: {
       p.x = MathUtils.damp(p.x, seat.x, 9, dt); p.z = MathUtils.damp(p.z, seat.z, 9, dt); p.y = MathUtils.damp(p.y, SEAT, 12, dt);
       o.rotation.y = MathUtils.damp(o.rotation.y, seat.turn, 7, dt);
     }
-    if (!rig.current) return;
-    if (asleep) { if (frames.current % 12 === 0) applyExpression(rig.current, SHUT); }
-    else if (dozing.current) applyMoodFace(rig.current, "happy");
-    dozing.current = asleep;
   });
   return (
     <group ref={g} position={[seat.x, SEAT, seat.z]} rotation-y={seat.turn} onClick={(e) => { e.stopPropagation(); onPress(); }} onPointerOver={point} onPointerOut={unpoint}>
       {ring && <mesh position-y={0.02} rotation-x={-Math.PI / 2}><ringGeometry args={[0.74, 0.86, 56]} /><meshBasicMaterial color="#ffd95f" toneMapped={false} /></mesh>}
       <group scale-x={asleep && mirror ? -1 : 1}>
-        <FiniModel tokenId={fini.tokenId} mood="happy" compact rigRef={rig} clip={asleep ? "fin_custom_slumber" : away ? gait?.move ?? "fin_neutral_idle" : clip} timeScale={away ? gait?.pace ?? 1 : asleep ? 1 : speed} />
+        <FiniModel tokenId={fini.tokenId} mood="happy" compact rigRef={rig} clip={asleep ? "fin_custom_slumber" : away ? gait?.move ?? "fin_neutral_idle" : sulk?.clip ?? clip} face={asleep ? SHUT : sulk ? (away ? DETERMINED : sulk.face) : undefined} timeScale={away ? gait?.pace ?? 1 : asleep ? 1 : speed} />
       </group>
     </group>
   );

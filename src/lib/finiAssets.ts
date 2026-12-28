@@ -76,7 +76,7 @@ export const ALL_MOOD_CLIP_URLS: string[] = Array.from(new Set([
   // Interaction clips authored in Blender (scripts/anim/make_clips.py).
   asset("/anim/fin_custom_catch_throw.glb"),
   asset("/anim/fin_custom_walk.glb"), asset("/anim/fin_custom_run.glb"),
-  asset("/anim/fin_custom_eat.glb"),
+  asset("/anim/fin_custom_eat.glb"), asset("/anim/fin_custom_fedup.glb"),
   asset("/anim/fin_custom_faces.glb"),
   asset("/anim/fin_custom_slumber.glb"), asset("/anim/fin_custom_nestle.glb"),
 ]));
