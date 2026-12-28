@@ -7,14 +7,14 @@ import { rarityForFini } from "../../lib/packRarity";
 import { rate, statsOf, type Stat, type Stats } from "../../world/cards";
 import { createRng, type RNG } from "../rng";
 import { roster } from "../run/roster";
-import { autoHide, autoPick, berryScore, HIDE_TIME, PICK_TIME, smells, stageOf, type Round, type Stage } from "./berries";
 import { autoHold, CHESTNUTS, chestnutScore, fuses, gathered, LEAST, toss, type Holds, type Toss } from "./chestnut";
+import { autoDance, LONG, newDancer, passed, tapped, tune, type Danced, type Dancer, type Note } from "./dance";
 import { autoCreep, creep, creptBest, naps, newCreeper, sleeper, TIME, type Creeper, type Crept, type Nap } from "./statues";
 
 export const PARTY = {
   statues: { name: "Statues", goal: "Creep up behind Medusa. Freeze when she turns round.", minutes: 1, asks: { wits: 1 } },
   chestnut: { name: "Hot chestnut", goal: "Hold it for points. Pass it before it pops.", minutes: 1, asks: { luck: 1 } },
-  berries: { name: "Bluff berries", goal: "Make them pick the sour one.", minutes: 1, asks: { luck: 1, wits: 1 } },
+  dance: { name: "Dance-off", goal: "Tap each note as it lands.", minutes: 1, asks: { speed: 1 } },
 } as const satisfies Record<string, { name: string; goal: string; minutes: number; asks: Partial<Stats> }>;
 export type PartyKind = keyof typeof PARTY;
 export const partyKinds = Object.keys(PARTY) as PartyKind[];
@@ -29,19 +29,18 @@ export type PartyPlay = {
   auto?: boolean;
   creep?: Crept & { t: number; caught: number; over?: boolean };
   holds?: Holds;
-  rounds?: Round[];
+  dance?: Danced;
 };
 export const freshParty = (who: number): PartyPlay => ({ who, ready: false });
 
 const num = (n: unknown, most: number) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= most;
-const one = (n: unknown) => n === undefined || n === 0 || n === 1 || n === 2;
 export function isPartyPlay(x: unknown): x is PartyPlay {
   const p = x as PartyPlay;
   return (
     !!p && roster.some((f) => f.tokenId === p.who) && typeof p.ready === "boolean" && (p.auto === undefined || typeof p.auto === "boolean") &&
     (p.creep === undefined || (!!p.creep && num(p.creep.t, 999) && num(p.creep.far, 100) && num(p.creep.caught, 999) && (p.creep.done === undefined || num(p.creep.done, 999)))) &&
     (p.holds === undefined || (Array.isArray(p.holds) && p.holds.length <= CHESTNUTS && p.holds.every((h) => Array.isArray(h) && h.length < 60 && h.every((n) => num(n, 60) && n > 0)))) &&
-    (p.rounds === undefined || (Array.isArray(p.rounds) && p.rounds.length < 12 && p.rounds.every((r) => !!r && one(r.wave) && one(r.pick) && one(r.sour) && one(r.sweet))))
+    (p.dance === undefined || (!!p.dance && num(p.dance.t, 999) && num(p.dance.score, 9999) && num(p.dance.streak, 999)))
   );
 }
 
@@ -49,7 +48,7 @@ export function isPartyPlay(x: unknown): x is PartyPlay {
 export const COUNT = 3;
 /** Long enough to see what happened before the next one. */
 const PAUSE = 2.6;
-export type Thumb = { /** Held down. */ hold: boolean; /** Pressed since last time. */ tap: boolean; /** Which berry. */ berry?: number };
+export type Thumb = { /** Held down. */ hold: boolean; /** Pressed since last time. */ tap: boolean; /** Notes tapped since last time, and when, on the same clock as `tick`. */ taps?: { lane: number; at: number }[] };
 export type Winner = "you" | "them" | "draw";
 
 const skill = (who: number, kind: PartyKind) => {
@@ -71,14 +70,11 @@ export class Player {
   n = 0;
   toss: Toss;
   turn = 0;
-  /** Bluff berries. */
-  round = 0;
-  stage: Stage = "hide";
-  /** Seconds left to choose in. */
-  left = HIDE_TIME;
-  sour?: number;
+  readonly tune: Note[];
+  dancer: Dancer = newDancer();
   private rng: RNG;
   private brain?: ReturnType<typeof autoCreep>;
+  private steps?: ReturnType<typeof autoDance>;
   private was = -1;
   private key = "";
   private wait = 0;
@@ -89,6 +85,7 @@ export class Player {
     this.seed = numberFrom(`${code}-${game}-${kind}`);
     this.naps = naps(this.seed);
     this.fuses = fuses(this.seed);
+    this.tune = tune(this.seed);
     this.rng = createRng(Math.floor(roll() * 2147483646) + 1);
     this.toss = toss(this.fuses[0], 0, first);
     // The page was loaded again: carry on from what was last said.
@@ -96,6 +93,11 @@ export class Player {
     if (c) {
       this.t = c.t;
       this.creeper = { ...newCreeper(), far: c.far, caught: c.caught, done: c.done };
+    }
+    const d = mine.dance;
+    if (d) {
+      this.t = d.t;
+      this.dancer = { ...newDancer(), score: d.score, streak: d.streak, told: this.tune.map((n) => (n.t < d.t ? "miss" : undefined)) };
     }
   }
   get score(): [number, number] {
@@ -117,7 +119,7 @@ export class Player {
       return false;
     }
     if (this.kind === "statues") return this.statues(Math.max(0, before), theirs, thumb);
-    return this.kind === "chestnut" ? this.chestnut(dt, theirs, thumb) : this.berries(dt, theirs, thumb);
+    return this.kind === "chestnut" ? this.chestnut(dt, theirs, thumb) : this.dance(now, theirs, thumb);
   }
 
   private statues(from: number, theirs: PartyPlay, thumb: Thumb): boolean {
@@ -178,60 +180,24 @@ export class Player {
     return gathered(this.toss.held[0] + (this.toss.mine && !this.toss.popped ? this.turn : 0));
   }
 
-  private berries(dt: number, theirs: PartyPlay, thumb: Thumb): boolean {
-    const mine = this.mine.rounds ?? [], r = this.round, me = mine[r] ?? {}, them = theirs.rounds?.[r] ?? {};
-    const say = (more: Round) => {
-      const rounds = Array.from({ length: Math.max(mine.length, r + 1) }, (_, i) => mine[i] ?? {});
-      rounds[r] = { ...me, ...more };
-      this.mine = { ...this.mine, rounds };
-      return true;
-    };
-    const { score, over, played } = berryScore(mine, theirs.rounds ?? []);
-    this.last = score;
-    this.stage = stageOf(me, them);
-    const key = `${r}-${this.stage}`;
-    if (key !== this.key) {
-      this.key = key;
-      this.left = this.stage === "hide" ? HIDE_TIME : this.stage === "pick" ? PICK_TIME : PAUSE + 0.6;
-      this.wait = 0.9 + this.rng.next() * 1.6;
-    } else {
-      this.left = Math.max(0, this.left - dt);
-      this.wait -= dt;
-    }
-    const roll = () => this.rng.next(), slow = !this.left;
-    if (this.stage === "hide") {
-      if (me.wave !== undefined) return false;
-      if ((this.mine.auto && this.wait <= 0) || slow) {
-        const own = autoHide(roll);
-        this.sour ??= own.sour;
-        return say({ wave: own.wave, ...this.scent(theirs, roll) });
-      }
-      if (thumb.berry === undefined) return false;
-      if (this.sour === undefined) this.sour = thumb.berry;
-      else return say({ wave: thumb.berry, ...this.scent(theirs, roll) });
+  private dance(now: number, theirs: PartyPlay, thumb: Thumb): boolean {
+    const was = this.mine.dance;
+    this.last = [this.dancer.score, theirs.dance?.score ?? 0];
+    if (was?.over) {
+      const [a, b] = this.last;
+      if (theirs.dance?.over) this.winner = a === b ? "draw" : a > b ? "you" : "them";
       return false;
     }
-    if (this.stage === "pick") {
-      if (me.pick === undefined) {
-        const pick = (this.mine.auto && this.wait <= 0) || slow ? autoPick(roll, them.wave!, this.mine.auto ? them.sweet : undefined) : thumb.berry;
-        return pick === undefined ? false : say({ pick });
-      }
-      // Both have chosen: now it can be told.
-      if (them.pick !== undefined && me.sour === undefined) return say({ sour: (this.sour ??= autoHide(roll).sour) });
-      return false;
-    }
-    if (this.left > 0) return false;
-    if (over) this.winner = score[0] === score[1] ? "draw" : score[0] > score[1] ? "you" : "them";
+    if (this.mine.auto) this.dancer = (this.steps ??= autoDance(() => this.rng.next(), skill(this.mine.who, this.kind)))(this.dancer, this.tune, this.t);
     else {
-      this.round = played;
-      this.sour = undefined;
+      for (const { lane, at } of thumb.taps ?? []) this.dancer = tapped(this.dancer, this.tune, lane, this.t - (now - at));
+      this.dancer = passed(this.dancer, this.tune, this.t);
     }
-    return false;
-  }
-  /** Before you tell a Finiboo's nose anything, it has to be there: only one playing by itself can smell. */
-  private scent(theirs: PartyPlay, roll: () => number): Round {
-    const sweet = theirs.auto ? smells(roll, skill(theirs.who, "berries"), this.sour!) : undefined;
-    return sweet === undefined ? {} : { sweet };
+    const over = this.t >= LONG;
+    if (!over && this.t - this.told < 0.25) return false;
+    this.told = this.t;
+    this.mine = { ...this.mine, dance: { t: round2(this.t), score: this.dancer.score, streak: this.dancer.streak, ...(over ? { over } : {}) } };
+    return true;
   }
 }
 const round2 = (n: number) => Math.round(n * 100) / 100;

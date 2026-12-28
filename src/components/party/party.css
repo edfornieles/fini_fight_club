@@ -9,12 +9,17 @@
 .party-pad { width: 100%; height: clamp(88px, 17dvh, 150px); border: 0; border-radius: var(--fb-radius); background: var(--fb-star); color: var(--fb-ink); font: 700 26px var(--fb-font); letter-spacing: -0.02em; cursor: pointer; touch-action: none; -webkit-touch-callout: none; transition: transform 0.12s, opacity 0.15s; }
 .party-pad:is(.is-down, :active:not(:disabled)) { transform: scale(0.96); }
 .party-pad:disabled { opacity: 0.45; cursor: default; }
-.party-berries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
-.party-berries button { display: grid; place-items: center; height: clamp(84px, 14dvh, 120px); border: 3px solid transparent; border-radius: var(--fb-radius); background: var(--fb-over); cursor: pointer; }
-.party-berries button:disabled { opacity: 0.6; cursor: default; }
-.party-berries button[aria-pressed="true"] { border-color: var(--fb-star); opacity: 1; }
-.party-berries button.is-sour { background: #6d9d2f; opacity: 1; }
-.party-berries .item-icon { width: 64px; height: 64px; margin: 0; }
 .versus .fight-choice { flex-wrap: wrap; justify-content: center; }
 @media (max-height: 600px) { .party-says { top: 62px; } .party-hint { display: none; } }
 .party-says small { display: block; margin-top: 6px; font-size: 17px; font-weight: 600; letter-spacing: 0; }
+/* The dance floor: three lanes that open out towards you, and a pad at the end of each. */
+.dance { position: relative; width: 100%; height: clamp(240px, 46dvh, 440px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dance-lanes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dance-pads { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dance-pads button { display: grid; place-items: center; height: 92px; padding: 0; border: 4px solid var(--lane); border-radius: var(--fb-radius); background: color-mix(in srgb, var(--lane) 30%, var(--fb-ink)); color: var(--lane); cursor: pointer; touch-action: none; }
+.dance svg.dance-shape { width: 58px; height: 58px; }
+.dance-pads .dance-shape { opacity: 0.55; }
+.dance-note { position: absolute; left: 0; top: 0; display: none; margin: -29px; color: var(--lane); filter: drop-shadow(0 0 10px var(--lane)); pointer-events: none; will-change: transform; }
+.dance-word { position: absolute; left: 0; right: 0; bottom: 112px; margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.03em; text-align: center; text-shadow: 0 2px 14px rgba(22, 18, 29, 0.8); opacity: 0; pointer-events: none; }
+@media (max-height: 600px) { .dance { height: 220px; } .dance-pads button { height: 76px; } .dance-word { bottom: 88px; } }
+@media (min-width: 700px) { .dance { max-width: 460px; } }

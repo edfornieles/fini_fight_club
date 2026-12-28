@@ -1,6 +1,8 @@
-/** Statues, Hot chestnut and Bluff berries: one thumb, about a minute, against a friend or three Finiboos on their own. */
+/** Statues, Hot chestnut and Dance-off: a thumb or two, about a minute, against a friend or three Finiboos on their own. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ItemIcon } from "../components/ItemIcon";
+import DanceTrack from "../components/party/DanceTrack";
+import { wakeBand } from "../lib/danceMusic";
+import { HOT, LONG } from "../game/party/dance";
 import { LiveScore } from "../components/versus/LiveScore";
 import { CHESTNUTS, gathered, LEAST } from "../game/party/chestnut";
 import { COUNT, PARTY, type PartyKind, type PartyPlay, type Player, suits } from "../game/party/party";
@@ -18,9 +20,8 @@ import "./battle.css";
 import "../components/party/party.css";
 
 const PartyScene = lazy(() => import("../components/party/PartyScene"));
-const LIGHT = { statues: "dusk", chestnut: "dusk", berries: "golden" } as const;
+const LIGHT = { statues: "dusk", chestnut: "dusk", dance: "night" } as const;
 const find = (id: number) => roster.find((f) => f.tokenId === id)!;
-const SIDES = ["Left", "Middle", "Right"];
 
 export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKind }) {
   const narrow = useNarrow(), { live, thumb, left, both, game, pick, ready } = useParty(port, kind);
@@ -40,7 +41,7 @@ export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKi
       document.removeEventListener("visibilitychange", off);
     };
   }, [thumb]);
-  const says = playing ? wordsFor(game, theirs, auto ? name : null) : { text: "" };
+  const says = playing ? wordsFor(game) : { text: "" };
   return (
     <main className={`fight party is-${kind}${playing ? " is-playing" : ""}`} data-phase={LIGHT[kind]}>
       <Suspense fallback={null}>
@@ -54,7 +55,7 @@ export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKi
             {Array.from({ length: CHESTNUTS }, (_, i) => <li key={i} className={i < game.n ? "is-done" : i === game.n ? "is-now" : ""} />)}
           </ol>
         )}
-        {playing && kind === "berries" && game.stage !== "show" && game.t > 0 && <span className="fight-chip party-clock">{Math.ceil(game.left)}</span>}
+        {playing && kind === "dance" && <span className="fight-chip party-clock">{Math.max(0, Math.ceil(LONG - Math.max(0, game.t)))}</span>}
       </header>
       {!both && (
         <div className="fight-title">
@@ -94,17 +95,17 @@ export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKi
               })}
             </div>
             <div className="fight-go">
-              <button type="button" className="fb-button fb-button--light" disabled={mine.ready} onClick={() => ready(true)}>
+              <button type="button" className="fb-button fb-button--light" disabled={mine.ready} onClick={() => { wakeBand(); ready(true); }}>
                 Watch {name}
               </button>
-              <button type="button" className="fb-button is-star" disabled={mine.ready} onClick={() => ready(false)}>
+              <button type="button" className="fb-button is-star" disabled={mine.ready} onClick={() => { wakeBand(); ready(false); }}>
                 Play
               </button>
             </div>
             <p className="party-hint">If you watch, {name} plays with its own {suits(kind)}.</p>
           </>
         )}
-        {playing && !auto && game.t >= 0 && <Control game={game} thumb={thumb} />}
+        {playing && kind === "dance" ? <DanceTrack game={game} thumb={thumb} auto={auto} /> : playing && !auto && game.t >= 0 && <Control game={game} thumb={thumb} />}
         {over && (
           <button type="button" className="fb-button is-star" onClick={port.next}>
             Next
@@ -115,14 +116,14 @@ export function PartyPage({ port, kind }: { port: Port<PartyPlay>; kind: PartyKi
             {solo ? "All games" : "Leave"}
           </button>
         )}
-        {playing && auto && <p className="party-hint">{name} is playing by itself.</p>}
+        {playing && auto && kind !== "dance" && <p className="party-hint">{name} is playing by itself.</p>}
       </div>
     </main>
   );
 }
 
 /** One line for what matters right now. */
-function wordsFor(game: Player, theirs: PartyPlay | undefined, alone: string | null): { text: string; now?: boolean } {
+function wordsFor(game: Player): { text: string; now?: boolean } {
   if (game.kind === "statues") {
     const look = game.look(), { caught, held } = game.creeper;
     if (caught && game.t < held) return { text: "She saw you. Stone!", now: true };
@@ -135,14 +136,8 @@ function wordsFor(game: Player, theirs: PartyPlay | undefined, alone: string | n
     if (popped) return { text: mine ? `Pop! You lose ${gathered(held[0])}.` : `Pop! They lose ${gathered(held[1])}. You keep ${gathered(held[0])}.`, now: true };
     return mine ? { text: `+${game.holding}`, now: true } : { text: game.holding ? `They have it. You get ${game.holding} if it pops now.` : "They have it." };
   }
-  const r = game.round, me = game.mine.rounds?.[r] ?? {}, they = theirs?.rounds?.[r] ?? {};
-  if (game.stage === "show") {
-    const you = me.pick === they.sour, them = they.pick === me.sour;
-    return { text: you && them ? "You both got the sour one." : you ? "Sour! They fooled you." : them ? "Yours was sweet. Theirs wasn't!" : "Sweet, both of them.", now: true };
-  }
-  if (alone) return { text: game.stage === "hide" ? `${alone} is up to something.` : `${alone} is choosing.` };
-  if (game.stage === "hide") return { text: me.wave !== undefined ? "They're still hiding theirs." : game.sour === undefined ? "Turn one sour for them." : "Now wave at one. It can be a lie." };
-  return { text: me.pick === undefined ? "They waved at that one. Pick a berry." : "They're still picking." };
+  const { streak } = game.dancer;
+  return streak >= HOT ? { text: `Double! ${streak} in a row`, now: true } : { text: streak > 2 ? `${streak} in a row` : "Tap as they land" };
 }
 function endOf(game: Player, theirs?: PartyPlay): string {
   if (game.kind !== "statues") return `${game.score[0]} to ${game.score[1]}`;
@@ -162,7 +157,7 @@ function Control({ game, thumb }: { game: Player; thumb: ReturnType<typeof usePa
     // The space bar does the same as a thumb, wherever you last clicked.
     const main = (e: KeyboardEvent) => e.code === "Space" && !(e.target instanceof HTMLButtonElement && e.target !== pad.current);
     const on = (e: KeyboardEvent) => {
-      if (!main(e) || game.kind === "berries") return;
+      if (!main(e) || game.kind === "dance") return;
       e.preventDefault();
       if (!e.repeat) (game.kind === "statues" ? hold(true) : (thumb.current.tap = true));
     };
@@ -197,23 +192,5 @@ function Control({ game, thumb }: { game: Player; thumb: ReturnType<typeof usePa
       </button>
     );
   }
-  const r = game.mine.rounds?.[game.round] ?? {}, open = (game.stage === "hide" && r.wave === undefined) || (game.stage === "pick" && r.pick === undefined);
-  const lit = game.stage === "hide" ? (r.wave ?? undefined) : r.pick;
-  return (
-    <div className="party-berries" role="group" aria-label="Berries">
-      {SIDES.map((side, i) => (
-        <button
-          key={side}
-          type="button"
-          aria-label={`${side} berry`}
-          aria-pressed={lit === i}
-          disabled={!open}
-          className={game.stage === "hide" && game.sour === i ? "is-sour" : ""}
-          onClick={() => { thumb.current.berry = i; requestAnimationFrame(() => requestAnimationFrame(() => { thumb.current.berry = undefined; })); }}
-        >
-          <ItemIcon id="berry" />
-        </button>
-      ))}
-    </div>
-  );
+  return null;
 }

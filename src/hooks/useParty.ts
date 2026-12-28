@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type PartyKind, type PartyPlay, Player, type Thumb } from "../game/party/party";
 import type { Live } from "../components/party/PartyScene";
+import { playAlong } from "../lib/danceMusic";
 import { landSound } from "../lib/packSound";
 import type { Port } from "../live/useTable";
 
@@ -33,6 +34,7 @@ export function useParty(port: Port<PartyPlay>, kind: PartyKind) {
       const t = performance.now() / 1000, p = now.current, had = game.winner;
       if (game.tick(t, p.theirs, p.here, thumb.current)) p.say(game.mine);
       thumb.current = { hold: thumb.current.hold, tap: false };
+      if (kind === "dance") playAlong(game);
       if (Math.ceil(-game.t) < count && game.t < 0) { count = Math.ceil(-game.t); landSound(); }
       if (game.winner && !had) p.finish(game.winner);
       if (t - drawn > 0.08 || game.winner !== had) { drawn = t; draw((n) => n + 1); }

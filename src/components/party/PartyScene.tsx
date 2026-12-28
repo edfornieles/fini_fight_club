@@ -1,4 +1,4 @@
-/** The three small games in 3D: two in the acorn wood, and Statues at Medusa's temple. Everything that moves reads the game itself, not the page. */
+/** The three small games in 3D: Statues at Medusa's temple, Hot chestnut in the acorn wood, and the Dance-off in the electric city. Everything that moves reads the game itself, not the page. */
 import { type MutableRefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Group, type Material, Mesh } from "three";
@@ -8,29 +8,29 @@ import HomeScene, { type Aim } from "../home/HomeScene";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { glow, Halo, useDrawn } from "../three/diorama";
 import { FiniModel } from "../three/FiniModel";
-import { itemModel } from "../three/itemModels";
-import { MagicStump } from "../three/MagicStump";
-import { woodTint } from "../three/AcornWood";
-import { Growth } from "../three/Growing";
+import type { World } from "../three/CupWorld";
+import { Pad } from "../three/Voltara";
+import { BEAT, HOT } from "../../game/party/dance";
 import { chestnutModel } from "./chestnutModel";
 import { petrify } from "./stone";
 import { PLINTH } from "./plinth";
 
-export type Live = { game: Player | null; theirs?: PartyPlay; /** The berry being pointed at or chosen. */ berry?: number };
+export type Live = { game: Player | null; theirs?: PartyPlay };
 type Props = { live: MutableRefObject<Live>; you: number; them: number; narrow: boolean };
 const MEDUSA = 8853;
 
-const PHASE: Record<Player["kind"], DayPart> = { statues: "dusk", chestnut: "dusk", berries: "golden" };
+const PHASE: Record<Player["kind"], DayPart> = { statues: "dusk", chestnut: "dusk", dance: "night" };
+const WORLDS: Record<Player["kind"], World> = { statues: "temple", chestnut: "meadow", dance: "moonlit" };
 const AIMS: Record<Player["kind"], (narrow: boolean) => Aim> = {
   statues: (narrow) => (narrow ? { x: 0.5, y: 0.6, tall: 0.24, across: 3.7 } : { x: 0.5, y: 0.6, tall: 0.3, across: 7 }),
   chestnut: (narrow) => (narrow ? { x: 0.5, y: 0.56, tall: 0.26, across: 3.9 } : { x: 0.5, y: 0.6, tall: 0.36, across: 7 }),
-  berries: (narrow) => (narrow ? { x: 0.5, y: 0.55, tall: 0.26, across: 4.1 } : { x: 0.5, y: 0.58, tall: 0.34, across: 7 }),
+  dance: (narrow) => (narrow ? { x: 0.5, y: 0.36, tall: 0.23, across: 4 } : { x: 0.5, y: 0.45, tall: 0.32, across: 7 }),
 };
 
 export default function PartyScene({ kind, ...rest }: Props & { kind: Player["kind"] }) {
-  const Game = { statues: Statues, chestnut: Chestnut, berries: Berries }[kind];
+  const Game = { statues: Statues, chestnut: Chestnut, dance: DanceOff }[kind];
   return (
-    <HomeScene phase={PHASE[kind]} world={kind === "statues" ? "temple" : "meadow"} cast={[]} aim={AIMS[kind](rest.narrow)}>
+    <HomeScene phase={PHASE[kind]} world={WORLDS[kind]} cast={[]} aim={AIMS[kind](rest.narrow)}>
       <Game {...rest} />
     </HomeScene>
   );
@@ -181,62 +181,38 @@ function Chestnut({ live, you, them }: Props) {
   );
 }
 
-/* ── Bluff berries ── */
-const SPOTS = [-1.22, 0, 1.22];
-function Berries({ live, you, them }: Props) {
-  const growth = useMemo(() => new Growth(), []);
-  const models = useMemo(() => SPOTS.map(() => itemModel("berry")), []);
-  useEffect(() => () => models.forEach((m) => m.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as Material).dispose(); } })), [models]);
-  const sour = useDrawn(() => glow("#eaffb0", "#6fc22c")), gold = useDrawn(() => glow("#fff3c4", "#ffc23d"));
-  const fruit = useRef<(Group | null)[]>([]), bad = useRef<(Group | null)[]>([]), chosen = useRef<(Group | null)[]>([]);
-  const now = () => {
-    const { game, theirs, berry } = live.current, r = game?.round ?? 0, me = game?.mine.rounds?.[r] ?? {}, they = theirs?.rounds?.[r] ?? {};
-    return { game, me, they, berry, stage: game?.stage ?? "hide" };
-  };
+/* ── Dance-off ── */
+/** The longer the run, the better they dance. */
+const DANCES = [[20, "fin_dancingwithstars"], [8, "fin_happy_dancesequence"], [2, "fin_dance"], [0, "fin_happy_idle2"]] as const;
+const LIT = ["#5ff0ff", "#ff7ae0"];
+function DanceOff({ live, you, them }: Props) {
+  const spots = [useDrawn(() => glow("#d8fbff", "#35cfff")), useDrawn(() => glow("#ffe0f8", "#ff56c8"))], beams = useRef<(Group | null)[]>([]);
+  const run = (side: 0 | 1) => (side ? live.current.theirs?.dance?.streak : live.current.game?.dancer.streak) ?? 0;
   useFrame((_, dt) => {
-    const { game, me, they, stage } = now(), t = performance.now() / 1000;
-    SPOTS.forEach((x, i) => {
-      const f = fruit.current[i];
-      if (!f) return;
-      const isSour = stage === "show" ? they.sour === i : stage === "hide" && game?.sour === i, picked = stage !== "hide" && me.pick === i;
-      const lift = growth.up(i);
-      f.position.set(x, 0.5 * lift + 0.32 + (picked ? 0.34 : 0) + Math.sin(t * 2 + i * 2) * 0.03, 1);
-      f.scale.setScalar(ease(f.scale.x, lift * (picked ? 0.78 : 0.6), dt));
-      f.rotation.y = picked ? t * 1.4 : Math.sin(t + i) * 0.2;
-      bad.current[i]!.visible = isSour;
-      chosen.current[i]!.visible = picked && !isSour;
-    });
+    const t = Math.max(0, live.current.game?.t ?? 0), pulse = Math.max(0, 1 - ((t / BEAT) % 1) * 2);
+    beams.current.forEach((b, i) => b?.scale.setScalar(ease(b.scale.x, 0.55 + Math.min(1, run(i as 0 | 1) / HOT) * 0.7 + pulse * 0.08, Math.min(dt, 0.1))));
   });
-  const show = (yours: boolean) => () => now().stage === "hide" === yours;
-  const actor = (yours: boolean) => {
-    const on = show(yours);
-    return {
-      move(g: Group, dt: number) {
-        const { game, me, they } = now(), wave = game?.winner ? undefined : yours ? me.wave : they.wave;
-        g.visible = on();
-        g.position.set(ease(g.position.x, wave === undefined ? 0 : SPOTS[wave], dt, 5), 0.5, -0.1);
-      },
-      act() {
-        const { me, they, stage } = now();
-        if (stage === "show") return { clip: me.pick === they.sour ? "fin_superhappy_jumpwave" : "fin_hugesurprise" };
-        return (yours ? me.wave : they.wave) === undefined ? { clip: "fin_happy_idle2" } : { clip: "fin_neutral_wave" };
-      },
-    };
-  };
+  const dancer = (side: 0 | 1) => ({
+    move(g: Group) {
+      g.position.set(side ? 1.02 : -1.02, 0.3, 0);
+      g.rotation.y = side ? -0.2 : 0.2;
+    },
+    act() {
+      const game = live.current.game;
+      if (game?.winner) return { clip: game.winner === "draw" || (game.winner === "you") === !side ? "fin_superhappy_jumpwave" : "fin_neutral_idle2" };
+      return { clip: DANCES.find(([n]) => run(side) >= n)![1] };
+    },
+  });
   return (
     <>
-      <Actor id={you} {...actor(true)} />
-      <Actor id={them} {...actor(false)} />
-      {SPOTS.map((x, i) => (
+      {[-1.02, 1.02].map((x, i) => (
         <group key={x}>
-          <group position={[x, 0, 1]}><MagicStump growth={growth} i={i} r={0.5} h={0.5} tint={woodTint(PHASE.berries)} phase={PHASE.berries} /></group>
-          <group ref={(g) => { fruit.current[i] = g; }} scale={0.001}>
-            <group ref={(g) => { bad.current[i] = g; }} visible={false}><Halo map={sour} size={2.2} at={[0, 0, -0.3]} opacity={0.95} /></group>
-            <group ref={(g) => { chosen.current[i] = g; }} visible={false}><Halo map={gold} size={1.9} at={[0, 0, -0.3]} opacity={0.8} /></group>
-            <primitive object={models[i]} />
-          </group>
+          <Pad at={[x, 0]} r={0.78} h={0.3} colour={LIT[i]} />
+          <group ref={(g) => { beams.current[i] = g; }} position={[x, 1.35, -0.9]}><Halo map={spots[i]} size={4} opacity={0.75} /></group>
         </group>
       ))}
+      <Actor id={you} {...dancer(0)} />
+      <Actor id={them} {...dancer(1)} />
     </>
   );
 }

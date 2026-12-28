@@ -1,8 +1,8 @@
 import { roster } from "../run/roster";
 import { rate, statsOf } from "../../world/cards";
 import { rarityForFini } from "../../lib/packRarity";
-import { berryScore, stageOf } from "./berries";
 import { chestnutScore, fuses, toss } from "./chestnut";
+import { AHEAD, band, CLOSE, HOT, LONG, newDancer, passed, tapped, tune } from "./dance";
 import { creep, naps, newCreeper, sleeper, TIME } from "./statues";
 import { freshParty, isPartyPlay, PARTY, partyKinds, Player, type PartyKind, type PartyPlay, type Thumb } from "./party";
 
@@ -83,16 +83,32 @@ describe("the rules", () => {
     expect(chestnutScore([f], true, [mine], [theirs])).toEqual([0, 20]);
     expect(chestnutScore([f], false, [theirs], [mine])).toEqual([20, 0]);
   });
-  it("berries: a point for each sour one they pick, and nothing is told before both have picked", () => {
-    expect(stageOf({ wave: 1 }, {})).toBe("hide");
-    expect(stageOf({ wave: 1, pick: 0, sour: 2 }, { wave: 0 })).toBe("pick");
-    const a = { wave: 1, pick: 0, sour: 2 }, b = { wave: 0, pick: 2, sour: 1 };
-    expect(berryScore([a, a, a], [b, b, b])).toMatchObject({ score: [3, 0], over: true });
-    expect(berryScore([a, a], [b, b])).toMatchObject({ score: [2, 0], over: false });
+  it("dance: counts a tap near a note, doubles a long run, and gives nothing for pressing everything", () => {
+    const all = tune(11);
+    let good = newDancer(), late = newDancer(), wild = newDancer();
+    for (const n of all) {
+      good = tapped(passed(good, all, n.t), all, n.lane, n.t + 0.02);
+      late = tapped(passed(late, all, n.t), all, n.lane, n.t + CLOSE + 0.02);
+    }
+    for (let t = 0; t < LONG; t += 0.1) for (const lane of [0, 1, 2]) wild = tapped(passed(wild, all, t), all, lane, t);
+    late = passed(late, all, LONG);
+    expect(good).toMatchObject({ hits: all.length, streak: all.length, score: (HOT - 1) * 3 + (all.length - HOT + 1) * 6 });
+    expect(late.hits).toBeLessThan(all.length / 2);
+    expect(wild.score).toBeLessThan(good.score * 0.55);
+  });
+  it("dance: is the same tune on both phones, never asks for two at once, and ends with room to spare", () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const all = tune(seed);
+      expect(tune(seed)).toEqual(all);
+      expect(all[0].t).toBeGreaterThan(AHEAD);
+      expect(all.at(-1)!.t).toBeLessThan(LONG - 0.5);
+      all.slice(1).forEach((n, i) => expect(n.t - all[i].t).toBeGreaterThan(0.25));
+    }
+    expect(band(8)).toMatchObject({ kick: true });
   });
   it("looks at what arrives before using it", () => {
     const ok = freshParty(roster[0].tokenId);
     expect(isPartyPlay(ok)).toBe(true);
-    for (const bad of [null, {}, { ...ok, who: 5e9 }, { ...ok, holds: [[-1]] }, { ...ok, holds: "x" }, { ...ok, rounds: [{ wave: 7 }] }, { ...ok, creep: { t: 1, far: 400, caught: 0 } }]) expect(isPartyPlay(bad)).toBe(false);
+    for (const bad of [null, {}, { ...ok, who: 5e9 }, { ...ok, holds: [[-1]] }, { ...ok, holds: "x" }, { ...ok, dance: { t: 1, score: -4, streak: 0 } }, { ...ok, creep: { t: 1, far: 400, caught: 0 } }]) expect(isPartyPlay(bad)).toBe(false);
   });
 });
