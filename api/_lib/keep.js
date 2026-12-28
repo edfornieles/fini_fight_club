@@ -26,6 +26,9 @@ const tidy = (s, n = LONG) => String(s ?? "").replace(/\s+/g, " ").trim().slice(
 /** As it reads on the memory page: a capital in front, no full stop. */
 const neat = (s) => tidy(s).replace(/ (on|for) \d{4}-\d\d-\d\d/, "").replace(/[.;,\s]+$/, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
+/** A dated note has its day beside it, and "on Thursday" would be wrong a week later. "On Thursdays" may stay. */
+const undated = (s) => s.replace(/,? ((on|this|next|coming) )+(mon|tues|wednes|thurs|fri|satur|sun)day( (morning|afternoon|evening|night))?\b/iu, "").replace(/,? (today|tomorrow|tonight|next week)\b(?! \p{L})/iu, "");
+
 /** What the model must fill in with every reply (structured outputs). Asked for as extra lines under the reply, it left
  *  the notes out on the live site, and still said it would remember. They come first, so the reply can go by them. */
 export const answerShape = (mayWrite) => {
@@ -66,7 +69,7 @@ export function readAnswer(raw, today) {
     const text = neat(n.text), days = /^\d{4}-\d\d-\d\d$/.test(n.day ?? "") ? (Date.parse(n.day) - Date.parse(today)) / 864e5 : NaN;
     if (n.kind !== "day" || !(days >= 0 && days <= 370)) { notes.push({ do: "keep", kind: n.kind === "stays" ? "fact" : "now", text }); continue; }
     const ask = tidy(n.ask, 90);
-    notes.push({ do: "keep", kind: "day", day: n.day, text, ...(ask.endsWith("?") && mayKeep(ask) ? { ask } : {}) });
+    notes.push({ do: "keep", kind: "day", day: n.day, text: neat(undated(text)), ...(ask.endsWith("?") && mayKeep(ask) ? { ask } : {}) });
   }
   return { said: a.reply.trim(), notes, dropped, confessed: a.confessed === true };
 }
