@@ -8,8 +8,8 @@
  * user's `user_metadata.mood_links` when online (same seam as `accountStore.ts`),
  * so phone & desktop widgets agree without requiring a new migration.
  *
- * Only the companion views read this. Battles deliberately ignore it: fighters
- * play explicit combat clips, never a data-driven mood.
+ * Fighters play explicit combat clips, never a data-driven mood. All that
+ * reaches the games is a very small edge (see `world/edge.ts`).
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";

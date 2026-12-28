@@ -26,6 +26,7 @@ import { displayFiniName } from "../state/finiNamesStore";
 import { roster } from "../game/run/roster";
 import { launch, clock, laps, newRace, step } from "../game/rally/race";
 import { length, courses, type Track } from "../game/rally/course";
+import { edgeOf, edgeWords, freshen } from "../world/edge";
 import { Circuit } from "../components/rally/Circuit";
 import "./rally.css";
 
@@ -126,6 +127,17 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
   const worn = ownsDriver ? energy.equipped[driver.tokenId] : undefined,
     wearing = worn ? GEAR[worn].race : null,
     lasts = worn ? GEAR_RACES - (energy.worn[worn] ?? 0) : 0;
+  // How the thing they're linked to is doing today.
+  const [says, setSays] = useState("");
+  useEffect(() => {
+    const id = driver.tokenId;
+    let here = true;
+    setSays(ownsDriver ? edgeWords(id) : "");
+    if (ownsDriver) void freshen([id]).then(() => here && setSays(edgeWords(id)));
+    return () => {
+      here = false;
+    };
+  }, [driver.tokenId, ownsDriver]);
   // What they set off in, so its last race still shows it.
   const [raceGear, setRaceGear] = useState<GearId>();
   const [unlockText, setUnlockText] = useState("");
@@ -207,7 +219,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
     trace.current = [[0, 0, 0, 0]];
     Object.assign(
       race,
-      newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track, wearing ?? {}),
+      newRace(ghost && prior?.trace.length ? prior.seed : Math.floor(Math.random() * 4294967296), cup, track, wearing ?? {}, ownsDriver ? edgeOf(driver.tokenId) : 0),
     );
     setRaceGear(worn);
     if (worn) energy.raceInGear(driver.tokenId);
@@ -568,6 +580,7 @@ function Rally({ team, favorite, owner }: { team: typeof roster; favorite: numbe
                 );
               })}
             </div>
+            {says && !tired && <p className="race-says">{says}</p>}
             {wearing && !tired && (
               <p className="race-worn">
                 <GearPicture id={worn!} />

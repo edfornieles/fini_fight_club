@@ -25,8 +25,13 @@ export const finish = length * laps;
 export type { Item } from "./items";
 export type Controls = { gas: boolean; drop?: boolean; steer: number; drift: boolean };
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-export function newRace(seed = 1, cup = 0, track: Track = "wood", gear: RaceGear = {}) {
+/** How much of the day's edge (world/edge.ts, 3% at most) reaches a race: half a percent of the rivals' pace. */
+const EDGE = 1 / 6;
+/** `edge`: how well the thing the driver is linked to is doing. It moves the rivals, never the player's own kart, so a
+ *  good day helps them place without helping them set a best time. */
+export function newRace(seed = 1, cup = 0, track: Track = "wood", gear: RaceGear = {}, edge = 0) {
   return {
+    rivals: 1 - edge * EDGE,
     /** What the player's own Finiboo is wearing. */
     gear,
     /** Bumps it will still shrug off. */
@@ -318,7 +323,7 @@ export function step(r: Race, controls: Controls, dt: number) {
         ? 0
         : car.slow
           ? Math.min(10, target)
-          : (target + car.dew * 0.32) * (i ? cups[r.cup].pace : 1) * (car.mist ? 0.86 : 1) * (r.track === "star" ? 0.85 : 1)) -
+          : (target + car.dew * 0.32) * (i ? cups[r.cup].pace * r.rivals : 1) * (car.mist ? 0.86 : 1) * (r.track === "star" ? 0.85 : 1)) -
         car.speed) *
       (1 - Math.exp(-dt * (i ? (car.turbo ? 4 : 2) : r.boost ? 5 : !target ? 1.5 : 2.4)));
     // The inside line covers less ground, but taking it too tightly costs speed on grass.
