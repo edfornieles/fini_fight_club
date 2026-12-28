@@ -32,8 +32,10 @@
 .fight-title h1 { font-size: clamp(44px, min(12.5vw, 9dvh), 104px); font-weight: 700; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; }
 .fight-title.is-big h1 { font-size: clamp(56px, min(17vw, 12dvh), 150px); }
 .fight-title p { max-width: 23em; margin: 12px auto 0; font-size: 18px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
-.fight-title p + p { margin-top: 6px; }
 @keyframes fight-in { from { transform: scale(0.86); opacity: 0; } }
+
+.cup-pick .cup-pick__go { flex-direction: column; gap: 1px; padding-block: 8px; }
+.cup-pick__go small { font-size: 15px; font-weight: 500; color: var(--fb-quiet); }
 
 /* ── What you can do, by your thumb ── */
 .fight-foot { position: absolute; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 12px; box-sizing: border-box; width: min(560px, 100%); margin: 0 auto; padding: 0 16px max(16px, env(safe-area-inset-bottom)); }

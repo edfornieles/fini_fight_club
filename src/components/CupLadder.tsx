@@ -67,7 +67,6 @@ export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => v
       <div className="fight-title" key={cup.id}>
         <h1>{cup.name} Cup</h1>
         <p>{won[cup.id] ? `Won ${won[cup.id] === 1 ? "once" : `${won[cup.id]} times`}. ` : ""}Three battles. The last is {bossFor(cup.id).unit.name}.</p>
-        <p>{payWords(left)}</p>
       </div>
       <div className="fight-foot">
         <div className="fight-choice" role="group" aria-label="Cups">
@@ -88,8 +87,9 @@ export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => v
             {tired.length === 1 ? `${nameOf(tired[0])} is asleep` : `${tired.length} of them are asleep`}. Wake them with a treat
           </Link>
         ) : (
-          <button type="button" className="fb-button fb-button--light" onClick={go}>
-            Enter the {cup.name} Cup
+          <button type="button" className="fb-button fb-button--light cup-pick__go" onClick={go}>
+            <span>Enter the {cup.name} Cup</span>
+            <small>{payWords(left)}</small>
           </button>
         )}
         {children}

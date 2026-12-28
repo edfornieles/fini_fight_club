@@ -25,7 +25,7 @@
 .rally .race-go { position: relative; overflow: hidden; display: grid; place-items: center; width: 100%; min-height: 76px; border-radius: 24px; box-shadow: 0 0 0 4px var(--edge), 0 10px 30px rgba(22, 18, 29, 0.35); transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.6), transparent 52%), repeating-conic-gradient(from 4deg at 50% 50%, #ffc21f 0 9deg, #ffdc63 9deg 18deg); }
 .race-go .race-loud { position: relative; z-index: 1; font-size: 42px; transform: rotate(-3deg); }
-.race-go small { position: relative; z-index: 1; margin-top: -4px; font-size: 15px; font-weight: 600; }
+.race-go small { position: relative; z-index: 1; color: var(--fb-ink); margin-top: -4px; font-size: 15px; font-weight: 600; }
 .race-go::after { content: ""; position: absolute; inset: -40% auto -40% 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent); transform: translateX(-160%) skewX(-18deg); animation: race-shine 3.6s ease-in-out infinite; }
 @keyframes race-shine { 0%, 55% { transform: translateX(-160%) skewX(-18deg); } 85%, 100% { transform: translateX(420%) skewX(-18deg); } }
 .race-go:active { transform: scale(0.96); }
