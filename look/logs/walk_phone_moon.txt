@@ -1,3 +1,3 @@
 moon | The Moon is 79% lit. Full in 26 days.
 moon home | It went very quiet, and then something huge said hello. The Moon is 79% lit.
-walk:phone:moon 115 s
+walk:phone:moon 106 s
