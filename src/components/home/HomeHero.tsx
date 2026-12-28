@@ -37,7 +37,7 @@ const GAP = 1.75;
 /** Everyone out of the pack. A phone has room for three in front, and two on stumps behind them. */
 const STAND = [{ x: -1.3, h: 0 }, { x: -0.68, h: 1.15 }, { x: 0, h: 0 }, { x: 0.68, h: 1.15 }, { x: 1.3, h: 0 }];
 const BACK = -1.1;
-const SOLO = (narrow: boolean, at: number): Aim => narrow ? { x: 0.5, y: 0.5, tall: 0.38, across: 2.1, at } : { x: 0.5, y: 0.57, tall: 0.5, at };
+const SOLO = (narrow: boolean, at: number): Aim => narrow ? { x: 0.5, y: 0.48, tall: 0.35, across: 2.1, at } : { x: 0.5, y: 0.57, tall: 0.5, at };
 
 /** `favourite`: who to show, or null for a visitor. `onKept`: after they are named (the home page needs nothing more). */
 export function HomeHero({ favourite, onKept }: { favourite: number | null; onKept?: (tokenId: number) => void }) {

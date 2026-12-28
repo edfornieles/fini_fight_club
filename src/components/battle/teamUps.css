@@ -44,9 +44,9 @@
 .fight-title .is-turn { width: fit-content; margin-top: 12px; padding: 7px 14px; border-radius: var(--fb-radius-small); background: var(--fb-over); font-weight: 600; }
 
 /* ── The cup of the day ── */
-.cup-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-.cup-more > * { display: grid; align-content: center; gap: 3px; min-height: 58px; padding: 6px 8px; border: 0; border-radius: var(--fb-radius); background: var(--fb-over); color: #fff; font: 600 15px/1.15 var(--fb-font); text-align: center; text-decoration: none; cursor: pointer; }
-.cup-more > * b { font-size: 17px; letter-spacing: -0.02em; }
+.cup-more { display: grid; grid-template-columns: 1.15fr 1fr 1fr 0.85fr; gap: 8px; width: 100%; }
+.cup-more > :is(button, a) { display: grid; align-content: center; gap: 3px; min-height: 58px; padding: 6px 8px; border: 0; border-radius: var(--fb-radius); background: var(--fb-over); color: #fff; font: 600 15px/1.15 var(--fb-font); text-align: center; text-decoration: none; cursor: pointer; }
+.cup-more > :is(button, a) b { font-size: 17px; letter-spacing: -0.02em; }
 .cup-more > .is-today { background: var(--fb-star); color: var(--fb-ink); }
 .daily-left { list-style: none; display: flex; justify-content: center; gap: 22px; margin: 0; padding: 0; }
 .daily-left li { display: grid; justify-items: center; gap: 4px; font-size: 16px; font-weight: 600; }
@@ -55,8 +55,8 @@
 .daily-left svg path { fill: rgba(22, 18, 29, 0.4); stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.5; stroke-linejoin: round; }
 .daily-left .is-on path { fill: var(--fb-star); stroke: var(--fb-star); }
 @media (max-height: 640px) {
-  .cup-more > * { min-height: 48px; font-size: 14px; }
-  .cup-more > * b { font-size: 15px; }
+  .cup-more > :is(button, a) { min-height: 48px; padding: 5px 4px; font-size: 14px; }
+  .cup-more > :is(button, a) b { font-size: 15px; }
   .daily-left li { gap: 0; font-size: 0; }
   .fight-pair { bottom: 218px; }
 }

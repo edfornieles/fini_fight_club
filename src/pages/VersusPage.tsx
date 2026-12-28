@@ -127,7 +127,7 @@ function Versus({ code, theirTeam, solo }: { code: string; theirTeam?: string; s
               : goal
             : sent
               ? "Waiting for them. If they're new, they open a free pack first."
-              : "Send a link and play together, now. They pick the game."
+              : "Send a link and play together, now. They pick a battle or a race."
       : picks
         ? goal
         : "Your friend is picking the game.";
