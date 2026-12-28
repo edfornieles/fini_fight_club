@@ -1,0 +1,33 @@
+name: Finiboo for iPhone
+on:
+  push:
+    branches: [fini-phone, claude/project-thread-n8fsnm]
+    paths: ['widget/iphone/**', 'widget/web/**', 'widget/scripts/iphone*', '.github/workflows/fini-iphone.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/cache@v4
+        with: { path: widget/.models, key: fini-models-1, enableCrossOsArchive: true }
+      - run: npm run widget:prepare
+      - run: npm run widget:iphone
+      - run: which xcodegen || brew install xcodegen
+      - run: xcodegen
+        working-directory: widget/iphone
+      - run: xcodebuild -version; xcrun simctl list runtimes
+      - run: widget/scripts/iphone.sh
+      # Pictures and a short film only. No signature, so there is nothing here anyone could put on a phone.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: finiboo-iphone-pictures, path: widget/shots-iphone }

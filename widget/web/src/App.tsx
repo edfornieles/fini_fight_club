@@ -47,6 +47,8 @@ import { chooseFind, clockTime, type FindId, FIND_IDS, FINDS, minuteOf, tripNow 
 import { ASIDES, type Bond, BOND, bondOf, chatter, guestOf, RIVALS, SHY, slot } from "./visits";
 
 type Screen = "age" | "young" | "pack" | "choose" | "link" | "pin" | "home";
+/** An iPhone app can't put its own widget on the home screen. */
+const BY_HAND = "Hold an empty part of your home screen, tap Edit, then Add Widget, and search for Finiboo. The big size has room for the most.";
 const NO_LINK: Link = { source: "daylight", config: {} };
 // The website's cards ask its own list what everyone is called.
 const called = () => useFiniNames.setState({ namesByToken: useGame.getState().names });
@@ -281,7 +283,7 @@ export function App() {
     if (source !== "weather") setReadings(({ [showing]: _, ...rest }) => rest);
     setLinking(null);
     haptic("click");
-    setScreen(status().widgets === 0 && !g.links[showing] && status().canPin ? "pin" : "home");
+    setScreen(status().widgets === 0 && !g.links[showing] && (status().canPin || status().platform === "iphone") ? "pin" : "home");
   }
 
   const cardFini = card.step >= 0 ? byId.get(pack[card.step]) : undefined;
@@ -327,7 +329,7 @@ export function App() {
           <h1 className="logo"><svg viewBox="-30 -30 1528 410" role="img" aria-label="Finiboo"><g fill="#fff" stroke="#fff" strokeWidth="46" strokeLinejoin="round">{LOGO.map(([, d]) => <path key={d} d={d} />)}</g>{LOGO.map(([colour, d]) => <path key={d} fill={colour} fillRule="evenodd" d={d} />)}</svg></h1>
           {screen === "age" ? (
             <>
-              <p>A small creature for your home screen. It cares about whatever you care about.</p>
+              <p>Tell it what you love. It feels what happens.</p>
               <button className="go" onClick={() => { sound.tap(); g.set({ adult: true }); setScreen(g.finis.length ? "home" : "pack"); }}>I'm 14 or over</button>
               <button className="quiet" onClick={() => setScreen("young")}>I'm under 14</button>
             </>
@@ -380,9 +382,11 @@ export function App() {
       {screen === "pin" && (
         <section className="foot card">
           <h1>Put {name} on your home screen</h1>
-          <p>That's where {name} lives. The big size has room for the most.</p>
-          <button className="go" onClick={() => { pinWidget(); setScreen("home"); }}>Add the widget</button>
-          <button className="quiet" onClick={() => setScreen("home")}>Later</button>
+          <p>{phone.platform === "iphone" ? BY_HAND : `That's where ${name} lives. The big size has room for the most.`}</p>
+          {phone.platform === "iphone" ? <button className="go" onClick={() => setScreen("home")}>Got it</button> : <>
+            <button className="go" onClick={() => { pinWidget(); setScreen("home"); }}>Add the widget</button>
+            <button className="quiet" onClick={() => setScreen("home")}>Later</button>
+          </>}
         </section>
       )}
 
@@ -444,6 +448,7 @@ export function App() {
         <Sheet title="Settings" onClose={() => setSheet("")}>
           {canSignIn && <button className="row" onClick={() => setSheet("signin")}><b>{g.account ? "Your account" : "Sign in"}</b><small>{g.account ? g.account.email : "Share your Finiboos, stars and treats with fini.boo"}</small></button>}
           {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Finiboo on the home screen"}</small></button>}
+          {phone.platform === "iphone" && <p className="row"><b>Add a widget</b><small>{BY_HAND}</small></p>}
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}

@@ -18,6 +18,7 @@
     "widget:prepare": "node widget/scripts/prepare.mjs",
     "widget:dev": "vite --config widget/web/vite.config.ts --port 5199",
     "widget:test": "vitest run --config widget/web/vite.config.ts",
+    "widget:iphone": "npm run widget:build && node widget/scripts/iphone-bundle.mjs",
     "widget:laptop": "node widget/scripts/laptop.mjs",
     "widget:build": "tsc -p widget/web && vite build --config widget/web/vite.config.ts"
   },

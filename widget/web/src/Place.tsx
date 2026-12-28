@@ -17,12 +17,12 @@ import { stormShade } from "../../../src/components/three/weather/Stormy";
 import { twisterShade } from "../../../src/components/three/weather/Twister";
 import { sunShade } from "../../../src/components/three/weather/Sunny";
 import type { Season } from "./seasons";
+import { type PlaceName, placeFor } from "./placeFor";
 import { type DayPart, isDark, partLight } from "../../../src/lib/dayparts";
 
-export type PlaceName = "meadow" | "pitch" | "garden" | "den" | "party";
+export type { PlaceName };
 // The same choices as World.java, so the app and the widget always match.
-export const placeFor = (source: string): PlaceName =>
-  source === "football" ? "pitch" : source === "company" || source === "investments" ? "garden" : source === "steam" || source === "chess" ? "den" : source === "countdown" ? "party" : "meadow";
+export { placeFor };
 
 export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, game = null, gust, season }: { name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** The ground is a living one: the crowd, the scoreboard and the ball are drawn elsewhere. */ game?: Game | null; /** How hard it blows this moment. */ gust?: Gust; season?: Season | null }) {
   const day = game?.kind, alive = weather || !!money || !!day, light = partLight(phase), dim = day && GROUNDS[day].lights && isDark(phase) ? 1.02 : day === "bigloss" ? 0.78 : day === "loss" ? 0.88 : money === "bigdown" ? 0.72 : money === "down" ? 0.84 : isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" || sky === "tornado" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;

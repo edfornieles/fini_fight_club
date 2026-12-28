@@ -1,7 +1,7 @@
 /** Once a day your favourite goes off exploring and comes back with something. When is worked out from the clock,
  *  with the same sums as Trips.java, so the widget shows it leaving and coming home without the app being open. */
 import type { Pose } from "./props";
-import { mix } from "./visits";
+import { mix } from "./mix";
 
 export type FindId = "pond" | "snowman" | "igloo" | "windmill" | "sunflower" | "deckchair" | "campfire" | "lantern" | "goal" | "flag" | "trophy" | "football" | "gnome" | "beehive" | "fountain" | "scarecrow"
   | "arcade" | "robot" | "rocket" | "knight" | "rook" | "board" | "balloons" | "cake" | "bunting" | "lamp" | "telescope" | "tent" | "mushroom";

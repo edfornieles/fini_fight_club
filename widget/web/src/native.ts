@@ -15,7 +15,7 @@ export type Config = { value?: string; label?: string; /** A team's two colours,
 export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport };
 export type Status = {
-  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
+  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string; /** "iphone", where people add a widget by hand. */ platform?: string;
 };
 /** Something done on the home screen while the app was shut. */
 export type Done = { do: "feed" | "cuddle"; fini: number; treat: string; at: number };

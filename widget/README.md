@@ -26,6 +26,24 @@ In the browser, `?sky=rain`, `?mood=sad` and `?panel=chat` show other states. Th
 
 GitHub builds the app on every push (`.github/workflows/fini-widget.yml`), then uses it on an emulated Pixel 4 with real taps (`scripts/phone.mjs`).
 
+## iPhone
+
+`iphone/` is the same app for iPhone. Nothing about it is in the App Store or signed yet. On a Mac with Xcode:
+
+```
+npm run widget:prepare && npm run widget:iphone
+cd widget/iphone && xcodegen     # makes Finiboo.xcodeproj from project.yml
+../scripts/iphone.sh             # builds it, uses it on a simulated iPhone, and keeps pictures in shots-iphone
+```
+
+- It shows the same page as Android (`App/Room.swift` answers what `native.ts` asks). Only the frame around it is Swift.
+- The rules the widget needs are the page's own TypeScript, made into one file by `scripts/iphone-bundle.mjs` and run without a page: `web/src/iphone/core.ts`. `sources.ts`, `care.ts` and `paint.ts` there are copies of `Sources.java`, `Care.java` and `World.java`, so change both together.
+- An iPhone decides when a widget may look at the world: about every 15 to 60 minutes, less at night. `plan.ts` hands it the next eight hours in one go, so light, bedtime and adventures still happen on time.
+- Widgets can't play films. `Widget/Moving.swift` shows pictures in turn using clocks and two fonts of solid squares (`scripts/tick-fonts.py`). Apple allows the parts but doesn't promise the result: where the clocks stand still, the Finiboo does too.
+- An app can't add its own widget, so the page tells people how.
+
+GitHub does all this on a Mac (`.github/workflows/fini-iphone.yml`). It never signs in.
+
 ## Where the readings come from
 
 | Link | From | Before selling the app |
