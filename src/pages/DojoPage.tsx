@@ -28,7 +28,7 @@ import { DojoClub, type Practice } from "../components/DojoClub";
 import { scoreLink } from "../game/dojo/shareLinks";
 import { challengeScore } from "../game/dojo/challenges";
 import { signature } from "../game/dojo/signatures";
-import { squadKey, starsForBattle } from "../state/dojoStore";
+import { shareFor, squadKey, starsForBattle } from "../state/dojoStore";
 /**
  * Cozy Dojo (`/run`) — full-screen 3D camp & battle arena.
  *
@@ -507,7 +507,7 @@ function Tournament() {
   const starters = useAccount((s) => s.starters);
   const names = useFiniNames((s) => s.namesByToken);
   const teamName = useTeamStore((s) => s.teamName);
-  const { owner, cup, save, recordBattleResult, unsaved, best, resting } = useDojoCareer();
+  const { owner, cup, save, recordBattleResult, paid, unsaved, best, resting } = useDojoCareer();
   const [initial] = useState(() => newDojoRun(Math.floor(Math.random() * 2147483647), starters, names));
   const compatible = cup && (!starters || starters.every((id) => yours(cup).some((u) => u.tokenId === id)));
   const [practice, practiceWith] = useState<Practice | null>(null);
@@ -883,7 +883,7 @@ function Tournament() {
         <div className="fight-title is-big" role="status">
           <h1>{scored === "you" ? "You won!" : scored === "them" ? "They won" : "A draw"}</h1>
           <p>
-            {practice ? (week ? `${score} points` : "Good practice.") : `+${starsForBattle(run)} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
+            {practice ? (week ? `${score} points` : "Good practice.") : `+${starsForBattle(run, shareFor(run, paid))} Stars, +${scored === "you" ? 30 : scored === "draw" ? 15 : 10} XP each`}
           </p>
         </div>
       )}

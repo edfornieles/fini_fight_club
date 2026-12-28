@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { bossFor } from "../game/dojo/bosses";
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
+import { fullLeft, payWords } from "../game/fullPay";
 import { roster } from "../game/run/roster";
 import { useNarrow } from "../hooks/useNarrow";
 import { useAccount } from "../state/accountStore";
@@ -23,6 +24,7 @@ export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => v
   const won = useDojoCareer((s) => s.tierWins);
   const team = useAccount((s) => s.starters) ?? [];
   const teamXp = useDojoCareer((s) => team.reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
+  const left = useDojoCareer((s) => fullLeft(s.paid));
   const energy = useEnergy();
   const narrow = useNarrow();
   // Otherwise the easiest one you haven't won yet, or the hardest you can enter.
@@ -65,6 +67,7 @@ export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => v
       <div className="fight-title" key={cup.id}>
         <h1>{cup.name} Cup</h1>
         <p>{won[cup.id] ? `Won ${won[cup.id] === 1 ? "once" : `${won[cup.id]} times`}. ` : ""}Three battles. The last is {bossFor(cup.id).unit.name}.</p>
+        <p>{payWords(left)}</p>
       </div>
       <div className="fight-foot">
         <div className="fight-choice" role="group" aria-label="Cups">
