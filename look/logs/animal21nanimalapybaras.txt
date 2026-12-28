@@ -1,0 +1,29 @@
+Reed / Mosslings, mythic / You keep all five. Press your favourite. / ScoutToastFlossCoralReed / Pick Reed
+ERR Failed to fetch dynamically imported module: http://localhost:5199/src/components/soul/SoulPage.tsx?t=1798478624690
+ERR Failed to fetch dynamically imported module: http://localhost:5199/src/components/soul/SoulPage.tsx?t=1798478624690
+ERR Failed to fetch dynamically imported module: http://localhost:5199/src/components/soul/SoulPage.tsx?t=1798478624690
+ERR Failed to fetch dynamically imported module: http://localhost:5199/src/components/soul/SoulPage.tsx?t=1798478624690
+ERR Failed to fetch dynamically imported module: http://localhost:5199/src/components/soul/SoulPage.tsx?t=1798478624690
+ERR Failed to fetch dynamically imported module: http://localhost:5199/src/components/soul/SoulPage.tsx?t=1798478624690
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.screenshot: Timeout 120000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+    at roll (/home/runner/work/fini_fight_club/fini_fight_club/look/first.mjs:32:117)
+    at async tap (/home/runner/work/fini_fight_club/fini_fight_club/look/first.mjs:34:169)
+    at async file:///home/runner/work/fini_fight_club/fini_fight_club/look/first.mjs:47:57 {
+  log: [
+    '  - taking page screenshot',
+    '  - waiting for fonts to load...',
+    '  - fonts loaded'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0
