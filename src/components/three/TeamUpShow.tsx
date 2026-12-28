@@ -115,8 +115,8 @@ const SHARE: Act[] = [
     const come = ease(clamp((t - 0.1) / 0.55)), go = ease(clamp((t - 1.2) / 0.5)), snap = spring((t - 0.95) / 0.2), s = i ? 1 : -1;
     // The half on the left goes to whoever stands on the left.
     const mine = (s < 0) === (dir > 0), to: V3 = mine ? [0, 0.9, 0.45] : [foe[0], 0.9, foe[2] + 0.45], mid: V3 = [foe[0] / 2, 1.75, foe[2] / 2 + 0.5];
-    const [x, y, z] = go ? toss([mid[0] + s * 0.16, mid[1], mid[2]], to, go, 0.35) : toss([foe[0], 0.9, foe[2] + 0.45], mid, come, 0.3);
-    return { x: x + (go ? 0 : s * 0.16 * snap), y, z, size: 1.05 * Math.min(1, come * 3) * (1 - 0.45 * go) * (1 - clamp((t - 1.72) / 0.22)), turn: [0, 0, (i ? Math.PI : 0) + (1 - come) * 4 + s * go * 1.4 - s * 0.12 * snap] };
+    const spin = (1 - come) * 4, apart = 0.17 + 0.17 * snap, [x, y, z] = go ? toss([mid[0] + s * apart, mid[1], mid[2]], to, go, 0.35) : toss([foe[0], 0.9, foe[2] + 0.45], mid, come, 0.3);
+    return { x: x + (go ? 0 : s * apart * Math.cos(spin)), y: y + (go ? 0 : s * apart * Math.sin(spin)), z, size: 1.05 * Math.min(1, come * 3) * (1 - 0.45 * go) * (1 - clamp((t - 1.72) / 0.22)), turn: [0, 0, (i ? Math.PI : 0) + spin + s * go * 1.4 - s * 0.12 * snap] };
   } },
   { thing: "crumb", n: 16, move: (i, { t, foe }) => {
     const u = clamp((t - 0.95) / 0.75), a = mix(i) * TAU, r = u * (0.35 + mix(i, 2) * 0.7);

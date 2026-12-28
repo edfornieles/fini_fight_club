@@ -12,10 +12,11 @@ import { arrange, tally, type Slot, type Sort } from "../components/cards/arrang
 import { Binder } from "../components/cards/Binder";
 import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
+import { lastDay, Visitor } from "../components/cards/Visitor";
 import { MoreCards } from "../components/cards/MoreCards";
 import { PackOpening, PackStage } from "../components/PackOpening";
 import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
-import { roster, type Fini } from "../game/run/roster";
+import { ordinary, roster, type Fini } from "../game/run/roster";
 import { FAVES, SNACKS } from "../game/dojo";
 import { useNarrow } from "../hooks/useNarrow";
 import { rarityForFini } from "../lib/packRarity";
@@ -33,6 +34,7 @@ import { useEnergy } from "../state/energyStore";
 import { displayFiniName } from "../state/finiNamesStore";
 import { levelFromXp } from "../state/finiRecords";
 import { openStarPack, sendTrade, useTradeMat } from "../state/tradeMat";
+import { everyone, useVisitors } from "../state/visitors";
 import "../styles/finiboo.css";
 import "./collection.css";
 
@@ -69,16 +71,17 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
-  const mine = !!only;
+  const mine = !!only, out = useVisitors(), here = out.find((v) => v.here);
+  const all = useMemo(() => everyone(out, (id) => have.has(id)), [out, have]);
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
     const has = (f: Fini) => have.has(f.tokenId);
-    const cards = roster
+    const cards = all
       .filter((f) => (!mine || has(f)) && (!words || fitsWords(f, words, has(f) ? displayFiniName(f) : "")))
       .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
     return arrange(cards, sort);
-  }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
-  const sums = useMemo(() => tally(roster, (f) => have.has(f.tokenId), sort), [have, sort]);
+  }, [all, have, career.xpByToken, mine, sort, find, bestBud, starters]);
+  const sums = useMemo(() => tally(all, (f) => have.has(f.tokenId), sort), [all, have, sort]);
   // It opens where their favourite lives, or the first card in it, with everyone still missing around them.
   const start = useMemo(() => {
     const favourite = pockets.findIndex((s) => s?.mark === "Favourite");
@@ -90,7 +93,7 @@ export function CollectionPage() {
   const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
-  const foundAll = !!starters && roster.every((f) => bench.includes(f.tokenId) || starters.includes(f.tokenId));
+  const foundAll = !!starters && ordinary.every((f) => bench.includes(f.tokenId) || starters.includes(f.tokenId));
   const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked && !foundAll;
 
   function flash(msg: string) {
@@ -133,7 +136,7 @@ export function CollectionPage() {
     return (
       <main className="cards-page cards-page--empty">
         <h1>Nobody here yet</h1>
-        <p>Open your first pack and they'll all live here. It's free.</p>
+        <p>Open your first pack and they'll all live here. It's free.{here && ` ${byId.get(here.token)!.name} is around until ${lastDay(here)}, and you can bring him home once you have a team.`}</p>
         <Link to="/" className="fb-button">Open a pack</Link>
       </main>
     );
@@ -156,7 +159,7 @@ export function CollectionPage() {
   const treats = Object.values(energy.pantry).reduce((n, v) => n + (v ?? 0), 0);
   const waiting = (mat.linked && mat.linked.status !== "gone") || mat.unread ? 1 : openOffers;
   const swapNews = mat.linked && mat.linked.status !== "gone" ? "A friend sent you a swap." : mat.unread ? "A swap went through." : openOffers ? `${openOffers} open ${openOffers === 1 ? "swap" : "swaps"}.` : "One of yours for one you'd love.";
-  const theirs = (roster.find((f) => !have.has(f.tokenId)) ?? roster[roster.length - 1]).tokenId;
+  const theirs = (ordinary.find((f) => !have.has(f.tokenId)) ?? ordinary[ordinary.length - 1]).tokenId;
 
   const taken = openId === null ? undefined : slots.find((x) => x.fini.tokenId === openId) ?? { fini: byId.get(openId)!, have: true };
   const yours = slots.filter((x) => x.have);
@@ -174,10 +177,13 @@ export function CollectionPage() {
       <header className="cards-top">
         <div>
           <h1>Your binder</h1>
-          <p className="cards-count"><b>{have.size}</b> of {roster.length} found</p>
-          <i className="cards-found" aria-hidden="true"><i style={{ width: `max(12px, ${(have.size / roster.length) * 100}%)` }} /></i>
+          <p className="cards-count"><b>{have.size}</b> of {all.length} found</p>
+          <i className="cards-found" aria-hidden="true"><i style={{ width: `max(12px, ${(have.size / all.length) * 100}%)` }} /></i>
         </div>
-        {canBuyPack && <a href="#next-pack">A pack is waiting</a>}
+        <div>
+          {here && !have.has(here.token) && <a href="#special">{byId.get(here.token)!.name} is here until {lastDay(here)}</a>}
+          {canBuyPack && <a href="#next-pack">A pack is waiting</a>}
+        </div>
       </header>
       {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
       {toast && <p className="cards-news" role="status">{toast}</p>}
@@ -201,6 +207,8 @@ export function CollectionPage() {
         {slots.length ? <Binder key={`${sort}${mine}`} slots={pockets} narrow={narrow} groups={groups} sums={sums} start={start} onOpen={setOpenId} />
           : <p className="binder__none">Nobody like that in here.</p>}
       </section>
+
+      {here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} stars={stars} signed={mat.signed} />}
 
       {/* The inside of the back cover, where the next pack is kept. The pack is the button. */}
       <section id="next-pack" className="pack-band">

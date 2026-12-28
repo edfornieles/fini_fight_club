@@ -9,7 +9,7 @@
 import { create } from "zustand";
 import { isBestBud, restoreBestBud, clearBestBud } from "./bestBud";
 import type { User } from "@supabase/supabase-js";
-import { roster } from "../game/run/roster";
+import { ordinary, roster } from "../game/run/roster";
 import { rarityForFini, type RarityId } from "../lib/packRarity";
 import { drawCards, drawOnDevice, MOST_CARDS, START } from "../world/packs";
 import { supabase, isOnline } from "../lib/supabase";
@@ -62,8 +62,8 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 /** Ten random Finis, with at least two of each role so any team is possible. */
 export function dealHand(): number[] {
-  const sure = (["tank", "striker", "healer"] as const).flatMap((role) => drawCards(roster.filter((f) => f.role === role), 2));
-  const rest = drawCards(roster.filter((f) => !sure.includes(f)), HAND_SIZE - sure.length);
+  const sure = (["tank", "striker", "healer"] as const).flatMap((role) => drawCards(ordinary.filter((f) => f.role === role), 2));
+  const rest = drawCards(ordinary.filter((f) => !sure.includes(f)), HAND_SIZE - sure.length);
   return shuffle([...sure, ...rest]).map((f) => f.tokenId);
 }
 

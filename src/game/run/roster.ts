@@ -76,7 +76,7 @@ export type Fini = {
   honey: boolean;
   boost: number;
 };
-export function fini(family: Fini["family"], clan: string, tokenId: number, tier: number, name: string, ability: string): Fini {
+function fini(family: Fini["family"], clan: string, tokenId: number, tier: number, name: string, ability: string): Fini {
   const role = roleForClan(clan);
   return {
     family,
@@ -101,8 +101,8 @@ export const firstThirty: Fini[] = (Object.keys(families) as Fini["family"][]).f
   families[family].map(([clan, tokenId, tier, name, ability]) => fini(family, clan, tokenId, tier, name, ability)),
 );
 const abilities = new Map(firstThirty.map((f) => [skill(f), f.ability]));
-/** Everyone who can be in a pack. What one can do in a battle depends on its family and role, so they share the thirty abilities. */
-export const roster: Fini[] = [
+/** Everyone an ordinary pack or a rival team can hold. What one can do in a battle depends on its family and role, so they share the thirty abilities. */
+export const ordinary: Fini[] = [
   ...firstThirty,
   ...genOne.flatMap(([family, clan, them]) =>
     them.split(", ").map((one) => {
@@ -113,10 +113,21 @@ export const roster: Fini[] = [
     }),
   ),
 ];
+/** New specials, made after the original 10,000, so their numbers start above them. Each can be had for one month (fini_visitors()
+ *  in the database says when) and is kept for good. How one is made: scripts/new-fini/README.md */
+const NEW: [Fini["family"], number, number, string][] = [["DOGE", 11818, 5, "Marxboo"]];
+/** Every Finiboo there is in the game. */
+export const roster: Fini[] = [
+  ...ordinary,
+  ...NEW.map(([family, id, tier, name]) => {
+    const f = fini(family, "Specials", id, tier, name, "");
+    return { ...f, only: "One month only", ability: abilities.get(skill(f))! };
+  }),
+];
 /** Models of 8 to 19 MB. Fine to open on purpose, too much to send someone as a surprise. */
 const HEAVY = new Set([351, 360, 3787, 6090, 6588, 7648, 8320]);
 /** Everyone as strong as this one and with the same role: who can stand in for it without changing a battle. */
-export const likeIt = (f: Fini) => roster.filter((x) => x.role === f.role && x.tier === f.tier && !HEAVY.has(x.tokenId));
+export const likeIt = (f: Fini) => ordinary.filter((x) => x.role === f.role && x.tier === f.tier && !HEAVY.has(x.tokenId));
 export const level = (f: Fini) => (f.merges >= 5 ? 3 : f.merges >= 2 ? 2 : 1);
 export function skill(f: Fini) {
   return f.family + "-" + f.role;

@@ -104,14 +104,18 @@ export async function sendTrade(command: Command = { action: "view" }, peek = fa
   return result;
 }
 
+/** The regular look for news may be under way, and only one request goes out at a time. */
+export async function whenQuiet() {
+  for (let i = 0; i < 90 && store.getState().busy; i++) await new Promise((go) => setTimeout(go, 100));
+}
+
 /**
  * Opens a pack and says who was in it, or nobody if it couldn't be opened. Once the server keeps this
  * account's cards it has to deal the pack: cards dealt here would be gone at the next sync.
  */
 export async function openStarPack(): Promise<number[]> {
   const id = useAccount.getState().id;
-  // The regular look for news may be under way, and only one request goes out at a time.
-  for (let i = 0; i < 90 && store.getState().busy; i++) await new Promise((go) => setTimeout(go, 100));
+  await whenQuiet();
   if (useAccount.getState().id !== id) return [];
   if (store.getState().ready) return (await sendTrade({ action: "pack" }))?.cards.slice(-BONUS_PACK_SIZE) ?? [];
   return serverOwnsCards(id) ? [] : useAccount.getState().buyBonusPack();

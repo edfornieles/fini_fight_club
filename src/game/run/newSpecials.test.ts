@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JavaScript
+import { nameOf } from "../../../api/_lib/share.js";
+// @ts-expect-error plain JavaScript
 import { systemPrompt } from "../../../api/bud-chat.js";
 import { wordsAbout } from "../../world/cards";
 import { hopeOf, mindOf, viewOf } from "../../world/minds";
 import { newSpecials } from "./newSpecials";
-import { roster } from "./roster";
+import { existsSync } from "node:fs";
+import { likeIt, ordinary } from "./roster";
 
 describe("new specials", () => {
-  it("have numbers and names nobody else has, and stay out of packs until their month", () => {
+  it("have numbers and names nobody else has, and a picture, and never turn up in an ordinary pack or a rival team", () => {
     for (const f of newSpecials) {
       expect(f.tokenId).toBeGreaterThan(9_999);
-      expect(roster.some((x) => x.tokenId === f.tokenId || x.name === f.name)).toBe(false);
+      expect(existsSync(`public/cards/${f.tokenId}.webp`) && existsSync(`public/og/${f.tokenId}.jpg`)).toBe(true);
+      expect(nameOf(f.tokenId)).toBe(f.name);
+      expect(likeIt(f)).not.toContain(f);
+      expect(ordinary.some((x) => x.tokenId === f.tokenId || x.name === f.name)).toBe(false);
       expect(f.ability).toBeTruthy();
     }
   });
