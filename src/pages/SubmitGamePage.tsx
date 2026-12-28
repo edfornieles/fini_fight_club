@@ -73,12 +73,24 @@ export function SubmitGamePage() {
   );
 }
 
+/** What was typed, kept while they fetch the sign-in email, which comes back in a new tab. The picture can't be. */
+const DRAFT = "fini.game-form";
+type Draft = Pick<Entry, "name" | "link" | "line" | "colour">;
+function draft(): Partial<Draft> {
+  try { return JSON.parse(localStorage.getItem(DRAFT) ?? "{}") ?? {}; } catch { return {}; }
+}
+function keepDraft(d: Draft | null) {
+  try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT); } catch { /* blocked */ }
+}
+
 function SendGame({ again, taken, onSent }: { again: Entry | null; taken: number[]; onSent: () => void }) {
   const { id, email } = useAccount();
-  const [name, setName] = useState(again?.name ?? ""), [link, setLink] = useState(again?.link ?? "https://"), [line, setLine] = useState(again?.line ?? "");
-  const [colour, setColour] = useState(again?.colour ?? 0), [fair, setFair] = useState(false), [asking, setAsking] = useState(false);
+  const [start] = useState<Partial<Draft>>(() => again ?? draft());
+  const [name, setName] = useState(start.name ?? ""), [link, setLink] = useState(start.link ?? "https://"), [line, setLine] = useState(start.line ?? "");
+  const [colour, setColour] = useState(RAYS[start.colour ?? 0] ? start.colour ?? 0 : 0), [fair, setFair] = useState(false), [asking, setAsking] = useState(false);
   const [picture, setPicture] = useState<{ file: Blob; url: string } | null>(null);
   const [state, setState] = useState<"" | "sending" | "done">(""), [wrong, setWrong] = useState("");
+  useEffect(() => { if (!again && state === "") keepDraft({ name, link, line, colour }); }, [again, state, name, link, line, colour]);
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url); }, [picture]);
 
   const place = again?.place ?? Array.from({ length: PLACES }, (_, i) => i).find((i) => !taken.includes(i));
@@ -101,6 +113,7 @@ function SendGame({ again, taken, onSent }: { again: Entry | null; taken: number
     setWrong("");
     const up = await supabase.storage.from("game-pictures").upload(`${id}/${place}`, picture.file, { contentType: picture.file.type, upsert: true });
     const { error } = up.error ? up : await supabase.rpc("game_enter", { slot: place, title: name, address: link, words: line, tint: colour });
+    if (!error) keepDraft(null);
     setState(error ? "" : "done");
     if (error) setWrong("That didn't send. Check the link, or try again in a while.");
   }
@@ -133,7 +146,7 @@ function SendGame({ again, taken, onSent }: { again: Entry | null; taken: number
           <label>One line about it
             <input required maxLength={60} pattern=".*\S.*" value={line} onChange={(e) => setLine(e.target.value)} placeholder="Miss a beat and Twix trips." />
           </label>
-          <label className="make__file">Its picture
+          <label className="make__file">Its picture (we need one)
             <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void choose(e.target.files?.[0])} />
             <span>{picture ? "Change the picture" : "Choose a picture"}</span>
             <small>A cut-out with nothing behind it looks best.</small>
@@ -148,7 +161,7 @@ function SendGame({ again, taken, onSent }: { again: Entry | null; taken: number
           <p className="make__small">We write back on this page, so you need an account. <Link to="/privacy">Privacy policy</Link></p>
         </form>
       )}
-      {asking && !email && <SignInDialog why="So we can tell you how your game is doing. It's free." onClose={() => setAsking(false)} />}
+      {asking && !email && <SignInDialog why="So we can tell you how your game is doing. It's free. Then come back to this page: your words will be here, and you choose the picture again." onClose={() => setAsking(false)} />}
     </div>
   );
 }
