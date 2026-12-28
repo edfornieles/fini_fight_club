@@ -6,6 +6,7 @@ await db.exec("create schema auth; create role anon;create role authenticated; c
 for(const u of [A,B,C])await q("insert into auth.users values($1)",[u]);
 for(const f of ["0029_dojo_cups_and_mat","0030_friends_only_trades","0034_dojo_binder_60","0038_club_room_for_60","0040_bigger_star_rewards","0041_fini_home","0053_say_no_to_a_swap"])await mig(f);
 await run("scripts/new-fini/one-month-thirty.sql");
+await run("scripts/new-fini/one-in-ten.sql");
 const as=u=>db.exec(`reset role; set test.uid='${u}'; set role authenticated`),adm=async s=>{await db.exec("reset role");return q(s)};
 const mat=async(u,act="view",init=null,give=null,want=null,l=null)=>{await as(u);return(await q("select dojo_mat($1,$2,$3,250,$4,$5,$6) as m",[u,act,init,give,want,l]))[0].m};
 await mat(A,"view",[1077,1029,1081]);await mat(B,"view",[1068,1046,1045]);
@@ -39,5 +40,5 @@ await mat(C,"view",[1077,1029,1081]);
 // running steps again
 await mig("0053_say_no_to_a_swap");
 let twice="";try{await run("scripts/new-fini/one-month.sql")}catch(e){twice=e.message}console.log("month step twice stops:",twice);
-console.log("def ok",(await adm("select pg_get_functiondef('public.dojo_mat(uuid,text,int[],int,int,int,uuid,jsonb)'::regprocedure) d"))[0].d.includes("0.01"));
+console.log("def ok",(await adm("select pg_get_functiondef('public.dojo_mat(uuid,text,int[],int,int,int,uuid,jsonb)'::regprocedure) d"))[0].d.includes("random()<1.0/10"));
 console.log("ALL OK");process.exit(0)

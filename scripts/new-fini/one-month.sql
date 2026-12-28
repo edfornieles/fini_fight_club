@@ -14,9 +14,8 @@ declare
     ['where not c.token=any(mine.cards)', '2', 'where c.opens is null and not c.token=any(mine.cards)'],
     -- A device can't claim to have had one before it had an account.
     ['where c.token=x)', '1', 'where c.token=x and c.opens is null)'],
-    -- While one is here, 1 pack in 100 has it in place of the third card. Someone who plays about 20 minutes on most days opens
-    -- some 60 packs in a month (2.5 a day), so they have nearly an even chance.
-    ['      if picked is null then', '1', $new$      if slot=3 and random()<0.01 then
+    -- While one is here, 1 pack in 10 has it in place of the third card (ed, 28 December 2026).
+    ['      if picked is null then', '1', $new$      if slot=3 and random()<1.0/10 then
         picked:=coalesce((select c.token from public.fini_cards c where now()>=c.opens and now()<c.closes
           and not c.token=any(mine.cards) order by random() limit 1),picked);
       end if;

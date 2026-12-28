@@ -27,7 +27,7 @@ assert.deepEqual(await visitors(""), [], "nobody is told about him early");
 
 await month(-1, 27);
 const hits = await packs(3000);
-assert.ok(hits > 11 && hits < 53, `about 30 packs in 3,000 should have him, not ${hits}`);
+assert.ok(hits > 240 && hits < 360, `about 300 packs in 3,000 should have him, not ${hits}`);
 assert.equal((await visitors(""))[0].here, true);
 await admin(`update dojo_club set cards='{1077,1029,1081,${MARX}}' where player='${me}'`);
 
