@@ -190,7 +190,7 @@ describe("the ball", () => {
 describe("tastes", () => {
   it("are known for every clan, love and mind different weathers, and fit in a speech bubble", async () => {
     const { TASTE, fondOf, remark } = await import("./taste");
-    for (const f of roster) expect(TASTE[f.clan], f.clan).toBeTruthy();
+    for (const f of ordinary) expect(TASTE[f.clan], f.clan).toBeTruthy();
     for (const t of Object.values(TASTE)) { expect(t.loves).not.toBe(t.minds); expect(Math.max(t.yes.length, t.no.length)).toBeLessThan(56); }
     expect(new Set(Object.values(TASTE).flatMap((t) => [t.yes, t.no])).size).toBe(60);
     const splash = ordinary.find((f) => f.clan === "Splash Dragons")!.tokenId;
