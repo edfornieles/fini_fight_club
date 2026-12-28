@@ -32,6 +32,7 @@ export const placeFor = (source: string): PlaceName =>
 export function Place({ name, phase, sky, series, bare = false, alive: weather = false, money = null, game = null, soul = null, gust, season, land = null }: { /** The painted place its own town looks like. Without a town it lives in the meadow. */ land?: LandName | null; name: PlaceName; phase: DayPart; sky: string; series: number[]; bare?: boolean; /** The sky and what falls from it are drawn elsewhere. */ alive?: boolean; /** The garden is a living one, drawn elsewhere: only its light is needed here. */ money?: Money | null; /** The ground is a living one: the crowd, the scoreboard and the ball are drawn elsewhere. */ game?: Game | null; /** A day its link has given it: the sky is drawn elsewhere. */ soul?: Soul | null; /** How hard it blows this moment. */ gust?: Gust; season?: Season | null }) {
   const day = game?.kind, alive = weather || !!money || !!day || !!soul, light = partLight(phase), dim = day && GROUNDS[day].lights && isDark(phase) ? 1.02 : day === "bigloss" ? 0.78 : day === "loss" ? 0.88 : money === "bigdown" ? 0.72 : money === "down" ? 0.84 : isDark(phase) ? (alive && sky !== "rain" ? 0.8 : 0.62) : sky === "storm" || sky === "tornado" ? 0.7 : sky === "rain" || (alive && sky === "fog") ? 0.86 : alive && sky === "snow" ? 0.84 : 1;
   const meadow = useRef<Group>(null), white = alive && (sky === "snow" || sky === "frost");
+  const floor = name === "pitch" ? game?.sport ?? "" : "", indoors = floor === "basketball" || floor === "hockey";
   const shade = soul ? soulShade(soul, phase) ?? (isDark(phase) ? sunShade(phase) : undefined) : day ? groundShade(day, phase) : money ? moneyShade(money, phase) : sky === "rain" ? rainShade(phase) : alive && sky === "wind" ? windShade(phase) : alive && sky === "fog" ? fogShade(phase) : alive && sky === "storm" ? stormShade(phase) : alive && sky === "tornado" ? twisterShade(phase) : alive && sky === "hot" ? heatShade(phase) : alive && sky === "frost" ? frostShade(phase) : white ? snowShade(phase) : alive ? sunShade(phase) : undefined;
   const cold = (ground: Object3D) => frost(ground, phase, sky === "frost" ? hoar(phase) : undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -43,14 +44,24 @@ export function Place({ name, phase, sky, series, bare = false, alive: weather =
       for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, o.matrix); if (o.matrix.elements[14] > 1.6) f.setMatrixAt(i, o.matrix.makeScale(0, 0, 0)); }
       f.instanceMatrix.needsUpdate = true;
     });
-  }, [land]);
+  }, [floor, white, land]);
+  // No grass comes up through a floor, or the ice, or a raked infield.
+  useLayoutEffect(() => {
+    if (land || (!indoors && floor !== "baseball")) return;
+    meadow.current!.traverse((m) => {
+      const f = m as InstancedMesh;
+      if (!f.isInstancedMesh || f.position.y > 0.5) return;
+      for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, o.matrix); const [x, y, z] = [12, 13, 14].map((k) => o.matrix.elements[k]); if (y < 0.4 && (indoors ? z > -1.75 && Math.abs(x) < 7 : Math.hypot(x * 0.86, z - 0.05) < 2.05)) f.setMatrixAt(i, o.matrix.makeScale(0, 0, 0)); }
+      f.instanceMatrix.needsUpdate = true;
+    });
+  }, [indoors, floor, land]);
   return (
     <>
-      <group ref={meadow}>{land ? <Suspense fallback={null}><Landscape name={land} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} snow={white} lies={white ? `${sky} ${phase}` : ""} cover={white ? cold : undefined} /></Suspense> : <PaintedMeadow key={white ? `${sky} ${phase}` : "grass"} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} />}</group>
+      <group ref={meadow}>{land ? <Suspense fallback={null}><Landscape name={land} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} snow={white} lies={white ? `${sky} ${phase}` : ""} cover={white ? cold : undefined} /></Suspense> : <PaintedMeadow key={white ? `${sky} ${phase}` : `grass ${floor}`} phase={phase} light gust={gust} season={(!white && season) || undefined} shade={shade} />}</group>
       <hemisphereLight args={["#eef6ff", light.bounce, 1.3 * dim]} />
       <directionalLight position={[-3, 6.5, 6]} intensity={1.95 * dim} color={light.key} />
       <directionalLight position={[4.5, 3.2, -3.5]} intensity={1.1} color={light.rim} />
-      {name === "pitch" && <Stand colours={game?.colours} lights={day ? floodlit(day, phase) : isDark(phase) ? 1 : 0} dark={isDark(phase)} gust={gust} />}
+      {name === "pitch" && <Stand colours={game?.colours} look={game?.look} sport={game?.sport} lights={day ? floodlit(day, phase) : isDark(phase) ? 1 : 0} dark={isDark(phase)} gust={gust} />}
       {name === "garden" && !bare && !money && <Garden series={series} />}
       {name === "den" && <Den />}
       {name === "party" && <Party />}

@@ -173,6 +173,43 @@ public class SourcesTest {
         assertEquals("Next: Leeds", arsenal().headline);
     }
 
+    private Reading americans(String sport) throws Exception { return sources().read("football", pick("7", "Giants!").put("sport", sport)); }
+
+    @Test public void eachSportHasItsOwnWordsAndBigWins() throws Exception {
+        LocalDateTime kick = LocalDateTime.of(2026, 12, 27, 18, 0);
+        web.put("eventslast", "{\"results\":[" + game("Giants!", "Eagles FC", "\"20\"", "\"10\"", "2026-12-26") + "," + game("Somebody", "Else entirely", "\"1\"", "\"0\"", "2026-12-27") + "]}");
+        web.put("eventsnext", "{\"events\":null}");
+        Reading r = americans("gridiron");
+        assertEquals("ten is not much in American football", "win", r.pose);
+        assertEquals("Beat Eagles FC 20-10", r.headline);
+        assertEquals("gridiron", r.game.getString("sport"));
+        assertEquals("bigwin", americans("hockey").pose);
+        assertEquals("20 goals! I've lost my voice!", americans("hockey").say);
+        assertEquals("By 10! I've lost my voice!", americans("baseball").say);
+        web.put("eventsnext", "{\"events\":[" + timed("Fulham", "Giants!", "null", "null", kick, "NS") + "]}");
+        now = kick.plusMinutes(150);
+        assertEquals("still on after two and a half hours", "playing", americans("gridiron").pose);
+        now = kick.plusMinutes(170);
+        assertEquals("Final", americans("basketball").headline);
+        now = kick.minusMinutes(60);
+        assertEquals("Tip-off 18:00", americans("basketball").detail);
+    }
+
+    @Test public void sevenInTheEveningInNewYorkIsMidnightInLondon() throws Exception {
+        String g = game("Fulham", "Giants!", "null", "null", "2026-12-29");
+        web.put("eventslast", "{\"results\":null}");
+        web.put("eventsnext", "{\"events\":[" + g.substring(0, g.length() - 1) + ",\"strTimestamp\":\"2026-12-29T00:00:00\",\"dateEventLocal\":\"2026-12-28\",\"strTimeLocal\":\"19:00:00\"}]}");
+        assertEquals(java.time.Instant.parse("2026-12-29T00:00:00Z").toEpochMilli(), americans("basketball").game.getLong("kick"));
+        web.put("eventsnext", "{\"events\":[" + g.substring(0, g.length() - 1) + ",\"strTimestamp\":\"2026-12-29T00:00:00\",\"strTimeLocal\":null}]}");
+        assertEquals(0, americans("basketball").game.getLong("kick"));
+    }
+
+    @Test public void onlySportsWithAGroundAreOffered() throws Exception {
+        web.put("searchteams", "{\"teams\":[{\"idTeam\":\"7\",\"strSport\":\"Ice Hockey\",\"strTeam\":\"New York Rangers\"},{\"idTeam\":\"8\",\"strSport\":\"Rugby\",\"strTeam\":\"Rangers\"}]}");
+        assertEquals(1, sources().search("football", "rangers").length());
+        assertEquals("hockey", sources().search("football", "rangers").getJSONObject(0).getString("sport"));
+    }
+
     @Test public void aGroundIsPaintedInTwoColoursThatCanBeToldApart() throws Exception {
         assertEquals("[\"#ef0107\",\"#ffffff\"]", Sources.colours("#EF0107,#FFFFFF").toString());
         assertEquals("[\"#e5395c\",\"#ffffff\"]", Sources.colours("").toString());

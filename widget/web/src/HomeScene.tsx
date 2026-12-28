@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type Group, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type DayPart, isDark } from "../../../src/lib/dayparts";
-import { type Game, isFootball, NO_GAME } from "../../../src/components/three/football/days";
+import { type Colours, dressed, type Game, isFootball, NO_GAME } from "../../../src/components/three/football/days";
 import { isMoney, type Money, moneyOf } from "../../../src/components/three/money/moods";
 import { Skyline } from "../../../src/components/three/weather/kit";
 import { isCity } from "../../../src/components/three/landscapes/named";
@@ -90,7 +90,7 @@ export const moneyFor = (source: string, sky: string, pose: string | undefined, 
 /** Room for today's plant beside it, and for a very tall one. */
 const GARDEN = { at: [0.34, 1.35, 6.8] as [number, number, number], look: [0.34, 1.22, 0] as [number, number, number], across: 3.05 }, TALL = { ...GARDEN, look: [0.34, 1.32, 0] as [number, number, number], across: 3.3 };
 /** So is football: a small ground at the edge of the meadow. */
-export const gameFor = (source: string, sky: string, game?: Game): Game | null => (source === "football" && sky !== "rain" ? game ?? NO_GAME : null);
+export const gameFor = (source: string, sky: string, game?: Game): Game | null => (source === "football" && sky !== "rain" ? dressed(game ?? NO_GAME) : null);
 /** A day its link has given it, when nothing is falling on it. Lower down for the moon and the lights, so there is more sky; room at the side for whatever it needs. */
 const soulView = (s: Soul): { at: [number, number, number]; look: [number, number, number]; across: number } => {
   const { setting } = STATES[s];
@@ -98,7 +98,7 @@ const soulView = (s: Soul): { at: [number, number, number]; look: [number, numbe
     : setting === "nook" || s === "grave" ? { at: [0.16, 1.5, 6.6], look: [0.16, 0.92, 0], across: 2.9 } : setting === "glass" ? { at: [0.1, 1.45, 6.6], look: [0.1, 1.05, 0], across: 2.75 } : { at: [0.16, 1.4, 6.7], look: [0.16, 1.1, 0], across: 2.95 };
 };
 /** The logo's yellow, for the widget's backgrounds: they are for any team. */
-const PLAIN: [string, string] = ["#ffd95f", "#fffaf0"];
+const PLAIN: Colours = ["#ffd95f", "#fffaf0", "#fffaf0"];
 /** Room for the steps behind it, and the scoreboard over its shoulder. */
 const GROUND = { at: [0.12, 1.5, 6.9] as [number, number, number], look: [0.12, 1.36, 0] as [number, number, number], across: 3.15 };
 /** Nobody home, for the widget's backgrounds (scripts/worlds.mjs). It stands a third of the way across: World.java knows where. Between the trees, unless something in the scene is there for it. */
@@ -120,7 +120,7 @@ export function HomeScene({ fini, mood, source, land = null, sky: above, series:
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prices = useMemo(() => told, [told.join()]); // looked up again and the same is not news
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const played = useMemo(() => { const m = gameFor(source, above, match); return m && !fini ? { ...m, colours: PLAIN } : m; }, [source, above, JSON.stringify(match), !fini]);
+  const played = useMemo(() => { const m = gameFor(source, above, match); return m && !fini ? { ...m, colours: PLAIN, look: "plain" as const } : m; }, [source, above, JSON.stringify(match), !fini]);
   const given = above !== "rain" && isSoul(news) ? news : null, light = given ? soulPhase(given, hour) : hour;
   const { camera, gl } = useThree(), cash = moneyFor(source, above, news, prices), seen = useMemo(() => ({ phase: light, sky: above, spell: lasted, money: cash, series: prices, game: played, soul: given }), [light, above, lasted, cash, prices, played, given]);
   // The evening comes on slowly. Weather turns while you watch.
