@@ -7,7 +7,7 @@ import { privateOffers, savedLink, saveLink, type Offer } from "./tradeLinks";
 type Activity = { id: string; sent: number; received: number; at: string };
 type Result = { cards: number[]; stars: number; offers: Offer[]; activity: Activity[] };
 type Command = {
-  action: "view" | "list" | "cancel" | "accept" | "swap" | "retire" | "pack";
+  action: "view" | "list" | "cancel" | "accept" | "decline" | "favourite" | "swap" | "retire" | "pack";
   giving?: number;
   wanted?: number;
   listing?: string;
@@ -19,7 +19,7 @@ type Mat = {
   error: string;
   offers: Offer[];
   activity: Activity[];
-  /** The one offer a friend's link pointed at. "gone" means taken or cancelled. */
+  /** The one offer a friend's link pointed at. "gone" means taken, cancelled or turned down. */
   linked: { id: string; status: "looking" | "open" | "gone" } | null;
 };
 const blank: Omit<Mat, "linked"> = { busy: false, ready: false, error: "", offers: [], activity: [] };
@@ -68,6 +68,11 @@ export async function sendTrade(command: Command = { action: "view" }, peek = fa
     store.setState({ busy: false });
     return sendTrade(command, peek);
   }
+  // A server that can't pass on a no yet says so. Nothing of this player's was at stake, so the mat stays open.
+  if ((error || !data) && (command.action === "decline" || command.action === "favourite")) {
+    store.setState({ busy: false });
+    return;
+  }
   if (error || !data) {
     store.setState({
       busy: false,
@@ -104,9 +109,11 @@ export async function sendTrade(command: Command = { action: "view" }, peek = fa
   return result;
 }
 
-/** The regular look for news may be under way, and only one request goes out at a time. */
-export async function whenQuiet() {
+/** Sends something the player pressed. The regular look for news may be under way, and only one request goes out at a time. */
+export async function askTrade(command: Command): Promise<Result | undefined> {
+  const id = useAccount.getState().id;
   for (let i = 0; i < 90 && store.getState().busy; i++) await new Promise((go) => setTimeout(go, 100));
+  return useAccount.getState().id === id ? sendTrade(command) : undefined;
 }
 
 /**
@@ -115,7 +122,8 @@ export async function whenQuiet() {
  */
 export async function openStarPack(): Promise<number[]> {
   const id = useAccount.getState().id;
-  await whenQuiet();
+  // The regular look for news may be under way, and only one request goes out at a time.
+  for (let i = 0; i < 90 && store.getState().busy; i++) await new Promise((go) => setTimeout(go, 100));
   if (useAccount.getState().id !== id) return [];
   if (store.getState().ready) return (await sendTrade({ action: "pack" }))?.cards.slice(-BONUS_PACK_SIZE) ?? [];
   return serverOwnsCards(id) ? [] : useAccount.getState().buyBonusPack();

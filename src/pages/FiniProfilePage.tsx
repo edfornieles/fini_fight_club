@@ -174,7 +174,7 @@ function Them({ tokenId }: { tokenId: number }) {
             <Stitches left={left} />
             {full && !closer ? <p>{name} is full<small>Keep your treats for later.</small></p>
               : !treats.length ? <p>The cupboard's empty<small><Link to="/pantry">Get treats with your stars</Link>, or win some in a cup.</small></p>
-              : <p>{full ? `${name} is full` : `Drag a treat to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
+              : <p>{full ? `${name} is full` : `Tap a treat, or drag it to ${name}`}<small>{full ? "A treat now won't add energy, only friendship." : treats.slice(0, 5).map((t) => `${PANTRY_SNACKS[t].name} ${pantry[t]}`).join(", ")}</small></p>}
           </div>
         )}
         {doing === "play" && (

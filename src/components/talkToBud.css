@@ -14,6 +14,7 @@
 @keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.92); } }
 @keyframes bubbleOut { to { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
 
+.talk-person { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 8px; border: 0; background: none; color: inherit; font: 500 15px var(--fb-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .helplines { max-width: 400px; padding: 18px; border-radius: var(--fb-radius); background: var(--fb-paper); color: var(--fb-ink); font: 500 17px/1.4 var(--fb-font); display: grid; gap: 12px; text-align: left; }
 .helplines p { margin: 0; }
 .helplines a { color: inherit; font-weight: 600; }

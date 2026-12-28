@@ -36,7 +36,7 @@ export const GEAR: Record<GearId, GearDef> = {
   starboots: { id: "starboots", name: "Star Boots", price: 60, race: { words: "Faster start", start: 0.6 }, battle: { words: "+1 attack, +1 health", atk: 1, hp: 1 } },
   acornhelm: { id: "acornhelm", name: "Acorn Helmet", price: 40, race: { words: "Shrugs off the first bump", guard: 1 }, battle: { words: "Blocks the first hit", held: "acorn" } },
   teacosy: { id: "teacosy", name: "Tea Cosy Cape", price: 35, race: { words: "Recovers faster from bumps", recover: 0.75 }, battle: { words: "Steady Mega bar, +5 health", held: "chamomile" } },
-  chiliscarf: { id: "chiliscarf", name: "Chili Scarf", price: 35, race: { words: "Longer top drift boost", drift: 0.2 }, battle: { words: "Mega bar fills faster", fill: 100 } },
+  chiliscarf: { id: "chiliscarf", name: "Chili Scarf", price: 35, race: { words: "Longer boost from a big slide", drift: 0.2 }, battle: { words: "Mega bar fills faster", fill: 100 } },
   berrypack: { id: "berrypack", name: "Berry Backpack", price: 30, race: { words: "First star turbo comes sooner", stars: 1 }, battle: { words: "+2 health", hp: 2 } },
 };
 /** Races one piece lasts. A battle cup uses it up at once. */

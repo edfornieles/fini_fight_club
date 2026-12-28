@@ -10,7 +10,7 @@
   ],
   "functions": {
     "api/card.js": {
-      "includeFiles": "{public/og/*.jpg,public/finiboo-logo.png,api/_lib/*.ttf}"
+      "includeFiles": "{public/share/*.png,public/cards/*.webp,public/share/meadow.jpg,public/finiboo-logo.png,api/_lib/*.ttf}"
     }
   },
   "rewrites": [
@@ -29,6 +29,28 @@
     {
       "source": "/puzzle/:score/:trio",
       "destination": "/api/share?puzzle=1&score=:score&trio=:trio"
+    },
+    {
+      "source": "/fini/:fini(\\d+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|WhatsApp|Twitterbot|facebookexternalhit|Slackbot|TelegramBot|LinkedInBot|Pinterestbot|redditbot|SkypeUriPreview|Iframely).*"
+        }
+      ],
+      "destination": "/api/share?fini=:fini"
+    },
+    {
+      "source": "/:page(make|trade)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|WhatsApp|Twitterbot|facebookexternalhit|Slackbot|TelegramBot|LinkedInBot|Pinterestbot|redditbot|SkypeUriPreview|Iframely).*"
+        }
+      ],
+      "destination": "/api/share?page=:page"
     },
     {
       "source": "/fini-assets/:path*",

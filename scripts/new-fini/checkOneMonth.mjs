@@ -7,7 +7,7 @@ const db = new PGlite(), me = "00000000-0000-4000-8000-000000000001", late = "00
 const q = async (sql, args = []) => (await db.query(sql, args)).rows;
 await db.exec("create schema auth; create role anon;create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;");
 for (const id of [me, late]) await q("insert into auth.users values($1)", [id]);
-for (const f of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home", "0044_first_wave"])
+for (const f of ["0029_dojo_cups_and_mat", "0030_friends_only_trades", "0034_dojo_binder_60", "0038_club_room_for_60", "0040_bigger_star_rewards", "0041_fini_home", "0044_first_wave", ...(process.argv.includes("no") ? ["0053_say_no_to_a_swap"] : [])])
   await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
 await db.exec(fs.readFileSync("scripts/new-fini/one-month.sql", "utf8"));
 

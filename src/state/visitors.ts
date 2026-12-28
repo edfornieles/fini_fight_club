@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { newSpecials } from "../game/run/newSpecials";
 import { roster, type Fini } from "../game/run/roster";
 import { isOnline, supabase } from "../lib/supabase";
-import { sendTrade, whenQuiet } from "./tradeMat";
+import { askTrade } from "./tradeMat";
 
 /** `closes` is the first moment it is too late. `here` is whether it can be had now. */
 export type Visitor = { token: number; opens: string; closes: string; price: number; here: boolean };
@@ -44,12 +44,10 @@ export const everyone = (out: readonly Visitor[], has: (id: number) => boolean):
 /** Pays its price and brings it home. Says what went wrong, or nothing when it went well. */
 export async function adopt(token: number): Promise<string | undefined> {
   // Stars earned on this device count too, so they go to the server first.
-  await whenQuiet();
-  if (!(await sendTrade())) return "We can't reach your collection right now. Nothing was spent. Try again in a moment.";
+  if (!(await askTrade({ action: "view" }))) return "We can't reach your collection right now. Nothing was spent. Try again in a moment.";
   const { data, error } = await supabase.rpc("fini_visitors", { adopt: token }).abortSignal(AbortSignal.timeout(8000));
   if (!error) store.setState({ out: readVisitors(data) });
-  await whenQuiet();
-  await sendTrade();
+  await askTrade({ action: "view" });
   if (!error) return;
   if (error.message === "Not enough stars") return "You need a few more Stars first.";
   if (error.message === "Not here now") { asked = 0; void look(); return "Too late, the month is over."; }

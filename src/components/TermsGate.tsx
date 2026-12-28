@@ -23,7 +23,7 @@ export function TermsGate() {
         <h2 id="terms-title">Before you start</h2>
         <p>Finiboo is free to play and made for people of 14 and over. Stars are part of the game and never worth real money.</p>
         <button type="button" className="fb-button" onClick={accept}>I'm 14 or over</button>
-        <Link to="/terms" onClick={accept}>Read the terms</Link>
+        <Link to="/terms">Read the terms</Link>
       </div>
     </div>
   );

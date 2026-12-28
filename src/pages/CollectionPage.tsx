@@ -13,6 +13,7 @@ import { Binder } from "../components/cards/Binder";
 import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
 import { lastDay, Visitor } from "../components/cards/Visitor";
+import { JoinTeam } from "../components/cards/JoinTeam";
 import { MoreCards } from "../components/cards/MoreCards";
 import { PackOpening, PackStage } from "../components/PackOpening";
 import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
@@ -89,7 +90,7 @@ export function CollectionPage() {
   }, [pockets, find]);
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
-  const openOffers = mat.offers.filter((o) => o.mine).length;
+  const openOffers = mat.offers.filter((o) => o.mine && !o.said).length;
   const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
@@ -243,6 +244,7 @@ export function CollectionPage() {
       {taken && (
         <CardOpen slot={taken} onStep={yours.length > 1 ? step : undefined} onClose={() => setOpenId(null)}>
           <p>{about(taken.fini)}</p>
+          {have.has(taken.fini.tokenId) && <JoinTeam key={taken.fini.tokenId} fini={taken.fini} />}
           <div className="card-open__do">
             {mat.signed && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" onClick={() => offerCard(taken.fini.tokenId)}>Offer to a friend</button>}
             {bench.includes(taken.fini.tokenId) && taken.fini.tokenId !== bestBud && <button type="button" className="fb-button is-quiet" disabled={locked} onClick={() => void handleRelease(taken.fini.tokenId)}>Retire for {STARS_BY_RARITY[rarityForFini(taken.fini).id]} Stars</button>}
