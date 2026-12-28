@@ -69,6 +69,7 @@ function Them({ tokenId }: { tokenId: number }) {
   const { bestBud, load, choose } = useBestBud();
   useEffect(() => load(accountId), [accountId, load]);
   const mine = !!accountId && [...(starters ?? []), ...bench].includes(tokenId), isBud = mine && bestBud === tokenId;
+  const [pickedNow, setPickedNow] = useState(false);
 
   const linked = useLinkedMood(tokenId);
   const [now, setNow] = useState(() => new Date());
@@ -191,10 +192,12 @@ function Them({ tokenId }: { tokenId: number }) {
         {/* One favourite at a time. White, so it isn't taken for a star to spend. */}
         {mine && (
           <button type="button" className="them__fav" aria-pressed={isBud} aria-label={isBud ? `${name} is your favourite` : `Make ${name} my favourite`} title={isBud ? "Your favourite" : "Make it my favourite"}
-            onClick={() => { if (isBud) return say("Still your favourite. I checked."); choose(accountId!, tokenId); say("Me? Your favourite? I'll need to sit down."); }}>
+            onClick={() => { if (isBud) return say("Still your favourite. I checked."); choose(accountId!, tokenId); say("Me? Your favourite? I'll need to sit down."); setPickedNow(true); }}>
             <svg viewBox="0 0 24 24" fill={isBud ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 3.200 2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17.200l-5.500 3 1.200-6.200L3.100 9.700l6.200-.8Z" /></svg>
           </button>
         )}
+
+        {pickedNow && isBud && bench.includes(tokenId) && <Link className="them__join" to={`/start?join=${tokenId}`}>Put {name} on the team</Link>}
 
         {town && <p className="town-credit">{creditFor(town)}</p>}
 

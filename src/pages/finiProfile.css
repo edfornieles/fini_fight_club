@@ -24,6 +24,7 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
 
 .them__fav { position: absolute; z-index: 3; right: 32px; top: 84px; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; filter: drop-shadow(0 0 1px rgba(22, 18, 29, 0.7)) drop-shadow(0 1px 5px rgba(22, 18, 29, 0.55)); }
 .them__fav svg { width: 30px; height: 30px; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.them__join { position: absolute; z-index: 3; right: 32px; top: 136px; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--fb-ink); color: #fff; font-weight: 600; text-decoration: none; }
 .them__fav:active svg { transform: scale(0.8); }
 
 /* What you see is 22px, what you can tap is 48. */
@@ -92,6 +93,7 @@ input.them__name { display: block; width: 100%; cursor: text; outline: 0; box-sh
   .them__place:has(.talk-person) .them__dock { bottom: 140px; }
   .them__place:has(.talk-person) .home-hero__who { bottom: 138px; }
   .them__fav { right: 4px; top: 68px; }
+  .them__join { right: 12px; top: 116px; }
   .home .them__tip { bottom: 28px; right: 40px; text-align: center; }
   .them__score { top: 72px; }
   .them__place .home-hero__who .them__fed { justify-content: center; }

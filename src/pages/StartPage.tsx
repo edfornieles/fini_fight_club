@@ -60,6 +60,8 @@ const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
 
 /** How long the three of them take to walk out of the door. */
 const WALK_OUT = 2900;
+/** The favourite who was last offered a place in the three and told "not now". */
+const ASKED = "fini.start.asked";
 const TAUGHT = "fini.larder.used";
 function useWide() {
   const [wide, setWide] = useState(innerWidth);
@@ -87,7 +89,7 @@ function Room({ starters }: { starters: number[] }) {
   useEffect(() => load(accountId), [accountId, load]);
 
   const [picked, setPicked] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"move" | "name" | "banner" | null>(null);
+  const [sheet, setSheet] = useState<"move" | "join" | "name" | "banner" | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [woken, setWoken] = useState<number[]>([]);
   const [doing, setDoing] = useState<Record<number, string>>({});
@@ -98,6 +100,9 @@ function Room({ starters }: { starters: number[] }) {
 
   // The favourite stands in the middle. The order they fight in stays as it was.
   const order = bestBud && starters[1] !== bestBud && starters.includes(bestBud) ? starters.map((id, i) => (i === 1 ? bestBud : id === bestBud ? starters[1] : id)) : starters;
+  // A favourite can rest in the binder. Then the room offers them a place, once.
+  const resting = useAccount((s) => s.bench).includes(bestBud ?? 0) ? byId.get(bestBud!) : undefined;
+  const [asked, setAsked] = useState(() => localStorage.getItem(ASKED));
   const team = order.map((id) => byId.get(id)).filter((f): f is Fini => !!f);
   const who = team.find((f) => f.tokenId === picked);
   const left = (id: number) => energyNow(energy.energy[id], Date.now());
@@ -143,8 +148,18 @@ function Room({ starters }: { starters: number[] }) {
     setParams((p) => { p.delete("move"); return p; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // `/start?join=1024`: from picking a favourite who isn't one of the three.
+  useEffect(() => {
+    if (!params.has("join")) return;
+    if (Number(params.get("join")) === resting?.tokenId) join();
+    setParams((p) => { p.delete("join"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function join() { setHeld(null); setNote(null); setPicked(null); setSheet("join"); look3d(); }
+  function notNow() { const id = String(bestBud); try { localStorage.setItem(ASKED, id); } catch { /* blocked */ } setAsked(id); }
+  function moved(id: number) { setPicked(id); setWoken((w) => [...w, id]); act([id], "fin_happy_jumpwave"); later(2600, () => act([id], null)); }
   function press(id: number) {
-    if (leaving || flying) return;
+    if (leaving || flying || sheet === "join") return;
     if (held) return give(id, held);
     setNote(null);
     if (!woken.includes(id)) setWoken([...woken, id]);
@@ -237,7 +252,7 @@ function Room({ starters }: { starters: number[] }) {
   const about = who && (left(who.tokenId) && sulking(who.tokenId) ? "Still thinking about that last battle. A cuddle or a treat would help." : !left(who.tokenId) ? `Too tired to play. Up in ${formatWait(msToNext(energy.energy[who.tokenId], Date.now()))}, or sooner with a treat.` : left(who.tokenId) === 1 ? "One more game, then a nap. A treat would help." : `Enough energy for ${left(who.tokenId)} games.`);
   const swapNews = unread ? "A swap went through. See who joined" : linked && linked.status !== "gone" ? "A friend sent you a swap" : null;
 
-  const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
+  const view: View = leaving ? "leaving" : sheet === "move" || sheet === "join" ? "over-tray" : who ? "close" : "all";
   const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
     : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Tap a treat, then tap who it's for. Or drag it up.");
@@ -273,7 +288,9 @@ function Room({ starters }: { starters: number[] }) {
             </button>
           </>
         )}
-        {!leaving && !sheet && !who && <p className="guys-note" role="status">{words}</p>}
+        {!leaving && !sheet && !who && (resting && !held && !note && asked !== String(bestBud)
+          ? <div className="guys-note guys-ask" role="status">{displayFiniName(resting)} isn't on the team.<span><button type="button" onClick={join}>Make room</button><button type="button" onClick={notNow}>Not now</button></span></div>
+          : <p className="guys-note" role="status">{words}</p>)}
         {/* The room itself can only be pressed with a finger or a mouse. */}
         {!leaving && (
           <div className="guys-keys">
@@ -283,7 +300,8 @@ function Room({ starters }: { starters: number[] }) {
             {!sheet && <Link to="/pantry">Pantry</Link>}
           </div>
         )}
-        {sheet === "move" && who && <MoveTray who={who} onMoved={(id) => { setPicked(id); setWoken((w) => [...w, id]); act([id], "fin_happy_jumpwave"); later(2600, () => act([id], null)); }} onClose={close} />}
+        {sheet === "move" && who && <MoveTray who={who} team={team} onMoved={moved} onClose={close} />}
+        {sheet === "join" && resting && <MoveTray who={resting} coming={resting} team={team} onMoved={(id) => { setSheet(null); moved(id); }} onClose={close} />}
         {sheet === "banner" && <BannerPicker name={teamName} xp={readTeamSummary(starters).totalXp} onClose={close} />}
       </section>
       {swapNews && <Link className="guys-link guys-news" to="/trade">{swapNews}</Link>}

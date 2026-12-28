@@ -1,0 +1,25 @@
+name: Temporary pictures
+on:
+  push:
+    branches: [claude/project-thread-c8fin4]
+    paths: [look/shots.mjs, .github/workflows/film.yml]
+concurrency: { group: my-guys, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { include: [{ what: phone-hat phone-hatsulk }, { what: phone-hatfav phone-hatnight }, { what: desk-hat phone-join }, { what: phone-star phone-energy }, { what: phone-hat desk-hat, engine: webkit }] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine || 'chromium' }}
+      - run: |
+          npx vite --port 5199 &
+          sleep 6
+          ENGINE=${{ matrix.engine }} OUT=look/out/${{ matrix.engine || 'chrome' }} WAIT=15000 timeout 500 node look/shots.mjs ${{ matrix.what }} || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f look/out; git commit -qm "Temporary pictures"; for i in 1 2 3 4 5 6; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 5 + 1)); done

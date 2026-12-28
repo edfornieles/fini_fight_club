@@ -17,12 +17,13 @@ import { FiniModel } from "./FiniModel";
 import { type Flight, Larder } from "./Larder";
 
 type Place = { x: number; z: number; turn: number };
+/** The favourite stands in front of the other two, so no hat or teammate can hide them. */
 const AWAKE: Record<"wide" | "narrow", Place[]> = {
-  wide: [{ x: -2.25, z: 0.35, turn: 0.2 }, { x: 0, z: -0.35, turn: 0 }, { x: 2.25, z: 0.35, turn: -0.2 }],
-  narrow: [{ x: -1.13, z: 0.35, turn: 0.16 }, { x: 0, z: -0.75, turn: 0 }, { x: 1.08, z: 0.35, turn: -0.16 }],
+  wide: [{ x: -2.35, z: -0.55, turn: 0.2 }, { x: 0, z: 0.85, turn: 0 }, { x: 2.35, z: -0.55, turn: -0.2 }],
+  narrow: [{ x: -1.5, z: -0.75, turn: 0.16 }, { x: 0, z: 0.85, turn: 0 }, { x: 1.5, z: -0.75, turn: -0.16 }],
 };
 /** Lying down takes more room. On phones the outer two move in, and the left one lies the other way round, so nobody is in front of a face. */
-const ASLEEP_NARROW: Place[] = [{ x: -0.74, z: 0.3, turn: -0.1 }, { x: -0.2, z: -0.75, turn: 0 }, { x: 0.74, z: 0.3, turn: -0.1 }];
+const ASLEEP_NARROW: Place[] = [{ x: -1.2, z: -0.75, turn: -0.1 }, { x: -0.1, z: 0.85, turn: 0 }, { x: 1.2, z: -0.75, turn: -0.1 }];
 /** Where each of them is off to when they leave, far out over the grass, and how long before they set off. All three are out within WALK_OUT (StartPage). The middle one is nearest the door and goes first. */
 const AWAY = [{ x: -0.7, z: -9, wait: 0.28 }, { x: 0.15, z: -11, wait: 0 }, { x: 0.8, z: -8.5, wait: 0.42 }];
 /** How far the feet push the ground back each second in these two moves, for a body whose head is BODY above its hips. Going at that speed keeps the feet from sliding. */
