@@ -8,6 +8,7 @@ import { cupPrize } from "../../game/dojo/cupPrize";
 import { cupFor } from "../../game/dojo/ladder";
 import { PANTRY_SNACKS, type SnackKind } from "../../game/energy";
 import { GEAR } from "../../game/gear";
+import { shareOf } from "../../game/fullPay";
 import { useNarrow } from "../../hooks/useNarrow";
 import { burstSound, chargeSound } from "../../lib/packSound";
 import { ItemIcon } from "../ItemIcon";
@@ -61,12 +62,12 @@ export function CupEnd({ run, again }: { run: DojoRun; again: () => void }) {
       </Suspense>
       <div className="fight-title is-big">
         <h1>{won ? "Champions!" : run.wins === 2 ? "So close" : "Not this time"}</h1>
-        <p>{won ? `The ${cup.name} Cup is yours.` : `The ${cup.name} Cup stays with ${bossFor(run.tier).unit.name}. Your three keep all their XP.`}</p>
+        <p>{won ? `The ${cup.name} Cup is yours.${run.share && run.share < 1 ? " It paid a quarter, after your first five today." : ""}` : `The ${cup.name} Cup stays with ${bossFor(run.tier).unit.name}. Your three keep all their XP.`}</p>
       </div>
       <div className="fight-foot">
         {won && (
           <ul className="cup-end__prize" aria-label="What you won">
-            <li><Star /><b>{prize.stars}</b></li>
+            <li><Star /><b>{shareOf(prize.stars, run.share)}</b></li>
             {prize.gear.map((g) => <li key={g} title={GEAR[g].name}><ItemIcon id={g} /><b>{GEAR[g].name.split(" ").at(-1)}</b></li>)}
             {treats.map(([k, n]) => <li key={k}><ItemIcon id={k} /><b>{n > 1 ? `${n} ` : ""}{PANTRY_SNACKS[k].name}</b></li>)}
           </ul>

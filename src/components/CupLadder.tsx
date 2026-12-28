@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { bossFor } from "../game/dojo/bosses";
 import { cups, unlocked, type Tier } from "../game/dojo/ladder";
+import { fullLeft, payWords } from "../game/fullPay";
 import { roster } from "../game/run/roster";
 import { useNarrow } from "../hooks/useNarrow";
 import { useAccount } from "../state/accountStore";
@@ -23,6 +24,7 @@ export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => v
   const won = useDojoCareer((s) => s.tierWins);
   const team = useAccount((s) => s.starters) ?? [];
   const teamXp = useDojoCareer((s) => team.reduce((n, id) => n + (s.xpByToken[id] ?? 0), 0));
+  const left = useDojoCareer((s) => fullLeft(s.paid));
   const energy = useEnergy();
   const narrow = useNarrow();
   // Otherwise the easiest one you haven't won yet, or the hardest you can enter.
@@ -85,8 +87,9 @@ export function CupLadder({ enter, first, children }: { enter: (tier: Tier) => v
             {tired.length === 1 ? `${nameOf(tired[0])} is asleep` : `${tired.length} of them are asleep`}. Wake them with a treat
           </Link>
         ) : (
-          <button type="button" className="fb-button fb-button--light" onClick={go}>
-            Enter the {cup.name} Cup
+          <button type="button" className="fb-button fb-button--light cup-pick__go" onClick={go}>
+            <span>Enter the {cup.name} Cup</span>
+            <small>{payWords(left)}</small>
           </button>
         )}
         {children}
