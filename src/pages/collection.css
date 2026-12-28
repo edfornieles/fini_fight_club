@@ -47,8 +47,8 @@
 /* With a visitor here the two stand side by side, so both are on the first screen. */
 @media (min-width: 1000px) {
   .cards-now.has-visitor { display: grid; grid-template-columns: 1fr 1fr; }
-  .has-visitor .pack-band__words { left: 40px; width: 42%; }
-  .cards-page .has-visitor .pack-band h2 { font-size: clamp(36px, 3.7vw, 64px); }
+  .has-visitor .pack-band__words { left: 40px; width: 37%; }
+  .cards-page .has-visitor .pack-band h2 { font-size: clamp(32px, 3.3vw, 60px); }
   .has-visitor .star-bar { width: 240px; margin-left: -120px; }
 }
 
