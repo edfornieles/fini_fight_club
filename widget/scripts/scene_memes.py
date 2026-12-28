@@ -71,10 +71,13 @@ def shot(s, words, t, whole):
     im = place(s["place"]).resize((S, S), Image.LANCZOS, box=(ox / big * 768, oy / big * 768, (ox + S) / big * 768, (oy + S) / big * 768)).convert("RGBA")
     if s.get("dark"): im = Image.blend(im, Image.new("RGBA", im.size, "#1a1030"), s["dark"])
     if s.get("rocket"): rocket(im, u)
+    light = s.get("light")  # the colour of the room falls on them too
     for who in s["who"]:
         p, q = who["at"], who.get("goes", who["at"]); f = film(who["film"]); px, py = p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e
         pic = f[int((whole + who.get("late", 0)) * 15) % len(f)]; tall = who["tall"] * S * z; size = (max(1, round(pic.width * tall / f[0].height)), round(tall))
-        pic = pic.resize(size, Image.LANCZOS); left, top = round(px * big - ox - size[0] / 2), round(py * big - oy - size[1])
+        pic = pic.resize(size, Image.LANCZOS)
+        if light: pic = Image.merge("RGBA", [c.point([int(v * k) for v in range(256)]) for c, k in zip(pic.split(), light)] + [pic.getchannel("A")])
+        left, top = round(px * big - ox - size[0] / 2), round(py * big - oy - size[1])
         if who.get("flip"): pic = pic.transpose(Image.FLIP_LEFT_RIGHT)
         if who.get("shade", True):
             sw, sh = int(size[0] * .62), max(8, int(size[0] * .13)); sh_im = Image.new("RGBA", (sw + 40, sh + 40)); ImageDraw.Draw(sh_im).ellipse((20, 20, sw + 20, sh + 20), fill=(20, 10, 50, 120))
