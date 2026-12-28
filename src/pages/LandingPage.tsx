@@ -5,6 +5,7 @@ import { useAccount } from "../state/accountStore";
 import { useBestBud } from "../state/bestBud";
 import { useEffect } from "react";
 import { HomeHero } from "../components/home/HomeHero";
+import { HomeSpecial } from "../components/home/HomeSpecial";
 import { HomeApp } from "../components/home/HomeApp";
 import { HomeGames } from "../components/home/HomeGames";
 import { HomeMakers } from "../components/home/HomeMakers";
@@ -23,6 +24,7 @@ export function LandingPage() {
       <HomeHero favourite={myBud} />
       <HomeApp />
       <HomeGames driver={myBud ?? starters?.[0] ?? 1214} />
+      <HomeSpecial />
       <HomeMakers />
       <StoreSection />
       {!myBud && <ExploreSection />}

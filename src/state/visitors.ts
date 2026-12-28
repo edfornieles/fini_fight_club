@@ -16,16 +16,26 @@ export function readVisitors(data: unknown): Visitor[] {
 }
 
 const store = create<{ out: Visitor[] }>(() => ({ out: [] }));
-let asked = 0;
-async function look() {
-  if (!isOnline || Date.now() - asked < 60_000) return;
+/** When to look again: just after their month ends, and every hour in case the next one has come. */
+export function lookAgainIn(out: readonly Visitor[], now = Date.now()) {
+  const here = out.find((v) => v.here), left = here ? Date.parse(here.closes) - now : Infinity;
+  return Math.min(3_600_000, left > 0 ? left + 1000 : 60_000); // a device whose clock is ahead looks once a minute
+}
+/** What to go by when the database doesn't answer: whoever was here still is, until their month is over. */
+export const stillHere = (out: readonly Visitor[], now = Date.now()) => out.map((v) => (v.here && Date.parse(v.closes) <= now ? { ...v, here: false } : v));
+
+let asked = 0, timer: ReturnType<typeof setTimeout> | undefined;
+async function look(due = false) {
+  if (!isOnline || (!due && Date.now() - asked < 60_000)) return;
   asked = Date.now();
   const { data, error } = await supabase.rpc("fini_visitors").abortSignal(AbortSignal.timeout(8000));
   if (error) asked = 0;
-  else store.setState({ out: readVisitors(data) });
+  store.setState(({ out }) => ({ out: error ? stillHere(out) : readVisitors(data) }));
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (!document.hidden) void look(true); }, lookAgainIn(store.getState().out));
 }
 
-/** Newest first. Looks again when someone comes back to the page. */
+/** Newest first. Looks again when someone comes back to the page, and as a month ends. */
 export function useVisitors(): Visitor[] {
   useEffect(() => {
     const again = () => { if (!document.hidden) void look(); };

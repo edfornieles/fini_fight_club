@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BattleLog, FiniRecord } from "../state/dojoStore";
 import { isRude } from "../lib/rude";
-import { firstThirty, roster } from "./run/roster";
+import { roster } from "./run/roster";
 import { hopeOf, mindOf } from "../world/minds";
 import { thinkersOf } from "../world/thinkers";
 import { agoWords, battlesOf, racesOf } from "./budLife";
@@ -37,8 +37,8 @@ it("has a mind of its own for each one in the game, short enough to be sent whol
   const minds = roster.map((f) => mindOf(f.tokenId, f.family));
   expect(new Set(minds).size).toBe(roster.length);
   for (const m of minds) { expect(m.length).toBeLessThan(700); }
-  const hopes = firstThirty.map((f) => hopeOf(f.tokenId));
-  expect(new Set(hopes).size).toBe(firstThirty.length);
+  const hopes = roster.map((f) => hopeOf(f.tokenId));
+  expect(new Set(hopes).size).toBe(32); // the first thirty and Marxboo have their own; the rest of Gen 1 share one
   for (const h of hopes) expect(h.length).toBeLessThan(260); // the chat cuts it there
   expect(mindOf(5555, "XTZ")).toContain("slow things");
 });
@@ -50,7 +50,7 @@ it("gives each one three thinkers, always one from Mark Fisher's circle, short e
     expect(three[0]).toMatch(/Fisher|Jameson/);
     for (const t of three) expect(t.length, t).toBeLessThan(320);
   }
-  expect(new Set(firstThirty.map((f) => thinkersOf(f.tokenId).join())).size).toBe(firstThirty.length);
+  expect(new Set(roster.map((f) => thinkersOf(f.tokenId).join())).size).toBeGreaterThan(100); // hundreds of Gen 1 share a set
 });
 
 it("ignores swearing, not Arsenal, Dickens or a question about sexism", () => {

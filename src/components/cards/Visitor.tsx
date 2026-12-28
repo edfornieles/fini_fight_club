@@ -3,16 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Fini } from "../../game/run/roster";
 import type { Visitor as Dates } from "../../state/visitors";
 import { SignInDialog } from "../SignInDialog";
+import { lastDay, left } from "../../state/visitorWords";
 import { FiniCard } from "./FiniCard";
 import "./visitor.css";
-
-const DAY = 86_400_000;
-/** The last day it can be found, such as "31 January". The database counts days in UTC. */
-export const lastDay = (v: Dates) => new Date(Date.parse(v.closes) - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-const left = (v: Dates, now: number) => {
-  const ms = Date.parse(v.closes) - now, days = Math.floor(ms / DAY), hours = Math.max(1, Math.ceil(ms / 3_600_000));
-  return days > 1 ? `${days} days left` : hours > 1 ? `${hours} hours left` : "Last hour";
-};
 
 export function Visitor({ visitor, fini, have, signed }: { visitor: Dates; fini: Fini; have: boolean; signed: boolean }) {
   const box = useRef<HTMLElement>(null), [signing, setSigning] = useState(false), until = lastDay(visitor);

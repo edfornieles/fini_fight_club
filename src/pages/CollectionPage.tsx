@@ -12,7 +12,8 @@ import { arrange, tally, type Slot, type Sort } from "../components/cards/arrang
 import { Binder } from "../components/cards/Binder";
 import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
-import { lastDay, Visitor } from "../components/cards/Visitor";
+import { Visitor } from "../components/cards/Visitor";
+import { lastDay } from "../state/visitorWords";
 import { JoinTeam } from "../components/cards/JoinTeam";
 import { MoreCards } from "../components/cards/MoreCards";
 import { PackOpening, PackStage } from "../components/PackOpening";
