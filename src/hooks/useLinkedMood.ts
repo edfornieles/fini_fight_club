@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { useMoodLinks } from "../state/moodLinkStore";
+import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { useFiniRecords } from "../state/finiRecords";
 import { moodSourceById, type MoodReading, type DiaryEntry } from "../lib/moodSources";
 import type { FiniLiveMood } from "../lib/finiMood";
@@ -55,7 +56,9 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
 export function useLinkedMood(tokenId: number): LinkedMood {
   const saved = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
   const link = saved && moodSourceById(saved.sourceId) ? saved : undefined; // a source we no longer offer counts as not linked
-  const record = useFiniRecords((s) => s.records[tokenId]);
+  // Battles from the first arena, and every cup since.
+  const old = useFiniRecords((s) => s.records[tokenId]), cups = recordFor(useDojoCareer(), tokenId);
+  const wins = (old?.wins ?? 0) + cups.won, losses = (old?.losses ?? 0) + cups.fought - cups.won, draws = old?.draws ?? 0;
   const [reading, setReading] = useState<MoodReading | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +84,7 @@ export function useLinkedMood(tokenId: number): LinkedMood {
       try {
         const ctx = {
           tokenId,
-          gameRecord: record
-            ? { wins: record.wins, losses: record.losses, draws: record.draws }
-            : { wins: 0, losses: 0, draws: 0 },
+          gameRecord: { wins, losses, draws },
         };
         const r = await source.resolve(link.config, ctx);
         if (active) { setReading(r); setError(null); }
@@ -97,7 +98,7 @@ export function useLinkedMood(tokenId: number): LinkedMood {
     const id = setInterval(run, REFRESH_MS);
     return () => { active = false; ctrl.abort(); clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkKey, tokenId, record?.wins, record?.losses, record?.draws]);
+  }, [linkKey, tokenId, wins, losses, draws]);
 
   if (!link) return { ...CALM, linked: false, sourceId: null };
   return {

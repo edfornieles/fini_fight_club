@@ -5,7 +5,7 @@ import { CUTE_FAMILY } from "../../lib/familyTheme";
 import { ELEMENTS, FAMILY_ELEMENT, type Element } from "../../world/cards";
 
 export type Slot = { fini: Fini; have: boolean; level?: number; /** Marked as one of their three, or their favourite. */ mark?: string };
-export type Sort = "family" | "clan" | "rarity" | "level" | "number";
+export type Sort = "family" | "clan" | "rarity" | "level" | "number" | "generation";
 export type Group = { name: string; color: string; element?: Element; /** Where it starts. */ at: number; have: number; count: number };
 const ROW = 3, PAGE = 9;
 const ELEMENT_ORDER = Object.keys(ELEMENTS) as Element[];
@@ -20,6 +20,7 @@ export function arrange(cards: Slot[], sort: Sort): { pockets: (Slot | undefined
     rarity: (a, b) => b.fini.tier - a.fini.tier,
     level: (a, b) => (b.level ?? 0) - (a.level ?? 0),
     number,
+    generation: (a, b) => a.fini.gen - b.fini.gen,
   };
   const sorted = [...cards].sort((a, b) => by[sort](a, b) || number(a, b));
   if (sort !== "family" && sort !== "clan") return { pockets: sorted, groups: [] };

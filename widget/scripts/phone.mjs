@@ -87,7 +87,7 @@ try {
   dpr = await page("devicePixelRatio");
   const W = await page("innerWidth"), H = await page("innerHeight"), ready = "document.documentElement.dataset.ready==='1'";
   note(`${W}x${H} at ${dpr}`);
-  await press("14 or over");
+  await press("14 or over", "/Press the pack/.test(document.body.innerText)");
   check("the pack appears", await until(ready, 90000));
   await wait(4000);
   shot("01-pack");
@@ -114,14 +114,14 @@ try {
   touch(W / 2, H * 0.55);
   await wait(3500);
   shot("05-picked");
-  await press("Pick ");
+  await press("Pick ", "/What should/.test(document.body.innerText)");
   await wait(8000);
   shot("06-link");
-  await press("Weather");
+  await press("Weather", "!!document.querySelector('input')");
   for (let i = 0; i < 4 && !(await page("document.querySelector('.sheet input, input')?.value")); i++) { // a busy phone can take a while to put the cursor there
     await until("!!document.querySelector('input')", 15000);
     const box = await page("(()=>{const r=document.querySelector('input')?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2]})()");
-    if (!box) { await press("Weather"); continue; }
+    if (!box) { await press("Weather", "!!document.querySelector('input')"); continue; }
     await wait(1200);
     touch(...box);
     await wait(1500);
@@ -183,7 +183,7 @@ try {
   await wait(5000);
   check("a treat is eaten", (await page(fed)) === 1);
   const purse = async () => (await state()).stars, before = await purse();
-  await press("stars. Today");
+  await press("stars. Today", "/Open today's gift/.test(document.body.innerText)");
   await wait(1200);
   await press("Open today's gift", `JSON.parse(FiniNative.load()).stars>${before}`);
   await wait(1200);
@@ -208,7 +208,7 @@ try {
   await press("Your collection", "[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Clan')");
   await wait(7000);
   shot("15-family");
-  await press("Clan");
+  await press("Clan", "[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')");
   check("organised by clan", await until("[...document.querySelectorAll('button[aria-pressed=true]')].some(b=>b.innerText.trim()==='Clan')", 15000));
   await wait(1500);
   shot("16-clan");
@@ -240,7 +240,7 @@ try {
   shot("16-home-with-finds");
 
   // Android can only list what is on a screen that holds still, so the widget does for the taps.
-  await press("Settings");
+  await press("Settings", "!!document.querySelector('[role=switch]')");
   check("settings open", await until("!!document.querySelector('[role=switch]')", 15000));
   await wait(800);
   shot("17-settings");

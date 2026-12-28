@@ -6,15 +6,15 @@ import { type PerspectiveCamera, Vector3 } from "three";
 const TALL = 3.9;
 
 /** Glides the camera. `across` is how much of the world must fit across the screen, so nothing is cut off on a thin phone.
- *  `lift` moves the picture up by that share of the screen, to clear a sheet at the bottom. */
-export function Camera({ at, look, across, sway = 0.06, lift = 0, snap = false }: { at: [number, number, number]; look: [number, number, number]; across: number; sway?: number; lift?: number; snap?: boolean }) {
-  const { size } = useThree();
+ *  `lift` moves the picture up by that share of the screen, to clear a sheet at the bottom. `eye` is as low as it ever goes. */
+export function Camera({ at, look, across, sway = 0.06, lift = 0, eye = 0, snap = false }: { at: [number, number, number]; look: [number, number, number]; across: number; sway?: number; lift?: number; eye?: number; snap?: boolean }) {
+  const { size } = useThree(), high = Math.max(at[1], eye);
   const now = useRef<{ p: Vector3; l: Vector3; a: number; up: number } | null>(null);
   useFrame(({ camera, clock }, dt) => {
     const c = camera as PerspectiveCamera, k = snap ? 1 : 1 - Math.exp(-3.4 * Math.min(dt, 0.05));
-    if (!now.current) now.current = { p: new Vector3(...at), l: new Vector3(...look), a: across, up: lift };
+    if (!now.current) now.current = { p: new Vector3(at[0], high, at[2]), l: new Vector3(...look), a: across, up: lift };
     const n = now.current;
-    n.p.lerp(_a.set(...at), k);
+    n.p.lerp(_a.set(at[0], high, at[2]), k);
     n.l.lerp(_b.set(...look), k);
     n.a += (across - n.a) * k;
     n.up += (lift - n.up) * k;

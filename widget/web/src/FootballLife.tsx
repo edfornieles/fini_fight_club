@@ -16,7 +16,7 @@ import { Fireworks } from "../../../src/components/three/money/Sky";
 import { Mist, type PuffApi, Puffs } from "../../../src/components/three/weather/kit";
 import { Starry } from "../../../src/components/three/weather/Starry";
 import { Sunny } from "../../../src/components/three/weather/Sunny";
-import { roster } from "../../../src/game/run/roster";
+import { firstThirty } from "../../../src/game/run/roster";
 import { isDark } from "../../../src/lib/dayparts";
 import type { ActorApi } from "./Actor";
 import { APPLAUD, BORED, CANTLOOK, CHEER, COUGH, CROSS, DROWSY, FRET, GIGGLE, HELLO, HOPELESS, KICK, KNIT, MOOD_CLIP, SCARF, SHOOT, SLAP, SURPRISE, SWING, THROW, TILTS, TWIRL, WAVE, WINDMILL, YAWN } from "./clips";
@@ -76,7 +76,7 @@ export function FootballLife(life: Life & { game: Game; fini: number; guest: num
   const { actor, phase, holding, tucked, still, living, burst, sees, game, fini, guest, gust, empty, onSeen } = life, k = game.kind, is = PLAYING[k], ground = GROUNDS[k], dark = isDark(phase), lit = litBy(k, phase), { colours } = game;
   const sport = game.sport ?? "soccer", own = OWN[sport], gear = GEAR[sport], tool = useRef<Group>(null);
   const quiet = useMemo(calm, []), time = useMemo(() => ({ value: 0 }), []), show = useMemo(() => ({ value: 1e6 }), []), puff = useRef<PuffApi>(null), glow = useRef<PointLight>(null), ballAt = useRef<Group>(null);
-  const who = useMemo(() => (empty ? [] : roster).map((f, i) => ({ id: f.tokenId, i })).filter((f) => f.id !== fini && f.id !== guest).sort((a, b) => ((a.i * 7) % 30) - ((b.i * 7) % 30)).map((f) => f.i), [fini, guest, empty]);
+  const who = useMemo(() => (empty ? [] : firstThirty).map((f, i) => ({ id: f.tokenId, i })).filter((f) => f.id !== fini && f.id !== guest).sort((a, b) => ((a.i * 7) % 30) - ((b.i * 7) % 30)).map((f) => f.i), [fini, guest, empty]);
   const [ball, stick] = useMemo(() => [gear.ball(), gear.tool?.()], [gear]);
   useEffect(() => () => { for (const x of [ball, stick]) x?.traverse((o) => { const m = o as { geometry?: { dispose(): void } }; m.geometry?.dispose(); }); }, [ball, stick]);
   const stir = useRef<Stir>({ wave: -99, leap: 0 }), wool = useRef<Wool>({ how: "", left: new Vector3(-0.4, 0.7, 0), right: new Vector3(0.4, 0.7, 0), angle: 0, long: 0.3 });

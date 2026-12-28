@@ -10,6 +10,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { arrange, type Slot, type Sort } from "../components/cards/arrange";
 import { Binder } from "../components/cards/Binder";
+import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
 import { MoreCards } from "../components/cards/MoreCards";
 import { PackOpening, PackStage } from "../components/PackOpening";
@@ -17,14 +18,12 @@ import { MAX_ENERGY, formatWait, msToNext } from "../game/energy";
 import { roster, type Fini } from "../game/run/roster";
 import { FAVES, SNACKS } from "../game/dojo";
 import { useNarrow } from "../hooks/useNarrow";
-import { CUTE_FAMILY } from "../lib/familyTheme";
 import { rarityForFini } from "../lib/packRarity";
-import { elementsOf } from "../world/cards";
 import {
   BONUS_PACK_SIZE,
-  MAX_BENCH,
   PACK_COST_STARS,
   STARS_BY_RARITY,
+  roomFor,
   serverOwnsCards,
   useAccount,
 } from "../state/accountStore";
@@ -48,7 +47,7 @@ export function CollectionPage() {
   } = useAccount();
 
   const [openId, setOpenId] = useState<number | null>(null);
-  const [mine, setMine] = useState(false);
+  const [only, setOnly] = useState<boolean | null>(null);
   const [sort, setSort] = useState<Sort>("family");
   const [find, setFind] = useState("");
   const narrow = useNarrow(), career = useDojoCareer();
@@ -70,18 +69,20 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
+  // A binder that is mostly gaps opens on the cards that are in it.
+  const mine = only ?? have.size < roster.length / 4;
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
     const has = (f: Fini) => have.has(f.tokenId);
     const cards = roster
-      .filter((f) => (!mine || has(f)) && (!words || [has(f) ? displayFiniName(f) : "", String(f.tokenId), CUTE_FAMILY[f.family].name, f.clan, rarityForFini(f).label, ...elementsOf(f)].some((x) => x.toLowerCase().includes(words))))
+      .filter((f) => (!mine || has(f)) && (!words || fitsWords(f, words, has(f) ? displayFiniName(f) : "")))
       .map((f): Slot => ({ fini: f, have: has(f), level: has(f) ? levelFromXp(career.xpByToken[f.tokenId] ?? 0) : undefined, mark: f.tokenId === bestBud ? "Favourite" : starters?.includes(f.tokenId) ? "Your three" : undefined }));
     return arrange(cards, sort);
   }, [have, career.xpByToken, mine, sort, find, bestBud, starters]);
   const slots = useMemo(() => pockets.filter((s): s is Slot => !!s), [pockets]);
 
   const openOffers = mat.offers.filter((o) => o.mine).length;
-  const benchFull = MAX_BENCH - bench.length < BONUS_PACK_SIZE;
+  const benchFull = roomFor(accountId ?? null, have.size) < BONUS_PACK_SIZE;
   // Once the server owns this account's cards, a pack opened only on this device would be lost at the next sync.
   const packBlocked = !packServer && serverOwnsCards(accountId ?? null);
   const canBuyPack = stars >= PACK_COST_STARS && !benchFull && !packBlocked;
@@ -177,8 +178,8 @@ export function CollectionPage() {
       <section aria-label="Cards">
         <div className="cards-filter">
           <div role="group" aria-label="Which cards">
-            <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>All</button>
-            <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mine</button>
+            <button type="button" aria-pressed={!mine} onClick={() => setOnly(false)}>All</button>
+            <button type="button" aria-pressed={mine} onClick={() => setOnly(true)}>Mine</button>
           </div>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order">
             <option value="family">By family</option>
@@ -186,6 +187,7 @@ export function CollectionPage() {
             <option value="rarity">Rarest first</option>
             <option value="level">Highest level first</option>
             <option value="number">By number</option>
+            <option value="generation">By generation</option>
           </select>
           <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, family, clan or number" aria-label="Find a card" />
         </div>
@@ -199,7 +201,7 @@ export function CollectionPage() {
           <h2>{canBuyPack ? "A pack is waiting" : packBlocked ? "Packs are paused" : benchFull ? "No room left" : `${PACK_COST_STARS - stars} Stars to go`}</h2>
           <p>
             {packBlocked ? "We can't reach your collection right now, so packs wait until your new Finiboos would be safe. Try again in a moment."
-              : benchFull ? "Swap or retire someone to open another pack."
+              : benchFull ? (serverOwnsCards(accountId ?? null) ? "Swap or retire someone to open another pack." : "This device is full. Sign in and there is room for everyone.")
               : canBuyPack ? `Press it to open it. Three Finiboos, any rarity, for ${PACK_COST_STARS} of your ${stars} Stars.`
               : <><Link to="/start">Win battles and cups, or race.</Link> Every pack has three Finiboos in it.</>}
           </p>

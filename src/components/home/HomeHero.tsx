@@ -21,7 +21,7 @@ import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { HomeChat } from "./HomeChat";
 import type { Aim, Standing } from "./HomeScene";
 import type { RipApi } from "./RipPack";
-import { fetchInside, fetchModel, useLanded, useTurning } from "./useTurning";
+import { fetchInside, useLanded, useTurning } from "./useTurning";
 
 const HomeScene = lazy(() => import("./HomeScene"));
 const PackCards = lazy(() => import("./PackCards").then((m) => ({ default: m.PackCards })));
@@ -42,8 +42,6 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const stage = starters && step === "sealed" ? "out" : step;
   const pack = useMemo(() => starters ?? firstPack(hand), [starters, hand]);
   const { turned, focus, press, turnNext, setFocus, swipe, all } = useTurning(pack, { ready: stage === "out", known: !!starters });
-  // The one in front stands up in 3D to be named, so it is fetched before that.
-  useEffect(() => { if (all && favourite === null) fetchModel(pack[focus]); }, [all, favourite, pack, focus]);
   const landed = useLanded(stage === "out", !!starters);
   const middle = (pack.length - 1) / 2, spotOf = (i: number) => (i - middle) * GAP;
   const chosen = favourite ?? (stage === "name" ? pack[focus] : null);

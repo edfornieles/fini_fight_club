@@ -13,7 +13,7 @@ export function GameButtons({ team, onGo, onFeed, onMove }: { team: Fini[]; onGo
   const tired = team.filter((f) => !energyOf(f.tokenId)), first = tired[0], name = first && displayFiniName(first);
   const shut = (g: Game) => (g.all ? tired.length > 0 : tired.length === team.length);
   const go = (g: Game) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onGo(g); };
-  const inside = (g: Game, line: string) => <><img src={g.picture} alt="" /><b>{g.name}</b><small>{line}</small></>;
+  const inside = (g: Game, line: string) => <>{g.Moving && !shut(g) ? <span className="guys-game__art"><g.Moving /></span> : <img className="guys-game__art" src={g.picture} alt="" />}<b>{g.name}</b><small>{line}</small></>;
   const rays = (g: Game) => ({ "--ray": g.colours[0], "--ray2": g.colours[1] }) as CSSProperties;
   return (
     <section className="guys-play" aria-label="Games">
