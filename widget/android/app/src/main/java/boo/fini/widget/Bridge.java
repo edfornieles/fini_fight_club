@@ -64,7 +64,7 @@ final class Bridge {
         try {
             JSONObject o = new JSONObject().put("fini", openFini).put("panel", openPanel).put("town", openTown).put("top", top).put("bottom", bottom).put("keyboard", keyboard)
                 .put("widgets", FiniWidget.ids(activity).length).put("canPin", AppWidgetManager.getInstance(activity).isRequestPinAppWidgetSupported())
-                .put("chat", Chat.ready()).put("back", back).put("stickers", Stickers.canAdd(activity));
+                .put("chat", Chat.ready()).put("back", back).put("stickers", Stickers.canAdd(activity)).put("counts", Totals.on(activity)).put("platform", "android");
             openFini = 0;
             openPanel = openTown = back = "";
             return o.toString();

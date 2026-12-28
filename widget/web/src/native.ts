@@ -16,6 +16,7 @@ export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport };
 export type Status = {
   fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** There is a WhatsApp here to give our stickers to. */ stickers?: boolean; /** Where the browser came back to after signing in. */ back: string;
+  /** A released app, whose totals count (totals.ts). */ counts?: boolean; platform?: "android" | "iphone" | "mac";
 };
 /** Something done on the home screen while the app was shut. */
 export type Done = { do: "feed" | "cuddle"; fini: number; treat: string; at: number };

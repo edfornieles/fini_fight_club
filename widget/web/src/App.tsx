@@ -19,6 +19,7 @@ import { act, catchUp, closeness, feed, fullness, giftNow, homeOf, hungry, stars
 import { callIt, cameBack, canSignIn, choose as chooseFavourite, packFromAccount, sync } from "./member";
 import { Star, Today, TreatPictures } from "./Today";
 import { SignIn } from "./SignIn";
+import { countOnce, countOpen, setCounted } from "./totals";
 import { PANTRY_SNACKS } from "../../../src/game/energy";
 import { dayOf } from "../../../src/world/home";
 import { addStickers, call, type Config, doneOutside, haptic, type Holding, inApp, type Link, onNative, pinWidget, type Reading, status, type Status, type Suggestion } from "./native";
@@ -138,6 +139,8 @@ export function App() {
       return false;
     };
   }, [linking, gift, sheet, panel, screen, showing, g.links]);
+  useEffect(() => { if (g.adult) void countOpen(); }, [g.adult, visit]);
+  useEffect(() => { if (g.account?.id) void countOnce("signed_in"); }, [g.account?.id]);
   useEffect(() => setQuiet(g.quiet), [g.quiet]);
   useEffect(() => { if (!g.quiet && !asleep && screen !== "age") return music(night); }, [night, g.quiet, screen, asleep]);
   useEffect(() => {
@@ -278,6 +281,7 @@ export function App() {
 
   function setLink(source: string, config: Config) {
     g.set({ links: { ...g.links, [showing]: { source, config } } });
+    void countOnce("spark");
     if (source !== "weather") setReadings(({ [showing]: _, ...rest }) => rest);
     setLinking(null);
     haptic("click");
@@ -330,6 +334,7 @@ export function App() {
               <p>A small creature for your home screen. It cares about whatever you care about.</p>
               <button className="go" onClick={() => { sound.tap(); g.set({ adult: true }); setScreen(g.finis.length ? "home" : "pack"); }}>I'm 14 or over</button>
               <button className="quiet" onClick={() => setScreen("young")}>I'm under 14</button>
+              <p className="fine">We count how many people start and come back, never who. You can turn that off in the settings.</p>
             </>
           ) : (
             <>
@@ -446,6 +451,7 @@ export function App() {
           {phone.canPin && <button className="row" onClick={pinWidget}><b>Add a widget</b><small>{phone.widgets ? `You have ${phone.widgets}` : "Put your Finiboo on the home screen"}</small></button>}
           <label className="row"><b>Sound</b><input type="checkbox" role="switch" checked={!g.quiet} onChange={(e) => g.set({ quiet: !e.target.checked })} /></label>
           <label className="row"><b>Moving widget</b><small>Turn off to save a little battery</small><input type="checkbox" role="switch" checked={!g.still} onChange={(e) => g.set({ still: !e.target.checked })} /></label>
+          <label className="row"><b>Count me in the totals</b><small>How many people start and come back, never who</small><input type="checkbox" role="switch" checked={!g.uncounted} onChange={(e) => setCounted(e.target.checked)} /></label>
           {g.told.length > 0 && <button className="row" onClick={() => g.set({ told: [] })}><b>Forget what I've said</b><small>{g.told.length} {g.told.length === 1 ? "thing" : "things"} remembered, only on this phone</small></button>}
           <p className="fine">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a>, and warnings in the US by the National Weather Service. This is not a warning service: it looks every half hour, so it can be late or miss one. Sport by <a href="https://www.thesportsdb.com/">TheSportsDB.com</a>. Prices can be delayed and are not advice. Not connected with Steam or Chess.com.</p>
           <p className="fine">If things ever feel too much, a person can help. In the UK and Ireland, call Samaritans free on 116 123, any time.</p>
