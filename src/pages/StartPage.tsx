@@ -211,7 +211,7 @@ function Room({ starters }: { starters: number[] }) {
   const view: View = leaving ? "leaving" : sheet === "move" ? "over-tray" : who ? "close" : "all";
   const words = held && isGear(held) ? <><b>{GEAR[held].name}</b>. Who gets it?<small>Race: {GEAR[held].race.words}<br />Battle: {GEAR[held].battle.words}</small></>
     : held ? <><b>{itemName(held)}</b>, +{PANTRY_SNACKS[held as SnackKind].energy} energy{PANTRY_SNACKS[held as SnackKind].team ? " each. Give it to anyone to share it." : ". Who's hungry?"}</>
-    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Drag something up to one of them.");
+    : note ?? (!treats.length ? "Nothing left to eat. The Pantry has more." : taught ? null : "Tap a treat, then tap who it's for. Or drag it up.");
 
   return (
     <>
