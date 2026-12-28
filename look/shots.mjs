@@ -12,7 +12,7 @@ for (const spec of process.argv.slice(2)) {
   await p.route("**/api/bud-chat", (r) => { turns++; const { fini } = r.request().postDataJSON(); console.log(name, "asked:", /Today you asked[^"]*"[^"]*"/.exec(fini.surroundings)?.[0] ?? "nothing"); return r.fulfill({ json: { text: ["Then it's two ships. One of them just doesn't know yet.", "I kept a plank once. It felt like keeping the whole boat.", "Ask me again when I've slept on it. I sleep on planks."][turns - 1] ?? "?", remember: null, left: null } }); });
   await p.addInitScript(({ token, kind, now, D, y, y2 }) => {
     if (localStorage.getItem("looked")) return; localStorage.setItem("looked", "1");
-    const put = (k, v) => localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)), team = [token, 2078, 1024];
+    const put = (k, v) => localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)), team = [token, 2078, 1024, 1029].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
     put("cute_tos_accepted_v1", "1"); put("fini.account.active", "guest"); put("fini.account.guest.v1", { hand: [...new Set([...team, 1077, 1029, 1081, 1046, 1045, 121, 1083, 1179, 1095, 1214])].slice(0, 10), starters: team, bench: [], stars: 183 }); put("fini.account.guest.bestBud", String(token));
     put("fini.dojo.v2.guest", { history: [{ at: now - D * 0.9, outcome: "you", rival: "Mossbeard", round: 3, star: token, ids: team, ko: {} }], races: [] });
     const streak = { day3: 2, day5: 4, day7: 6 }[kind] ?? 0;

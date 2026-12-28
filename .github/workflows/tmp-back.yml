@@ -9,7 +9,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    strategy: { fail-fast: false, matrix: { what: [393x780x2_1068_day3, 320x568x2_2078_new, 393x780x2_1024_day7, 1440x860x2_1068_day5] } }
+    strategy: { fail-fast: false, matrix: { what: [393x780x2_1068_day3, 320x568x2_2078_new, 393x780x2_1024_day7] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
