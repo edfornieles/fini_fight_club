@@ -1,0 +1,57 @@
+name: Paint meme scenes
+# Paints the places in widget/stickers/scenes/paint.txt with FLUX.2 klein 4B (free, Apache 2.0) and puts them back on the same branch.
+# ed chose this on 28 Dec 2026. The real Finiboos are put in afterwards. How it works: widget/stickers/README.md
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["widget/stickers/scenes/paint.txt"]
+concurrency: { group: "meme-scenes-${{ github.ref_name }}", cancel-in-progress: false }
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: { ids: "${{ steps.ids.outputs.ids }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: widget/stickers/scenes }
+      - id: ids
+        run: echo "ids=$(grep -v '^#' widget/stickers/scenes/paint.txt | tr -s ' ' '\n' | grep . | jq -Rsc 'split("\n")|map(select(.!=""))')" >> "$GITHUB_OUTPUT"
+      - id: engine
+        uses: actions/cache@v4
+        with: { path: engine, key: sd-cpp-1 }
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 --recursive --shallow-submodules https://github.com/leejet/stable-diffusion.cpp /tmp/sd
+          cmake -S /tmp/sd -B /tmp/sd/build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DBUILD_SHARED_LIBS=OFF > /dev/null
+          cmake --build /tmp/sd/build -j 4 --target sd-cli | tail -2
+          mkdir -p engine && cp /tmp/sd/build/bin/sd-cli engine/
+  paint:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { id: "${{ fromJson(needs.list.outputs.ids) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: widget/stickers/scenes }
+      - uses: actions/cache/restore@v4
+        with: { path: engine, key: sd-cpp-1, fail-on-cache-miss: true }
+      - run: |
+          get() { # <save as> <model> <which file>
+            f=$(curl -sfL --retry 4 "https://huggingface.co/api/models/$2" | jq -r '.siblings[].rfilename' | grep -iE "$3" | head -1); echo "$2 $f"; [ -n "$f" ] || return 1
+            curl -sfL --retry 4 -o "$1" "https://huggingface.co/$2/resolve/main/$f"; }
+          get klein.gguf unsloth/FLUX.2-klein-4B-GGUF 'Q5_K_M\.gguf$' & A=$!
+          get words.gguf unsloth/Qwen3-4B-GGUF '4B-Q4_K_M\.gguf$' & B=$!
+          get vae.safetensors Comfy-Org/flux2-klein-4B 'vae/.*\.safetensors$' & C=$!
+          wait $A && wait $B && wait $C && ls -la klein.gguf words.gguf vae.safetensors
+      - env: { BRANCH: "${{ github.ref_name }}", ID: "${{ matrix.id }}" }
+        run: |
+          D=widget/stickers/scenes; S=$(jq -c --arg i "$ID" '.[]|select(.id==$i)' $D/scenes.json)
+          ARGS=(); for r in $(jq -r '.like[]?' <<< "$S"); do ARGS+=(-r "$D/$r"); done
+          time engine/sd-cli --diffusion-model klein.gguf --llm words.gguf --vae vae.safetensors --cfg-scale 1 --steps 4 --diffusion-fa -t 4 \
+            -W $(jq '.w//768' <<< "$S") -H $(jq '.h//768' <<< "$S") -s $(jq '.seed//7' <<< "$S") -p "$(jq -r '.paint' <<< "$S")" "${ARGS[@]}" -o /tmp/out.png > /tmp/log.txt 2>&1 || true
+          tail -25 /tmp/log.txt; test -s /tmp/out.png; pip install -q pillow
+          python3 -c "from PIL import Image; Image.open('/tmp/out.png').convert('RGB').save('$D/$ID.jpg', quality=92)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$D/$ID.jpg" && git commit -qm "Painted: $ID"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase -X theirs origin "$BRANCH" && git push -q && exit 0; sleep $((RANDOM % 6 + 1)); done; exit 1

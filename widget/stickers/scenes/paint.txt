@@ -1,0 +1,2 @@
+# The scenes to paint. Changing this file paints them (see scenes.json).
+booth hoard studio doom lawn party try-robi try-gilbert
