@@ -585,14 +585,14 @@ void main() {
   float blur = smoothstep(4.6, 13., d) * 4.6 * thick;
   if (!own && blur > .3) { vec3 b1 = vec3(0.); float w = 0.; for (int i = 0; i < 40; i++) { float k = float(i) * 2.399963; vec2 q = vUv + vec2(cos(k), sin(k)) * dot1 * sqrt((float(i) + .5) / 40.) * blur; float ok = far1(q) > 4.4 ? 1. : 0.; b1 += min(texture2D(paint, q).rgb, vec3(3.)) * ok; w += ok; } if (w > 0.) c = b1 / w; }
   c *= mix(vec3(1.), vec3(.5, .27, .24), shut * .85);
-  c = mix(c, vec3(1., .74, .46), (1. - exp(-max(0., d - 5.) * .026)) * .75);
+  if (id.rgb != vec3(0.)) c = mix(c, vec3(1., .74, .46), (1. - exp(-max(0., d - 5.) * .026)) * .75);
   #else
   float wob = cloud(page * 30.) - .5;
   if (!own) c = dab(vUv + wob * dot1 * thick * 1.2, thick * .32 * clamp(5. / d, .45, 1.3));
   c *= mix(vec3(1.), vec3(.66, .5, .66), shut * (own ? .3 : .75));
   // Watercolour: pigment gathers in some places and thins in others, on rough paper.
   if (!own) { float wet = cloud(page * 5. + 3.), edge = smoothstep(.0, .05, abs(cloud(page * 7. + 9.) - .5)); c *= mix(vec3(.93, .87, .95), vec3(1.08, 1.05, 1.), wet) * (.95 + .05 * edge); c *= .97 + .06 * cloud(page * 150.); }
-  c = mix(c, vec3(1., .76, .46), (1. - exp(-max(0., d - 5.) * .032)) * .8);
+  if (id.rgb != vec3(0.)) c = mix(c, vec3(1., .76, .46), (1. - exp(-max(0., d - 5.) * .032)) * .8);
   vec2 shake = (vec2(cloud(page * 12. + seed), cloud(page * 12. + 30. + seed)) - .5) * dot1 * thick * .6;
   float line = smoothstep(1.4, 4., pen(vUv + shake, thick * (own ? .42 : .30) * clamp(5. / d, .3, 1.15)));
   c = mix(c, c * c * vec3(.30, .16, .20) + vec3(.035, .012, .02), line * (own ? .95 : .7 * exp(-max(0., d - 4.) * .07)));
