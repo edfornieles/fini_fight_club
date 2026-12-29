@@ -129,6 +129,9 @@ let cutOff: (() => void) | null = null;
  *  puts it away itself, once pressed: the page moves as it goes, and a press on a button that moves is lost. */
 const keep = (e: MouseEvent) => e.preventDefault();
 
+/** A score stays on one line. */
+const whole = (s: string) => s.replace(/(\d)([–-])(?=\d)/g, "$1\u2060$2\u2060");
+
 /** Long talk comes as short bubbles, one after another at reading pace. Press the right of a bubble for the next, the left to go back. */
 function Told({ words, voice }: { words: string; voice?: number }) {
   const all = useMemo(() => bubbles(words), [words]);
@@ -158,10 +161,10 @@ function Told({ words, voice }: { words: string; voice?: number }) {
     const t = window.setTimeout(() => read?.(words), Math.max(saying.ends - Date.now(), Math.min(2600, readingTime(bubble))));
     return () => window.clearTimeout(t);
   }, [bubble, more, words, saying]);
-  if (all.length < 2) return <p>{words}</p>;
+  if (all.length < 2) return <p>{whole(words)}</p>;
   return (
     <div className="home-told">
-      <p key={at}>{all[at]}<span aria-hidden="true">{all.map((_, i) => <b key={i} data-on={i === at || undefined} />)}</span></p>
+      <p key={at}>{whole(all[at])}<span aria-hidden="true">{all.map((_, i) => <b key={i} data-on={i === at || undefined} />)}</span></p>
       {at > 0 && <button type="button" aria-label="Back" onMouseDown={keep} onClick={() => { setHeld(true); setAt(at - 1); }} />}
       {more && <button type="button" aria-label="Next" onMouseDown={keep} onClick={() => { setHeld(false); setAt(at + 1); }} />}
     </div>
