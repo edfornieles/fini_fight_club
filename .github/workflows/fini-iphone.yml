@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    # Two kinds of Mac with the same Xcode, because GitHub can go hours without one kind free.
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
+    # GitHub can go hours without one kind of Mac free. macos-26 works too, with the same Xcode.
+    strategy: { matrix: { mac: [macos-15] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 140
     steps:
@@ -41,14 +41,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}-1', path: widget/shots-iphone }
+      # The store's pictures, on a branch only: they take 35 minutes.
       - run: widget/scripts/iphone.sh store clean 1-widget 3-team 5-night
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && github.ref != 'refs/heads/fini-phone'
         timeout-minutes: 40
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}-2', path: widget/shots-iphone/store* }
       - run: widget/scripts/iphone.sh store 2-weather 4-pack 6-play 7-collection
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && github.ref != 'refs/heads/fini-phone'
         timeout-minutes: 35
       - uses: actions/upload-artifact@v4
         if: always()

@@ -47,6 +47,8 @@ cd widget/iphone && xcodegen     # makes Finiboo.xcodeproj from project.yml
 
 GitHub does all this on a Mac (`.github/workflows/fini-iphone.yml`). It never signs in.
 
+The App Store's pictures: `../scripts/iphone.sh store` takes them from the simulated iPhone, with real Finiboos on made-up days, and `node widget/scripts/iphone-cards.mjs widget/shots-iphone` puts them on their coloured cards in both of Apple's sizes, in `store/iphone`.
+
 ## Where the readings come from
 
 | Link | From | Before selling the app |
