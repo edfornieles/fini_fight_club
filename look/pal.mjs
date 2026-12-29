@@ -43,12 +43,13 @@ if (job === "stills") {
 if (job !== "stills") {
   await p.addStyleTag({ content: "header, nav, .site-nav, .home-says, .pair__sheet, .pair__book { display: none !important; } .pair__place { position: fixed !important; inset: 0; height: 608px !important; } .pair__place::after { content: none !important; }" });
   await p.setViewportSize({ width: 390, height: 608 }); await skip(1500); await p.screenshot({ timeout: 120000 }); await skip(200);
-  const take = async (name, ms) => { const d = `${out}/${name}-sheet`; fs.mkdirSync(d, { recursive: true }); for (let i = 0; i < ms / 1000 * 24; i++) { await step(1000 / 24); await p.screenshot({ path: `${d}/${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 92, timeout: 120000 }); } };
+  const take = async (name, ms) => { console.log(name, new Date().toISOString()); const d = `${out}/${name}-sheet`; fs.mkdirSync(d, { recursive: true }); for (let i = 0; i < ms / 1000 * 24; i++) { await step(1000 / 24); await p.screenshot({ path: `${d}/${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 92, timeout: 120000 }); } };
   const wind = async (...all) => { for (const t of all) { await tap(t); await skip(5200); } };
   if (job === "a") { await take("calm", 3000); await tap("Give"); await take("treat", 2800); await skip(2500); await tap("Fizzy"); await take("fizzy", 2800); await skip(2500); }
   if (job === "b") { await tap("Race"); await take("race", 3600); await skip(2500); await tap("Poke"); await take("poke", 1700); await skip(2500); await tap("One more"); await take("late", 4500); }
   if (job === "c") { await tap("Calm it"); await tap("Hum"); await take("hum", 4600); await skip(3000); await tap("Brush"); await take("brush", 3600); }
-  if (job === "d") { await tap("Calm it"); await tap("Make cocoa"); await take("cocoa", 5000); await skip(3000); await tap("Breathe"); await take("breathe", 6000); }
+  if (job === "g") { await tap("Calm it"); await tap("Breathe"); await take("breathe", 6000); }
+  if (job === "d") { await tap("Calm it"); await tap("Make cocoa"); await take("cocoa", 5000); }
   if (job === "e") { await wind("One more"); await take("wobbly", 3400); await wind("One more"); await take("frazzled", 3400); await tap("Noodles"); await take("tale", 4300); }
   if (job === "f") { await wind("One more", "One more", "One more", "Fizzy"); await take("meltdown", 4000); }
 }
