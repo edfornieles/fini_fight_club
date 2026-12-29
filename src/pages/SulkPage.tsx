@@ -29,7 +29,6 @@ export function SulkPage() {
     useBestBud.getState().load(id);
     const { bestBud } = useBestBud.getState();
     return [...(starters ?? [])].sort((a, b) => Number(b === bestBud) - Number(a === bestBud));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, chosen]);
   useLayoutEffect(() => {
     window.sulkHost = { team, newcomer: !team.length, round: payRound, leave: () => go(team.length ? "/start" : "/"), firstPack: () => go("/meet") };
