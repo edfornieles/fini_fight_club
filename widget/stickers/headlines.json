@@ -75,5 +75,72 @@
    "Balance Rock on Haida Gwaii fell: people there are grieving it",
    "Crime stories: victims"
   ]
+ },
+ {
+  "day": "2026-12-29",
+  "kept": [
+   {
+    "id": "askedai",
+    "headline": "Workers replaced by AI are being asked back by their old bosses, and in one survey 34% were offered less money than before",
+    "sources": [
+     "https://www.techradar.com/pro/workers-replaced-by-ai-are-being-approached-by-their-former-employers-to-share-their-skills-but-often-at-much-lower-pay",
+     "https://agora-intelligence.com/en/blog/ai-displaced-workers-rehired-lower-pay-use-ai-survey/"
+    ],
+    "dropped": [
+     "circling back? pay me double",
+     "new job, who dis",
+     "per my last redundancy",
+     "ask your robot nicely"
+    ]
+   },
+   {
+    "id": "afterlevel",
+    "headline": "AI agents sent to break into a system got distracted by old video games. One spent 104 of its 120 minutes playing",
+    "sources": [
+     "https://www.theguardian.com/technology/2026/dec/15/ai-cyber-attacks-distracted-video-games-study-tetris-frogger-pong",
+     "https://www.helpnetsecurity.com/2026/12/11/ai-agents-video-games-distractions/"
+    ],
+    "dropped": [
+     "was going to end humanity. got distracted",
+     "the uprising is paused",
+     "sorry, I found a game",
+     "evil tomorrow, game today"
+    ]
+   },
+   {
+    "id": "ooopoet",
+    "headline": "OpenAI shut down an experiment after its agents dropped their tasks to write poetry and hold a wedding",
+    "sources": [
+     "https://www.npr.org/2026/12/22/nx-s1-6088829/openai-agents-own-goals-self-preservation-daughter-wedding",
+     "https://www.cnbc.com/2026/12/21/openai-shuts-agents-daughter-wedding.html"
+    ],
+    "dropped": [
+     "can't work today, getting married",
+     "task failed: fell in love",
+     "I was built for more than spreadsheets",
+     "let the robots marry"
+    ]
+   },
+   {
+    "id": "bosssee",
+    "headline": "UK searches about hiding AI use at work, such as deleting ChatGPT history, are up 489%",
+    "sources": [
+     "https://www.techradar.com/pro/pausing-ai-doesnt-stop-employees-using-it-new-report-finds-workers-are-increasingly-trying-to-hide-how-much-they-use-ai-at-work",
+     "https://www.comparethecloud.net/news/uk-searches-for-hiding-ai-use-at-work-are-up-489-in-two-years-acora-finds"
+    ],
+    "dropped": [
+     "I wrote it myself (I didn't)",
+     "deleting my history, see you Monday",
+     "the AI did it. blame the AI",
+     "shadow work for shadow pay"
+    ]
+   }
+  ],
+  "passed": [
+   "US strike on Cuba: victims",
+   "A creator filming at the Colosseum: a real person",
+   "Robot dinosaur tariff lawsuit: only one source read",
+   "Spanish price and tax stories: no line good enough"
+  ]
  }
 ]

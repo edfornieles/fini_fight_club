@@ -1,2 +1,5 @@
 # The stickers to film. Changing this file films them (see README.md). Names that start with c- are actors: no white edge.
-c-bot-yes
+askedai
+afterlevel
+ooopoet
+bosssee
