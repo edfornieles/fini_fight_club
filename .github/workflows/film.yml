@@ -33,7 +33,8 @@ jobs:
           mkdir -p look/out look/logs
           eval "timeout 700 node look/pal.mjs $WHAT" 2>&1 | tee "look/logs/$(echo "$WHAT" | tr -cd 'a-z0-9' | cut -c1-60).txt" || true
           command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          for d in look/out/*/; do n=$(basename "$d"); ls "$d" | grep -q jpg && ffmpeg -v error -y -framerate 20 -i "$d%05d.jpg" -c:v libx264 -crf 20 -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" "look/out/$n.mp4"; rm -r "$d"; done
+          for d in look/out/*-sheet/; do [ -d "$d" ] || continue; n=$(basename "$d" -sheet); ffmpeg -v error -y -i "$d%03d.jpg" -vf tile=8x10:nb_frames=80 -frames:v 1 -quality 62 "look/out/$n.webp"; ls "$d" | wc -l > "look/out/$n.txt"; rm -r "$d"; done
+          for d in look/out/*/; do [ -d "$d" ] || continue; n=$(basename "$d"); ls "$d" | grep -q jpg && ffmpeg -v error -y -framerate 20 -i "$d%05d.jpg" -c:v libx264 -crf 20 -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" "look/out/$n.mp4"; rm -r "$d"; done
           git restore .
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f look/out look/logs; git commit -qm "Temporary pictures"; for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q && break; sleep $((RANDOM % 5 + 1)); done

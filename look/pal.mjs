@@ -19,7 +19,7 @@ function clock() { // everything on the page asks these what time it is
   window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(start + t); } static now() { return start + t; } };
   window.__step = (ms) => { auto = false; tick(ms); }; window.__auto = (on) => { auto = on; last = real.now(); };
 }
-const phone = size === "phone", c = await b.newContext({ viewport: phone ? { width: 390, height: 720 } : { width: 1180, height: 720 }, deviceScaleFactor: phone ? 1.5 : 1, isMobile: phone, hasTouch: phone, timezoneId: "Europe/London", locale: "en-GB" }), p = await c.newPage(); let n = 0;
+const phone = size === "phone", c = await b.newContext({ viewport: phone ? { width: 390, height: 720 } : { width: 1180, height: 720 }, deviceScaleFactor: job === "stills" && phone ? 1.5 : 1, isMobile: phone, hasTouch: phone, timezoneId: "Europe/London", locale: "en-GB" }), p = await c.newPage(); let n = 0;
 p.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 300)));
 await p.addInitScript(clock); await p.route(/(supabase\.co|sb\.test)/, (r) => r.abort());
 await p.addInitScript(() => { localStorage.setItem("cute_tos_accepted_v1", "1"); });
@@ -39,5 +39,17 @@ if (job === "stills") {
   for (const [t, s] of [["Make cocoa", "cocoa"], ["Brush", "brush"], ["Breathe", "breathe"]]) { await tap("Calm it"); await tap(t); await skip(s === "breathe" ? 3600 : 2200); await still(s); await skip(6500); }
   await tap("Pass on"); await still("tell");
   await p.evaluate(() => document.querySelector(".pair__book").scrollIntoView()); await skip(400); await still("book");
+}
+if (job !== "stills") {
+  await p.addStyleTag({ content: "header, nav, .site-nav, .home-says, .pair__sheet, .pair__book { display: none !important; } .pair__place { position: fixed !important; inset: 0; height: 608px !important; } .pair__place::after { content: none !important; }" });
+  await p.setViewportSize({ width: 390, height: 608 }); await skip(1500);
+  const take = async (name, ms) => { const d = `${out}/${name}-sheet`; fs.mkdirSync(d, { recursive: true }); for (let i = 0; i < ms / 1000 * 12; i++) { await step(42); await step(41.4); await p.screenshot({ path: `${d}/${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 92, timeout: 120000 }); } };
+  const wind = async (...all) => { for (const t of all) { await tap(t); await skip(5200); } };
+  if (job === "a") { await take("calm", 3000); await tap("Give"); await take("treat", 2800); await skip(2500); await tap("Fizzy"); await take("fizzy", 2800); await skip(2500); }
+  if (job === "b") { await tap("Race"); await take("race", 3600); await skip(2500); await tap("Poke"); await take("poke", 1700); await skip(2500); await tap("One more"); await take("late", 4500); }
+  if (job === "c") { await tap("Calm it"); await tap("Hum"); await take("hum", 4600); await skip(3000); await tap("Brush"); await take("brush", 3600); }
+  if (job === "d") { await tap("Calm it"); await tap("Make cocoa"); await take("cocoa", 5000); await skip(3000); await tap("Breathe"); await take("breathe", 6000); }
+  if (job === "e") { await wind("One more"); await take("wobbly", 3400); await wind("One more"); await take("frazzled", 3400); await tap("Noodles"); await take("tale", 4300); }
+  if (job === "f") { await wind("One more", "One more", "One more", "Fizzy"); await take("meltdown", 4000); }
 }
 await b.close();
