@@ -26,7 +26,7 @@ export function MakePage() {
             <li>Snack Rain, a small game that already works, for you to take apart</li>
           </ul>
           <h2>Not making a web page?</h2>
-          <p className="make__whole">Everybody comes as ordinary GLB files for <a href={`${PACK}/archive/refs/heads/everyone.zip`}>Unity, Godot, Unreal and Blender</a>, 1.1 GB. There's a <a href={`${PACK}/archive/refs/heads/everyone-small.zip`}>smaller set for the web</a> too, 470 MB.</p>
+          <p className="make__whole">Everybody comes as ordinary GLB files for <a href={`${PACK}/archive/refs/heads/everyone.zip`}>Unity, Godot, Unreal and Blender</a>, 1.1 GB. There's a <a href={`${PACK}/archive/refs/heads/everyone-small.zip`}>smaller set for the web</a> too, 470 MB.</p>
           <h2>The deal</h2>
           <ul>
             <li>It's free, for games that are free to play. Say that the characters are Finiboo's.</li>

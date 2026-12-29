@@ -2,6 +2,8 @@
 .make { background: var(--fb-club); color: #fff; font-family: var(--fb-font); }
 .make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
 .make__everyone { display: block; width: 100%; height: clamp(230px, 30vw, 470px); object-fit: cover; }
+/* Nearer on a phone, so there are faces to see: drawn taller than the band, and cut to it. */
+@media (max-width: 600px) { .make__everyone { height: 460px; margin-bottom: -220px; clip-path: inset(0 0 220px); } }
 .make h1 { margin: 0; font-size: clamp(52px, 7.6vw, 128px); font-weight: 700; line-height: 0.88; letter-spacing: -0.045em; text-wrap: balance; }
 .make h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 .make p { margin: 0; text-wrap: pretty; }
