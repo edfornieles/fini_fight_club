@@ -1,6 +1,9 @@
 /** /make: download the pack of real Finiboos and build a game with it. The pack is its own GitHub page; pack/ and scripts/pack here make it. */
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FooterSection } from "../components/FooterSection";
+import { supabase } from "../lib/supabase";
+import { useAccount } from "../state/accountStore";
 import "../styles/finiboo.css";
 import "./make.css";
 
@@ -14,6 +17,7 @@ export function MakePage() {
         <div className="make__top">
           <h1>What would you make?</h1>
           <p>Here are all 1,038 Finiboos in 3D. Take them and build a game.</p>
+          <ToLookAt />
         </div>
         <div className="make__more">
           <h2>In the pack</h2>
@@ -34,7 +38,6 @@ export function MakePage() {
             <li>Want to charge for your game? <a href="mailto:help@fini.boo">Ask us first</a>.</li>
             <li>Keep it right for players of 14.</li>
           </ul>
-          <p>Already made something? <Link to="/make/submit">Show us your game</Link></p>
         </div>
         <div className="make__apply">
           <div className="make__crowd" aria-hidden="true">{[1004, 1095, 1034, 1068].map((id) => <img key={id} src={`/cards/${id}.webp`} alt="" />)}</div>
@@ -44,15 +47,42 @@ export function MakePage() {
             <a className="fb-button" href={`${PACK}/archive/refs/heads/main.zip`}>Download the pack</a>
             <p className="make__small">About 80 MB, best on a computer. It comes from GitHub, where you can <a href={PACK}>look through it first</a> and read <a href={`${PACK}/blob/main/LICENSE.md`}>the rules</a>.</p>
           </div>
+        </div>
+        <div className="make__send">
+          <section className="make__add make__add--game">
+            <div className="make__props" aria-hidden="true">{["/rally.webp", "/sulk.webp"].map((p) => <img key={p} src={p} alt="" />)}</div>
+            <h2>Show us your game</h2>
+            <p>Send a link and we'll play it. If it belongs in the Finiboo world, it gets its own button next to Battle and Race.</p>
+            <Link className="fb-button" to="/make/submit">Send your game</Link>
+          </section>
           <section className="make__add">
             <div className="make__props" aria-hidden="true">{["star-screaming", "picnic", "chestnut", "car-racer"].map((t) => <img key={t} src={`/make/things/${t}.webp`} width={384} height={384} alt="" />)}</div>
             <h2>Make a thing</h2>
             <p>Good at 3D? Send us a snack, a car, a very small sofa. If it goes in the pack, every Finiboo game can use it, and it has your name on it.</p>
-            <Link className="fb-button" to="/make/thing">Add yours</Link>
+            <Link className="fb-button" to="/make/thing">Send your thing</Link>
           </section>
         </div>
       </main>
       <FooterSection />
     </div>
   );
+}
+
+/** Only for whoever decides what goes in the pack (library_lookers): the way to what people have sent. */
+function ToLookAt() {
+  const { id, email } = useAccount();
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    setLeft(null);
+    if (email) void (async () => {
+      const { data: looker } = await supabase.rpc("library_looker");
+      if (looker !== true) return;
+      const { data } = await supabase.rpc("library_waiting");
+      if (live && Array.isArray(data)) setLeft(data.filter((w) => w.stage === "sent").length);
+    })();
+    return () => { live = false; };
+  }, [id, email]);
+  if (left === null) return null;
+  return <Link className="fb-button make__waiting" to="/make/look">{left ? `${left} ${left === 1 ? "thing" : "things"} to look at` : "Nothing new to look at"}</Link>;
 }

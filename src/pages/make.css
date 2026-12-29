@@ -1,6 +1,6 @@
 /* /make: the words on one side, the download on the other with a few Finiboos looking over the top of it. */
 .make { background: var(--fb-club); color: #fff; font-family: var(--fb-font); }
-.make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
+.make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr "send send" auto / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
 .make__everyone { display: block; width: 100%; height: clamp(230px, 30vw, 470px); object-fit: cover; }
 /* Nearer on a phone, so there are faces to see: drawn taller than the band, and cut to it. */
 @media (max-width: 600px) { .make__everyone { height: 460px; margin-bottom: -220px; clip-path: inset(0 0 220px); } }
@@ -34,21 +34,27 @@
 .make__small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .make :is(input, textarea, button, a):focus-visible, .make fieldset input:focus-visible + span { outline: 3px solid var(--fb-star); outline-offset: 2px; }
 @media (max-width: 1000px) {
-  .make__main { grid-template: "top" auto "apply" auto "more" auto / minmax(0, 1fr); padding: 44px 20px 64px; }
+  .make__main { grid-template: "top" auto "apply" auto "send" auto "more" auto / minmax(0, 1fr); padding: 44px 20px 64px; }
   .make__apply { margin-top: 28px; }
   .make__form { padding: 24px 18px; }
   .make__crowd { height: 130px; }
   .make__crowd img { height: 146px; margin-bottom: -20px; }
 }
 
-/* Where people add their own, under the download. */
-.make__add { display: grid; gap: 16px; margin-top: 112px; padding: 0 32px 32px; border-radius: var(--fb-radius); background: var(--fb-star); color: var(--fb-ink); font-size: 18px; font-weight: 500; line-height: 1.4; }
+/* Where people send us what they made: a game, or a thing for the pack. */
+.make__send { grid-area: send; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 170px; }
+.make__add { display: grid; grid-template-rows: auto auto 1fr auto; gap: 16px; padding: 0 32px 32px; border-radius: var(--fb-radius); background: var(--fb-star); color: var(--fb-ink); font-size: 18px; font-weight: 500; line-height: 1.4; }
 .make__add h2 { font-size: clamp(44px, 4.4vw, 64px); line-height: 0.92; letter-spacing: -0.045em; }
 .make__add .fb-button { min-height: 56px; margin-top: 4px; font-size: 19px; }
 .make__add .fb-button:hover { background: #fff; }
 .make__props { display: grid; grid-template-columns: repeat(4, 1fr); margin: -88px -10px -14px; }
 .make__props img { display: block; width: 136%; height: auto; margin-left: -18%; }
-@media (max-width: 1000px) { .make__add { margin-top: 84px; padding: 0 18px 24px; } .make__props { margin: -62px -4px -8px; } }
+@media (max-width: 1000px) { .make__send { grid-template-columns: minmax(0, 1fr); gap: 92px; margin-top: 92px; } .make__add { padding: 0 18px 24px; } .make__props { margin: -62px -4px -8px; } }
+.make__add--game { background: #ff927f; }
+.make__add--game .make__props { grid-template-columns: 1fr 1fr; }
+.make__add--game .make__props img { width: 100%; height: 100%; margin: 0; object-fit: contain; object-position: 50% 100%; }
+.make__waiting { margin-top: 24px; background: var(--fb-star); color: var(--fb-ink); }
+.make__waiting:hover { background: #fff; }
 
 /* /make/submit */
 .make__main--submit { grid-template: "top apply" auto "more apply" 1fr / minmax(0, 5fr) minmax(0, 6fr); }
