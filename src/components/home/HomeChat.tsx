@@ -15,7 +15,7 @@ import { useAge } from "../../state/ageStore";
 import { useChatMemory } from "../../state/chatMemoryStore";
 import { keepInAccount } from "../../state/chatMemorySync";
 import { useDojoCareer } from "../../state/dojoStore";
-import { isGentle } from "../../state/gentle";
+import { isGentle, useGentle } from "../../state/gentle";
 import { useFriendship } from "../../state/friendshipStore";
 import { AGES, type Age } from "../../world/ages";
 import { roster } from "../../game/run/roster";
@@ -252,7 +252,9 @@ export function ChatBox({ tokenId, name, env, onSaid, onThinking }: { tokenId: n
 /** Asked once, the first time one of them would like to write something down. Until there's a yes, nothing is kept. */
 function MayIKeep({ tokenId, name }: { tokenId: number; name: string }) {
   const asking = useChatMemory((s) => (s.may === null && s.asking?.id === tokenId ? s.asking : null)), allow = useChatMemory((s) => s.allow);
-  if (!asking) return null;
+  // Not in the middle of something hard. It asks once that has passed.
+  const gentle = useGentle((s) => s.id === tokenId);
+  if (!asking || gentle) return null;
   return (
     <div className="age-ask keep-ask" role="group" aria-labelledby="keep-ask">
       <p id="keep-ask"><b>Can {name} remember this?</b></p>
