@@ -3,15 +3,15 @@
  *  No storage and no network here: see keep.ts. Rules worth keeping:
  *  - Being away never stresses it, and nobody is ever told that somebody hasn't been.
  *  - Whoever wound it up can only half calm it. Somebody else has to do the rest, or it sleeps it off by morning.
- *  - Nothing anyone types is in here. There is nothing to type. */
+ *  - Nothing anyone types is in here. What friends say to each other is in talk.ts, and never changes how it feels. */
 export const SEATS = 5;
 export const WINDS = ["treat", "fizzy", "race", "poke", "late"] as const;
 export const CALMS = ["hum", "cocoa", "breathe", "brush"] as const;
 export type Wind = (typeof WINDS)[number];
 export type Calm = (typeof CALMS)[number];
-export type What = Wind | Calm | "tell";
-/** `seat` is who did it: 0 is whoever sent the link. `extra` is which message was passed on, and nothing else. */
-export type Deed = { id: string; seat: number; what: What; extra?: string; at: number };
+export type What = Wind | Calm;
+/** `seat` is who did it: 0 is whoever sent the link. */
+export type Deed = { id: string; seat: number; what: What; at: number };
 /** `nick` is what the Finiboo calls them (words.ts): people give no names here. */
 export type Friend = { seat: number; nick: number; knack: Calm };
 export type Pal = { id: string; fini: number; friends: Friend[]; deeds: Deed[] };
@@ -63,7 +63,7 @@ export function replay(pal: Pal, until = Infinity) {
       nth = 1 + done.filter((o) => o.ok && o.what === d.what && d.at - o.at < LATELY).length;
       ok = before !== "meltdown";
       if (ok && nth > WIND[d.what].free) by[d.seat] += Math.min(WIND[d.what].adds, MAX - sum(by));
-    } else if (isCalm(d.what)) {
+    } else {
       ok = sum(by) > 0;
       let left = pal.friends.find((x) => x.seat === d.seat)?.knack === d.what ? KNACK_SOOTHES : SOOTHES;
       by.forEach((n, seat) => { if (seat === d.seat) return; const off = Math.min(n, left); by[seat] -= off; left -= off; });

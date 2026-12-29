@@ -53,7 +53,7 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
   useEffect(() => {
     const a = actor.current;
     if (!moment || !a) return;
-    if (!moment.ok && moment.what !== "tale" && moment.what !== "tell") { a.boing(-0.25); a.wriggle(1); a.face("cross", 1800); sound.miss(); return; }
+    if (!moment.ok && moment.what !== "tale") { a.boing(-0.25); a.wriggle(1); a.face("cross", 1800); sound.miss(); return; }
     going.current = { what: moment.what, t: 0, beat: 0 };
     const face = (f: FaceName, ms: number) => a.face(f, ms);
     switch (moment.what) {
@@ -65,7 +65,7 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
       case "cocoa": void a.act(COCOA.clip); face("smile", 5600); break;
       case "breathe": void a.act(BREATHE.clip); face("blink", 7000); sound.breath("in"); break;
       case "brush": void a.act(TILTS, 1, 4); face("love", 3600); sound.purr(); break;
-      case "tell": void a.act(SIP.clip, 1.4, 0.1); a.boing(0.3); face("grin", 1500); sound.notice(); break;
+      case "ask": void a.act(SIP.clip, 1.4, 0.1); a.boing(0.3); face("grin", 1500); sound.notice(); break;
       case "tale": void a.act(WINDMILL.clip); face("cross", 4200); break;
     }
   }, [moment]);

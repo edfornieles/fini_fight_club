@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Calm, type Deed, KNACK_SOOTHES, levelOf, needsAnother, now, type Pal, recent, replay, type What, would } from "./pal";
-import { answer, delivered, LINES, noted, story } from "./words";
+import { BLAME, QUESTIONS } from "./talk";
+import { answer, story } from "./words";
 
 const T = Date.UTC(2027, 0, 5, 16), MIN = 60_000, HOUR = 60 * MIN;
 const friends = (n: number) => (["hum", "cocoa", "breathe", "brush", "hum"] as Calm[]).slice(0, n).map((knack, seat) => ({ seat, nick: seat, knack }));
@@ -71,18 +72,13 @@ describe("what it says", () => {
     p.deeds.push({ id: "c1", seat: 1, what: "cocoa", at: T + 8 * MIN }, { id: "c2", seat: 1, what: "cocoa", at: T + 9 * MIN });
     expect(story(p, 0, 0, T + 10 * MIN).join(" ")).toContain("Noodles sorted me out. It was the cocoa");
   });
-  it("passes on every message without a gap, and only messages we wrote", () => {
-    for (const l of LINES) for (let i = 0; i < 6; i++) expect(delivered(pal([]), { id: `m${i}`, seat: 1, what: "tell", extra: l.id, at: T })).toMatch(/Noodles/);
-    expect(delivered(pal([]), { id: "m", seat: 1, what: "tell", extra: "rude words", at: T })).not.toContain("rude");
-  });
   it("asks for the other one when you can't finish it", () => {
     const p = wrecked(), d: Deed = { id: "s", seat: 0, what: "hum", at: T + 7 * MIN }, r = would(p, d);
     expect(r.stuck).toBe(true);
     expect(answer(p, d, r)).toContain("I want Noodles");
   });
-  it("has a line in the book for everything", () => { for (const d of replay(wrecked()).done) expect(noted(wrecked(), d)).toMatch(/^Captain .+[.!]$/); });
   it("never makes anyone feel bad for being away", () => {
-    const all = JSON.stringify(LINES) + story(wrecked(), 1, 0, T + 7 * MIN).join();
+    const all = JSON.stringify([QUESTIONS, BLAME]) + story(wrecked(), 1, 0, T + 7 * MIN).join();
     expect(all).not.toMatch(/miss(ed|ing)? you|where (were|are|have) you|forgot(ten)? me|left me|days since/i);
   });
 });

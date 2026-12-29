@@ -1,23 +1,26 @@
-/** Being with a Finiboo you share. What you can do is in three short rows: wind it up, calm it down, pass something on. */
+/** Being with a Finiboo you share. What you can do is in two short rows, wind it up and calm it down, and
+ *  the two of you talk to each other in a window beside it (Talk.tsx). */
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { Says } from "../components/home/HomeChat";
+import { Talk, type Talking } from "./Talk";
 import { CALMS, type Deed, isCalm, type Level, needsAnother, now, type Pal, type What, WINDS, would } from "./pal";
 import type { Moment, StageProps } from "./stage";
-import { answer, CALM_WORDS, LINES, nickOf, noted, SIT_DOWN, story, WIND_WORDS } from "./words";
-import "../components/notebook.css";
+import { answer, CALM_WORDS, nickOf, SIT_DOWN, story, WIND_WORDS } from "./words";
 import "./together.css";
 
-type Row = "wind" | "calm" | "tell";
-const ROWS: { id: Row; says: string }[] = [{ id: "wind", says: "Wind it up" }, { id: "calm", says: "Calm it down" }, { id: "tell", says: "Pass on a message" }];
+type Row = "wind" | "calm";
+const ROWS: { id: Row; says: string }[] = [{ id: "wind", says: "Wind it up" }, { id: "calm", says: "Calm it down" }];
 const FEELING: Record<Level, string> = { calm: "Calm", wobbly: "A bit wobbly", frazzled: "Frazzled", meltdown: "Having a meltdown" };
 
-export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false, above }: {
+export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false, above, talking, news = false, onTalk }: {
   pal: Pal; me: number; name: string;
   /** When this friend last looked in. */
   since: number;
   onDo: (d: Deed) => void;
   /** Asks the other one to come. Pressed by a person: it never sends anything by itself. */
   onCall?: () => void;
+  /** What they've said to each other, once the window is open. `news`: something they haven't read. */
+  talking: Talking | null; news?: boolean; onTalk: (open: boolean) => void;
   Stage: ComponentType<StageProps>; night?: boolean; above?: React.ReactNode;
 }) {
   const frame = useRef<HTMLElement>(null), [row, setRow] = useState<Row>("wind"), [moment, setMoment] = useState<Moment | null>(null), n = useRef(0);
@@ -37,17 +40,16 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
   }, [pal, me, since, say, act]);
 
   const state = now(pal), stuck = needsAnother(pal, me), others = pal.friends.filter((f) => f.seat !== me), other = others[0];
-  const tryIt = (what: What, extra?: string) => {
-    const d: Deed = { id: crypto.randomUUID(), seat: me, what, extra, at: Date.now() }, r = would(pal, d);
+  const tryIt = (what: What) => {
+    const d: Deed = { id: crypto.randomUUID(), seat: me, what, at: Date.now() }, r = would(pal, d);
     say(answer(pal, d, r));
     act(what, r.ok || isCalm(what)); // being nice to it is never wrong
     onDo(d);
   };
-  // The same thing said twice running is one line in the book.
-  const sorted = [...state.done].reverse().filter((d, i, all) => !i || noted(pal, d) !== noted(pal, all[i - 1])).slice(0, 12), knack = pal.friends.find((f) => f.seat === me)?.knack;
+  const knack = pal.friends.find((f) => f.seat === me)?.knack;
   return (
     <div className="home pair">
-      <section ref={frame} className="home-hero pair__place" aria-label={`With ${name}`} data-level={state.level}>
+      <section ref={frame} className="home-hero pair__place" aria-label={`With ${name}`} data-level={state.level} data-talking={talking ? "" : undefined}>
         <Stage fini={pal.fini} level={state.level} moment={moment} night={night} frame={frame} />
         <div className="home-says" aria-live="polite"><Says name={name} words={words} thinking={false} voice={pal.fini} nth={nth} /></div>
         <div className="pair__sheet">
@@ -59,24 +61,15 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
               : <p>Only {nickOf(pal, other.seat)} can finish calming it</p>)}
           </div>
           <div className="pair__rows" role="tablist" aria-label="Things to do">
-            {ROWS.map((r) => <button key={r.id} type="button" role="tab" aria-selected={row === r.id} onClick={() => setRow(r.id)} disabled={r.id === "tell" && !other}>{r.says}</button>)}
+            {ROWS.map((r) => <button key={r.id} type="button" role="tab" aria-selected={row === r.id} onClick={() => setRow(r.id)}>{r.says}</button>)}
+            {other && <button type="button" className="pair__chat" onClick={() => onTalk(true)}>Chat with {nickOf(pal, other.seat)}{news && <i aria-label="New" />}</button>}
           </div>
           <div className="pair__acts" role="tabpanel" data-row={row}>
             {row === "wind" && WINDS.map((w) => <button key={w} type="button" onClick={() => tryIt(w)}>{WIND_WORDS[w]}</button>)}
             {row === "calm" && CALMS.map((c) => <button key={c} type="button" data-knack={knack === c || undefined} onClick={() => tryIt(c)}>{CALM_WORDS[c].does}{knack === c && <small>Your knack</small>}</button>)}
-            {row === "tell" && LINES.map((l) => <button key={l.id} type="button" onClick={() => tryIt("tell", l.id)}>{l.says}</button>)}
           </div>
         </div>
-      </section>
-      <section className="guys-book pair__book">
-        <div className="guys-book__page">
-          <h2>My week</h2>
-          <p><small>By {name}. {pal.friends.length > 1 ? "Everyone looking after me can read this." : ""}</small></p>
-          <ol>
-            {sorted.length ? sorted.map((d) => <li key={d.id}><b>{new Date(d.at).toLocaleDateString("en-GB", { weekday: "short" })}</b><span className={isCalm(d.what) ? "is-kind" : undefined}>{noted(pal, d)}</span></li>)
-              : <li><span>Nothing yet. I'm ready when you are.</span></li>}
-          </ol>
-        </div>
+        {talking && other && <Talk pal={pal} me={me} name={name} level={state.level} talking={talking} onClose={() => onTalk(false)} onAsked={() => act("ask")} />}
       </section>
     </div>
   );

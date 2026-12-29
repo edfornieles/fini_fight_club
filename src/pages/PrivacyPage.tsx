@@ -64,8 +64,9 @@ export function PrivacyPage() {
 
       <PolicySection title="If you bring up a Finiboo with a friend">
         <p>You can share one Finiboo with someone who opens your private link. Each link works once, for one person, and stops after two weeks. There is no way to search for people, and nobody can ask to join.</p>
-        <p>We store what each of you does with it (such as a race, or a cup of cocoa), what you said you're good at, and which ready-made message you asked it to pass on. You can both see all of that, by the made-up name your Finiboo gives each of you. Neither of you can type to the other, and we don't show either of you the other's name or email.</p>
-        <p>Your own Finiboos, what you say to them, their notes about you and their diaries are never shown to your friend. Things you did more than a week ago are deleted as you go on playing. You can stop sharing at any time. You then each keep the Finiboo, separately. Deleting your account takes you out of it.</p>
+        <p>We store what each of you does with it (such as a race, or a cup of cocoa) and what you said you're good at. You can both see all of that, by the made-up name your Finiboo gives each of you. We don't show either of you the other's name or email.</p>
+        <p><b>Your messages.</b> What you type to each other, and your answers to your Finiboo's questions, are stored so that you can both read them, and are never sent to an AI. We delete them after 30 days, the next time either of you writes. You can take back anything you said, or switch messages off. We don't read them, with one exception: if one of you reports a message, we get a copy of it and the five before it, and who sent them, so that we can act on it. Links, email addresses and phone numbers aren't allowed.</p>
+        <p>Your own Finiboos, what you say to them, their notes about you and their diaries are never shown to your friend. Things you did with the shared Finiboo are deleted after a week, as you go on playing. You can stop sharing at any time. You then each keep the Finiboo, separately, and your messages to each other are deleted. Deleting your account takes you out of it.</p>
       </PolicySection>
 
       <PolicySection title="If you ask to hear about the app">
