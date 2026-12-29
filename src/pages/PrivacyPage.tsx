@@ -66,13 +66,10 @@ export function PrivacyPage() {
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
 
-      <PolicySection title="If you send us a game">
-        <p>We keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
-      </PolicySection>
-
-      <PolicySection title="If you send us something you made in 3D">
-        <p>We keep the file, what you called it, its size and the made-up name you gave with your account, and what we wrote back. Before it's sent, your browser takes out the notes your 3D program left in it, and where and when any photos on it were taken.</p>
-        <p>Only you and we can see it, unless we say yes. Then the file, what it's called and the made-up name go into the developer pack, which is public and kept on GitHub. You can take it back on <Link to="/make/thing">the page you sent it from</Link>, and it comes out of the next version. We can't get back copies people already have. It comes out if you delete your account too.</p>
+      <PolicySection title="If you send us something you made">
+        <p>That could be a game, something in 3D, or anything else. With your account we keep the files, what you typed, the made-up name you gave, and what we wrote back. Before a 3D file is sent, your browser takes out the notes your 3D program left in it, and where and when any photos on it were taken. It can't do that for a ZIP, so please check yours for anything personal.</p>
+        <p>Only you and we can see it, unless we say yes. Then what you sent and the made-up name go into Finiboo or the developer pack, which is public and kept on GitHub. The files of a game are only shared with other people if you chose that, and never its code.</p>
+        <p>You can take it back on <Link to="/make/send">the page you sent it from</Link>. If it isn't in yet, we delete it straight away. If it is, it comes out of the next version, but we can't get back copies people already have. It comes out if you delete your account too.</p>
       </PolicySection>
 
       <PolicySection title="Your location">
@@ -82,7 +79,7 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games and 3D things people send us, and the visit and app totals, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games, 3D things and other files people send us, and the visit and app totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
@@ -108,7 +105,7 @@ export function PrivacyPage() {
 
       {/* The app stores are given this address, fini.boo/privacy#delete. */}
       <PolicySection id="delete" title="Delete your Finiboo account">
-        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. If that doesn't work yet, or you don't have the app, email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats, any games you sent us with their pictures, and any 3D things you sent us. If one is in the developer pack, it comes out of the next version. Shop orders may need to be kept longer for tax records.</p>
+        <p>In the Finiboo app, open Settings, then Your account, then Delete my account. If that doesn't work yet, or you don't have the app, email <HelpEmail /> from the address you log in with, and we'll delete it within one month. This deletes your account, your Finiboos, stars and treats, and any games, 3D things and other files you sent us. If one is in the developer pack, it comes out of the next version. Shop orders may need to be kept longer for tax records.</p>
       </PolicySection>
 
       <PolicySection title="How long we keep it, and your choices">

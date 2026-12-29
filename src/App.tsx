@@ -17,10 +17,9 @@ const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const MemoryPage = lazy(() => import("./pages/MemoryPage").then(m => ({ default: m.MemoryPage })));
-const SendThingPage = lazy(() => import("./pages/SendThingPage").then(m => ({ default: m.SendThingPage })));
+const SendPage = lazy(() => import("./pages/SendPage").then(m => ({ default: m.SendPage })));
 const LookPage = lazy(() => import("./pages/LookPage").then(m => ({ default: m.LookPage })));
 const MakePage = lazy(() => import("./pages/MakePage").then(m => ({ default: m.MakePage })));
-const SubmitGamePage = lazy(() => import("./pages/SubmitGamePage").then(m => ({ default: m.SubmitGamePage })));
 const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ default: m.ProductPage })));
 
 // Lazy-loaded so the initial mobile / plushie QR load stays tiny.
@@ -108,8 +107,10 @@ function MainApp() {
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/discord" element={<DiscordPage />} />
             <Route path="/make" element={<MakePage />} />
-            <Route path="/make/submit" element={<SubmitGamePage />} />
-            <Route path="/make/thing" element={<SendThingPage />} />
+            <Route path="/make/send" element={<SendPage />} />
+            <Route path="/make/submit" element={<SendPage what="game" />} />
+            <Route path="/make/thing" element={<SendPage what="thing" />} />
+            <Route path="/make/other" element={<SendPage what="other" />} />
             <Route path="/make/look" element={<LookPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

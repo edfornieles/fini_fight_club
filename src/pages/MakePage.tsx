@@ -1,6 +1,7 @@
 /** /make: download the pack of real Finiboos and build a game with it. The pack is its own GitHub page; pack/ and scripts/pack here make it. */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { SendDoors } from "../components/SendDoors";
 import { FooterSection } from "../components/FooterSection";
 import { supabase } from "../lib/supabase";
 import { useAccount } from "../state/accountStore";
@@ -48,20 +49,11 @@ export function MakePage() {
             <p className="make__small">About 80 MB, best on a computer. It comes from GitHub, where you can <a href={PACK}>look through it first</a> and read <a href={`${PACK}/blob/main/LICENSE.md`}>the rules</a>.</p>
           </div>
         </div>
-        <div className="make__send">
-          <section className="make__add make__add--game">
-            <div className="make__props" aria-hidden="true">{["/rally.webp", "/sulk.webp"].map((p) => <img key={p} src={p} alt="" />)}</div>
-            <h2>Show us your game</h2>
-            <p>Send a link and we'll play it. If it belongs in the Finiboo world, it gets its own button next to Battle and Race.</p>
-            <Link className="fb-button" to="/make/submit">Send your game</Link>
-          </section>
-          <section className="make__add">
-            <div className="make__props" aria-hidden="true">{["star-screaming", "picnic", "chestnut", "car-racer"].map((t) => <img key={t} src={`/make/things/${t}.webp`} width={384} height={384} alt="" />)}</div>
-            <h2>Make a thing</h2>
-            <p>Good at 3D? Send us a snack, a car, a very small sofa. If it goes in the pack, every Finiboo game can use it, and it has your name on it.</p>
-            <Link className="fb-button" to="/make/thing">Send your thing</Link>
-          </section>
-        </div>
+        <section className="make__send">
+          <h2>Made something?</h2>
+          <p>Send it to us. If it's a yes, it goes into Finiboo or into the pack, with your name on it.</p>
+          <SendDoors />
+        </section>
       </main>
       <FooterSection />
     </div>
@@ -84,5 +76,5 @@ function ToLookAt() {
     return () => { live = false; };
   }, [id, email]);
   if (left === null) return null;
-  return <Link className="fb-button make__waiting" to="/make/look">{left ? `${left} ${left === 1 ? "thing" : "things"} to look at` : "Nothing new to look at"}</Link>;
+  return <Link className="fb-button make__waiting" to="/make/look">{left ? `${left} to look at` : "Nothing new to look at"}</Link>;
 }
