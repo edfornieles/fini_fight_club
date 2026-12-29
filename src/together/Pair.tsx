@@ -40,10 +40,11 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
   const tryIt = (what: What, extra?: string) => {
     const d: Deed = { id: crypto.randomUUID(), seat: me, what, extra, at: Date.now() }, r = would(pal, d);
     say(answer(pal, d, r));
-    act(what, r.ok);
+    act(what, r.ok || isCalm(what)); // being nice to it is never wrong
     onDo(d);
   };
-  const sorted = [...state.done].reverse().slice(0, 12), knack = pal.friends.find((f) => f.seat === me)?.knack;
+  // The same thing said twice running is one line in the book.
+  const sorted = [...state.done].reverse().filter((d, i, all) => !i || noted(pal, d) !== noted(pal, all[i - 1])).slice(0, 12), knack = pal.friends.find((f) => f.seat === me)?.knack;
   return (
     <div className="home pair">
       <section ref={frame} className="home-hero pair__place" aria-label={`With ${name}`} data-level={state.level}>
@@ -52,9 +53,10 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
         <div className="pair__sheet">
           {above}
           <div className="pair__how">
-            <h1>{name}</h1>
-            <p>{FEELING[state.level]}{stuck && other && isStirred(state.level) ? `. Only ${nickOf(pal, other.seat)} can finish calming it` : ""}</p>
-            {stuck && other && onCall && isStirred(state.level) && <button type="button" className="fb-button fb-button--light" onClick={onCall}>Call for {nickOf(pal, other.seat)}</button>}
+            <h1>{name}<span>{FEELING[state.level]}</span></h1>
+            {stuck && other && state.level !== "calm" && (onCall
+              ? <button type="button" onClick={onCall}>Only {nickOf(pal, other.seat)} can finish calming it. <u>Call for {nickOf(pal, other.seat)}</u></button>
+              : <p>Only {nickOf(pal, other.seat)} can finish calming it</p>)}
           </div>
           <div className="pair__rows" role="tablist" aria-label="Things to do">
             {ROWS.map((r) => <button key={r.id} type="button" role="tab" aria-selected={row === r.id} onClick={() => setRow(r.id)} disabled={r.id === "tell" && !other}>{r.says}</button>)}
@@ -68,7 +70,7 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
       </section>
       <section className="guys-book pair__book">
         <div className="guys-book__page">
-          <h2>What happened to me</h2>
+          <h2>My week</h2>
           <p><small>By {name}. {pal.friends.length > 1 ? "Everyone looking after me can read this." : ""}</small></p>
           <ol>
             {sorted.length ? sorted.map((d) => <li key={d.id}><b>{new Date(d.at).toLocaleDateString("en-GB", { weekday: "short" })}</b><span className={isCalm(d.what) ? "is-kind" : undefined}>{noted(pal, d)}</span></li>)
@@ -79,4 +81,3 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
     </div>
   );
 }
-const isStirred = (l: Level) => l !== "calm";

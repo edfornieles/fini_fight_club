@@ -92,16 +92,16 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
     const runs = on("race", 3.3);
     if (runner.current) {
       const u = runs < 0 ? 0 : Math.min(1, runs / 3.2), r = Math.PI * 2 * u;
-      runner.current.position.set(Math.sin(r) * 1.35, 0, runs < 0 ? 0 : (Math.cos(r) - 1) * 1.1);
-      runner.current.rotation.y = runs < 0 ? 0 : Math.PI / 2 - r + (u > 0.94 ? (u - 0.94) * 26 * -1.57 : 0) * 0;
+      runner.current.position.set(Math.sin(r) * 0.95, 0, runs < 0 ? 0 : (Math.cos(r) - 1) * 1.4);
+      runner.current.rotation.y = runs < 0 ? 0 : Math.PI / 2 - r;
       if (runs >= 0) every([0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3], () => { runner.current!.getWorldPosition(v); burst.current?.("puff", v, 4, 0.7); sound.thump(0.25); });
     }
     if (on("hum", 5) >= 0) every(HUM.notes, (i) => { sound.hum(i); burst.current?.("note", a.top(v), 3, 0.7); });
     // Cocoa: a mug between the paws.
-    const sips = on("cocoa", 6);
+    const sips = on("cocoa", COCOA.pats[0]);
     if (mug.current) {
       mug.current.visible = sips >= 0 && a.paw("L", v) && a.paw("R", w);
-      if (mug.current.visible) { mug.current.position.lerpVectors(v, w, 0.5); mug.current.position.z += 0.12; }
+      if (mug.current.visible) { mug.current.position.lerpVectors(v, w, 0.5); mug.current.position.z += 0.1; mug.current.scale.setScalar(0.72); }
       if (sips >= 0) every([COCOA.blows[0], COCOA.blows[1], COCOA.sips, COCOA.ahh], (i) => { if (i < 2) sound.blow(); else if (i === 2) sound.sip(); else { sound.sigh(); burst.current?.("heart", a.top(v), 6, 0.7); } });
     }
     // A ring that grows for the breath in, and settles for the breath out.
@@ -132,7 +132,7 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
 
   return (
     <>
-      <Camera at={[0, 1.55, 6.8]} look={[0, 1.02, 0]} across={3} lift={0.1} eye={1.55} />
+      <Camera at={[0, 1.55, 6.8]} look={[0, 1.02, 0]} across={3.1} lift={0.14} eye={1.55} />
       <Place name="meadow" phase={night ? "night" : "day"} sky="clear" series={NONE} alive gust={gust} />
       <group ref={runner}><Actor key={fini} ref={actor} fini={fini} mood={feels.mood} stance={feels.stance} onReady={() => actor.current?.face(feels.face)} /></group>
       <group ref={snack} visible={false}>{moment?.what === "fizzy" ? <SnackModel kind="fizzy_pop" /> : <SnackModel kind="berry" />}</group>
@@ -168,7 +168,7 @@ function Tangle({ level, actor }: { level: Level; actor: RefObject<ActorApi | nu
     shown.current += (size - shown.current) * Math.min(1, dt * 5);
     a.top(v);
     g.visible = shown.current > 0.02;
-    g.position.set(v.x + Math.min(1.12, a.half() + 0.22) + Math.sin(t * shakes * 7) * 0.012 * shakes, Math.max(1.35, a.crown() - 0.1) + Math.sin(t * 1.7) * 0.03, v.z + 0.1);
+    g.position.set(v.x + Math.min(1.12, a.half() + 0.22) + Math.sin(t * shakes * 7) * 0.012 * shakes, Math.max(1.15, a.crown() - 0.5) + Math.sin(t * 1.7) * 0.03, v.z + 0.1);
     g.rotation.z = t * 0.25 * shakes;
     g.scale.setScalar(Math.max(0.001, shown.current * (1 + Math.sin(t * 9) * 0.03 * shakes)));
   });
