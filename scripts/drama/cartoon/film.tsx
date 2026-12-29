@@ -58,7 +58,7 @@ const HAND = `
     return pane * mix(1., leaf, .75);
   }\n`;
 const LIT = CLAY || ANIME ? `
-  { vec3 toSun = inverseTransformDirection(directionalLights[0].direction, viewMatrix); float w1 = mix(1., ${CLAY ? ".34 + .85" : ".40 + .80"} * window1(vWorldP, toSun), min(sunny, 1.) * (own > .5 ? .4 : 1.)); reflectedLight.directDiffuse *= w1;
+  { vec3 toSun = inverseTransformDirection(directionalLights[0].direction, viewMatrix); float w1 = mix(1., ${CLAY ? ".34 + .85" : ".36 + .98"} * window1(vWorldP, toSun), min(sunny, 1.) * (own > .5 ? .4 : 1.)); reflectedLight.directDiffuse *= w1;
   ${CLAY ? "vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition)); reflectedLight.directDiffuse += vec3(1., .93, .82) * (pow(max(dot(normal, hv), 0.), 18.) * .10 + pow(max(dot(normal, hv), 0.), 90.) * .10) * w1;" : ""} }` : "";
 function handmade(s: { uniforms: Record<string, { value: unknown }>; vertexShader: string; fragmentShader: string }) {
   if (!CLAY && !ANIME) return;
@@ -78,7 +78,7 @@ function handmade(s: { uniforms: Record<string, { value: unknown }>; vertexShade
     float own = float(OWN); ${CLAY ? "normal = pressed(-vViewPosition, normal, clayed(vRest) * (own > .5 ? .5 : 1.15));" : "if (own < .5) { float wash = n3(vWorldP * 2.3) * .5 + n3(vWorldP * 7.) * .3 + n3(vWorldP * 21.) * .2; diffuseColor.rgb *= mix(vec3(.80, .72, .84), vec3(1.14, 1.1, 1.0), smoothstep(.25, .75, wash)); }"}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + LIT);
 }
 /** Softer, sunnier colours for the places. */
-const WARM: Record<string, string> = { "#ffd98f": "#f6dc9c", "#e8875a": "#e39a6c", "#27a59b": "#5d9a72", "#2bb3a4": "#6aa67a", "#e85d4a": "#c96a4c", "#ffc13b": "#e3b45a", "#7a4fc0": "#7d6a9a", "#4b2a86": "#6b4a3c", "#ff9c7a": "#eeb184", "#ffb98a": "#f3c595", "#e8604c": "#d2694a", "#b56ac0": "#b98a78", "#2a1a50": "#4a3634" };
+const WARM: Record<string, string> = { "#ffd98f": "#f6dc9c", "#e8875a": "#e39a6c", "#27a59b": "#5d9a72", "#2bb3a4": "#6aa67a", "#e85d4a": "#c96a4c", "#ffc13b": "#e3b45a", "#7a4fc0": "#7d6a9a", "#4b2a86": "#6b4a3c", "#ff9c7a": "#eeb184", "#ffb98a": "#f3c595", "#e8604c": "#d2694a", "#b56ac0": "#c08a68", "#2a1a50": "#4a3634" };
 const DYED = new Set<Who>(["rival"]);
 function flat(color: Color | string, map: Texture | null = null, bump = 1.08, lift = 1, dye = false, skin = false) {
   const m = new MeshToonMaterial({ color, map, gradientMap: steps });
@@ -376,9 +376,10 @@ function Hall() {
       {[-1, 1].map((s) => <group key={s} position={[s * 3.05, 3.35, -1.5]} rotation-z={s * -0.07}><Box at={[0, 0, 0]} size={[0.3, 2.4, 3.05]} c={s > 0 ? "#ff9c7a" : "#ffb98a"} r={0.05} quiet />{i % 2 === 0 && s < 0 ? <><Box at={[0.14, 0.05, 0]} size={[0.14, 1.5, 1.9]} c="#4b2a86" r={0.06} />{LOOK ? <mesh position={[0.235, 0.05, 0]} rotation-y={Math.PI / 2}><planeGeometry args={[1.65, 1.25]} /><meshBasicMaterial map={OUTSIDE} toneMapped={false} /></mesh> : <Box at={[0.2, 0.05, 0]} size={[0.06, 1.25, 1.65]} c="#bfeaff" glow />}<Box at={[0.24, 0.05, 0]} size={[0.06, 1.3, 0.09]} c="#4b2a86" /><Box at={[0.24, 0.05, 0]} size={[0.06, 0.09, 1.7]} c="#4b2a86" /></> : i % 2 === 0 ? <Box at={[-0.18, 0, 0]} size={[0.05, 1.2, 1.5]} c={["#ffc13b", "#27a59b", "#7a4fc0"][(i / 2) % 3]} turn={[0.06, 0, 0]} r={0.02} /> : null}</group>)}
       {/* Ribs, like the inside of something alive. */}
       {[-1, 1].map((s) => <Box key={s} at={[s * 2.72, 3.4, 0]} size={[0.42, 2.6, 0.34]} c="#e8604c" turn={[0, 0, s * 0.12]} r={0.12} quiet />)}<Box at={[0, 4.72, 0]} size={[5.9, 0.42, 0.4]} c="#e8604c" r={0.14} quiet /><Box at={[0, 4.95, -1.5]} size={[6.4, 0.2, 3.05]} c="#b56ac0" r={0.05} quiet />
+      {LOOK && [-1, 1].map((s) => <Box key={s} at={[s * 2.95, 4.62, -1.5]} size={[0.75, 0.62, 3.2]} c="#e8604c" r={0.06} quiet />)}
       <group position={[0, 0, -1.4]} rotation-z={Math.sin(i * 2.3) * 0.1}><Tube at={[0, 4.55, 0]} r1={0.025} r2={0.025} h={0.8} c="#2a1a50" n={8} /><Tube at={[0, 4.12, 0]} r1={0.14} r2={0.5} h={0.34} c="#27a59b" /><Ball3 /></group>
     </group>)}
-    <group ref={beams}>{[1.2, -4.8, -10.8].map((z) => <mesh key={z} position={[bend(z) - 0.6, 1.9, z - 1.4]} rotation-z={-0.72} userData={{ sky: true, clear: true }}>{LOOK ? <planeGeometry args={[1.7, 6.2]} /> : <boxGeometry args={[0.02, 5.4, 1.5]} />}<meshBasicMaterial key={LOOK} map={LOOK ? RAY : null} color={LOOK ? "#fff" : "#fff2b0"} transparent opacity={LOOK ? 0.34 : 0.1} depthWrite={false} side={DoubleSide} toneMapped={false} /></mesh>)}</group>
+    <group ref={beams}>{[1.2, -4.8, -10.8].map((z) => <mesh key={z} position={[bend(z) - 0.6, 1.9, z - 1.4]} rotation-z={-0.72} userData={{ sky: true, clear: true }}>{LOOK ? <planeGeometry args={[1.7, 6.2]} /> : <boxGeometry args={[0.02, 5.4, 1.5]} />}<meshBasicMaterial key={LOOK} map={LOOK ? RAY : null} color={LOOK ? "#fff" : "#fff2b0"} transparent opacity={LOOK ? 0.17 : 0.1} depthWrite={false} side={DoubleSide} toneMapped={false} /></mesh>)}</group>
     {/* The way out, full of light. */}
     <group position={[bend(-31), 0, -31]}><Box at={[0, 2.4, 0]} size={[7, 5, 0.3]} c="#ffb98a" /><Box at={[0, 1.7, 0.2]} size={[3, 3.4, 0.2]} c="#4b2a86" r={0.08} /><Box at={[0, 1.7, 0.32]} size={[2.6, 3, 0.1]} c="#fff6cc" glow /></group>
   </>);
@@ -584,24 +585,24 @@ void main() {
   float blur = smoothstep(4.6, 13., d) * 4.6 * thick;
   if (!own && blur > .3) { vec3 b1 = vec3(0.); float w = 0.; for (int i = 0; i < 40; i++) { float k = float(i) * 2.399963; vec2 q = vUv + vec2(cos(k), sin(k)) * dot1 * sqrt((float(i) + .5) / 40.) * blur; float ok = far1(q) > 4.4 ? 1. : 0.; b1 += min(texture2D(paint, q).rgb, vec3(3.)) * ok; w += ok; } if (w > 0.) c = b1 / w; }
   c *= mix(vec3(1.), vec3(.5, .27, .24), shut * .85);
-  c = mix(c, vec3(1., .74, .46), (1. - exp(-max(0., d - 5.) * .034)) * .8);
+  c = mix(c, vec3(1., .74, .46), (1. - exp(-max(0., d - 5.) * .026)) * .75);
   #else
   float wob = cloud(page * 30.) - .5;
   if (!own) c = dab(vUv + wob * dot1 * thick * 1.2, thick * .32 * clamp(5. / d, .45, 1.3));
   c *= mix(vec3(1.), vec3(.66, .5, .66), shut * (own ? .3 : .75));
   // Watercolour: pigment gathers in some places and thins in others, on rough paper.
   if (!own) { float wet = cloud(page * 5. + 3.), edge = smoothstep(.0, .05, abs(cloud(page * 7. + 9.) - .5)); c *= mix(vec3(.93, .87, .95), vec3(1.08, 1.05, 1.), wet) * (.95 + .05 * edge); c *= .97 + .06 * cloud(page * 150.); }
-  c = mix(c, vec3(1., .80, .58), (1. - exp(-max(0., d - 4.) * .045)) * .85);
+  c = mix(c, vec3(1., .76, .46), (1. - exp(-max(0., d - 5.) * .032)) * .8);
   vec2 shake = (vec2(cloud(page * 12. + seed), cloud(page * 12. + 30. + seed)) - .5) * dot1 * thick * .6;
-  float line = smoothstep(1.4, 4., pen(vUv + shake, thick * (own ? .36 : .24) * clamp(5. / d, .3, 1.15)));
-  c = mix(c, c * c * vec3(.30, .16, .20) + vec3(.035, .012, .02), line * (own ? .92 : .5 * exp(-max(0., d - 4.) * .07)));
+  float line = smoothstep(1.4, 4., pen(vUv + shake, thick * (own ? .42 : .30) * clamp(5. / d, .3, 1.15)));
+  c = mix(c, c * c * vec3(.30, .16, .20) + vec3(.035, .012, .02), line * (own ? .95 : .7 * exp(-max(0., d - 4.) * .07)));
   #endif
   // Bright places spill over.
   vec3 spill = max(mist(vUv, 4.) - .62, 0.) * .35 + max(mist(vUv, 6.) - .5, 0.) * .4; c += spill * vec3(1., .85, .62);
   c *= mix(vec3(1.05, .98, .94), vec3(1.), smoothstep(0., .8, vUv.y)); 
   c = mix(c, vec3(1., .93, .7), flash);
   c *= 1. - .34 * pow(length(vUv - .5) * 1.25, 3.);
-  c = c / (1. + max(vec3(0.), c - .8) * .55); c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, own ? .98 : .82);
+  c = (c - .012) * 1.03; c = max(c, 0.) / (1. + max(vec3(0.), c - .8) * .55); c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, own ? .92 : .84);
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
