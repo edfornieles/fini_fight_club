@@ -9,20 +9,24 @@ const PACK = "https://github.com/edfornieles/finiboo-pack";
 export function MakePage() {
   return (
     <div className="make">
+      <img className="make__everyone" src="/make/everyone.webp" width={2400} height={795} alt="Hundreds of Finiboos in 3D, standing in rows: wizards, foxes, dragons, clouds, cooks, acorns and more." />
       <main className="make__main">
         <div className="make__top">
           <h1>What would you make?</h1>
-          <p>Here are the real Finiboos. Take them and build a game.</p>
+          <p>Here are all 1,038 Finiboos in 3D. Take them and build a game.</p>
         </div>
         <div className="make__more">
           <h2>In the pack</h2>
           <ul>
-            <li>1,038 Finiboos as 3D models, all on the same skeleton</li>
+            <li>1,038 Finiboos as 3D models, all on the same skeleton. Ask for any of them by name</li>
+            <li>A page for finding the one you want, turning it round and saving it</li>
             <li>108 moves, from a wave to a full dance, and every one works on every Finiboo</li>
             <li>Faces to swap, for every mood</li>
             <li>1,039 Finiboos as pictures, with everything that's on their cards</li>
             <li>Snack Rain, a small game that already works, for you to take apart</li>
           </ul>
+          <h2>Not making a web page?</h2>
+          <p className="make__whole">Everybody comes as ordinary GLB files for <a href={`${PACK}/archive/refs/heads/everyone.zip`}>Unity, Godot, Unreal and Blender</a>, 1.1 GB. There's a <a href={`${PACK}/archive/refs/heads/everyone-small.zip`}>smaller set for the web</a> too, 470 MB.</p>
           <h2>The deal</h2>
           <ul>
             <li>It's free, for games that are free to play. Say that the characters are Finiboo's.</li>

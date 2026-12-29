@@ -1,6 +1,7 @@
 /* /make: the words on one side, the download on the other with a few Finiboos looking over the top of it. */
 .make { background: var(--fb-club); color: #fff; font-family: var(--fb-font); }
 .make__main { display: grid; grid-template: "top apply" auto "more apply" 1fr / minmax(0, 1fr) minmax(0, 520px); column-gap: clamp(40px, 7vw, 140px); align-items: start; max-width: 1440px; margin: 0 auto; padding: 72px 40px 96px; }
+.make__everyone { display: block; width: 100%; height: clamp(230px, 30vw, 470px); object-fit: cover; }
 .make h1 { margin: 0; font-size: clamp(52px, 7.6vw, 128px); font-weight: 700; line-height: 0.88; letter-spacing: -0.045em; text-wrap: balance; }
 .make h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 .make p { margin: 0; text-wrap: pretty; }
@@ -43,6 +44,7 @@
 .make__main--submit .make__apply { display: grid; gap: 28px; }
 .make__more ol { display: grid; gap: 10px; max-width: 34em; margin: 14px 0 0; padding: 0 0 0 1.3em; list-style: decimal; }
 .make__more > p { margin-top: 32px; }
+.make__more > .make__whole { margin-top: 14px; max-width: 34em; }
 .make__more a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 /* The same buttons as in My Guys, with the new one at the front. */
 .make__games { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 16px; margin: 0; padding: 36px 0 0; list-style: none; }
