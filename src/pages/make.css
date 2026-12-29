@@ -80,3 +80,24 @@
 }
 /* The browser scrolls to a box that needs filling in: clear of the menu. */
 .make__form :is(input, textarea) { scroll-margin: 130px 0 90px; }
+
+/* /make/thing and /make/look */
+.make__stage { position: relative; height: 460px; overflow: hidden; border-radius: 28px; background: radial-gradient(circle at 50% 60%, #fff6d8, var(--fb-star) 78%); color: var(--fb-ink); touch-action: pan-y; }
+.make__drop { position: absolute; inset: 14px; display: grid; place-content: center; justify-items: center; gap: 6px; border: 3px dashed rgba(27, 20, 40, 0.35); border-radius: 18px; font-size: 20px; font-weight: 600; cursor: pointer; }
+.make__drop b { font-size: clamp(44px, 5vw, 76px); font-weight: 700; line-height: 0.95; letter-spacing: -0.045em; }
+.make__drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.make__drop:hover, .make__stage.is-over .make__drop, .make__drop:focus-within { border-color: var(--fb-ink); }
+.make__form small { color: var(--fb-quiet); font-size: 15px; font-weight: 500; }
+.make__form input[type="range"] { min-height: 32px !important; padding: 0 !important; background: none !important; accent-color: var(--fb-ink); }
+.make__tick a { text-decoration: underline; text-underline-offset: 3px; }
+.make__choices { display: flex; gap: 22px; }
+.make__look { box-sizing: border-box; min-height: 100vh; align-content: start; display: grid; gap: 36px; max-width: 1200px; margin: 0 auto; padding: 72px 40px 96px; }
+.make__look .make__entries { margin: 0; padding: 0; list-style: none; }
+.make__judge { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 20px; align-items: stretch; }
+.make__verdict { display: flex; flex-wrap: wrap; gap: 10px; }
+.make__verdict .fb-button { flex: 1 1 auto; }
+@media (max-width: 1000px) {
+  .make__stage { height: 340px; border-radius: 22px; }
+  .make__look { padding: 44px 20px 64px; }
+  .make__judge { grid-template-columns: minmax(0, 1fr); }
+}

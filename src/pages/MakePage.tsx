@@ -35,6 +35,7 @@ export function MakePage() {
             <li>Keep it right for players of 14.</li>
           </ul>
           <p>Already made something? <Link to="/make/submit">Show us your game</Link></p>
+          <p>Good at 3D? <Link to="/make/thing">Add something of yours to the pack</Link></p>
         </div>
         <div className="make__apply">
           <div className="make__crowd" aria-hidden="true">{[1004, 1095, 1034, 1068].map((id) => <img key={id} src={`/cards/${id}.webp`} alt="" />)}</div>

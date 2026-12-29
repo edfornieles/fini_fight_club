@@ -17,7 +17,7 @@ function VisitSwitch() {
 
 export function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy policy" updated="28 December 2026">
+    <PolicyPage title="Privacy policy" updated="29 December 2026">
       <PolicySection title="The short version">
         <p>If you make an account, Finiboo stores your name, your email address, your Finiboos and how you look after them. We don't show adverts, follow you around the web or sell your information. We count how many people visit and come back, without knowing who they are.</p>
         <p>Finiboo is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
@@ -70,6 +70,11 @@ export function PrivacyPage() {
         <p>We keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
       </PolicySection>
 
+      <PolicySection title="If you send us something you made in 3D">
+        <p>We keep the file, what you called it, its size and the made-up name you gave with your account, and what we wrote back. Before it's sent, your browser takes out the notes your 3D program left in it, and where and when any photos on it were taken.</p>
+        <p>Only you and we can see it, unless we say yes. Then the file, what it's called and the made-up name go into the developer pack, which is public and kept on GitHub. You can take it back on <Link to="/make/thing">the page you sent it from</Link>, and it comes out of the next version. We can't get back copies people already have. If you want it out of the pack, take it back before you delete your account.</p>
+      </PolicySection>
+
       <PolicySection title="Your location">
         <p>Finiboo only uses your location if you connect a Finiboo to the weather near you and your browser asks you to allow it. Roughly where you are, to about a kilometre, then goes to our server, which asks MET Norway, Norway's weather service, for the forecast. We don't save where you are, or tell MET Norway who is asking. You can type a city instead, or turn location off in your browser at any time.</p>
       </PolicySection>
@@ -77,7 +82,7 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games people send us, and the visit and app totals, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games and 3D things people send us, and the visit and app totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
