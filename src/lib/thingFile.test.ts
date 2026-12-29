@@ -28,6 +28,14 @@ describe("checking a 3D file somebody sends", () => {
     expect(new DataView(t.bytes).getUint32(8, true)).toBe(t.bytes.byteLength);
     expect(checkThing(t.bytes).triangles).toBe(10);
   });
+  it("drops the second picture a phone hides after the first, and keeps one that arrives in several passes", () => {
+    const passes = join(bytes(0xff, 0xd8), seg(0xc2, bytes(8, 0, 64, 0, 64, 3)), seg(0xda, bytes(1)), bytes(7, 0xff, 0, 8, 0xff, 0xd0, 9), seg(0xc4, bytes(0xff, 0xd9, 4)), seg(0xda, bytes(2)), bytes(5, 6, 0xff, 0xd9));
+    const same = (whole: Uint8Array, part: Uint8Array) => whole.some((_, i) => part.every((b, k) => whole[i + k] === b));
+    expect(same(new Uint8Array(checkThing(glb(undefined, passes)).bytes), passes)).toBe(true);
+    const t = checkThing(glb(undefined, join(passes, jpeg()))), said = new TextDecoder("latin1").decode(t.bytes);
+    expect(same(new Uint8Array(t.bytes), passes)).toBe(true);
+    expect(said).not.toContain("GPS");
+  });
   it("says what is wrong", () => {
     expect(() => checkThing(words("hello there, this is not a model").buffer)).toThrow(/isn't a GLB/);
     expect(() => checkThing(glb().slice(0, 60))).toThrow(/damaged/);

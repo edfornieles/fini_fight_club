@@ -77,15 +77,25 @@ function cleanPicture(p: Uint8Array): { bytes: Uint8Array; wide: number; tall: n
       for (let at = 8; at < p.length; ) {
         const long = v.getUint32(at) + 12, kind = String.fromCharCode(...p.subarray(at + 4, at + 8));
         if (kind === "IHDR") { wide = v.getUint32(at + 8); tall = v.getUint32(at + 12); }
-        if (!/^(tEXt|zTXt|iTXt|eXIf|tIME)$/.test(kind)) keep.push(p.subarray(at, at + long));
+        if (!/^(tEXt|zTXt|iTXt|eXIf|tIME|caBX)$/.test(kind)) keep.push(p.subarray(at, at + long));
         at += long;
         if (kind === "IEND") break;
       }
     } else if (v.getUint16(0) === 0xffd8) {
       keep.push(p.subarray(0, 2));
       for (let at = 2; at < p.length; ) {
-        const kind = v.getUint16(at), long = v.getUint16(at + 2) + 2;
-        if (kind === 0xffda) { keep.push(p.subarray(at)); break; }
+        const kind = v.getUint16(at);
+        // The end. Phones hide a second picture after it, with its own place and time.
+        if (kind === 0xffd9) { keep.push(p.subarray(at, at + 2)); break; }
+        const long = v.getUint16(at + 2) + 2;
+        if (kind === 0xffda) { // the picture itself, up to the next marker
+          let end = at + long;
+          while (end + 1 < p.length && !(p[end] === 0xff && p[end + 1] !== 0 && p[end + 1] !== 0xff && (p[end + 1] < 0xd0 || p[end + 1] > 0xd7))) end++;
+          if (end + 1 >= p.length) end = p.length;
+          keep.push(p.subarray(at, end));
+          at = end;
+          continue;
+        }
         if (kind >= 0xffc0 && kind <= 0xffcf && ![0xffc4, 0xffc8, 0xffcc].includes(kind)) { tall = v.getUint16(at + 5); wide = v.getUint16(at + 7); }
         // Everything a camera or a program adds about itself, except the two that change the colours.
         if (!((kind >= 0xffe1 && kind <= 0xffef && kind !== 0xffe2 && kind !== 0xffee) || kind === 0xfffe)) keep.push(p.subarray(at, at + long));
