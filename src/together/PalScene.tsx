@@ -151,7 +151,7 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
       <mesh ref={ring} visible={false}><torusGeometry args={[1.15, 0.03, 12, 80]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.75} /></mesh>
       <Tangle level={level} actor={actor} />
       <Bursts ref={burst} />
-      <Follow actor={actor} frame={frame} />
+      <Follow actor={actor} frame={frame} sunk={sunk} />
     </>
   );
 }
@@ -180,13 +180,13 @@ function Tangle({ level, actor }: { level: Level; actor: RefObject<ActorApi | nu
 }
 
 /** Keeps the speech bubble over its head. */
-function Follow({ actor, frame }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement> }) {
+function Follow({ actor, frame, sunk }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement>; sunk: RefObject<number> }) {
   const { camera, size } = useThree(), was = useRef("");
   useFrame(() => {
     const a = actor.current;
     if (!a || !frame.current || !a.paw("L", v)) return;
     a.top(v);
-    v.y = Math.max(v.y, a.crown());
+    v.y = Math.max(v.y, a.crown()) - (sunk.current ?? 0) * 0.55; // lower when it has sunk
     v.project(camera);
     const y = `${Math.round((1 - v.y) * 0.5 * size.height)}px`;
     if (was.current === y) return;

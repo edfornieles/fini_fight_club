@@ -1,7 +1,7 @@
 /* A shared Finiboo. The page is the home page's; only the sheet of things to do is new. */
-.pair__place { height: 100svh; }
-.pair__place::after { background: linear-gradient(180deg, transparent 52%, rgba(22, 18, 29, 0.62)); }
-.pair__place .home-says { min-height: calc(var(--head, 34%) - 14px - 88px); }
+.pair .pair__place { height: calc(100svh - 64px); min-height: 560px; }
+.pair .pair__place::after { background: linear-gradient(180deg, transparent 52%, rgba(22, 18, 29, 0.62)); }
+.pair .pair__place .home-says { min-height: calc(var(--head, 34%) - 14px - 88px); }
 .pair__sheet { position: absolute; z-index: 3; left: 50%; bottom: 28px; width: min(640px, calc(100% - 32px)); transform: translateX(-50%); display: grid; gap: 12px; color: #fff; }
 .pair__how { text-align: center; text-shadow: 0 1px 10px rgba(22, 18, 29, 0.75); }
 .pair__how h1 { margin: 0; display: flex; justify-content: center; align-items: baseline; gap: 10px; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; }
@@ -44,8 +44,8 @@
 .pal-part p { margin: 0; max-width: 30em; }
 .pal-part button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 @media (max-width: 820px) {
-  .pair__place { height: calc(100svh - 112px); min-height: 440px; }
-  .pair__place .home-says { min-height: calc(var(--head, 34%) - 14px - 68px); }
+  .pair .pair__place { height: calc(100svh - 112px); min-height: 440px; }
+  .pair .pair__place .home-says { min-height: calc(var(--head, 34%) - 14px - 68px); }
   .pair__sheet { bottom: 14px; gap: 8px; }
   .pair__rows { gap: 0 16px; }
   .pair__rows button { font-size: 15px; }
