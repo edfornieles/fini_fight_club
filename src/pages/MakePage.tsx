@@ -21,6 +21,7 @@ export function MakePage() {
             <li>1,038 Finiboos as 3D models, all on the same skeleton. Ask for any of them by name</li>
             <li>A page for finding the one you want, turning it round and saving it</li>
             <li>108 moves, from a wave to a full dance, and every one works on every Finiboo</li>
+            <li>85 things in 3D for them to eat, drive and find</li>
             <li>Faces to swap, for every mood</li>
             <li>1,039 Finiboos as pictures, with everything that's on their cards</li>
             <li>Snack Rain, a small game that already works, for you to take apart</li>
@@ -41,7 +42,7 @@ export function MakePage() {
             <img className="make__example" src="/make/snack-rain.jpg" width={1190} height={852} alt="Snack Rain on a phone. Twix, a Finiboo with a yellow mane, runs about a meadow catching acorns and potions and avoiding chillies." />
             <p>Catch the snacks. Mind the chillies. Then open the file and change whatever you like.</p>
             <a className="fb-button" href={`${PACK}/archive/refs/heads/main.zip`}>Download the pack</a>
-            <p className="make__small">About 75 MB, best on a computer. It comes from GitHub, where you can <a href={PACK}>look through it first</a> and read <a href={`${PACK}/blob/main/LICENSE.md`}>the rules</a>.</p>
+            <p className="make__small">About 80 MB, best on a computer. It comes from GitHub, where you can <a href={PACK}>look through it first</a> and read <a href={`${PACK}/blob/main/LICENSE.md`}>the rules</a>.</p>
           </div>
         </div>
       </main>

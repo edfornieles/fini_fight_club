@@ -28,6 +28,14 @@ const once = (key, get) => {
 };
 const json = (path) => once(path, async () => (await fetch(HERE + path)).json());
 const glb = (path) => once(path, () => loader.loadAsync(HERE + path));
+/** Everything in things/: food, race cars, stars, trees and more. */
+export const allThings = () => once("things", async () => (await fetch(HERE + "things.json")).json());
+/** A thing by its name or id, to put in your scene: `scene.add(await loadThing("Race car"))`. It stands on the floor. */
+export async function loadThing(who) {
+  const card = (await allThings()).find((t) => t.id === who || t.name.toLowerCase() === String(who).toLowerCase());
+  if (!card) throw new Error(`There's nothing called ${who}. Every name is in things.json.`);
+  return (await glb(card.model)).scene.clone();
+}
 const model = (path) => once(`model ${path}`, () => glb(path).catch(() => loader.loadAsync(ONLINE + path)));
 const picture = (path) => once(path, async () => { const i = new Image(); i.src = HERE + path; await i.decode(); return i; });
 

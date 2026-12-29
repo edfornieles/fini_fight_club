@@ -1,6 +1,6 @@
 # The rules
 
-The Finiboos, their moves, pictures, names and cards belong to Ed Fornieles Studios. You may use everything in this pack to make games, if you keep to these:
+The Finiboos, their moves, pictures, names, cards and things belong to Ed Fornieles Studios. You may use everything in this pack to make games, if you keep to these:
 
 1. **Your game is free.** Want to charge, sell anything in it or show adverts? Ask us first at help@fini.boo and wait for a yes in writing.
 2. **You give credit.** Put "Finiboo characters by Ed Fornieles Studios" where players can see it.
@@ -12,7 +12,7 @@ The Finiboos, their moves, pictures, names and cards belong to Ed Fornieles Stud
 
 Your game and your code are yours. The Finiboos stay ours, including new ones you make from them.
 
-`finiboo.js`, `game.js` and `index.html` are the exception: do whatever you like with that code, with or without Finiboos.
+`finiboo.js`, `game.js`, `everyone.js` and the two pages are the exception: do whatever you like with that code, with or without Finiboos.
 
 If you break these rules, you lose the right to use the pack. We can also ask you to stop for another good reason. You'd have 30 days to take the Finiboos out, or less if someone could be harmed.
 

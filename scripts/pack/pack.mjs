@@ -6,6 +6,7 @@
  *   npm run pack                          what's in the next version, and what's waiting for a mark
  *   npm run pack release "what's new"     number the next version (nothing is sent to anyone)
  *   npm run pack build <empty folder>     put the current version in a folder, for the finiboo-pack repo
+ *   node scripts/pack/things/make.mjs <that folder>   then add the library of 3D things, straight out of the site's scenes
  *
  * finiboo-pack has three branches. main is the pack, with the first 28 in 3D. everyone-small and everyone hold all of them, for the
  * web and for other programs. To make those again: cards.ts writes finiboos.json, the originals come from the model store,
@@ -75,7 +76,7 @@ if (command === "check") {
   mkdirSync(join(out, "rig"));
   renameSync(join(out, "MOVES.md"), join(out, "rig/README.md"));
   copy("blender/fini_rig.blend", "rig/fini_rig.blend");
-  for (const a of inside.filter((a) => !["cards", "everyone"].includes(a.kind))) {
+  for (const a of inside.filter((a) => !["cards", "everyone", "things"].includes(a.kind))) {
     mkdirSync(join(out, a.kind), { recursive: true });
     if (a.file) copyFileSync(join(ROOT, a.file), join(out, a.kind, basename(a.file)));
   }
