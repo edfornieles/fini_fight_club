@@ -9,7 +9,7 @@ jobs:
   film:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { part: ["a ?look=anime&ep=3 0,1 0.8", "b ?look=anime&ep=3 2,3 0.9", "c ?look=anime&ep=3 4,5 0.9", "d ?look=anime&ep=3 6,7 0.8", "e ?look=anime&ep=3 8,9 0.95", "f ?look=anime&ep=3 10 1.2"] } }
+    strategy: { fail-fast: false, matrix: { part: ["a ?look=anime&ep=3 1 0.9", "b ?look=anime&ep=3 2 0.6", "c ?look=anime&ep=3 3 0.9", "d ?look=anime&ep=3 5 0.9", "e ?look=anime&ep=3 6 0.8", "f ?look=anime&ep=3 9 0.95", "g ?look=anime&ep=3 10 1.2"] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
