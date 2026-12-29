@@ -1,6 +1,7 @@
 /** /make/look: the things people have sent, for whoever decides (library_lookers, migration 0055). Everyone else is told
  *  there's nothing here, and the database refuses them whatever this page shows. */
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { checkThing } from "../lib/thingFile";
 import { useAccount } from "../state/accountStore";
@@ -15,20 +16,26 @@ const SAID: Record<string, string> = { yes: "Yes", no: "No", change: "Asked for 
 
 export function LookPage() {
   const { email } = useAccount();
-  const [all, setAll] = useState<Waiting[] | null>(null), [open, setOpen] = useState<number | null>(null);
+  const [all, setAll] = useState<Waiting[] | "asking" | "refused" | "failed">("asking"), [open, setOpen] = useState<number | null>(null);
   const load = useCallback(async () => {
-    const { data } = email ? await supabase.rpc("library_waiting") : { data: null };
-    const list = data as Waiting[] | null;
+    // The account's name arrives a moment after the page does, so ask for the login itself.
+    if (!(await supabase.auth.getSession()).data.session) return setAll("refused");
+    const { data, error } = await supabase.rpc("library_waiting");
+    if (error) return setAll(error.code ? "refused" : "failed"); // no code: no answer came
+    const list = data as Waiting[];
     setAll(list);
-    setOpen(list?.find((w) => w.stage === "sent")?.id ?? null);
+    setOpen(list.find((w) => w.stage === "sent")?.id ?? null);
   }, [email]);
   useEffect(() => { void load(); }, [load]);
-  if (!all) return <div className="make"><main className="make__look"><h1>Nothing here</h1></main></div>;
+  if (all === "asking") return <div className="make"><main className="make__look" aria-busy="true" /></div>;
+  if (all === "refused") return <div className="make"><main className="make__look"><h1>Nothing here</h1></main></div>;
+  if (all === "failed") return <div className="make"><main className="make__look"><h1>That didn't load</h1><button type="button" className="fb-button" style={{ justifySelf: "start" }} onClick={() => void load()}>Try again</button></main></div>;
   const now = all.find((w) => w.id === open), left = all.filter((w) => w.stage === "sent").length;
   return (
     <div className="make">
       <main className="make__look">
-        <h1>{left ? `${left} to look at` : "All done"}</h1>
+        <h1>{left ? `${left} to look at` : all.length ? "All done" : "Nobody has sent anything yet"}</h1>
+        {!all.length && <p>Things people send from <Link to="/make/thing">Make a thing</Link> wait here for you to say yes or no.</p>}
         {now && <Look key={now.path} it={now} onDone={() => void load()} />}
         <ul className="make__entries">
           {all.filter((w) => w.id !== open).map((w) => (
