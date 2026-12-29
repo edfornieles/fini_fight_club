@@ -32,4 +32,6 @@
 .postcard-page p { margin: 0 0 20px; font-size: 19px; line-height: 1.4; }
 .postcard-page p.postcard-page__small { margin: 14px 0 0; font-size: 16px; }
 @media (max-width: 820px) { .postcard-page { align-content: flex-start; gap: 28px; padding-top: 28px; padding-bottom: 96px; } .postcard-page__card { width: min(340px, 88%, 47svh); } .postcard-page h1 { font-size: 32px; } .postcard-page p { margin-bottom: 16px; font-size: 17px; } }
+/* An invitation has things to press under it: a smaller card, so they show. */
+@media (max-width: 820px) { .postcard-page--ask { gap: 20px; padding-top: 20px; } .postcard-page--ask .postcard-page__card { width: min(300px, 78%, 38svh); } }
 @media (prefers-reduced-motion: reduce) { .postcard-new, .postcard-page__card { animation: none; } }

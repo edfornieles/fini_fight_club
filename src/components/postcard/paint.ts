@@ -90,7 +90,7 @@ function postmark(x: CanvasRenderingContext2D, c: Card) {
 /** Two boxes, and only one answer. Drawn by paw, so not quite square. */
 function boxes(x: CanvasRenderingContext2D, ticked: boolean) {
   x.save();
-  x.translate(66, 1338); x.rotate(-0.012);
+  x.translate(66, 1310); x.rotate(-0.012);
   x.strokeStyle = x.fillStyle = PEN; x.lineWidth = 5; x.lineJoin = x.lineCap = "round"; x.textAlign = "left"; x.textBaseline = "alphabetic";
   x.font = `600 62px ${HAND}`;
   let at = 0;
