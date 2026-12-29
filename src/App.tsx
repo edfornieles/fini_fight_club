@@ -17,6 +17,7 @@ const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const MemoryPage = lazy(() => import("./pages/MemoryPage").then(m => ({ default: m.MemoryPage })));
+const TogetherPage = lazy(() => import("./pages/TogetherPage").then(m => ({ default: m.TogetherPage })));
 const SendThingPage = lazy(() => import("./pages/SendThingPage").then(m => ({ default: m.SendThingPage })));
 const LookPage = lazy(() => import("./pages/LookPage").then(m => ({ default: m.LookPage })));
 const MakePage = lazy(() => import("./pages/MakePage").then(m => ({ default: m.MakePage })));
@@ -114,6 +115,7 @@ function MainApp() {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/memory" element={<MemoryPage />} />
+            <Route path="/together" element={<TogetherPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Pages that no longer exist: old links and bookmarks still land somewhere. */}
             {["/crypto/*", "/battle/*", "/claim"].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}
