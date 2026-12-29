@@ -5,10 +5,10 @@ import { face } from "../../../src/lib/sulks";
 import type { FaceExpression } from "../../../src/lib/finiFaceMood";
 
 export type V3 = [number, number, number];
-export const CAST = { scout: 1024, pippa: 3085, rival: 3079, bongo: 121, wags: 1083, head: 5083, lady: 3151, floss: 1207, pip: 1077, sunny: 1071, twiggy: 1 } as const;
+export const CAST = { scout: 1024, pippa: 3085, rival: 3079, bongo: 121, wags: 1083, regent: 7739, floss: 1207, pip: 1077, sunny: 1071, twiggy: 1, rivalB: 1133, rivalC: 6026, rivalD: 8144 } as const;
 export type Who = keyof typeof CAST;
 export type Place = "tower" | "hall" | "dining" | "dinner" | "class" | "study" | "gates" | "show";
-export type Thing = "hat" | "daisy" | "mask" | "glint" | "heart" | "petal" | "drop" | "envelope" | "sandwich" | "bag" | "lantern" | "tray" | "phone" | "bigphone" | "frame" | "pack" | "snack" | "paper" | "step" | "purse" | "key";
+export type Thing = "hat" | "daisy" | "mask" | "glint" | "heart" | "petal" | "envelope" | "sandwich" | "bag" | "lantern" | "tray" | "phone" | "bigphone" | "frame" | "pack" | "snack" | "paper" | "step" | "purse";
 export type Side = "L" | "R";
 export const F = {
   calm: face("own", "flat", "none"), smile: face("own", "own", "raised"), sly: face("own", "own", "flat"), shock: face("wide", "o", "raised"), brave: face("own", "own", "angry"), soft: face("own", "ooh", "worried"), sad: face("sad", "wavy", "worried"), joy: face("happy", "own", "raised"), hope: face("own", "own", "worried"), gulp: face("wide", "flat", "worried"), dream: face("closed", "own", "raised"), hearts: face("hearts", "own", "raised"),
@@ -16,7 +16,7 @@ export const F = {
 type Reach = { side: Side; when: [number, number]; way: V3 };
 /** `lean` bends forwards, `tip` sideways. `masked` puts on the hat, mask and cloak. `hatless`: when the hat blows off. `hold` is a thing in a paw, turned in the holder's own frame.
  *  `pin` moves the whole body so that a paw is exactly at a place, or in somebody else's paw. */
-export type Part = { at: V3; to?: V3; go?: [number, number]; turn: number; turnTo?: [number, number, number]; tip?: number; sway?: number; lean?: number; hop?: number; masked?: boolean; tall?: number; hatless?: number; clip?: string; from?: number; speed?: number; face: FaceExpression; then?: [number, FaceExpression][]; head?: [number, number, number, number]; nod?: number; reach?: Reach[]; hold?: { it: Thing; side: Side; turn?: V3; big?: number; until?: number }; pin?: { side: Side; to?: V3; who?: Who; hand?: Side; from?: number } };
+export type Part = { at: V3; to?: V3; go?: [number, number]; turn: number; turnTo?: [number, number, number]; tip?: number; sway?: number; lean?: number; hop?: number; masked?: boolean; hatless?: number; clip?: string; from?: number; speed?: number; face: FaceExpression; then?: [number, FaceExpression][]; head?: [number, number, number, number]; nod?: number; reach?: Reach[]; hold?: { it: Thing; side: Side; turn?: V3; big?: number; until?: number }; pin?: { side: Side; to?: V3; who?: Who; hand?: Side; from?: number } };
 export type Prop = { it: Thing; at: V3; to?: V3; go?: [number, number]; arc?: number; turn?: V3; spin?: V3; from?: number; until?: number; big?: number };
 /** `tint`: the two colours of the plain stage. `roll` tips the camera. `shake` rattles the picture. `sun`: where the light comes from. */
 export type Shot = { name: string; place: Place; long: number; cam: V3; camTo?: V3; look: V3; lookTo?: V3; fov: number; roll?: number; rollTo?: number; ease?: boolean; shake?: number; sun?: V3; parts: Partial<Record<Who, Part>>; things?: Prop[]; talk?: [Who, number, number][]; flash?: number; rain?: boolean; tint?: [string, string] };
