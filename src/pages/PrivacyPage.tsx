@@ -72,7 +72,7 @@ export function PrivacyPage() {
 
       <PolicySection title="If you send us something you made in 3D">
         <p>We keep the file, what you called it, its size and the made-up name you gave with your account, and what we wrote back. Before it's sent, your browser takes out the notes your 3D program left in it, and where and when any photos on it were taken.</p>
-        <p>Only you and we can see it, unless we say yes. Then the file, what it's called and the made-up name go into the developer pack, which is public and kept on GitHub. You can take it back on <Link to="/make/thing">the page you sent it from</Link>, and it comes out of the next version. We can't get back copies people already have. If you want it out of the pack, take it back before you delete your account.</p>
+        <p>Only you and we can see it, unless we say yes. Then the file, what it's called and the made-up name go into the developer pack, which is public and kept on GitHub. You can take it back on <Link to="/make/thing">the page you sent it from</Link>, and it comes out of the next version. We can't get back copies people already have. It comes out if you delete your account too.</p>
       </PolicySection>
 
       <PolicySection title="Your location">

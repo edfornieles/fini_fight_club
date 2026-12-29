@@ -53,4 +53,5 @@ await send(file(4)); await q("select library_take_back($1)", [(await mine())[1].
 for (let i = 5; i < 44; i++) await put(`${a}/${file(i)}.glb`); await assert.rejects(put(`${a}/${file(60)}.glb`), "forty files at most");
 for (let i = 5; i < 34; i++) await send(file(i)); await assert.rejects(send(file(34)), /thirty/);
 await db.exec("reset role"); await q("delete from auth.users where id=$1", [a]); assert.equal((await q("select * from library_entries")).length, 0);
+assert.deepEqual((await q("select file, name from library_gone")), [{ file: file(3), name: "Toast" }]); await as("authenticated", b); await assert.rejects(q("select * from library_gone"));
 console.log("Library checks passed: private files, only lookers decide, a yes is for the file that was seen, a file can't be swapped, makers can take theirs back.");
