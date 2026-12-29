@@ -12,7 +12,9 @@ import mouth from "./faces/mouth.png";
 
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.5/")).setMeshoptDecoder(typeof MeshoptDecoder === "function" ? MeshoptDecoder() : MeshoptDecoder), kept = new Map();
 const once = (key, get) => { if (!kept.has(key)) kept.set(key, get().catch((e) => { kept.delete(key); throw e; })); return kept.get(key); };
-const glb = (url) => once(url, () => loader.loadAsync(url));
+// The store sometimes gives no answer the first time, so ask up to three times.
+const ask = (url, left = 2) => loader.loadAsync(url).catch(async (e) => { if (!left) throw e; await new Promise((done) => setTimeout(done, 700)); return ask(url, left - 1); });
+const glb = (url) => once(url, () => ask(url));
 const MOVE = { breathe: "fin_custom_breathe", throw: "fin_custom_catch_throw", hello: "fin_happy_jumpwave", cry: "fin_raincrying", mope: "fin_mope", dance: "fin_dance" };
 const picture = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; }, sheets = {};
 const drawn = Promise.all(Object.entries({ brows, eyes, mouth }).map(async ([part, src]) => { sheets[part] = await picture(src); }));
