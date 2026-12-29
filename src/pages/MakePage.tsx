@@ -35,7 +35,6 @@ export function MakePage() {
             <li>Keep it right for players of 14.</li>
           </ul>
           <p>Already made something? <Link to="/make/submit">Show us your game</Link></p>
-          <p>Good at 3D? <Link to="/make/thing">Add something of yours to the pack</Link></p>
         </div>
         <div className="make__apply">
           <div className="make__crowd" aria-hidden="true">{[1004, 1095, 1034, 1068].map((id) => <img key={id} src={`/cards/${id}.webp`} alt="" />)}</div>
@@ -45,6 +44,12 @@ export function MakePage() {
             <a className="fb-button" href={`${PACK}/archive/refs/heads/main.zip`}>Download the pack</a>
             <p className="make__small">About 80 MB, best on a computer. It comes from GitHub, where you can <a href={PACK}>look through it first</a> and read <a href={`${PACK}/blob/main/LICENSE.md`}>the rules</a>.</p>
           </div>
+          <section className="make__add">
+            <div className="make__props" aria-hidden="true">{["star-screaming", "picnic", "chestnut", "car-racer"].map((t) => <img key={t} src={`/make/things/${t}.webp`} width={384} height={384} alt="" />)}</div>
+            <h2>Make a thing</h2>
+            <p>Good at 3D? Send us a snack, a car, a very small sofa. If it goes in the pack, every Finiboo game can use it, and it has your name on it.</p>
+            <Link className="fb-button" to="/make/thing">Add yours</Link>
+          </section>
         </div>
       </main>
       <FooterSection />

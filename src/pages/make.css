@@ -41,6 +41,15 @@
   .make__crowd img { height: 146px; margin-bottom: -20px; }
 }
 
+/* Where people add their own, under the download. */
+.make__add { display: grid; gap: 16px; margin-top: 112px; padding: 0 32px 32px; border-radius: var(--fb-radius); background: var(--fb-star); color: var(--fb-ink); font-size: 18px; font-weight: 500; line-height: 1.4; }
+.make__add h2 { font-size: clamp(44px, 4.4vw, 64px); line-height: 0.92; letter-spacing: -0.045em; }
+.make__add .fb-button { min-height: 56px; margin-top: 4px; font-size: 19px; }
+.make__add .fb-button:hover { background: #fff; }
+.make__props { display: grid; grid-template-columns: repeat(4, 1fr); margin: -88px -10px -14px; }
+.make__props img { display: block; width: 136%; height: auto; margin-left: -18%; }
+@media (max-width: 1000px) { .make__add { margin-top: 84px; padding: 0 18px 24px; } .make__props { margin: -62px -4px -8px; } }
+
 /* /make/submit */
 .make__main--submit { grid-template: "top apply" auto "more apply" 1fr / minmax(0, 5fr) minmax(0, 6fr); }
 .make__main--submit .make__apply { display: grid; gap: 28px; }
