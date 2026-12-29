@@ -11,7 +11,7 @@ import "../../styles/finiboo.css";
 export function InviteArrives({ fini, yes = false, children }: { fini: number; yes?: boolean; children?: ReactNode }) {
   const card = inviteOf(fini, yes), known = roster.some((f) => f.tokenId === fini), name = known ? nameOn(card) : "this Finiboo";
   return (
-    <main className="postcard-page" style={{ "--fb-theirs": known ? colourOf(card) : undefined } as CSSProperties}>
+    <main className="postcard-page postcard-page--ask" style={{ "--fb-theirs": known ? colourOf(card) : undefined } as CSSProperties}>
       {known && <div className="postcard-page__card"><PostcardView card={card} /></div>}
       <section>
         <h1>Will you help look after {name}?</h1>
