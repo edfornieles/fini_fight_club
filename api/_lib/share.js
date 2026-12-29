@@ -3,7 +3,7 @@
  * Vercel does not bundle these. src/game/dojo/shareLinks.test.ts keeps the
  * list in step with the game's roster.
  */
-import { GEN_ONE } from "./genOne.js";
+import { GEN_ONE, NEW_SPECIALS } from "./genOne.js";
 
 /** The first thirty: tokenId → [name, a line for Fini of the day] */
 export const FINIS = {
@@ -43,7 +43,7 @@ const TEAM =
   /^v1(?:[.~]\d{1,4}\.[1-9]\d?\.[1-9]\d?\.[a-z_]{1,24}\.[123]\.(?:-|[a-z_]{1,24})){3}$/;
 
 /** What anyone in the game is called, or undefined. */
-export const nameOf = (id) => (Object.hasOwn(FINIS, id) ? FINIS[id][0] : Object.hasOwn(GEN_ONE, id) ? GEN_ONE[id] : undefined);
+export const nameOf = (id) => (Object.hasOwn(FINIS, id) ? FINIS[id][0] : Object.hasOwn(GEN_ONE, id) ? GEN_ONE[id] : Object.hasOwn(NEW_SPECIALS, id) ? NEW_SPECIALS[id] : undefined);
 
 /** Three different Finis we have pictures of, or null. */
 export function trio(ids) {

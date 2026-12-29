@@ -25,6 +25,12 @@ public class TripsTest {
         assertEquals(Trips.HOME, Trips.now(1077, MET + 30, MET, MET / 1440).state);
     }
 
+    @Test public void theFirstOneCanBeLate() {
+        int late = Trips.minute(LocalDateTime.of(2026, 12, 1, 23, 10));
+        assertEquals("23:20", Trips.clock(Trips.now(1077, late, late, 0).leaves));
+        assertEquals(late / 1440 + 1, Trips.now(1077, late + 30, late + 30, 0).day); // no time left today
+    }
+
     @Test public void noneBeforeYouMeetAndTheWidgetWakesForTheNext() {
         assertEquals(0, Trips.now(1077, MET, 0, 0).next(MET));
         for (int now = MET; now < MET + 5000; now += 37) {

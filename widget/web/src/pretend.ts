@@ -39,6 +39,10 @@ const DAILY: Record<string, News[]> = {
     { mood: "happy", pose: "up", subject: "Example", headline: "Up 1.4% today", detail: "£3.80 a share", say: "It's growing! I've been watering it.", series: [3, 3.2, 3.1, 3.5, 3.4, 3.7, 3.8] },
     { mood: "sad", pose: "down", subject: "Example", headline: "Down 1.9% today", detail: "£3.73 a share", say: "It went down a bit. I'm holding its head up.", series: [3.9, 3.8, 3.85, 3.8, 3.78, 3.75, 3.73] },
   ],
+  coin: [
+    { mood: "happy", pose: "up", subject: "Bitcoin", headline: "Up 2.1% today", detail: "One costs $1,021.00", say: "It's growing! I've been watering it.", series: [960, 985, 970, 990, 1005, 1000, 1021] },
+    { mood: "poorly", pose: "bigdown", subject: "Bitcoin", headline: "Down 7.4% today", detail: "One costs $945.50", say: "It's all blowing about. I'm holding on to our flower.", series: [985, 970, 990, 1005, 1000, 1021, 945.5] },
+  ],
   investments: [
     { mood: "thrilled", pose: "bigup", subject: "Your investments", headline: "Up 3.6% today", detail: "Biggest move: Example, up 5.0%", say: "Look at it GO! It's taller than me!", series: [90, 92, 91, 97, 99, 98, 104] },
     { mood: "calm", pose: "level", subject: "Your investments", headline: "Level today", detail: "Biggest move: Example, up 0.2%", say: "Nothing's happening. I quite like that.", series: [104, 103.8, 104, 104.1, 103.9, 104, 104.1] },
@@ -82,7 +86,8 @@ export const MARKETS: Record<string, News> = {
   Up: owned("happy", "up", "Up 1.0% today", "It's growing! I've been watering it.", [96, 98, 97, 99, 98, 100, 101]),
   Level: owned("calm", "level", "Flat today", "Nothing's happening. I quite like that.", [97.2, 97, 97.3, 97.1, 97.2, 97.3, 97.3]),
   Down: owned("sad", "down", "Down 1.3% today", "It went down a bit. I'm holding its head up.", [98, 97, 99, 98, 99, 98, 96.7]),
-  "Way down": owned("poorly", "bigdown", "Down 5.1% today", "It's all blowing about. I'm holding on to our flower.", [98, 97, 99, 98, 99, 98, 93]),
+  "Way down": owned("poorly", "bigdown", "Down 3.4% today", "It's all blowing about. I'm holding on to our flower.", [98, 97, 99, 98, 99, 98, 94.7]),
+  "A huge loss": owned("poorly", "tears", "Down 8.2% today", "That was a big one. I had a little cry. Sit with me a minute?", [98, 97, 99, 98, 99, 98, 90]),
   "Up at last": owned("happy", "rebound", "Up 1.5% today", "It's UP again! After 5 days of down!", [99, 97, 95.5, 94, 93, 92, 93.4]),
   "All over the place": owned("calm", "swing", "Down 1.9% today", "Up, down, up, down. I feel a bit seasick.", [98, 102, 97, 103, 96, 102, 100]),
   "Market shut": owned("calm", "shut", "Up 1.0% on Friday", "The market's shut. The flowers are having a lie-in.", [96, 98, 97, 99, 98, 100, 101]),

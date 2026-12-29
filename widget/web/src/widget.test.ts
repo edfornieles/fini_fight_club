@@ -106,7 +106,7 @@ describe("the widget's world", () => {
   const world = java("World"), desk = readFileSync(new URL("./Desk.tsx", import.meta.url), "utf8"), lists = (s: string) => [...s.matchAll(/(clear\|cloud[\w|]+|bigup\|[\w|]+)/g)].map((m) => m[1]);
   it("has a photograph for every place, weather and money day, at every time of day", () => {
     const [skies, money] = lists(world).map((s) => s.split("|")), names = ["meadow", "pitch", "garden", "den", "party", ...skies.map((s) => `meadow-${s}`), ...money.map((m) => `garden-${m}`)];
-    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`flower-${i}`, `flower-${i}-sad`])];
+    const files = [...names.flatMap((n) => ["day", "dusk", "night"].map((p) => `${n}-${p}`)), ...["up", "shut", "down", "bigdown"].flatMap((m) => [0, 1, 2, 3, 4].map((i) => `flower-${m}-${i}`))];
     for (const f of files) expect(existsSync(new URL(`../public/worlds/${f}.webp`, import.meta.url)), f).toBe(true);
   });
   it("is lit and laid out the same in the simulated phone", () => {
@@ -141,6 +141,11 @@ describe("outings", () => {
     const met = trips.minuteOf(new Date(2026, 11, 1, 13, 0));
     expect(Array.from({ length: 87 }, (_, i) => code[trips.tripNow(1077, met + i * 50, met, i > 40 ? Math.floor(met / 1440) + 1 : 0).state]).join("")).toBe(states);
   });
+  it("start on the first day, even late", () => {
+    const late = trips.minuteOf(new Date(2026, 11, 1, 23, 10)), first = trips.outing(1077, Math.floor(late / 1440), late)!;
+    expect(trips.clockTime(first.leaves)).toBe("23:20");
+    expect(trips.outing(1077, Math.floor(late / 1440), late + 30)).toBeNull();
+  });
   it("find all thirty things, never the same one twice, from any link", () => {
     for (const source of SOURCES) {
       const owned: import("./trips").FindId[] = [];
@@ -148,6 +153,19 @@ describe("outings", () => {
       expect(new Set(owned).size).toBe(30);
       expect(trips.chooseFind(owned, source.id, "", 31)).toBeNull();
     }
+  });
+});
+
+describe("each sport", () => {
+  it("has its own ball in every picture that has one", async () => {
+    const { withBall } = await import("./props"), others = ["gridiron", "basketball", "baseball", "hockey"];
+    for (const sport of others) {
+      for (const pose of ["match", "matchday", "rest"]) expect(posesOf("football", sport)).toContain(withBall(pose, sport));
+      for (const pose of posesOf("football", sport)) { expect(pose).toMatch(/^[a-z]{1,20}$/); expect(POSES[pose].props).not.toContain("football"); }
+    }
+    expect(withBall("match", "soccer")).toBe("match");
+    expect(withBall("win", "hockey")).toBe("win");
+    expect(posesOf("football")).toContain("match");
   });
 });
 

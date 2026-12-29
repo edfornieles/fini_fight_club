@@ -46,6 +46,32 @@ jobs:
           name: fini-widget
           path: widget/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      # The release version, with only what a store lets us offer (OFFERED in sources.ts). Signed with the test key here, to try it on a phone.
+      - run: npm run widget:build
+        env: { STORE: 1 }
+      - run: gradle -p widget/android assembleRelease
+        env: { FINI_KEYSTORE: /home/runner/.android/debug.keystore, FINI_KEYSTORE_PASSWORD: android, FINI_KEY_ALIAS: androiddebugkey, FINI_KEY_PASSWORD: android }
+      - uses: actions/upload-artifact@v4
+        with: { name: release-check, path: widget/android/app/build/outputs/apk/release/app-release.apk, if-no-files-found: error }
+      # The store's page in a version the phone test can see into. It never counts anyone. This is the one that gets the full test.
+      - run: ANDROID_USER_HOME="$HOME/.android" gradle -p widget/android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: store-check, path: widget/android/app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error }
+      # What Google Play takes. The secret FINI_UPLOAD_KEY is "password:key file in base64" (../widget/README.md). Without it the bundle is unsigned, which only shows that it builds.
+      - id: bundle
+        run: |
+          if [ -n "$FINI_UPLOAD_KEY" ]; then
+            printf %s "${FINI_UPLOAD_KEY#*:}" | base64 -d > "$RUNNER_TEMP/upload.p12"
+            export FINI_KEYSTORE="$RUNNER_TEMP/upload.p12" FINI_KEYSTORE_PASSWORD="${FINI_UPLOAD_KEY%%:*}" FINI_KEY_PASSWORD="${FINI_UPLOAD_KEY%%:*}" FINI_KEY_ALIAS=upload
+          fi
+          gradle -p widget/android bundleRelease
+          rm -f "$RUNNER_TEMP/upload.p12"
+          ls -l widget/android/app/build/outputs/bundle/release/
+          if [ -n "$FINI_UPLOAD_KEY" ]; then jarsigner -verify widget/android/app/build/outputs/bundle/release/app-release.aab | grep "jar verified"; echo signed=yes >> "$GITHUB_OUTPUT"; fi
+        env: { FINI_UPLOAD_KEY: "${{ secrets.FINI_UPLOAD_KEY }}" }
+      - if: steps.bundle.outputs.signed == 'yes'
+        uses: actions/upload-artifact@v4
+        with: { name: finiboo-for-google-play, path: widget/android/app/build/outputs/bundle/release/app-release.aab, if-no-files-found: error }
       # The same app as one web page, to open on a computer straight from the run.
       - run: npm run widget:laptop
       - uses: actions/upload-artifact@v7
@@ -53,17 +79,18 @@ jobs:
   phone:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with: { name: fini-widget, path: /tmp/apk }
+        with: { name: store-check, path: /tmp/apk }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           which convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      # It waits a minute first: Google's own services restart just after a phone starts, and Android closes any app that was using them.
       # swangle, not swiftshader_indirect: that one's old translator crashes the whole emulator (signal 11) when a 3D scene opens.
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -75,11 +102,43 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: (adb logcat -v time > /tmp/phone-log.txt 2>&1 &) ; adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
+          script: (adb logcat -v time > /tmp/phone-log.txt 2>&1 &) ; sleep 60 ; adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots
       - if: failure()
         run: |
+          grep -F boo.fini /tmp/phone-log.txt | grep -v AppsFilter | cut -c1-260 | head -80
           free -m; df -h / /tmp /dev/shm; sudo dmesg | tail -25; ls -la /home/runner/.android/avd/*.avd | head -30
           grep -iE "lowmemorykiller|lmkd|chromium|renderer|tombstone|DEBUG|WebView|has died|boo.fini" /tmp/phone-log.txt | grep -v AppsFilter | tail -60 | cut -c1-260; tail -40 /tmp/phone-log.txt | cut -c1-240; coredumpctl info --no-pager 2>&1 | cut -c1-200 | head -60 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fini-widget-pictures, path: widget/shots }
+  # Android 16, whose back button works differently. Quick: it opens the app, looks around and goes back.
+  sixteen:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: fini-widget, path: /tmp/apk }
+      - uses: actions/download-artifact@v4
+        with: { name: release-check, path: /tmp/release }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: sleep 60 ; adb install -r /tmp/apk/app-debug.apk && node widget/scripts/phone.mjs widget/shots quick && sh widget/scripts/release.sh /tmp/release/app-release.apk widget/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-16-pictures, path: widget/shots }

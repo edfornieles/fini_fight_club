@@ -1,15 +1,11 @@
 /** Your other Finis drop in on the one you are with, in the app, now and then. Never on the widget: that is only ever your own. */
 import { byId } from "./game";
+import { mix } from "./mix";
 
 export type Bond = 0 | 1 | 2 | 3;
 export const FAMILY = 0, PALS = 1, RIVALS = 2, SHY = 3;
 
-export function mix(a: number, b: number, c: number) {
-  let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791);
-  h ^= h >>> 13;
-  h = Math.imul(h, 0x5bd1e995);
-  return (h ^ (h >>> 15)) & 0x7fffffff;
-}
+export { mix };
 /** Which half hour this is, by the clock on the wall. */
 export const slot = (now: Date) => Math.floor((now.getTime() / 60_000 - now.getTimezoneOffset()) / 30);
 /** Mostly it is just the two of you. Now and then, about one half hour in seven, somebody drops in. Nobody calls at night. */

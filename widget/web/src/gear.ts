@@ -26,7 +26,7 @@ const puck = () => group([0, 0, 0], m(new CylinderGeometry(0.135, 0.135, 0.075, 
 
 export type Gear = { ball: () => Object3D; /** Half its height, lying still. */ low: number; tool?: () => Object3D };
 export const GEAR: Record<Sport, Gear> = {
-  soccer: { ball: football, low: 0.17 },
+  soccer: { ball: () => football(), low: 0.17 },
   gridiron: { ball: pigskin, low: 0.147 },
   basketball: { ball: basketball, low: 0.24 },
   // Both held at the bottom, and pointing up.

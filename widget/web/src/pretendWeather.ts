@@ -2,17 +2,15 @@
 import { clock } from "./clock";
 import { type Forecast, FORECAST, type Look, places } from "./forecast";
 import type { Spell } from "./life";
+import { type Daily, skyOf, spellOf } from "./spell";
 import type { Config, Reading, Suggestion } from "./native";
 import { desk, SKIES } from "./pretend";
 import { partAt } from "../../../src/lib/dayparts";
 
-const PAST = 60, ENOUGH = 5;
+const PAST = 60;
 export const spotOf = (c?: Config) => { const [lat, lng] = (c?.value ?? "").split(",").map((v) => (v.trim() ? Number(v) : NaN)); return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null; };
 export const livePlaces = (q: string, look: Look): Promise<Suggestion[]> => (q.trim().length < 2 ? Promise.resolve([]) : places(q.trim(), look, 6).then((all) => all.map((p) => ({ value: p.at, label: p.name, detail: p.where }))));
 
-type Daily = { weather_code: number[]; temperature_2m_max: number[]; precipitation_sum: (number | null)[]; snowfall_sum: number[]; sunshine_duration: number[]; daylight_duration: number[] };
-/** Sources.sky */
-const skyOf = (code: number) => (code >= 95 ? "storm" : (code >= 71 && code <= 77) || code === 85 || code === 86 ? "snow" : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? "rain" : code === 45 || code === 48 ? "fog" : code === 2 || code === 3 ? "cloud" : "clear");
 const NEXT: Record<string, string> = { storm: "storms" };
 const BASE: Record<string, Pick<Reading, "mood" | "pose" | "say" | "headline">> = {
   storm: { headline: "Stormy", pose: "storm", mood: "poorly", say: "There's a storm. Hold my paw." },
@@ -47,31 +45,6 @@ function remember(r: Reading, [kind, days]: [Spell, number]) {
   else if (kind === "over") Object.assign(r, { mood: "thrilled", say: wet ? "RAIN! At last! The flowers are cheering!" : "Is that... the SUN? I'd forgotten its face!" });
   else if (kind === "first") Object.assign(r, { mood: "thrilled", say: "The first snow! It's here! Boots! BOOTS!" });
 }
-/** Spell.of */
-export function spellOf(d: Daily, today: number, sky: string): [Spell, number] {
-  const now = { rain: "r", snow: "s", clear: "c" }[sky], none: [Spell, number] = ["", 0];
-  const day = (i: number) => (i < 0 || d.precipitation_sum[i] == null ? "?" : d.snowfall_sum[i] >= 1 ? "s" : d.precipitation_sum[i]! >= 2 ? "r" : d.sunshine_duration[i] >= 0.55 * d.daylight_duration[i] ? "c" : "o");
-  if (!now || today < 14 || day(today) === "?") return none;
-  let past = ""; // yesterday first
-  for (let i = today - 1; i >= 0 && day(i) !== "?"; i--) past += day(i);
-  if (past.length < 14) return none;
-  const count = (k: string) => past.split(k).length - 1, run = (k: string, from: number) => { let n = 0; while (past[from + n] === k) n++; return n; };
-  const tiring = (k: string) => { const share = count(k) / past.length; return share >= 1 ? Infinity : Math.max(ENOUGH, 2.5 / (1 - share)); };
-  const since = (k: string) => (past.includes(k) ? past.indexOf(k) : past.length);
-  const same = run(now, 0);
-  if (same > 0) return same + 1 >= tiring(now) ? ["long", same + 1] : none;
-  if (now === "s") return past.includes("s") ? none : ["first", 0];
-  const all = day(today), gap = past[0] === "o" ? 1 : 0;
-  if (now === "c") {
-    if (all !== "c" && all !== "o") return none;
-    const wet = run("r", gap), dull = since("c");
-    if (wet >= tiring("r")) return ["rainbow", wet];
-    return dull >= Math.min(20, Math.max(ENOUGH, 2.5 * past.length / (1 + count("c")))) ? ["over", dull] : none;
-  }
-  const dry = since("r");
-  return run("c", gap) >= tiring("c") || dry >= Math.min(20, Math.max(10, (2.5 * past.length) / (1 + count("r")))) ? ["over", dry] : none;
-}
-
 /** So the chat agrees with what is on the screen: the weather chosen beside the phone lasts from now until midnight, and jumping ahead in time moves "now" along the forecast. On a real phone neither happens. */
 export function asPretended(f: Forecast): Forecast {
   const now = clock().getTime(), sky = SKIES[desk.sky], h = f.hourly;

@@ -148,11 +148,11 @@ public class FiniWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.name, away ? name + " is out" : r != null && !r.subject.isEmpty() ? name + " · " + r.subject : town.isEmpty() ? name : name + " · " + link.optJSONObject("config").optString("label"));
         v.setTextViewText(R.id.headline, r == null ? "Having a look" : r.headline);
         v.setTextViewText(R.id.detail, r == null ? "" : r.detail);
-        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : r.say);
+        v.setTextViewText(R.id.say, line != null ? line : told != null ? told : r == null ? "Ooh. Let me look." : pose(r, hour).equals("asleep") ? "Zzz." : r.say);
 
         String pose = doing != null ? doing : warn ? pose(r, hour) : away || packing ? "packed" : parcel ? "parcel" : r == null ? "calm" : pose(r, hour);
         String phase = Sun.painting(Sun.part(now, store.town(link))), scene = World.scene(source, r), air = store.still() ? "" : World.air(scene, phase);
-        List<Bitmap> frames = World.lit(store.frames(fini, pose, frameSize(c, w, h, large ? 420 : 340), 8), World.light(scene, phase));
+        List<Bitmap> frames = World.lit(store.frames(fini, World.withBall(pose, r), frameSize(c, w, h, large ? 420 : 340), 8), World.light(scene, phase));
         v.removeAllViews(R.id.fini);
         int n = frames.size();
         for (int i = 0; i < Math.max(n, 2 * n - 2); i++) { // forwards, then back, so the loop never jumps
@@ -172,6 +172,13 @@ public class FiniWidget extends AppWidgetProvider {
         }
         v.setInt(R.id.air, "setFlipInterval", air.equals("rain") ? 150 : 300);
 
+        // Both ask for this wherever their numbers are.
+        String by = r == null || !r.problem.isEmpty() ? "" : source.equals("coin") ? "https://www.coinlore.com/" : r.game != null ? "https://sportscore.com/" : "";
+        v.setViewVisibility(R.id.credit, by.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!by.isEmpty()) {
+            v.setTextViewText(R.id.credit, c.getString(source.equals("coin") ? R.string.coins_by : R.string.scores_by));
+            v.setOnClickPendingIntent(R.id.credit, PendingIntent.getActivity(c, 0, new Intent(Intent.ACTION_VIEW, Uri.parse(by)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
         v.setOnClickPendingIntent(R.id.fini, send(c, STROKE, id, 0));
         v.setOnClickPendingIntent(R.id.feed, send(c, FEED, id, 0));
         v.setOnClickPendingIntent(R.id.menu, send(c, MENU, id, 0));

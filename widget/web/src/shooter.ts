@@ -1,5 +1,6 @@
 /** Takes the widget's pictures. Home screen widgets can't show 3D, so each Fini poses here, a few frames per pose,
  *  while you're doing something else. */
+import { sunlit } from "../../../src/lib/finiToon";
 import { AnimationMixer, Box3, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3 } from "three";
 import { LOOP } from "./clips";
 import { type FaceName, finiBody, measure, move, wear } from "./models";
@@ -27,7 +28,7 @@ async function giveWay(took: number) {
 }
 let queue: Promise<void> = Promise.resolve(), asked = 0;
 
-export type Sitter = { fini: number; source: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
+export type Sitter = { fini: number; source: string; /** What its team plays. */ sport?: string; now?: string; /** Goes on outings, so it needs a suitcase and a parcel. */ travels?: boolean };
 /** Whose models are on this phone. Asks the app (MainActivity.java); anywhere else, everybody's are. */
 const here = () => fetch("/here.json").then((r) => (r.ok ? (r.json() as Promise<number[]>) : null)).then((ids) => ids && new Set(ids)).catch(() => null);
 /** Photographs these Finis in order, skipping any already done. The first two are the ones being looked at and the favourite:
@@ -36,13 +37,13 @@ const here = () => fetch("/here.json").then((r) => (r.ok ? (r.json() as Promise<
 export function photograph(sitters: Sitter[], onDone?: () => void) {
   const mine = ++asked, stop = () => mine !== asked;
   queue = queue.then(async () => {
-    const shots = ({ source, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...(travels ? TRAVEL : []), ...ALWAYS, ...posesOf(source)])] as Shot[];
+    const shots = ({ source, sport, now, travels }: Sitter) => [...new Set([...(now && isPose(now) ? [now] : []), "happy", ...(travels ? TRAVEL : []), ...ALWAYS, ...posesOf(source, sport)])] as Shot[];
     // Everyone gets one good picture before anyone gets a whole album.
     const kept = await here();
     sitters = sitters.filter((s, i) => i < 2 || !kept || kept.has(s.fini));
     const rounds = [...sitters.map((s) => ({ ...s, take: shots(s).slice(0, 2) })), ...sitters.map((s) => ({ ...s, take: shots(s) }))];
     for (const { fini, take } of rounds) {
-      const todo = take.filter((s) => framesTaken(fini, s) < FRAMES);
+      const todo = take.filter((s) => framesTaken(fini, s) < FRAMES || !taken.has(`${fini}/${s}`));
       if (stop()) return;
       if (!todo.length) continue;
       await studio();
@@ -51,6 +52,14 @@ export function photograph(sitters: Sitter[], onDone?: () => void) {
     }
   });
   return queue;
+}
+
+/** Raise this when the pictures should look different. Phones take theirs again, and show the old ones until each new one is ready. */
+const LOOK = "3", SEEN = "look";
+const taken = new Set<string>((() => { try { const k = JSON.parse(localStorage.getItem(SEEN) ?? "{}"); return k.look === LOOK ? k.taken : []; } catch { return []; } })());
+function took(fini: number, shot: Shot) {
+  taken.add(`${fini}/${shot}`);
+  try { localStorage.setItem(SEEN, JSON.stringify({ look: LOOK, taken: [...taken] })); } catch { /* it takes them again next time */ }
 }
 
 async function album(fini: number, shots: Shot[], stop: () => boolean) {
@@ -64,6 +73,7 @@ async function album(fini: number, shots: Shot[], stop: () => boolean) {
       await call("frame", { fini, mood: shot, i, data: await base64(blob) });
       await giveWay(performance.now() - began);
     }
+    took(fini, shot);
   }
 }
 
@@ -120,7 +130,14 @@ export async function sitting(fini: number) {
       mixer.setTime(loop.from + (loop.length * i) / FRAMES);
       body.rotation.y = turn;
       things?.tick(i / FRAMES, i / FRAMES);
-      return snap(scene, cam, SIZE);
+      // The widget colours its pictures for the hour, so they are all taken in the same daylight.
+      const { sun, sunColour, grass } = sunlit, was = [sun.value, grass.value], colour = sunColour.value.getHex();
+      [sun.value, grass.value] = [0.85, 0.5];
+      sunColour.value.set("#ffe2a0");
+      const photo = snap(scene, cam, SIZE);
+      [sun.value, grass.value] = was;
+      sunColour.value.setHex(colour);
+      return photo;
     },
   };
 }
@@ -146,7 +163,7 @@ function shadow() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!, l = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-  l.addColorStop(0, "rgba(35,70,80,.5)");
+  l.addColorStop(0, "rgba(24,66,58,.68)");
   l.addColorStop(1, "rgba(35,70,80,0)");
   g.fillStyle = l;
   g.fillRect(0, 0, 128, 128);

@@ -15,7 +15,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Everything kept on the phone for the widget. Nothing in here is sent anywhere. */
+/** Everything kept on the phone for the widget. Nothing in here is sent anywhere, apart from the day in totals(). */
 final class Store {
     private final Context context;
     private final SharedPreferences prefs;
@@ -30,9 +30,20 @@ final class Store {
     String state() { return prefs.getString("state", "{}"); }
 
     void saveState(String json) throws JSONException {
-        new JSONObject(json); // refuse anything that would not load again
-        prefs.edit().putString("state", json).apply();
+        JSONObject state = new JSONObject(json); // refuse anything that would not load again
+        SharedPreferences.Editor e = prefs.edit().putString("state", json);
+        // They asked not to be counted: forget the day, and never count this phone's widget as new again.
+        if (state.optBoolean("uncounted")) e.putString("totals", "{\"day\":\"1970-01-01\"}");
+        e.apply();
     }
+
+    /** Nobody is counted before they say they are 14 or over. */
+    boolean counted() { return stateJson().optBoolean("adult") && !stateJson().optBoolean("uncounted"); }
+
+    /** The day a widget was first put on the home screen, and what it has been counted for. See Totals. */
+    JSONObject totals() { return parse(prefs.getString("totals", "{}")); }
+
+    void totals(JSONObject kept) { prefs.edit().putString("totals", kept.toString()).apply(); }
 
     private JSONObject stateJson() { return parse(state()); }
 
@@ -185,7 +196,7 @@ final class Store {
     private File album(int fini, String mood) { return new File(context.getFilesDir(), "album/" + fini + "/" + mood); }
 
     void saveFrame(int fini, String mood, int i, String base64) throws IOException {
-        if (!mood.matches("[a-z]{1,12}") || i < 0 || i > 40) throw new IOException("bad frame");
+        if (!mood.matches("[a-z]{1,20}") || i < 0 || i > 40) throw new IOException("bad frame");
         File dir = album(fini, mood);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no room");
         File part = new File(dir, i + ".part");

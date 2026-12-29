@@ -209,7 +209,7 @@ export function whenIn(text: string, c: Clock): When | "far" | "old" {
   } else if (/\bnext week\b/.test(s) && wd < 0) { const mon = (8 - weekday(date)) % 7 || 7; return { from: t + mon * 24, to: t + (mon + 7) * 24, label: "next week" }; }
   else if (wd >= 0) { let n = (wd - weekday(date) + 7) % 7; if (/\bnext \w+day\b|\bnext week\b/.test(s) && n < 7 - ((weekday(date) + 6) % 7)) n += 7; on(n || (/\btoday\b/.test(s) ? 0 : 7)); }
   else if (new RegExp(`\\bin ${MONTH}\\b`).test(s)) return "far";
-  else if (/\b(fortnight|two weeks)\b/.test(s)) return { from: c.at, to: t + DAYS * 24, label: "over the next fortnight" };
+  else if (/\b(fortnight|two weeks)\b/.test(s)) return { from: c.at, to: t + DAYS * 24, label: "over the next nine days, which is as far as I can see" };
   else if (/\b(this|the|all|coming|rest of the) week\b|\bweek ahead\b|\bnext 7 days\b/.test(s)) return { from: c.at, to: t + 7 * 24, label: "this week" };
 
   const named = day !== undefined, k = day ?? 0;
@@ -287,7 +287,7 @@ export function official(zone: string, country = "") {
   return OFFICIAL.any;
 }
 
-const FAR = `That's further than anyone can see. Ask me when it's less than two weeks away.`;
+const FAR = `That's further than anyone can see. Ask me again a week before.`;
 const LOST = "I tried to look, but I can't reach the forecast just now. I'd rather not guess.";
 
 /** Reads the lists for a stretch of time. */
@@ -630,7 +630,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
     if (urgent) return { text: `${urgent} Follow ${o.name}'s advice.`, link, before: remember };
     if (w === "far" || w === "old") return topic === "danger" ? { text: `I can't see that. Please check ${o.name}.`, link, before: remember } : { text: w === "far" ? FAR : "I only remember as far back as yesterday.", before: remember };
     const x = new Stretch(f, c, { ...w, to: Math.min(w.to, f.hourly.time.length) });
-    if (!x.list("temperature_2m").length) return { text: FAR, before: remember };
+    if (!x.list("temperature_2m").length) return { text: w.to <= c.day * 24 ? `I only started watching ${where.name} today. Ask me tomorrow and I'll know.` : FAR, before: remember };
     const bad = nasty(x);
     if (topic === "danger") return { text: `${/\bsafe|dangerous\b/.test(s) ? "I can't tell you if it's safe." : "I can't see official warnings from here."}${bad ? ` The forecast ${w.guess ? "" : `for ${w.label.replace(/^(on|at) /, "")} `}has ${bad} in it.` : ""} Please check ${o.name} and follow their advice.`, link, before: remember };
     const calmly = /^(sunrise|sunset|daylight|humid|uv|stars|rainbow|most|cloud|sun)$/.test(topic);
@@ -642,7 +642,7 @@ export async function weatherAnswer(typed: string, { town, now, look, before, ch
       const n = f.current, code = n.weather_code ?? 0;
       return { text: `Is it? The forecast for ${where.name} says ${skyWord(code, x.dark(c.at))} and ${deg(n.temperature_2m ?? 0)}. You're nearer the window.`, before: remember };
     }
-    const far = Math.floor(w.from / 24) - c.day, said = answer(topic, words, x, where);
+    const far = Math.floor(w.from / 24) - c.day, told = answer(topic, words, x, where), said = f.current.gusts_guessed ? told.replace(/\bgusts (of|up to) (?=\d)/g, "gusts $1 maybe ") : told;
     const elsewhere = (where.at !== town?.at || where.name !== town.name) && !said.includes(where.name) ? `${where.name}: ` : "";
     return {
       text: `${elsewhere}${said}${far >= 7 ? " It's a long way off, so that could change." : ""}${bad && !calmly && !/check/i.test(said) ? /thunder|gusts|freezing/i.test(said) ? ` Check ${o.name} for warnings.` : ` There could be ${bad} too, so check ${o.name} for warnings.` : ""}`,

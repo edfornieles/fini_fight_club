@@ -4,6 +4,7 @@ import { type ThreeElements, useFrame } from "@react-three/fiber";
 import { AnimationMixer, Euler, type Group, LoopOnce, LoopRepeat, type Object3D, Quaternion, Vector3 } from "three";
 import { MOOD_CLIP } from "./clips";
 import { bring } from "./coming";
+import { cheekSpots } from "./faces";
 import { type FaceName, fit, measure, move, wear } from "./models";
 import type { Mood } from "./native";
 import { dress, type Dressed, type Pose, POSES } from "./props";
@@ -32,6 +33,8 @@ export type ActorApi = {
   top: (out: Vector3) => Vector3;
   /** A paw, in the world. False until the Fini has loaded. */
   paw: (side: "L" | "R", out: Vector3) => boolean;
+  /** Where a tear leaves its face, in the world. False until the Fini has loaded. */
+  cheek: (side: "L" | "R", out: Vector3) => boolean;
   /** How big it is drawn: moves are made for a Fini of size 1. */
   size: () => number;
   /** Half its width standing still, hats and wings and all. */
@@ -45,7 +48,7 @@ export type ActorApi = {
 export type OnMove = (clip: string, from: number, to: number) => void;
 
 /** Faces with nothing to blink. */
-const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow", "wince"]);
+const SHUT = new Set<FaceName>(["love", "munch", "asleep", "smug", "laugh", "thrilled", "wow", "wince", "welling", "crying", "sobbing"]);
 const _q = new Quaternion(), _p = new Quaternion(), _e = new Euler(), _v = new Vector3(), _w = new Vector3(), _u = new Vector3(), _i = new Quaternion();
 
 export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "id"> & { fini: number; mood?: Mood; onReady?: () => void; lively?: boolean; /** How it stands, when the place matters more than the mood. */ stance?: string; onMove?: OnMove; /** What it is holding or hiding under, and how it feels about it. */ pose?: Pose; /** Its team's colours, for the scarf. */ team?: readonly string[] }>(
@@ -59,7 +62,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
       paws: {} as Partial<Record<"L" | "R", Object3D>>, now: null as null | { clip: string; action: ReturnType<AnimationMixer["clipAction"]>; at: number },
       hand: null as FaceName | null, handUntil: 0, lean: null as Vector3 | null, roll: 0, wriggle: 0,
       reach: null as Vector3 | null, to: new Vector3(), side: "R" as "L" | "R", out: 0, arms: {} as Partial<Record<"L" | "R", Object3D>>, armWas: new Quaternion(), armed: null as Object3D | null,
-      due: null as Promise<unknown> | null, ends: 0, done: null as null | (() => void),
+      cheeks: null as ReturnType<typeof cheekSpots>, due: null as Promise<unknown> | null, ends: 0, done: null as null | (() => void),
     }).current;
     const idleName = useRef("");
     const idle = useRef<ReturnType<AnimationMixer["clipAction"]> | null>(null);
@@ -92,6 +95,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         st.neck = root.getObjectByName("Fin_Bone_Neck") ?? null;
         st.above = Math.max(0.2, box.max.y - (st.neck ? st.neck.getWorldPosition(_v).y : 0.6)); // measured before it is scaled to fit
         st.paws = { L: root.getObjectByName("Fin_Bone_Hand_L"), R: root.getObjectByName("Fin_Bone_Hand_R") };
+        st.cheeks = cheekSpots(root);
         st.arms = { L: root.getObjectByName("Fin_Bone_UpperArm_L"), R: root.getObjectByName("Fin_Bone_UpperArm_R") };
         root.visible = true;
         onReady?.();
@@ -148,6 +152,7 @@ export const Actor = forwardRef<ActorApi, Omit<ThreeElements["group"], "ref" | "
         if (b) b.getWorldPosition(out);
         return !!b;
       },
+      cheek(side, out) { st.cheeks?.(side, out); return !!st.cheeks; },
       size: () => st.scale,
       half: () => st.half,
       crown: () => (st.neck ? st.neck.getWorldPosition(_v).y : 0) + st.above * st.scale,
