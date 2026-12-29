@@ -1,12 +1,12 @@
 # The Finiboo pack
 
-**1,038 Finiboos in 3D**, more than a hundred moves, their faces, their pictures and what's on their cards. Make a game with them.
+**1,038 Finiboos in 3D**, 85 things for them to eat, drive, wear and find, more than a hundred moves, their faces, their pictures and what's on their cards. Make a game with them.
 
 [![Every Finiboo in the pack, in 3D](everyone.jpg)](#find-the-one-you-want)
 
 | Get | What you get | Size |
 | --- | --- | --- |
-| **[The pack](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/main.zip)** | Start here. The guide, an example game, all the moves, and any Finiboo by name | 75 MB |
+| **[The pack](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/main.zip)** | Start here. The guide, an example game, all the moves, all the things, and any Finiboo by name | 80 MB |
 | **[All 1,038 for Unity, Godot, Unreal and Blender](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone.zip)** | Everybody in 3D, as ordinary GLB files | 1.1 GB |
 | **[All 1,038 for the web](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone-small.zip)** | Everybody in 3D, in small files for three.js | 470 MB |
 
@@ -64,6 +64,7 @@ twix.update(seconds);
 | `moves/` | Animations. Every move works on every Finiboo |
 | `pictures/` | 1,039 Finiboos as cut-out pictures, for 2D games |
 | `faces/` | Eyes, mouths and brows to swap |
+| `things/` | 85 things in 3D, as GLB files, with a picture of each. `things.json` lists them |
 | `treats/` | Food, drinks and things to wear, as pictures |
 | `finiboos.json` | What's on all 1,039 cards: name, clan, elements, five stats, power, words |
 | `rig/` | The Blender file for making your own moves, and how to use it |
@@ -84,6 +85,22 @@ To save one by hand, use its number. Whistle is 1059:
 - for other programs: https://github.com/edfornieles/finiboo-pack/raw/everyone/characters/1059.glb
 
 One Finiboo has a picture and no model: Bongo.
+
+## Things
+
+[![85 things in 3D, from strawberries to race cars](things.jpg)](things)
+
+Food, race cars, stars that scream, a chestnut that rolls, trees, boats, lanterns, balls and prizes. They're the same ones as in our own games. Look through them on the same page, under Things, or at http://localhost:3000/everyone.html#things.
+
+```js
+import { loadThing } from "./finiboo.js";
+
+const car = await loadThing("Race car");
+scene.add(car);
+car.getObjectByName("wheel_front_left").rotation.x += 0.1;
+```
+
+They're ordinary GLB files in `things/`, so they open in Unity, Godot, Unreal and Blender too. Each one stands on the floor, at a size that suits a Finiboo about 1.5 units tall. `things.json` has their names, their sizes, who made them, and which parts turn.
 
 ## Unity, Godot, Unreal and Blender
 
