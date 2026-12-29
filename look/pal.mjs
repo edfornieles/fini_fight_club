@@ -32,6 +32,7 @@ await p.goto("http://localhost:5199/together?try");
 await p.waitForFunction(() => document.querySelector(".pair__place")?.style.getPropertyValue("--head"), null, { timeout: 90000 }); await p.waitForTimeout(1500);
 await skip(6000);
 if (job === "quick") { await still("calm"); for (const t of ["One more", "One more", "One more", "Fizzy"]) { await tap(t); await skip(4000); } await still("meltdown"); await tap("Noodles"); await skip(1500); await still("story"); }
+else if (job === "talk") { await tap("Chat"); await skip(1500); await still("open"); await tap("Get Floss"); await skip(1200); await still("asks"); await p.fill(".talk input", "Sir Floats a Lot"); await p.click(".talk form button"); await skip(800); await still("kept"); }
 else if (job === "stills") {
   await still("calm");
   for (const [t, s] of [["Fizzy", "fizzy"], ["Race", ""], ["Race", "race"], ["One more", "late"], ["Poke", ""], ["Poke", "poke"], ["Fizzy", "meltdown"]]) { await tap(t); await skip(s === "race" ? 900 : s === "meltdown" ? 7000 : 1500); if (s) await still(s); await skip(3500); }

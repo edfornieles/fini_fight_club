@@ -69,4 +69,4 @@ export function story(pal: Pal, seat: number, since: number, at = Date.now()): s
 
 /** For a message to the friend: said by the person, so nobody is told off. */
 export const callFor = (name: string, link: string) => `I've broken ${name} and it's asking for you. ${link}`;
-export const inviteFor = (link: string, name: string) => (name ? `Will you help me look after ${name}? One person isn't enough. ${link}` : `Will you bring up a Finiboo with me? It hatches when you open this. ${link}`);
+export const inviteFor = (link: string) => `Will you bring up a Finiboo with me? It hatches when you open this. ${link}`;

@@ -29,7 +29,7 @@
 .pair__chat i { position: absolute; top: 7px; right: -9px; width: 9px; height: 9px; border-radius: 50%; background: var(--fb-coral); }
 .talk { position: absolute; z-index: 4; top: 20px; right: 20px; bottom: 20px; width: min(400px, 42%); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; border-radius: 20px; background: #fff; color: var(--fb-ink); font: 500 16px/1.35 var(--fb-font); box-shadow: 0 12px 40px rgba(22, 18, 29, 0.28); }
 .talk header { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 18px; }
-.talk h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+.pair .talk h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
 .talk button { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .talk__close { min-height: 44px; padding: 0 12px; background: none; font-weight: 600; }
 .talk__list { overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -56,7 +56,13 @@
 .talk input:focus-visible { outline: 3px solid var(--fb-star); }
 .talk form button { padding: 0 16px; border-radius: var(--fb-radius-small); background: var(--fb-ink); color: #fff; font-weight: 600; }
 .talk form button:disabled { opacity: 0.4; cursor: default; }
-.pair__place[data-talking] .pair__sheet { left: 30%; width: min(560px, 54%); }
+/* The scene reaches further left, so the Finiboo stands in the middle of what the window leaves. */
+.pair__place[data-talking] { overflow: hidden; }
+.pair__place[data-talking] > :first-child { left: -36% !important; }
+.pair__place[data-talking] .pair__sheet { left: 32%; width: min(560px, 56%); }
+.pair .pair__place[data-talking] .home-says { left: 4%; right: 40%; }
+.pal-ask__in { display: grid; justify-items: start; gap: 18px; }
+.pal-ask__in fieldset { justify-content: flex-start !important; }
 .pal-ask__who { display: grid; gap: 10px; font-weight: 600; }
 .pal-ask__who select { min-height: 52px; padding: 0 16px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 600 17px var(--fb-font); }
 
@@ -65,12 +71,12 @@
 .pal-ask h1 { margin: 0; max-width: 12em; font-size: clamp(36px, 8vw, 72px); line-height: 0.98; letter-spacing: -0.04em; text-wrap: balance; }
 .pal-ask p { margin: 0; max-width: 27em; text-wrap: balance; }
 .pal-ask img { width: min(240px, 56vw); }
-.pal-ask fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.pal-ask legend { width: 100%; margin-bottom: 12px; font-weight: 600; }
-.pal-ask fieldset button { min-height: 52px; padding: 0 20px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 600 17px var(--fb-font); cursor: pointer; }
-.pal-ask fieldset button[aria-pressed="true"] { background: var(--fb-star); }
-.pal-ask .fb-button:disabled { opacity: 0.55; cursor: default; }
-.pal-ask fieldset button:disabled { opacity: 0.45; cursor: default; }
+:is(.pal-ask, .pal-ask__in) fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+:is(.pal-ask, .pal-ask__in) legend { width: 100%; margin-bottom: 12px; font-weight: 600; }
+:is(.pal-ask, .pal-ask__in) fieldset button { min-height: 52px; padding: 0 20px; border: 0; border-radius: var(--fb-radius-small); background: var(--fb-paper); color: var(--fb-ink); font: 600 17px var(--fb-font); cursor: pointer; }
+:is(.pal-ask, .pal-ask__in) fieldset button[aria-pressed="true"] { background: var(--fb-star); }
+:is(.pal-ask, .pal-ask__in) .fb-button:disabled { opacity: 0.55; cursor: default; }
+:is(.pal-ask, .pal-ask__in) fieldset button:disabled { opacity: 0.45; cursor: default; }
 .pal-part { display: grid; justify-items: center; gap: 10px; padding: 0 20px 88px; background: #dfe9d4; color: var(--fb-ink); font: 500 16px/1.4 var(--fb-font); text-align: center; }
 .pal-part p { margin: 0; max-width: 30em; }
 .pal-part button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
@@ -84,7 +90,7 @@
   .pair__acts { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
   .pair__acts button { flex: none; min-height: 50px; padding: 0 15px; font-size: 15px; }
   .talk { inset: auto 0 0; width: auto; height: calc(100% - 168px); border-radius: 20px 20px 0 0; box-shadow: none; }
-  .pair__place[data-talking] > :first-child { height: 188px; bottom: auto !important; }
+  .pair__place[data-talking] > :first-child { left: 0 !important; height: 188px; bottom: auto !important; }
   .pair__place[data-talking]::after { content: none; }
   .pair__place[data-talking] :is(.pair__sheet, .home-says) { display: none; }
   .pair__place[data-writing] { position: fixed; inset: 0 0 auto; z-index: 400; height: var(--seen); min-height: 0; }

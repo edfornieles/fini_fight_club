@@ -3,6 +3,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from "react";
 import { Link } from "react-router-dom";
 import { ArenaErrorBoundary } from "../components/three/ArenaErrorBoundary";
+import { InviteArrives } from "../components/postcard/InviteArrives";
+import { SendInvite } from "../components/postcard/SendPostcard";
 import { SignInDialog } from "../components/SignInDialog";
 import { roster } from "../game/run/roster";
 import { currentPhase } from "../lib/daylight";
@@ -21,6 +23,8 @@ import "../together/together.css";
 
 const Scene = lazy(() => import("../together/PalScene"));
 const Stage: ComponentType<StageProps> = (p) => <ArenaErrorBoundary fallback={null} resetKey={p.fini}><Suspense fallback={null}><Scene {...p} /></Suspense></ArenaErrorBoundary>;
+/** While the card is open: two living scenes at once are too much for a phone. */
+const Nothing = () => null;
 const nameOf = (fini: number) => displayFiniName(roster.find((f) => f.tokenId === fini) ?? { tokenId: fini, name: `Finiboo ${fini}` });
 const night = () => currentPhase() === "night";
 
@@ -65,7 +69,7 @@ function Together() {
   const setCode = (c: string) => { try { sessionStorage.removeItem(CODE); } catch { /* blocked */ } keepCode(c); };
   const [asked, setAsked] = useState<{ fini: number | null; taken: Calm[] } | null | undefined>(undefined), [pals, setPals] = useState<keep.Shared[] | null>(null), [at, setAt] = useState("");
   const [knack, setKnack] = useState<Calm | null>(null), [asking, setAsking] = useState(false), [wrong, setWrong] = useState(""), [note, setNote] = useState(""), [opened] = useState(seen);
-  const [leaving, setLeaving] = useState(false), [talk, setTalk] = useState<keep.Heard | null>(null), [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false), [card, setCard] = useState<{ fini: number; link: string } | null>(null), [yes, setYes] = useState(false), [talk, setTalk] = useState<keep.Heard | null>(null), [open, setOpen] = useState(false);
   const { bestBud, load: loadBud } = useBestBud(), [ours, setOurs] = useState<number | null | undefined>(undefined);
   useEffect(() => loadBud(id ?? null), [id, loadBud]);
   const have = [...(starters ?? []), ...bench], who = ours === undefined ? (bestBud && have.includes(bestBud) ? bestBud : have[0] ?? null) : ours;
@@ -98,9 +102,11 @@ function Together() {
   const send = (which: string, fini: number) => go(async () => {
     let c = ""; try { c = localStorage.getItem(`${LINK}.${which}`) ?? ""; } catch { /* blocked */ }
     if (!UUID.test(c) || !(await keep.lookAt(c))) { c = await keep.inviteAgain(which); try { localStorage.setItem(`${LINK}.${which}`, c); } catch { /* blocked */ } }
-    if (await share(inviteFor(linkFor(c, fini), fini ? nameOf(fini) : ""))) setNote("Copied. Send it to one friend.");
+    // One you can already see asks on a card of its own. One that hasn't hatched has no face yet, so its link goes in words.
+    if (fini) setCard({ fini, link: linkFor(c, fini) }); else if (await share(inviteFor(linkFor(c, fini)))) setNote("Copied. Send it to one friend.");
   });
-  const comeIn = go(async () => { const which = await keep.join(code, knack!); history.replaceState(null, "", "/together"); setCode(""); setAt(which); await load(); });
+  const comeIn = go(async () => { const which = await keep.join(code, knack!); setYes(true); if (asked?.fini) await new Promise((r) => setTimeout(r, 1800)); history.replaceState(null, "", "/together"); setYes(false); setCode(""); setAt(which); await load(); });
+  const sending = card && <SendInvite fini={card.fini} link={card.link} onClose={() => setCard(null)} />;
   const pick = (off: Calm[]) => (
     <fieldset><legend>What are you good at?</legend>{CALMS.map((c) => <button key={c} type="button" aria-pressed={knack === c} disabled={off.includes(c)} onClick={() => setKnack(c)}>{CALM_WORDS[c].does}</button>)}</fieldset>
   );
@@ -111,17 +117,19 @@ function Together() {
   if (code) {
     if (asked === undefined) return ask("One moment", "Checking your link.", null);
     if (!asked) return ask("This link has been used", "Each link is for one friend. Ask them for a new one.", <Link className="fb-button" to="/together" onClick={() => setCode("")}>Start your own</Link>);
-    return ask(...(asked.fini ? [`Will you help look after ${nameOf(asked.fini)}?`, "It lives with your friend, and it needs somebody else as well. If you say yes, it lives with both of you."] : ["A friend wants to bring up a Finiboo with you", "It hatches when you say yes, and you'll meet it together. It lives with both of you."]) as [string, string], signedIn ? <>{pick(asked.taken)}<button type="button" className="fb-button" disabled={!knack} onClick={comeIn}>{asked.fini ? "I'll help" : "Open it"}</button></> : door);
+    const say = signedIn ? <>{pick(asked.taken)}<button type="button" className="fb-button" disabled={!knack || yes} onClick={comeIn}>{asked.fini ? "I'll help" : "Open it"}</button></> : door;
+    return asked.fini ? <InviteArrives fini={asked.fini} yes={yes}><div className="pal-ask__in">{say}{note && <p role="status">{note}</p>}</div></InviteArrives>
+      : ask("A friend wants to bring up a Finiboo with you", "It hatches when you say yes, and you'll meet it together. It lives with both of you.", say);
   }
   if (!signedIn) return ask("Bring up a Finiboo with a friend", "You both look after the same one. When one of you winds it up, the other has to step in.", door);
   if (!pals) return ask("One moment", "Finding your Finiboo.", null);
   if (!pal) return ask("Bring up a Finiboo with a friend", "Pick what you're good at when it's upset. Your friend picks something else.", <>{have.length > 0 && <label className="pal-ask__who">Who needs looking after?<select value={who ?? ""} onChange={(e) => setOurs(e.target.value ? Number(e.target.value) : null)}>{have.map((f) => <option key={f} value={f}>{nameOf(f)}</option>)}<option value="">A new one, for both of us</option></select></label>}{pick([])}<button type="button" className="fb-button" disabled={!knack} onClick={start}>Make a link for one friend</button></>);
-  if (!pal.born) return ask(pal.fini ? `${nameOf(pal.fini)} needs one more person` : "It hatches when your friend opens the link", "Only someone with your link can join, and it works once.", <><button type="button" className="fb-button" onClick={send(pal.id, pal.fini)}>Send the link</button></>);
+  if (!pal.born) return ask(pal.fini ? `${nameOf(pal.fini)} needs one more person` : "It hatches when your friend opens the link", "Only someone with your link can join, and it works once.", <><button type="button" className="fb-button" onClick={send(pal.id, pal.fini)}>Send the {pal.fini ? "invitation" : "link"}</button>{sending}</>);
 
   const other = pal.friends.find((f) => f.seat !== pal.me);
   return (
     <>
-      <Pair pal={pal} me={pal.me} name={nameOf(pal.fini)} since={opened[pal.id] ?? 0} Stage={Stage} night={night()}
+      <Pair pal={pal} me={pal.me} name={nameOf(pal.fini)} since={opened[pal.id] ?? 0} Stage={card ? Nothing : Stage} night={night()}
         onDo={(d) => { setPals((all) => all!.map((p) => (p.id === pal.id ? { ...p, deeds: [...p.deeds, d] } : p))); void keep.send(pal.id, d.what).catch((e: Error) => { setNote(`${e.message}.`); void load(); }); }}
         news={!open && pal.heard > readAt(pal.id)} onTalk={(on) => { setOpen(on); if (!on) setTalk(null); }}
         talking={open ? { ...(talk ?? { notes: [], off: false, mineOff: false }), onSend: async (kind, text, to) => { await keep.tell(pal.id, kind, text, to); await hear(); }, onUnsay: async (n) => { await keep.unsay(n); await hear(); },
@@ -129,7 +137,7 @@ function Together() {
         onCall={other && (() => void share(callFor(nameOf(pal.fini), `${location.origin}/together`)).then((c) => { if (c) setNote("Copied. Send it to them."); }))} />
       <section className="pal-part">
         {note && <p role="status">{note}</p>}
-        {!other && <button type="button" onClick={send(pal.id, pal.fini)}>Ask a friend to look after it with you</button>}
+        {sending}{!other && <button type="button" onClick={send(pal.id, pal.fini)}>Ask a friend to look after it with you</button>}
         {other && (leaving ? <><p>You'll each keep {nameOf(pal.fini)}, and nothing more will pass between you. {nickOf(pal, other.seat)} won't be sent anything about it.</p>
           <button type="button" onClick={go(async () => { await keep.part(pal.id); setLeaving(false); await load(); })}>Go our own ways</button><button type="button" onClick={() => setLeaving(false)}>Stay</button></>
           : <button type="button" onClick={() => setLeaving(true)}>Stop sharing</button>)}
