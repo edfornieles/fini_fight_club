@@ -13,7 +13,7 @@ export type Talking = {
   onHush: (off: boolean) => Promise<void>;
 };
 
-export function Talk({ pal, me, name, level, talking: t, onClose, onAsked }: { pal: Pal; me: number; name: string; level: Level; talking: Talking; onClose: () => void; onAsked: () => void }) {
+export function Talk({ pal, me, name, level, talking: t, onClose }: { pal: Pal; me: number; name: string; level: Level; talking: Talking; onClose: () => void }) {
   const [text, setText] = useState(""), [note, setNote] = useState(""), [open, setOpen] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null), box = useRef<HTMLElement>(null), others = pal.friends.filter((f) => f.seat !== me), them = others.map((f) => nickOf(pal, f.seat)).join(" and ");
   const items = seenBy(t.notes, me, pal.friends.length), asked = waitingOn(t.notes, me), last = t.notes.length;
@@ -68,7 +68,7 @@ export function Talk({ pal, me, name, level, talking: t, onClose, onAsked }: { p
       <footer>
         {note && <p role="status">{note}</p>}
         {t.off ? <p>{t.mineOff ? "You've switched messages off." : "Messages are off."} {t.mineOff && <button type="button" className="talk__plain" onClick={() => void go(() => t.onHush(false))}>Switch them on</button>}</p> : <>
-          <button type="button" className="talk__butt" disabled={!!asked || busy} onClick={() => void go(() => t.onSend("ask", nextQuestion(pal.id, t.notes, level))).then((ok) => { if (ok) onAsked(); })}>{asked ? `Answer ${name} first` : `Get ${name} to butt in`}</button>
+          <button type="button" className="talk__butt" disabled={!!asked || busy} onClick={() => void go(() => t.onSend("ask", nextQuestion(pal.id, t.notes, level)))}>{asked ? `Answer ${name} first` : `Get ${name} to butt in`}</button>
           <form onSubmit={send}>
             <input value={text} onChange={(e) => { setText(e.target.value); setNote(""); }} maxLength={LONGEST} enterKeyHint="send" autoComplete="off" aria-label={asked ? "Your answer" : `Message to ${them}`} placeholder={asked ? "Your answer" : `Message ${them}`} />
             <button type="submit" disabled={busy || !text.trim()}>Send</button>

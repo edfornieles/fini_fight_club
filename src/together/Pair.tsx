@@ -2,6 +2,7 @@
  *  the two of you talk to each other in a window beside it (Talk.tsx). */
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { Says } from "../components/home/HomeChat";
+import { questionOf } from "./talk";
 import { Talk, type Talking } from "./Talk";
 import { CALMS, type Deed, isCalm, type Level, needsAnother, now, type Pal, type What, WINDS, would } from "./pal";
 import type { Moment, StageProps } from "./stage";
@@ -39,6 +40,10 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
     else if (first) say(now(pal).level === "calm" ? `${nickOf(pal, me)}. Good. I was hoping it'd be you.` : `${nickOf(pal, me)}. Don't look at me. I'm not at my best.`);
   }, [pal, me, since, say, act]);
 
+  // It asks out loud, on both phones, whoever got it to.
+  const ask = talking?.notes.filter((n) => n.kind === "ask").at(-1), asked = useRef("");
+  useEffect(() => { if (!ask || asked.current === ask.id) return; asked.current = ask.id; if (Date.now() - ask.at < 20_000) { say(questionOf(ask.text)); act("ask"); } }, [ask, say, act]);
+
   const state = now(pal), stuck = needsAnother(pal, me), others = pal.friends.filter((f) => f.seat !== me), other = others[0];
   const tryIt = (what: What) => {
     const d: Deed = { id: crypto.randomUUID(), seat: me, what, at: Date.now() }, r = would(pal, d);
@@ -69,7 +74,7 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
             {row === "calm" && CALMS.map((c) => <button key={c} type="button" data-knack={knack === c || undefined} onClick={() => tryIt(c)}>{CALM_WORDS[c].does}{knack === c && <small>Your knack</small>}</button>)}
           </div>
         </div>
-        {talking && other && <Talk pal={pal} me={me} name={name} level={state.level} talking={talking} onClose={() => onTalk(false)} onAsked={() => act("ask")} />}
+        {talking && other && <Talk pal={pal} me={me} name={name} level={state.level} talking={talking} onClose={() => onTalk(false)} />}
       </section>
     </div>
   );
