@@ -1,6 +1,6 @@
-/** The shared Finiboo in its meadow, winding up and calming down. The tangle beside its head is how it feels: a loose
- *  thread, then a knot, then a great scribble. Calming it pulls the thread straight again. */
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+/** The shared Finiboo in its meadow, winding up and calming down. The scribble on its head is how it feels: a loose
+ *  loop, then a mess, then a nest. Calming it unravels the line, back to the end it started from. */
+import { useEffect, useMemo, useRef, type MutableRefObject, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CatmullRomCurve3, type Group, type Mesh, TubeGeometry, Vector3 } from "three";
 import { Actor, type ActorApi } from "../../widget/web/src/Actor";
@@ -47,7 +47,7 @@ const NONE: number[] = [], v = new Vector3(), w = new Vector3();
 function Living({ fini, level, moment, night, frame }: StageProps) {
   const actor = useRef<ActorApi | null>(null), burst = useRef<BurstApi>(null), gust = useRef({ value: 0 }).current;
   const snack = useRef<Group>(null), mug = useRef<Group>(null), brush = useRef<Group>(null), ring = useRef<Mesh>(null), runner = useRef<Group>(null);
-  const going = useRef<{ what: string; t: number; beat: number } | null>(null), feels = FEELS[level], sunk = useRef(0);
+  const going = useRef<{ what: string; t: number; beat: number } | null>(null), feels = FEELS[level], sunk = useRef(0), nest = useRef(0);
 
   useEffect(() => { actor.current?.face(feels.face); }, [feels]);
   useEffect(() => {
@@ -149,44 +149,56 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
         <mesh position={[0, -0.08, 0]}><boxGeometry args={[0.36, 0.08, 0.12]} /><meshStandardMaterial color="#fff1c4" roughness={1} /></mesh>
       </group>
       <mesh ref={ring} visible={false}><torusGeometry args={[1.15, 0.03, 12, 80]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.75} /></mesh>
-      <Tangle level={level} actor={actor} />
+      <Tangle level={level} actor={actor} sunk={sunk} nest={nest} />
       <Bursts ref={burst} />
-      <Follow actor={actor} frame={frame} sunk={sunk} />
+      <Follow actor={actor} frame={frame} sunk={sunk} nest={nest} />
     </>
   );
 }
 
-/** How many turns the thread takes, how big it is, and how fast it fidgets. */
-const TANGLED: Record<Level, { points: number; size: number; shakes: number }> = { calm: { points: 5, size: 0, shakes: 0 }, wobbly: { points: 9, size: 0.2, shakes: 1 }, frazzled: { points: 22, size: 0.31, shakes: 2.4 }, meltdown: { points: 46, size: 0.46, shakes: 4.5 } };
-function Tangle({ level, actor }: { level: Level; actor: RefObject<ActorApi | null> }) {
-  const at = useRef<Group>(null), { points, size, shakes } = TANGLED[level], shown = useRef(0);
-  const thread = useMemo(() => {
-    let s = 11; // the same scribble every time
-    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
-    return new TubeGeometry(new CatmullRomCurve3(Array.from({ length: points }, () => new Vector3(r(), r(), r() * 0.5).clampLength(0.55, 1))), points * 14, level === "meltdown" ? 0.042 : 0.06, 6);
-  }, [points, level]);
-  useEffect(() => () => thread.dispose(), [thread]);
-  useFrame(({ clock }, dt) => {
-    const g = at.current, a = actor.current, t = clock.elapsedTime;
-    if (!g || !a?.paw("L", v)) return;
-    shown.current += (size - shown.current) * Math.min(1, dt * 5);
-    a.top(v);
-    g.visible = shown.current > 0.02;
-    g.position.set(v.x + Math.min(0.98, a.half() + 0.16) + Math.sin(t * shakes * 7) * 0.012 * shakes, Math.max(1.15, a.crown() - 0.5) + Math.sin(t * 1.7) * 0.03, v.z + 0.1);
-    g.rotation.z = t * 0.25 * shakes;
-    g.scale.setScalar(Math.max(0.001, shown.current * (1 + Math.sin(t * 9) * 0.03 * shakes)));
-  });
-  return <group ref={at} visible={false}><mesh geometry={thread}><meshBasicMaterial color="#16121d" /></mesh></group>;
+/** How much of the line is drawn, how wide it lies, and how fast it fidgets. */
+const TANGLED: Record<Level, { drawn: number; size: number; shakes: number }> = { calm: { drawn: 0, size: 0.3, shakes: 0 }, wobbly: { drawn: 0.16, size: 0.3, shakes: 1 }, frazzled: { drawn: 0.5, size: 0.4, shakes: 2.4 }, meltdown: { drawn: 1, size: 0.5, shakes: 4 } };
+const TURNS = 44, ROUND = 6;
+/** One pen line going round and round, never quite in the same place. */
+function penLine() {
+  let s = 11; // the same scribble every time
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const at = Array.from({ length: TURNS }, (_, i) => { const a = i * 1.9 + r() * 0.5, out = 0.72 + r() * 0.28; return new Vector3(Math.cos(a) * out + r() * 0.12, Math.sin(a) * out * 0.42 + r() * 0.1, r() * 0.3); });
+  return new TubeGeometry(new CatmullRomCurve3(at), TURNS * 12, 0.032, ROUND);
 }
+/** How far it is above the top of the head, as a share of its size: the bottom of it touches. */
+const SITS = 0.36;
+function Tangle({ level, actor, sunk, nest }: { level: Level; actor: RefObject<ActorApi | null>; sunk: RefObject<number>; nest: MutableRefObject<number> }) {
+  const at = useRef<Group>(null), { drawn, size, shakes } = TANGLED[level], now = useRef({ drawn: 0, size: 0.3 }).current;
+  const line = useMemo(penLine, []);
+  useEffect(() => () => line.dispose(), [line]);
+  useFrame(({ clock }, dt) => {
+    const g = at.current, a = actor.current, t = clock.elapsedTime, d = Math.min(dt, 0.05);
+    if (!g || !a?.paw("L", v)) return;
+    // Scribbled on quickly, and pulled out slowly enough to watch.
+    now.drawn = drawn > now.drawn ? Math.min(drawn, now.drawn + d * 0.9) : Math.max(drawn, now.drawn - d * 0.2);
+    now.size += (size - now.size) * Math.min(1, d * 2);
+    g.visible = now.drawn > 0.004;
+    line.setDrawRange(0, Math.floor((line.index!.count / (ROUND * 6)) * now.drawn) * ROUND * 6);
+    nest.current = g.visible ? now.size * (0.5 + SITS) : 0;
+    a.top(v);
+    g.position.set(v.x + Math.sin(t * shakes * 7) * 0.008 * shakes, crownOf(a, sunk.current ?? 0) + now.size * SITS, v.z + 0.12);
+    g.rotation.z = Math.sin(t * 1.3 * (1 + shakes)) * 0.05 * (1 + shakes);
+    g.scale.setScalar(now.size * (1 + Math.sin(t * 9) * 0.02 * shakes));
+  });
+  return <group ref={at} visible={false}><mesh geometry={line}><meshBasicMaterial color="#16121d" /></mesh></group>;
+}
+/** The top of its head, which comes down when it has sunk. */
+const crownOf = (a: ActorApi, sunk: number) => a.crown() - sunk * 0.25;
 
 /** Keeps the speech bubble over its head. */
-function Follow({ actor, frame, sunk }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement>; sunk: RefObject<number> }) {
+function Follow({ actor, frame, sunk, nest }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement>; sunk: RefObject<number>; nest: RefObject<number> }) {
   const { camera, size } = useThree(), was = useRef("");
   useFrame(() => {
     const a = actor.current;
     if (!a || !frame.current || !a.paw("L", v)) return;
     a.top(v);
-    v.y = Math.max(v.y, a.crown()) - (sunk.current ?? 0) * 0.55; // lower when it has sunk
+    v.y = crownOf(a, sunk.current ?? 0) + (nest.current ?? 0); // above the scribble too
     v.project(camera);
     const y = `${Math.round((1 - v.y) * 0.5 * size.height)}px`;
     if (was.current === y) return;
