@@ -33,6 +33,7 @@
 .talk button { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .talk__close { min-height: 44px; padding: 0 12px; background: none; font-weight: 600; }
 .talk__list { overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.talk__list > * { flex: none; }
 .talk__list > :first-child { margin: 0 0 auto; }
 .talk__first { padding: 4px 4px 12px; color: var(--fb-quiet); font-size: 15px; text-wrap: pretty; }
 .talk-said { display: grid; justify-items: start; gap: 2px; }

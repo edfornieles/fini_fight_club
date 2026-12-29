@@ -62,7 +62,7 @@ export function Talk({ pal, me, name, level, talking: t, onClose, onAsked }: { p
     <section ref={box} className="talk" role="dialog" aria-label={`Chat with ${them}`}>
       <header><h2>{them}</h2><button type="button" className="talk__close" onClick={onClose}>Close</button></header>
       <div ref={list} className="talk__list" aria-live="polite">
-        <p className="talk__first">Only the two of you can read this, and it's gone after 30 days. Press a message to take it back or report it.</p>
+        <p className="talk__first">Only you and {them} can read this, and it goes after 30 days. Press a message to take it back, or to report it to us.</p>
         {items.map(show)}
       </div>
       <footer>
