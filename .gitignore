@@ -9,6 +9,8 @@ dist/
 # tsc shouldn't emit .js next to .ts (we use Vite); guard against it just in case
 src/**/*.js
 src/**/*.jsx
+# The Big Sulk is written in plain JavaScript.
+!src/sulk/*.js
 
 # Local env (never commit secrets)
 .env
