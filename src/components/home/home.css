@@ -8,7 +8,7 @@
 .home h1, .home h2 { font-weight: 700; letter-spacing: -0.025em; line-height: 1; margin: 0; text-wrap: balance; }
 .home h2 { font-size: clamp(32px, 3.6vw, 52px); }
 .home p { margin: 0; text-wrap: pretty; }
-.home-game:hover .fb-button { background: var(--fb-star); }
+.home-game:hover .fb-button { background: var(--fb-star); color: var(--fb-ink); }
 .home a:focus-visible, .home button:focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 
 /* ── Top of the page ── */
@@ -141,7 +141,7 @@
 .home-app :is(button, input):focus-visible { outline: 3px solid var(--fb-star); outline-offset: 3px; }
 
 /* ── Games ── */
-.home-games { display: grid; grid-template-columns: 7fr 5fr; }
+.home-games { display: grid; grid-template-columns: 5fr 4fr 4fr; }
 .home-game { position: relative; height: min(76vh, 720px); min-height: 540px; overflow: hidden; display: flex; align-items: flex-end; padding: 40px; color: #fff; text-decoration: none; }
 .home-game > div:last-child { position: relative; z-index: 1; }
 .home-game p { margin: 14px 0 24px; max-width: 24em; font-size: 19px; line-height: 1.4; font-weight: 500; }
@@ -149,6 +149,8 @@
 .home-game--club { background: #fce8e8; color: var(--fb-ink); }
 .home-game--club img { width: 100%; height: 100%; object-fit: contain; }
 .home-game--rally { background: var(--fb-coral); color: var(--fb-ink); }
+.home-game--sulk { background: #cfe0ff; color: var(--fb-ink); }
+.home-game__sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .home-game__stage { position: absolute; inset: 0 0 34%; }
 .home-game--club .home-game__stage { inset: 20px 0 32%; }
 
@@ -236,3 +238,8 @@ html[data-typing] { overflow: hidden; }
 .town-credit:has(a) { font-size: 11px; opacity: 0.9; }
 .town-credit a { color: inherit; pointer-events: auto; }
 .home-hero[data-typing] .town-credit { display: none; }
+/* Three games in a row: names stay on one line. */
+@media (min-width: 821px) {
+  .home-games .home-game { padding: clamp(24px, 2.6vw, 40px); }
+  .home-games .home-game h2 { font-size: clamp(36px, 4.1vw, 76px); white-space: nowrap; }
+}

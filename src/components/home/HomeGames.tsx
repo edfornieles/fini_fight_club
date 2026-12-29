@@ -1,4 +1,4 @@
-/** Fight Club and Rally, side by side. */
+/** Fight Club, Rally and The Big Sulk, side by side. */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import FightClubArt from "../fight-club/FightClubArt";
@@ -37,6 +37,14 @@ export function HomeGames({ driver }: { driver: number }) {
           <h2>Rally</h2>
           <p>Pick a driver and take Acornwood mostly sideways.</p>
           <span className="fb-button fb-button--light">Race</span>
+        </div>
+      </Link>
+      <Link to="/sulk" className="home-game home-game--sulk">
+        <img className="home-game__sky" src="/sulk-sky.webp" alt="" loading="lazy" />
+        <div>
+          <h2>The Big Sulk</h2>
+          <p>A cloud is in a mood. Five of you, throwing stars, can fix it.</p>
+          <span className="fb-button">Cheer it up</span>
         </div>
       </Link>
     </section>
