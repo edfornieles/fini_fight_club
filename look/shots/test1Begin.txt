@@ -1,94 +1,91 @@
 Command line invocation:
-    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test1Begin"
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=FC67E6B0-AA11-4A98-B330-1A05649FBB2D -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test1Begin"
 
 --- xcodebuild: WARNING: Using the first of multiple matching destinations:
-{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
-{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
-2026-12-29 01:01:08.438069+0000 FinibooTests-Runner[4133:18520] [Default] Running tests...
-2026-12-29 01:01:08.505836+0000 FinibooTests-Runner[4133:18667] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
-2026-12-29 01:01:08.547416+0000 FinibooTests-Runner[4133:18664] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
-objc[4133]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1064e4310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106518398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+{ platform:iOS Simulator, arch:arm64, id:FC67E6B0-AA11-4A98-B330-1A05649FBB2D, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:FC67E6B0-AA11-4A98-B330-1A05649FBB2D, OS:26.2, name:iPhone 17 }
+2026-12-29 01:08:37.722055+0000 FinibooTests-Runner[6539:24723] [Default] Running tests...
+2026-12-29 01:08:37.865712+0000 FinibooTests-Runner[6539:25182] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-29 01:08:37.906469+0000 FinibooTests-Runner[6539:25182] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
     t =      nans Interface orientation changed to Portrait
-Test Suite 'Selected tests' started at 2026-12-29 01:01:14.178.
-Test Suite 'FinibooTests.xctest' started at 2026-12-29 01:01:14.179.
-Test Suite 'PhoneTest' started at 2026-12-29 01:01:14.179.
+Test Suite 'Selected tests' started at 2026-12-29 01:08:48.714.
+Test Suite 'FinibooTests.xctest' started at 2026-12-29 01:08:48.715.
+Test Suite 'PhoneTest' started at 2026-12-29 01:08:48.715.
 Test Case '-[FinibooTests.PhoneTest test1Begin]' started.
-    t =     0.00s Start Test at 2026-12-29 01:01:14.180
-    t =     0.81s Set Up
-    t =     0.81s Open boo.fini.widget
-    t =     0.81s     Launch boo.fini.widget
-2026-12-29 01:01:16.049 xcodebuild[3477:16106] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
-2026-12-29 01:01:16.049 xcodebuild[3477:16106] [MT] IDELaunchParametersSnapshot: no debugger version
-    t =     7.66s         Setting up automation session
-    t =     8.15s         Wait for boo.fini.widget to idle
-    t =    35.22s Tap Target Application 'boo.fini.widget'[0.50, 0.52]
-    t =    35.22s     Wait for boo.fini.widget to idle
-    t =    35.24s     Find the Target Application 'boo.fini.widget'
-    t =    35.84s     Check for interrupting elements affecting "Finiboo" Application
-    t =    36.24s     Synthesize event
-    t =    36.25s         Find the Target Application 'boo.fini.widget'
-    t =    36.26s         Find the Target Application 'boo.fini.widget'
-    t =    36.32s         Find the Target Application 'boo.fini.widget'
-    t =    36.78s     Wait for boo.fini.widget to idle
-    t =    57.14s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
-    t =    57.16s     Wait for boo.fini.widget to idle
-    t =    57.47s     Find the Target Application 'boo.fini.widget'
-    t =    76.81s     Check for interrupting elements affecting "Finiboo" Application
-    t =    76.92s     Synthesize event
-    t =    76.93s         Find the Target Application 'boo.fini.widget'
-    t =    76.94s         Find the Target Application 'boo.fini.widget'
-    t =    76.96s         Find the Target Application 'boo.fini.widget'
-    t =    77.28s     Wait for boo.fini.widget to idle
-    t =    87.44s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
-    t =    87.44s     Wait for boo.fini.widget to idle
-    t =    87.44s     Find the Target Application 'boo.fini.widget'
-    t =    87.50s     Check for interrupting elements affecting "Finiboo" Application
-    t =    87.56s     Synthesize event
-    t =    87.57s         Find the Target Application 'boo.fini.widget'
-    t =    87.61s         Find the Target Application 'boo.fini.widget'
-    t =    87.65s         Find the Target Application 'boo.fini.widget'
-    t =    87.96s     Wait for boo.fini.widget to idle
-    t =    98.49s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
-    t =    98.51s     Wait for boo.fini.widget to idle
-    t =    98.53s     Find the Target Application 'boo.fini.widget'
-    t =    98.77s     Check for interrupting elements affecting "Finiboo" Application
-    t =    98.91s     Synthesize event
-    t =    98.92s         Find the Target Application 'boo.fini.widget'
-    t =    98.93s         Find the Target Application 'boo.fini.widget'
-    t =    98.99s         Find the Target Application 'boo.fini.widget'
-    t =    99.32s     Wait for boo.fini.widget to idle
-    t =   109.47s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
-    t =   109.48s     Wait for boo.fini.widget to idle
-    t =   109.48s     Find the Target Application 'boo.fini.widget'
-    t =   109.69s     Check for interrupting elements affecting "Finiboo" Application
-    t =   109.78s     Synthesize event
-    t =   109.79s         Find the Target Application 'boo.fini.widget'
-    t =   109.81s         Find the Target Application 'boo.fini.widget'
-    t =   109.84s         Find the Target Application 'boo.fini.widget'
-    t =   110.19s     Wait for boo.fini.widget to idle
-    t =   120.32s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
-    t =   120.32s     Wait for boo.fini.widget to idle
-    t =   120.33s     Find the Target Application 'boo.fini.widget'
-    t =   120.38s     Check for interrupting elements affecting "Finiboo" Application
-    t =   120.40s     Synthesize event
-    t =   120.41s         Find the Target Application 'boo.fini.widget'
-    t =   120.43s         Find the Target Application 'boo.fini.widget'
-    t =   120.48s         Find the Target Application 'boo.fini.widget'
-    t =   120.79s     Wait for boo.fini.widget to idle
-    t =   130.99s Tear Down
-Test Case '-[FinibooTests.PhoneTest test1Begin]' passed (131.617 seconds).
-Test Suite 'PhoneTest' passed at 2026-12-29 01:03:25.799.
-	 Executed 1 test, with 0 failures (0 unexpected) in 131.617 (131.620) seconds
-Test Suite 'FinibooTests.xctest' passed at 2026-12-29 01:03:25.799.
-	 Executed 1 test, with 0 failures (0 unexpected) in 131.617 (131.621) seconds
-Test Suite 'Selected tests' passed at 2026-12-29 01:03:25.800.
-	 Executed 1 test, with 0 failures (0 unexpected) in 131.617 (131.622) seconds
-2026-12-29 01:03:27.435 xcodebuild[3477:16106] [MT] IDETestOperationsObserverDebug: 168.374 elapsed -- Testing started completed.
-2026-12-29 01:03:27.435 xcodebuild[3477:16106] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-2026-12-29 01:03:27.435 xcodebuild[3477:16106] [MT] IDETestOperationsObserverDebug: 168.374 sec, +168.374 sec -- end
+    t =     0.00s Start Test at 2026-12-29 01:08:48.717
+    t =     0.71s Set Up
+    t =     0.71s Open boo.fini.widget
+    t =     0.71s     Launch boo.fini.widget
+    t =    14.65s         Setting up automation session
+    t =    17.25s         Wait for boo.fini.widget to idle
+    t =    45.00s Tap Target Application 'boo.fini.widget'[0.50, 0.52]
+    t =    45.01s     Wait for boo.fini.widget to idle
+    t =    45.03s     Find the Target Application 'boo.fini.widget'
+    t =    45.56s     Check for interrupting elements affecting "Finiboo" Application
+    t =    45.87s     Synthesize event
+    t =    45.89s         Find the Target Application 'boo.fini.widget'
+    t =    45.92s         Find the Target Application 'boo.fini.widget'
+    t =    45.98s         Find the Target Application 'boo.fini.widget'
+    t =    46.54s     Wait for boo.fini.widget to idle
+    t =    67.88s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
+    t =    67.89s     Wait for boo.fini.widget to idle
+    t =    67.89s     Find the Target Application 'boo.fini.widget'
+    t =    67.97s     Check for interrupting elements affecting "Finiboo" Application
+    t =    68.05s     Synthesize event
+    t =    68.05s         Find the Target Application 'boo.fini.widget'
+    t =    68.09s         Find the Target Application 'boo.fini.widget'
+    t =    68.15s         Find the Target Application 'boo.fini.widget'
+    t =    68.47s     Wait for boo.fini.widget to idle
+    t =    78.68s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
+    t =    78.68s     Wait for boo.fini.widget to idle
+    t =    78.69s     Find the Target Application 'boo.fini.widget'
+    t =    78.74s     Check for interrupting elements affecting "Finiboo" Application
+    t =    78.79s     Synthesize event
+    t =    78.80s         Find the Target Application 'boo.fini.widget'
+    t =    78.82s         Find the Target Application 'boo.fini.widget'
+    t =    78.88s         Find the Target Application 'boo.fini.widget'
+    t =    79.23s     Wait for boo.fini.widget to idle
+    t =    89.59s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
+    t =    89.60s     Wait for boo.fini.widget to idle
+    t =    89.62s     Find the Target Application 'boo.fini.widget'
+    t =    89.69s     Check for interrupting elements affecting "Finiboo" Application
+    t =    89.78s     Synthesize event
+    t =    89.79s         Find the Target Application 'boo.fini.widget'
+    t =    89.87s         Find the Target Application 'boo.fini.widget'
+    t =    89.95s         Find the Target Application 'boo.fini.widget'
+    t =    90.35s     Wait for boo.fini.widget to idle
+    t =   100.74s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
+    t =   100.76s     Wait for boo.fini.widget to idle
+    t =   100.78s     Find the Target Application 'boo.fini.widget'
+    t =   100.97s     Check for interrupting elements affecting "Finiboo" Application
+    t =   101.13s     Synthesize event
+    t =   101.14s         Find the Target Application 'boo.fini.widget'
+    t =   101.17s         Find the Target Application 'boo.fini.widget'
+    t =   101.22s         Find the Target Application 'boo.fini.widget'
+    t =   101.53s     Wait for boo.fini.widget to idle
+    t =   111.74s Tap Target Application 'boo.fini.widget'[0.50, 0.42]
+    t =   111.74s     Wait for boo.fini.widget to idle
+    t =   111.75s     Find the Target Application 'boo.fini.widget'
+    t =   111.80s     Check for interrupting elements affecting "Finiboo" Application
+    t =   111.84s     Synthesize event
+    t =   111.84s         Find the Target Application 'boo.fini.widget'
+    t =   111.87s         Find the Target Application 'boo.fini.widget'
+    t =   111.95s         Find the Target Application 'boo.fini.widget'
+    t =   112.28s     Wait for boo.fini.widget to idle
+    t =   122.58s Tear Down
+Test Case '-[FinibooTests.PhoneTest test1Begin]' passed (123.862 seconds).
+Test Suite 'PhoneTest' passed at 2026-12-29 01:10:52.582.
+	 Executed 1 test, with 0 failures (0 unexpected) in 123.862 (123.866) seconds
+Test Suite 'FinibooTests.xctest' passed at 2026-12-29 01:10:52.589.
+	 Executed 1 test, with 0 failures (0 unexpected) in 123.862 (123.874) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 01:10:52.590.
+	 Executed 1 test, with 0 failures (0 unexpected) in 123.862 (123.876) seconds
+2026-12-29 01:10:55.956 xcodebuild[4706:19815] [MT] IDETestOperationsObserverDebug: 163.962 elapsed -- Testing started completed.
+2026-12-29 01:10:55.956 xcodebuild[4706:19815] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 01:10:55.956 xcodebuild[4706:19815] [MT] IDETestOperationsObserverDebug: 163.962 sec, +163.962 sec -- end
 
 Test session results, code coverage, and logs:
-	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.29_01-00-35-+0000.xcresult
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.29_01-08-05-+0000.xcresult
 
 ** TEST EXECUTE SUCCEEDED **
 
