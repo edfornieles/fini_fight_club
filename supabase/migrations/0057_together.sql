@@ -6,6 +6,8 @@
 -- The rules of how it feels live in src/together/pal.ts and are worked out from the deeds.
 -- The two can type to each other (pal_notes). Only they can read it, it goes after 30 days, either can take back what they
 -- said or switch it off, and either can report something: pal_reports, read in the dashboard only.
+-- CLOSED TEST: only the accounts in pal_testers can start one or make a link. Anybody else needs a link from one of them.
+-- The list starts empty, so it is shut to everyone until an account is added in the dashboard. Accounts never go in this file.
 create table public.pals (
   id uuid primary key default gen_random_uuid(),
   -- One the sender has, or empty until the friend opens the link: then they meet a new one together.
@@ -62,13 +64,18 @@ create table public.pal_reports (
   dealt_with timestamptz,
   unique (note, by_player)
 );
+create table public.pal_testers (
+  player uuid primary key references auth.users on delete cascade,
+  added_at timestamptz not null default now()
+);
 -- Nobody reads or writes these directly, only through the functions below.
 alter table public.pals enable row level security;
 alter table public.pal_friends enable row level security;
 alter table public.pal_deeds enable row level security;
 alter table public.pal_notes enable row level security;
 alter table public.pal_reports enable row level security;
-revoke all on public.pals, public.pal_friends, public.pal_deeds, public.pal_notes, public.pal_reports from public, anon, authenticated;
+alter table public.pal_testers enable row level security;
+revoke all on public.pals, public.pal_friends, public.pal_deeds, public.pal_notes, public.pal_reports, public.pal_testers from public, anon, authenticated;
 
 -- What somebody did goes with them, so whoever is asked next is never taken for them. When the last friend goes,
 -- or deletes their account, the whole thing goes.
@@ -87,9 +94,15 @@ begin
   return auth.uid();
 end $$;
 
+-- Whether you can start one. Only ever about yourself.
+create function public.pal_open() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.pal_testers t where t.player = auth.uid());
+$$;
+
 create function public.pal_begin(my_knack text, ours int default null) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.pal_me(); p public.pals;
 begin
+  if not public.pal_open() then raise exception 'This isn''t open yet'; end if;
   perform pg_advisory_xact_lock(hashtextextended('pal' || me::text, 0));
   if (select count(*) from public.pal_friends where player = me) >= 5 then raise exception 'That''s five already'; end if;
   if ours is not null and not exists (select 1 from public.dojo_club c where c.player = me and ours = any (c.cards)) then raise exception 'That one isn''t yours to share'; end if;
@@ -102,6 +115,7 @@ end $$;
 create function public.pal_invite(which uuid) returns uuid language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.pal_me(); fresh uuid;
 begin
+  if not public.pal_open() then raise exception 'This isn''t open yet'; end if;
   update public.pals p set code = gen_random_uuid(), code_until = now() + interval '14 days'
     where p.id = which and exists (select 1 from public.pal_friends f where f.pal = p.id and f.player = me)
       and (select count(*) from public.pal_friends f where f.pal = p.id) < p.seats returning p.code into fresh;
@@ -236,7 +250,7 @@ begin
   update public.pal_friends f set hushed = pal_hush.hushed where f.pal = which and f.seat = mine;
 end $$;
 
-revoke all on function public.pal_empty(), public.pal_me(), public.pal_begin(text, int), public.pal_invite(uuid), public.pal_look(uuid), public.pal_join(uuid, text), public.pal_do(uuid, text), public.pal_mine(), public.pal_part(uuid), public.pal_seat(uuid), public.pal_say(uuid, text, text, bigint), public.pal_talk(uuid), public.pal_unsay(bigint), public.pal_report(bigint), public.pal_hush(uuid, boolean) from public, anon, authenticated;
-grant execute on function public.pal_begin(text, int), public.pal_invite(uuid), public.pal_join(uuid, text), public.pal_do(uuid, text), public.pal_mine(), public.pal_part(uuid), public.pal_say(uuid, text, text, bigint), public.pal_talk(uuid), public.pal_unsay(bigint), public.pal_report(bigint), public.pal_hush(uuid, boolean) to authenticated;
+revoke all on function public.pal_empty(), public.pal_me(), public.pal_open(), public.pal_begin(text, int), public.pal_invite(uuid), public.pal_look(uuid), public.pal_join(uuid, text), public.pal_do(uuid, text), public.pal_mine(), public.pal_part(uuid), public.pal_seat(uuid), public.pal_say(uuid, text, text, bigint), public.pal_talk(uuid), public.pal_unsay(bigint), public.pal_report(bigint), public.pal_hush(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.pal_open(), public.pal_begin(text, int), public.pal_invite(uuid), public.pal_join(uuid, text), public.pal_do(uuid, text), public.pal_mine(), public.pal_part(uuid), public.pal_say(uuid, text, text, bigint), public.pal_talk(uuid), public.pal_unsay(bigint), public.pal_report(bigint), public.pal_hush(uuid, boolean) to authenticated;
 -- The link is opened before signing in.
 grant execute on function public.pal_look(uuid) to anon, authenticated;

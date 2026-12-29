@@ -31,6 +31,8 @@ const read = (r: Row): Shared => ({ id: r.id, fini: r.fini ?? 0, born: r.born, h
 
 /** `fini` is 0 if it's to be a new one and nobody has met it yet. */
 export const mine = async () => (await call<Row[]>("pal_mine", {})).map(read);
+/** Whether this account can start one. It's a closed test: everyone else needs a link from somebody who can. */
+export const canStart = () => call<boolean>("pal_open", {});
 /** With one of your own, or a new one for both of you. */
 export const begin = (knack: Calm, ours: number | null) => call<Waiting>("pal_begin", { my_knack: knack, ours });
 /** A fresh link. The one before stops working. */
