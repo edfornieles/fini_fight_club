@@ -50,6 +50,12 @@ else {
   const calm = async (t, n, ms) => { await tap("Calm it"); await tap(t); await take(n, ms); await skip(1500); };
   const up = async () => { await tap("Captain"); await skip(1500); await tap("Wind it"); await wind("One more", "One more"); };
   const other = async () => { await tap("Noodles"); await skip(5200); };
+  if (job === "h") {
+    // The window is open but out of the picture, and the Finiboo fills it as usual.
+    await p.addStyleTag({ content: ".talk { opacity: 0; } .pair__place > :first-child { left: 0 !important; height: auto !important; bottom: 0 !important; }" });
+    const butt = async (n) => { await tap("Chat"); await skip(900); await tap("Get Floss"); await take(n, 3200); await p.fill(".talk input", "Me"); await p.click(".talk form button", { force: true }); await tap("Close"); await skip(2500); };
+    await butt("ask"); await tap("Wind it"); await wind("One more", "One more"); await butt("ask-cross");
+  }
   if (job === "a") { await wind("One more"); await take("wobbly", 3400); await tap("One more"); await take("late-cross", 4500); await skip(1500); await take("frazzled", 3400); await tap("Noodles"); await take("tale", 4300); }
   if (job === "b") { await tap("One more"); await take("late", 4500); await skip(1500); await wind("One more", "One more", "Fizzy"); await take("meltdown", 4000); }
   if (job === "c") { await up(); for (const [t, n, ms] of [["Give", "treat", 2800], ["Race", "race", 3600], ["Poke", "poke", 1700], ["Fizzy", "fizzy", 2800]]) { await tap(t); await take(n + "-cross", ms); await skip(2500); } }
