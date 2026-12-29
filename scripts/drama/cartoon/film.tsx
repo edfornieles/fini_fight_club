@@ -12,7 +12,10 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { FiniModel } from "../../../src/components/three/FiniModel";
 import { applyExpression, type FaceExpression } from "../../../src/lib/finiFaceMood";
 import { FACE_EXPRESSIONS } from "../../../src/lib/faceExpressions";
-import { CAST, type Part, type Place, type Prop, SHOTS, type Thing, type V3, type Who } from "./shots";
+import { CAST, type Part, type Place, type Prop, SHOTS as STORY, type Thing, type V3, type Who } from "./shots";
+
+const SHOTS = STORY;
+const NIGHT = new Set<Place>(["tower", "dinner", "study"]);
 
 /** What the masked one wears is made here; see Actor. */
 const now = { shot: 0, t: 0 }, shot = () => SHOTS[now.shot];
@@ -26,18 +29,22 @@ const glow = { value: new Color("#ffffff") };
 const ROUND = `#include <opaque_fragment>
   vec3 nn = normalize(normal), vv = normalize(vViewPosition); float edge = pow(1. - clamp(dot(nn, vv), 0., 1.), 2.6), up1 = smoothstep(-.2, .9, nn.y + nn.x * .35);
   gl_FragColor.rgb += (gl_FragColor.rgb * .7 + .1) * glowing * smoothstep(.28, .5, edge) * up1;`;
-function flat(color: Color | string, map: Texture | null = null, bump = 1.08, lift = 1) {
+/** Turns a green blazer midnight blue, and its badge gold. */
+const DYE = `
+    { vec3 q = diffuseColor.rgb; float leaf = smoothstep(1.25, 1.7, q.g / (max(q.r, q.b) + .004)), badge = smoothstep(1.5, 2.2, min(q.g, q.b) / (q.r + .004)) * (1. - leaf); q = mix(q, vec3(.055, .07, .34) * (.35 + 1.9 * q.g), leaf); diffuseColor.rgb = mix(q, vec3(1., .62, .08), badge); }`;
+const DYED = new Set<Who>(["rival", "rivalB", "rivalC"]);
+function flat(color: Color | string, map: Texture | null = null, bump = 1.08, lift = 1, dye = false) {
   const m = new MeshToonMaterial({ color, map, gradientMap: steps });
   m.onBeforeCompile = (s) => {
     s.uniforms.glowing = glow;
     s.fragmentShader = "uniform vec3 glowing;\n" + s.fragmentShader.replace("#include <opaque_fragment>", ROUND).replace("#include <map_fragment>", `#include <map_fragment>
-    float grey = dot(diffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor.rgb = pow(clamp(mix(vec3(grey), diffuseColor.rgb, ${bump.toFixed(2)}), 0., 1.), vec3(${lift.toFixed(2)}));`);
+    float grey = dot(diffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor.rgb = pow(clamp(mix(vec3(grey), diffuseColor.rgb, ${bump.toFixed(2)}), 0., 1.), vec3(${lift.toFixed(2)}));${dye ? DYE : ""}`);
   };
-  m.customProgramCacheKey = () => `${bump} ${lift}`;
+  m.customProgramCacheKey = () => `${bump} ${lift} ${dye}`;
   return m;
 }
 /** Fur comes out of the model files deeper than the characters really look: this lifts it to their own colour. */
-function fur(m: Material) { const f = flat("#fff", null, 1.12, 0.66); m.onBeforeCompile = f.onBeforeCompile; m.customProgramCacheKey = f.customProgramCacheKey; m.needsUpdate = true; }
+function fur(m: Material) { const f = flat("#fff", null, 1.12, 0.66, m.userData.dye); m.onBeforeCompile = f.onBeforeCompile; m.customProgramCacheKey = f.customProgramCacheKey; m.needsUpdate = true; }
 /** Every painted thing gets a number, so that ink runs where one thing meets another. */
 let count = 0; const ids = new WeakMap<Object3D, MeshBasicMaterial>();
 const idOf = (o: Object3D) => { let m = ids.get(o); if (!m) { count++; m = new MeshBasicMaterial({ color: new Color(((count * 37) % 200 + 40) / 255, ((count * 83) % 200 + 40) / 255, ((count * 131) % 200 + 40) / 255), side: DoubleSide, toneMapped: false }); ids.set(o, m); } return m; };
@@ -102,6 +109,20 @@ function dress(r: Object3D, kit: Group) {
   kit.userData.tall = tall;
   return new Matrix4().copy(f.skeleton.boneInverses[f.skeleton.bones.findIndex((b) => b.name === "Fin_Bone_Head")]).multiply(f.bindMatrix);
 }
+/** Bongo wears a great big pipe on his back, on a strap. It stays at home here: this takes out every loose piece that sits behind him. */
+function unpack(r: Object3D) {
+  r.traverse((o) => {
+    const x = o as Mesh; if (!x.isMesh || !x.geometry.index) return;
+    const g = x.geometry.clone(), p = g.attributes.position, ix = g.index!.array, up = Array.from({ length: p.count }, (_, i) => i), same = new Map<string, number>();
+    const top = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(4)).join(), was = same.get(k); if (was === undefined) same.set(k, i); else up[top(i)] = top(was); }
+    for (let i = 0; i < ix.length; i += 3) { up[top(ix[i + 1])] = top(ix[i]); up[top(ix[i + 2])] = top(ix[i]); }
+    const box = new Map<number, number[]>();
+    for (let i = 0; i < p.count; i++) { const k = top(i), b1 = box.get(k) ?? [9, 9, 9, -9, -9, -9, 0], v = [p.getX(i), p.getY(i), p.getZ(i)]; v.forEach((q, j) => { b1[j] = Math.min(b1[j], q); b1[j + 3] = Math.max(b1[j + 3], q); }); b1[6]++; box.set(k, b1); }
+    const gone = new Set([...box].filter(([, v]) => v[5] < 0.02 && v[3] - v[0] > 0.5).map(([k]) => k));
+    if (gone.size) { g.setIndex(Array.from(ix).filter((_, i) => !gone.has(top(ix[i - (i % 3)])))); x.geometry = g; }
+  });
+}
 const HANDS: Partial<Record<Who, Record<"L" | "R", Vector3>>> = {};
 const OPEN = FACE_EXPRESSIONS.mouth.indexOf("open"), OOH = FACE_EXPRESSIONS.mouth.indexOf("ooh"), IDLE = "fin_neutral_idle";
 
@@ -126,9 +147,10 @@ function Actor({ who }: { who: Who }) {
       r.traverse((o) => {
         const m = o as Mesh; if (!m.isMesh) return;
         m.frustumCulled = false; m.castShadow = true;
-        const paint = (x: Material) => { const c = x as MeshToonMaterial; return Object.assign(flat(c.color ?? "#fff", c.map ?? null), { name: x.name, transparent: x.transparent, alphaTest: x.transparent ? 0.4 : x.alphaTest, side: x.side }); };
+        const paint = (x: Material) => { const c = x as MeshToonMaterial; return Object.assign(flat(c.color ?? "#fff", c.map ?? null, 1.08, 1, DYED.has(who)), { userData: { dye: DYED.has(who) }, name: x.name, transparent: x.transparent, alphaTest: x.transparent ? 0.4 : x.alphaTest, side: x.side }); };
         m.material = Array.isArray(m.material) ? m.material.map(paint) : paint(m.material);
       });
+      if (who === "bongo") unpack(r);
       join(r);
     }
     const bent = (r.userData.bent ??= new Map()) as Map<Object3D, Quaternion>, keep = (o: Object3D) => { bent.set(o, o.quaternion.clone()); return o; };
@@ -175,7 +197,7 @@ function Actor({ who }: { who: Who }) {
     if (r.userData.shown !== key && applyExpression(r, f)) { r.userData.shown = key; plate(r).material = Object.assign(plate(r).material as Material, { }); fur(plate(r).material as Material); }
   });
   return <group ref={g}><FiniModel tokenId={CAST[who]} mood="happy" clip="fin_happy_idle" timeScale={0} compact rigRef={rig} />
-    <group ref={held}>{(["hat", "daisy", "mask"] as const).map((k) => { const It = THINGS[k]; return <group key={k} name={k} visible={false}><It /></group>; })}</group>
+    <group ref={held}>{(["hat", "daisy", "mask", "envelope", "sandwich", "tray", "phone", "frame", "purse"] as const).map((k) => { const It = THINGS[k]; return <group key={k} name={k} visible={false}><It /></group>; })}</group>
     {who === "scout" && <><mesh ref={cloak} geometry={CLOAK} material={CLOTH} castShadow frustumCulled={false} /><group ref={kit} matrixAutoUpdate={false} /></>}</group>;
 }
 
@@ -279,7 +301,56 @@ function Hall() {
   </>);
 }
 const Ball3 = () => <mesh position={[0, 3.93, 0]} material={LAMP}><sphereGeometry args={[0.2, 18, 12]} /></mesh>;
-const SETS: Record<Place, () => React.JSX.Element> = { tower: () => <Tower />, hall: () => <Hall /> };
+const pane = (c: string, x: number, y: number, z: number, w = 1.5, h = 2.3) => <group key={x} position={[x, y, z]}><Box at={[0, 0, 0]} size={[w + 0.3, h + 0.3, 0.16]} c="#4b2a86" r={0.1} /><Box at={[0, 0, 0.08]} size={[w, h, 0.06]} c={c} glow /><Box at={[0, 0, 0.13]} size={[0.09, h, 0.06]} c="#4b2a86" /><Box at={[0, 0.2, 0.13]} size={[w, 0.09, 0.06]} c="#4b2a86" /></group>;
+const planks = (c: string, d: string, z = 0) => <>{Array.from({ length: 13 }, (_, i) => <Box key={i} at={[(i - 6) * 0.86, -0.1, z]} size={[0.84, 0.2, 14]} c={i % 2 ? c : d} r={0.02} turn={[0, (i % 3 - 1) * 0.006, 0]} />)}</>;
+const Candle = ({ at }: { at: V3 }) => <group position={at}><Tube at={[0, 0.02, 0]} r1={0.1} r2={0.13} h={0.05} c="#ffc93c" /><Tube at={[0, 0.16, 0]} r1={0.035} r2={0.04} h={0.26} c="#fff0c4" n={12} /><mesh position={[0, 0.35, 0]} scale={[0.7, 1.5, 0.7]} material={LAMP}><sphereGeometry args={[0.05, 12, 10]} /></mesh></group>;
+/** Long tables, tall windows, flags. By night: candles and a gold cloth. */
+function Dining({ night }: { night?: boolean }) {
+  const wall = night ? "#6a35a8" : "#ff9c7a", rib = night ? "#4a2f9e" : "#e8604c", glass = night ? "#2b1a73" : "#bfeaff";
+  return (<>
+    {planks(night ? "#7d3f9a" : "#e8875a", night ? "#8a4aa8" : "#ffd98f")}
+    <Box at={[0, 3, -4.6]} size={[12, 6.4, 0.3]} c={wall} />{[-3.4, -1.15, 1.15, 3.4].map((x) => pane(glass, x, 2.75, -4.4))}{[-4.6, -2.27, 0, 2.27, 4.6].map((x, i) => <Box key={x} at={[x, 3, -4.3]} size={[0.4, 6.2, 0.4]} c={rib} r={0.12} turn={[0, 0, (i % 2 ? 1 : -1) * 0.025]} />)}
+    {[-2.27, 0, 2.27].map((x, i) => <group key={x} position={[x, 3.5, -4.0]} rotation-z={i === 1 ? 0.04 : -0.05}><Box at={[0, 0, 0]} size={[0.62, 1.5, 0.06]} c={["#27a59b", "#ffc13b", "#7a4fc0"][i]} r={0.03} /><mesh position={[0, 0.1, 0.05]} material={m("#fff0c4")}><octahedronGeometry args={[0.18, 0]} /></mesh></group>)}
+    {[-0.55, -2.9].map((z, i) => <group key={z} position={[0, 0, z]}><Box at={[i ? 0 : 0.4, 0.5, 0]} size={[7, 0.12, 0.78]} c={night ? "#ffc93c" : "#b35a3a"} r={0.05} turn={[0, 0, 0.008]} />{night ? <Box at={[0.4, 0.3, 0.38]} size={[7, 0.36, 0.05]} c="#e0a52e" r={0.02} /> : null}{[-2.6, -0.9, 0.9, 2.6].map((x) => <Box key={x} at={[x, 0.22, 0]} size={[0.16, 0.46, 0.5]} c={night ? "#c23a6a" : "#7a3a3a"} />)}{!night && <Box at={[0.4, 0.28, 0.72]} size={[7, 0.09, 0.36]} c="#ffc13b" r={0.03} />}</group>)}
+    {night ? [-1.3, 0.1, 1.5].map((x) => <Candle key={x} at={[x, 0.57, -0.42]} />) : [1.35, 2.2].map((x) => <group key={x} position={[x, 0.58, -0.45]}><Tube at={[0, 0.01, 0]} r1={0.2} r2={0.15} h={0.04} c="#fff0c4" /><Ball at={[0, 0.09, 0]} r={0.09} c="#e8604c" /></group>)}
+    {night && [-0.42, 0.62].map((x) => <group key={x} position={[x, 0.58, -0.5]}><Tube at={[0, 0.01, 0]} r1={0.2} r2={0.15} h={0.04} c="#fff0c4" /></group>)}
+    {[-1.9, 1.7].map((x) => <group key={x} position={[x, 0, -2]}><Tube at={[0, 4.6, 0]} r1={0.025} r2={0.025} h={1.6} c="#2a1a50" n={8} /><Tube at={[0, 3.9, 0]} r1={0.14} r2={0.5} h={0.34} c="#27a59b" /><mesh position={[0, 3.71, 0]} material={LAMP}><sphereGeometry args={[0.2, 18, 12]} /></mesh></group>)}
+  </>);
+}
+const Desk = ({ at, turn = 0 }: { at: V3; turn?: number }) => <group position={at} rotation-y={turn}><Box at={[0, 0.52, 0]} size={[0.98, 0.1, 0.55]} c="#ffc13b" r={0.05} /><Box at={[0, 0.4, 0]} size={[0.86, 0.14, 0.44]} c="#b35a3a" />{[-0.4, 0.4].map((x) => <Box key={x} at={[x, 0.2, 0]} size={[0.08, 0.42, 0.4]} c="#4b2a86" />)}</group>;
+function Class() {
+  return (<>
+    {planks("#d9905e", "#f2c07c")}<Box at={[0, 2.6, -3.6]} size={[10, 5.6, 0.3]} c="#7fc8b4" /><Box at={[0, 0.5, -3.4]} size={[10, 1, 0.12]} c="#e8604c" r={0.05} />
+    <group position={[-0.1, 2.15, -3.38]} rotation-z={-0.025}><Box at={[0, 0, 0]} size={[3.7, 1.9, 0.12]} c="#b35a3a" r={0.08} /><Box at={[0, 0, 0.06]} size={[3.4, 1.62, 0.06]} c="#27584f" r={0.03} />{[0.42, 0.15, -0.14].map((y, i) => <Box key={y} at={[-0.5 + i * 0.12, y, 0.1]} size={[1.7 - i * 0.35, 0.045, 0.02]} c="#fff0c4" r={0.01} turn={[0, 0, 0.02 * (i - 1)]} />)}</group>
+    {pane("#fff2b0", 2.95, 2.4, -3.35, 1.1, 2)}{pane("#fff2b0", -3.05, 2.4, -3.35, 1.1, 2)}
+    <Desk at={[0.1, 0, -0.42]} turn={0.04} /><Desk at={[-1.3, 0, -0.3]} turn={-0.06} /><Desk at={[1.5, 0, -0.5]} turn={0.08} /><Desk at={[-1.5, 0, -2]} /><Desk at={[1.5, 0, -2]} />
+    <Desk at={[-0.4, 0, 0.32]} turn={0.05} />
+  </>);
+}
+/** The front of the school, its clock over everything, and somebody very small up there. */
+function Gates() {
+  const dome = useMemo(() => new MeshBasicMaterial({ map: SKY, side: DoubleSide, depthWrite: false, toneMapped: false }), []);
+  return (<>
+    <mesh material={dome} userData={{ sky: true }} position-y={-4} rotation-y={1.9}><sphereGeometry args={[120, 48, 32]} /></mesh>{planks("#8a6ab8", "#9f7cc9")}
+    {[-1, 1].map((s) => <group key={s} position={[s * 1.75, 0, -1.2]} rotation-z={s * 0.03}><Box at={[0, 1.3, 0]} size={[0.62, 2.6, 0.62]} c="#b35aa6" r={0.1} /><Box at={[0, 2.7, 0]} size={[0.8, 0.2, 0.8]} c="#d9b3f0" r={0.08} /><mesh position={[0, 3.02, 0]} material={LAMP}><sphereGeometry args={[0.24, 18, 12]} /></mesh><Box at={[s * 2, 0.5, 0]} size={[3.5, 1, 0.5]} c="#863c84" r={0.08} /><Box at={[s * 2, 1.05, 0]} size={[3.5, 0.16, 0.66]} c="#d9b3f0" r={0.06} /></group>)}
+    <group position={[0.1, 0, -9]}><Box at={[0, 2, 0]} size={[9, 4.4, 2]} c="#7d3f9a" r={0.12} />{[-3.2, -2.1, 2.1, 3.2].map((x) => <Box key={x} at={[x, 2.4, 1.05]} size={[0.6, 1.2, 0.1]} c="#ffd766" glow />)}<Box at={[0, 1, 1.05]} size={[1.3, 2, 0.12]} c="#4b2a86" r={0.1} />
+      <Box at={[0, 5, 0]} size={[2.5, 5.4, 2.2]} c="#9a4a92" r={0.12} /><mesh position={[0, 8.9, 0]} rotation-y={Math.PI / 4} material={ROOFS[3]}><coneGeometry args={[2.3, 2.6, 4]} /></mesh><Tube at={[0, 6.1, 1.15]} r1={0.95} r2={0.95} h={0.14} c="#fff0c4" turn={[Math.PI / 2, 0, 0]} n={48} /><mesh position={[0, 6.1, 1.2]} material={m("#ffc93c")}><torusGeometry args={[0.98, 0.13, 14, 48]} /></mesh><Box at={[0.18, 6.35, 1.3]} size={[0.09, 0.75, 0.06]} c="#2c208c" turn={[0, 0, -0.6]} /><Box at={[-0.16, 6.2, 1.3]} size={[0.1, 0.45, 0.06]} c="#2c208c" turn={[0, 0, 0.9]} /><Box at={[0, 4.95, 1.4]} size={[2.7, 0.2, 0.9]} c="#d9b3f0" r={0.07} />
+      <group position={[0.55, 5.05, 1.6]}><mesh position-y={0.33} material={m("#2c208c")}><coneGeometry args={[0.32, 0.68, 20]} /></mesh><Ball at={[0, 0.72, 0]} r={0.23} c="#3b2bb0" /><Tube at={[0, 0.88, 0]} r1={0.36} r2={0.36} h={0.05} c="#2c208c" /><Tube at={[0, 1.02, 0]} r1={0.17} r2={0.2} h={0.26} c="#2c208c" /></group></group>
+  </>);
+}
+/** A plain stage with a burst of two colours behind it. */
+const burst = (one1: string, two: string) => picture(1024, 1024, (g, r) => { g.fillStyle = one1; g.fillRect(0, 0, 1024, 1024); g.fillStyle = two; for (let i = 0; i < 12; i++) { const k = i * Math.PI / 6 + 0.1; g.beginPath(); g.moveTo(512, 540); g.lineTo(512 + Math.cos(k) * 900, 540 + Math.sin(k) * 900); g.lineTo(512 + Math.cos(k + 0.27) * 900, 540 + Math.sin(k + 0.27) * 900); g.fill(); } brush(g, r, 1024, 1024, [one1, two, "#fff2cc"], 60, 260); });
+function Show() {
+  const g = useRef<Group>(null), tints = useMemo(() => SHOTS.map((s) => s.tint).map((t) => t && { sky: new MeshBasicMaterial({ map: burst(...t), toneMapped: false }), floor: m(t[1]) }), []);
+  useFrame(() => { const t = tints[now.shot]; if (t) { (g.current!.children[0] as Mesh).material = t.sky; (g.current!.children[1] as Mesh).material = t.floor; } });
+  return <group ref={g}><mesh position={[0, 1.4, -5]} userData={{ sky: true }}><planeGeometry args={[14, 14]} /></mesh><mesh position={[0, -0.1, -1]} geometry={rounded(12, 0.2, 9, 0.05)} receiveShadow /></group>;
+}
+function Rain() {
+  const g = useRef<Group>(null), drops = useMemo(() => { const r = chance(5); return Array.from({ length: 110 }, () => [r() * 5 - 2.5, r(), r() * 1.6 - 1.2]); }, []);
+  useFrame(() => { const s = shot(); g.current!.visible = !!s.rain; g.current!.position.set(s.look[0], s.look[1] - 2.2, s.look[2] + (s.place === "tower" ? 1.4 : 0)); g.current!.children.forEach((d, i) => { const [x, y, z] = drops[i]; d.position.set(x, 5 - ((y * 5 + now.t * 7) % 5), z); }); });
+  return <group ref={g}>{drops.map((_, i) => <mesh key={i} rotation-z={0.12} userData={{ sky: true }}><boxGeometry args={[0.014, 0.3, 0.014]} /><meshBasicMaterial color="#d6ecff" transparent opacity={0.75} toneMapped={false} /></mesh>)}</group>;
+}
+const SETS: Record<Place, () => React.JSX.Element> = { tower: () => <Tower />, hall: () => <Hall />, dining: () => <Dining />, dinner: () => <Dining night />, class: () => <Class />, study: () => <Class />, gates: () => <Gates />, show: () => <Show /> };
 function Sets() {
   const refs = useRef<Partial<Record<Place, Group | null>>>({});
   useFrame(() => { for (const k in refs.current) refs.current[k as Place]!.visible = shot().place === k; });
@@ -297,6 +368,19 @@ const THINGS: Record<Thing, () => React.JSX.Element> = {
   daisy: () => <group><Tube at={[0, 0.02, 0]} r1={0.02} r2={0.024} h={0.52} c="#3f9a4f" n={12} /><mesh position={[0.07, -0.1, 0]} rotation-z={-0.9} scale={[0.45, 1, 0.2]} material={m("#4fb35c")} castShadow><sphereGeometry args={[0.1, 14, 10]} /></mesh><group position={[0, 0.29, 0.01]} rotation-x={0.5}>{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <mesh key={i} position={[Math.cos(i * 0.785) * 0.105, Math.sin(i * 0.785) * 0.105, Math.sin(i * 2.1) * 0.012]} rotation-z={i * 0.785} scale={[1.25, 0.72, 0.34]} material={m("#fffaf0")} castShadow><sphereGeometry args={[0.062, 16, 12]} /></mesh>)}<mesh position-z={0.025} scale={[1, 1, 0.7]} material={m("#ffc13b")}><sphereGeometry args={[0.066, 18, 14]} /></mesh></group></group>,
   petal: () => <mesh scale={[1.3, 0.75, 0.28]} material={m("#fffaf0")} castShadow><sphereGeometry args={[0.066, 14, 10]} /></mesh>,
   mask: () => <Solid geo={LOOSE} c="#3a2a9a" at={[0.24, 0, 0]} />,
+  envelope: () => <group position={[0, 0.06, 0.08]}><Box at={[0, 0, 0]} size={[0.5, 0.34, 0.04]} c="#ffc93c" r={0.02} /><Box at={[-0.12, 0.05, 0.03]} size={[0.3, 0.02, 0.015]} c="#a8681c" turn={[0, 0, -0.6]} r={0.007} /><Box at={[0.12, 0.05, 0.03]} size={[0.3, 0.02, 0.015]} c="#a8681c" turn={[0, 0, 0.6]} r={0.007} /><Ball at={[0, -0.03, 0.04]} r={0.045} c="#c23a3a" /></group>,
+  sandwich: () => <group position={[0, 0.06, 0.05]} rotation={[0.5, 0, 0]}>{[[-0.05, "#ffe0a3", 0.05], [0, "#4fb35c", 0.03], [0.035, "#ffc13b", 0.03], [0.08, "#ffe0a3", 0.05]].map(([y, c, h]) => <Box key={y} at={[0, y as number, 0]} size={[0.3, h as number, 0.24]} c={c as string} r={0.02} />)}</group>,
+  bag: () => <group><Box at={[0, 0.2, 0]} size={[0.5, 0.4, 0.26]} c="#8a4a2a" r={0.09} /><Box at={[0, 0.29, 0.03]} size={[0.52, 0.22, 0.27]} c="#a8602f" r={0.07} /><Box at={[0, 0.2, 0.17]} size={[0.09, 0.12, 0.04]} c="#ffc93c" r={0.02} /><mesh position={[0, 0.42, 0]} material={m("#8a4a2a")}><torusGeometry args={[0.1, 0.022, 10, 24, Math.PI]} /></mesh></group>,
+  tray: () => <group position={[0, 0.05, 0.12]}><Tube at={[0, 0, 0]} r1={0.3} r2={0.27} h={0.03} c="#cfd6e8" n={40} /><Tube at={[-0.1, 0.09, 0]} r1={0.06} r2={0.045} h={0.16} c="#ff9c7a" /><Tube at={[0.1, 0.09, 0.05]} r1={0.06} r2={0.045} h={0.16} c="#bfeaff" /></group>,
+  phone: () => <group position={[0, 0.12, 0.06]}><Box at={[0, 0, 0]} size={[0.24, 0.42, 0.045]} c="#2a1a50" r={0.03} /><Box at={[0, 0, 0.025]} size={[0.2, 0.36, 0.01]} c="#7de0ff" glow r={0.004} /></group>,
+  bigphone: () => <group><Box at={[0, 0, -0.32]} size={[1.3, 2.2, 0.14]} c="#2a1a50" r={0.07} /><Box at={[0, 0, -0.24]} size={[1.12, 1.98, 0.02]} c="#ffe9a8" glow r={0.009} /></group>,
+  frame: () => <group position={[-0.28, 0.12, 0.06]}><Box at={[0, 0, 0]} size={[0.52, 0.44, 0.05]} c="#ffc93c" r={0.02} /><Box at={[0, 0, -0.03]} size={[0.42, 0.34, 0.02]} c="#8a6ab8" r={0.009} /></group>,
+  lantern: () => <group><Tube at={[0, 0.04, 0]} r1={0.13} r2={0.15} h={0.07} c="#4b2a86" /><mesh position={[0, 0.2, 0]} material={LAMP}><cylinderGeometry args={[0.1, 0.1, 0.26, 20]} /></mesh><mesh position={[0, 0.4, 0]} material={m("#4b2a86")}><coneGeometry args={[0.17, 0.15, 20]} /></mesh></group>,
+  pack: () => <group><Box at={[0, 0.42, 0]} size={[0.96, 0.84, 0.16]} c="#7a4fc0" r={0.05} />{[0, 1, 2, 3, 4, 5].map((i) => <Box key={i} at={[-0.4 + i * 0.16, 0.86, 0]} size={[0.15, 0.14, 0.15]} c="#7a4fc0" turn={[0, 0, 0.78]} r={0.02} />)}<Box at={[0, 0.13, 0.01]} size={[0.97, 0.1, 0.17]} c="#ffd25e" r={0.03} /><mesh position={[0, 0.48, 0.1]} material={m("#ffd25e")}><octahedronGeometry args={[0.2, 0]} /></mesh></group>,
+  purse: () => <group position={[0, 0.02, 0.08]}><Ball at={[0, 0, 0]} r={0.16} c="#a8602f" flatness={0.9} /><Tube at={[0, 0.16, 0]} r1={0.1} r2={0.06} h={0.08} c="#8a4a2a" />{[[-0.05, 0.22, 0], [0.05, 0.23, 0.02], [0, 0.26, -0.02]].map(([x, y, z], i) => <Tube key={i} at={[x, y, z]} r1={0.06} r2={0.06} h={0.02} c="#ffc93c" turn={[1.2, 0, i - 1]} />)}</group>,
+  snack: () => <group><Ball at={[0, 0.02, 0]} r={0.16} c="#e8604c" /><Tube at={[0, 0.2, 0]} r1={0.014} r2={0.02} h={0.1} c="#4b2a26" n={8} /><mesh position={[0.07, 0.22, 0]} rotation-z={-0.7} scale={[0.5, 1, 0.3]} material={m("#4fb35c")}><sphereGeometry args={[0.07, 12, 8]} /></mesh></group>,
+  paper: () => <group>{[-1, 1].map((s) => <group key={s} position={[s * 0.32, -0.1, 0]} rotation-z={s * -0.42}><Box at={[0, 0, 0]} size={[0.74, 0.03, 0.75]} c="#fff6e4" r={0.012} glow />{[0, 1, 2, 3].map((i) => <Box key={i} at={[0, 0, 0.379]} size={[0.6 - i * 0.1, 0.01, 0.01]} c="#4b2a86" r={0.004} />)}</group>)}</group>,
+  step: () => <Box at={[0, 0, 0]} size={[4.4, 0.3, 0.95]} c="#e8604c" r={0.05} />,
   glint: () => <Badge map={STAR} size={0.36} />,
   heart: () => <Solid geo={HEART} c="#ff3f74" />,
 };
@@ -315,7 +399,7 @@ function Props() {
 function Lights() {
   const sky = useRef<HemisphereLight>(null), key = useRef<DirectionalLight>(null);
   useFrame(() => {
-    const s = shot(), k = key.current!, night = s.place === "tower", l = s.look, [x, y, z] = s.sun ?? [-3.5, 6, 3.5];
+    const s = shot(), k = key.current!, night = NIGHT.has(s.place), l = s.look, [x, y, z] = s.sun ?? [-3.5, 6, 3.5];
     sky.current!.color.set(night ? "#8a80ff" : "#ffe9d0"); sky.current!.groundColor.set(night ? "#5a2f9a" : "#c06a90"); sky.current!.intensity = night ? 0.9 : 0.95;
     k.color.set(night ? "#ffe6b0" : "#fff0cc"); k.intensity = night ? 2.3 : 2.5; k.target.position.set(l[0], l[1], l[2]); k.target.updateMatrixWorld(); k.position.set(l[0] + x * 1.5, l[1] + y * 1.5, l[2] + z * 1.5); glow.value.set(night ? "#ffd27a" : "#fff0c0");
   });
@@ -396,18 +480,18 @@ function Film() {
     gl.setRenderTarget(number); gl.render(scene, camera);
     for (const [m, was, seen] of meshes) { m.material = was; m.visible = seen; }
     gl.shadowMap.autoUpdate = shadows; (scene.background as Color).copy(back);
-    mat.uniforms.thick.value = size.width / 1080 * 7; mat.uniforms.night.value = shot().place === "tower" ? 1 : 0; mat.uniforms.seed.value = Math.floor(now.t * 6) + now.shot * 9; mat.uniforms.flash.value = f === undefined ? 0 : now.t < f + 0.09 ? 0.9 : now.t < f + 0.17 ? 0.4 : 0;
+    mat.uniforms.thick.value = size.width / 1080 * 7; mat.uniforms.night.value = NIGHT.has(shot().place) ? 1 : 0; mat.uniforms.seed.value = Math.floor(now.t * 6) + now.shot * 9; mat.uniforms.flash.value = f === undefined ? 0 : now.t < f + 0.09 ? 0.9 : now.t < f + 0.17 ? 0.4 : 0;
     gl.setRenderTarget(null); gl.render(s, cam);
   }, 1);
   return null;
 }
 function Everyone() {
   useEffect(() => { Object.assign(window, { everyone: true }); }, []);
-  return <>{(Object.keys(CAST) as Who[]).map((w) => <Actor key={w} who={w} />)}</>;
+  return <>{(Object.keys(CAST) as Who[]).filter((w) => SHOTS.some((s) => s.parts[w])).map((w) => <Actor key={w} who={w} />)}</>;
 }
 createRoot(document.getElementById("root")!).render(
   <Canvas shadows="basic" flat frameloop="never" dpr={1} gl={{ preserveDrawingBuffer: true, antialias: false }} camera={{ fov: 40, near: 0.05, far: 200 }} scene={{ background: new Color("#2b1a5c") }}>
-    <Lights /><Sets /><Props />
+    <Lights /><Sets /><Props /><Rain />
     <Suspense fallback={null}><Everyone /></Suspense>
     <Film />
   </Canvas>,
