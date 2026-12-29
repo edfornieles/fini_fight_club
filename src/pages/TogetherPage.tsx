@@ -105,7 +105,7 @@ function Together() {
     // One you can already see asks on a card of its own. One that hasn't hatched has no face yet, so its link goes in words.
     if (fini) setCard({ fini, link: linkFor(c, fini) }); else if (await share(inviteFor(linkFor(c, fini)))) setNote("Copied. Send it to one friend.");
   });
-  const comeIn = go(async () => { const which = await keep.join(code, knack!); setYes(true); if (asked?.fini) await new Promise((r) => setTimeout(r, 1800)); history.replaceState(null, "", "/together"); setYes(false); setCode(""); setAt(which); await load(); });
+  const comeIn = go(async () => { const which = await keep.join(code, knack!); setYes(true); if (asked?.fini) await new Promise((r) => setTimeout(r, 1800)); history.replaceState(null, "", "/together"); setYes(false); scrollTo(0, 0); setCode(""); setAt(which); await load(); });
   const sending = card && <SendInvite fini={card.fini} link={card.link} onClose={() => setCard(null)} />;
   const pick = (off: Calm[]) => (
     <fieldset><legend>What are you good at?</legend>{CALMS.map((c) => <button key={c} type="button" aria-pressed={knack === c} disabled={off.includes(c)} onClick={() => setKnack(c)}>{CALM_WORDS[c].does}</button>)}</fieldset>
@@ -131,7 +131,7 @@ function Together() {
     <>
       <Pair pal={pal} me={pal.me} name={nameOf(pal.fini)} since={opened[pal.id] ?? 0} Stage={card ? Nothing : Stage} night={night()}
         onDo={(d) => { setPals((all) => all!.map((p) => (p.id === pal.id ? { ...p, deeds: [...p.deeds, d] } : p))); void keep.send(pal.id, d.what).catch((e: Error) => { setNote(`${e.message}.`); void load(); }); }}
-        news={!open && pal.heard > readAt(pal.id)} onTalk={(on) => { setOpen(on); if (!on) setTalk(null); }}
+        news={!open && pal.heard > readAt(pal.id)} onTalk={(on) => { setOpen(on); if (on) scrollTo(0, 0); else setTalk(null); }}
         talking={open ? { ...(talk ?? { notes: [], off: false, mineOff: false }), onSend: async (kind, text, to) => { await keep.tell(pal.id, kind, text, to); await hear(); }, onUnsay: async (n) => { await keep.unsay(n); await hear(); },
           onReport: keep.report, onHush: async (off) => { await keep.hush(pal.id, off); await hear(); } } : null}
         onCall={other && (() => void share(callFor(nameOf(pal.fini), `${location.origin}/together`)).then((c) => { if (c) setNote("Copied. Send it to them."); }))} />
