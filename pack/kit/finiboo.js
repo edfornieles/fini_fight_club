@@ -1,7 +1,7 @@
 /**
  * Finiboos for three.js, in one small file. Change anything you like.
  *
- *   const twix = await loadFiniboo("Twix");
+ *   const twix = await loadFiniboo("Twix");        // any name or number in finiboos.json
  *   scene.add(twix.body);                          // stands on the floor, about 1.5 units tall without a hat
  *   await twix.play("custom_walk");                // any file in moves/, without "fin_" and ".glb"
  *   await twix.play("custom_eat", { once: true }); // waits until it's done, then goes back to what it was doing
@@ -14,8 +14,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
-/** The pack comes with 28 Finiboos in 3D. Want all of them? Put the everyone-small download in this folder and change this to true. */
-const EVERYONE = false;
+/** The pack comes with 28 Finiboos in 3D. Ask for any of the others and it comes from here, so you need to be online.
+ *  Before you publish a game, save the ones it uses into characters-small/. Then nothing depends on this address. */
+const ONLINE = "https://raw.githubusercontent.com/edfornieles/finiboo-pack/everyone-small/";
 
 const HERE = new URL(".", import.meta.url).href;
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${HERE}lib/draco/`));
@@ -27,12 +28,15 @@ const once = (key, get) => {
 };
 const json = (path) => once(path, async () => (await fetch(HERE + path)).json());
 const glb = (path) => once(path, () => loader.loadAsync(HERE + path));
+const model = (path) => once(`model ${path}`, () => glb(path).catch(() => loader.loadAsync(ONLINE + path)));
 const picture = (path) => once(path, async () => { const i = new Image(); i.src = HERE + path; await i.decode(); return i; });
 
 /** Everything on everybody's cards: name, clan, elements, stats, power, words. */
 export const allCards = async () => (await json("finiboos.json")).finiboos;
-/** The ones with a 3D model in this folder. */
-export const inThisPack = async () => (await allCards()).filter((c) => (EVERYONE ? c.model : c.first));
+/** Everyone with a 3D model: a thousand and more. */
+export const everyone = async () => (await allCards()).filter((c) => c.model);
+/** The 28 whose models come with the pack, for when you're offline. */
+export const inThisPack = async () => (await allCards()).filter((c) => c.first);
 
 /** How good one is at what your game asks for, 0 to 1. A race might ask for { speed: 3, luck: 1 }. */
 export function rate(card, asks) {
@@ -45,7 +49,7 @@ export async function loadFiniboo(who) {
   const card = (await allCards()).find((c) => c.name === who || c.id === Number(who));
   if (!card) throw new Error(`Nobody is called ${who}. Every name is in finiboos.json.`);
   if (!card.model) throw new Error(`${card.name} has no 3D model yet, only a picture.`);
-  const file = await glb(card.small).catch(() => { throw new Error(`${card.name} isn't in this folder. The README says how to get everyone.`); });
+  const file = await model(card.small).catch(() => { throw new Error(`${card.name} didn't load. It isn't in characters-small/, so you need to be online.`); });
   const body = clone(file.scene), mixer = new AnimationMixer(body);
   const faces = await json("faces/expressions.json"), sheets = { brows: await picture("faces/brows.png"), eyes: await picture("faces/eyes.png"), mouth: await picture("faces/mouth.png") };
   body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });

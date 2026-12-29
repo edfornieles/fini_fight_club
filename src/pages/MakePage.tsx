@@ -17,7 +17,7 @@ export function MakePage() {
         <div className="make__more">
           <h2>In the pack</h2>
           <ul>
-            <li>28 Finiboos as 3D models, all on the same skeleton, and <a href={`${PACK}#get-every-finiboo-in-3d`}>the other thousand</a> when you want them</li>
+            <li>1,038 Finiboos as 3D models, all on the same skeleton</li>
             <li>108 moves, from a wave to a full dance, and every one works on every Finiboo</li>
             <li>Faces to swap, for every mood</li>
             <li>1,039 Finiboos as pictures, with everything that's on their cards</li>

@@ -3,8 +3,7 @@
 All 1,038 Finiboos with a 3D model, about 0.5 MB each. These are for web games made with `finiboo.js` or three.js.
 
 1. Get [the pack](https://github.com/edfornieles/finiboo-pack), if you haven't yet. The moves, faces and example game are in there.
-2. Put the `characters-small` folder from here over the one in the pack.
-3. Change `EVERYONE` to `true` near the top of `finiboo.js`.
+2. Put the `characters-small` folder from here over the one in the pack. Now `loadFiniboo` finds everybody without going online.
 
 `finiboos.json` says who's who. Files are named by number, so `characters-small/1004.glb` is Twix. Only put the ones you use online with your game.
 

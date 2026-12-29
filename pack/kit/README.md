@@ -1,12 +1,20 @@
 # The Finiboo pack
 
-Real Finiboos in 3D, more than a hundred moves, their faces, their pictures and what's on their cards. Make a game with them.
+**1,038 Finiboos in 3D**, more than a hundred moves, their faces, their pictures and what's on their cards. Make a game with them.
+
+[![Every Finiboo in the pack, in 3D](everyone.jpg)](#find-the-one-you-want)
+
+| Get | What you get | Size |
+| --- | --- | --- |
+| **[The pack](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/main.zip)** | Start here. The guide, an example game, all the moves, and any Finiboo by name | 75 MB |
+| **[All 1,038 for Unity, Godot, Unreal and Blender](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone.zip)** | Everybody in 3D, as ordinary GLB files | 1.1 GB |
+| **[All 1,038 for the web](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone-small.zip)** | Everybody in 3D, in small files for three.js | 470 MB |
 
 It's free for free games. The [rules](LICENSE.md) take a minute to read.
 
-![Snack Rain, the example game, with Twix](snack-rain.jpg)
-
 ## Play the example
+
+![Snack Rain, the example game, with Twix](snack-rain.jpg)
 
 The example is a small game called Snack Rain. A browser won't open it by double-clicking, so start a tiny web server in this folder:
 
@@ -51,7 +59,7 @@ twix.update(seconds);
 
 | Folder or file | What it is |
 | --- | --- |
-| `characters/` | 28 Finiboos in 3D, as GLB files that open anywhere. [Get everyone](#get-every-finiboo-in-3d) |
+| `characters/` | 28 Finiboos in 3D, as GLB files for other programs. [The other thousand](#find-the-one-you-want) |
 | `characters-small/` | The same 28, packed down to about 0.4 MB each for the web. `finiboo.js` uses these |
 | `moves/` | Animations. Every move works on every Finiboo |
 | `pictures/` | 1,039 Finiboos as cut-out pictures, for 2D games |
@@ -62,24 +70,24 @@ twix.update(seconds);
 | `credit/` | The logo and the typeface |
 | `lib/` | three.js, so the example works without installing anything |
 
-## Get every Finiboo in 3D
+## Find the one you want
 
-The pack starts with 28 so it stays quick to download. The other thousand or so come in two bigger downloads. You only need one.
+Start the web server as above and open http://localhost:3000/everyone.html. Search by name, clan or element, turn anyone round, watch them move, and save the one you like.
 
-| Download | For | Size |
-| --- | --- | --- |
-| [everyone-small.zip](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone-small.zip) | Web games, with `finiboo.js` | About 550 MB |
-| [everyone.zip](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone.zip) | Unity, Godot, Unreal and Blender | About 1.8 GB |
+`loadFiniboo` takes any name or number in `finiboos.json`. The pack itself holds 28 models, so it's quick to download, and the rest arrive from this page on GitHub the first time you ask for them.
 
-For a web game, put the `characters-small` folder from the download over the one in this folder. Then change `EVERYONE` to `true` near the top of `finiboo.js`, and `loadFiniboo` works with any name in `finiboos.json`.
+**Before you put a game online,** save the ones it uses into `characters-small/`. Then your game doesn't depend on this page.
 
-Only put the ones you use online with your game. Files are named by number, so `characters/1004.glb` is Twix, and `finiboos.json` says who's who.
+To save one by hand, use its number. Whistle is 1059:
+
+- for the web: https://github.com/edfornieles/finiboo-pack/raw/everyone-small/characters-small/1059.glb
+- for other programs: https://github.com/edfornieles/finiboo-pack/raw/everyone/characters/1059.glb
 
 One Finiboo has a picture and no model: Bongo.
 
 ## Unity, Godot, Unreal and Blender
 
-Use the files in `characters/`. Every Finiboo has the same skeleton, and a few have extra bones for ears or tails, so a move made for one works on all of them. Load a character and a move, then play the move on the character.
+Use the files in `characters/`, or [the download with everybody](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone.zip). Every Finiboo has the same skeleton, and a few have extra bones for ears or tails, so a move made for one works on all of them. Load a character and a move, then play the move on the character.
 
 In Unity, add the glTFast package first.
 

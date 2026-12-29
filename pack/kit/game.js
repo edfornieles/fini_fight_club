@@ -1,6 +1,6 @@
 /** Snack Rain: a whole small game to take apart. Catch the treats, dodge the chillies. Hold left or right, or use the arrow keys. */
 import * as THREE from "three";
-import { inThisPack, loadFiniboo, rate } from "./finiboo.js";
+import { everyone, loadFiniboo, rate } from "./finiboo.js";
 
 const ROUND = 45, TREATS = ["acorn", "berry", "honey", "picnic", "fizzy_pop", "tea_time"], $ = (id) => document.getElementById(id);
 
@@ -216,9 +216,10 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-const cast = await inThisPack();
+const cast = await everyone();
 for (const card of cast) {
   const b = document.createElement("button"), i = new Image();
+  i.loading = "lazy";
   i.src = card.picture;
   i.alt = card.name;
   b.append(i);
