@@ -22,14 +22,15 @@ function payRound(r: SulkRound): number {
 }
 
 export function SulkPage() {
-  const go = useNavigate(), frame = useRef<HTMLIFrameElement>(null), id = useAccount((s) => s.id);
-  // Fixed for the visit: the favourite first, then the other two.
+  const go = useNavigate(), frame = useRef<HTMLIFrameElement>(null), id = useAccount((s) => s.id), chosen = useAccount((s) => !!s.starters);
+  // The favourite first, then the other two. Fixed for the visit once there is a team; a team that arrives late (signing in) still counts.
   const team = useMemo(() => {
     const { starters } = useAccount.getState();
     useBestBud.getState().load(id);
     const { bestBud } = useBestBud.getState();
     return [...(starters ?? [])].sort((a, b) => Number(b === bestBud) - Number(a === bestBud));
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, chosen]);
   useLayoutEffect(() => {
     window.sulkHost = { team, newcomer: !team.length, round: payRound, leave: () => go(team.length ? "/start" : "/"), firstPack: () => go("/meet") };
     return () => { delete window.sulkHost; };
