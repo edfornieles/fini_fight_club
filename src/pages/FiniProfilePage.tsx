@@ -22,6 +22,7 @@ import { bubbles, readingTime } from "../lib/bubbles";
 import { clanColor } from "../lib/clanColor";
 import { currentPhase } from "../lib/daylight";
 import { guessSpot, partAt } from "../lib/dayparts";
+import { useGentle } from "../state/gentle";
 import { setVoiceMuted, speakCute, voiceMuted } from "../lib/finiBabble";
 import { aboutWeather } from "../lib/weather";
 import { NotFoundPage } from "./NotFoundPage";
@@ -90,7 +91,8 @@ function Them({ tokenId }: { tokenId: number }) {
   const [fresh] = useState(() => arrivalOf(tokenId));
   useEffect(() => { if (!fresh) return; const t = window.setTimeout(() => speakCute(fresh.words, tokenId, "happy"), 900); return () => { window.clearTimeout(t); settled(); }; }, [fresh, tokenId]);
   const lives = lifeOf(linked, { hour: fresh ? 12 : hour, tired: mine && energyOf(tokenId) === 0, woken });
-  const life = fresh && lives.mood === "calm" ? { ...lives, mood: "happy" as const } : lives;
+  const gentle = useGentle((s) => s.id === tokenId);
+  const life = gentle && !lives.sleep ? { ...lives, mood: "calm" as const, pose: "waking" as const } : fresh && lives.mood === "calm" ? { ...lives, mood: "happy" as const } : lives;
   const wake = useCallback(() => {
     if (hour < 5 || hour >= 11) return;
     try { localStorage.setItem(wokeKey(tokenId), new Date().toDateString()); } catch { /* blocked */ }

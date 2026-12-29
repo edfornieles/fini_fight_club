@@ -28,6 +28,7 @@ import { FEEDS_A_DAY, feedsLeft } from "../world/home";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
+import { beGentle } from "../state/gentle";
 import { freeLeft, soundsLow, useFreeChats } from "../state/freeChats";
 import { isOnline, supabase } from "../lib/supabase";
 import { SignInDialog } from "./SignInDialog";
@@ -147,6 +148,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
     // Rude words get no answer at all: the Fini just doesn't respond.
     if (isRude(t)) { talk.current?.resume(); return; }
     useFriendship.getState().visit(tokenId);
+    if (soundsLow(t)) beGentle(tokenId);
     const memory = useChatMemory.getState();
     const before = memory.byFini[tokenId] ?? { lines: [], notes: [] };
     const shown = notesOf(tokenId).slice(0, 40), { opened } = memory;
@@ -197,7 +199,8 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             confessed: !!before.confessed,
             today: dayOf(now), week: weekAhead(now),
             surroundings: [
-              opened?.id === tokenId ? `When your friend turned up just now, you opened with: "${opened.words}" If they're answering that, carry on with it. If it was about your own life, you know more about it than you've said. If it was a question, their answer is what you want: do something with it, and stay on it.` : "",
+              soundsLow(t) ? "What they've just said may be hard for them. Leave the jokes and guesses out of this reply. Be on their side in one plain, kind sentence, still sounding like you. Then ask one gentle question, or none." : "",
+              opened?.id === tokenId ? `When your friend turned up just now, you opened with: "${opened.words}" If they're answering that, carry on with it. If it was about your own life, you know more about it than you've said. If it was a question, their answer is what you want: do something with it, and stay on it. They've read it already, so never say it again, not even part of it. If all they've said is hello, say your own answer to it, so that they've something to laugh at or beat.` : "",
               env.asked ? `Today you asked your friend: "${env.asked}" They may be answering it, and you want to hear why they think so.` : "",
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",

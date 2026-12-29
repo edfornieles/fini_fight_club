@@ -30,8 +30,8 @@ it("puts up with nonsense in storage", async () => {
 
 it("gives a few more, once, to someone who sounds low", async () => {
   const { useFreeChats, freeLeft, soundsLow } = await import("./freeChats");
-  for (const t of ["my nan is really ill", "I’m scared", "ive had such a rubbish day", "my dog died"]) expect(soundsLow(t)).toBe(true);
-  for (const t of ["cheese on toast", "what's in the news today", "who won the race"]) expect(soundsLow(t)).toBe(false);
+  for (const t of ["my nan is really ill", "I’m scared", "ive had such a rubbish day", "my dog died", "i had a massive argument with my best friend", "my best friend blanked me today"]) expect(soundsLow(t)).toBe(true);
+  for (const t of ["cheese on toast", "what's in the news today", "who won the race", "lets have a fight with my team", "front row with popcorn"]) expect(soundsLow(t)).toBe(false);
   const s = useFreeChats.getState();
   s.use(); s.use();
   s.stay();

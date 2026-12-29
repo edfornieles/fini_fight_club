@@ -15,6 +15,7 @@ import { useAge } from "../../state/ageStore";
 import { useChatMemory } from "../../state/chatMemoryStore";
 import { keepInAccount } from "../../state/chatMemorySync";
 import { useDojoCareer } from "../../state/dojoStore";
+import { isGentle } from "../../state/gentle";
 import { useFriendship } from "../../state/friendshipStore";
 import { AGES, type Age } from "../../world/ages";
 import { roster } from "../../game/run/roster";
@@ -137,7 +138,7 @@ function Told({ words, voice }: { words: string; voice?: number }) {
   const saying = useRef({ ends: 0, over: false }).current;
   useEffect(() => {
     if (voice === undefined || saying.over || !bubble) return;
-    saying.ends = Date.now() + speakCute(bubble, voice, "happy", readingTime(bubble) - 400);
+    saying.ends = Date.now() + speakCute(bubble, voice, isGentle(voice) ? "calm" : "happy", readingTime(bubble) - 400);
   }, [voice, at, bubble, saying]);
   useEffect(() => {
     const stop = () => { saying.over = true; saying.ends = 0; hush(); setHeld(true); };

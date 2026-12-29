@@ -11,6 +11,8 @@ export type Memory = { may: May; byFini: Record<number, Mem> };
 
 const owner = () => useAccount.getState().id ?? "guest";
 const key = (o: string) => `fini.account.${o}.chatmemory`;
+/** How far back one talk goes. */
+const TALK = 30 * 60_000;
 const EMPTY: Mem = { lines: [], notes: [] };
 
 /** Before notes had kinds, a Finiboo's memory was { lines, facts: string[] } by token id. */
@@ -72,7 +74,10 @@ export const useChatMemory = create<State>((set, get) => {
     },
     allow: (yes) => {
       const now = Date.now(), { asking, byFini } = get();
-      save({ may: { yes, at: now }, ...(yes ? {} : { byFini: wiped(byFini, now) }) });
+      const next: Memory["byFini"] = yes ? byFini : wiped(byFini, now);
+      // The first no, on the card, comes in the middle of a talk. Nothing was written down yet, so the talk itself goes on.
+      if (!yes && asking && !get().may) next[asking.id] = { ...next[asking.id], lines: mem(asking.id).lines.filter((l) => now - l.at < TALK) };
+      save({ may: { yes, at: now }, byFini: next });
       set({ asking: null });
       if (yes && asking) put(asking.id, { ...mem(asking.id), ...write(mem(asking.id), asking.written, asking.shown, now) });
     },
@@ -88,7 +93,7 @@ export const useChatMemory = create<State>((set, get) => {
         byFini[Number(id)] = { ...book, lines: (book.cleared ?? 0) > (have.cleared ?? 0) ? have.lines.filter((l) => l.at > book.cleared!) : have.lines };
       }
       // A no, said anywhere, deletes what was written before it.
-      if (may?.yes === false) for (const [id, m] of Object.entries(byFini)) byFini[Number(id)] = { ...tidyBook({ ...m, cleared: Math.max(m.cleared ?? 0, may.at) }, now), lines: m.lines.filter((l) => l.at > may.at) };
+      if (may?.yes === false) for (const [id, m] of Object.entries(byFini)) byFini[Number(id)] = { ...tidyBook({ ...m, cleared: Math.max(m.cleared ?? 0, may.at) }, now), lines: may === mine.may ? m.lines : m.lines.filter((l) => l.at > may.at) }; // said here, allow() saw to the lines
       const next = { may, byFini };
       if (spelled(next) !== spelled({ may: mine.may, byFini: mine.byFini })) save(next);
     },

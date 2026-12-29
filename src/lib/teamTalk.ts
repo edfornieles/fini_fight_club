@@ -48,7 +48,7 @@ export function teamsIn(said: string | readonly string[], known: readonly string
 
 const day = (at: number, now: number) => {
   const from = (t: number) => { const d = new Date(t); d.setHours(12, 0, 0, 0); return d.getTime(); }, n = Math.round((from(at) - from(now)) / 864e5);
-  return n === 0 ? "today" : n === -1 ? "yesterday" : n === 1 ? "tomorrow" : `on ${new Date(at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}`;
+  return n === 0 ? "today" : n === -1 ? "yesterday" : n === 1 ? "tomorrow" : n < -6 ? `${-n} days ago, on ${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : `on ${new Date(at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}`;
 };
 export function resultLines(name: string, id: string, { results, next }: { results: readonly Event[]; next: Event | null }, now = Date.now()): string[] {
   const one = (e: Event) => {

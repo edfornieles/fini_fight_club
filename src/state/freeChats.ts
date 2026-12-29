@@ -33,6 +33,6 @@ export const useFreeChats = create<Kept & { /** An answer came back. */ use: () 
 
 export const freeLeft = (k: Kept, now = Date.now()) => (k.shut === today(now) ? 0 : Math.max(0, FREE_CHATS + k.extra - k.used));
 
-/** Sad, scared, lonely, or in the middle of something hard. Only used to be kinder about the limit; it is never kept or sent. */
-const LOW = /\b(sad|scared|afraid|frightened|terrified|lonely|alone|crying|cried|cry|upset|worried|heartbroken|devastated|hopeless|miserable|bullied|bullying|grieving|died|dying|dead|funeral|hospital|cancer|poorly|(really|very|so|is|been) (ill|sick)|passed away|broke up|dumped me|left me|hate my life|panic(king)?|can'?t cope|(awful|horrible|terrible|worst|rubbish) (day|week|time)|feel(ing)? (awful|horrible|terrible|down|low|empty))\b/i;
+/** Sad, scared, lonely, or in the middle of something hard. Only used to be kinder about the limit and to stand quietly (gentle.ts); it is never kept or sent. */
+const LOW = /\b(sad|scared|afraid|frightened|terrified|lonely|alone|crying|cried|cry|upset|worried|heartbroken|devastated|hopeless|miserable|bullied|bullying|grieving|died|dying|dead|funeral|hospital|cancer|poorly|(really|very|so|is|been) (ill|sick)|passed away|broke up|dumped me|left me|(argument|argued|fight|fighting|row|fell out|falling out) with (my |a |me )?(best |old )?(friend|mate|bestie|mum|mom|dad|sister|brother|parents|boyfriend|girlfriend|cousin|nan|gran)s?|blanked me|ignoring me|hates me|hate myself|hate my life|panic(king)?|can'?t cope|(awful|horrible|terrible|worst|rubbish) (day|week|time)|feel(ing)? (awful|horrible|terrible|down|low|empty))\b/i;
 export const soundsLow = (text: string) => LOW.test(text.replace(/[’‘]/g, "'"));

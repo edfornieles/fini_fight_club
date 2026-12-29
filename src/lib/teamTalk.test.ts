@@ -40,6 +40,9 @@ describe("its results", () => {
     expect(l[1]).toMatch(/^Arsenal lost to Leeds.* 0-4 away on Saturday,? 26 December\.$/);
     expect(l[2]).toMatch(/^Next: Arsenal play Leeds.* at home on Thursday/);
   });
+  it("a week or more back isn't called Sunday, or it sounds like the last one", () => {
+    expect(resultLines("Arsenal", "arsenal", sorted([game("2026-12-20T15:00Z", 3, 2, "finished")], "arsenal", "soccer", now), now)[0]).toMatch(/ 8 days ago, on 20 December\.$/);
+  });
   it("say when it's still on", () => {
     expect(resultLines("Arsenal", "arsenal", sorted([game("2026-12-28T19:15Z", 1, 2, "live", true, 45)], "arsenal", "soccer", now), now)[0]).toMatch(/^RIGHT NOW: Arsenal are playing .*1-2 after 45 minutes/);
   });

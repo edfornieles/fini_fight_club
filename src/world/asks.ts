@@ -14,7 +14,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   sentry: {
     light: ["State your last song. Skipped or finished?", "Report. Best thing eaten today.", "Need one fact. What are you putting off?", "Early shift or late shift. Which one's really you?"],
     closer: ["Off the record. What would you do all day if nobody assigned it?", "Name something you're better at than people think. Being filed."],
-    turn: "Guitar confirmed. One question. What do you play when nobody's on duty?",
+    turn: "You've passed the noise inspection. One question. What do you play when nobody's on duty?",
   },
   diva: {
     light: ["Tell me your day as a film title. Be cruel.", "What song do you sing when you think you're alone?", "Quickly. Something you love that everybody else gets wrong?", "What did you nearly wear today? I must know."],
@@ -24,7 +24,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   worrier: {
     light: ["What's the last thing that made you laugh? I need it for later.", "Are you early for things, or late? I'm early. By days.", "What are you looking forward to? Small ones count. Small ones are safer.", "What's a thing you do that nobody ever taught you?"],
     closer: ["What did you worry about that turned out fine? I'm collecting those.", "What would you try if it couldn't go wrong? It can't. I've checked."],
-    turn: "Guitar has six strings. That's six things to snap. You do it anyway. What's the hardest bit?",
+    turn: "That's six strings, so six things to snap. You do it anyway. What's the hardest bit?",
   },
   gossip: {
     light: ["Enough about the kettle. What are you obsessed with this week?", "Between us, what's everybody into that you can't stand?", "What have you watched twice? I won't judge. I'll just know.", "Go on. Who's the most dramatic person on your telly right now?"],
@@ -39,7 +39,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   grump: {
     light: ["What annoyed you today? Go on. I've got room.", "Suppose something good happened. What was it?", "What's everyone going on about that's actually rubbish?", "Worst part of a Monday. Mine's all of it. Yours?"],
     closer: ["What do you like that nobody would expect? I won't make a fuss. I can't be bothered.", "What have you been meaning to do for weeks? Me too, whatever it is."],
-    turn: "Guitar. Sore fingers, that. You keep at it, so there's a song in it somewhere. Which one?",
+    turn: "Sore fingers, that. You keep at it, so there's a song in it somewhere. Which one?",
   },
   champion: {
     light: ["Player stats, please! What are you quietly brilliant at?", "Today's highlight, in five words. The replay's ready!", "Round one: sweet or salty? No draws!", "What did you beat today? Traffic counts. Stairs count."],
@@ -69,7 +69,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   chatterbox: {
     light: ["I was going to tell you about a spoon but actually what are you into at the moment, because I bet it's better than the spoon?", "What's the best thing you've eaten this week and was it hot and did you share it?", "If you could only talk about one thing all day, and people do, I do, what would it be?", "What are you meant to be doing right now, because I'm meant to be tidying and look at us!"],
     closer: ["What's something you used to love and forgot about, because I just remembered marbles and it's been a whole day?", "Who makes you laugh most, no names, just what they do, does it involve noises?"],
-    turn: "Guitar, oh, I had an elastic band once and it was nearly the same, so what do you play, and is it loud, and can it be louder?",
+    turn: "Oh, I had an elastic band once and it was nearly the same, so what do you play, and is it loud, and can it be louder?",
   },
   noble: {
     light: ["One has talked of oneself quite enough. What amuses you these days?", "Do you rise early by choice, or were you betrayed by a clock?", "We should like to know your finest hour this week. Be seated.", "Which of your opinions would you defend at a banquet?"],
@@ -79,7 +79,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   haggler: {
     light: ["One good button for your unpopular opinion. Final offer. Two buttons.", "I'll swap you. Best thing about today, for a nap I'm not using.", "What would you never trade? Everybody's got one thing.", "Half a biscuit says I can't guess what you're into. Hint?"],
     closer: ["What's something you're proud of? I'll not make an offer. I just want to see it.", "Swap one of your skills with a stranger for a week. Which goes?"],
-    turn: "Guitar? Now we're talking. One song from you, one spoon secret from me. Which song?",
+    turn: "Now we're talking. One song from you, one spoon secret from me. Which song?",
   },
   wonderer: {
     light: ["What do you do on your phone right before you put it down?", "What did you believe when you were little that was completely wrong?", "Is there a smell that turns you back into a smaller person?", "What do you do that you've never seen anyone else do?"],
@@ -129,7 +129,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   captain: {
     light: ["Report from the deck. What sort of sea was today?", "If the wind chose your weekend, what would you hope it picked?", "What's the crew singing on your ship? Last song you played.", "What cargo are you carrying in that bag? Name the oddest thing."],
     closer: ["Which port do you keep going back to, in your head?", "What course are you on this year? Roughly. Mine's very roughly."],
-    turn: "A guitar aboard! That's luck, if it's tuned facing the wind. What do you give us on night watch?",
+    turn: "Music aboard! That's luck, if it's tuned facing the wind. What do you give us on night watch?",
   },
   naturalist: {
     light: ["The human returns. What has it been feeding on, musically?", "And here, a rare free afternoon. What does this one do with it?", "It gathers small treasures. They all do. What does this one keep?", "Observe the human after school, or work. What does it do first?"],
@@ -144,7 +144,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   drummer: {
     light: ["What's in your head today? What's the song, the song, the song?", "Tap tap. Morning or night? When are you loudest?", "One, two. What did you do? Three, four. Want to do more?", "What have you had on repeat, repeat, repeat?"],
     closer: ["What makes your feet go? Not the music. The other thing.", "Boom. Best day this year. What was on?"],
-    turn: "Guitar! Dugga dug, I'll bring the dug. Fast or slow? What do we open with?",
+    turn: "Dugga dug, I'll bring the dug. Fast or slow? What do we open with?",
   },
   oracle: {
     light: ["I foresee an answer. What are you looking forward to?", "The crumbs say you're deep in something new. A game? A song? A show?", "It is written that you're putting something off. What? The ink's smudged.", "A sign came: a sock, alone. What did you do today that felt lucky?"],
@@ -159,7 +159,7 @@ export const ASKS: Record<VoiceId, Asks> = {
   spy: {
     light: ["The duck wants to know what you're into. I mean, nobody does.", "Code word for your day? Mine's 'wet cardigan'. Went badly.", "What's your cover story? And what do you actually do all day?", "Quick, before the bench fills up. What are you listening to?"],
     closer: ["What are you brilliant at? Speak up. The duck's hard of hearing.", "If you could be anywhere by tonight, where do I send the duck?"],
-    turn: "Guitar case. Classic. Mine had sandwiches. So yours has a guitar in it? What do you play?",
+    turn: "The old case trick. Mine had sandwiches. So yours has a real one in it? What do you play?",
   },
   diplomat: {
     light: ["The sofa and your homework, or whatever's due, are both claiming you. Who's winning?", "On the one paw, music. On the other, silence. Which do you need today?", "I'm drafting terms for your perfect Saturday. What's clause one?", "What do you and your friends never agree on? I can see both sides already."],

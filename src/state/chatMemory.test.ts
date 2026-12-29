@@ -31,6 +31,16 @@ it("a no deletes everything, and later notes are not kept, but the chat goes on"
   s.getState().join({ may: s.getState().may, byFini: {} });
   expect(s.getState().byFini[10].lines).toHaveLength(1);
 });
+it("a first no on the card doesn't lose the talk they're in, only older ones", async () => {
+  const { useChatMemory: s, notesOf } = await fresh(), now = Date.now();
+  s.getState().add(10, { role: "user", text: "last week", at: now - 7 * 864e5 });
+  s.getState().add(10, { role: "user", text: "we lost 4-0", at: now - 5000 });
+  s.getState().learn(10, [drums], [], false);
+  s.getState().allow(false);
+  s.getState().join({ may: { yes: true, at: 1 }, byFini: {} });
+  expect(s.getState().byFini[10].lines.map((l) => l.text)).toEqual(["we lost 4-0"]);
+  expect(notesOf(10)).toEqual([]);
+});
 it("brings over what was remembered before, without the secret among it", async () => {
   localStorage.setItem(KEY, JSON.stringify({ 10: { lines: [{ role: "user", text: "hi", at: 1 }], facts: ["Has a cat", "Knows your secret"] } }));
   const { useChatMemory: s, notesOf } = await fresh();

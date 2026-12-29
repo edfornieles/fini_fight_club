@@ -11,6 +11,7 @@ import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import type { FaceExpression } from "../../lib/finiFaceMood";
 import { HELLO_MS, IDLES } from "./idles";
 import { knownOutline } from "../../lib/finiFit";
+import { useGentle } from "../../state/gentle";
 import { useOnScreen } from "../../hooks/useOnScreen";
 import { type DayPart, isDark, partLight } from "../../lib/dayparts";
 
@@ -72,7 +73,7 @@ function Meadow({ phase, world }: { phase: DayPart; world?: Tier }) {
 }
 
 function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, face, onPress, picked, measured }: Standing & { measured: boolean }) {
-  const [step, setStep] = useState(-1);
+  const [step, setStep] = useState(-1), gentle = useGentle((s) => s.id === tokenId) && !clips;
   const body = useRef<Group>(null), light = useRef<Mesh>(null), lean = useRef(0);
   useEffect(() => {
     const t = window.setTimeout(() => setStep((s) => s + 1), step < 0 || clips ? HELLO_MS : IDLE_MS);
@@ -95,7 +96,7 @@ function Someone({ tokenId, x, y = 0, lift, z = 0, turn = 0, clips, face, onPres
       {/* Something easy to press, whatever shape they are. It is never drawn. */}
       {onPress && <mesh position-y={1.05} visible={false}><boxGeometry args={[1.5, 2.3, 0.9]} /></mesh>}
       {picked !== undefined && <mesh ref={light} position-y={0.012} rotation-x={-Math.PI / 2} scale={0.001}><circleGeometry args={[0.85, 48]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} /></mesh>}
-      <FiniModel tokenId={tokenId} mood="happy" face={face} clip={clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
+      <FiniModel tokenId={tokenId} mood={gentle ? "neutral" : "happy"} face={face} clip={gentle ? "fin_neutral_idle" : clips ? clips[(step + 1) % clips.length] : step < 0 ? "fin_neutral_wave" : IDLES[step % IDLES.length]} compact fit={measured && "measure"} />
     </group>
   );
 }
