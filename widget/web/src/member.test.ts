@@ -139,7 +139,7 @@ it("deletes the account for good, and nothing on the phone unless that worked", 
 });
 
 it("knows everyone on fini.boo, and says so when someone is newer than the app", async () => {
-  expect(roster.some((x) => x.name === "Marxboo")).toBe(true);
+  expect(roster.some((x) => x.name === "Marxiboo")).toBe(true);
   Object.assign(server, { cards: [a, b, c, 99998], stars: 300, about: { bestBud: 99998, names: { 99998: "Newbie" } } });
   await signIn();
   expect(now()).toMatchObject({ finis: [a, b, c], newer: 1 });
