@@ -1,6 +1,7 @@
 """Make the page where ed says yes or no to a day's headline stickers.
 
-python3 widget/scripts/headline_page.py <out.html> [day]     (the newest day in headlines.json if none is given)
+python3 widget/scripts/headline_page.py <out.html> [day ...]     (the newest day in headlines.json if none is given;
+give an earlier day too while ed has not answered it)
 """
 import base64, html, io, json, sys
 from pathlib import Path
@@ -9,7 +10,8 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent.parent / "stickers"
 days = json.loads((HERE / "headlines.json").read_text())
-day = next(d for d in days if d["day"] == sys.argv[2]) if len(sys.argv) > 2 else max(days, key=lambda d: d["day"])
+days.sort(key=lambda d: d["day"], reverse=True)
+shown = [d for d in days if d["day"] in sys.argv[2:]] or days[:1]
 bold = {s["id"]: s for s in json.loads((HERE / "bold.json").read_text())}
 
 
@@ -25,7 +27,7 @@ def picture(name: str) -> str:
 
 
 rows, names = [], {}
-for k in day["kept"]:
+for k in [k for d in shown for k in d["kept"]]:
     s = bold[k["id"]]
     words = {"en": s["words"], **s.get("also", {})}
     film = lambda g: k["id"] if g == "en" or not (HERE / "filmed" / f'{k["id"]}.{g}.webp').exists() else f'{k["id"]}.{g}'  # English until the other language is filmed
@@ -37,9 +39,11 @@ for k in day["kept"]:
     rows.append(f'''<article data-id="{k["id"]}"><div class="pic">{pics}</div><div><h2>{html.escape(k["headline"])}</h2><p>From {links}</p>
 <div class="ask"><button data-v="yes" aria-pressed="false">Yes</button><button data-v="no" aria-pressed="false">No</button></div></div></article>''')
 
-date = f'{int(day["day"][8:])} {["January","February","March","April","May","June","July","August","September","October","November","December"][int(day["day"][5:7]) - 1]}'
+MONTHS = "January February March April May June July August September October November December".split()
+date = " and ".join(f'{int(d["day"][8:])} {MONTHS[int(d["day"][5:7]) - 1]}' for d in shown)
+first = shown[-1]["day"]  # the oldest day names the saved answers, so ed's earlier ticks stay
 page = (HERE / "headlines.html").read_text()
-for mark, text in {"%DATE%": date, "%ROWS%": "\n".join(rows), "%DAY%": day["day"], "%NAMES%": json.dumps(names)}.items():
+for mark, text in {"%DATE%": date, "%ROWS%": "\n".join(rows), "%DAY%": first, "%NAMES%": json.dumps(names)}.items():
     page = page.replace(mark, text)
 Path(sys.argv[1]).write_text(page)
-print(day["day"], len(rows), "stickers", len(page) // 1024, "KB")
+print(date, len(rows), "stickers", len(page) // 1024, "KB")
