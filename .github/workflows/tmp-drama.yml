@@ -1,0 +1,27 @@
+name: Temporary rough scenes
+on:
+  push:
+    branches: [claude/project-thread-vb6jpd]
+    paths: ['scripts/drama/run.txt']
+permissions:
+  contents: write
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { part: ["hall-anime ?look=anime 8 0.7", "hall-clay ?look=clay 8 0.7", "a ?look=anime&ep=2 0,2 1.5", "b ?look=anime&ep=2 1,3 0.7", "c ?look=anime&ep=2 4,8 0.85", "d ?look=anime&ep=2 5,7 1.6", "e ?look=anime&ep=2 6,9 1.9"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - env: { PART: "${{ matrix.part }}" }
+        run: |
+          npx vite --port 5199 & sleep 6
+          set -f; set -- $PART; set +f
+          QUERY="$2" FOLDER=cartoon/ CHROME=/usr/bin/google-chrome SIZE=1 START="$4" node scripts/drama/film.mjs out "$3" 200
+          mkdir -p drama-out; for f in out/*.jpg; do cp $f drama-out/$1-$(basename $f | cut -c1-2).jpeg; done
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f drama-out && git commit -qm "Temporary rough scenes"
+          for i in $(seq 25); do git pull -q --rebase && git push -q && break; sleep $((RANDOM % 7 + 2)); done
