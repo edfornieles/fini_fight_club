@@ -4,8 +4,9 @@ import { newDojoRun } from "./index";
 import { snapshot } from "./challenges";
 import { MOVE_LIST, SNACK_LIST } from "./items";
 import { sharePath } from "./shareLinks";
+import { MOMENTS, postcardPath } from "../../world/postcards";
 // @ts-expect-error plain JS, shared with the Vercel functions
-import { FINIS, nameOf, readShare, teamIds } from "../../../api/_lib/share.js";
+import { FINIS, nameOf, POSTCARDS, readShare, teamIds } from "../../../api/_lib/share.js";
 // @ts-expect-error plain JS
 import { GET as share } from "../../../api/share.js";
 // @ts-expect-error plain JS
@@ -47,6 +48,21 @@ describe("link previews", () => {
     expect(q("fini=constructor").to).toBe("/");
     const page = await share(new Request("https://fini.boo/api/share?fini=1207")).text();
     expect(page).toContain("https://fini.boo/api/card?fini=1207");
+    expect(page).not.toMatch(/refresh|location\.replace|noindex/);
+  });
+  it("shows a chat app who a postcard is from, and nothing about where", () => {
+    expect(Object.keys(POSTCARDS)).toEqual([...MOMENTS]);
+    for (const moment of MOMENTS) {
+      const path = postcardPath({ fini: 1207, moment, date: "2026-12-28", part: "day", place: "Leeds" }).split("#")[0];
+      expect(q("postcard=" + path.replace("/postcard/", ""))).toMatchObject({ ids: ["1207"], title: "You've got a postcard", to: path, stay: true });
+    }
+    for (const bad of ["1207-constructor-20261228-day", "99999-soaked-20261228-day", '1207-soaked-20261228-day"><script>']) expect(q("postcard=" + encodeURIComponent(bad)).to).toBe("/");
+  });
+  it("shows a chat app who is asking to be looked after, and never the code", async () => {
+    expect(q("together=1207")).toMatchObject({ ids: ["1207"], title: "Will you help look after Floss?", to: "/together?from=1207", stay: true });
+    for (const bad of ["constructor", "99999", '1207"><script>']) expect(q("together=" + encodeURIComponent(bad)).to).toBe("/");
+    const page = await share(new Request("https://fini.boo/api/share?together=1207&from=1207")).text();
+    expect(page).toContain("https://fini.boo/api/card?together=1207");
     expect(page).not.toMatch(/refresh|location\.replace|noindex/);
   });
   it("has a cut-out of everyone for the pictures", () => {

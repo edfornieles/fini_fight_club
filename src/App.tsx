@@ -10,6 +10,7 @@ const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ defaul
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
 const ErrandPage = lazy(() => import("./pages/ErrandPage").then(m => ({ default: m.ErrandPage })));
 const VisitPage = lazy(() => import("./pages/VisitPage").then(m => ({ default: m.VisitPage })));
+const PostcardPage = lazy(() => import("./pages/PostcardPage").then(m => ({ default: m.PostcardPage })));
 const StartPage = lazy(() => import("./pages/StartPage").then(m => ({ default: m.StartPage })));
 const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => ({ default: m.FiniProfilePage })));
 const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ default: m.FiniWidgetPage })));
@@ -17,6 +18,7 @@ const AdoptPage = lazy(() => import("./pages/AdoptPage").then(m => ({ default: m
 const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const MemoryPage = lazy(() => import("./pages/MemoryPage").then(m => ({ default: m.MemoryPage })));
+const TogetherPage = lazy(() => import("./pages/TogetherPage").then(m => ({ default: m.TogetherPage })));
 const SendThingPage = lazy(() => import("./pages/SendThingPage").then(m => ({ default: m.SendThingPage })));
 const LookPage = lazy(() => import("./pages/LookPage").then(m => ({ default: m.LookPage })));
 const MakePage = lazy(() => import("./pages/MakePage").then(m => ({ default: m.MakePage })));
@@ -89,11 +91,11 @@ function MainApp() {
   const { pathname } = useLocation();
   const newHere = useAccount((s) => !s.starters);
   const isWidget = pathname.startsWith("/widget");
-  const isVisit = /^\/visit(\/|$)/.test(pathname);
+  const isVisit = /^\/(visit|postcard)(\/|$)/.test(pathname);
   return (
     <>
       {!isWidget && <SiteNav />}
-      {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves. */}
+      {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves, and a postcard keeps nothing. */}
       {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary page={pathname}>
         <Suspense fallback={null}>
@@ -102,6 +104,7 @@ function MainApp() {
             <Route path="/meet" element={<MeetPage />} />
             <Route path="/errand" element={<ErrandPage />} />
             <Route path="/visit/:fini?" element={<VisitPage />} />
+            <Route path="/postcard/:code" element={<PostcardPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<CollectionPage />} />
@@ -114,6 +117,7 @@ function MainApp() {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/memory" element={<MemoryPage />} />
+            <Route path="/together" element={<TogetherPage />} />
             <Route path="/shop/:handle" element={<ProductPage />} />
             {/* Pages that no longer exist: old links and bookmarks still land somewhere. */}
             {["/crypto/*", "/battle/*", "/claim"].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}

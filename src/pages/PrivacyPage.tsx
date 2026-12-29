@@ -62,8 +62,20 @@ export function PrivacyPage() {
         <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. On a computer, your browser then only checks how loud it is, so that you can talk over your Finiboo. That sound isn't kept or sent anywhere. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
       </PolicySection>
 
+      <PolicySection title="If you bring up a Finiboo with a friend">
+        <p>You can share one Finiboo with someone who opens your private link. Each link works once, for one person, and stops after two weeks. There is no way to search for people, and nobody can ask to join.</p>
+        <p>We store what each of you does with it (such as a race, or a cup of cocoa) and what you said you're good at. You can both see all of that, by the made-up name your Finiboo gives each of you. We don't show either of you the other's name or email.</p>
+        <p><b>Your messages.</b> What you type to each other, and your answers to your Finiboo's questions, are stored so that you can both read them, and are never sent to an AI. We delete them after 30 days, the next time either of you writes. You can take back anything you said, or switch messages off. We don't read them, with one exception: if one of you reports a message, we get a copy of it and the five before it, and who sent them, so that we can act on it. Links, email addresses and phone numbers aren't allowed.</p>
+        <p>Your own Finiboos, what you say to them, their notes about you and their diaries are never shown to your friend. Things you did with the shared Finiboo are deleted after a week, as you go on playing. You can stop sharing at any time. You then each keep the Finiboo, separately, and your messages to each other are deleted. Deleting your account takes you out of it.</p>
+      </PolicySection>
+
       <PolicySection title="If you ask to hear about the app">
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
+      </PolicySection>
+
+      <PolicySection title="If you send a postcard">
+        <p>Your browser makes the postcard on your device, and we don't keep a copy. It says what happened, the day, your Finiboo's name and, for a match, the teams and the score. It never says anything you told your Finiboo.</p>
+        <p>Your town is left off unless you tick the box to write it on. Anyone who gets the postcard, or its link, can read what's on it and pass it on.</p>
       </PolicySection>
 
       <PolicySection title="If you send us a game">
