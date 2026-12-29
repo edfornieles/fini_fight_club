@@ -4,6 +4,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Box3, Group, LoadingManager, Mesh, Vector3, type Material, type Object3D } from "three";
 import { GLTFLoader } from "three-stdlib";
+import { ArenaErrorBoundary } from "./ArenaErrorBoundary";
 import { FiniModel } from "./FiniModel";
 import { FiniLighting } from "./FiniLighting";
 
@@ -50,7 +51,8 @@ export default function ThingStage({ bytes, size, tokenId, onWrong }: { bytes: A
       <Framing across={across} tall={tall} />
       <FiniLighting shadowScale={Math.max(5, across * 1.6)} />
       <group position={[0.7 - across / 2, 0, 0]}>
-        <Suspense fallback={null}><FiniModel tokenId={tokenId} clip="fin_happy_idle" /></Suspense>
+        {/* On a bad connection the thing stands alone, and what you have typed is still there. */}
+        <ArenaErrorBoundary fallback={null} resetKey={tokenId}><Suspense fallback={null}><FiniModel tokenId={tokenId} clip="fin_happy_idle" /></Suspense></ArenaErrorBoundary>
         {thing && <group position={[x, 0, 0]} scale={size}><primitive object={thing} /></group>}
       </group>
       <OrbitControls makeDefault enablePan={false} enableZoom={false} target={[0, tall * 0.47, 0]} minPolarAngle={0.5} maxPolarAngle={Math.PI * 0.52} enableDamping />
