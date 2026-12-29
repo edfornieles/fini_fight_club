@@ -31,7 +31,8 @@ const tap = async (name) => { await p.evaluate((x) => { const q = [...document.q
 await p.goto("http://localhost:5199/together?try");
 await p.waitForFunction(() => document.querySelector(".pair__place")?.style.getPropertyValue("--head"), null, { timeout: 90000 }); await p.waitForTimeout(1500);
 await skip(6000);
-if (job === "stills") {
+if (job === "quick") { await still("calm"); for (const t of ["One more", "One more", "One more", "Fizzy"]) { await tap(t); await skip(4000); } await still("meltdown"); await tap("Noodles"); await skip(1500); await still("story"); }
+else if (job === "stills") {
   await still("calm");
   for (const [t, s] of [["Fizzy", "fizzy"], ["Race", ""], ["Race", "race"], ["One more", "late"], ["Poke", ""], ["Poke", "poke"], ["Fizzy", "meltdown"]]) { await tap(t); await skip(s === "race" ? 900 : s === "meltdown" ? 7000 : 1500); if (s) await still(s); await skip(3500); }
   await tap("Calm it"); await tap("Hum"); await skip(2500); await still("tried"); await skip(4000);
@@ -40,7 +41,7 @@ if (job === "stills") {
   await tap("Pass on"); await still("tell");
   await p.evaluate(() => document.querySelector(".pair__book").scrollIntoView()); await skip(400); await still("book");
 }
-if (job !== "stills") {
+else {
   await p.addStyleTag({ content: "header, nav, .site-nav, .home-says, .pair__sheet, .pair__book { display: none !important; } .pair__place { position: fixed !important; inset: 0; height: 608px !important; } .pair__place::after { content: none !important; }" });
   await p.setViewportSize({ width: 390, height: 608 }); await skip(1500); await p.screenshot({ timeout: 120000 }); await skip(200);
   const take = async (name, ms) => { console.log(name, new Date().toISOString()); const d = `${out}/${name}-sheet`; fs.mkdirSync(d, { recursive: true }); for (let i = 0; i < ms / 1000 * 24; i++) { await step(1000 / 24); await p.screenshot({ path: `${d}/${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 92, timeout: 120000 }); } };
