@@ -1,4 +1,4 @@
-/** The film on Marxboo's banner: he talks to a crowd, on red. One picture that never cuts, and goes round without a seam:
+/** The film on Marxiboo's banner: he talks to a crowd, on red. One picture that never cuts, and goes round without a seam:
  *  everything in it repeats after LOOP seconds, the length of his speech (fin_custom_speech).
  *  window.step(seconds) draws one moment. In the address: tall (the phone's picture). See README.md. */
 import { Suspense, useEffect, useMemo, useRef } from "react";

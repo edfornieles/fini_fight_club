@@ -55,7 +55,7 @@ export interface DojoUnit {
   fill?: number;
   /** The held item was triggered this battle and will be consumed after it ends. */
   spent?: boolean;
-  /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. Marxboo has his own, Fair Shares. */
+  /** Rarity special, once per battle: Rare 🫧 Bubble Guard, Ultra 🌈 Rainbow Burst, Mythic 👑 Crown Cheer. Marxiboo has his own, Fair Shares. */
   special?: "bubble" | "rainbow" | "crown" | "share";
   /** A boss's one rule of its own. See bosses.ts. */
   rule?: BossRule;

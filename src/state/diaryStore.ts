@@ -2,11 +2,12 @@
 import { create } from "zustand";
 import { useAccount } from "./accountStore";
 import { useBestBud } from "./bestBud";
+import { newNames } from "../lib/newNames";
 
 export type Entry = { at: number; text: string; icon: string };
 const owner = () => useAccount.getState().id ?? "guest";
 const key = (o: string) => `fini.account.${o}.diary`;
-const load = (o: string): Entry[] => { try { return JSON.parse(localStorage.getItem(key(o)) ?? "[]") ?? []; } catch { return []; } };
+const load = (o: string): Entry[] => { try { return JSON.parse(newNames(localStorage.getItem(key(o))) ?? "[]") ?? []; } catch { return []; } };
 
 export const useDiary = create<{ owner: string; entries: Entry[]; write: (icon: string, text: string) => void; absorb: (entries: Entry[]) => void }>((set, get) => ({
   owner: owner(),

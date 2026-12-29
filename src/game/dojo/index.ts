@@ -81,7 +81,7 @@ export function awaken(u: DojoUnit, f: Fini, steps: number): DojoUnit {
 }
 
 /** The first new special with a power of its own, in place of the one his rarity brings. */
-const MARXBOO = 11818;
+const MARXIBOO = 11818;
 /** How much richer in health the other one must be before Fair Shares is worth using up. */
 const SHARE_GAP = 2;
 
@@ -104,7 +104,7 @@ export function baseUnit(f: Fini, displayName?: string): DojoUnit {
     moveLv: 1,
     held: null,
     sparks: 0,
-    ...(f.tokenId === MARXBOO ? { special: "share" as const } : tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
+    ...(f.tokenId === MARXIBOO ? { special: "share" as const } : tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
   };
 }
 

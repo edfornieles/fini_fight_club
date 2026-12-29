@@ -1,5 +1,7 @@
 /** What a player and their Finis share, in the shape saved to their account (table fini_bonds).
  *  Pure merge rules: two devices may both have news, and neither should wipe the other's. */
+import { newNames } from "../lib/newNames";
+
 export type BondEntry = { at: number; text: string; icon: string };
 export type Care = { care: Record<string, number>; visited: Record<string, string>; lastSeen: number | null };
 export type Bond = { care: Care; diary: BondEntry[]; names: Record<string, string> };
@@ -19,7 +21,7 @@ export function cleanBond(raw: unknown): Bond {
   const diary = (Array.isArray(row.diary) ? row.diary : [])
     .map(obj)
     .filter((e) => Number.isFinite(e.at) && typeof e.text === "string" && typeof e.icon === "string")
-    .map((e) => ({ at: e.at as number, text: (e.text as string).slice(0, 200), icon: (e.icon as string).slice(0, 8) }));
+    .map((e) => ({ at: e.at as number, text: newNames(e.text as string).slice(0, 200), icon: (e.icon as string).slice(0, 8) }));
   return { care: { care, visited, lastSeen: Number.isFinite(c.lastSeen) ? (c.lastSeen as number) : null }, diary: sortDiary(diary), names };
 }
 

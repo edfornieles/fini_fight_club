@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import type { Written } from "../../api/_lib/keep.js";
 import { alike, cleanBook, correct, forget, joinBooks, kept, markAsked, spelled, tidyBook, write, type Book, type May, type Note } from "../game/notes";
+import { newNames } from "../lib/newNames";
 import { useAccount } from "./accountStore";
 
 export type ChatLine = { role: "user" | "assistant"; text: string; at: number };
@@ -29,7 +30,7 @@ function clean(raw: unknown, now = Date.now()): Memory {
   const may = r.may && typeof r.may.yes === "boolean" && Number.isFinite(r.may.at) ? { yes: r.may.yes, at: r.may.at } : null;
   return { may: old ? null : may, byFini };
 }
-const load = (o: string): Memory => { try { return clean(JSON.parse(localStorage.getItem(key(o)) ?? "null")); } catch { return { may: null, byFini: {} }; } };
+const load = (o: string): Memory => { try { return clean(JSON.parse(newNames(localStorage.getItem(key(o))) ?? "null")); } catch { return { may: null, byFini: {} }; } };
 
 type State = Memory & {
   owner: string;
@@ -89,7 +90,7 @@ export const useChatMemory = create<State>((set, get) => {
       const now = Date.now(), mine = get(), may = !theirs.may || (mine.may && mine.may.at >= theirs.may.at) ? mine.may : theirs.may;
       const byFini: Memory["byFini"] = { ...mine.byFini };
       for (const [id, raw] of Object.entries(theirs.byFini ?? {})) {
-        const have = byFini[Number(id)] ?? EMPTY, book = joinBooks(have, cleanBook(raw), now);
+        const have = byFini[Number(id)] ?? EMPTY, book = joinBooks(have, cleanBook(JSON.parse(newNames(JSON.stringify(raw ?? null)))), now);
         byFini[Number(id)] = { ...book, lines: (book.cleared ?? 0) > (have.cleared ?? 0) ? have.lines.filter((l) => l.at > book.cleared!) : have.lines };
       }
       // A no, said anywhere, deletes what was written before it.

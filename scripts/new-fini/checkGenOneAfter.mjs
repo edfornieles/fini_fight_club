@@ -1,4 +1,4 @@
-/** Gen 1 on a database where Marxboo is already out and owned: 0044, 0053 again, one-month.sql. Tried in memory: node scripts/new-fini/checkGenOneAfter.mjs */
+/** Gen 1 on a database where Marxiboo is already out and owned: 0044, 0053 again, one-month.sql. Tried in memory: node scripts/new-fini/checkGenOneAfter.mjs */
 import { PGlite } from "@electric-sql/pglite"; import fs from "node:fs"; import assert from "node:assert/strict";
 const db=new PGlite(),A="00000000-0000-4000-8000-000000000001",B="00000000-0000-4000-8000-000000000002",C="00000000-0000-4000-8000-000000000003",M=11818;
 const q=async(s,a=[])=>(await db.query(s,a)).rows, run=async f=>(await db.exec("reset role"),db.exec(fs.readFileSync(f,"utf8"))), mig=f=>run(`supabase/migrations/${f}.sql`);

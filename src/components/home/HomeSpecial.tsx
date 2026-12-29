@@ -12,7 +12,7 @@ import "./special.css";
 
 /** What the film shows, for people who can't see it. A special without a line here has no film, and gets no banner. */
 export const FILMS: Record<number, string> = {
-  11818: "Marxboo on a wooden crate, one paw in the air, speaking to a crowd of cheering Finiboos",
+  11818: "Marxiboo on a wooden crate, one paw in the air, speaking to a crowd of cheering Finiboos",
 };
 
 export function HomeSpecial() {

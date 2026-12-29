@@ -1,5 +1,5 @@
 /** Names of the new specials, which came after the original 10,000. The game has them in src/game/run/roster.ts. */
-export const NEW_SPECIALS = { 11818: "Marxboo" };
+export const NEW_SPECIALS = { 11818: "Marxiboo" };
 /** Names of the first wave, for link previews. The game has the same ones in src/game/run/genOne.ts, and a test checks that they match. */
 export const GEN_ONE = {
   3677: "Relay", 1528: "Beacon", 1031: "Hollis", 1743: "Static", 4219: "Skipper", 1803: "Antenna", 4913: "Dispatch", 9178: "Quill", 2591: "Shade",

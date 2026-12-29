@@ -1,3 +1,4 @@
+import { newNames } from "../lib/newNames";
 import { cupPrize } from "../game/dojo/cupPrize";
 import { packFor, SOUVENIRS, yours } from "../game/dojo";
 import { battleStats } from "../game/dojo/stats";
@@ -74,7 +75,7 @@ const accountId = () => useAccount.getState().id ?? "guest";
 const key = (id: string) => "fini.dojo.v2." + id;
 export function readJournal(id: string): Journal {
   try {
-    const raw = localStorage.getItem(key(id));
+    const raw = newNames(localStorage.getItem(key(id)));
     // The original save had no account identifier. Keep it on the device guest.
     const data = raw
       ? JSON.parse(raw)
