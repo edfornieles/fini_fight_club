@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { hideGlazeShell } from "../../lib/finiToon";
 import { mendPaint } from "../../lib/mendPaint";
+import { mendTies } from "../../lib/mendTies";
 import { Group, Vector3, AnimationClip, Mesh, Material, type PerspectiveCamera } from "three";
 import { fitScale, standingOutline } from "../../lib/finiFit";
 import { useFrame } from "@react-three/fiber";
@@ -96,6 +97,7 @@ export function FiniFighter({
         ? mesh.material.map(m => m.clone())
         : mesh.material.clone();
     });
+    mendTies(c);
     mendPaint(c, tokenId);
     hideGlazeShell(c);
     return c;
