@@ -8,7 +8,7 @@ export type V3 = [number, number, number];
 export const CAST = { scout: 1024, pippa: 3085, rival: 3079, bongo: 121, wags: 1083, head: 5083, lady: 3151, floss: 1207, pip: 1077, sunny: 1071, twiggy: 1 } as const;
 export type Who = keyof typeof CAST;
 export type Place = "tower" | "hall" | "dining" | "dinner" | "class" | "study" | "gates" | "show";
-export type Thing = "hat" | "daisy" | "mask" | "glint" | "heart" | "petal" | "drop" | "envelope" | "sandwich" | "bag" | "lantern" | "tray" | "phone" | "bigphone" | "frame" | "pack" | "snack" | "paper" | "step" | "purse" | "key";
+export type Thing = "hat" | "daisy" | "mask" | "glint" | "heart" | "petal" | "drop" | "envelope" | "sandwich" | "bag" | "lantern" | "tray" | "phone" | "bigphone" | "frame" | "pack" | "snack" | "paper" | "step" | "purse" | "key" | "letter" | "ink" | "coin" | "quill" | "inkwell" | "jar";
 export type Side = "L" | "R";
 export const F = {
   calm: face("own", "flat", "none"), smile: face("own", "own", "raised"), sly: face("own", "own", "flat"), shock: face("wide", "o", "raised"), brave: face("own", "own", "angry"), soft: face("own", "ooh", "worried"), sad: face("sad", "wavy", "worried"), joy: face("happy", "own", "raised"), hope: face("own", "own", "worried"), gulp: face("wide", "flat", "worried"), dream: face("closed", "own", "raised"), hearts: face("hearts", "own", "raised"),

@@ -12,10 +12,11 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { FiniModel } from "../../../src/components/three/FiniModel";
 import { applyExpression, type FaceExpression } from "../../../src/lib/finiFaceMood";
 import { TWO } from "./shots2";
+import { LETTERS } from "./shots3";
 import { FACE_EXPRESSIONS } from "../../../src/lib/faceExpressions";
 import { CAST, type Part, type Place, type Prop, SHOTS as STORY, type Thing, type V3, type Who } from "./shots";
 
-const SHOTS = location.search.includes("ep=2") ? TWO : STORY;
+const SHOTS = location.search.includes("ep=3") ? LETTERS : location.search.includes("ep=2") ? TWO : STORY;
 /** With ?solid on the address: the same story as soft, rounded 3D, without ink or paint. */
 const SOLID = location.search.includes("solid");
 /** ?look=clay: modelling clay on a small set. ?look=anime: thin lines on flat colour, in front of a watercolour. */
@@ -263,7 +264,7 @@ function Actor({ who }: { who: Who }) {
     if (r.userData.shown !== key && applyExpression(r, f)) { r.userData.shown = key; plate(r).material = Object.assign(plate(r).material as Material, { }); fur(plate(r).material as Material); }
   });
   return <group ref={g} userData={{ own: true }}><FiniModel tokenId={CAST[who]} mood="happy" clip="fin_happy_idle" timeScale={0} compact rigRef={rig} />
-    <group ref={held}>{(["hat", "daisy", "mask", "envelope", "sandwich", "tray", "phone", "frame", "purse", "key"] as const).map((k) => { const It = THINGS[k]; return <group key={k} name={k} visible={false}><It /></group>; })}</group>
+    <group ref={held}>{(["hat", "daisy", "mask", "envelope", "sandwich", "tray", "phone", "frame", "purse", "key", "letter", "ink", "coin", "quill"] as const).map((k) => { const It = THINGS[k]; return <group key={k} name={k} visible={false}><It /></group>; })}</group>
     {who === "scout" && <><mesh ref={cloak} geometry={CLOAK} material={CLOTH} castShadow frustumCulled={false} /><group ref={kit} matrixAutoUpdate={false} /></>}{who.startsWith("head") && <><group ref={kit} matrixAutoUpdate={false} />{who === "head" && <mesh geometry={GOWN} material={BLACK} scale={1.45} castShadow frustumCulled={false} />}</>}</group>;
 }
 
@@ -402,11 +403,11 @@ function Dining({ night }: { night?: boolean }) {
   </>);
 }
 const Desk = ({ at, turn = 0 }: { at: V3; turn?: number }) => <group position={at} rotation-y={turn}><Box at={[0, 0.52, 0]} size={[0.98, 0.1, 0.55]} c="#ffc13b" r={0.05} /><Box at={[0, 0.4, 0]} size={[0.86, 0.14, 0.44]} c="#b35a3a" />{[-0.4, 0.4].map((x) => <Box key={x} at={[x, 0.2, 0]} size={[0.08, 0.42, 0.4]} c="#4b2a86" />)}</group>;
-function Class() {
+function Class({ late }: { late?: boolean }) {
   return (<>
     {planks("#d9905e", "#f2c07c")}<Box at={[0, 2.6, -3.6]} size={[10, 5.6, 0.3]} c="#7fc8b4" /><Box at={[0, 0.5, -3.4]} size={[10, 1, 0.12]} c="#e8604c" r={0.05} />
     <group position={[-0.1, 2.15, -3.38]} rotation-z={-0.025}><Box at={[0, 0, 0]} size={[3.7, 1.9, 0.12]} c="#b35a3a" r={0.08} /><Box at={[0, 0, 0.06]} size={[3.4, 1.62, 0.06]} c="#27584f" r={0.03} />{[0.42, 0.15, -0.14].map((y, i) => <Box key={y} at={[-0.5 + i * 0.12, y, 0.1]} size={[1.7 - i * 0.35, 0.045, 0.02]} c="#fff0c4" r={0.01} turn={[0, 0, 0.02 * (i - 1)]} />)}</group>
-    {pane("#fff2b0", 2.95, 2.4, -3.35, 1.1, 2)}{pane("#fff2b0", -3.05, 2.4, -3.35, 1.1, 2)}
+    {pane(late ? "#2b3f86" : "#fff2b0", 2.95, 2.4, -3.35, 1.1, 2)}{pane(late ? "#2b3f86" : "#fff2b0", -3.05, 2.4, -3.35, 1.1, 2)}
     <Desk at={[0.1, 0, -0.42]} turn={0.04} /><Desk at={[-1.3, 0, -0.3]} turn={-0.06} /><Desk at={[1.5, 0, -0.5]} turn={0.08} /><Desk at={[-1.5, 0, -2]} /><Desk at={[1.5, 0, -2]} />
     <Desk at={[-0.4, 0, 0.32]} turn={0.05} />
   </>);
@@ -441,7 +442,7 @@ function Rain() {
   useFrame(() => { const s = shot(); g.current!.visible = !!s.rain; g.current!.position.set(s.look[0], s.look[1] - 2.2, s.look[2] + (s.place === "tower" ? 1.4 : 0)); g.current!.children.forEach((d, i) => { const [x, y, z] = drops[i]; d.position.set(x, 5 - ((y * 5 + now.t * 7) % 5), z); }); });
   return <group ref={g}>{drops.map((_, i) => <mesh key={i} rotation-z={0.12} userData={{ sky: true }}><boxGeometry args={[0.014, 0.3, 0.014]} /><meshBasicMaterial color="#d6ecff" transparent opacity={0.75} toneMapped={false} /></mesh>)}</group>;
 }
-const SETS: Record<Place, () => React.JSX.Element> = { tower: () => <Tower />, hall: () => <Hall />, dining: () => <Dining />, dinner: () => <Dining night />, class: () => <Class />, study: () => <Class />, gates: () => <Gates />, show: () => <Show /> };
+const SETS: Record<Place, () => React.JSX.Element> = { tower: () => <Tower />, hall: () => <Hall />, dining: () => <Dining />, dinner: () => <Dining night />, class: () => <Class />, study: () => <Class late />, gates: () => <Gates />, show: () => <Show /> };
 function Sets() {
   const refs = useRef<Partial<Record<Place, Group | null>>>({});
   useFrame(() => { for (const k in refs.current) refs.current[k as Place]!.visible = shot().place === k; });
@@ -458,6 +459,12 @@ const THINGS: Record<Thing, () => React.JSX.Element> = {
   // The stem runs through the paw; the flower nods over it.
   daisy: () => <group><Tube at={[0, 0.02, 0]} r1={0.02} r2={0.024} h={0.52} c="#3f9a4f" n={12} /><mesh position={[0.07, -0.1, 0]} rotation-z={-0.9} scale={[0.45, 1, 0.2]} material={m("#4fb35c")} castShadow><sphereGeometry args={[0.1, 14, 10]} /></mesh><group position={[0, 0.29, 0.01]} rotation-x={0.5}>{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <mesh key={i} position={[Math.cos(i * 0.785) * 0.105, Math.sin(i * 0.785) * 0.105, Math.sin(i * 2.1) * 0.012]} rotation-z={i * 0.785} scale={[1.25, 0.72, 0.34]} material={m("#fffaf0")} castShadow><sphereGeometry args={[0.062, 16, 12]} /></mesh>)}<mesh position-z={0.025} scale={[1, 1, 0.7]} material={m("#ffc13b")}><sphereGeometry args={[0.066, 18, 14]} /></mesh></group></group>,
   drop: () => <group><Ball at={[0, 0, 0]} r={0.03} c="#1c1420" /><mesh position={[0, 0.035, 0]} material={m("#1c1420")}><coneGeometry args={[0.022, 0.06, 12]} /></mesh></group>,
+  letter: () => <group position={[0, 0.14, 0.06]}><Box at={[0, 0, 0]} size={[0.4, 0.5, 0.014]} c="#fff6e4" r={0.006} />{[0.17, 0.11, 0.05, -0.01, -0.07].map((y, i) => <Box key={y} at={[-0.02 - (i === 4 ? 0.06 : 0), y, 0.01]} size={[i === 4 ? 0.16 : 0.28, 0.014, 0.008]} c="#2b2a8c" turn={[0, 0, 0.03 * (i % 2 ? 1 : -1)]} r={0.003} />)}<group position={[0.09, -0.16, 0.012]} scale={0.38}><Solid geo={HEART} c="#ff3f74" /></group></group>,
+  ink: () => <group>{([[0, 0.02, 0.05, 0.085], [0.06, 0.07, 0.04, 0.045], [-0.07, 0.05, 0.05, 0.04], [0.02, -0.07, 0.05, 0.035], [-0.1, -0.02, 0.05, 0.022], [0.1, 0.0, 0.05, 0.02]] as const).map(([x, y, z, r], i) => <Ball key={i} at={[x, y, z]} r={r} c="#23207a" />)}</group>,
+  coin: () => <group position={[0, 0.1, 0.05]}><Tube at={[0, 0, 0]} r1={0.09} r2={0.09} h={0.03} c="#ffc93c" turn={[Math.PI / 2, 0, 0]} n={32} /><Tube at={[0, 0, 0.012]} r1={0.06} r2={0.06} h={0.02} c="#e3a52a" turn={[Math.PI / 2, 0, 0]} n={32} /></group>,
+  quill: () => <group rotation-z={0.25}><Tube at={[0, 0.2, 0]} r1={0.008} r2={0.012} h={0.5} c="#fff6e4" n={8} /><mesh position={[0.02, 0.32, 0]} rotation-z={-0.08} scale={[0.28, 1, 0.08]} material={m("#bfe0ff")}><sphereGeometry args={[0.2, 18, 12]} /></mesh></group>,
+  inkwell: () => <group><Tube at={[0, 0.06, 0]} r1={0.07} r2={0.09} h={0.12} c="#3a4a9a" /><Tube at={[0, 0.125, 0]} r1={0.05} r2={0.05} h={0.02} c="#23207a" /></group>,
+  jar: () => <group><Tube at={[0, 0.02, 0]} r1={0.16} r2={0.16} h={0.03} c="#9fd0e8" n={32} />{[[-0.05, 0.05, 0.03], [0.06, 0.05, -0.02], [0.0, 0.08, 0.05]].map(([x, y, z], i) => <Tube key={i} at={[x, y, z]} r1={0.065} r2={0.065} h={0.022} c="#ffc93c" turn={[0.15 * i, 0, 0.1]} />)}<mesh position={[0, 0.19, 0]} userData={{ sky: true, clear: true }}><cylinderGeometry args={[0.16, 0.16, 0.34, 32, 1, true]} /><meshBasicMaterial color="#e8f8ff" transparent opacity={0.16} side={DoubleSide} depthWrite={false} toneMapped={false} /></mesh><mesh position={[0, 0.36, 0]} rotation-x={Math.PI / 2} material={m("#9fd0e8")}><torusGeometry args={[0.16, 0.014, 10, 36]} /></mesh></group>,
   petal: () => <mesh scale={[1.3, 0.75, 0.28]} material={m("#fffaf0")} castShadow><sphereGeometry args={[0.066, 14, 10]} /></mesh>,
   mask: () => <Solid geo={LOOSE} c="#3a2a9a" at={[0.24, 0, 0]} />,
   envelope: () => <group position={[0, 0.06, 0.08]}><Box at={[0, 0, 0]} size={[0.5, 0.34, 0.04]} c="#ffc93c" r={0.02} /><Box at={[-0.12, 0.05, 0.03]} size={[0.3, 0.02, 0.015]} c="#a8681c" turn={[0, 0, -0.6]} r={0.007} /><Box at={[0.12, 0.05, 0.03]} size={[0.3, 0.02, 0.015]} c="#a8681c" turn={[0, 0, 0.6]} r={0.007} /><Ball at={[0, -0.03, 0.04]} r={0.045} c="#c23a3a" /></group>,
@@ -495,7 +502,7 @@ function Lights() {
     const s = shot(), k = key.current!, night = NIGHT.has(s.place), l = s.look, [x, y, z] = s.sun ?? (LOOK ? [-4, 6.6, 3.4] : [-3.5, 6, 3.5]);
     sky.current!.color.set(night ? "#8a80ff" : "#ffe9d0"); sky.current!.groundColor.set(night ? "#5a2f9a" : "#c06a90"); sky.current!.intensity = night ? 0.9 : 0.95;
     k.color.set(night ? "#ffe6b0" : "#fff0cc"); k.intensity = night ? 2.3 : 2.5; k.target.position.set(l[0], l[1], l[2]); k.target.updateMatrixWorld(); k.position.set(l[0] + x * 1.5, l[1] + y * 1.5, l[2] + z * 1.5); glow.value.set(night ? "#ffd27a" : "#fff0c0");
-    if (LOOK) { glow.value.multiplyScalar(CLAY ? 0.12 : 0.35); sunny.value = s.place === "hall" ? 1 : night ? 0 : 2; boil.value = CLAY ? Math.floor(now.t * 6) * 0.35 : now.t; if (!night) { sky.current!.color.set(CLAY ? "#ffe2c4" : "#f0d4e4"); sky.current!.groundColor.set(CLAY ? "#b06a58" : "#c98a90"); sky.current!.intensity = CLAY ? 1.35 : 1.75; k.color.set("#ffe0a8"); k.intensity = CLAY ? 3.6 : 3.1; } }
+    if (LOOK) { glow.value.multiplyScalar(CLAY ? 0.12 : 0.35); sunny.value = s.place === "hall" ? 1 : night ? 0 : 2; boil.value = CLAY ? Math.floor(now.t * 6) * 0.35 : now.t; if (!night) { sky.current!.color.set(CLAY ? "#ffe2c4" : "#f0d4e4"); sky.current!.groundColor.set(CLAY ? "#b06a58" : "#c98a90"); sky.current!.intensity = CLAY ? 1.35 : 1.75; k.color.set("#ffe0a8"); k.intensity = CLAY ? 3.6 : 3.1; } else if (s.place === "study") { sky.current!.color.set("#6f7fd0"); sky.current!.groundColor.set("#5a3a70"); sky.current!.intensity = 0.95; k.color.set("#ffb765"); k.intensity = 2.5; } }
   });
   return <><hemisphereLight ref={sky} /><directionalLight ref={key} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.001} shadow-normalBias={0.09}><orthographicCamera attach="shadow-camera" args={[-5, 5, 5, -5, 0.1, 40]} /></directionalLight></>;
 }
