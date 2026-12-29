@@ -2,7 +2,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { seasonAt, specialAt } from "../../../widget/web/src/seasons";
 import { guessSpot } from "../../lib/dayparts";
-import { type Postcard, dateOf, lifeIn, titleOf, underOf } from "../../world/postcards";
+import { type Card, dateOf, lifeIn, titleOf, underOf } from "../../world/postcards";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import type { Shoot } from "../fini/LivingScene";
 import { CARD, lineOn, nameOn, paintSheet, WINDOW } from "./paint";
@@ -14,7 +14,7 @@ const nothing = () => {}, full = () => false;
 const pc = (n: number, of: number) => `${(n / of) * 100}%`;
 const WHERE = { left: pc(WINDOW.x, CARD.w), top: pc(WINDOW.y, CARD.h), width: pc(WINDOW.w, CARD.w), height: pc(WINDOW.h, CARD.h) };
 
-export function PostcardView({ card, shoot }: { card: Postcard; /** Gets a way to take a still of the scene. */ shoot?: RefObject<Shoot | null> }) {
+export function PostcardView({ card, shoot }: { card: Card; /** Gets a way to take a still of the scene. */ shoot?: RefObject<Shoot | null> }) {
   const sheet = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false);
   const key = JSON.stringify(card);
   // eslint-disable-next-line react-hooks/exhaustive-deps

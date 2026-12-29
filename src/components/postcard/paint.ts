@@ -4,7 +4,7 @@ import { roster } from "../../game/run/roster";
 import { clanColor } from "../../lib/clanColor";
 import { asset } from "../../lib/assetUrl";
 import { characterOf } from "../../world/characters";
-import { dateOf, type Postcard, titleOf, underOf } from "../../world/postcards";
+import { type Card, dateOf, titleOf, underOf } from "../../world/postcards";
 import { wordsFor } from "../../world/postcardWords";
 
 /** As tall as a real one, held upright. */
@@ -12,9 +12,9 @@ export const CARD = { w: 1080, h: 1512 }, WINDOW = { x: 40, y: 40, w: 1000, h: 1
 const INK = "#16121d", PEN = "#27346b", FONT = "'Familjen Grotesk', sans-serif", HAND = "Caveat, 'Segoe Print', cursive";
 
 const byId = new Map(roster.map((f) => [f.tokenId, f]));
-export const nameOn = (c: Postcard) => c.name ?? byId.get(c.fini)?.name ?? "A Finiboo";
-export function lineOn(c: Postcard) { const f = byId.get(c.fini); return wordsFor(characterOf(c.fini, f?.family, f?.clan).voice, c.moment); }
-export const colourOf = (c: Postcard) => clanColor(byId.get(c.fini)?.clan);
+export const nameOn = (c: Card) => c.name ?? byId.get(c.fini)?.name ?? "A Finiboo";
+export function lineOn(c: Card) { const f = byId.get(c.fini); return wordsFor(characterOf(c.fini, f?.family, f?.clan).voice, c.moment); }
+export const colourOf = (c: Card) => clanColor(byId.get(c.fini)?.clan);
 
 const picture = (src: string) => new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
@@ -63,7 +63,7 @@ function stamp(x: CanvasRenderingContext2D, face: HTMLImageElement | null, colou
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 /** Real ink, a bit missing where the paper dipped. */
-function postmark(x: CanvasRenderingContext2D, c: Postcard) {
+function postmark(x: CanvasRenderingContext2D, c: Card) {
   const d = dateOf(c), s = document.createElement("canvas"), W = 460, H = 220;
   s.width = W; s.height = H;
   const p = s.getContext("2d")!;
@@ -75,8 +75,9 @@ function postmark(x: CanvasRenderingContext2D, c: Postcard) {
   const round = "FINIBOO POST";
   for (let i = 0; i < round.length; i++) { p.save(); p.translate(cx, cy); p.rotate((i - (round.length - 1) / 2) * 0.262); p.fillText(round[i], 0, -76); p.restore(); }
   for (const a of [-0.42, 0, 0.42]) { p.save(); p.translate(cx, cy); p.rotate(a); p.beginPath(); p.arc(0, 76, 4, 0, 7); p.fill(); p.restore(); }
-  p.font = `700 34px ${FONT}`; p.fillText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, cx, cy - 13);
-  p.font = `700 26px ${FONT}`; p.fillText(String(d.getFullYear()), cx, cy + 20);
+  const [big, small] = c.moment === "invite" ? ["JUST", "FOR YOU"] : [`${d.getDate()} ${MONTHS[d.getMonth()]}`, String(d.getFullYear())];
+  p.font = `700 34px ${FONT}`; p.fillText(big, cx, cy - 13);
+  p.font = `700 ${small.length > 4 ? 23 : 26}px ${FONT}`; p.fillText(small, cx, cy + 20);
   p.lineWidth = 5;
   for (let i = 0; i < 5; i++) { p.beginPath(); for (let q = 0; q <= 236; q += 4) p[q ? "lineTo" : "moveTo"](cx + 100 + q, 46 + i * 32 + Math.sin(q / 17) * 7); p.stroke(); }
   p.globalCompositeOperation = "destination-out";
@@ -86,7 +87,23 @@ function postmark(x: CanvasRenderingContext2D, c: Postcard) {
   x.save(); x.globalAlpha = 0.66; x.translate(676, 1080); x.rotate(-0.09); x.drawImage(s, 0, 0); x.restore();
 }
 
-export async function paintSheet(c: Postcard): Promise<HTMLCanvasElement> {
+/** Two boxes, and only one answer. Drawn by paw, so not quite square. */
+function boxes(x: CanvasRenderingContext2D, ticked: boolean) {
+  x.save();
+  x.translate(66, 1338); x.rotate(-0.012);
+  x.strokeStyle = x.fillStyle = PEN; x.lineWidth = 5; x.lineJoin = x.lineCap = "round"; x.textAlign = "left"; x.textBaseline = "alphabetic";
+  x.font = `600 62px ${HAND}`;
+  let at = 0;
+  for (const [i, says] of ["yes", "also yes"].entries()) {
+    x.beginPath(); x.moveTo(at + 1, 3); x.lineTo(at + 43, i ? -1 : 1); x.lineTo(at + 45, 42); x.lineTo(at - 1, i ? 45 : 43); x.closePath(); x.stroke();
+    if (ticked && !i) { x.lineWidth = 9; x.beginPath(); x.moveTo(at + 8, 18); x.quadraticCurveTo(at + 18, 26, at + 21, 36); x.quadraticCurveTo(at + 34, 2, at + 62, -20); x.stroke(); x.lineWidth = 5; }
+    x.fillText(says, at + 62, 41);
+    at += 62 + x.measureText(says).width + 54;
+  }
+  x.restore();
+}
+
+export async function paintSheet(c: Card): Promise<HTMLCanvasElement> {
   const [face, logo] = await Promise.all([picture(`/cards/${c.fini}.webp`), picture(asset("/finiboo-logo.svg")), document.fonts?.load(`700 60px ${FONT}`).catch(() => null), document.fonts?.load("600 60px Caveat").catch(() => null)]);
   const sheet = document.createElement("canvas"), { w, h } = CARD, v = WINDOW;
   sheet.width = w; sheet.height = h;
@@ -120,11 +137,13 @@ export async function paintSheet(c: Postcard): Promise<HTMLCanvasElement> {
   // What it wrote, in its own paw.
   x.fillStyle = PEN; x.textAlign = "left"; x.textBaseline = "alphabetic";
   const line = lineOn(c), wide = 618;
+  const invite = c.moment === "invite", tall = invite ? 165 : 250;
   let hand = 76, lines: string[];
-  do { x.font = `600 ${hand}px ${HAND}`; lines = wrap(x, line, wide); } while (lines.length * hand * 0.92 > 250 && (hand -= 2) > 40);
+  do { x.font = `600 ${hand}px ${HAND}`; lines = wrap(x, line, wide); } while (lines.length * hand * 0.92 > tall && (hand -= 2) > 40);
   x.save(); x.translate(62, 1158); x.rotate(-0.012);
   lines.forEach((l, i) => x.fillText(l, 0, i * hand * 0.92));
   x.restore();
+  if (invite) boxes(x, !!c.yes);
   x.font = `700 86px ${HAND}`;
   fit(x, nameOn(c), 480, 86, (s) => `700 ${s}px ${HAND}`);
   x.fillText(nameOn(c), 62, h - 56);
@@ -134,7 +153,7 @@ export async function paintSheet(c: Postcard): Promise<HTMLCanvasElement> {
 }
 
 /** The sheet over a still of the scene. JPEG: WhatsApp makes one of it anyway, and it is a tenth of the size. */
-export async function paintPicture(c: Postcard, scene: HTMLCanvasElement): Promise<Blob | null> {
+export async function paintPicture(c: Card, scene: HTMLCanvasElement): Promise<Blob | null> {
   const out = document.createElement("canvas"), v = WINDOW;
   out.width = CARD.w; out.height = CARD.h;
   const x = out.getContext("2d")!, k = Math.max(v.w / scene.width, v.h / scene.height), sw = v.w / k, sh = v.h / k;

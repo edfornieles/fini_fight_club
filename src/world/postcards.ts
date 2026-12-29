@@ -22,18 +22,26 @@ export type Postcard = {
   /** Both from the hash, so only for whoever has the whole link. */ name?: string; place?: string; match?: Match;
 };
 
+/** The one card that isn't about something that happened: it asks a friend to help look after the Finiboo that wrote it. It can be sent
+ *  any time and doesn't use up the week's card. It has no page of its own here: the link belongs to /together, and its private part is never
+ *  given to the card. No town, no day, and not the name the player gave it. */
+export type Invite = { fini: number; moment: "invite"; date: string; part: DayPart; name?: undefined; place?: undefined; match?: undefined; /** The friend has said yes, so it is ticked. */ yes?: boolean };
+export const inviteOf = (fini: number, yes = false): Invite => ({ fini, moment: "invite", date: "2026-06-21", part: "golden", yes }); // always the same summer evening
+export type Card = Postcard | Invite;
+
 /** What the card says in big letters. A match has its score there instead. */
-const TITLE: Record<Moment, string> = { soaked: "Soaked", storm: "Thunder!", snow: "Snow!", heat: "Too hot", gale: "Blown away", sun: "Sun, at last", win: "We won", loss: "We lost", moon: "Full moon", lights: "Northern lights" };
-export const titleOf = (c: Postcard) => (c.match ? c.match.score.join("–") : TITLE[c.moment]);
+const TITLE: Record<Card["moment"], string> = { invite: "Look after me?", soaked: "Soaked", storm: "Thunder!", snow: "Snow!", heat: "Too hot", gale: "Blown away", sun: "Sun, at last", win: "We won", loss: "We lost", moon: "Full moon", lights: "Northern lights" };
+export const titleOf = (c: Card) => (c.match ? c.match.score.join("–") : TITLE[c.moment]);
 /** Under it: whose match, or where, if the player wants that known. */
-export const underOf = (c: Postcard) => (c.match ? `${c.match.us} v ${c.match.foe}` : c.place ?? "");
+export const underOf = (c: Card) => (c.moment === "invite" ? "It takes two of you" : c.match ? `${c.match.us} v ${c.match.foe}` : c.place ?? "");
 export const canPlace = (m: Moment) => m === "soaked" || m === "storm" || m === "snow" || m === "heat" || m === "gale" || m === "sun";
-export const dateOf = (c: Postcard) => new Date(`${c.date}T12:00:00`);
+export const dateOf = (c: Card) => new Date(`${c.date}T12:00:00`);
 
 /** The place it was in, for the same scene as on its own page. */
-export function lifeIn(c: Postcard): Life {
+export function lifeIn(c: Card): Life {
   const sky = (s: string, mood: Life["mood"]): Life => ({ mood, source: "weather", sky: s, sleep: "" });
   switch (c.moment) {
+    case "invite": return { ...sky("clear", "happy"), pose: "fewsteps" }; // in its blanket, patting the empty cushion next to it
     case "soaked": return sky("rain", "calm");
     case "storm": return sky("storm", "sad");
     case "snow": return sky("snow", "happy");

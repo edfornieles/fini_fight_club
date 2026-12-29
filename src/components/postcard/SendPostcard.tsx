@@ -4,9 +4,9 @@ import type { LinkedMood } from "../../hooks/useLinkedMood";
 import type { DayPart } from "../../lib/dayparts";
 import { countOnce } from "../../lib/visits";
 import { freshOne, usePostcards } from "../../state/postcardStore";
-import { canPlace, goodPlace, happening, matchOf, postcardPath, type Postcard } from "../../world/postcards";
+import { canPlace, type Card, goodPlace, happening, inviteOf, matchOf, postcardPath } from "../../world/postcards";
 import type { Shoot } from "../fini/LivingScene";
-import { colourOf, paintPicture, WINDOW } from "./paint";
+import { colourOf, nameOn, paintPicture, WINDOW } from "./paint";
 import { PostcardView } from "./PostcardView";
 
 /** Makes one when there is something to write home about, and shows the corner of it. */
@@ -26,10 +26,14 @@ export function PostcardOffer({ tokenId, name, linked, phase, onOpen }: { tokenI
   );
 }
 
-export function SendPostcard({ card, place, onClose }: { card: Postcard; place?: string; onClose: () => void }) {
+/** Asking one friend to help look after it (/together). `link` is that friend's own, and works once: it is never drawn, saved or counted.
+ *  Take away any other 3D scene while this is open. */
+export const SendInvite = ({ fini, link, onClose }: { fini: number; link: string; onClose: () => void }) => <SendPostcard card={inviteOf(fini)} invite={link} onClose={onClose} />;
+
+export function SendPostcard({ card, place, invite, onClose }: { card: Card; place?: string; invite?: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null), shoot = useRef<Shoot | null>(null);
   const [shows, setShows] = useState(false), [busy, setBusy] = useState(false), [note, setNote] = useState("");
-  const full: Postcard = shows && place ? { ...card, place } : card, link = location.origin + postcardPath(full);
+  const full: Card = card.moment !== "invite" && shows && place ? { ...card, place } : card, link = invite ?? (full.moment === "invite" ? "" : location.origin + postcardPath(full)), name = nameOn(card);
   useEffect(() => { const d = dialog.current; d?.showModal(); return () => d?.close(); }, []);
 
   // No picture without its Finiboo in it. And the phone only lets us share straight after a press, so the waiting is done before.
@@ -45,7 +49,7 @@ export function SendPostcard({ card, place, onClose }: { card: Postcard; place?:
   }
   async function send() {
     setBusy(true); setNote("");
-    const file = await picture().catch(() => null), text = `A postcard from ${card.name}: ${link}`;
+    const file = await picture().catch(() => null), text = `A postcard from ${name}: ${link}`;
     setBusy(false);
     try {
       if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
@@ -53,6 +57,19 @@ export function SendPostcard({ card, place, onClose }: { card: Postcard; place?:
       else { await navigator.clipboard.writeText(link); setNote("Link copied. Paste it to a friend."); }
       void countOnce("link");
     } catch (e) { if ((e as Error).name !== "AbortError") setNote("That didn't go. Try saving the picture instead."); }
+  }
+  /** Words and the link, with no picture beside them: some apps drop the words when there is one, and here the link is the point. The chat
+   *  draws the card from the link by itself (api/share.js). */
+  async function ask() {
+    setNote("");
+    try {
+      if (!navigator.share) return void await copy();
+      await navigator.share({ text: `${name} would like you to help look after ${name}. ${link}` });
+      setNote("Sent? It works once, for the first friend who says yes.");
+    } catch (e) { if ((e as Error).name !== "AbortError") setNote("That didn't go. Try copying the link instead."); }
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setNote("Link copied. Paste it to one friend."); } catch { setNote("Your browser wouldn't copy it."); }
   }
   async function save() {
     setBusy(true); setNote("");
@@ -65,16 +82,21 @@ export function SendPostcard({ card, place, onClose }: { card: Postcard; place?:
     setNote("Picture saved.");
   }
   return (
-    <dialog ref={dialog} className="postcard-send" aria-label={`A postcard from ${card.name}`} onClose={(e) => { if (!e.currentTarget.open) onClose(); }} onClick={(e) => { if (e.target === dialog.current) onClose(); }}>
+    <dialog ref={dialog} className="postcard-send" aria-label={invite ? `Ask a friend to help look after ${name}` : `A postcard from ${name}`} onClose={(e) => { if (!e.currentTarget.open) onClose(); }} onClick={(e) => { if (e.target === dialog.current) onClose(); }}>
       <div className="postcard-send__in">
         <button type="button" className="postcard-send__shut" aria-label="Close" onClick={onClose}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         <PostcardView card={full} shoot={shoot} />
         {place && <label className="postcard-send__place"><input type="checkbox" checked={shows} onChange={(e) => setShows(e.target.checked)} /><span>Write {place} on it<small>Only if you're happy for people to know.</small></span></label>}
         <div className="postcard-send__go">
+          {invite ? <>
+            <button type="button" className="fb-button" onClick={() => void ask()}>Send to one friend</button>
+            <button type="button" className="fb-button fb-button--light" onClick={() => void copy()}>Copy link</button>
+          </> : <>
           <button type="button" className="fb-button" disabled={busy || !ready} onClick={() => void send()}>{busy || !ready ? "Just a second" : "Send it"}</button>
           <button type="button" className="fb-button fb-button--light" disabled={busy || !ready} onClick={() => void save()}>Save picture</button>
+          </>}
         </div>
-        <p role="status">{note}</p>
+        <p role="status">{note || (invite && "Only one friend can use it. Send it to somebody you know.")}</p>
       </div>
     </dialog>
   );

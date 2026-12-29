@@ -1,6 +1,6 @@
 /** What each voice (voices.ts) writes on a postcard. The headline and the picture say what happened, so these never state a fact of
  *  their own: no numbers, no places, nothing that only one sport has. Short enough for three lines of handwriting (LONGEST). */
-import type { Moment } from "./postcards";
+import type { Card, Moment } from "./postcards";
 import type { VoiceId } from "./voices";
 
 export const LONGEST = 84;
@@ -39,5 +39,44 @@ const WORDS: Record<VoiceId, Record<Moment, string>> = {
   shy: { soaked: "I went out in it. By myself. I got very wet. I'm quite proud.", storm: "I'm under the leaf. There's room. If you wanted.", snow: "It's so quiet. It's like everything's a bit shy today.", heat: "I found a small bit of shade. I've kept half for you.", gale: "I held somebody's hand. It was a branch. Still.", sun: "I sat right in the middle of it. Where people could see.", win: "I cheered. Out loud. Somebody looked round, and I did it again.", loss: "I don't mind being quiet today. You can be quiet here too.", moon: "I said good evening to it. It didn't mind.", lights: "I wish you'd been here. I don't usually say that bit." },
   diplomat: { soaked: "I've heard the rain's side, and my socks' side. Both are upset.", storm: "Talks between the clouds have broken down. I've offered them a leaf.", snow: "Every snowball fight has two sides. I've been hit by both.", heat: "The sun and I have agreed to see less of each other.", gale: "The wind wants my hat. I want my hat. We've settled on the wind having it.", sun: "Peace has broken out. Bring a blanket.", win: "I shook every paw there. I may have cartwheeled between paws.", loss: "I've congratulated them. It took me three goes to say it.", moon: "Everybody, everywhere, gets the same one. That's how it should be done.", lights: "No sides tonight. Just everyone, looking the same way." },
 };
-export const wordsFor = (voice: VoiceId, moment: Moment) => WORDS[voice][moment];
+
+/** What each writes to ask a friend to help look after it. Keen, never sad: nobody should say yes because they feel bad. Shorter, as the
+ *  two boxes to tick go underneath (INVITE_LONGEST). */
+export const INVITE_LONGEST = 64;
+const INVITES: Record<VoiceId, string> = {
+  sentry: "Two guards required. One found. You'd be the other.",
+  diva: "I'm far too much for one person. I've been told. Often.",
+  worrier: "What if one of you sneezes? Then who's holding me? So, two.",
+  gossip: "I've got secrets enough for two. One of you is already full.",
+  professor: "I've done the sum. One of me takes two of you.",
+  grump: "One's not enough. Not saying I like it. Bring a biscuit.",
+  champion: "They need a teammate! Is it you? The crowd says it's YOU!",
+  dreamer: "I've two paws. One's being held. The other's wondering.",
+  detective: "Somebody's missing from this picture. Every clue says you.",
+  machine: "Friends needed: 2. Friends found: 1. Searching. Found you.",
+  poet: "One brings the cup. One brings the quiet. I like both.",
+  chatterbox: "I've talked one person's ears off and I've got LOADS left!",
+  noble: "One requires a second attendant. One has chosen. You may wave.",
+  haggler: "Half of me, going free! The other half's taken. Deal?",
+  wonderer: "If one of you has my left paw, who's got my right?",
+  elder: "One can carry me. Two can carry me and have a chat.",
+  trickster: "I'm no trouble at all. Ask anyone. Not the other one.",
+  hen: "You'd be looking after me, dear. I'd be looking after you.",
+  rebel: "One person can't stop me. I'd like to see two of you try.",
+  judge: "The court finds that I need two of you. Cake is allowed.",
+  critic: "Lovely picture. One thing missing. I think it's you.",
+  fan: "It could be YOU! I've told everyone it's you! Is it you?",
+  inventor: "I run on two people. One's fitted. You look the right shape.",
+  captain: "Crew wanted! One aboard, one short. Pay is in biscuits.",
+  naturalist: "Penguins take it in turns. I've found one penguin so far.",
+  cook: "Serves one. Needs two cooks. Stir gently.",
+  drummer: "One's a beat. Two's a tune. Tap tap. That's me knocking.",
+  oracle: "I see two people looking after me. One of them is reading this.",
+  spy: "Agents needed: two. One's in place. Nod if you're the other.",
+  shy: "I've saved you a seat. You don't have to. I just did.",
+  diplomat: "Two people, one me. I've drawn up terms. They're mostly hugs.",
+};
+export const ALL_INVITES = Object.values(INVITES);
+
+export const wordsFor = (voice: VoiceId, moment: Card["moment"]) => (moment === "invite" ? INVITES[voice] : WORDS[voice][moment]);
 export const ALL_WORDS = Object.values(WORDS).flatMap((w) => Object.values(w));

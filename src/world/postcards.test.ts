@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MoodReading } from "../lib/moodSources";
 import type { WeatherKind } from "../lib/weather";
-import { canPlace, happening, mayMake, MOMENTS, type Postcard, postcardPath, readPostcard } from "./postcards";
-import { ALL_WORDS, LONGEST } from "./postcardWords";
+import { canPlace, happening, mayMake, MOMENTS, type Postcard, inviteOf, lifeIn, postcardPath, readPostcard } from "./postcards";
+import { ALL_INVITES, ALL_WORDS, INVITE_LONGEST, LONGEST } from "./postcardWords";
 
 const card: Postcard = { fini: 1207, moment: "soaked", date: "2026-12-28", part: "day" };
 const back = (path: string) => { const [p, h = ""] = path.split("#"); return readPostcard(p.replace("/postcard/", ""), h && "#" + h); };
@@ -53,5 +53,12 @@ describe("postcards", () => {
   it("have a line of its own for each voice and each moment, short enough to fit", () => {
     expect(new Set(ALL_WORDS).size).toBe(31 * MOMENTS.length);
     expect(ALL_WORDS.filter((w) => w.length > LONGEST)).toEqual([]);
+  });
+  it("can ask a friend to help, in 31 ways, and that is never an earned card or a page of its own", () => {
+    expect(new Set(ALL_INVITES).size).toBe(31);
+    expect(ALL_INVITES.filter((w) => w.length > INVITE_LONGEST)).toEqual([]);
+    expect(lifeIn(inviteOf(1207)).pose).toBe("fewsteps");
+    expect(MOMENTS).not.toContain("invite");
+    expect(readPostcard("1207-invite-20260621-golden", "")).toBeNull();
   });
 });

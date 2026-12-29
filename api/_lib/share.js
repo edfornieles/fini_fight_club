@@ -125,6 +125,11 @@ export function readShare(params) {
   if (sent && nameOf(sent[1]) && Object.hasOwn(POSTCARDS, sent[2])) {
     return { ids: [sent[1]], title: "You've got a postcard", text: `${nameOf(sent[1])} wrote to you. ${POSTCARDS[sent[2]]}`, to: "/postcard/" + sent[0], query: "postcard=" + sent[0], stay: true };
   }
+  // /together?from=1207, a friend asked to help look after it. The code that lets them in stays after the # and never reaches us.
+  const asks = params.get("together") ?? "";
+  if (nameOf(asks)) {
+    return { ids: [asks], title: `Will you help look after ${nameOf(asks)}?`, text: "It takes two of you.", to: "/together?from=" + asks, query: "together=" + asks, stay: true, postcard: nameOf(asks) };
+  }
   // The rest are ordinary pages of the site. vercel.json sends only chat apps here, never people.
   const fini = params.get("fini") ?? "";
   if (nameOf(fini)) {
