@@ -13,3 +13,7 @@ Films a one-minute episode with the real Finiboos. Nothing here ships with the w
 ## Rough scenes
 
 `season/` holds plain 3D scenes for trying out a story before anything is painted: `shots.ts` is who stands where and what the camera does, `film.tsx` draws it. Same steps, with `FOLDER=season/`. The words are kept out of this repository on purpose and are put on afterwards.
+
+## The cartoon look
+
+`cartoon/` draws a short clip like an old television cartoon: solid crooked places, uneven ink lines, brushed shadows and paint streaks, twelve pictures a second. Draw it with `FOLDER=cartoon/`. A paw can really hold a thing (`hold`), or the whole body can hang from it (`pin`); both are in `cartoon/shots.ts`.

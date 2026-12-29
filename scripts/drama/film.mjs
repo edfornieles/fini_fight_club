@@ -15,7 +15,7 @@ if (process.env.STAND_IN) {
   await p.route("**/fini-assets/characters/*", (r) => r.fulfill({ body: readFileSync("public/characters/11818.glb"), contentType: "model/gltf-binary" }));
   await p.route("**/fini-assets/animations/*", (r) => r.fulfill({ body: readFileSync("public/anim/fin_dance.glb"), contentType: "model/gltf-binary" }));
 }
-await p.goto(`http://localhost:5199/scripts/drama/${process.env.FOLDER ?? ""}index.html`);
+await p.goto(`http://localhost:5199/scripts/drama/${process.env.FOLDER ?? ""}index.html`, { waitUntil: "commit" });
 await p.waitForFunction(() => window.step, null, { timeout: 180000 });
 let k = 0;
 for (; k < 600 && !(await p.evaluate(() => window.everyone)); k++) { await p.evaluate(() => window.step(2, 0)); await p.waitForTimeout(300); }
