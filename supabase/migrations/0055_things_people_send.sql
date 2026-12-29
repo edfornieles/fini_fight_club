@@ -24,6 +24,19 @@ revoke all on public.library_entries from public, anon, authenticated;
 grant select on public.library_entries to authenticated;
 create policy library_entries_own on public.library_entries for select to authenticated using (maker = (select auth.uid()));
 
+-- What has to come out of the pack because its maker deleted their account. It says nothing about who they were.
+create table public.library_gone (file uuid primary key, name text not null, gone_at timestamptz not null default now());
+alter table public.library_gone enable row level security;
+revoke all on public.library_gone from public, anon, authenticated;
+create function public.library_forget() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.library_gone (file, name) values (old.file, old.name) on conflict do nothing;
+  return old;
+end $$;
+revoke all on function public.library_forget() from public, anon, authenticated;
+create trigger library_forget after delete on public.library_entries for each row when (old.stage in ('in', 'out')) execute function public.library_forget();
+
 create function public.library_looker() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.library_lookers where player = auth.uid());
