@@ -4,7 +4,7 @@ import { firstThirty, roster, type Fini } from "../../../src/game/run/roster";
 import { alone, cleanKept, type Kept } from "../../../src/world/homeSync";
 import { PACK_STARS, WELCOME_STARS } from "../../../src/world/account";
 import { larder } from "./care";
-import { load, save, type Link } from "./native";
+import { type Config, load, save, type Link } from "./native";
 import { rarity } from "./families";
 import type { BallId } from "./balls";
 import { type FindId, FINDS } from "./trips";
@@ -19,11 +19,15 @@ export type Mine = { finis: number[]; favourite: number; names: Record<string, s
 export type Saved = Mine & {
   adult: boolean;
   links: Record<string, Link>;
+  /** The towns each one watched before it was linked to something else, for when it goes back to the weather. */
+  been: Record<string, Config>;
   /** Treats, closeness, the daily gift and jobs. See care.ts. */
   kept: Kept;
   /** The fini.boo account this phone belongs to, what it had before that, and what the account hasn't heard yet. See member.ts. */
   account: { id: string; email: string } | null;
   aside: Mine | null;
+  /** How many on the account are newer than this version of the app. */
+  newer: number;
   unsent: { favourite?: number; names?: Record<string, string> };
   quiet: boolean;
   /** Hold the widget still. */
@@ -41,8 +45,12 @@ export type Saved = Mine & {
   told: string[];
   /** The last day it was woken in the morning. */
   woke: number;
+  /** Who put its suitcase down to play with you, and which day: "1077 20815". */
+  unpacked: string;
+  /** They asked not to be in the daily totals. See totals.ts. */
+  uncounted: boolean;
 };
-export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, kept: alone(), account: null, aside: null, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0 };
+export const FRESH: Saved = { adult: false, finis: [], favourite: 0, names: {}, stars: WELCOME_STARS, links: {}, been: {}, kept: alone(), account: null, aside: null, newer: 0, unsent: {}, quiet: false, still: false, best: 0, ball: "star", met: 0, unwrapped: 0, finds: [], out: [], told: [], woke: 0, unpacked: "", uncounted: false };
 
 const read = (): Saved => { const s = load(); const known = (l?: FindId[]) => (l ?? []).filter((f) => f in FINDS); /* the duck was taken out */ return { ...FRESH, ...s, finds: known(s.finds), out: known(s.out), kept: cleanKept(s.kept) ?? alone() }; };
 
@@ -59,6 +67,9 @@ export const useGame = create<Game>((put, get) => ({
 }));
 
 export const nameOf = (id: number, names = useGame.getState().names) => names[id] ?? byId.get(id)?.name ?? "Finiboo";
+
+/** Everyone there is to collect: only the first thirty until there is an account to keep the others on. */
+export const everyone = (account: unknown): Fini[] => (account ? roster : firstThirty);
 
 /** Rarer Finis turn up less often. Always new ones, and a first pack always has something special in it. */
 const ODDS: Record<string, number> = { common: 10, uncommon: 6, rare: 3.5, ultra: 2, mythic: 1 };

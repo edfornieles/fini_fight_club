@@ -3,22 +3,25 @@ import { describe, expect, it } from "vitest";
 import { FACTS, SPORTS } from "../../../src/components/three/football/sports";
 import type { Suggestion } from "./native";
 import { GAMES, inSport } from "./pretend";
-import { ours, withOthers } from "./teams";
+import { FOLLOWED, ours, withOthers } from "./teams";
 
 const found = (label: string, sport: Suggestion["sport"], value: string): Suggestion => ({ value, label, sport, detail: "League", colours: "#111111,#ffffff" });
 
 describe("finding a team", () => {
-  it("offers ours at once, and TheSportsDB's others after them", () => {
+  it("offers ours at once, and SportScore's others after them", () => {
     const mine = ours("rangers");
-    expect(mine.map((m) => m.label)).toEqual(expect.arrayContaining(["Rangers", "New York Rangers", "Texas Rangers"]));
+    expect(mine.map((m) => m.label)).toEqual(["Rangers", "Queens Park Rangers"]); // New York's and Texas's have no scores we may show
+    expect(ours("a").every((m) => FOLLOWED.includes(m.sport!))).toBe(true);
     const all = withOthers(ours("lakers"), [found("Los Angeles Lakers", "basketball", "1"), found("Lakers Village", "soccer", "2")]);
     expect(all.map((a) => a.label)).toEqual(["Los Angeles Lakers", "Lakers Village"]);
   });
-  it("knows each one's number, so Duke's basketball is never Duke's American football", () => {
-    const duke = ours("duke");
-    expect(duke.map((d) => d.sport).sort()).toEqual(["basketball", "gridiron"]);
-    expect(new Set(duke.map((d) => d.value)).size).toBe(2);
-    for (const d of duke) expect(d.value).toMatch(/^\d+$/);
+  it("knows each one's own address, so Duke's basketball is never Duke's American football", () => {
+    expect(ours("duke").map((d) => d.sport)).toEqual(["basketball"]);
+    for (const d of ours("duke")) expect(d.value).toBe("duke-blue-devils");
+  });
+  it("has one for every team it offers", () => {
+    expect(ours("brighton")[0].value).toMatch(/brighton/);
+    for (const l of "abcdefghijklmnopqrstuvwxyz") for (const t of ours(l)) expect(t.value, t.label).toMatch(/^(?=.*[a-z])[a-z0-9-]+$/);
   });
 });
 

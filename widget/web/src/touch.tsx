@@ -18,6 +18,8 @@ type Touching = {
   asleep: boolean;
   /** Nothing else is going on that needs its paws. */
   free: boolean;
+  /** Upset enough that it will take your finger in the middle of anything. */
+  upset: MutableRefObject<boolean>;
   /** Where on the glass is that, in its world? */
   at: (x: number, y: number) => Vector3 | null;
   onTap: () => void;
@@ -84,7 +86,7 @@ export function useTouch(o: Touching) {
 
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05), a = o.actor.current;
-    if (a && st.on && !st.held && st.moved < STEADY && (st.still += d) > HOLD && !o.asleep && o.free && !a.acting()) {
+    if (a && st.on && !st.held && st.moved < STEADY && (st.still += d) > HOLD && !o.asleep && o.free && (!a.acting() || o.upset.current)) {
       st.held = true;
       st.beat = 0.25;
       st.beats = 0;

@@ -26,7 +26,8 @@ final class Fetched {
     /** Where a file lives on the website, or null for anything that may not be fetched. */
     static String address(String path) {
         Matcher m = MODEL.matcher(path);
-        if (m.matches()) return "https://fini.boo/fini-assets/characters/" + m.group(1) + ".glb";
+        // New specials have numbers above the original ten thousand, and come with the website itself.
+        if (m.matches()) return "https://fini.boo" + (m.group(1).length() > 4 ? "" : "/fini-assets") + path;
         m = CARD.matcher(path);
         return m.matches() ? "https://fini.boo/cards/" + m.group(1) + ".webp" : null;
     }

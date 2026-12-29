@@ -12,6 +12,8 @@ export type World = {
   email: string;
   /** The first three are the battle team. */
   cards: number[];
+  /** Theirs too, but newer than this version of the app or page knows. */
+  newer?: number[];
   stars: number;
   /** One of `cards`, or 0 with no cards yet. */
   favourite: number;
@@ -68,10 +70,10 @@ async function person(door: Door): Promise<Person> {
 /** Only the parts named are replaced; the rest of the account stays as it is. */
 const note = (door: Door, data: Record<string, unknown>) => ask(door, "PUT", "/auth/v1/user", { data });
 
-type Club = { cards: number[]; stars: number };
+type Club = { cards: number[]; newer?: number[]; stars: number };
 const club = async (door: Door, id: string, args: Record<string, unknown> = {}): Promise<Club> => {
   const r = await ask(door, "POST", "/rest/v1/rpc/dojo_mat", { account: id, action: "view", ...args });
-  return { cards: cleanCards(r.cards), stars: r.stars };
+  return { cards: cleanCards(r.cards), newer: (r.cards as number[]).filter((id) => !known.has(id)), stars: r.stars };
 };
 /** Null when the account has no collection yet. */
 async function clubIfAny(door: Door, id: string): Promise<Club | null> {
@@ -109,7 +111,7 @@ export async function join(door: Door, phone: Phone): Promise<{ world: World; br
   }
   const names = mergeNames(cleanNames(phone.names), cleanNames(p.about.names), null, c.cards.map(String));
   // `starters` tells the website this player has already opened their first pack.
-  const about = { starters: c.cards.slice(0, TEAM), bestBud: favouriteOf(p.about.bestBud, c.cards, phone.favourite), names };
+  const about = { starters: c.cards.slice(0, TEAM), bestBud: c.newer?.includes(p.about.bestBud as number) ? p.about.bestBud : favouriteOf(p.about.bestBud, c.cards, phone.favourite), names };
   await note(door, about);
   return { world: world({ ...p, about }, c), brought };
 }
@@ -148,4 +150,33 @@ export async function openPack(door: Door, now: World): Promise<{ world: World; 
 /** Adds stars earned at home (home.ts) to the balance. The server counts each one once, however often it's sent. */
 export async function cashIn(door: Door, now: World, owed: { id: string; amount: number }[]): Promise<World> {
   return owed.length ? { ...now, ...(await club(door, now.id, { credits: owed })) } : now;
+}
+
+/** The 3D files they sent us (0055), for the same reason. One we said yes to can only be removed once it has been taken back. */
+async function takeBackThings(door: Door, id: string): Promise<void> {
+  let sent: { id: number }[];
+  try {
+    sent = await ask(door, "GET", "/rest/v1/library_entries?select=id");
+  } catch (e) {
+    if (e instanceof WorldError && ["PGRST205", "42P01"].includes(e.code)) return; // 0055 isn't live yet, so there are none
+    throw e;
+  }
+  for (const entry of sent) await ask(door, "POST", "/rest/v1/rpc/library_take_back", { entry: entry.id });
+  const files: { name: string }[] = await ask(door, "POST", "/storage/v1/object/list/library-things", { prefix: `${id}/`, limit: 1000 });
+  if (files.length) await ask(door, "DELETE", "/storage/v1/object/library-things", { prefixes: files.map((f) => `${id}/${f.name}`) });
+}
+
+/** The whole account, on every device and for good (supabase/migrations/0051). False when the server can't do it yet.
+ *  The pictures sent with a game (0046) go first, because only their owner may remove them (0054) and the database can't reach the files. */
+export async function deleteAccount(door: Door): Promise<boolean> {
+  const { id } = await person(door);
+  await ask(door, "DELETE", "/storage/v1/object/game-pictures", { prefixes: Array.from({ length: 10 }, (_, place) => `${id}/${place}`) });
+  await takeBackThings(door, id);
+  try {
+    await ask(door, "POST", "/rest/v1/rpc/delete_my_account", {});
+    return true;
+  } catch (e) {
+    if (e instanceof WorldError && e.code === "PGRST202") return false;
+    throw e;
+  }
 }

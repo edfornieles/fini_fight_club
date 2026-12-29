@@ -26,9 +26,9 @@ final class Trips {
     private static int[] outing(int fini, int day, int met) {
         int from = met / DAY;
         if (met == 0 || day < from) return null;
-        int leaves = day * DAY + 9 * 60 + mix(fini, day, 5) % 120, length = 90;
-        if (day == from && met + SOON > leaves) { leaves = met + 10; length = 20; }
-        return leaves + length > day * DAY + LAST ? null : new int[] {day, leaves, leaves + length};
+        int leaves = day * DAY + 9 * 60 + mix(fini, day, 5) % 120, length = 90, last = LAST;
+        if (day == from && met + SOON > leaves) { leaves = met + 10; length = 20; last = DAY - 1; } // the first one can be late, so nobody waits till tomorrow for it
+        return leaves + length > day * DAY + last ? null : new int[] {day, leaves, leaves + length};
     }
 
     static Trips now(int fini, int now, int met, int opened) {

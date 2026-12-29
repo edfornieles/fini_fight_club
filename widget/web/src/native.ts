@@ -1,6 +1,7 @@
 /** Talks to the phone. In a plain browser (for working on the look) a stand-in answers with made-up readings. */
 import type { Game } from "../../../src/components/three/football/days";
-import { type Sport, SPORTS } from "../../../src/components/three/football/sports";
+import type { Sport } from "../../../src/components/three/football/sports";
+import { FOLLOWED } from "./teams";
 import type { Spell } from "./life";
 import { desk, news } from "./pretend";
 import { livePlaces, liveReading, spotOf } from "./pretendWeather";
@@ -15,7 +16,8 @@ export type Config = { value?: string; label?: string; /** A team's two colours,
 export type Link = { source: string; config: Config };
 export type Suggestion = { value: string; label: string; detail: string; colours?: string; sport?: Sport };
 export type Status = {
-  fini: number; panel: string; /** The town the widget was looking at. */ town: string; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** Where the browser came back to after signing in. */ back: string;
+  fini: number; panel: string; /** The town the widget is looking at, and whose widget it is: `fini` is only there when the widget opened the app. */ town: string; about?: number; top: number; bottom: number; keyboard: number; widgets: number; canPin: boolean; chat: boolean; /** There is a WhatsApp here to give our stickers to. */ stickers?: boolean; /** Where the browser came back to after signing in. */ back: string;
+  /** A released app, whose totals count (totals.ts). */ counts?: boolean; platform?: "android" | "iphone" | "mac";
 };
 /** Something done on the home screen while the app was shut. */
 export type Done = { do: "feed" | "cuddle"; fini: number; treat: string; at: number };
@@ -28,6 +30,7 @@ type Native = {
   haptic(kind: string): void;
   frames(fini: number, mood: string): number;
   pin(): void;
+  stickers(): void;
   call(id: number, method: string, json: string): void;
 };
 declare global {
@@ -59,11 +62,12 @@ const pretend = (): Native => {
   return {
     load: () => localStorage.getItem("fini") ?? "{}",
     save: (j) => localStorage.setItem("fini", j),
-    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), town: desk.town, top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
+    status: () => JSON.stringify({ fini: desk.fini, panel: desk.panel || (p.get("panel") ?? ""), town: desk.town, about: desk.shown || (JSON.parse(localStorage.getItem("fini") ?? "{}").favourite ?? 0), top: desk.on ? 34 : 24, bottom: desk.on ? 24 : 16, keyboard: 0, widgets: desk.widgets, canPin: true, chat: false, back: "" }),
     done: () => "[]",
     haptic: () => {},
     frames: (fini, mood) => (desk.on ? desk.count(fini, mood) : 99),
     pin: () => desk.pinned(),
+    stickers: () => {},
     call: (id, method, json) => {
       const a = JSON.parse(json);
       if (method === "frame") desk.keep(a.fini, a.mood, a.i, a.data);
@@ -75,7 +79,7 @@ const pretend = (): Native => {
       if (desk.on && method === "read" && a.source === "weather" && !desk.sky && spotOf(a.config)) return void liveReading(a.config, web).then(answer, sorry);
       const out = method === "read"
         ? { mood: "calm", pose: "", subject: "", headline: "", detail: "", say: "", sky: p.get("weather") ?? "", series: [], at: Date.now(), problem: "", ...news(a.source, a.config), ...(p.get("mood") ? { mood: p.get("mood") } : {}) }
-        : method === "search" ? a.source === "football" ? SPORTS.map((sport, i) => ({ value: String(i + 1), label: a.q, detail: "Made up", sport })) : [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser" }] : true;
+        : method === "search" ? a.source === "football" ? FOLLOWED.map((sport, i) => ({ value: String(i + 1), label: a.q, detail: "Made up", sport })) : [{ value: "1", label: `${a.q} (example)`, detail: "Made up, for the browser" }] : true;
       setTimeout(() => window.__finiReply!(id, out), method === "frame" ? 0 : 500);
     },
   };
@@ -92,6 +96,7 @@ export const doneOutside = (): Done[] => JSON.parse(native.done());
 export const haptic = (kind: "tick" | "click" | "heavy" | "double") => native.haptic(kind);
 export const framesTaken = (fini: number, mood: string) => native.frames(fini, mood);
 export const pinWidget = () => native.pin();
+export const addStickers = () => native.stickers();
 
 export function call<T>(method: "read" | "search" | "frame" | "chat" | "look", args: object): Promise<T> {
   const id = next++;
