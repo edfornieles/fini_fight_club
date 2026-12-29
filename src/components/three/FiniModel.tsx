@@ -10,6 +10,7 @@ import { applyMoodFace, applyExpression, readExpression, type FaceExpression } f
 import { useFrame } from "@react-three/fiber";
 import { applyGhibliToon, hideGlazeShell } from "../../lib/finiToon";
 import { mendPaint } from "../../lib/mendPaint";
+import { mendTies } from "../../lib/mendTies";
 import type { FiniLiveMood } from "../../lib/finiMood";
 
 useGLTF.preload(FINI_ANIMATIONS_URL);
@@ -68,6 +69,7 @@ export function FiniModel({ tokenId, clip, scale = 1, timeScale = 1, mood, face,
   // sharing char.scene directly makes the last mount steal it from the first.
   const sceneClone = useMemo(() => {
     const cloned = SkeletonUtils.clone(char.scene);
+    mendTies(cloned);
     mendPaint(cloned, tokenId);
     applyGhibliToon(cloned);
     hideGlazeShell(cloned);

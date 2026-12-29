@@ -23,6 +23,7 @@ import { useFriendship } from "../../state/friendshipStore";
 import { ArenaErrorBoundary } from "../three/ArenaErrorBoundary";
 import { AskLove } from "./AskLove";
 import { HomeChat } from "./HomeChat";
+import { useGentle } from "../../state/gentle";
 import { useTodaysGift } from "./useTodaysGift";
 import type { Aim, Standing } from "./HomeScene";
 import type { RipApi } from "./RipPack";
@@ -58,6 +59,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
   const spot = chosen !== null && pack[focus] === chosen && stage === "name" ? spotOf(focus) : 0;
   const ripper = useRef<RipApi>(null), [asking, setAsking] = useState(() => wants() === "now");
   // The question has the stage to itself: today's gift waits for the answer.
+  const gentle = useGentle((s) => s.id !== null && s.id === favourite);
   const loves = asking && favourite !== null && !linked.linked, gift = useTodaysGift(loves ? null : favourite);
 
   const cast: Standing[] =
@@ -80,7 +82,7 @@ export function HomeHero({ favourite, onKept }: { favourite: number | null; onKe
           <HomeScene phase={phase} land={town} cast={cast} aim={aim} plain={chosen === null}>
             {chosen === null && stage === "out" && !starters && <Suspense fallback={null}><PackCards ids={pack} spot={spotOf} turned={turned} focus={focus} all={all} onPress={press} /></Suspense>}
             {/* Beside them at paw height, clear of the face and the words. */}
-            {gift.thing && (
+            {gift.thing && !gentle && (
               <Suspense fallback={null}>
                 <GiftBubble s={{ kind: "item", id: gift.thing }} i={0} at={narrow ? [0.92, 0.72, 0.4] : [1.45, 1, 0.4]} size={narrow ? 0.33 : 0.42} state={gift.opening ? "chosen" : "free"} landing={gift.opening ? [0.1, 1.1, 1] : null} press={gift.take} />
               </Suspense>

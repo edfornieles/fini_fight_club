@@ -28,6 +28,7 @@ import { FEEDS_A_DAY, feedsLeft } from "../world/home";
 import { energyNow } from "../game/energy";
 import { useBestBud } from "../state/bestBud";
 import { useAccount } from "../state/accountStore";
+import { onlyHello } from "../lib/onlyHello";
 import { beGentle } from "../state/gentle";
 import { freeLeft, soundsLow, useFreeChats } from "../state/freeChats";
 import { isOnline, supabase } from "../lib/supabase";
@@ -200,7 +201,7 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
             today: dayOf(now), week: weekAhead(now),
             surroundings: [
               soundsLow(t) ? "What they've just said may be hard for them. Leave the jokes and guesses out of this reply. Be on their side in one plain, kind sentence, still sounding like you. Then ask one gentle question, or none." : "",
-              opened?.id === tokenId ? `When your friend turned up just now, you opened with: "${opened.words}" If they're answering that, carry on with it. If it was about your own life, you know more about it than you've said. If it was a question, their answer is what you want: do something with it, and stay on it. They've read it already, so never say it again, not even part of it. If all they've said is hello, say your own answer to it, so that they've something to laugh at or beat.` : "",
+              opened?.id !== tokenId ? "" : onlyHello(t, name) ? "You spoke first, and all they've said back is hello. What you said is still in the air, so don't ask anything in this reply. Say hello your own way and give them one small, daft thing about you or about this time of day that they could answer." : `When your friend turned up just now, you opened with: "${opened.words}" If they're answering that, carry on with it. If it was about your own life, you know more about it than you've said. If it was a question, their answer is what you want: do something with it, and stay on it.`,
               env.asked ? `Today you asked your friend: "${env.asked}" They may be answering it, and you want to hear why they think so.` : "",
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",
