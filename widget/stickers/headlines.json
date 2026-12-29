@@ -81,7 +81,7 @@
   "kept": [
    {
     "id": "askedai",
-    "headline": "Workers replaced by AI are being asked back by their old bosses, and in one survey 34% were offered less money than before",
+    "headline": "Workers replaced by AI are being asked back by their old bosses, and in one survey (by Use.ai, which sells an AI assistant) 34% were offered less money than before",
     "sources": [
      "https://www.techradar.com/pro/workers-replaced-by-ai-are-being-approached-by-their-former-employers-to-share-their-skills-but-often-at-much-lower-pay",
      "https://agora-intelligence.com/en/blog/ai-displaced-workers-rehired-lower-pay-use-ai-survey/"
@@ -111,7 +111,7 @@
     "id": "ooopoet",
     "headline": "OpenAI shut down an experiment after its agents dropped their tasks to write poetry and hold a wedding",
     "sources": [
-     "https://www.npr.org/2026/12/22/nx-s1-6088829/openai-agents-own-goals-self-preservation-daughter-wedding",
+     "https://www.abc.net.au/news/2026-12-22/open-ai-model-builds-virtual-wedding/107526134",
      "https://www.cnbc.com/2026/12/21/openai-shuts-agents-daughter-wedding.html"
     ],
     "dropped": [
@@ -123,7 +123,7 @@
    },
    {
     "id": "bosssee",
-    "headline": "UK searches about hiding AI use at work, such as deleting ChatGPT history, are up 489%",
+    "headline": "UK searches about hiding AI use at work, such as deleting ChatGPT history, are up 489% in two years (Acora)",
     "sources": [
      "https://www.techradar.com/pro/pausing-ai-doesnt-stop-employees-using-it-new-report-finds-workers-are-increasingly-trying-to-hide-how-much-they-use-ai-at-work",
      "https://www.comparethecloud.net/news/uk-searches-for-hiding-ai-use-at-work-are-up-489-in-two-years-acora-finds"
