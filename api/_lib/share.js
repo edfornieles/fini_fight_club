@@ -47,6 +47,12 @@ const PAGES = {
   trade: { ids: ["1024", "1563", "1003"], title: "Swap Finiboos with a friend", text: "One of yours for one of theirs." },
 };
 
+/** What a postcard tells about, for the words beside its picture. In step with MOMENTS in src/world/postcards.ts. */
+export const POSTCARDS = {
+  soaked: "It got soaked.", storm: "There was thunder.", snow: "It snowed.", heat: "It got much too hot.", gale: "It was nearly blown away.", sun: "The sun came out, at last.",
+  win: "Its team won, by a lot.", loss: "Its team lost. Be nice.", moon: "It was a full moon.", lights: "The northern lights were out.",
+};
+
 const TEAM =
   /^v1(?:[.~]\d{1,5}\.[1-9]\d?\.[1-9]\d?\.[a-z_]{1,24}\.[123]\.(?:-|[a-z_]{1,24})){3}$/;
 
@@ -113,6 +119,11 @@ export function readShare(params) {
       image: known ? undefined : HOME,
       keepHash: true,
     };
+  }
+  // /postcard/1207-soaked-20261228-day. The place and the score stay after the # and never reach us.
+  const sent = (params.get("postcard") ?? "").match(/^(\d{1,5})-([a-z]+)-\d{8}-[a-z]+$/);
+  if (sent && nameOf(sent[1]) && Object.hasOwn(POSTCARDS, sent[2])) {
+    return { ids: [sent[1]], title: "You've got a postcard", text: `${nameOf(sent[1])} wrote to you. ${POSTCARDS[sent[2]]}`, to: "/postcard/" + sent[0], query: "postcard=" + sent[0], stay: true };
   }
   // The rest are ordinary pages of the site. vercel.json sends only chat apps here, never people.
   const fini = params.get("fini") ?? "";

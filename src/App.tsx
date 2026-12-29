@@ -10,6 +10,7 @@ const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ defaul
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
 const ErrandPage = lazy(() => import("./pages/ErrandPage").then(m => ({ default: m.ErrandPage })));
 const VisitPage = lazy(() => import("./pages/VisitPage").then(m => ({ default: m.VisitPage })));
+const PostcardPage = lazy(() => import("./pages/PostcardPage").then(m => ({ default: m.PostcardPage })));
 const StartPage = lazy(() => import("./pages/StartPage").then(m => ({ default: m.StartPage })));
 const FiniProfilePage = lazy(() => import("./pages/FiniProfilePage").then(m => ({ default: m.FiniProfilePage })));
 const FiniWidgetPage = lazy(() => import("./pages/FiniWidgetPage").then(m => ({ default: m.FiniWidgetPage })));
@@ -89,11 +90,11 @@ function MainApp() {
   const { pathname } = useLocation();
   const newHere = useAccount((s) => !s.starters);
   const isWidget = pathname.startsWith("/widget");
-  const isVisit = /^\/visit(\/|$)/.test(pathname);
+  const isVisit = /^\/(visit|postcard)(\/|$)/.test(pathname);
   return (
     <>
       {!isWidget && <SiteNav />}
-      {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves. */}
+      {/* Opening a first pack (at / or /meet) and /visit carry the notice themselves, and a postcard keeps nothing. */}
       {!isWidget && !isVisit && !(pathname === "/" && newHere) && pathname !== "/meet" && pathname !== "/privacy" && pathname !== "/terms" && <TermsGate />}
       <ErrorBoundary page={pathname}>
         <Suspense fallback={null}>
@@ -102,6 +103,7 @@ function MainApp() {
             <Route path="/meet" element={<MeetPage />} />
             <Route path="/errand" element={<ErrandPage />} />
             <Route path="/visit/:fini?" element={<VisitPage />} />
+            <Route path="/postcard/:code" element={<PostcardPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route path="/collection" element={<CollectionPage />} />

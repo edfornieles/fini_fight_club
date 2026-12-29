@@ -22,6 +22,7 @@ KEPT.body = finiModelUrl;
 KEPT.move = (name) => asset(`/anim/${name}.glb`);
 KEPT.draco = "https://www.gstatic.com/draco/versioned/decoders/1.5.5/"; // where the rest of the website gets it
 
+export type Shoot = (across: number) => HTMLCanvasElement;
 export type Doing = Exclude<Panel, "chat">;
 export type Rally = { score: number; word: string; hits: number; over: boolean; best: number; isBest: boolean; prize?: string; /** At the end: what it paid, or why nothing. */ pay?: string };
 
@@ -31,12 +32,14 @@ const BEST = "fini.ball.best";
 const bestSoFar = () => { try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; } };
 const NONE: number[] = [], NOTHING: never[] = [], nobody = () => {};
 
-export default function LivingScene({ tokenId, life, land, phase, year, doing, treats, quiet, tired, lift, frame, onStroke, onFeed, onRally, onSees, onUp }: {
+export default function LivingScene({ tokenId, life, land, phase, year, doing, treats, quiet, tired, lift, frame, shoot, onStroke, onFeed, onRally, onSees, onUp }: {
   tokenId: number; life: Life; /** The painted city it lives in, or the meadow. */ land: LandName | null; phase: DayPart; year: Year; doing: Doing; treats: SnackKind[]; quiet: boolean; tired: boolean;
   /** How far up the picture moves, as a share of its height, to leave room for words below. */
   lift: number;
   /** Gets --head and --headx: where to put the speech bubble. And --board, where the scoreboard begins, when there is one. */
   frame: RefObject<HTMLElement>;
+  /** Gets a way to take a still of it, this many dots across. */
+  shoot?: RefObject<Shoot | null>;
   onStroke: () => void; /** False when it's too full. */ onFeed: (what: SnackKind) => boolean; onRally: (r: Rally) => void;
   /** It has woken and seen you, and it is on its feet. */
   onSees: () => void; onUp: () => void;
@@ -65,6 +68,7 @@ export default function LivingScene({ tokenId, life, land, phase, year, doing, t
           treats={treats} onStroke={onStroke} onFeed={(what) => onFeed(what)} ball={ball} onBall={news}
           sleep={life.sleep} visit={String(tokenId)} onSees={onSees} onUp={onUp} />
         <Follow actor={actor} frame={frame} />
+        {shoot && <Shutter to={shoot} />}
         {life.source === "football" && <Beside frame={frame} />}
       </Canvas>
     </div>
@@ -99,5 +103,26 @@ function Beside({ frame }: { frame: RefObject<HTMLElement> }) {
     if (!frame.current || was.current === x) return;
     frame.current.style.setProperty("--board", (was.current = x));
   });
+  return null;
+}
+
+/** Draws it once more, as sharp as a picture wants to be whatever the screen, and hands it over before the browser clears it. */
+function Shutter({ to }: { to: RefObject<Shoot | null> }) {
+  const { gl, scene, camera, size } = useThree();
+  useEffect(() => {
+    const at = to as { current: Shoot | null };
+    at.current = (across) => {
+      const was = gl.getPixelRatio();
+      gl.setPixelRatio(Math.min(4, across / size.width));
+      gl.render(scene, camera);
+      const c = document.createElement("canvas"), from = gl.domElement;
+      c.width = from.width; c.height = from.height;
+      c.getContext("2d")!.drawImage(from, 0, 0);
+      gl.setPixelRatio(was);
+      gl.render(scene, camera);
+      return c;
+    };
+    return () => { at.current = null; };
+  }, [gl, scene, camera, size, to]);
   return null;
 }

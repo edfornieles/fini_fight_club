@@ -51,6 +51,17 @@
       "destination": "/api/share?fini=:fini"
     },
     {
+      "source": "/postcard/:postcard",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|WhatsApp|Twitterbot|facebookexternalhit|Slackbot|TelegramBot|LinkedInBot|Pinterestbot|redditbot|SkypeUriPreview|Iframely).*"
+        }
+      ],
+      "destination": "/api/share?postcard=:postcard"
+    },
+    {
       "source": "/:page(make|trade)",
       "has": [
         {

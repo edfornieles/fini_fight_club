@@ -48,6 +48,8 @@ export interface MoodReading {
   weather?: WeatherKind;
   /** Where that sky is, so its light can be right too. Only the weather link sets it. */
   spot?: { lat: number; lng: number };
+  /** The strongest gusts there right now, in km/h, when somebody has said. */
+  gust?: number;
   /** A team whose sport has a ground of its own here. */
   football?: boolean;
   /** What the football ground shows today. */
@@ -142,7 +144,7 @@ async function fetchWeatherAt(latitude: number, longitude: number, placeName: st
     return { when: fmtDay(d.date), emoji: r.icon, text: i === 0 ? `${r.word}, ${temp}°C` : d.high == null ? r.word : `${r.word}, high of ${d.high}°C`, mood: r.mood, weather: d.kind, at: Date.parse(d.date) };
   });
   // Only against the days around it: a sunny town has no head start.
-  return { form: against([...days.slice(1).map((d) => d.kind), ...coming].map(niceness), niceness(days[0].kind)), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot, subject: placeName, tempC: temp, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
+  return { form: against([...days.slice(1).map((d) => d.kind), ...coming].map(niceness), niceness(days[0].kind)), now: `It's ${weather === "clear-night" ? "a " : ""}${word.toLowerCase()} in ${placeName}, ${temp} degrees.`, mood, weather, spot, subject: placeName, tempC: temp, gust: is.gustKmh ?? undefined, headline: `${icon} ${word} · ${temp}°C in ${placeName}`, diary };
 }
 
 const weatherSource: MoodSource = {
