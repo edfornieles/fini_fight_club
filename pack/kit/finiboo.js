@@ -14,6 +14,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
+/** The pack comes with 28 Finiboos in 3D. Want all of them? Put the everyone-small download in this folder and change this to true. */
+const EVERYONE = false;
+
 const HERE = new URL(".", import.meta.url).href;
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${HERE}lib/draco/`));
 const kept = new Map();
@@ -29,7 +32,7 @@ const picture = (path) => once(path, async () => { const i = new Image(); i.src 
 /** Everything on everybody's cards: name, clan, elements, stats, power, words. */
 export const allCards = async () => (await json("finiboos.json")).finiboos;
 /** The ones with a 3D model in this folder. */
-export const inThisPack = async () => (await allCards()).filter((c) => c.model);
+export const inThisPack = async () => (await allCards()).filter((c) => (EVERYONE ? c.model : c.first));
 
 /** How good one is at what your game asks for, 0 to 1. A race might ask for { speed: 3, luck: 1 }. */
 export function rate(card, asks) {
@@ -40,8 +43,10 @@ export function rate(card, asks) {
 
 export async function loadFiniboo(who) {
   const card = (await allCards()).find((c) => c.name === who || c.id === Number(who));
-  if (!card?.model) throw new Error(`${who} has no 3D model in this folder. finiboos.json says who does.`);
-  const body = clone((await glb(card.small)).scene), mixer = new AnimationMixer(body);
+  if (!card) throw new Error(`Nobody is called ${who}. Every name is in finiboos.json.`);
+  if (!card.model) throw new Error(`${card.name} has no 3D model yet, only a picture.`);
+  const file = await glb(card.small).catch(() => { throw new Error(`${card.name} isn't in this folder. The README says how to get everyone.`); });
+  const body = clone(file.scene), mixer = new AnimationMixer(body);
   const faces = await json("faces/expressions.json"), sheets = { brows: await picture("faces/brows.png"), eyes: await picture("faces/eyes.png"), mouth: await picture("faces/mouth.png") };
   body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
 

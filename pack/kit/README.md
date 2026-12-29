@@ -51,16 +51,31 @@ twix.update(seconds);
 
 | Folder or file | What it is |
 | --- | --- |
-| `characters/` | 28 Finiboos in 3D, as GLB files that open anywhere |
+| `characters/` | 28 Finiboos in 3D, as GLB files that open anywhere. [Get everyone](#get-every-finiboo-in-3d) |
 | `characters-small/` | The same 28, packed down to about 0.4 MB each for the web. `finiboo.js` uses these |
 | `moves/` | Animations. Every move works on every Finiboo |
-| `pictures/` | 853 Finiboos as cut-out pictures, for 2D games |
+| `pictures/` | 1,039 Finiboos as cut-out pictures, for 2D games |
 | `faces/` | Eyes, mouths and brows to swap |
 | `treats/` | Food, drinks and things to wear, as pictures |
-| `finiboos.json` | What's on all 853 cards: name, clan, elements, five stats, power, words |
+| `finiboos.json` | What's on all 1,039 cards: name, clan, elements, five stats, power, words |
 | `rig/` | The Blender file for making your own moves, and how to use it |
 | `credit/` | The logo and the typeface |
 | `lib/` | three.js, so the example works without installing anything |
+
+## Get every Finiboo in 3D
+
+The pack starts with 28 so it stays quick to download. The other thousand or so come in two bigger downloads. You only need one.
+
+| Download | For | Size |
+| --- | --- | --- |
+| [everyone-small.zip](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone-small.zip) | Web games, with `finiboo.js` | About 550 MB |
+| [everyone.zip](https://github.com/edfornieles/finiboo-pack/archive/refs/heads/everyone.zip) | Unity, Godot, Unreal and Blender | About 1.8 GB |
+
+For a web game, put the `characters-small` folder from the download over the one in this folder. Then change `EVERYONE` to `true` near the top of `finiboo.js`, and `loadFiniboo` works with any name in `finiboos.json`.
+
+Only put the ones you use online with your game. Files are named by number, so `characters/1004.glb` is Twix, and `finiboos.json` says who's who.
+
+One Finiboo has a picture and no model: Bongo.
 
 ## Unity, Godot, Unreal and Blender
 
