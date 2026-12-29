@@ -1,4 +1,4 @@
-/** Where a shared Finiboo is kept. On the server (migration 0056) only the friends looking after it can read it, and what
+/** Where a shared Finiboo is kept. On the server (migration 0057) only the friends looking after it can read it, and what
  *  is sent is a word from a short list, never anything typed. `pretend` keeps one on this device with both friends on it,
  *  for trying it out. */
 import { supabase } from "../lib/supabase";
