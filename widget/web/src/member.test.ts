@@ -3,7 +3,7 @@ import { roster } from "../../../src/game/run/roster";
 
 /** Just enough of the server: one account, its collection, and its things from home. */
 const [a, b, c, d, e, f] = roster.map((x) => x.tokenId);
-type Server = { cards: number[] | null; stars: number; about: Record<string, unknown>; home: { home: unknown; version: number } | null; credited: Set<string>; down: boolean; canDelete: boolean; pictures: string[] };
+type Server = { cards: number[] | null; stars: number; about: Record<string, unknown>; home: { home: unknown; version: number } | null; credited: Set<string>; down: boolean; canDelete: boolean; pictures: string[]; /** Null until 0055 is live. */ things: { entries: { id: number; file: string }[]; files: string[] } | null };
 let server: Server;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 async function fake(url: string, o: RequestInit = {}) {
@@ -27,7 +27,16 @@ async function fake(url: string, o: RequestInit = {}) {
     server.pictures = server.pictures.filter((p) => !body.prefixes.includes(p));
     return reply([]);
   }
+  if (url.includes("/library_entries")) return server.things ? reply(server.things.entries) : reply({ code: "PGRST205", message: "no such table" }, 404);
+  if (url.includes("/rpc/library_take_back")) { server.things!.entries = server.things!.entries.filter((x) => x.id !== body.entry); return reply("x"); }
+  if (url.includes("/object/list/library-things")) return reply(server.things!.files.filter((x) => x.startsWith(body.prefix)).map((x) => ({ name: x.slice(body.prefix.length) })));
+  if (url.endsWith("/storage/v1/object/library-things") && o.method === "DELETE") {
+    const { entries } = server.things!; // one with a yes can't go while its entry stands
+    server.things!.files = server.things!.files.filter((x) => !body.prefixes.includes(x) || entries.some((e) => e.file === x));
+    return reply([]);
+  }
   if (url.includes("/rpc/delete_my_account")) {
+    if (server.things) expect(server.things.files).toEqual(["other/c.glb"]);
     expect(server.pictures).toEqual(["other/0"]); // theirs are gone before they are
     if (!server.canDelete) return reply({ code: "PGRST202", message: "no such function" }, 404);
     Object.assign(server, { cards: null, stars: 0, about: {}, home: null });
@@ -46,7 +55,7 @@ beforeEach(async () => {
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   vi.stubGlobal("FiniNative", { load: () => kept.get("fini") ?? "{}", save: (s: string) => void kept.set("fini", s) });
   vi.stubGlobal("fetch", fake);
-  server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false, canDelete: true, pictures: ["me/0", "me/3", "other/0"] };
+  server = { cards: null, stars: 0, about: {}, home: null, credited: new Set(), down: false, canDelete: true, pictures: ["me/0", "me/3", "other/0"], things: null };
   [member, game, care] = await Promise.all([import("./member"), import("./game"), import("./care")]);
   game.useGame.getState().set({ finis: [a, b, c], favourite: b, stars: 700, names: { [b]: "Pip" } });
 });
@@ -118,6 +127,14 @@ it("asks someone whose cards are only in their browser to open the website first
   expect(member.useMember.getState().state).toBe("website-first");
   expect(now().finis).toEqual([a, b, c]);
   expect(server.cards).toBeNull();
+});
+
+it("takes the 3D things they sent with it, the ones we said yes to as well", async () => {
+  await signIn();
+  server.things = { entries: [{ id: 7, file: "me/a.glb" }], files: ["me/a.glb", "me/b.glb", "other/c.glb"] };
+  await member.deleteForGood();
+  expect(member.useMember.getState()).toEqual({ state: "", signed: false });
+  expect(server.things).toEqual({ entries: [], files: ["other/c.glb"] });
 });
 
 it("deletes the account for good, and nothing on the phone unless that worked", async () => {
