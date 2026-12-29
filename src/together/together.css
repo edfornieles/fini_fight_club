@@ -90,8 +90,8 @@
   /* One row that slides, so the buttons never climb over the one you came to see. */
   .pair__acts { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
   .pair__acts button { flex: none; min-height: 50px; padding: 0 15px; font-size: 15px; }
-  .talk { inset: auto 0 0; width: auto; height: calc(100% - 168px); border-radius: 20px 20px 0 0; box-shadow: none; }
-  .pair__place[data-talking] > :first-child { left: 0 !important; height: 188px; bottom: auto !important; }
+  .talk { inset: auto 0 0; width: auto; height: 72%; border-radius: 20px 20px 0 0; box-shadow: none; }
+  .pair__place[data-talking] > :first-child { left: 0 !important; top: -16.5% !important; height: 100%; bottom: auto !important; }
   .pair__place[data-talking]::after { content: none; }
   .pair__place[data-talking] :is(.pair__sheet, .home-says) { display: none; }
   .pair__place[data-writing] { position: fixed; inset: 0 0 auto; z-index: 400; height: var(--seen); min-height: 0; }
