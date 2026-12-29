@@ -40,7 +40,7 @@ export function HomeGames({ driver }: { driver: number }) {
         </div>
       </Link>
       <Link to="/sulk" className="home-game home-game--sulk">
-        <img className="home-game__sky" src="/sulk-sky.webp" alt="" loading="lazy" />
+        <div className="home-game__stage"><img src="/sulk.webp" alt="" loading="lazy" /></div>
         <div>
           <h2>The Big Sulk</h2>
           <p>A cloud is in a mood. Five of you, throwing stars, can fix it.</p>

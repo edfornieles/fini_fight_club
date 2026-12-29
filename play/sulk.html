@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Big Sulk</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@font-face{font-family:Familjen;src:url(/src/styles/fonts/familjen-grotesk-latin.woff2);font-weight:400 700}
+:root{--ink:#2a1d4d;--gold:#ffcf5a;--deep:#c9821f;--paper:#fff6e2;--tint:#ffd34e}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;overflow:hidden;background:#6d7fc9;color:var(--ink);font:600 17px/1.35 Familjen,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gilt{background:linear-gradient(#fffdf4,#ffe9bd);box-shadow:0 0 0 2px var(--gold),0 0 0 3.5px var(--deep),0 6px 16px #1b164a55,inset 0 2px 0 #fff}
+#top{position:fixed;inset:max(14px,env(safe-area-inset-top)) 16px auto;display:flex;justify-content:space-between;pointer-events:none}
+#top button{pointer-events:auto;min-height:44px;border-radius:22px;padding:0 17px;white-space:nowrap}
+#sound{margin-left:auto}
+#sun{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 58px);left:50%;width:min(330px,calc(100% - 48px));transform:translateX(-50%);color:#fff;text-align:center;pointer-events:none;text-shadow:0 1px 6px #1b164acc,0 0 2px #1b164a}
+#bar{position:relative;height:18px;margin-left:22px;border-radius:9px;background:#1f1a50cc;box-shadow:0 0 0 2px var(--gold),0 0 0 3.5px var(--deep),0 4px 12px #1b164a66;padding:3px}
+#clip{display:block;height:100%;border-radius:6px;overflow:hidden}
+#fill{display:block;height:100%;border-radius:6px;background:linear-gradient(#fff3b0,#ffc531 55%,#ff9a2e);transform-origin:0 50%;transition:transform .35s}
+#sun.boss #fill{background:linear-gradient(#d9ccff,#8f72f2 55%,#5e46c4)}
+#sun svg{position:absolute;left:-25px;top:-14px;width:46px;height:46px;overflow:visible}
+#sun svg .r{transform-origin:23px 23px;animation:turn 24s linear infinite}
+#sun.danger #bar{animation:danger .7s ease-in-out infinite alternate}@keyframes danger{to{box-shadow:0 0 0 4px #ff5a7acc,0 0 22px #ff5a7a}}
+#sun.boss svg{filter:hue-rotate(205deg) saturate(.8)}
+#words{display:flex;justify-content:space-between;gap:12px;margin:8px 2px 0 26px;font-size:14px;white-space:nowrap}
+@keyframes turn{to{transform:rotate(1turn)}}
+body:not(.playing) #sun{display:none}
+#say{position:fixed;inset:24% 12px auto;text-align:center;color:#fffaf0;font-size:clamp(44px,12.5vw,88px);font-weight:700;line-height:.95;letter-spacing:-.04em;text-shadow:0 2px 0 #c9821f,0 4px 0 #7a3f8f,0 8px 26px #1b164acc;pointer-events:none;opacity:0;transform:scale(.7) rotate(-2deg);transition:opacity .25s,transform .45s cubic-bezier(.3,1.9,.5,1)}
+#say.on{opacity:1;transform:none}
+#say.boss{inset-block-start:52%;text-shadow:0 2px 0 #8f72f2,0 5px 0 #2a1d6b,0 10px 34px #0d0a30;color:#efe9ff}
+#say.sunny{inset-block-start:47%;color:#fff3b0}
+#say.move{font-size:clamp(34px,9vw,60px)}
+#say small{display:block;font-size:clamp(17px,4.6vw,25px);letter-spacing:0;line-height:1.25;margin-top:14px;text-shadow:0 2px 10px #1b164a,0 0 3px #1b164a}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:9%;background:#0d0a26;z-index:1;pointer-events:none;transition:transform .5s;transform:translateY(-101%)}
+body::before{top:0}body::after{bottom:0;transform:translateY(101%)}
+body.scene::before,body.scene::after{transform:none}
+#move{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;padding:0;color:#fff;font-size:15px;font-weight:700;background:conic-gradient(#ffe27a var(--full),#2a1d6bcc 0);box-shadow:0 0 0 2px var(--deep),0 6px 18px #1b164a77}
+#move::before{content:"";position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#8a78e8,#46359f 60%,#2e2274)}
+#move span,#move svg{position:relative;display:block;margin:auto}
+#move svg{width:34px;height:34px;opacity:.5}
+#move span{text-shadow:0 1px 4px #1b164a}
+#move.ready{animation:pulse 1s infinite alternate;box-shadow:0 0 0 2px #fff,0 0 34px 8px #ffd34ecc}
+#move.ready::before{background:radial-gradient(circle at 35% 25%,#ffc9e0,#ff5c8a 55%,#d93674)}
+#move.ready svg{opacity:1}
+@keyframes pulse{to{transform:scale(1.07)}}
+#wave{position:fixed;right:122px;bottom:calc(26px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:31px;font-size:15px;font-weight:700;padding:0}
+#title{position:fixed;inset:max(70px,9vh) 12px auto;text-align:center;font-size:clamp(58px,17.5vw,128px);line-height:.82;letter-spacing:-.055em;color:#fff6dc;pointer-events:none;text-shadow:0 1px 0 #ffcf5a,0 3px 0 #e29a2f,0 5px 0 #c9821f,0 6px 0 #7a3f8f,0 8px 0 #4a2f8f,0 16px 34px #150f45}
+.playing #title{display:none}
+#sheet{position:fixed;inset:auto 10px calc(10px + env(safe-area-inset-bottom));margin:auto;max-width:520px;padding:16px 16px 14px;border-radius:30px;text-align:center}
+#sheet p{margin:0 auto 12px;max-width:27em;font-weight:500}
+#who{display:flex;gap:9px;overflow-x:auto;padding:5px;margin:0 -8px;scrollbar-width:none}
+#who button{flex:0 0 68px;height:82px;border-radius:20px;background:linear-gradient(#dcd3fb,#b9abef);padding:5px;box-shadow:inset 0 2px 0 #fff8}
+#who button[aria-pressed=true]{background:radial-gradient(circle at 50% 35%,#fff,var(--tint));box-shadow:0 0 0 3px var(--deep)}
+#who img{width:100%;height:100%;object-fit:contain;display:block}
+#throws{min-height:4.1em;margin:9px auto 11px!important;font-size:15px}
+#throws b{display:block}
+#go{width:100%;min-height:62px;border-radius:31px;background:linear-gradient(#ff8fb0,#ff4f86 60%,#e83a77);color:#fff;font-size:23px;font-weight:700;box-shadow:0 0 0 2px #fff,0 0 0 4px #c92f68,0 8px 20px #c92f6866,inset 0 3px 0 #ffffff80;text-shadow:0 1px 3px #a01f52}
+#pack{width:100%;min-height:50px;border-radius:25px;margin-top:14px;font-weight:700}
+#go:disabled{filter:saturate(.4)}
+kbd{display:none;position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:2;padding:1px 8px;border-radius:7px;background:#fff6dc;color:#2a1d6b;border:1.5px solid #c9821f;font:700 12px/1.35 inherit;font-family:inherit;text-shadow:none}
+@media(hover:hover) and (pointer:fine){kbd{display:block}}
+#go:active,#move:active,#wave:active{transform:scale(.96)}
+#sheet small{display:block;margin-top:11px;font-size:13px;font-weight:500}
+#beat{position:fixed;inset:33% 0 auto;pointer-events:none;text-align:center;color:#fff}
+#beatmark{position:relative;width:132px;height:132px;margin:auto;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 2px #7a5cf0aa,0 0 30px #ffe9a8,inset 0 0 26px #ffe9a888}
+#beatmark svg{position:absolute;inset:14px;fill:#ffd95acc;stroke:#fff}
+#beatring{position:absolute;inset:-5px;border-radius:50%;border:6px solid #ffd95a;box-shadow:0 0 18px #ffc84a,inset 0 0 14px #ffc84a99}
+#beatnum{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;font-weight:700;letter-spacing:-.04em;text-shadow:0 2px 0 #c9821f,0 4px 14px #5a2f9f}
+#beatword{margin-top:70px;font-size:clamp(20px,5.6vw,30px);font-weight:700;letter-spacing:-.02em;text-shadow:0 2px 10px #2b2470,0 0 3px #2b2470}
+#beat.yes #beatmark svg{fill:#fff3b0}#beat.yes #beatmark{border-color:#ffe27a;box-shadow:0 0 0 4px #fff,0 0 70px 24px #ffd95a}
+#beat.yes #beatring,#beat.no #beatring{display:none}#beat.no #beatmark{opacity:.5}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #4a2fd0;outline-offset:4px}
+@media(max-height:700px){#title{inset-block-start:60px;font-size:clamp(44px,13vw,80px)}#blurb{display:none}#who button{height:66px;flex-basis:56px}}
+@media(prefers-reduced-motion:reduce){#say,body::before,body::after{transition:none}#move.ready,#sun svg .r,#sun.danger #bar{animation:none}}
+</style>
+</head>
+<body>
+<canvas aria-label="The game. Drag anywhere to move, or use the arrow keys. Space for your star move."></canvas>
+<h1 id="title">The Big Sulk</h1>
+<div id="top"><button id="home" class="gilt">Back</button><button id="out" class="gilt" hidden>Dip out</button><button id="sound" class="gilt" aria-pressed="false">Sound</button></div>
+<div id="sun" class="play"><div id="bar"><span id="clip"><span id="fill"></span></span><svg viewBox="0 0 46 46" aria-hidden="true"><g class="r" fill="#ffb52e" stroke="#c9821f" stroke-width="1.5" stroke-linejoin="round"><path d="M23 0l4 9 8-6-1 10 10-2-6 8 8 4-8 4 6 8-10-2 1 10-8-6-4 9-4-9-8 6 1-10-10 2 6-8-8-4 8-4-6-8 10 2-1-10 8 6z"/></g><circle cx="23" cy="23" r="12" fill="#ffe27a" stroke="#c9821f" stroke-width="1.5"/></svg></div><div id="words"><span id="sunword"></span><span id="here" role="status"></span></div></div>
+<div id="say" role="status"></div>
+<div id="beat" hidden><div id="beatmark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.1l-5.9 3.2 1.2-6.6L2.5 9.1l6.6-.9z" stroke-width="1.2" stroke-linejoin="round"/></svg><div id="beatring"></div><div id="beatnum"></div></div><div id="beatword" role="status"></div></div>
+<button id="wave" class="gilt" hidden aria-keyshortcuts="W">Wave<kbd>W</kbd></button>
+<button id="move" aria-keyshortcuts="Space" hidden disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.1l-5.9 3.2 1.2-6.6L2.5 9.1l6.6-.9z" fill="#ffe27a" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span id="movename"></span><kbd>Space</kbd></button>
+<div id="sheet" class="gilt">
+  <p id="blurb">The clouds are in a mood and the sun has gone. Five Finiboos are up there throwing stars at them until they cheer up.</p>
+  <div id="who" role="group" aria-label="Choose your Finiboo"></div>
+  <p id="throws"></p>
+  <button id="go" disabled>Getting the team</button>
+  <button id="pack" class="gilt" hidden>Get your own: rip your first pack</button>
+</div>
+<script type="module" src="/src/sulk/game.js"></script>
+</body>
+</html>

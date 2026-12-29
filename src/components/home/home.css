@@ -149,8 +149,10 @@
 .home-game--club { background: #fce8e8; color: var(--fb-ink); }
 .home-game--club img { width: 100%; height: 100%; object-fit: contain; }
 .home-game--rally { background: var(--fb-coral); color: var(--fb-ink); }
-.home-game--sulk { background: #cfe0ff; color: var(--fb-ink); }
-.home-game__sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.home-game--sulk { background: #ffd447; color: var(--fb-ink); }
+.home-game--sulk .home-game__stage { inset: 28px 20px 34%; }
+.home-game--sulk img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.home-game--sulk:hover .fb-button { background: #fff; }
 .home-game__stage { position: absolute; inset: 0 0 34%; }
 .home-game--club .home-game__stage { inset: 20px 0 32%; }
 
@@ -192,7 +194,7 @@
   .home-app__form { margin-top: 20px; padding: 0 16px; }
   .home-games { grid-template-columns: 1fr; }
   .home-game { height: 560px; min-height: 0; padding: 24px 20px 28px; }
-  .home-game--club .home-game__stage { inset: 16px 0 236px; }
+  .home-game--club .home-game__stage, .home-game--sulk .home-game__stage { inset: 16px 0 236px; }
   .home .fini-shop { padding: 56px 20px 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-says p, .home-says i, .home-hero__found h1 { animation: none; } }

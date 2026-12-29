@@ -26,6 +26,7 @@ const ProductPage = lazy(() => import("./pages/ProductPage").then(m => ({ defaul
 // Lazy-loaded so the initial mobile / plushie QR load stays tiny.
 
 const RallyPage = lazy(() => import("./pages/RallyPage").then(m => ({ default: m.RallyPage })));
+const SulkPage = lazy(() => import("./pages/SulkPage").then(m => ({ default: m.SulkPage })));
 const RunPage = lazy(() => import("./pages/DojoPage").then(m => ({ default: m.DojoPage })));
 const PantryPage = lazy(() => import("./pages/PantryPage").then(m => ({ default: m.PantryPage })));
 const DiscordPage = lazy(() => import("./pages/DiscordPage").then(m => ({ default: m.DiscordPage })));
@@ -71,6 +72,7 @@ function Site() {
   if (/^\/race\/?$/.test(pathname)) {
     return <ErrorBoundary><Suspense fallback={<p>Getting the grid ready…</p>}><RallyPage /></Suspense></ErrorBoundary>;
   }
+  if (/^\/sulk\/?$/.test(pathname)) return <ErrorBoundary><Suspense fallback={null}><SulkPage /></Suspense></ErrorBoundary>;
   if (/^\/run\/?$/.test(pathname)) {
     return (
       <ErrorBoundary>

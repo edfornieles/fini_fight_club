@@ -72,6 +72,8 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    // The Big Sulk runs in a frame of its own (SulkPage.tsx), and shares its 3D library with the rest of the site.
+    build: { rollupOptions: { input: { main: path.resolve("index.html"), sulk: path.resolve("play/sulk.html") } } },
     // Default cache dir works in CI/Vercel. The /tmp override is a local-dev workaround
     // for exFAT drive issues — keep it only if VITE_USE_TMP_CACHE is set.
     ...(env.VITE_USE_TMP_CACHE ? { cacheDir: "/tmp/finiliar-vite-cache" } : {}),
