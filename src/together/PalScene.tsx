@@ -53,7 +53,7 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
   useEffect(() => {
     const a = actor.current;
     if (!moment || !a) return;
-    if (!moment.ok && moment.what !== "tell") { a.boing(-0.25); a.wriggle(1); a.face("cross", 1800); sound.miss(); return; }
+    if (!moment.ok && moment.what !== "tale" && moment.what !== "tell") { a.boing(-0.25); a.wriggle(1); a.face("cross", 1800); sound.miss(); return; }
     going.current = { what: moment.what, t: 0, beat: 0 };
     const face = (f: FaceName, ms: number) => a.face(f, ms);
     switch (moment.what) {
@@ -157,17 +157,17 @@ function Living({ fini, level, moment, night, frame }: StageProps) {
 }
 
 /** How much of the line is drawn, how wide it lies, and how fast it fidgets. */
-const TANGLED: Record<Level, { drawn: number; size: number; shakes: number }> = { calm: { drawn: 0, size: 0.3, shakes: 0 }, wobbly: { drawn: 0.16, size: 0.3, shakes: 1 }, frazzled: { drawn: 0.5, size: 0.4, shakes: 2.4 }, meltdown: { drawn: 1, size: 0.5, shakes: 4 } };
-const TURNS = 44, ROUND = 6;
+const TANGLED: Record<Level, { drawn: number; size: number; shakes: number }> = { calm: { drawn: 0, size: 0.3, shakes: 0 }, wobbly: { drawn: 0.2, size: 0.32, shakes: 1 }, frazzled: { drawn: 0.5, size: 0.4, shakes: 2.4 }, meltdown: { drawn: 1, size: 0.5, shakes: 4 } };
+const TURNS = 30, ROUND = 6;
 /** One pen line going round and round, never quite in the same place. */
 function penLine() {
   let s = 11; // the same scribble every time
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
   const at = Array.from({ length: TURNS }, (_, i) => { const a = i * 1.9 + r() * 0.5, out = 0.72 + r() * 0.28; return new Vector3(Math.cos(a) * out + r() * 0.12, Math.sin(a) * out * 0.42 + r() * 0.1, r() * 0.3); });
-  return new TubeGeometry(new CatmullRomCurve3(at), TURNS * 12, 0.032, ROUND);
+  return new TubeGeometry(new CatmullRomCurve3(at), TURNS * 12, 0.024, ROUND);
 }
 /** How far it is above the top of the head, as a share of its size: the bottom of it touches. */
-const SITS = 0.36;
+const SITS = 0.26;
 function Tangle({ level, actor, sunk, nest }: { level: Level; actor: RefObject<ActorApi | null>; sunk: RefObject<number>; nest: MutableRefObject<number> }) {
   const at = useRef<Group>(null), { drawn, size, shakes } = TANGLED[level], now = useRef({ drawn: 0, size: 0.3 }).current;
   const line = useMemo(penLine, []);
@@ -180,7 +180,7 @@ function Tangle({ level, actor, sunk, nest }: { level: Level; actor: RefObject<A
     now.size += (size - now.size) * Math.min(1, d * 2);
     g.visible = now.drawn > 0.004;
     line.setDrawRange(0, Math.floor((line.index!.count / (ROUND * 6)) * now.drawn) * ROUND * 6);
-    nest.current = g.visible ? now.size * (0.5 + SITS) : 0;
+    nest.current = g.visible ? now.size * (0.72 + SITS) : 0;
     a.top(v);
     g.position.set(v.x + Math.sin(t * shakes * 7) * 0.008 * shakes, crownOf(a, sunk.current ?? 0) + now.size * SITS, v.z + 0.12);
     g.rotation.z = Math.sin(t * 1.3 * (1 + shakes)) * 0.05 * (1 + shakes);
@@ -189,7 +189,7 @@ function Tangle({ level, actor, sunk, nest }: { level: Level; actor: RefObject<A
   return <group ref={at} visible={false}><mesh geometry={line}><meshBasicMaterial color="#16121d" /></mesh></group>;
 }
 /** The top of its head, which comes down when it has sunk. */
-const crownOf = (a: ActorApi, sunk: number) => a.crown() - sunk * 0.25;
+const crownOf = (a: ActorApi, sunk: number) => a.crown() - sunk * 0.42;
 
 /** Keeps the speech bubble over its head. */
 function Follow({ actor, frame, sunk, nest }: { actor: RefObject<ActorApi | null>; frame: RefObject<HTMLElement>; sunk: RefObject<number>; nest: RefObject<number> }) {
