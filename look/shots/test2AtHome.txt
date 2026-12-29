@@ -1,0 +1,50 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test2AtHome"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-29 01:03:45.649450+0000 FinibooTests-Runner[8899:31751] [Default] Running tests...
+2026-12-29 01:03:45.711531+0000 FinibooTests-Runner[8899:32148] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-29 01:03:45.756121+0000 FinibooTests-Runner[8899:32142] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 01:03:47.384.
+Test Suite 'FinibooTests.xctest' started at 2026-12-29 01:03:47.385.
+Test Suite 'PhoneTest' started at 2026-12-29 01:03:47.385.
+Test Case '-[FinibooTests.PhoneTest test2AtHome]' started.
+    t =     0.00s Start Test at 2026-12-29 01:03:47.386
+    t =     0.07s Set Up
+    t =     0.07s Open boo.fini.widget
+    t =     0.07s     Launch boo.fini.widget
+2026-12-29 01:03:50.062 xcodebuild[7785:29011] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 01:03:50.062 xcodebuild[7785:29011] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[8899]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10b054310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a3e4398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     5.35s         Setting up automation session
+    t =     8.11s         Wait for boo.fini.widget to idle
+    t =   200.61s Tap Target Application 'boo.fini.widget'[0.94, 0.73]
+    t =   200.62s     Wait for boo.fini.widget to idle
+    t =   200.65s     Find the Target Application 'boo.fini.widget'
+    t =   202.71s     Check for interrupting elements affecting "Finiboo" Application
+    t =   202.94s     Synthesize event
+    t =   202.95s         Find the Target Application 'boo.fini.widget'
+    t =   202.99s         Find the Target Application 'boo.fini.widget'
+    t =   203.06s         Find the Target Application 'boo.fini.widget'
+    t =   203.44s     Wait for boo.fini.widget to idle
+    t =   207.25s Tear Down
+Test Case '-[FinibooTests.PhoneTest test2AtHome]' passed (208.664 seconds).
+Test Suite 'PhoneTest' passed at 2026-12-29 01:07:16.052.
+	 Executed 1 test, with 0 failures (0 unexpected) in 208.664 (208.667) seconds
+Test Suite 'FinibooTests.xctest' passed at 2026-12-29 01:07:16.052.
+	 Executed 1 test, with 0 failures (0 unexpected) in 208.664 (208.668) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 01:07:16.053.
+	 Executed 1 test, with 0 failures (0 unexpected) in 208.664 (208.669) seconds
+2026-12-29 01:07:17.864 xcodebuild[7785:29011] [MT] IDETestOperationsObserverDebug: 221.683 elapsed -- Testing started completed.
+2026-12-29 01:07:17.864 xcodebuild[7785:29011] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 01:07:17.864 xcodebuild[7785:29011] [MT] IDETestOperationsObserverDebug: 221.683 sec, +221.683 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.29_01-03-33-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

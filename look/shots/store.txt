@@ -1,0 +1,5 @@
+01:17:36 test7Scene first FAILED 65 null undefined /Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/Tests/PhoneTest.swift:125: error: -[FinibooTests.PhoneTest test7Scene] : failed - every page has apps on it
+01:21:36 test6Clean  ok
+01:23:51 test7Scene 1-widget ok
+01:26:04 test7Scene 3-team ok
+01:28:08 test7Scene 5-night ok

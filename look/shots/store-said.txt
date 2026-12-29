@@ -1,0 +1,59 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test7Scene"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-29 01:26:21.615064+0000 FinibooTests-Runner[48273:140176] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 01:26:23.040.
+Test Suite 'FinibooTests.xctest' started at 2026-12-29 01:26:23.040.
+Test Suite 'PhoneTest' started at 2026-12-29 01:26:23.041.
+2026-12-29 01:26:23.734 xcodebuild[48194:139746] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 01:26:23.734 xcodebuild[48194:139746] [MT] IDELaunchParametersSnapshot: no debugger version
+Test Case '-[FinibooTests.PhoneTest test7Scene]' started.
+    t =     0.00s Start Test at 2026-12-29 01:26:23.042
+    t =     0.05s Set Up
+    t =     0.05s Open boo.fini.widget
+    t =     0.05s     Launch boo.fini.widget
+objc[48273]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x108428310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x107f5c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     5.73s         Setting up automation session
+    t =     6.42s         Wait for boo.fini.widget to idle
+    t =    83.04s Pressing Home button
+    t =    87.58s Get all elements bound by index for: Elements matching predicate 'label IN {"Files", "Contacts", "Maps", "Calendar"}'
+    t =    87.96s Find the Icon (Element at index 0)
+    t =    88.23s Find the Icon (Element at index 1)
+    t =    88.42s Find the Icon (Element at index 2)
+    t =    88.55s Find the Icon (Element at index 3)
+    t =    88.70s Find the Icon (Element at index 4)
+    t =    89.11s Swipe left Application 'com.apple.springboard'
+    t =    89.11s     Wait for com.apple.springboard to idle
+    t =    89.11s     Find the Application 'com.apple.springboard'
+    t =    89.18s     Check for interrupting elements affecting " " Application
+    t =    89.25s     Synthesize event
+    t =    89.69s     Wait for com.apple.springboard to idle
+    t =    93.25s Get all elements bound by index for: Elements matching predicate 'label IN {"Files", "Contacts", "Maps", "Calendar"}'
+    t =    93.30s Find the Icon (Element at index 0)
+    t =    93.37s Find the Icon (Element at index 1)
+    t =    93.43s Find the Icon (Element at index 2)
+    t =    93.57s Find the Icon (Element at index 3)
+    t =    93.68s Find the Icon (Element at index 4)
+    t =    93.97s Find the Icon (Element at index 5)
+    t =   102.37s Tear Down
+Test Case '-[FinibooTests.PhoneTest test7Scene]' passed (103.316 seconds).
+Test Suite 'PhoneTest' passed at 2026-12-29 01:28:06.359.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.316 (103.318) seconds
+Test Suite 'FinibooTests.xctest' passed at 2026-12-29 01:28:06.359.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.316 (103.319) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 01:28:06.359.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.316 (103.319) seconds
+2026-12-29 01:28:07.865 xcodebuild[48194:139746] [MT] IDETestOperationsObserverDebug: 112.735 elapsed -- Testing started completed.
+2026-12-29 01:28:07.865 xcodebuild[48194:139746] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 01:28:07.865 xcodebuild[48194:139746] [MT] IDETestOperationsObserverDebug: 112.735 sec, +112.735 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.29_01-26-11-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

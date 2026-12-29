@@ -1,0 +1,302 @@
+ier
+2026-12-29 01:11:37.960 Df FinibooWidget[16694:cd27] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:37.960 A  FinibooWidget[16694:cd27] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:37.960 Df FinibooWidget[16694:cd27] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:37.963 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Archive deployment version: DeploymentVersion(base: SwiftUI.ArchivedViewInput.DeploymentVersion(rawValue: 4))
+2026-12-29 01:11:37.953 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA Marking change", "clientKey":iboo.fini.widget:, "reason":User is directly engaging with the app by running a Link action, "AssertionLevel":5, "coming":0}
+2026-12-29 01:11:37.954 Df siriactionsd[2507:1130a] [com.apple.shortcuts:WorkflowExecution] -[WFAction processParameterStates:withInput:skippingHiddenParameters:askForValuesIfNecessary:workQueue:completionHandler:]_block_invoke Action <WFLinkAction: 0x101abc780, identifier: boo.fini.widget.Choose> finished processing parameter states. Values: {
+}
+2026-12-29 01:11:37.965 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Supports content layers? true, archiveVersion=4
+2026-12-29 01:11:37.977 Df siriactionsd[2507:11ad8] [com.apple.locationd.Core:Client] {"msg":"Requesting new assertion", "messageDictionary":{
+    kCLConnectionMessageAssertionLevelKey = 1;
+    kCLConnectionMessageBundleIdentifierKey = "boo.fini.widget.home";
+    kCLConnectionMessageBundlePathKey = "";
+    kCLConnectionMessagePurposeKey = "User is directly engaging with the app by running a Link action";
+}}
+2026-12-29 01:11:37.953 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA updating AssertionRecord", "ClientKey":iboo.fini.widget:, "AssertionLevel":5}
+2026-12-29 01:11:37.968 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AssertionRecord updated", "ClientKey":iboo.fini.widget:, "AssertionLevel":0}
+2026-12-29 01:11:37.968 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA in-use level changed for client", "ClientKey":iboo.fini.widget:}
+2026-12-29 01:11:37.968 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"computing freshAuthorizationContext", "Client":iboo.fini.widget:, "BigSwitch":1, "InUseLevel":0}
+2026-12-29 01:11:37.996 Df locationd[2458:11ab9] [com.apple.locationd.Core:Core] {"msg":"#CLIUA Marking change", "clientKey":iboo.fini.widget:, "reason":User is directly engaging with the app by running a Link action, "AssertionLevel":5, "coming":1}
+2026-12-29 01:11:37.996 Df locationd[2458:11ab9] [com.apple.locationd.Core:Core] {"msg":"#CLIUA updating AssertionRecord", "ClientKey":iboo.fini.widget:, "AssertionLevel":0}
+2026-12-29 01:11:37.997 Df locationd[2458:11ab9] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AssertionRecord updated", "ClientKey":iboo.fini.widget:, "AssertionLevel":5}
+2026-12-29 01:11:37.997 Df locationd[2458:11ab9] [com.apple.locationd.Core:Core] {"msg":"#CLIUA in-use level changed for client", "ClientKey":iboo.fini.widget:}
+2026-12-29 01:11:37.997 Df locationd[2458:11ab9] [com.apple.locationd.Core:Core] {"msg":"computing freshAuthorizationContext", "Client":iboo.fini.widget:, "BigSwitch":1, "InUseLevel":5}
+2026-12-29 01:11:37.995 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694] from originator [osservice<com.apple.siriactionsd>:2507] with description <RBSAssertionDescriptor| "Extension connection" ID:2437-2507-2223 target:16694 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.siri" name:"AppIntentsExtensionConnection" sourceEnvironment:"(null)">
+	]>
+2026-12-29 01:11:37.996 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Assertion 2437-2507-2223 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) will be created as active
+2026-12-29 01:11:38.150 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:38.150 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:38.151 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:38.161 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Supports content layers? true, archiveVersion=4
+2026-12-29 01:11:41.993 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Supports content layers? true, archiveVersion=4
+2026-12-29 01:11:42.240 Df FinibooWidget[16694:cd27] [com.apple.chrono:timeline] Request ended for boo.fini.widget.home:systemLarge:878029041451252306 - success
+2026-12-29 01:11:42.240 Df FinibooWidget[16694:cd27] [com.apple.chrono:timeline] Batch begin (ti-94f270) - locale: en_US (fixed en_US)
+2026-12-29 01:11:42.240 Df FinibooWidget[16694:cd27] [com.apple.chrono:timeline] intent = {
+    "_extensionBundleId" = "boo.fini.widget.home";
+    "_launchId" = "boo.fini.widget";
+    appIntentIdentifier = Choose;
+    serializedParameters =     {
+    };
+}
+2026-12-29 01:11:42.241 Df FinibooWidget[16694:cd27] [com.apple.chrono:timeline] Request began for boo.fini.widget.home:systemSmall:878029041451252306 - to archive: /Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/tmp/com.apple.chrono/NSIRD_chronod_raVTIx/systemSmall--878029041451252306----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0#4whja22jdasM+9uwBap5KvY=.chrono-timeline
+2026-12-29 01:11:42.241 Df FinibooWidget[16694:cd35] [com.apple.appintents:General] Beginning InitializeAction <<SB:C846BAC78A6F>>
+2026-12-29 01:11:42.241 Df FinibooWidget[16694:cd35] [com.apple.appintents:Execution] [InitializeAction <<N:C846BAC78A6F>>] Found Choose matching Choose registered with AppManager
+2026-12-29 01:11:42.241 Df FinibooWidget[16694:cd35] [com.apple.appintents:Execution] Prepared who to Who(nil))
+2026-12-29 01:11:42.241 Df FinibooWidget[16694:cd35] [com.apple.appintents:General] Ending InitializeAction <<SE:C846BAC78A6F>>
+2026-12-29 01:11:42.243 Df siriactionsd[2507:1130a] [com.apple.shortcuts:WorkflowExecution] -[WFAction processParameterStates:withInput:skippingHiddenParameters:askForValuesIfNecessary:workQueue:completionHandler:]_block_invoke Action <WFLinkAction: 0x101abc780, identifier: boo.fini.widget.Choose> finished processing parameter states. Values: {
+}
+2026-12-29 01:11:42.245 Df siriactionsd[2507:11ad5] [com.apple.locationd.Core:Client] {"msg":"Requesting new assertion", "messageDictionary":{
+    kCLConnectionMessageAssertionLevelKey = 1;
+    kCLConnectionMessageBundleIdentifierKey = "boo.fini.widget.home";
+    kCLConnectionMessageBundlePathKey = "";
+    kCLConnectionMessagePurposeKey = "User is directly engaging with the app by running a Link action";
+}}
+2026-12-29 01:11:42.244 Df FinibooWidget[16694:cd2e] [com.apple.appintents:General] Beginning InitializeAction <<SB:4269C7E277C8>>
+2026-12-29 01:11:42.244 Df FinibooWidget[16694:cd2e] [com.apple.appintents:Execution] [InitializeAction <<N:4269C7E277C8>>] Found Choose matching Choose registered with AppManager
+2026-12-29 01:11:42.244 Df FinibooWidget[16694:cd2e] [com.apple.appintents:Execution] Prepared who to Who(nil))
+2026-12-29 01:11:42.244 Df FinibooWidget[16694:cd2e] [com.apple.appintents:General] Ending InitializeAction <<SE:4269C7E277C8>>
+2026-12-29 01:11:42.244 Df FinibooWidget[16694:cd2e] [com.apple.appintents:General] Beginning ResolveParameters <<SB:AB31E1D41128>>
+2026-12-29 01:11:42.244 Df FinibooWidget[16694:cd2e] [com.apple.appintents:General] Ending ResolveParameters <<SE:AB31E1D41128>>
+2026-12-29 01:11:42.242 Df runningboardd[2437:10233] [com.apple.runningboard:ttl] Invalidating assertion 2437-2507-2223 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) from originator [osservice<com.apple.siriactionsd>:2507]
+2026-12-29 01:11:42.247 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694] from originator [osservice<com.apple.siriactionsd>:2507] with description <RBSAssertionDescriptor| "Extension connection" ID:2437-2507-2224 target:16694 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.siri" name:"AppIntentsExtensionConnection" sourceEnvironment:"(null)">
+	]>
+2026-12-29 01:11:42.242 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA Marking change", "clientKey":iboo.fini.widget:, "reason":User is directly engaging with the app by running a Link action, "AssertionLevel":5, "coming":0}
+2026-12-29 01:11:42.242 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA updating AssertionRecord", "ClientKey":iboo.fini.widget:, "AssertionLevel":5}
+2026-12-29 01:11:42.243 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AssertionRecord updated", "ClientKey":iboo.fini.widget:, "AssertionLevel":0}
+2026-12-29 01:11:42.251 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA in-use level changed for client", "ClientKey":iboo.fini.widget:}
+2026-12-29 01:11:42.251 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"computing freshAuthorizationContext", "Client":iboo.fini.widget:, "BigSwitch":1, "InUseLevel":0}
+2026-12-29 01:11:42.253 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA Marking change", "clientKey":iboo.fini.widget:, "reason":User is directly engaging with the app by running a Link action, "AssertionLevel":5, "coming":1}
+2026-12-29 01:11:42.253 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA updating AssertionRecord", "ClientKey":iboo.fini.widget:, "AssertionLevel":0}
+2026-12-29 01:11:42.253 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AssertionRecord updated", "ClientKey":iboo.fini.widget:, "AssertionLevel":5}
+2026-12-29 01:11:42.253 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA in-use level changed for client", "ClientKey":iboo.fini.widget:}
+2026-12-29 01:11:42.253 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"computing freshAuthorizationContext", "Client":iboo.fini.widget:, "BigSwitch":1, "InUseLevel":5}
+2026-12-29 01:11:42.247 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Assertion 2437-2507-2224 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) will be created as active
+2026-12-29 01:11:42.255 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA Marking change", "clientKey":iboo.fini.widget:, "reason":User is directly engaging with the app by running a Link action, "AssertionLevel":5, "coming":0}
+2026-12-29 01:11:42.245 A  FinibooWidget[16694:cd2e] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:42.246 Df FinibooWidget[16694:cd2e] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:42.255 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA updating AssertionRecord", "ClientKey":iboo.fini.widget:, "AssertionLevel":5}
+2026-12-29 01:11:42.255 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AssertionRecord updated", "ClientKey":iboo.fini.widget:, "AssertionLevel":0}
+2026-12-29 01:11:42.253 Df FinibooWidget[16694:11aeb] [com.apple.appintents:General] Beginning InitializeAction <<SB:2396D65AC4FB>>
+2026-12-29 01:11:42.253 Df FinibooWidget[16694:11aeb] [com.apple.appintents:Execution] [InitializeAction <<N:2396D65AC4FB>>] Found Choose matching Choose registered with AppManager
+2026-12-29 01:11:42.253 Df FinibooWidget[16694:11aeb] [com.apple.appintents:Execution] Prepared who to Who(nil))
+2026-12-29 01:11:42.253 Df FinibooWidget[16694:11aeb] [com.apple.appintents:General] Ending InitializeAction <<SE:2396D65AC4FB>>
+2026-12-29 01:11:42.256 A  FinibooWidget[16694:11aeb] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:42.256 Df FinibooWidget[16694:11aeb] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:42.257 A  FinibooWidget[16694:11aeb] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:42.257 Df FinibooWidget[16694:11aeb] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:42.257 A  FinibooWidget[16694:cd27] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:42.257 Df FinibooWidget[16694:cd27] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:42.257 A  FinibooWidget[16694:cd27] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:42.257 Df FinibooWidget[16694:cd27] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:42.257 A  FinibooWidget[16694:cd27] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-29 01:11:42.257 Df FinibooWidget[16694:cd27] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-29 01:11:42.258 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Archive deployment version: DeploymentVersion(base: SwiftUI.ArchivedViewInput.DeploymentVersion(rawValue: 4))
+2026-12-29 01:11:42.255 Df runningboardd[2437:10233] [com.apple.runningboard:ttl] Invalidating assertion 2437-2507-2224 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) from originator [osservice<com.apple.siriactionsd>:2507]
+2026-12-29 01:11:42.258 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Supports content layers? true, archiveVersion=4
+2026-12-29 01:11:42.255 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA in-use level changed for client", "ClientKey":iboo.fini.widget:}
+2026-12-29 01:11:42.256 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"computing freshAuthorizationContext", "Client":iboo.fini.widget:, "BigSwitch":1, "InUseLevel":0}
+2026-12-29 01:11:42.318 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.318 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.318 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.321 Df FinibooWidget[16694:cd27] [com.apple.chrono:widget] Supports content layers? true, archiveVersion=4
+2026-12-29 01:11:42.345 Df chronod[2493:11321] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.345 Df SpringBoard[2434:11ac6] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.344 Df runningboardd[2437:10233] [com.apple.runningboard:monitor] Calculated state for xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}: running-active (role: UserInitiated) (endowments: (null))
+2026-12-29 01:11:42.345 Df runningboardd[2437:11ab2] [com.apple.runningboard:ttl] [xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694] Set darwin role to: UserInitiated
+2026-12-29 01:11:42.433 Df mediaremoted[2441:ee7c] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.433 Df siriactionsd[2507:1130a] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.515 Df locationd[2458:1136c] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.514 Df siriactionsd[2507:11ad9] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.580 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.581 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.581 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.794 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.795 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.795 Df FinibooWidget[16694:cd27] [com.apple.appintents:Execution] Prepared fini to Int(nil))
+2026-12-29 01:11:42.968 Df FinibooWidget[16694:cd27] [com.apple.chrono:timeline] Request ended for boo.fini.widget.home:systemSmall:878029041451252306 - success
+2026-12-29 01:11:42.968 Df FinibooWidget[16694:cd27] [com.apple.chrono:timeline] Batch end (ti-94f270) - success
+2026-12-29 01:11:42.972 Df chronod[2493:11aae] [com.apple.chrono:archiving] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local-file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemMedium--878029041451252306----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline destroying promise for 'Accepted successfully to file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemMedium--878029041451252306----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline.' - </Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/tmp/com.apple.chrono/NSIRD_chronod_y16<…>
+2026-12-29 01:11:42.975 Df chronod[2493:11aae] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local reload: succeeded with 3 entries
+2026-12-29 01:11:42.978 Df chronod[2493:11aae] [com.apple.chrono:archiving] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local-file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemSmall--878029041451252306----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline destroying promise for 'Accepted successfully to file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemSmall--878029041451252306----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline.' - </Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/tmp/com.apple.chrono/NSIRD_chronod_raVTIx<…>
+2026-12-29 01:11:42.979 Df chronod[2493:11aae] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local reload: succeeded with 3 entries
+2026-12-29 01:11:42.982 Df chronod[2493:11aae] [com.apple.chrono:archiving] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local-file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline destroying promise for 'Accepted successfully to file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline.' - </Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/tmp/com.apple.chrono/NSIRD_chronod_5xhx53<…>
+2026-12-29 01:11:42.984 Df chronod[2493:11aae] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local reload: succeeded with 3 entries
+2026-12-29 01:11:42.984 Df runningboardd[2437:10233] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694] from originator [osservice<com.apple.chronod>:2493] with description <RBSAssertionDescriptor| "[widget.home-3C1688E5DFB8]" ID:2437-2493-2225 target:16694 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.chronod" name:"WaitForWidgetSuspension" sourceEnvironment:"(null)">
+	]>
+2026-12-29 01:11:42.984 Df runningboardd[2437:10233] [com.apple.runningboard:ttl] Assertion 2437-2493-2225 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) will be created as active
+2026-12-29 01:11:42.984 Df chronod[2493:11aae] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] reload: succeeded
+2026-12-29 01:11:42.986 Df chronod[2493:11aae] [com.apple.chrono:keepalive] Removed: Reload timeline: boo.fini.widget::boo.fini.widget.home
+2026-12-29 01:11:42.986 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Invalidating assertion 2437-2493-2220 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) from originator [osservice<com.apple.chronod>:2493]
+2026-12-29 01:11:42.987 Df chronod[2493:11ab3] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:42.986 Df chronod[2493:11321] [com.apple.chrono:keepalive] Removed: <Task AC30FD98-F25E-4A7E-A7FF-48BB060C4B60: timeline<com.apple.chronod.timeline-host::[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]>>
+2026-12-29 01:11:42.985 Df runningboardd[2437:11284] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]} to xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]};2437-2493-2219:Taking assertion for pid 16694;2437-2493-2220:[widget.home-3C1688E5DFB8];2437-2493-2221:[widget.home-3C1688E5DFB8];2437-2493-2225:[widget.home-3C1688E5DFB8]
+2026-12-29 01:11:42.988 Df chronod[2493:11321] [com.apple.chrono:tasksession] [BFADBED6]: _taskQueue_evaluate() with task timeline<com.apple.chronod.timeline-host::[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]>.BFADBED6
+2026-12-29 01:11:42.985 Df runningboardd[2437:11ab2] [com.apple.runningboard:monitor] Calculated state for xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}: running-active (role: UserInitiated) (endowments: (null))
+2026-12-29 01:11:42.988 Df chronod[2493:11321] [com.apple.chrono:tasksession] [BFADBED6]: _taskQueue_teardown() with task timeline<com.apple.chronod.timeline-host::[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]>.BFADBED6
+2026-12-29 01:11:42.988 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [43] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Completed
+2026-12-29 01:11:42.988 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [43] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Reload success
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [43] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] New state: reload
+2026-12-29 01:11:42.988 Df chronod[2493:11321] [com.apple.chrono:tasksession] [BFADBED6]: _taskQueue_complete() with task timeline<com.apple.chronod.timeline-host::[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]>.BFADBED6
+2026-12-29 01:11:42.989 Df chronod[2493:11aae] [com.apple.chrono:session] Connection to extension process was invalidated: boo.fini.widget.home
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [43] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Follow-on reload from completion needed: [[timelineExhausted-2026-12-29T01:41:34Z-budgeted-1]]
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [44] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Preparing reload
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [44] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Dispatching new task
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [44] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Scheduling reload with configuration: [timelineExhausted-2026-12-29T01:41:34Z-budgeted-1]
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Not checking cache (timelineExhausted)
+2026-12-29 01:11:42.989 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] scheduled [timelineExhausted-2026-12-29T01:41:34Z-budgeted-1]
+2026-12-29 01:11:42.988 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Invalidating assertion 2437-2493-2221 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) from originator [osservice<com.apple.chronod>:2493]
+2026-12-29 01:11:42.991 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Invalidating assertion 2437-2493-2219 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) from originator [osservice<com.apple.chronod>:2493]
+2026-12-29 01:11:42.995 Df WidgetRenderer_Default[2897:11a64] [com.apple.chrono:archiving] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local Cache hit; url: `file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemMedium--878029041451252306----349.67w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline`; entry count: 3; urlAttributes: ; date range: 2026-12-29 01:11:34 +0000 to 2026-12-29 09:05:00 +0000
+2026-12-29 01:11:42.991 Df chronod[2493:11ab3] [com.apple.chrono:taskservice] [8260AC7C]: task submitted timeline<com.apple.chronod.timeline-host::[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306]>.8260AC7C
+2026-12-29 01:11:42.995 Df WidgetRenderer_Default[2897:11a64] [com.apple.chrono:timeline] Content load successful for key: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)] on local with data protection level of entry [ClassC] (system protection level: ClassA)
+2026-12-29 01:11:42.995 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:(null)~(null)]] Ignored view update for reason: [timelineAdvancedOrNewArchive], (content paused: false, foreground: false)
+2026-12-29 01:11:42.995 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:visibility] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]--689877473D10::0x117a3c700)] Content reload detected - evaluating staleness.
+2026-12-29 01:11:42.995 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:visibility] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemMedium:878029041451252306:349.67/164.33/27.94:(null)~(null)]--689877473D10::0x117a3c700)] Ignoring staleness check - not visibly settled for current view session yet.
+2026-12-29 01:11:42.999 Df WidgetRenderer_Default[2897:11a64] [com.apple.chrono:archiving] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local Cache hit; url: `file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemSmall--878029041451252306----164.33w-164.33h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline`; entry count: 3; urlAttributes: ; date range: 2026-12-29 01:11:42 +0000 to 2026-12-29 09:05:00 +0000
+2026-12-29 01:11:43.000 Df WidgetRenderer_Default[2897:11a64] [com.apple.chrono:timeline] Content load successful for key: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)] on local with data protection level of entry [ClassC] (system protection level: ClassA)
+2026-12-29 01:11:43.004 Df chronod[2493:11ab3] [com.apple.chrono:timeline.store] Task [44] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:878029041451252306] Scheduled with cancellable token: [<TaskService.TaskCancellable: TaskID: 8260AC7C>]
+2026-12-29 01:11:43.004 Df WidgetRenderer_Default[2897:11a64] [com.apple.chrono:archiving] [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local Cache hit; url: `file:///Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Data/PluginKitPlugin/82428B9A-1E26-4A44-B23C-7330230E57FD/SystemData/com.apple.chrono/timelines/boo.fini.widget.home/systemLarge--878029041451252306----349.67w-365.00h-27.94r-1VTNgEwDUstZ1uS6fX0%234whja22jdasM+9uwBap5KvY=.chrono-timeline`; entry count: 3; urlAttributes: ; date range: 2026-12-29 01:11:37 +0000 to 2026-12-29 09:05:00 +0000
+2026-12-29 01:11:43.004 Df WidgetRenderer_Default[2897:11a64] [com.apple.chrono:timeline] Content load successful for key: [boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)] on local with data protection level of entry [ClassC] (system protection level: ClassA)
+2026-12-29 01:11:42.987 Df SpringBoard[2434:10a17] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:43.015 E  chronod[2493:11b3a] [com.apple.duetexpertd.atx:timeline] ATXInfoTimelineDonationClient: Error reloading timeline for widget <CHSWidget: 0x1061553c0; extensionIdentity: boo.fini.widget::boo.fini.widget.home; kind: boo.fini.widget.home; family: systemMedium; intentHash: 878029041451252306; activityIdentifier: 0x0> - Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with error 3 - No such process.}
+2026-12-29 01:11:43.018 E  chronod[2493:11b3a] [com.apple.duetexpertd.atx:timeline] ATXInfoTimelineDonationClient: Error reloading timeline for widget <CHSWidget: 0x106156380; extensionIdentity: boo.fini.widget::boo.fini.widget.home; kind: boo.fini.widget.home; family: systemSmall; intentHash: 878029041451252306; activityIdentifier: 0x0> - Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with error 3 - No such process.}
+2026-12-29 01:11:43.018 E  chronod[2493:11b3a] [com.apple.duetexpertd.atx:timeline] ATXInfoTimelineDonationClient: Error reloading timeline for widget <CHSWidget: 0x105ee4880; extensionIdentity: boo.fini.widget::boo.fini.widget.home; kind: boo.fini.widget.home; family: systemLarge; intentHash: 878029041451252306; activityIdentifier: 0x0> - Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.proactive.infoSuggestion.xpc was invalidated: Connection init failed at lookup with error 3 - No such process.}
+2026-12-29 01:11:43.023 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:(null)~(null)]] Evaluated inner view with result: LIVE - view sequence number: 2, reasons: [timelineAdvancedOrNewArchive]
+2026-12-29 01:11:43.023 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:(null)~(null)]] Animating pending view change: Live
+2026-12-29 01:11:43.023 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:(null)~(null)]] Cached [Live] view assigned.
+2026-12-29 01:11:43.044 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:(null)~(null)]] Evaluated inner view with result: LIVE - view sequence number: 13, reasons: [timelineAdvancedOrNewArchive]
+2026-12-29 01:11:43.044 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:(null)~(null)]] Animating pending view change: Live
+2026-12-29 01:11:43.044 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:timelineLiveView] [[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:(null)~(null)]] Cached [Live] view assigned.
+2026-12-29 01:11:43.123 Df mediaremoted[2441:11b1c] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:43.120 Df SpringBoard[2434:2a9b] [com.apple.chrono:ViewController] [0x117a3d500-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]] Received actions: {(
+    <BLSInvalidateFrameSpecifiersAction: 0x1138589e0; info: <BSSettings: 0x11385a2c0> {
+    (1) = Timeline registrations changed.;
+}; responder: <_BSActionResponder: 0x129786760; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+)}
+2026-12-29 01:11:43.120 Df SpringBoard[2434:2a9b] [com.apple.FrontBoard:Scene] [com.apple.chrono:scene::07246155-F750-4DE3-993B-88B1006FF8FE::0x117a3d500] Delegate <SBHWidgetViewController: 0x117a3d500; widget: <CHSWidget: 0x129282280> {
+    extensionIdentity = boo.fini.widget::boo.fini.widget.home;
+    kind = boo.fini.widget.home;
+    family = systemLarge;
+    intent = <CHSIntentReference: 0x125d734b0; hash: 878029041451252306>;
+    activityIdentifier = 0x0;
+}; metrics: <CHSWidgetMetrics: 0x12933a530> {
+    size = {349.66666666666669, 365};
+    rawEffectiveSize = {349.66666666666669, 365};
+    cornerRadius = 27.936667;
+    scaleFactor = 1;
+    supportsDynamicText = Yes;
+    fontStyle = default;
+    margins = <CHSWidgetMargins: 0x125f883c0> {
+        safeAreaInsets = "{0, 0, 0, 0}";
+        layoutInsets = "{0, 0, 0, 0}";
+        contentMargins = "{18.036585365853661, 18.036585365853661, 18.036585365853661, 18.036585365853661}";
+        backgroundRemovedContentMargins = "{0, 0, 0, 0}";
+    };
+}; contentType: Timeline; requestedMode: live; effectiveMode: live; invalidat<…> handled action(s): <decode: missing data>
+2026-12-29 01:11:43.144 Df runningboardd[2437:11ab2] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}
+2026-12-29 01:11:43.148 Df runningboardd[2437:11ab2] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]} to xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}2437-2493-2225:[widget.home-3C1688E5DFB8]
+2026-12-29 01:11:43.149 Df runningboardd[2437:10233] [com.apple.runningboard:monitor] Calculated state for xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}: running-suspended (role: None) (endowments: (null))
+2026-12-29 01:11:43.153 Df runningboardd[2437:112b6] [com.apple.runningboard:ttl] Invalidating assertion 2437-2493-2225 (target:[xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694]) from originator [osservice<com.apple.chronod>:2493]
+2026-12-29 01:11:43.154 Df SpringBoard[2434:112e2] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:43.155 Df SpringBoard[2434:11ac6] [com.apple.FrontBoard:Process] [xpcservice<boo.fini.widget.home>:16694] Setting process task state to: Suspended
+2026-12-29 01:11:43.158 Df runningboardd[2437:11284] [com.apple.runningboard:ttl] [xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694] Suspending task.
+2026-12-29 01:11:43.152 Df chronod[2493:11aae] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:43.160 Df runningboardd[2437:11284] [com.apple.runningboard:ttl] [xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}:16694] Set darwin role to: None
+2026-12-29 01:11:43.185 Df SpringBoard[2434:2a9b] [com.apple.chrono:ViewController] [0x120161500-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Received actions: {(
+    <BLSInvalidateFrameSpecifiersAction: 0x11385a2c0; info: <BSSettings: 0x113859520> {
+    (1) = Timeline registrations changed.;
+}; responder: <_BSActionResponder: 0x129786a70; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+)}
+2026-12-29 01:11:43.185 Df SpringBoard[2434:2a9b] [com.apple.FrontBoard:Scene] [com.apple.chrono:scene::A2F8B9BA-0DEF-4440-A898-8DD0E6B1D860::0x120161500] Delegate <SBHWidgetViewController: 0x120161500; widget: <CHSWidget: 0x1291b3840> {
+    extensionIdentity = boo.fini.widget::boo.fini.widget.home;
+    kind = boo.fini.widget.home;
+    family = systemSmall;
+    intent = <CHSIntentReference: 0x129377a80; hash: 878029041451252306>;
+    activityIdentifier = 0x0;
+}; metrics: <CHSWidgetMetrics: 0x1291ae580> {
+    size = {164.33333333333334, 164.33333333333334};
+    rawEffectiveSize = {164.33333333333334, 164.33333333333334};
+    cornerRadius = 27.936667;
+    scaleFactor = 1;
+    supportsDynamicText = Yes;
+    fontStyle = default;
+    margins = <CHSWidgetMargins: 0x125f8b0c0> {
+        safeAreaInsets = "{0, 0, 0, 0}";
+        layoutInsets = "{0, 0, 0, 0}";
+        contentMargins = "{18.036585365853661, 18.036585365853661, 18.036585365853661, 18.036585365853661}";
+        backgroundRemovedContentMargins = "{0, 0, 0, 0}";
+    };
+}; contentType: Timeline; requestedMode: live; <…> handled action(s): <decode: missing data>
+2026-12-29 01:11:43.191 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:visibility] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]--8DD0E6B1D860::0x120161500)] Content reload detected - evaluating staleness.
+2026-12-29 01:11:43.191 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:visibility] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]--8DD0E6B1D860::0x120161500)] Scheduling staleness check in 2704.057705s: roughly 2026-12-29T01:56:42Z
+2026-12-29 01:11:43.191 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:visibility] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]--88B1006FF8FE::0x117a3d500)] Content reload detected - evaluating staleness.
+2026-12-29 01:11:43.191 Df WidgetRenderer_Default[2897:3677] [com.apple.chrono:visibility] [Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemLarge:878029041451252306:349.67/365.00/27.94:(null)~(null)]--88B1006FF8FE::0x117a3d500)] Scheduling staleness check in 2699.764526s: roughly 2026-12-29T01:56:37Z
+2026-12-29 01:11:43.194 Df SpringBoard[2434:2a9b] [com.apple.chrono:ViewController] [0x120161500-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Entry content type did change from Placeholder to Live.
+2026-12-29 01:11:43.194 Df SpringBoard[2434:2a9b] [com.apple.chrono:ViewController] [0x120161500-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Transitioning from snapshot to live content.
+2026-12-29 01:11:43.194 Df SpringBoard[2434:2a9b] [com.apple.chrono:ViewController] [0x120161500-Timeline[boo.fini.widget::boo.fini.widget.home:boo.fini.widget.home:systemSmall:878029041451252306:164.33/164.33/27.94:(null)~(null)]] Destroy snapshot views requested but ignored because not necessary or already dismissing (animated: YES, reason=transitionFromSnapshotToLiveContent, animatingSnapshotDismissal=NO, needsDismissal=NO)
+2026-12-29 01:11:43.202 Df locationd[2458:1136f] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:43.203 Df siriactionsd[2507:1130a] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-active-NotVisible
+2026-12-29 01:11:43.379 Df chronod[2493:11321] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:43.379 Df SpringBoard[2434:1131a] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:43.421 Df locationd[2458:1128d] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:43.378 Df runningboardd[2437:11284] [com.apple.runningboard:monitor] Calculated state for xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}: running-suspended (role: None) (endowments: (null))
+2026-12-29 01:11:43.893 Df siriactionsd[2507:11ad9] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:44.057 Df locationd[2458:1136c] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor process monitor update handler invoked", "pid":16694, "bundleID":boo.fini.widget.home, "state":3}
+2026-12-29 01:11:44.057 Df locationd[2458:1087a] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":BackgroundTaskSuspended, "pid":16694, "bundleId":boo.fini.widget.home}
+2026-12-29 01:11:44.057 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AppMonitor notification", "notification":2, "pid":16694, "bundleId":boo.fini.widget.home, "ClientKey":iboo.fini.widget:}
+2026-12-29 01:11:44.219 Df locationd[2458:1136c] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:45.065 Df mediaremoted[2441:11b1c] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:45.226 Df siriactionsd[2507:1130a] [com.apple.runningboard:monitor] Received state update for 16694 (xpcservice<boo.fini.widget.home([osservice<com.apple.chronod>:2493])>{vt hash: 17135421}[uuid:D29F1666-2185-4E0C-909D-288BA16E5D07]{definition:boo.fini.widget.home[extension][client]}, running-suspended-NotVisible
+2026-12-29 01:11:51.081 Df backboardd[2455:11c7d] [com.apple.iohid:default] Connection removed: IOHIDEventSystemConnection uuid:8D25BCE3-AE7E-4FBD-BC67-A7531064D818 pid:21392 process:FinibooTests-Runner type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 296 attributes:{
+    HighFrequency = 0;
+    bundleID = "boo.fini.widget.tests.xctrunner";
+    pid = 21392;
+} state:0x1 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE
+2026-12-29 01:11:51.081 Df backboardd[2455:11c7d] [com.apple.BackBoard:HID] Removing client connection <BKHIDClientConnection: 0x10cd6a3c0; IOHIDEventSystemConnectionRef: 0x105761a00; vpid: 21392(vA866); taskPort: 0x232DB; bundleID: boo.fini.widget.tests.xctrunner> for client: IOHIDEventSystemConnection uuid:8D25BCE3-AE7E-4FBD-BC67-A7531064D818 pid:21392 process:FinibooTests-Runner type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 296 attributes:{
+    HighFrequency = 0;
+    bundleID = "boo.fini.widget.tests.xctrunner";
+    pid = 21392;
+} state:0x1 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE source:HID
+2026-12-29 01:11:51.081 Df SpringBoard[2434:11ac6] [com.apple.FrontBoard:ProcessWorkspace] [app<boo.fini.widget.tests.xctrunner>:21392] Workspace connection invalidated.
+2026-12-29 01:11:51.081 Df SpringBoard[2434:11ac6] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21392] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-29 01:11:51.093 Df runningboardd[2437:10233] [com.apple.runningboard:ttl] [app<boo.fini.widget.tests.xctrunner((null))>:21392] termination reported by launchd (0, 0, 0)
+2026-12-29 01:11:51.093 Df runningboardd[2437:10233] [com.apple.runningboard:process] Removing process: [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.093 Df runningboardd[2437:10233] [com.apple.runningboard:job] Removing launch job for: [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.100 Df runningboardd[2437:10233] [com.apple.runningboard:job] Removed job for [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.100 Df runningboardd[2437:10233] [com.apple.runningboard:process] Removing assertions for terminated process: [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.100 Df runningboardd[2437:10233] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<boo.fini.widget.tests.xctrunner((null))>
+2026-12-29 01:11:51.102 Df SpringBoard[2434:11ac6] [com.apple.runningboard:process] Calling process death completion block for handle [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.102 Df SpringBoard[2434:11ac6] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21392] Process exited: <RBSProcessExitContext| voluntary>.
+2026-12-29 01:11:51.102 Df SpringBoard[2434:11ac6] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21392] Setting process task state to: Not Running
+2026-12-29 01:11:51.102 Df SpringBoard[2434:11ac6] [com.apple.FrontBoard:Process] [app<boo.fini.widget.tests.xctrunner>:21392] Setting process visibility to: Unknown
+2026-12-29 01:11:51.102 Df SpringBoard[2434:112e2] [com.apple.FrontBoard:ProcessWorkspace] [app<boo.fini.widget.tests.xctrunner>:21392] Invalidating workspace.
+2026-12-29 01:11:51.102 Df SpringBoard[2434:112e2] [com.apple.FrontBoard:ProcessWorkspace] Removing source registration for processHandle: [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.102 Df SpringBoard[2434:10a17] [com.apple.runningboard:monitor] Received state update for 21392 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-29 01:11:51.103 Df SpringBoard[2434:112e2] [com.apple.FrontBoard:ProcessScene] [0x1203339c0:(FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default] Invalidated for connection: 0x125ddf780.
+2026-12-29 01:11:51.101 Df runningboardd[2437:11ac3] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:2434] that process [app<boo.fini.widget.tests.xctrunner((null))>:21392] exited with context <RBSProcessExitContext| voluntary>
+2026-12-29 01:11:51.103 Df SpringBoard[2434:112e2] [com.apple.FrontBoard:Process] Removing: <FBApplicationProcess: 0x1047c6100; app<boo.fini.widget.tests.xctrunner>:21392(vA866)>
+2026-12-29 01:11:51.102 Df runningboardd[2437:112b6] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget.tests.xctrunner((null))>: none (role: None) (endowments: (null))
+2026-12-29 01:11:51.102 Df runningboardd[2437:112b6] [com.apple.runningboard:monitor] Calculated state for app<boo.fini.widget.tests.xctrunner((null))>: none (role: None) (endowments: (null))
+2026-12-29 01:11:51.103 Df SpringBoard[2434:2a9b] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x1047c6100; app<boo.fini.widget.tests.xctrunner>:21392(vA866)> -> <RBSProcessExitContext| voluntary>
+2026-12-29 01:11:51.108 Df SpringBoard[2434:2a9b] [com.apple.SpringBoard:Common] Application process state changed for boo.fini.widget.tests.xctrunner: (null)
+2026-12-29 01:11:51.109 Df SpringBoard[2434:2a9b] [com.apple.FrontBoard:Scene] Invalidating scene: (FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default
+2026-12-29 01:11:51.109 Df SpringBoard[2434:2a9b] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default][1] Scene invalidated.
+2026-12-29 01:11:51.109 E  SpringBoard[2434:2a9b] [com.apple.FrontBoard:Scene] Ignoring update for invalidated scene: (FBSceneManager):sceneID:boo.fini.widget.tests.xctrunner-default
+2026-12-29 01:11:51.111 Df SpringBoard[2434:2a9b] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x1201d32c0> Presentation environment invalidated: <_UISceneKeyboardProxyLayerForwardingPresentationScene: 0x125dddf80> Tracking scene: <FBScene: 0x12949cf00; (null):sceneID:boo.fini.widget.tests.xctrunner-default>
+2026-12-29 01:11:51.135 Df runningboardd[2437:11ab2] [com.apple.runningboard:process] XPC connection invalidated: [app<boo.fini.widget.tests.xctrunner((null))>:21392]
+2026-12-29 01:11:51.164 Df mediaremoted[2441:feb3] [com.apple.runningboard:monitor] Received state update for 21392 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-29 01:11:51.165 Df locationd[2458:1087a] [com.apple.runningboard:monitor] Received state update for 21392 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-29 01:11:51.165 Df locationd[2458:1136c] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor process monitor update handler invoked", "pid":21392, "bundleID":boo.fini.widget.tests.xctrunner, "state":1}
+2026-12-29 01:11:51.165 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":21392, "bundleId":boo.fini.widget.tests.xctrunner, "isUserKill":0}
+2026-12-29 01:11:51.165 Df locationd[2458:1128d] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":21392, "bundleId":boo.fini.widget.tests.xctrunner}
+2026-12-29 01:11:51.165 Df locationd[2458:1136f] [com.apple.locationd.Core:Core] {"msg":"#Warning #ClientResolution the passed keyPath is not registered. Resolving to #nullCKP", "InputCKP":iboo.fini.widget.tests.xctrunner:}
+2026-12-29 01:11:51.165 Df locationd[2458:1136f] [com.apple.locationd.Core:Core] {"msg":"#CLIUA AppMonitor notification", "notification":1, "pid":21392, "bundleId":boo.fini.widget.tests.xctrunner, "ClientKey":iboo.fini.widget.tests.xctrunner:}
+2026-12-29 01:11:51.166 Df mediaremoted[2441:ee7c] [com.apple.runningboard:monitor] Received state update for 21392 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-29 01:11:51.167 Df locationd[2458:11b46] [com.apple.runningboard:monitor] Received state update for 21392 (app<boo.fini.widget.tests.xctrunner((null))>, none-NotVisible
+2026-12-29 01:11:51.168 Df SpringBoard[2434:11ac6] [com.apple.UserNotifications:RemoteNotifications] [boo.fini.widget.tests.xctrunner] boo.fini.widget.tests.xctrunner application state changed to <RBSProcessState| task:none debug:none>

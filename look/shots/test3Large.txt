@@ -1,0 +1,117 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test3Large"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-29 01:07:31.519275+0000 FinibooTests-Runner[15445:49315] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 01:07:32.637.
+Test Suite 'FinibooTests.xctest' started at 2026-12-29 01:07:32.638.
+Test Suite 'PhoneTest' started at 2026-12-29 01:07:32.638.
+Test Case '-[FinibooTests.PhoneTest test3Large]' started.
+    t =     0.00s Start Test at 2026-12-29 01:07:32.639
+    t =     0.05s Set Up
+    t =     0.05s Pressing Home button
+objc[15445]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1083d8310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10885c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.52s Pressing Home button
+    t =     4.99s Swipe left Application 'com.apple.springboard'
+    t =     4.99s     Wait for com.apple.springboard to idle
+    t =     5.07s     Find the Application 'com.apple.springboard'
+    t =     5.21s     Check for interrupting elements affecting " " Application
+    t =     5.28s     Synthesize event
+    t =     5.75s     Wait for com.apple.springboard to idle
+    t =     8.18s Press Application 'com.apple.springboard'[0.50, 0.72] for 2.5 seconds
+    t =     8.18s     Wait for com.apple.springboard to idle
+    t =     8.19s     Find the Application 'com.apple.springboard'
+    t =     8.23s     Check for interrupting elements affecting " " Application
+    t =     8.27s     Synthesize event
+    t =     8.27s         Find the Application 'com.apple.springboard'
+    t =     8.30s         Find the Application 'com.apple.springboard'
+    t =     8.33s         Find the Application 'com.apple.springboard'
+    t =    11.09s     Wait for com.apple.springboard to idle
+    t =    13.10s Waiting 5.0s for "Edit" Button to exist
+    t =    14.14s     Checking `Expect predicate `existsNoRetry == 1` for object "Edit" Button`
+    t =    14.14s         Checking existence of `"Edit" Button`
+    t =    14.31s Tap "Edit" Button
+    t =    14.31s     Wait for com.apple.springboard to idle
+    t =    14.32s     Find the "Edit" Button
+    t =    14.40s     Check for interrupting elements affecting "Edit" Button
+    t =    14.56s     Synthesize event
+    t =    15.34s     Wait for com.apple.springboard to idle
+    t =    17.83s Waiting 5.0s for Button (First Match) to exist
+    t =    18.88s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    18.88s         Checking existence of `Button (First Match)`
+    t =    19.16s Tap Button (First Match)
+    t =    19.16s     Wait for com.apple.springboard to idle
+    t =    19.17s     Find the Button (First Match)
+    t =    19.35s     Check for interrupting elements affecting "Add Widget" Button
+    t =    19.50s     Synthesize event
+    t =    20.40s     Wait for com.apple.springboard to idle
+    t =    21.35s Waiting 20.0s for SearchField (First Match) to exist
+    t =    22.40s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    22.40s         Checking existence of `SearchField (First Match)`
+    t =    22.46s Tap SearchField (First Match)
+    t =    22.46s     Wait for com.apple.springboard to idle
+    t =    22.47s     Find the SearchField (First Match)
+    t =    22.72s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    22.76s     Synthesize event
+    t =    23.30s     Wait for com.apple.springboard to idle
+    t =    23.34s Type 'Finiboo' into "Search Widgets" SearchField
+    t =    23.34s     Wait for com.apple.springboard to idle
+    t =    24.28s     Find the "Search Widgets" SearchField
+    t =    24.48s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    24.58s     Synthesize event
+    t =    24.91s     Wait for com.apple.springboard to idle
+    t =    28.10s Waiting 10.0s for Cell (First Match) to exist
+    t =    29.16s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =    29.16s         Checking existence of `Cell (First Match)`
+    t =    29.25s Tap Cell (First Match)
+    t =    29.25s     Wait for com.apple.springboard to idle
+    t =    29.25s     Find the Cell (First Match)
+    t =    29.34s     Check for interrupting elements affecting "Finiboo" Cell
+    t =    29.39s     Synthesize event
+    t =    29.92s     Wait for com.apple.springboard to idle
+    t =    34.69s Swipe left Application 'com.apple.springboard'
+    t =    34.69s     Wait for com.apple.springboard to idle
+    t =    34.70s     Find the Application 'com.apple.springboard'
+    t =    34.88s     Check for interrupting elements affecting " " Application
+    t =    35.30s     Synthesize event
+    t =    35.98s     Wait for com.apple.springboard to idle
+    t =    37.95s Swipe left Application 'com.apple.springboard'
+    t =    38.06s     Wait for com.apple.springboard to idle
+    t =    38.07s     Find the Application 'com.apple.springboard'
+    t =    38.32s     Check for interrupting elements affecting " " Application
+    t =    38.59s     Synthesize event
+    t =    39.28s     Wait for com.apple.springboard to idle
+    t =    42.89s Tap Button (First Match)
+    t =    42.89s     Wait for com.apple.springboard to idle
+    t =    42.91s     Find the Button (First Match)
+    t =    43.33s     Check for interrupting elements affecting " Add Widget" Button
+    t =    43.82s     Synthesize event
+    t =    45.84s     Wait for com.apple.springboard to idle
+    t =    49.45s Checking existence of `"Done" Button`
+    t =    49.54s Tap "Done" Button
+    t =    49.54s     Wait for com.apple.springboard to idle
+    t =    49.55s     Find the "Done" Button
+    t =    49.65s     Check for interrupting elements affecting "Done" Button
+    t =    49.76s     Synthesize event
+    t =    50.14s     Wait for com.apple.springboard to idle
+    t =    59.26s Tear Down
+Test Case '-[FinibooTests.PhoneTest test3Large]' passed (59.613 seconds).
+Test Suite 'PhoneTest' passed at 2026-12-29 01:08:32.253.
+	 Executed 1 test, with 0 failures (0 unexpected) in 59.613 (59.615) seconds
+Test Suite 'FinibooTests.xctest' passed at 2026-12-29 01:08:32.255.
+	 Executed 1 test, with 0 failures (0 unexpected) in 59.613 (59.617) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 01:08:32.255.
+	 Executed 1 test, with 0 failures (0 unexpected) in 59.613 (59.618) seconds
+2026-12-29 01:08:32.828 xcodebuild[14846:47777] [MT] IDETestOperationsObserverDebug: 64.739 elapsed -- Testing started completed.
+2026-12-29 01:08:32.828 xcodebuild[14846:47777] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 01:08:32.828 xcodebuild[14846:47777] [MT] IDETestOperationsObserverDebug: 64.739 sec, +64.739 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.29_01-07-25-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

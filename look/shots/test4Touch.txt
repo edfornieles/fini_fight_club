@@ -1,0 +1,80 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination id=2842ADE0-EA39-4B18-B79F-3874B9EB5ECE -derivedDataPath build "-only-testing:FinibooTests/PhoneTest/test4Touch"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-29 01:08:58.417085+0000 FinibooTests-Runner[18454:57527] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 01:08:59.364.
+Test Suite 'FinibooTests.xctest' started at 2026-12-29 01:08:59.364.
+Test Suite 'PhoneTest' started at 2026-12-29 01:08:59.364.
+Test Case '-[FinibooTests.PhoneTest test4Touch]' started.
+    t =     0.00s Start Test at 2026-12-29 01:08:59.365
+    t =     0.03s Set Up
+    t =     0.03s Pressing Home button
+objc[18454]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106ef8310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106f2c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.59s Waiting 5.0s for Button (First Match) to exist
+    t =     3.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     3.60s         Checking existence of `Button (First Match)`
+    t =     3.74s         Capturing element debug description
+    t =     4.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     4.60s         Checking existence of `Button (First Match)`
+    t =     4.69s         Capturing element debug description
+    t =     5.61s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     5.61s         Checking existence of `Button (First Match)`
+    t =     5.70s         Capturing element debug description
+    t =     6.65s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     6.65s         Checking existence of `Button (First Match)`
+    t =     6.75s         Capturing element debug description
+    t =     7.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     7.60s         Checking existence of `Button (First Match)`
+    t =     7.70s         Capturing element debug description
+    t =     7.70s     Checking existence of `Button (First Match)`
+    t =     7.78s Collecting debug information to assist test failure triage
+    t =     7.78s     Requesting snapshot of accessibility hierarchy for app with pid 2434
+    t =     7.91s Swipe left Application 'com.apple.springboard'
+    t =     7.91s     Wait for com.apple.springboard to idle
+    t =     7.91s     Find the Application 'com.apple.springboard'
+    t =     7.95s     Check for interrupting elements affecting " " Application
+    t =     8.00s     Synthesize event
+    t =     8.91s     Wait for com.apple.springboard to idle
+    t =    10.99s Waiting 10.0s for Button (First Match) to exist
+    t =    12.06s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    12.06s         Checking existence of `Button (First Match)`
+    t =    12.22s Tap Button (First Match)
+    t =    12.22s     Wait for com.apple.springboard to idle
+    t =    12.22s     Find the Button (First Match)
+    t =    12.31s     Check for interrupting elements affecting "Pat Pip. Clear, 7°C" Button
+    t =    12.36s     Synthesize event
+    t =    12.67s     Wait for com.apple.springboard to idle
+    t =    23.05s Tap "Feed" Button
+    t =    23.05s     Wait for com.apple.springboard to idle
+    t =    23.05s     Find the "Feed" Button
+    t =    23.34s     Check for interrupting elements affecting "Feed" Button
+    t =    23.41s     Synthesize event
+    t =    23.71s     Wait for com.apple.springboard to idle
+    t =    34.28s Tap "Next place" Button
+    t =    34.28s     Wait for com.apple.springboard to idle
+    t =    34.28s     Find the "Next place" Button
+    t =    34.39s     Check for interrupting elements affecting "Next place" Button
+    t =    34.45s     Synthesize event
+    t =    34.76s     Wait for com.apple.springboard to idle
+    t =    45.01s Tear Down
+Test Case '-[FinibooTests.PhoneTest test4Touch]' passed (45.339 seconds).
+Test Suite 'PhoneTest' passed at 2026-12-29 01:09:44.705.
+	 Executed 1 test, with 0 failures (0 unexpected) in 45.339 (45.341) seconds
+Test Suite 'FinibooTests.xctest' passed at 2026-12-29 01:09:44.706.
+	 Executed 1 test, with 0 failures (0 unexpected) in 45.339 (45.342) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 01:09:44.706.
+	 Executed 1 test, with 0 failures (0 unexpected) in 45.339 (45.343) seconds
+2026-12-29 01:09:45.324 xcodebuild[18443:57303] [MT] IDETestOperationsObserverDebug: 51.367 elapsed -- Testing started completed.
+2026-12-29 01:09:45.324 xcodebuild[18443:57303] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 01:09:45.324 xcodebuild[18443:57303] [MT] IDETestOperationsObserverDebug: 51.367 sec, +51.367 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fini_fight_club/fini_fight_club/widget/iphone/build/Logs/Test/Test-Finiboo-2026.12.29_01-08-53-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
