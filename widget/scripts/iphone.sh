@@ -1,6 +1,6 @@
 #!/bin/bash
 # Uses the iPhone app on a simulated iPhone (a Mac with Xcode only) and keeps pictures in widget/shots-iphone.
-# Build first: npm run widget:iphone, then xcodegen in widget/iphone. `iphone.sh build` stops once it's built, `iphone.sh try` starts from there, and then `iphone.sh store` makes the pictures for the App Store. It never signs in: the accounts are the real ones.
+# Build first: npm run widget:iphone, then xcodegen in widget/iphone. `iphone.sh build` stops once it's built, `iphone.sh try` starts from there, and then `iphone.sh store` makes the pictures for the App Store (or only those named: `store 4-pack 6-play`, with `clean` first for an empty home screen). It never signs in: the accounts are the real ones.
 set -uo pipefail
 cd "$(dirname "$0")/../iphone"
 out="$PWD/../shots-iphone"; mkdir -p "$out"
@@ -17,14 +17,14 @@ grep -q "TEST BUILD SUCCEEDED" "$out/build.txt" || exit 1
 [ "${1:-}" = build ] && exit
 fi
 # The store's pictures want an empty home screen.
-if [ "${1:-}" = store ]; then within 60 xcrun simctl shutdown "$phone"; within 120 xcrun simctl erase "$phone"; fi
+if [ "${1:-}" = store ] && { [ -z "${2:-}" ] || [ "$2" = clean ]; }; then within 60 xcrun simctl shutdown "$phone"; within 120 xcrun simctl erase "$phone"; fi
 say "Starting the phone"
 within 60 xcrun simctl boot "$phone"; within 420 xcrun simctl bootstatus "$phone" -b | tail -3; say "Started"
 within 30 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
 export TEST_RUNNER_SHOTS="$out" TEST_RUNNER_PHOTOS="${PHOTOS:-150}" TEST_RUNNER_FINI_STATE="$(cd ../.. && npx vite-node widget/scripts/iphone-state.ts)"
 (xcrun simctl spawn "$phone" log stream --style compact --predicate 'eventMessage CONTAINS "Finiboo" OR process == "FinibooWidget" OR eventMessage CONTAINS "boo.fini"' > "$out/phone-log.txt" 2>&1 &)
 bad=0
-[ "${1:-}" = store ] && { export PHONE="$phone"; cd ../..; exec npx vite-node widget/scripts/iphone-store.ts; }
+[ "${1:-}" = store ] && { export PHONE="$phone"; cd ../..; shift; exec npx vite-node widget/scripts/iphone-store.ts "$@"; }
 for t in ${TESTS:-test1Begin test2AtHome test3Large test4Touch test5Others}; do
   say "$t"
   within 540 xcodebuild test-without-building -project Finiboo.xcodeproj -scheme Finiboo -destination "id=$phone" -derivedDataPath build -only-testing:"FinibooTests/PhoneTest/$t" > "$out/$t.txt" 2>&1 || { bad=1; echo "FAILED $t"; grep -E "error:|XCTAssert" "$out/$t.txt" | cut -c1-600 | head; }

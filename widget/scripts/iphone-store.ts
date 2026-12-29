@@ -1,7 +1,7 @@
 /** The App Store's pictures, straight from a simulated iPhone: the app and its widget themselves, with real Finiboos, on made-up days
  *  (`iphone.sh store`, after `iphone.sh try` or on a phone with the app on it). iphone-cards.mjs puts them on their coloured cards. */
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { roster } from "../../src/game/run/roster";
 import { favouriteFood, newHome } from "../../src/world/home";
@@ -28,19 +28,21 @@ const scenes: Record<string, Scene> = {
   "7-collection": { at: [12, 0], wait: 40, press: "0.12,0.115,6 0.84,0.23,14", ...sky(1077, { mood: "happy", pose: "sun", headline: "Clear, 12°C", say: "What a sky! Everybody out!", sky: "clear" }) },
 };
 const shots = process.env.TEST_RUNNER_SHOTS ?? ".", log = `${shots}/store.txt`, tell = (words: string) => { const line = `${new Date().toISOString().slice(11, 19)} ${words}`; console.log(line); appendFileSync(log, `${line}\n`); };
-writeFileSync(log, "");
 const run = (test: string, env: Record<string, string>) => {
-  const r = spawnSync("perl", ["-e", "alarm shift; exec @ARGV or exit 127", "300", "xcodebuild", "test-without-building", "-project", "Finiboo.xcodeproj", "-scheme", "Finiboo", "-destination", `id=${phone}`, "-derivedDataPath", "build", `-only-testing:FinibooTests/PhoneTest/${test}`],
-    { cwd: here, env: { ...process.env, ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, encoding: "utf8", maxBuffer: 64e6 });
-  tell(`${test} ${env.SCENE ?? ""} ${r.status === 0 ? "ok" : `FAILED ${r.status} ${r.signal} ${r.error} ${`${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /error:/.test(l)).join("\n").slice(0, 900)}`}`);
+  // Into a file, because waiting for the end of what it says can last for ever: a stuck simulator never lets go of it.
+  const said = `${shots}/store-said.txt`, to = openSync(said, "w");
+  const r = spawnSync("xcodebuild", ["test-without-building", "-project", "Finiboo.xcodeproj", "-scheme", "Finiboo", "-destination", `id=${phone}`, "-derivedDataPath", "build", `-only-testing:FinibooTests/PhoneTest/${test}`],
+    { cwd: here, env: { ...process.env, ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, stdio: ["ignore", to, to], timeout: 300_000, killSignal: "SIGKILL" });
+  closeSync(to);
+  tell(`${test} ${env.SCENE ?? ""} ${r.status === 0 ? "ok" : `FAILED ${r.status} ${r.signal} ${r.error} ${readFileSync(said, "utf8").split("\n").filter((l) => /error:/.test(l)).join("\n").slice(0, 900)}`}`);
 };
 const only = process.argv.slice(2), two = (n: number) => String(n).padStart(2, "0");
 function take(name: string, s: Scene) {
-  try { execFileSync("xcrun", ["simctl", "status_bar", phone, "override", "--time", s.at.map(two).join(":").replace("12:00", "12:04"), "--batteryState", "discharging", "--batteryLevel", "100", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4"], { timeout: 30_000 }); } catch (e) { tell(`the clock wouldn't change: ${e}`); }
+  try { execFileSync("xcrun", ["simctl", "status_bar", phone, "override", "--time", s.at.map(two).join(":").replace("12:00", "12:04"), "--batteryState", "discharging", "--batteryLevel", "100", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4"], { timeout: 30_000, killSignal: "SIGKILL", stdio: "ignore" }); } catch (e) { tell(`the clock wouldn't change: ${e}`); }
   // A busy simulator sometimes won't open the app the first time. (It also turns down 12:00 as a time, though not 12:04.)
   for (let i = 0; i < 2 && !existsSync(`${shots}/store-${name}.png`); i++) run("test7Scene", { SCENE: name, ON: s.on ?? "", WAIT: String(s.wait ?? 75), PRESS: s.press ?? "", FINI_STATE: JSON.stringify(s.state), FINI_READINGS: JSON.stringify(s.readings ?? {}), FINI_SHIFT: String(new Date(2027, 1, 17, ...s.at).getTime() - Date.now()) });
 }
 // A phone only offers the widgets of an app that has been opened once.
-if (!only.length) { take("first", scenes["1-widget"]); run("test6Clean", {}); }
+if (!only.length || only.includes("clean")) { take("first", scenes["1-widget"]); run("test6Clean", {}); }
 for (const [name, s] of Object.entries(scenes)) if (!only.length || only.includes(name)) take(name, s);
 if (Object.keys(scenes).some((name) => (!only.length || only.includes(name)) && !existsSync(`${shots}/store-${name}.png`))) process.exitCode = 1;

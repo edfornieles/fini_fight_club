@@ -13,7 +13,7 @@ jobs:
     # Two kinds of Mac with the same Xcode, because GitHub can go hours without one kind free.
     strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 115
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,10 +36,20 @@ jobs:
         timeout-minutes: 15
       - run: widget/scripts/iphone.sh try
         timeout-minutes: 35
-      - run: widget/scripts/iphone.sh store
-        if: always() && steps.build.outcome == 'success'
-        timeout-minutes: 55
-      # Pictures and a short film only. No signature, so there is nothing here anyone could put on a phone.
+      # Pictures and a short film only. No signature, so there is nothing here anyone could put on a phone. Saved as it goes, because a Mac
+      # that has had enough takes everything with it.
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}', path: widget/shots-iphone }
+        with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}-1', path: widget/shots-iphone }
+      - run: widget/scripts/iphone.sh store clean 1-widget 3-team 5-night
+        if: always() && steps.build.outcome == 'success'
+        timeout-minutes: 40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}-2', path: widget/shots-iphone/store* }
+      - run: widget/scripts/iphone.sh store 2-weather 4-pack 6-play 7-collection
+        if: always() && steps.build.outcome == 'success'
+        timeout-minutes: 35
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'finiboo-iphone-pictures-${{ matrix.mac }}-3', path: widget/shots-iphone/store* }
