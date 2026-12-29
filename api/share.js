@@ -1,7 +1,7 @@
 /**
  * GET /team/<code>, /visit/<fini>, /puzzle and /puzzle/<score>/<trio> (rewritten here by vercel.json).
  * Chat apps read the preview tags; people are sent straight on to the game.
- * /fini/<id>, /make and /trade come here too, but only when a chat app asks: people get the page itself.
+ * /fini/<id>, /postcard/<card>, /together?from=<id>, /make and /trade come here too, but only when a chat app asks: people get the page itself.
  */
 import { readShare } from "./_lib/share.js";
 

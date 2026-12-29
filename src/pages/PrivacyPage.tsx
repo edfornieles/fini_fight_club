@@ -73,6 +73,11 @@ export function PrivacyPage() {
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
 
+      <PolicySection title="If you send a postcard">
+        <p>Your browser makes the postcard on your device, and we don't keep a copy. It says what happened, the day, your Finiboo's name and, for a match, the teams and the score. It never says anything you told your Finiboo.</p>
+        <p>Your town is left off unless you tick the box to write it on. Anyone who gets the postcard, or its link, can read what's on it and pass it on.</p>
+      </PolicySection>
+
       <PolicySection title="If you send us a game">
         <p>We keep its name, link, line and picture with your account, and what we wrote back. Only you and we can see them, unless the game goes into Finiboo.</p>
       </PolicySection>

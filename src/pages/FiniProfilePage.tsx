@@ -8,6 +8,7 @@ import { Stitches } from "../components/fini/Stitches";
 import { TheirName } from "../components/fini/TheirName";
 import { lifeOf } from "../components/fini/life";
 import { arrivalOf, settled } from "../components/soul/arrival";
+import { PostcardOffer } from "../components/postcard/SendPostcard";
 import { Keepsake } from "../components/soul/Keepsake";
 import { creditFor, homeTown } from "../lib/homeTown";
 import type { Doing, Rally } from "../components/fini/LivingScene";
@@ -71,7 +72,7 @@ function Them({ tokenId }: { tokenId: number }) {
   const { bestBud, load, choose } = useBestBud();
   useEffect(() => load(accountId), [accountId, load]);
   const mine = !!accountId && [...(starters ?? []), ...bench].includes(tokenId), isBud = mine && bestBud === tokenId;
-  const [pickedNow, setPickedNow] = useState(false);
+  const [pickedNow, setPickedNow] = useState(false), [sending, setSending] = useState(false);
 
   const linked = useLinkedMood(tokenId);
   const [now, setNow] = useState(() => new Date());
@@ -170,9 +171,9 @@ function Them({ tokenId }: { tokenId: number }) {
       <section ref={frame} className="home-hero them__place" data-doing={doing || undefined} data-ground={life.source === "football" || undefined} data-board={!thinking && life.source === "football" && life.game?.foe ? (Math.max(...bubbles(words).map((b) => b.length), 0) > 64 ? "long" : "short") : undefined} aria-label={`With ${name}`}>
         <ArenaErrorBoundary fallback={null} resetKey={tokenId}>
           <Suspense fallback={null}>
-            <LivingScene tokenId={tokenId} life={life} land={town} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
+            {!sending && <LivingScene tokenId={tokenId} life={life} land={town} phase={phase} year={year} doing={doing} treats={treats} quiet={quiet} tired={tired} lift={narrow ? 0.04 : 0} frame={frame}
               onStroke={() => { if (mine) useFriendship.getState().cuddle(tokenId); }} onFeed={give} onRally={played}
-              onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />
+              onSees={() => say(life.sleep === "morning" ? "Morning. You came." : "Oh. It's you. Hello.")} onUp={wake} />}
           </Suspense>
         </ArenaErrorBoundary>
 
@@ -185,6 +186,7 @@ function Them({ tokenId }: { tokenId: number }) {
             {mine && <p className="them__fed"><Stitches left={left} />{full ? "Full" : left > 2 ? "Could eat" : left ? "Hungry" : "Worn out. Needs a treat"}</p>}
             {/* Apart from the temperature, what they're linked to is told by the place, the diary and what they say, not by a headline here. */}
             {fresh ? <Keepsake of={fresh} name={name} /> : mine && !linked.linked && <p><Link to={`/meet?link=${tokenId}`}>Link {name} to something you love</Link></p>}
+            {mine && !fresh && !life.sleep && <PostcardOffer tokenId={tokenId} name={name} linked={linked} phase={phase} onOpen={setSending} />}
           </div>
         )}
 
