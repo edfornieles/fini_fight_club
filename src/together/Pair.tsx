@@ -3,7 +3,7 @@ import { type ComponentType, useCallback, useEffect, useRef, useState } from "re
 import { Says } from "../components/home/HomeChat";
 import { CALMS, type Deed, isCalm, type Level, needsAnother, now, type Pal, type What, WINDS, would } from "./pal";
 import type { Moment, StageProps } from "./stage";
-import { answer, CALM_WORDS, LINES, nickOf, noted, story, WIND_WORDS } from "./words";
+import { answer, CALM_WORDS, LINES, nickOf, noted, SIT_DOWN, story, WIND_WORDS } from "./words";
 import "../components/notebook.css";
 import "./together.css";
 
@@ -32,7 +32,7 @@ export function Pair({ pal, me, name, since, onDo, onCall, Stage, night = false,
     const h = heard.current, first = h.me !== me || h.id !== pal.id, from = first ? since : h.at;
     heard.current = { me, id: pal.id, at: Math.max(from, ...pal.deeds.filter((d) => d.seat !== me).map((d) => d.at)) };
     const told = story(pal, me, from);
-    if (told.length) { say(told.join("\n")); act("tale"); }
+    if (told.length) { say(told.join("\n")); if (told[0].startsWith(SIT_DOWN)) act("tale"); }
     else if (first) say(now(pal).level === "calm" ? `${nickOf(pal, me)}. Good. I was hoping it'd be you.` : `${nickOf(pal, me)}. Don't look at me. I'm not at my best.`);
   }, [pal, me, since, say, act]);
 

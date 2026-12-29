@@ -71,6 +71,8 @@ const FEELS: Record<Level, string> = {
   calm: "I'm over it now. I only mention it.", wobbly: "I'm nearly all right. My left ear isn't.",
   frazzled: "I'm on my very last nerve, and it's a small one.", meltdown: "So I live down here now. Please do something.",
 };
+/** How it opens a complaint, so the picture knows to be indignant. */
+export const SIT_DOWN = "Sit down.";
 /** For someone who has just looked in: what the others did, as the Finiboo sees it, then any messages. Empty if nothing did. */
 export function story(pal: Pal, seat: number, since: number, at = Date.now()): string[] {
   const state = now(pal, at), theirs = state.done.filter((d) => d.seat !== seat && d.at > since && d.ok), out: string[] = [];
@@ -78,7 +80,7 @@ export function story(pal: Pal, seat: number, since: number, at = Date.now()): s
   if (worst.length) {
     const who = worst[worst.length - 1].seat, did = wound.filter((d) => d.seat === who);
     const things = [...new Set(did.map((d) => d.what as Wind))].map((w) => TOLD[w](did.filter((d) => d.what === w).length));
-    out.push(`Sit down. You won't believe what ${nickOf(pal, who)} did. ${list(things).replace(/^./, (c) => c.toUpperCase())}. To ME. ${FEELS[state.level]}`);
+    out.push(`${SIT_DOWN} You won't believe what ${nickOf(pal, who)} did. ${list(things).replace(/^./, (c) => c.toUpperCase())}. To ME. ${FEELS[state.level]}`);
   } else if (wound.length) out.push(`${nickOf(pal, wound[wound.length - 1].seat)} came round. We had ${TOLD[wound[wound.length - 1].what as Wind](1)}. It was lovely, and nothing caught fire.`);
   const saved = [...theirs].reverse().find((d) => isCalm(d.what) && d.before !== "calm" && d.after === "calm");
   if (saved) out.push(`${nickOf(pal, saved.seat)} sorted me out. It was the ${CALM_WORDS[saved.what as Calm].knack}. I'd like it noted that I was very brave.`);

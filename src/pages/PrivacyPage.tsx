@@ -62,6 +62,12 @@ export function PrivacyPage() {
         <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. On a computer, your browser then only checks how loud it is, so that you can talk over your Finiboo. That sound isn't kept or sent anywhere. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
       </PolicySection>
 
+      <PolicySection title="If you bring up a Finiboo with a friend">
+        <p>You can share one Finiboo with someone who opens your private link. Each link works once, for one person, and stops after two weeks. There is no way to search for people, and nobody can ask to join.</p>
+        <p>We store what each of you does with it (such as a race, or a cup of cocoa), what you said you're good at, and which ready-made message you asked it to pass on. You can both see all of that, by the made-up name your Finiboo gives each of you. Neither of you can type to the other, and we don't show either of you the other's name or email.</p>
+        <p>Your own Finiboos, what you say to them, their notes about you and their diaries are never shown to your friend. Things you did more than a week ago are deleted as you go on playing. You can stop sharing at any time. You then each keep the Finiboo, separately. Deleting your account takes you out of it.</p>
+      </PolicySection>
+
       <PolicySection title="If you ask to hear about the app">
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
