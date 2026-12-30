@@ -5,6 +5,8 @@ import "../styles/finiboo.css";
 import "./termsGate.css";
 
 const KEY = "cute_tos_accepted_v1";
+/** For a page that has just asked how old they are itself. */
+export const agreed = () => { try { localStorage.setItem(KEY, "1"); } catch { /* blocked */ } };
 
 export function TermsGate() {
   const [accepted, setAccepted] = useState(() => {
@@ -13,7 +15,7 @@ export function TermsGate() {
   if (accepted) return null;
 
   function accept() {
-    try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ }
+    agreed();
     setAccepted(true);
   }
 

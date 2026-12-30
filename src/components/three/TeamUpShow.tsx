@@ -65,6 +65,13 @@ const models = {
     for (const [x, y, r] of [[-0.3, 0.16, 0.07], [-0.14, 0.3, 0.06], [-0.13, 0.03, 0.075], [-0.33, -0.12, 0.06], [-0.16, -0.26, 0.07]]) g.add(ball, "#5b2f16", { gloss: 0.7, line: 0 }, [x, y, 0.085], [0, 0, 0], [r, r, r * 0.6]);
     return g.done(1);
   },
+  /** Jenboo's gold chip: a square with a bright middle and little legs. */
+  chip: () => {
+    const square = (k: number, deep: number) => pillow((u) => { const w = (u * 4) % 1, side = Math.floor(u * 4) % 4, p = (w - 0.5) * 2 * k; return side === 0 ? [p, k] : side === 1 ? [k, -p] : side === 2 ? [-p, -k] : [-k, p]; }, deep, undefined, 48, 6);
+    const g = new Painting().add(square(0.4, 0.1), (p, c) => ramp(c, p.y + 0.5, "#c9780c", "#ffc93c", "#ffe58a"), { gloss: 1, glow: 0.4 }).add(square(0.2, 0.06), "#fff6cf", { gloss: 1, glow: 0.8 }, [0, 0, 0.06]);
+    for (let i = 0; i < 12; i++) { const at = ((i % 3) - 1) * 0.22, s = i < 6 ? -1 : 1, up = i % 6 < 3; g.add(ball, "#e39b12", { gloss: 0.8, line: 0.5 }, up ? [at, s * 0.46, 0] : [s * 0.46, at, 0], [0, 0, 0], up ? [0.045, 0.09, 0.045] : [0.09, 0.045, 0.045]); }
+    return g.done(1);
+  },
   crumb: () => new Painting().add(ball, "#dc983f", { brush: 1 }, [0, 0, 0], [0, 0, 0], [0.4, 0.32, 0.36]).done(1),
 };
 type Thing = keyof typeof models;
@@ -123,9 +130,22 @@ const SHARE: Act[] = [
     return { x: foe[0] / 2 + Math.cos(a) * r, y: 1.75 + Math.sin(a) * r * 0.8 + (mix(i, 3) - 0.5) * 0.7 - u * u * 1.1, z: foe[2] / 2 + 0.55 + (mix(i, 4) - 0.5) * 0.6 * u, size: u > 0 && u < 1 ? 0.13 * (1 - u * 0.7) : 0, turn: [a + t * 5, t * 4, 0] };
   } },
 ];
-export function ShareShow({ start, front, foe, still }: { start: MutableRefObject<number>; front: V3; foe: V3; still: boolean }) {
-  const from: V3 = [foe[0] - front[0], 0, foe[2] - front[2]], stage = { dir: Math.sign(from[0]) || 1, back: from, foe: from, still };
-  return <group position={front}>{SHARE.map((act) => <Actors key={act.thing} act={act} start={start} stage={stage} />)}</group>;
+/** Light Paws brings the chip over from whoever is opposite. Best Chip sends one to the teammate behind. A few stars of dust follow it. */
+const chipAct = (give: boolean): Act[] => {
+  const at = (t: number, { back, foe }: Stage): V3 => {
+    const from: V3 = give ? [0, 1.05, 0.5] : [foe[0], 0.95, foe[2] + 0.5], to: V3 = give ? [back[0], 1, back[2] + 0.5] : [0, 1.05, 0.5];
+    return toss(from, to, ease(clamp((t - 0.45) / 0.85)), 0.95);
+  };
+  return [
+    { thing: "chip", n: 1, move: (_, s) => { const [x, y, z] = at(s.t, s); return { x, y, z, size: 0.72 * spring(s.t / 0.4) * (1 - ease(clamp((s.t - 1.5) / 0.4))), turn: [0, s.t * 5, Math.sin(s.t * 6) * 0.2] }; } },
+    { thing: "crumb", n: 10, move: (i, s) => { const late = s.t - 0.1 - i * 0.05, [x, y, z] = at(late, s), on = clamp((s.t - 0.5) / 0.15) * (1 - clamp((late - 1.25) / 0.3)); return { x: x + (mix(i) - 0.5) * 0.3, y: y + (mix(i, 2) - 0.5) * 0.3, z, size: 0.11 * on * (1 - i * 0.06), turn: [late * 4, i, 0] }; } },
+  ];
+};
+const POWER_ACTS = { share: SHARE, take: chipAct(false), give: chipAct(true) };
+/** A new special using the power only it has. `pal` is the teammate next in line, or the special itself when it's alone. */
+export function PowerShow({ power, start, front, foe, pal, still }: { power: keyof typeof POWER_ACTS; start: MutableRefObject<number>; front: V3; foe: V3; pal: V3; still: boolean }) {
+  const from = (p: V3): V3 => [p[0] - front[0], 0, p[2] - front[2]], stage = { dir: Math.sign(foe[0] - front[0]) || 1, back: from(pal), foe: from(foe), still };
+  return <group position={front}>{POWER_ACTS[power].map((act) => <Actors key={act.thing} act={act} start={start} stage={stage} />)}</group>;
 }
 
 /** What the pair themselves do meanwhile: the one in front grows, takes off, or just jumps for joy. */

@@ -45,6 +45,7 @@ const HOME = "/share/home-1.jpg";
 const PAGES = {
   make: { ids: ["1068", "1095", "1052"], title: "Make a game with Finiboos", text: "Real 3D characters, moves and an example game. Free to download." },
   trade: { ids: ["1024", "1563", "1003"], title: "Swap Finiboos with a friend", text: "One of yours for one of theirs." },
+  honeytrap: { ids: ["11820", "11821", "1077"], title: "Honey Trap", text: "He makes the best chips in the world. She's been sent to get them. For players of 16 and over.", image: "/specials/honeytrap/link.jpg" },
 };
 
 const TEAM =

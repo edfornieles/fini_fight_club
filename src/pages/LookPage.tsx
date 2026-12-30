@@ -23,11 +23,14 @@ export function LookPage() {
     setOpen(list?.find((w) => w.stage === "sent")?.id ?? null);
   }, [email]);
   useEffect(() => { void load(); }, [load]);
+  const [toys, setToys] = useState<Toys | null>(null);
+  useEffect(() => { if (email) void supabase.rpc("toy_totals").then(({ data }) => setToys(data as Toys | null)); }, [email]);
   if (!all) return <div className="make"><main className="make__look"><h1>Nothing here</h1></main></div>;
   const now = all.find((w) => w.id === open), left = all.filter((w) => w.stage === "sent").length;
   return (
     <div className="make">
       <main className="make__look">
+        {toys && <SoftToys all={toys} />}
         <h1>{left ? `${left} to look at` : "All done"}</h1>
         {now && <Look key={now.path} it={now} onDone={() => void load()} />}
         <ul className="make__entries">
@@ -40,6 +43,18 @@ export function LookPage() {
         </ul>
       </main>
     </div>
+  );
+}
+
+type Toys = Record<"aliboo" | "jenboo" | "pair", { votes: number; emails: number }>;
+/** Honey Trap's soft toy vote (0058_soft_toys.sql). Counts only: the emails themselves are in the Supabase dashboard, in toy_news. */
+function SoftToys({ all }: { all: Toys }) {
+  const rows = ([["Aliboo", all.aliboo], ["Jenboo", all.jenboo], ["The pair", all.pair]] as const), sum = (k: "votes" | "emails") => rows.reduce((n, [, t]) => n + t[k], 0), say = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : `${one}s`}`;
+  return (
+    <section>
+      <h2>Soft toys: {say(sum("votes"), "vote")}, {say(sum("emails"), "email")}</h2>
+      <ul className="make__entries">{rows.map(([name, t]) => <li key={name}><b>{name}</b><span>{say(t.votes, "vote")}, {say(t.emails, "email")}</span></li>)}</ul>
+    </section>
   );
 }
 

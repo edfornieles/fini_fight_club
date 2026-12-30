@@ -85,6 +85,9 @@ const MATCHES = {
 const PAGES: Record<string, readonly string[]> = {
   up: ["Went up today. I stood on a chair to keep up.", "Woke up taller. Measured twice. Told the wall.", "Something good happened to a lot of people at once and I got the crumbs."],
   down: ["Went down today. I walked everywhere slowly, to match.", "My ears wouldn't stand up. I let them have the day off.", "A droopy one. I watered it anyway."],
+  // Aliboo's: she likes it when chips are down (world/fixedLinks.ts).
+  chipsdown: ["Chips are down. I wore my good shoes, for nobody.", "A lovely quiet day at the chip shop. I hummed all the way past.", "He'll be polishing his glasses. I sent a card. Unsigned."],
+  chipsup: ["Chips are up. I'm not sulking. I'm resting my face.", "Everyone's so pleased with him. I went home by the back stairs.", "He had a good day. I moved his ladder a tiny bit to the left."],
   level: ["Nothing moved. I respect that.", "A flat day. I had it with jam."],
   moon: ["The Moon looked in. I looked back. Neither of us blinked.", "Asked the Moon what it does all day. It said nights.", "Left a biscuit on the windowsill for it. Gone by morning.", "It was hiding behind a chimney. I could see it the whole time."],
   moonfull: ["Too bright to sleep. I read a whole book by my own ears."],

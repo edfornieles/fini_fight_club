@@ -11,6 +11,7 @@
  */
 import { clamp } from "../lib/form";
 import { readLink, type MoodReading } from "../lib/moodSources";
+import { fixedLink } from "./fixedLinks";
 import { moodLinkFor, type MoodLink } from "../state/moodLinkStore";
 
 export const MOST = 0.03;
@@ -40,6 +41,7 @@ export const edgeOf = (tokenId: number, now = Date.now()): number => clamp(known
 export function edgeWords(tokenId: number, now = Date.now()): string {
   const k = known(tokenId, now), it = k?.subject;
   if (!k || !it || Math.abs(k.form) < 0.25) return "";
+  if (fixedLink(tokenId)?.config.way === "down") return k.form > 0 ? "Chips are down. I feel marvellous." : "Chips are up. I'm not sulking.";
   return k.form > 0.7 ? `Best day in ages for ${mid(it)}. I'm buzzing.` : k.form > 0 ? `Good day for ${mid(it)}. I can feel it.` : k.form < -0.7 ? `Rough day for ${mid(it)}. My legs are heavy.` : `Slow day for ${mid(it)}. I'm a bit flat.`;
 }
 const mid = (s: string) => s.replace(/^The /, "the ");

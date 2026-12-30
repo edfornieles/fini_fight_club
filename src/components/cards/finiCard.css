@@ -99,3 +99,5 @@
   .fc:is([data-rarity="ultra"], [data-rarity="mythic"]) .fc__art::before { background: linear-gradient(rgba(255, 255, 255, 0.6), transparent 34cqw 118cqw, color-mix(in srgb, var(--element) 50%, #fff) 142cqw); }
 }
 @media (prefers-reduced-motion: reduce) { .fc__body, .fc__face:not(.fc__face--back) { transition: none; } }
+/* Light Paws and Best Chip: one of Jenboo's gold chips. */
+.fc__special.is-chip { width: 6.4cqw; height: 6.4cqw; border-radius: 0.9cqw; box-shadow: none; background: radial-gradient(circle, #fffbe6 0 22%, #ffd95f 24% 30%, transparent 31%), repeating-conic-gradient(#e39b12 0 12deg, #ffc93c 12deg 30deg); outline: 1cqw dotted #c98a12; outline-offset: 0; }

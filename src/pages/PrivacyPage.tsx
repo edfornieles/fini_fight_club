@@ -59,11 +59,17 @@ export function PrivacyPage() {
         <p>Finiboos are told never to note your full name, school, address or contact details, or anything about health, sexuality, religion, politics or other people's private business, and a filter checks each note. No filter catches everything, so please don't tell your Finiboo things you want kept private. Notes about plans are deleted two weeks after the day, and notes about what's going on lately after about six weeks, the next time you visit. The rest stay until you delete them or your account.</p>
         <p>You can send a few messages without an account. To keep that fair, we count how many come from your internet connection each day. We store the count under a scrambled code that changes every day, not your internet (IP) address, and delete it once the next day's chats begin.</p>
         <p>Before your first chat we ask roughly how old you are: 14 to 17, 18 to 29, or 30 and over. You don't have to say. Your answer changes how your Finiboo talks, not what is safe to talk about. It is kept in your browser, not in your account, and goes to Anthropic with your messages. You can change it on your Finiboo's page.</p>
+        <p>Honey Trap is for players of 16 and over, so before you play it we ask the month and year you were born. The date never leaves your browser and isn't kept. Your browser only remembers a yes, or the year when you can be asked again.</p>
         <p>If you use the microphone, your browser turns your voice into words. In most browsers that means the sound goes to whoever makes the browser, such as Google, Microsoft or Apple. We only receive the words. Once you press the microphone it stays on for a back and forth, and pauses while your Finiboo answers. On a computer, your browser then only checks how loud it is, so that you can talk over your Finiboo. That sound isn't kept or sent anywhere. It goes off when you press it again, leave the page, or stay quiet for a while.</p>
       </PolicySection>
 
       <PolicySection title="If you ask to hear about the app">
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
+      </PolicySection>
+
+      <PolicySection title="If you vote for a soft toy">
+        <p>At the end of Honey Trap you can say which soft toy you'd like us to make. We only add one to a count, without knowing who voted. Your browser remembers what you picked, so it counts once.</p>
+        <p>You can also leave your email address, but you don't have to. We keep it with the toy you picked and when you left it, to send you one email if the toys go on sale. We only use it for that. We delete the list after that email, or if we decide not to make them. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
 
       <PolicySection title="If you send us a game">
@@ -82,11 +88,11 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app, the games and 3D things people send us, and the visit and app totals, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app or a soft toy, the soft toy votes, the games and 3D things people send us, and the visit and app totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>
-          <li><b>SportScore</b> and <b>TheSportsDB</b> (teams), <b>Yahoo Finance</b> (companies), <b>CoinGecko</b> (coin prices), <b>Wikipedia</b> (what people are reading about), <b>NOAA</b> (northern lights), the <b>US Geological Survey</b> (earthquakes) and <b>wheretheiss.at</b> (the Space Station) are only contacted if you link a Finiboo to them, or look at them while choosing. They receive what you typed or chose, such as a city, a team or a company, but not your name or email. When you talk to a Finiboo about a football or basketball team, <b>SportScore</b> is asked for that team's results, and receives the team's name but not what you said.</li>
+          <li><b>SportScore</b> and <b>TheSportsDB</b> (teams), <b>Yahoo Finance</b> (companies, and chip shares for Aliboo and Jenboo), <b>CoinGecko</b> (coin prices), <b>Wikipedia</b> (what people are reading about), <b>NOAA</b> (northern lights), the <b>US Geological Survey</b> (earthquakes) and <b>wheretheiss.at</b> (the Space Station) are only contacted if you link a Finiboo to them, or look at them while choosing. They receive what you typed or chose, such as a city, a team or a company, but not your name or email. When you talk to a Finiboo about a football or basketball team, <b>SportScore</b> is asked for that team's results, and receives the team's name but not what you said.</li>
           <li>The weather comes from <a href="https://www.met.no/en">MET Norway</a>, and the list of towns from <a href="https://www.geonames.org">GeoNames</a> (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), told in our own words. The waves are data provided by PacIOOS (<a href="https://www.pacioos.org">www.pacioos.org</a>), which is a part of the U.S. Integrated Ocean Observing System (IOOS®). Our server asks for both, and sends only where the town or beach is. Your browser remembers the last week's weather over the towns you link, for your Finiboo's diary.</li>
           <li>The day's news that Finiboos talk about comes from Wikipedia's <a href="https://en.wikipedia.org/wiki/Portal:Current_events">current events pages</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), told in their own words. Our server fetches it, and sends nothing about you.</li>
           <li><b>Shopify</b> runs our shop. If you buy something, it handles your order and payment details.</li>

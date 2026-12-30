@@ -40,7 +40,7 @@ import { familyColor } from "../../lib/familyTheme";
 import { teamUp } from "../../game/dojo/teamups";
 import { familyMultiplier } from "../../game/dojo/matchups";
 import { Impact, Rays } from "./Magic";
-import { ShareShow, stunt, TeamUpShow } from "./TeamUpShow";
+import { PowerShow, stunt, TeamUpShow } from "./TeamUpShow";
 import { Fireworks, StringLights } from "./weather/Seasons";
 import { EAT } from "../../lib/finiAssets";
 import { SO_SO, SULKS } from "../../lib/sulks";
@@ -539,10 +539,10 @@ function TeamUpAt({ up, start }: { up: NonNullable<DojoFrame["teamUp"]>; start: 
   return <TeamUpShow id={up.id} start={start} front={at(up.side, 0)} back={at(up.side, HELPING)} foe={at(up.side === "you" ? "them" : "you", 0)} still={calmMotion()} />;
 }
 
-function ShareAt({ side, start }: { side: Side; start: DojoBeat["start"] }) {
+function PowerAt({ side, power, alone, start }: { side: Side; power: NonNullable<DojoFrame["own"]>["power"]; alone: boolean; start: DojoBeat["start"] }) {
   const { tall } = useStaging(false);
-  const at = (s: Side): [number, number, number] => { const [x, z] = spotFor(s, 0, false, tall); return [x, 0, z]; };
-  return <ShareShow start={start} front={at(side)} foe={at(side === "you" ? "them" : "you")} still={calmMotion()} />;
+  const at = (s: Side, i = 0): [number, number, number] => { const [x, z] = spotFor(s, i, false, tall); return [x, 0, z]; };
+  return <PowerShow power={power} start={start} front={at(side)} foe={at(side === "you" ? "them" : "you")} pal={at(side, alone ? 0 : 1)} still={calmMotion()} />;
 }
 
 /** Rays turning behind whoever won. */
@@ -748,7 +748,7 @@ export default function DojoArena3D({
           {fighters("them", shown.them)}
         </Formation>
         {!isCamp && frame.teamUp && <TeamUpAt key={frameIdx} up={frame.teamUp} start={start} />}
-        {!isCamp && frame.own && <ShareAt key={`own-${frameIdx}`} side={frame.own.side} start={start} />}
+        {!isCamp && frame.own && <PowerAt key={`own-${frameIdx}`} side={frame.own.side} power={frame.own.power} alone={frame[frame.own.side].filter((u) => u.hp > 0).length < 2} start={start} />}
         <FiniFaces shooters={shooters} onFace={onFace} />
         {hits.map((h, i) => {
           const side: Side = h.targetSide === "you" ? "them" : "you";

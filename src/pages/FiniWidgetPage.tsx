@@ -9,7 +9,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { Fini3DPreview } from "../components/Fini3DPreview";
 import { useLinkedMood, type LinkedMood } from "../hooks/useLinkedMood";
-import { useMoodLinks } from "../state/moodLinkStore";
+import { useMoodLink } from "../state/moodLinkStore";
 import { moodSourceById } from "../lib/moodSources";
 import { MOOD_META, type FiniLiveMood } from "../lib/finiMood";
 import { useFiniNames } from "../state/finiNamesStore";
@@ -32,7 +32,7 @@ export function FiniWidgetPage() {
   const linked: LinkedMood = previewMood
     ? { ...live, mood: previewMood, loading: false, headline: `Previewing: ${previewMood}` }
     : live;
-  const link = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
+  const link = useMoodLink(tokenId);
   const source = link ? moodSourceById(link.sourceId) : null;
   const nickname = useFiniNames((s) => s.namesByToken[String(tokenId)] ?? "");
   const allNames = useFiniNames((s) => s.namesByToken);

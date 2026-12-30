@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { newSpecials } from "../../game/run/newSpecials";
 import { lookAgainIn, stillHere, type Visitor } from "../../state/visitors";
 import { lastDay, left } from "../../state/visitorWords";
-import { FILMS } from "./HomeSpecial";
+import { filmFor } from "./HomeSpecial";
 
 const marxiboo: Visitor = { token: 11818, opens: "2026-12-29T09:00:00+00:00", closes: "2027-02-01T00:00:00+00:00", here: true };
 const at = (s: string) => Date.parse(s), end = at(marxiboo.closes);
@@ -25,7 +25,8 @@ it("lets nobody stay past their month when the database doesn't answer", () => {
 });
 it("has a film and a still for every new special", () => {
   for (const { tokenId } of newSpecials) {
-    expect(FILMS[tokenId], `${tokenId} has no film`).toBeTruthy();
-    for (const f of ["wide.mp4", "wide.webp", "tall.mp4", "tall.webp"]) expect(existsSync(`public/specials/${tokenId}/${f}`), `${tokenId}/${f}`).toBe(true);
+    const film = filmFor(tokenId)!;
+    expect(film?.shows, `${tokenId} has no film`).toBeTruthy();
+    for (const f of ["wide.mp4", "wide.webp", "tall.mp4", "tall.webp"]) expect(existsSync(`public${film.at}${f}`), `${tokenId}/${f}`).toBe(true);
   }
 });

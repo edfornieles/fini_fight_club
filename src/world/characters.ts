@@ -152,6 +152,8 @@ const EACH: Record<number, readonly [voice: VoiceId, love: string, grudge: Thing
   1251: ["poet", "a full stop", ["adjectives", "An adjective. In my reeds. Enormous."], ["write one line that can stay", "One line today. Then none."]],
   1: ["grump", "being mistaken for something more important", ["woodpeckers", "Woodpecker. Again. I said ow. It said sorry, and then did it again."], ["be found, for once, without having to cough", "I stood here for an hour. You walked past. I had to cough."]],
   11818: ["elder", "a biscuit nobody has claimed", ["the landlord of a kennel you once lived in", "I've written to the kennel again. The rent was a scandal."], ["finish your book, which only needs a middle, an end and a new beginning", "The book is nearly done. I've sat on chapter one, for warmth."]],
+  11820: ["spy", "doors that close without a click", ["one floorboard", "I went back to the floorboard. It told everyone I was there."], ["stay until the end of a dinner", "I nearly stayed for pudding. I saw it come in."]],
+  11821: ["inventor", "the moment just before a cloth comes off something", ["anyone who says it's only a chip", "Somebody said it's only a chip. I had to sit down."], ["be asked how it works by someone who'll stay for the whole answer", "I've got the short answer down to two hours. It needs slides."]],
 };
 
 const mix = (n: number, salt: number) => { let x = Math.imul(n + salt * 7919, 2654435761); x ^= x >>> 15; x = Math.imul(x, 2246822519); x ^= x >>> 13; return x >>> 0; };

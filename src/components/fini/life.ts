@@ -30,7 +30,7 @@ export function lifeOf(news: News, { hour, tired, woken }: { hour: number; tired
   if (news.sourceId === "weather" && news.weather) return { mood, source: "weather", sky: SKY[news.weather], sleep };
   // An old result shouldn't keep it sad for a week.
   if (news.football && news.game) return { mood: !tired && (news.game.kind === "match" || news.game.kind === "rest") ? "calm" : mood, source: "football", sky: "", pose: news.game.kind, game: news.game, sleep };
-  if ((news.sourceId === "company" || news.sourceId === "coin") && news.reading?.series) return { mood, source: "company", sky: "", pose: news.reading.pose, series: news.reading.series, sleep };
+  if ((news.sourceId === "company" || news.sourceId === "coin" || news.sourceId === "chips") && news.reading?.series) return { mood, source: "company", sky: "", pose: news.reading.pose, series: news.reading.series, sleep };
   if (news.sourceId === "sports") {
     const said = news.headline ?? "", pose: Pose = / beat /i.test(said) ? "win" : / lost to /i.test(said) ? "loss" : "match";
     return { mood, source: "daylight", sky: "", pose, sleep };

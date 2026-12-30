@@ -19,6 +19,7 @@ import { useEnergy } from "../../state/energyStore";
 import { levelFromXp } from "../../state/finiRecords";
 import { levelFor, useFriendPoints, useFriendship } from "../../state/friendshipStore";
 import { useMoodLinks } from "../../state/moodLinkStore";
+import { fixedLink } from "../../world/fixedLinks";
 import { favouriteFood } from "../../world/home";
 import { giftWords } from "./treats";
 import { Stitches } from "./Stitches";
@@ -75,7 +76,7 @@ function YouTwo({ tokenId, fini, name, linked }: { tokenId: number; fini?: Fini;
         <div><dt>Battles</dt><dd>{record.fought ? `${record.won} won of ${record.fought}` : "None yet"}</dd></div>
         <div><dt>Races</dt><dd>{races ? `${races.wins} won of ${races.races}` : "None yet"}</dd></div>
         <div className="is-wide"><dt>Linked to</dt><dd>{linked.linked ? linked.subject ?? "Looking it up" : "Nothing yet"}{linked.tempC != null && `, ${Math.round(linked.tempC)}°C`}{credit && <small><a href={credit.href} target="_blank" rel="noreferrer">{credit.words}</a></small>}
-          <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span></dd></div>
+          {fixedLink(tokenId) ? <small>{fixedLink(tokenId)!.config.way === "down" ? "Loves it when they fall. Born that way." : "Loves it when they rise. Born that way."}</small> : <span className="them__acts"><Link to={`/meet?link=${tokenId}`}>{linked.linked ? "Change" : `Link ${name}`}</Link>{linked.linked && <button type="button" onClick={() => useMoodLinks.getState().clearLink(tokenId)}>Unlink</button>}</span>}</dd></div>
         {index >= 1 && <div className="is-wide"><dt>Calls you</dt><dd>{editing ? (
           <form onSubmit={save}>
             <input name="text" autoFocus defaultValue={nickname} maxLength={16} aria-label="What they call you" autoComplete="off" onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} />

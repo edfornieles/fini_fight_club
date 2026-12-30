@@ -115,7 +115,7 @@ export const ordinary: Fini[] = [
 ];
 /** New specials, made after the original 10,000, so their numbers start above them. Each can be had for one month (fini_visitors()
  *  in the database says when) and is kept for good. How one is made: scripts/new-fini/README.md */
-const NEW: [Fini["family"], number, number, string][] = [["DOGE", 11818, 5, "Marxiboo"]];
+const NEW: [Fini["family"], number, number, string][] = [["DOGE", 11818, 5, "Marxiboo"], ["BTC", 11820, 5, "Aliboo"], ["DOGE", 11821, 5, "Jenboo"]];
 /** Every Finiboo there is in the game. */
 export const roster: Fini[] = [
   ...ordinary,

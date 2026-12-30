@@ -51,7 +51,7 @@
       "destination": "/api/share?fini=:fini"
     },
     {
-      "source": "/:page(make|trade)",
+      "source": "/:page(make|trade|honeytrap)",
       "has": [
         {
           "type": "header",

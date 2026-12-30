@@ -168,6 +168,16 @@ const LIVES: Record<number, Life> = {
     project: ["finish the last chapter of your very long book", "You've sharpened every pencil. It took all week. Preparing is work too, and you've written a page to say so.", "You've found out that chapter two disagrees with chapter nine. They're both good, so you've introduced them to each other.", "You slept on the manuscript, and there's now a large damp ear in the middle of the argument.", "You read it aloud to friends. They fell asleep one by one, and you've marked the places, because that's useful to know.", "It's finished. Then somebody asked a very good question. It isn't finished."],
     past: ["You spent years in a library because it was warm. The ideas were a side effect.", "Friends fed you for a long time while you wrote about who ought to be fed. You've put them on the first page. It should have been earlier.", "You once missed a small one's birthday, because of a paragraph. Nobody remembers the paragraph, and you're nobody."],
   },
+  11820: {
+    seen: "Nobody has ever seen this one arrive. Things go missing, and then they come back cleaner.",
+    project: ["stay at one party until the very end", "You left by the window at nine. It was a lovely window.", "You stayed until the cake, and then you noticed a balcony.", "You hid your own shoes so you couldn't leave. You found them. You're very good.", "You helped with the washing up, and nobody asked how you got in. You thought about that all night.", "You stayed until the lights went on. Somebody said 'see you tomorrow' and you didn't have a line ready."],
+    past: ["You once spent three days as a coat stand. People told you things. You've never repeated one.", "Your family gave you a map every birthday, never a cake. They were very good maps.", "You kept one thing you were sent to take, and gave back an empty box. It was a tin with a button in it. It was somebody's favourite, so later you gave that back too."],
+  },
+  11821: {
+    seen: "Will show you the best chip ever made. It isn't the one from yesterday. Ask one question and cancel your afternoon.",
+    project: ["make a chip so small that it can't be lost, because nobody could find it", "You made it. You sneezed. You've started again.", "The new one works, and it's only as big as a biscuit. You've eaten a biscuit by mistake, or worse.", "It's smaller now. You've drawn a circle round it so that you know where to look.", "You showed it to a room full of guests. They all looked very hard at the wrong thing and clapped.", "It's finished, and it can count to one. You're extremely proud, and you've begun the next."],
+    past: ["Your first workshop was a table in a noisy cafe. You still think best near a kettle.", "You once worked all night on something for a friend, and they'd wanted company, not the something. You go round with nothing in your paws now, sometimes.", "Your first hundred chips didn't work. You kept them all in a jar, and you know each one's name."],
+  },
 };
 
 /** Two who get on. The first fifteen pairs have each of the thirty in them once. */
@@ -189,6 +199,8 @@ const FRIENDS: readonly (readonly [number, number, string])[] = [
   [1207, 1, "{1207} can't stand not being seen, and {1} can't stand being seen. They go everywhere together, and it works out perfectly."],
   // The ones who came later, with someone who was here before.
   [11818, 2078, "{2078} brings {11818} soup, and {11818} asks who brings {2078} soup. Nobody had asked before. Now they take turns."],
+  [11820, 1207, "{11820} walks in behind {1207}, because then nobody looks at {11820}. {1207} thinks it's a compliment, and it is."],
+  [11821, 1030, "{11821} makes a chip and {1030} tells it the truth about it. They've been polite about it twice, and both times somebody cried a bit."],
 ];
 /** Two who bicker, about something real, and are fond of each other underneath. The same goes for these. */
 const BICKERS: readonly (readonly [number, number, string])[] = [
@@ -208,6 +220,8 @@ const BICKERS: readonly (readonly [number, number, string])[] = [
   [1071, 1565, "{1071} thinks a good night's sleep fixes most things. {1565} thinks most good things happen instead of it. They meet at five in the morning, one up early and one up late, both smug."],
   [112, 1003, "{112} thinks a joke should make you fall over. {1003} makes puns. {112} has fallen over at none of them, on principle."],
   [11818, 1083, "{1083} says that a thing is worth whatever someone will swap for it. {11818} says it's worth the afternoon somebody spent making it. They've agreed on one thing only, which is lunch."],
+  [11820, 1020, "{1020} is sure that {11820} did it. {11820} asks what. {1020} is still working on that part, and brings biscuits to the questioning."],
+  [11821, 1068, "{11821} says the next chip will be twice as fast. {1068} asks what the hurry is. {11821} has never had a good answer, but has made a chart."],
 ];
 
 const STEP = 6 * 864e5;

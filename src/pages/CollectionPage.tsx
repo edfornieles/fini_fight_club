@@ -13,7 +13,7 @@ import { arrange, tally, type Slot, type Sort } from "../components/cards/arrang
 import { Binder } from "../components/cards/Binder";
 import { fitsWords } from "../components/cards/CardPicker";
 import { CardOpen } from "../components/cards/CardOpen";
-import { Visitor } from "../components/cards/Visitor";
+import { PairVisitor, Visitor } from "../components/cards/Visitor";
 import { lastDay } from "../state/visitorWords";
 import { JoinTeam } from "../components/cards/JoinTeam";
 import { MoreCards } from "../components/cards/MoreCards";
@@ -37,6 +37,7 @@ import { useEnergy } from "../state/energyStore";
 import { displayFiniName } from "../state/finiNamesStore";
 import { levelFromXp } from "../state/finiRecords";
 import { openStarPack, sendTrade, useTradeMat } from "../state/tradeMat";
+import { PAIR_NAMES, pairHere } from "../lib/honeyTrap";
 import { everyone, useVisitors } from "../state/visitors";
 import "../styles/finiboo.css";
 import "./collection.css";
@@ -75,7 +76,7 @@ export function CollectionPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const have = useMemo(() => new Set([...(starters ?? []), ...bench]), [starters, bench]);
-  const out = useVisitors(), here = out.find((v) => v.here);
+  const out = useVisitors(), here = out.find((v) => v.here), pair = pairHere(out);
   const all = useMemo(() => everyone(out, (id) => have.has(id)), [out, have]);
   const { pockets, groups } = useMemo(() => {
     const words = find.trim().toLowerCase();
@@ -153,7 +154,7 @@ export function CollectionPage() {
     return (
       <main className="cards-page cards-page--empty">
         <h1>Nobody here yet</h1>
-        <p>Open your first pack and they'll all live here. It's free.{here && ` ${byId.get(here.token)!.name} is in packs until ${lastDay(here)}.`}</p>
+        <p>Open your first pack and they'll all live here. It's free.{pair ? ` ${PAIR_NAMES} are in packs until ${lastDay(pair[0])}.` : here && ` ${byId.get(here.token)!.name} is in packs until ${lastDay(here)}.`}</p>
         <Link to="/" className="fb-button">Open a pack</Link>
       </main>
     );
@@ -194,7 +195,8 @@ export function CollectionPage() {
     <main className="cards-page is-binder">
       {mat.error && <p role="alert" className="cards-news">{mat.error}</p>}
       {toast && <p className="cards-news" role="status">{toast}</p>}
-      {here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} signed={mat.signed} />}
+      {pair ? <PairVisitor visitor={pair[0]} finis={pair.map((v) => byId.get(v.token)!)} have={have} signed={mat.signed} />
+        : here && <Visitor visitor={here} fini={byId.get(here.token)!} have={have.has(here.token)} signed={mat.signed} />}
 
       <header className="cards-top">
         <div>

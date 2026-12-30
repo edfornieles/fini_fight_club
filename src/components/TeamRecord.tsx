@@ -14,6 +14,7 @@ import { displayFiniName } from "../state/finiNamesStore";
 import { levelFromXp } from "../state/finiRecords";
 import { useTeamStore } from "../state/teamStore";
 import { useMoodLinks } from "../state/moodLinkStore";
+import { fixedLink } from "../world/fixedLinks";
 import { CardOpen } from "./cards/CardOpen";
 import { FiniCard } from "./cards/FiniCard";
 import { ItemIcon } from "./ItemIcon";
@@ -58,7 +59,7 @@ export function TeamRecord({ team, games }: { team: Fini[]; games: ReactNode }) 
 
   const about = (f: Fini, i: number) => {
     const r = records[i], left = energy.energyOf(f.tokenId), snack = SNACKS[FAVES[f.family]?.item];
-    const link = links[String(f.tokenId)], source = link && moodSourceById(link.sourceId);
+    const link = fixedLink(f.tokenId) ?? links[String(f.tokenId)], source = link && moodSourceById(link.sourceId);
     return (
       <>
         <p>{f.tokenId === bestBud ? "Your favourite. " : ""}{known(r, i)}</p>

@@ -26,3 +26,29 @@
   .home .special p span { display: block; }
   .special__do { width: 100%; min-height: 58px; margin: 20px 0 0; font-size: 19px; }
 }
+
+/* Aliboo and Jenboo. The moon starts two fifths of the way across, so their words are smaller than one special's. */
+.special--pair { background: #291f86; }
+.special--pair :is(img, video) { object-position: 60% 50%; }
+.special--pair .special__words { width: 37vw; }
+.home .special--pair h2 { font-size: clamp(40px, 5.6vw, 96px); }
+.home .special--pair .special__line { font-size: clamp(19px, 1.9vw, 31px); }
+.home .special--pair p i { font-style: normal; }
+.home .special--pair p span { display: block; }
+.special__all { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.special--pair .special__do { gap: 10px; min-height: 56px; margin: 0; padding: 0 22px; font-size: 19px; }
+.special--pair .special__do + .special__do { background: #fff; }
+.special--pair .special__do + .special__do + .special__do { background: #4d44a6; color: #fff; }
+.special--pair .special__do:hover { background: var(--fb-star); color: var(--fb-ink); }
+.special--pair .special__do small { padding: 1px 8px; border: 2px solid; border-radius: 99px; font-size: 14px; font-weight: 700; }
+.home .special--pair .special__said { min-height: 1.3em; margin-top: 10px; font-size: 16px; overflow-wrap: anywhere; user-select: text; }
+@media (max-width: 820px) {
+  .special--pair .special__words { width: auto; padding-top: 28px; }
+  .home .special--pair h2 { font-size: clamp(48px, 17vw, 130px); }
+  .home .special--pair p i { display: none; }
+  .special--pair .special__film::after { background: linear-gradient(#291f86, transparent); }
+  .special__all { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+  .special--pair .special__do { width: auto; min-height: 54px; padding: 0 10px; font-size: 18px; }
+  .special--pair .special__do:first-child { grid-column: 1 / -1; min-height: 58px; }
+  .home .special--pair .special__said:empty { display: none; }
+}

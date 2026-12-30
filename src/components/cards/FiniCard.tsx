@@ -16,7 +16,7 @@ import "./finiCard.css";
 
 const Alive = lazy(() => import("./CardAlive"));
 const EVERY = Object.keys(ELEMENTS) as Element[];
-const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown", share: "share" };
+const ICONS: Record<string, string> = { bubble: "bubble", rainbow: "rainbow", crown: "crown", share: "share", take: "chip", give: "chip" };
 
 function RaritySign({ of }: { of: RarityId }) {
   const [path, at] = SIGNS[of], w = at.length * 11;
@@ -68,7 +68,7 @@ export function FiniCard({ fini, level, back = false, tilt = false, alive = fals
             <p className="fc__kind"><span>{CUTE_FAMILY[fini.family].name}, {fini.clan}</span>{level !== undefined && <b>Level {level}</b>}</p>
             <ul className="fc__powers">
               {powersOf(fini, rarity.id).map((p) => (
-                <li key={p.id}>{ICONS[p.id] ? <i className={`fc__special is-${p.id}`} /> : <ItemIcon id={p.id as "shell_up"} />}<p><b>{p.name}</b> {p.words}</p></li>
+                <li key={p.id}>{ICONS[p.id] ? <i className={`fc__special is-${ICONS[p.id]}`} /> : <ItemIcon id={p.id as "shell_up"} />}<p><b>{p.name}</b> {p.words}</p></li>
               ))}
             </ul>
             <dl className="fc__stats">

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta name="robots" content="noindex"><script>try{if(parent===window||!parent.honeyHost)throw 0}catch{location.replace("/honeytrap/toys");document.write("<!--")}</script><meta charset="utf-8"><title>Honey Trap soft toys</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Fam;src:url(f.woff2);font-weight:400 700}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;color-scheme:light;background:#ffc83d;color:#2b1022;font:500 17px/1.5 Fam,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ul,figure,fieldset{margin:0;padding:0;border:0}img{display:block;width:100%;height:auto}[hidden]{display:none!important}
+h1,h2{line-height:1.03;letter-spacing:-.03em;text-wrap:balance}h1{font-size:clamp(38px,6.4vw,66px)}h2{font-size:clamp(34px,4.6vw,52px)}
+.w{max-width:1160px;margin:auto;padding-inline:max(16px,4vw)}.sec{padding-block:clamp(36px,5vw,76px)}
+button,.btn{font:700 19px/1.2 Fam,system-ui,sans-serif;color:#fff;background:#c8203f;border:0;border-radius:28px;min-height:56px;padding:12px 26px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}button:hover,.btn:hover{background:#aa1732}:focus-visible{outline:3px solid #5b3fe0;outline-offset:3px}
+header{padding-block:20px clamp(28px,4vw,52px)}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;min-height:48px}.bar .logo{width:142px;background:#fffaf0;border-radius:99px;padding:9px 16px}.bar button{min-height:48px;font-size:17px;padding:8px 18px;background:#2b1022}.bar button:hover{background:#4a2340}.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,44px);align-items:center}.top p{margin:14px 0 22px;max-width:36ch;font-size:19px}
+.pic{position:relative}.pic>img,.spin{border-radius:28px;overflow:hidden}.pre:after{content:"Design preview";position:absolute;right:12px;bottom:12px;background:#fffaf0;color:#2b1022;font-weight:700;font-size:14px;line-height:1;padding:8px 12px;border-radius:99px;pointer-events:none}
+.toy{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,72px);align-items:center}.toy.r .pic{order:2}
+.spin{display:block;width:100%;aspect-ratio:640/760;touch-action:pan-y;cursor:grab;background:#ffd23f}.spin:active{cursor:grabbing}.hint{position:absolute;left:12px;bottom:12px;background:#2b1022;color:#fffaf0;font-weight:700;font-size:14px;line-height:1;padding:8px 12px;border-radius:99px;pointer-events:none;transition:opacity .3s}.hint.off{opacity:0}
+.say{font-size:22px;line-height:1.25;margin:10px 0 16px}.price{font-size:44px;font-weight:700;line-height:1;letter-spacing:-.03em;margin:20px 0 4px}.toy ul{list-style:none;display:grid;gap:6px}.toy li{padding-left:22px;position:relative}.toy li:before{content:"";position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:5px;background:currentColor}.toy button{margin-top:16px;width:100%;max-width:340px}
+.red{background:#c8203f;color:#fff6ee}.red button{background:#ffc83d;color:#2b1022}.red button:hover{background:#ffd76e}.ink{background:#262132;color:#fff6ee}.red :focus-visible,.ink :focus-visible{outline-color:#ffc83d}
+.white{background:#fffaf0}.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,24px)}.two img{border-radius:22px}figcaption{padding:10px 2px 0}
+.join{max-width:640px;margin:auto}.join>p{margin:12px 0 20px}.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pick label{position:relative;display:block;background:#fffaf0;border-radius:20px;padding:8px 8px 12px;text-align:center;font-weight:700;line-height:1.25;cursor:pointer;border:4px solid #fffaf0}.pick label:has(:checked){border-color:#c8203f}.pick input{position:absolute;opacity:0}.pick label:has(:focus-visible){outline:3px solid #5b3fe0;outline-offset:3px}.pick img{border-radius:12px;margin-bottom:8px}.pick span{display:block;font-weight:500}
+.em{display:grid;grid-template-columns:1fr auto;gap:8px 10px;margin-top:20px}.em label{grid-column:1/-1;font-weight:700}.em input{font:500 18px Fam,system-ui,sans-serif;min-height:56px;width:100%;padding:0 18px;border:2px solid #2b1022;border-radius:20px;background:#fffaf0;color:#2b1022}#err{color:#8c0f28;font-weight:700;margin-top:8px}#err:empty{display:none}.fine{font-size:16px;margin-top:14px}
+#done{text-align:center}#done:focus{outline:0}#done img{width:220px;margin:0 auto 18px;border-radius:28px}#done p{margin-top:10px}
+footer{background:#fffaf0}footer p+p{margin-top:8px}
+@media(max-width:760px){.top,.toy{grid-template-columns:1fr}.toy.r .pic{order:0}.toy button{max-width:none}.em{grid-template-columns:1fr}.two.close{grid-template-columns:1fr}.spin{aspect-ratio:1;object-fit:cover}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="w"><div class="bar"><img class="logo" src="logo.svg" alt="Finiboo"><button type="button" id="back" hidden>Back to the game</button></div><div class="top"><div><h1>Aliboo and Jenboo want to be huggable</h1><p>We’ll get these soft toys made if enough of you want one. Leave your email and we’ll tell you when they’re ready.</p><a class="btn" href="#join">Tell me when they’re ready</a></div><div class="pic"><img src="pair.webp" width="1440" height="1080" alt="Aliboo in a red dress and Jenboo in round glasses and a black jacket, as soft toys leaning together"></div></div></header>
+<main>
+<section class="red sec"><div class="w toy"><div class="pic pre"><canvas class="spin" data-toy="aliboo" width="640" height="760" tabindex="0" role="img" aria-label="Aliboo soft toy. Drag, or use the left and right arrow keys, to turn it round."></canvas><div class="hint">Drag to turn</div></div>
+<div><h2>Aliboo</h2><p class="say">“Who are you calling honey, honey?”</p><ul><li>Brushed black bob you can stroke flat</li><li>Red dress, sewn on</li><li>Stitched face, no plastic parts</li></ul><p class="price">£16</p><p>Expected price, plus postage</p><button type="button" data-want="aliboo">I want Aliboo</button></div></div></section>
+<section class="ink sec"><div class="w toy r"><div class="pic pre"><canvas class="spin" data-toy="jenboo" width="640" height="760" tabindex="0" role="img" aria-label="Jenboo soft toy. Drag, or use the left and right arrow keys, to turn it round."></canvas><div class="hint">Drag to turn</div></div>
+<div><h2>Jenboo</h2><p class="say">“Intelligence is becoming cheap as honey.”</p><ul><li>Stuffed salt and pepper hair</li><li>Padded round glasses</li><li>Black jacket and jeans, sewn on</li></ul><p class="price">£16</p><p>Expected price, plus postage</p><button type="button" data-want="jenboo">I want Jenboo</button></div></div></section>
+<section class="white sec"><div class="w"><h2>Up close</h2><div class="two close" style="margin-top:20px"><figure><img src="closer.webp" width="1050" height="787" loading="lazy" alt="Close view of Aliboo’s stitched face"><figcaption>Every eye, smile and blush is sewn with thread.</figcaption></figure><figure><img src="close.webp" width="1050" height="787" loading="lazy" alt="Close view of Jenboo’s glasses and hair"><figcaption>His glasses are soft, so you can fall asleep on them.</figcaption></figure></div></div></section>
+<section class="sec" id="join"><div class="w"><div class="join" id="ask"><h2>Which one would you take home?</h2><p>Nothing is on sale yet, so you aren’t buying anything.</p><p id="demo" class="fine" hidden style="font-weight:700">This is a test page. Emails typed here aren’t saved.</p>
+<form id="f" novalidate><fieldset class="pick" aria-label="Which toy"><label><input type="radio" name="toy" id="t1" value="aliboo"><img src="aliboo-small.webp" width="260" height="260" alt="">Aliboo<span>£16</span></label><label><input type="radio" name="toy" id="t2" value="jenboo"><img src="jenboo-small.webp" width="260" height="260" alt="">Jenboo<span>£16</span></label><label><input type="radio" name="toy" id="t3" value="pair" checked><img src="pair-small.webp" width="260" height="260" alt="">The pair<span>£32</span></label></fieldset>
+<div class="em"><label for="em">Your email</label><input id="em" type="email" autocomplete="email" inputmode="email" aria-describedby="err"><button id="go">Tell me when they’re ready</button></div><p id="err" role="alert"></p></form><p id="closed" hidden style="margin:20px 0 0;font-weight:700">You can’t leave an email here just yet. Please look back soon.</p>
+<p class="fine" id="promise">One email when they go on sale, then we delete your address. If we decide not to make them, we delete it then.</p></div>
+<div class="join" id="done" tabindex="-1" hidden><img id="dp" src="pair-small.webp" width="260" height="260" alt=""><h2>Got it, honey.</h2><p>We’ll email you when they’re ready.</p><p id="test" class="fine" hidden>This is a test page, so nothing was saved.</p><button type="button" id="back2" hidden style="margin-top:20px">Back to the game</button></div></div></section>
+</main>
+<footer><div class="w sec"><p>These pictures are design previews made on a computer. No toy has been made yet, so the finished ones may look a little different.</p><p>We haven’t settled the size yet. Prices are what we expect to charge and could change. You’ll need to be 18 or over to buy.</p></div></footer>
+<script>{
+const $=i=>document.getElementById(i);
+// The website offers honeyHost, on this window or the one around it: wantToy(toy) counts a vote, tellMe(email, toy) keeps an email.
+const host=(()=>{if(window.honeyHost)return window.honeyHost;try{return window.parent!==window&&window.parent.honeyHost||null}catch{return null}})();
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,N=24;
+// ---- turning toys
+for(const c of document.querySelectorAll('.spin')){
+ const g=c.getContext('2d'),name=c.dataset.toy,pics=[],hint=c.nextElementSibling;let at=0,all=false,held=null,free=!calm,seen=false,last=0;
+ const draw=()=>{const k=((Math.round(at)%N)+N)%N,i=pics[k]?.ok?pics[k]:pics[0];if(!i?.ok)return;const w=c.width,h=c.height,s=Math.max(w/640,h/760),a=w/s,b=h/s;g.drawImage(i,(640-a)/2,(760-b)*.45,a,b,0,0,w,h)};
+ const fit=()=>{const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);draw()};
+ const get=k=>new Promise(y=>{const i=pics[k]=new Image();i.onload=()=>{i.ok=true;y(true)};i.onerror=()=>y(false);i.src=`spin/${name}-${String(k).padStart(2,'0')}.webp`});
+ const stop=()=>{free=false;hint.classList.add('off')};
+ get(0).then(draw);
+ const near=new IntersectionObserver(e=>{seen=e.some(x=>x.isIntersecting);if(seen&&!all){all=true;Promise.all(Array.from({length:N-1},(_,k)=>get(k+1))).then(()=>{last=0;requestAnimationFrame(turn)})}else if(seen)requestAnimationFrame(turn)},{rootMargin:'200px'});near.observe(c);
+ const turn=t=>{if(!free||!seen)return void(last=0);if(last){at+=Math.min(.1,(t-last)/1000)*2.4;draw()}last=t;requestAnimationFrame(turn)};
+ c.addEventListener('pointerdown',e=>{stop();held=[e.clientX,at];c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(held){at=held[1]+(e.clientX-held[0])/c.clientWidth*N*.9;draw()}});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{held=null});
+ c.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();stop();at=Math.round(at)+d;draw()}});
+ const size=new ResizeObserver(fit);size.observe(c);
+}
+// With no website around it the page takes no email. data-demo is only on the copy made for looking at.
+const demo=!host?.tellMe&&document.documentElement.hasAttribute('data-demo');$('demo').hidden=!demo;if(!host?.tellMe&&!demo){document.querySelector('.em').hidden=true;$('promise').hidden=true;$('closed').hidden=false}
+for(const i of['back','back2'])if(host?.leave){$(i).hidden=false;$(i).addEventListener('click',()=>host.leave())}
+// ---- choosing, and the email
+let voted=!!host?.wanted;const vote=toy=>{if(voted||!host?.wantToy)return;voted=true;Promise.resolve(host.wantToy(toy)).then(ok=>{if(ok===false)voted=false},()=>{voted=false})};
+const pick=toy=>{const r=document.querySelector(`[name=toy][value="${toy}"]`);if(r)r.checked=true};
+if(['aliboo','jenboo','pair'].includes(host?.wanted))pick(host.wanted);
+for(const b of document.querySelectorAll('[data-want]'))b.addEventListener('click',()=>{pick(b.dataset.want);vote(b.dataset.want);$('join').scrollIntoView();$('em').offsetParent&&$('em').focus({preventScroll:true})});
+$('f').addEventListener('submit',async e=>{e.preventDefault();if(!host?.tellMe&&!demo)return;const m=$('em'),toy=document.querySelector('[name=toy]:checked').value,bad=t=>{$('err').textContent=t;m.focus()};
+ if(!m.value.trim()||!m.checkValidity())return bad('That email doesn’t look right.');
+ $('err').textContent='';$('go').disabled=true;vote(toy);let r='ok';
+ if(host?.tellMe){try{r=await host.tellMe(m.value.trim(),toy)}catch{r='later'}}
+ $('go').disabled=false;if(r==='bad')return bad('That email doesn’t look right.');if(r!=='ok')return bad('That didn’t save. Try again?');
+ $('f').reset();$('dp').src=toy+'-small.webp';$('test').hidden=!demo;$('ask').hidden=true;$('done').hidden=false;$('done').focus({preventScroll:true});$('join').scrollIntoView()});
+}</script></body></html>

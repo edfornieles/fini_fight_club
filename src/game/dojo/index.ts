@@ -80,8 +80,11 @@ export function awaken(u: DojoUnit, f: Fini, steps: number): DojoUnit {
   return { ...u, atk: u.atk + up.atk - was.atk, hp: u.hp + up.hp - was.hp, special: up.special ?? u.special };
 }
 
-/** The first new special with a power of its own, in place of the one his rarity brings. */
-const MARXIBOO = 11818;
+/** New specials with a power of their own, in place of the one their rarity brings. */
+const OWN_POWER: Record<number, "share" | "take" | "give"> = { 11818: "share", 11820: "take", 11821: "give" };
+const ALIBOO = 11820;
+/** How much strength Light Paws takes, and how much Best Chip gives. */
+const TAKES = 1, GIVES = 2;
 /** How much richer in health the other one must be before Fair Shares is worth using up. */
 const SHARE_GAP = 2;
 
@@ -98,13 +101,13 @@ export function baseUnit(f: Fini, displayName?: string): DojoUnit {
     family: f.family,
     clan: f.clan,
     role: f.role,
-    atk: baseAtk,
+    atk: baseAtk + (f.tokenId === ALIBOO ? 1 : 0), // ed, 29 December 2026: a little stronger
     hp: baseHp,
     move: DEFAULT_MOVE_FOR_ROLE[f.role],
     moveLv: 1,
     held: null,
     sparks: 0,
-    ...(f.tokenId === MARXIBOO ? { special: "share" as const } : tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
+    ...(OWN_POWER[f.tokenId] ? { special: OWN_POWER[f.tokenId] } : tier >= 6 ? { special: "crown" as const } : tier === 5 ? { special: "rainbow" as const } : tier === 4 ? { special: "bubble" as const } : {}),
   };
 }
 
@@ -484,7 +487,26 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
       foe.hp = all - u.hp;
       u.maxHp = Math.max(u.maxHp, u.hp);
       notes.push(`${u.name} used Fair Shares: ${u.hp} ♥ each`);
-      pushFrame(undefined, undefined, { side: sideOf(u), tokenId: u.tokenId, name: "Fair Shares", does: `${u.hp} ♥ each` });
+      pushFrame(undefined, undefined, { side: sideOf(u), tokenId: u.tokenId, name: "Fair Shares", does: `${u.hp} ♥ each`, power: "share" });
+      continue;
+    }
+    // Light Paws and Best Chip come out as they square up, and have a beat to themselves too.
+    const own = [[a, b], [b, a]].find(([u, foe]) => u.specialReady && (u.special === "give" || (u.special === "take" && foe.atk > TAKES)));
+    if (own) {
+      const [u, foe] = own, side = sideOf(u);
+      u.specialReady = false;
+      if (u.special === "take") {
+        foe.atk -= TAKES;
+        u.atk += TAKES;
+        notes.push(`${u.name} used Light Paws: took ${TAKES} ⚔`);
+        pushFrame(undefined, undefined, { side, tokenId: u.tokenId, name: "Light Paws", does: `Took ${TAKES} ⚔`, power: "take" });
+      } else {
+        // The next one in line gets it. If there's nobody left, he keeps it.
+        const pal = (side === "you" ? you : them).find((x) => x !== u && x.hp > 0) ?? u;
+        pal.atk += GIVES;
+        notes.push(`${u.name} used Best Chip: ${pal.name} gets +${GIVES} ⚔`);
+        pushFrame(undefined, undefined, { side, tokenId: u.tokenId, name: "Best Chip", does: `${pal.name} gets +${GIVES} ⚔`, power: "give" });
+      }
       continue;
     }
 
@@ -492,7 +514,7 @@ export function resolveDojoBattle(youTeam: DojoUnit[], themTeam: DojoUnit[], see
     const mB = familyMultiplier(b.family, a.family);
     // Rarity specials fire as both Finis square up, before either swings, so neither side goes first.
     for (const u of [a, b]) {
-      if (!u.specialReady || u.special === "share") continue;
+      if (!u.specialReady || u.special === "share" || u.special === "take" || u.special === "give") continue;
       u.specialReady = false;
       if (u.special === "rainbow") {
         u.burstNow = true;

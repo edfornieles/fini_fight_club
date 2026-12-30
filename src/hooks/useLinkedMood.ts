@@ -7,7 +7,7 @@
  *   failure falls back to neutral rather than breaking the Fini.
  */
 import { useEffect, useState } from "react";
-import { useMoodLinks } from "../state/moodLinkStore";
+import { useMoodLink } from "../state/moodLinkStore";
 import { recordFor, useDojoCareer } from "../state/dojoStore";
 import { useFiniRecords } from "../state/finiRecords";
 import { lively, moodSourceById, readLink, type MoodReading, type DiaryEntry } from "../lib/moodSources";
@@ -58,7 +58,7 @@ const CALM: Omit<LinkedMood, "linked" | "sourceId"> = {
 };
 
 export function useLinkedMood(tokenId: number): LinkedMood {
-  const saved = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
+  const saved = useMoodLink(tokenId);
   const link = saved && moodSourceById(saved.sourceId) ? saved : undefined; // a source we no longer offer counts as not linked
   // Battles from the first arena, and every cup since.
   const old = useFiniRecords((s) => s.records[tokenId]), cups = recordFor(useDojoCareer(), tokenId);

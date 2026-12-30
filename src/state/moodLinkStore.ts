@@ -14,6 +14,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { isOnline, supabase } from "../lib/supabase";
+import { fixedLink } from "../world/fixedLinks";
 
 export interface MoodLink {
   sourceId: string;
@@ -47,6 +48,7 @@ export const useMoodLinks = create<MoodLinkState>()(
       linksByToken: {},
       setLink: (tokenId, link) =>
         set((s) => {
+          if (fixedLink(tokenId)) return s;
           const next = { ...s.linksByToken, [String(tokenId)]: link };
           scheduleRemoteSync(next);
           return { linksByToken: next };
@@ -73,7 +75,13 @@ if (isOnline) {
   });
 }
 
+/** The link for a token, for a component. One it was born with comes before anything saved. */
+export const useMoodLink = (tokenId: string | number): MoodLink | undefined => {
+  const saved = useMoodLinks((s) => s.linksByToken[String(tokenId)]);
+  return fixedLink(tokenId) ?? saved;
+};
+
 /** The link for a token, or null — safe to call outside React. */
 export function moodLinkFor(tokenId: string | number): MoodLink | null {
-  return useMoodLinks.getState().linksByToken[String(tokenId)] ?? null;
+  return fixedLink(tokenId) ?? useMoodLinks.getState().linksByToken[String(tokenId)] ?? null;
 }

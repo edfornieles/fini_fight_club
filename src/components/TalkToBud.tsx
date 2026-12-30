@@ -19,6 +19,7 @@ import { notesOf, useChatMemory } from "../state/chatMemoryStore";
 import { dayOf, readOut, weekAhead } from "../game/notes";
 import type { Spot } from "../lib/dayparts";
 import { useLinkedMood } from "../hooks/useLinkedMood";
+import { fixedLink } from "../world/fixedLinks";
 import { useFriendship, useFriendPoints, levelFor } from "../state/friendshipStore";
 import { useAge } from "../state/ageStore";
 import { useDiary } from "../state/diaryStore";
@@ -206,7 +207,9 @@ export function useBudChat({ tokenId, name, env = {}, onReply }: { tokenId: numb
               `It is ${timeOfDayWords()}.`,
               env.place ? `You are ${env.place}.` : "",
               env.weather ? `The sky in your habitat: ${env.weather}${env.tempC != null ? `, ${env.tempC}°C` : ""}.` : "",
-              linked.linked && linked.subject
+              linked.sourceId === "chips"
+                ? `You were born feeling how computer chip shares are doing, all of them together, and it can't be changed. ${fixedLink(tokenId)?.config.way === "down" ? "You feel it upside down: you're delighted when they fall and you sulk when they rise. You don't gloat about anybody losing money." : "You're proud when they rise and a bit droopy when they fall."} Latest: ${linked.headline ?? "nothing new"}. Your mood from it: ${linked.mood}. You only know how it feels, like weather. You never give a number, never name a company, never say whether to buy or sell, and never guess where it goes next.`
+                : linked.linked && linked.subject
                 ? `You are the Finiboo of ${linked.subject}: you live and feel what happens to it, like it's your own family. Latest: ${linked.headline ?? "nothing new"}. Your linked mood: ${linked.mood}.${linked.tempC != null ? ` It's ${linked.tempC}°C there.` : ""} Recent events: ${linked.diary.slice(0, 5).map((d) => `${d.when}: ${d.text}`).join("; ") || "none yet"}.${/^(coin|company)$/.test(linked.sourceId ?? "") ? " You only know how its price feels, like weather. You never say whether to buy or sell it, or guess where it goes next." : ""}${linked.sourceId === "sea" ? " Those waves are out at sea: they are never the waves at the beach, which you can't see. You never call the sea calm, gentle or safe, however low the waves are, and never say whether it's all right to swim, surf or go in; tell them to ask the lifeguards." : ""}`
                 : env.news ? `Your world's latest news (your mood follows it): ${env.news}.` : "",
               /\b(eat|food|hungry|snacks?|lunch|dinner|breakfast|tea|treats?|feed|bag|pantry|berr\w+)\b/i.test(t) ? pantryWords : "",

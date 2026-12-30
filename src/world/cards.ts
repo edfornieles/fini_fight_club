@@ -57,7 +57,11 @@ const CLANS: Partial<Record<Element, string>> = {
 const CLAN_ELEMENT = new Map((Object.keys(CLANS) as Element[]).flatMap((e) => CLANS[e]!.split(", ").map((c) => [c, e] as const)));
 
 /** Its family's element, then its clan's if that is another one. */
-export function elementsOf(f: { family: Family; clan: string }): Element[] {
+/** A new special whose elements come from its story, not from its clan. */
+const OWN_ELEMENTS: Record<number, Element[]> = { 11820: ["stone", "shadow"], 11821: ["earth", "metal"] };
+export function elementsOf(f: { family: Family; clan: string; tokenId?: number }): Element[] {
+  const own = OWN_ELEMENTS[f.tokenId ?? -1];
+  if (own) return own;
   const first = FAMILY_ELEMENT[f.family], second = CLAN_ELEMENT.get(f.clan.trim());
   return second && second !== first ? [first, second] : [first];
 }
@@ -85,7 +89,9 @@ const RARER: Record<RarityId, readonly [health: number, strength: number]> = { c
 export const FULL: Stats = { health: 120, strength: 99, speed: 99, wits: 99, luck: 99 };
 
 /** A new special whose numbers would be wrong for who it is has two of them changed round. The sum stays the same. */
-const CHANGED_ROUND: Record<number, readonly [Stat, Stat]> = { 11818: ["speed", "wits"] };
+const CHANGED_ROUND: Record<number, readonly [Stat, Stat]> = { 11818: ["speed", "wits"], 11821: ["speed", "wits"] };
+/** ed, 29 December 2026: Aliboo is a little stronger than others of her kind. baseUnit in game/dojo agrees. */
+const STRONGER: Record<number, number> = { 11820: 10 };
 
 /** Its five numbers. The same Finiboo always gets the same ones, and nobody needs to store them. */
 export function statsOf(f: { tokenId: number; family: Family; clan: string }, rarity: RarityId): Stats {
@@ -102,6 +108,7 @@ export function statsOf(f: { tokenId: number; family: Family; clan: string }, ra
     if (more[at] < 9) { more[at]++; left--; }
   }
   for (const k of STATS) s[k] = Math.min(FULL[k], s[k] + more[k]);
+  s.strength += STRONGER[f.tokenId] ?? 0;
   const [a, b] = CHANGED_ROUND[f.tokenId] ?? [];
   if (a && b) [s[a], s[b]] = [s[b], s[a]];
   return s;
@@ -114,7 +121,7 @@ export function rate(s: Stats, asks: Partial<Stats>): number {
   return all ? sum / all : 0;
 }
 
-export interface Power { id: string; name: string; when: "start" | "once"; does: "block" | "first" | "recover" | "double" | "cheer" | "share"; words: string }
+export interface Power { id: string; name: string; when: "start" | "once"; does: "block" | "first" | "recover" | "double" | "cheer" | "share" | "take" | "give"; words: string }
 const POWERS: Record<FamilyRole, Power> = {
   tank: { id: "shell_up", name: "Shell Up", when: "start", does: "block", words: "Shrugs off the first thing that hits it." },
   striker: { id: "first_bounce", name: "First Bounce", when: "start", does: "first", words: "Gets its move in before anyone is ready." },
@@ -128,6 +135,8 @@ const SPECIALS: Partial<Record<RarityId, Power>> = {
 /** A few new specials have a power nobody else has, in place of the one their rarity brings. */
 const OWN: Record<number, Power> = {
   11818: { id: "share", name: "Fair Shares", when: "once", does: "share", words: "Once a game, evens things out with someone who has more." },
+  11820: { id: "take", name: "Light Paws", when: "once", does: "take", words: "Once a game, takes someone's best chip and gets stronger." },
+  11821: { id: "give", name: "Best Chip", when: "once", does: "give", words: "Once a game, makes a teammate a chip that makes them stronger." },
 };
 export const powersOf = (f: { clan: string; tokenId?: number }, rarity: RarityId): Power[] => {
   const own = OWN[f.tokenId ?? -1] ?? SPECIALS[rarity];
@@ -178,6 +187,8 @@ const WORDS: Record<number, string> = {
   1039: "Uncurls a little more each time you visit.",
   1251: "Bends in every argument and is still standing at the end.",
   11818: "Woofers of the world, unite! You have nothing to lose but your leads.",
+  11820: "Who are you calling honey, honey?",
+  11821: "Intelligence is becoming cheap as honey.",
   1: "Number one of ten thousand. Mentions it about once a day.",
 };
 export const wordsAbout = (f: { tokenId: number; family: Family; name: string }) => (WORDS[f.tokenId] ?? GEN_ONE_WORDS[f.tokenId] ?? FAMILY_WORDS[f.family]).replaceAll("{name}", f.name);

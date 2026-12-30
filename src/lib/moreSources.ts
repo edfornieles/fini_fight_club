@@ -60,6 +60,26 @@ export const coin: MoodSource = {
   },
 };
 
+/* --------------------------------- chip shares, for two who can feel nothing else (world/fixedLinks.ts) */
+/** `down`: feels it upside down, so a bad day for chips is a lovely one. Never a number, a company, or a word about buying. */
+export function chipsReading(closes: number[], at: number[], shut: boolean, down: boolean): MoodReading {
+  const subject = "Chip shares";
+  if (closes.length < 2) return nothing("Couldn't hear how chip shares are doing", subject);
+  const felt = down ? closes.map((c) => 1e4 / c) : closes, each = moves(felt), pose = moneyDay(felt, shut), good = MONEY_MOOD[pose];
+  const words = (i: number) => { const m = moves(closes.slice(i, i + 2))[0]; return m >= 3 ? "shot up" : m >= 0.3 ? "went up" : m <= -3 ? "fell a long way" : m <= -0.3 ? "went down" : "hardly moved"; };
+  const from = at.at(-1)!, on = new Date(from).toLocaleDateString("en-GB", { weekday: "long" }), headline = shut ? "Chip shares are having a rest" : `Chip shares ${words(closes.length - 2)} on ${on}`;
+  const after = shut ? "" : good === "happy" ? (down ? " Isn't that a shame. I've put my good shoes on." : " I've polished my glasses twice.") : good === "sad" ? (down ? " I'm not sulking. I'm facing the wall." : " I'll make a better one. Give me a minute.") : "";
+  const diary: DiaryEntry[] = each.map((m, i) => ({ when: dayName(at[i + 1]), at: at[i + 1], emoji: "", text: `Chip shares ${words(i)}`, mood: MONEY_MOOD[moneyDay(felt.slice(0, i + 2), false)], page: m > 0.3 ? (down ? "chipsdown" : "up") : m < -0.3 ? (down ? "chipsup" : "down") : "level" } as DiaryEntry)).slice(-6).reverse();
+  return { mood: good, subject, headline, now: `${headline}.${after}`, series: felt, pose, diary, form: shut ? 0 : against(each.slice(0, -1), each.at(-1)!) };
+}
+export const chips: MoodSource = {
+  id: "chips", label: "Chip shares", emoji: "", blurb: "How computer chip shares are doing, all together.", fields: [],
+  async resolve({ way }) {
+    const q = await getJson("/api/chips");
+    return Array.isArray(q?.closes) ? chipsReading(q.closes, q.at, !!q.shut, way === "down") : nothing("Couldn't hear how chip shares are doing", "Chip shares");
+  },
+};
+
 /* ------------------------------------------------------------------ the Moon */
 const rad = Math.PI / 180;
 /** Days until it is next full. */
@@ -196,4 +216,4 @@ export function bigDayReading(what: string, date: string, now = new Date()): Moo
 }
 export const bigday: MoodSource = { id: "bigday", label: "A day you can't wait for", emoji: "", blurb: "Counts down. Gets worse at hiding it.", fields: [], resolve: async ({ what, date }) => (date ? bigDayReading(what || "the big day", date) : nothing("Pick a day")) };
 
-export const MORE_SOURCES: MoodSource[] = [company, coin, moon, lights, sea, ground, station, wonder, bigday];
+export const MORE_SOURCES: MoodSource[] = [company, coin, chips, moon, lights, sea, ground, station, wonder, bigday];
