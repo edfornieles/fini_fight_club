@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /api/card
 Disallow: /api/
 Disallow: /widget/
 Disallow: /admin/

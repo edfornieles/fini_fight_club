@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv, type PluginOption } from "vite";
 import react from "@vitejs/plugin-react";
+import fs from "node:fs";
 import path from "node:path";
+import { documentFor, PAGE_HEADS } from "./src/lib/pageHeads";
 
 // Dev-only: execute the Cloudflare Pages Functions (functions/api/*) under
 // `vite dev` so /api/sports and /api/voice return real data locally, exactly
@@ -53,13 +55,30 @@ function devApiFunctions(): PluginOption {
   };
 }
 
+/** A copy of the site's document for each page in pageHeads.ts, with its own title, description and picture. vercel.json serves them. */
+function pageDocuments(): PluginOption {
+  let out = "";
+  return {
+    name: "page-documents",
+    apply: "build",
+    configResolved(config) { out = path.resolve(config.root, config.build.outDir); },
+    closeBundle() {
+      const index = path.join(out, "index.html");
+      if (!fs.existsSync(index)) return; // the build itself failed, and says so
+      const home = fs.readFileSync(index, "utf8");
+      fs.mkdirSync(path.join(out, "pages"), { recursive: true });
+      for (const page of Object.keys(PAGE_HEADS)) fs.writeFileSync(path.join(out, "pages", `${page.slice(1)}.html`), documentFor(page, home));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const FINI_ASSETS_ORIGIN =
     env.VITE_FINI_ASSETS_ORIGIN ||
     "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload";
   return {
-    plugins: [react(), devApiFunctions()],
+    plugins: [react(), devApiFunctions(), pageDocuments()],
     // Proxy the per-token 3D models/animations through the dev server so the
     // browser loads them same-origin (the R2 bucket sends no CORS header).
     // Mirrors the vercel.json rewrite used in production.

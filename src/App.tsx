@@ -6,6 +6,7 @@ import { useAccount } from "./state/accountStore";
 import { SiteNav } from "./components/SiteNav";
 import { TermsGate } from "./components/TermsGate";
 import { NoSignal } from "./components/NoSignal";
+import { PageHead } from "./components/PageHead";
 const LandingPage = lazy(() => import("./pages/LandingPage").then(m => ({ default: m.LandingPage })));
 const MeetPage = lazy(() => import("./pages/MeetPage").then(m => ({ default: m.MeetPage })));
 const ErrandPage = lazy(() => import("./pages/ErrandPage").then(m => ({ default: m.ErrandPage })));
@@ -60,7 +61,7 @@ class ErrorBoundary extends Component<{ children: ReactNode; page?: string }, { 
 }
 
 export default function App() {
-  return <><Site /><NoSignal /></>;
+  return <><PageHead /><Site /><NoSignal /></>;
 }
 
 function Site() {

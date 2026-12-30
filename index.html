@@ -28,9 +28,27 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="One Finiboo, three times: under a leaf in the rain, cheering at a football win, and starry-eyed under the northern lights" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- For search engines: the name, and which accounts are really ours. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "@id": "https://fini.boo/#site", "name": "Finiboo", "alternateName": ["Finiboos", "fini.boo"], "url": "https://fini.boo/", "publisher": { "@id": "https://fini.boo/#maker" } },
+          {
+            "@type": "Organization",
+            "@id": "https://fini.boo/#maker",
+            "name": "Finiboo",
+            "url": "https://fini.boo/",
+            "logo": "https://fini.boo/app-icon.png",
+            "sameAs": ["https://www.tiktok.com/@finibooworld", "https://www.instagram.com/finibooworld/", "https://www.youtube.com/@finibooworld", "https://x.com/finibooworld"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="text-ink">
     <div id="root"></div>
+    <noscript><h1>Finiboo</h1><p>Open a free pack, pick your Finiboo and link it to your team, your weather or the Moon. Finiboo needs JavaScript.</p><p><a href="/honeytrap">Honey Trap</a> <a href="/sulk">The Big Sulk</a> <a href="/run">Fight Club</a> <a href="/race">Rally</a> <a href="/make">Make a game</a></p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

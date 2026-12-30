@@ -48,11 +48,6 @@ function pay({ game, won }: HoneyRound): number {
 
 export function HoneyTrapPage() {
   const [answer, setAnswer] = useState(kept);
-  useEffect(() => {
-    const was = document.title;
-    document.title = "Honey Trap | Finiboo";
-    return () => { document.title = was; };
-  }, []);
   if (answer === "yes") return <Game />;
   return (
     <main className="honey">

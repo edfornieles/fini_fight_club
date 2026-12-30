@@ -1,6 +1,6 @@
 /** /sulk: The Big Sulk. The game has a document of its own (play/sulk.html, code in src/sulk), shown here in a frame that fills the page.
  *  This side knows the player: which Finiboos fly, what a round pays, and where the ways out lead. */
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { TermsGate } from "../components/TermsGate";
 import { SULK_PAYS, sulkPay, type SulkRound } from "../game/sulkPay";
@@ -34,11 +34,6 @@ export function SulkPage() {
     window.sulkHost = { team, newcomer: !team.length, round: payRound, leave: () => go(team.length ? "/start" : "/"), firstPack: () => go("/meet") };
     return () => { delete window.sulkHost; };
   }, [team, go]);
-  useEffect(() => {
-    const was = document.title;
-    document.title = "The Big Sulk | Finiboo";
-    return () => { document.title = was; };
-  }, []);
   return (
     <>
       <iframe key={team.join()} ref={frame} src="/play/sulk.html" title="The Big Sulk" allow="autoplay" onLoad={() => frame.current?.contentWindow?.focus()}
