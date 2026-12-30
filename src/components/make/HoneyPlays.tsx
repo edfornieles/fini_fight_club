@@ -39,7 +39,7 @@ export function HoneyPlays({ all }: { all: HoneyTotals }) {
         <h3>How long they play</h3>{list(bands(at).map(([name, x]) => [name, part(x)]))}
         <h3>Day by day</h3>{list(all.days.map((d) => [new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }), `${n(d.people)} new, ${n(d.plays)} plays, ${long(d.secs)}`]))}
       </>}
-      {opens > 0 && <><h3>Getting it open</h3>{list([["Opened the game", n(opens)], ["Reached Begin", of(at("ready"))], ["Never got past loading", of(Math.max(0, opens - at("ready")))], ["Something didn't load", of(at("stuck"))], ["Phone or browser can't show it", of(at("nogl"))], ...waits(at).map(([name, x]): [string, string] => [`Waited ${name.toLowerCase()}`, of(x)])])}</>}
+      {opens > 0 && <><h3>Getting it open</h3>{list([["Opened the game", n(opens)], ["Reached Begin", of(at("ready"))], ["Never got past loading", of(Math.max(0, opens - at("ready")))], ["Something didn't load", of(at("stuck"))], ["The browser closed it part-way", of(at("dropped"))], ["Phone or browser can't show it", of(at("nogl"))], ...waits(at).map(([name, x]): [string, string] => [`Waited ${name.toLowerCase()}`, of(x)])])}</>}
     </section>
   );
 }

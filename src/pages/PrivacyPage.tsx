@@ -68,7 +68,7 @@ export function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="Counting Honey Trap">
-        <p>We want to know how many people play Honey Trap, how far they get and for how long. Your browser tells us to add to a daily total when you press Play, open the game, start, reach a new part, finish, share it, or look at the soft toys. About once a minute, it also adds the time the game was on your screen. It says whether you're on a phone or a computer, how long the game took to load, and if your device couldn't show it or needed lighter pictures.</p>
+        <p>We want to know how many people play Honey Trap, how far they get and for how long. Your browser tells us to add to a daily total when you press Play, open the game, start, reach a new part, finish, share it, or look at the soft toys. About once a minute, it also adds the time the game was on your screen. It says whether you're on a phone or a computer, how long the game took to load, and if your device couldn't show it, closed it part-way or needed lighter pictures.</p>
         <p>None of it says who you are, and we can't tell which plays are yours. Your device keeps a note that you've played, so we count you as one person. The switch above turns this off too.</p>
       </PolicySection>
 

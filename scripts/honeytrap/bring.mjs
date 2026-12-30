@@ -1,6 +1,7 @@
 // Brings a finished Honey Trap into the website: node scripts/honeytrap/bring.mjs <the game's folder>
 // and the soft toys' page: node scripts/honeytrap/bring.mjs <its folder> toys
-// It goes to the folder named in src/lib/honeyTrap.ts. Browsers keep films and pictures for a year, so give a changed game a new folder name there.
+// It goes to the folder named in src/lib/honeyTrap.ts. Browsers keep films and pictures for a year, so give a changed game a new folder name there, and leave
+// the last one beside it for a release: people in the middle of a game are still using it.
 // One thing changes on the way in: the page can only be opened from /honeytrap, which asks for 16 and over first. (Inside it, the game turns its test
 // controls into Leave by itself.)
 import fs from "node:fs";

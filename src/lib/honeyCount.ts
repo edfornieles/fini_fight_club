@@ -4,8 +4,9 @@
 import { isCounted } from "./visits";
 
 export type HoneyThing = "press" | "person" | "start" | "game" | "feast" | "morning" | "damage" | "coup" | "tower" | "comment" | "won" | "lost" | "share" | "want" | "light" | "m1" | "m5" | "m10" | "m20" | "secs"
-  /** Getting it open: the page, the Begin button, a wait of 5, 15 or 45 seconds for it, a browser that can't draw it at all, and "Try again" shown. */
-  | "open" | "ready" | "w5" | "w15" | "w45" | "nogl" | "stuck";
+  /** Getting it open: the page, the Begin button, a wait of 5, 15 or 45 seconds for it, a browser that can't draw it at all, and "Try again" shown.
+   *  "dropped": the phone's browser closed the page during play, told when they come back (0060). */
+  | "open" | "ready" | "w5" | "w15" | "w45" | "nogl" | "stuck" | "dropped";
 /** The parts of the story worth counting, by the game's own names for them. */
 const PARTS: readonly string[] = ["game", "feast", "morning", "damage", "coup", "tower", "comment"];
 const LONG = [[60, "m1"], [300, "m5"], [600, "m10"], [1200, "m20"]] as const;

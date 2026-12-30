@@ -133,7 +133,7 @@ function Game() {
     window.honeyHost = {
       link: honeyLink(), beat: toBeat(search), done: (r) => { if (r.game === "story") play.once(r.won ? "won" : "lost"); return pay(r); }, leave: () => go(toys ? HONEY_PATH : "/", { replace: toys }),
       get wanted() { return wanted(); }, wantToy, tellMe,
-      count: (what) => { if (what === "share" || what === "stuck") play.once(what); else if (what === "light") play.lighter(); },
+      count: (what) => { if (what === "share" || what === "stuck" || what === "dropped") play.once(what); else if (what === "light") play.lighter(); },
       toys: () => new Promise<void>((back) => { play.once("want"); closed.current = back; go(TOYS_PATH + search); }),
     };
     return () => { delete window.honeyHost; };
