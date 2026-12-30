@@ -17,7 +17,7 @@ function VisitSwitch() {
 
 export function PrivacyPage() {
   return (
-    <PolicyPage title="Privacy policy" updated="29 December 2026">
+    <PolicyPage title="Privacy policy" updated="30 December 2026">
       <PolicySection title="The short version">
         <p>If you make an account, Finiboo stores your name, your email address, your Finiboos and how you look after them. We don't show adverts, follow you around the web or sell your information. We count how many people visit and come back, without knowing who they are.</p>
         <p>Finiboo is run by Ed Fornieles Studios, Ltd. in the UK. You can reach us at <HelpEmail />.</p>
