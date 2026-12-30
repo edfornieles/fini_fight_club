@@ -100,6 +100,7 @@ export const sfx = {
   ring: go((a) => { for (let i = 0; i < 8; i++) bell(i % 2 ? 88 : 85, a + i * .07, .03); }),
   jingle: go((a) => { [60, 60, 67, 65, 72].forEach((n, i) => { pluck(n, a + [0, .12, .24, .42, .54][i], .12); bell(n + 12, a + [0, .12, .24, .42, .54][i], .035); }); }),
   gasp: go((a) => { hiss(a, .35, .5, 500, 2600); for (const n of [300, 380, 470]) tone(n, a + .03, { long: .3, loud: .03, to: n * 1.5, type: "triangle", soft: .08 }); }),
+  laugh: go((a) => { for (let p = 0; p < 9; p++) { const f = 170 + Math.random() * 300, s = a + Math.random() * .22, n = 4 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) tone(f * (1.15 - i * .05), s + i * .15, { long: .12, loud: .03 * (1 - i / (n + 2)), to: f * (.85 - i * .04), type: "sawtooth", cut: 1300, soft: .015 }); } for (let i = 0; i < 14; i++) hiss(a + .35 + i * .06 + Math.random() * .03, .05, .06, 2200, 1500); }),
   murmur: go((a) => { for (let i = 0; i < 12; i++) tone(120 + Math.random() * 130, a + Math.random() * .8, { long: .16, loud: .022, type: "sawtooth", cut: 600, soft: .04 }); }),
   gavel: go((a) => { for (const d of [0, .22]) { tone(210, a + d, { long: .12, loud: .35, to: 90, type: "triangle" }); hiss(a + d, .06, .6, 1400, 500); } }),
   phew: go((a) => hiss(a, .5, .28, 1500, 500)),
