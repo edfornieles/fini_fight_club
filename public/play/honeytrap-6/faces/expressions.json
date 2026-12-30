@@ -1,0 +1,54 @@
+{
+ "bands": {
+  "brows": [
+   40,
+   128,
+   432,
+   50
+  ],
+  "eyes": [
+   40,
+   176,
+   432,
+   76
+  ],
+  "mouth": [
+   160,
+   234,
+   192,
+   96
+  ]
+ },
+ "eyes": [
+  "own",
+  "happy",
+  "closed",
+  "sleepy",
+  "wide",
+  "dots",
+  "hearts",
+  "stars",
+  "sad",
+  "dizzy",
+  "wink"
+ ],
+ "mouth": [
+  "own",
+  "open",
+  "munch",
+  "flat",
+  "frown",
+  "o",
+  "ooh",
+  "grin",
+  "tongue",
+  "wavy"
+ ],
+ "brows": [
+  "none",
+  "raised",
+  "angry",
+  "worried",
+  "flat"
+ ]
+}
