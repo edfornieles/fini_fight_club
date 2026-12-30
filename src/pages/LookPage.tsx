@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { checkThing } from "../lib/thingFile";
+import { HoneyPlays, type HoneyTotals } from "../components/make/HoneyPlays";
 import { useAccount } from "../state/accountStore";
 import { BUCKET } from "./SendThingPage";
 import "../styles/finiboo.css";
@@ -25,11 +26,14 @@ export function LookPage() {
   useEffect(() => { void load(); }, [load]);
   const [toys, setToys] = useState<Toys | null>(null);
   useEffect(() => { if (email) void supabase.rpc("toy_totals").then(({ data }) => setToys(data as Toys | null)); }, [email]);
+  const [honey, setHoney] = useState<HoneyTotals | null>(null);
+  useEffect(() => { if (email) void supabase.rpc("honey_totals").then(({ data }) => setHoney(data as HoneyTotals | null)); }, [email]);
   if (!all) return <div className="make"><main className="make__look"><h1>Nothing here</h1></main></div>;
   const now = all.find((w) => w.id === open), left = all.filter((w) => w.stage === "sent").length;
   return (
     <div className="make">
       <main className="make__look">
+        {honey && <HoneyPlays all={honey} />}
         {toys && <SoftToys all={toys} />}
         <h1>{left ? `${left} to look at` : "All done"}</h1>
         {now && <Look key={now.path} it={now} onDone={() => void load()} />}

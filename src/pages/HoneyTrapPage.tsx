@@ -6,6 +6,7 @@ import { LoopFilm } from "../components/home/LoopFilm";
 import { agreed } from "../components/TermsGate";
 import { askAgainIn, HONEY_STORY, honeyPay, type HoneyRound } from "../game/honeyPay";
 import { HONEY_GAME, HONEY_PATH, HONEY_TOYS, honeyLink, PAIR_NAMES, pairHere, toBeat, TOYS_PATH } from "../lib/honeyTrap";
+import { Play } from "../lib/honeyCount";
 import { tellMe, wanted, wantToy, type Toy } from "../lib/softToys";
 import { useAccount } from "../state/accountStore";
 import { useDojoCareer } from "../state/dojoStore";
@@ -13,7 +14,7 @@ import { useVisitors } from "../state/visitors";
 import "../styles/finiboo.css";
 import "./honeyTrap.css";
 
-type Host = { link: string; beat: number | null; done: (r: HoneyRound) => number; leave: () => void; wanted: Toy | null; wantToy: typeof wantToy; tellMe: typeof tellMe; /** Opens the soft toys. Done when they come back to the game. */ toys: () => Promise<void> };
+type Host = { link: string; beat: number | null; done: (r: HoneyRound) => number; leave: () => void; wanted: Toy | null; wantToy: typeof wantToy; tellMe: typeof tellMe; /** Opens the soft toys. Done when they come back to the game. */ toys: () => Promise<void>; /** For the daily totals. */ count: (what: string) => void };
 declare global { interface Window { honeyHost?: Host } }
 
 /** On this device: "yes", or the year when they can be asked again. Never a date of birth. */
@@ -97,11 +98,30 @@ function NotYet() {
   );
 }
 
+/** Whether this browser has the kind of 3D the game needs. Lets go of it at once: a phone only has a few. */
+function canDraw() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch { return false; }
+}
+
 /** The game, and the soft toys' page over it. The game stays where it was underneath, so coming back finds the same card. Somebody who opens the
  *  toys' address by itself gets no game until they go to it. */
 function Game() {
   const go = useNavigate(), { search, pathname } = useLocation(), frame = useRef<HTMLIFrameElement>(null), closed = useRef<(() => void) | null>(null);
   const toys = pathname.startsWith(TOYS_PATH), [playing, setPlaying] = useState(!toys);
+  const [play] = useState(() => new Play());
+  useEffect(() => {
+    // Read from outside, so the game needn't know it's being counted. Between pages of its own it has no story for a moment.
+    const game = () => { try { const w = frame.current?.contentWindow as { ready?: unknown; story?: { now?: { id?: string } } } | null | undefined; return { ready: !!w?.ready, part: w?.story?.now?.id }; } catch { return { ready: false, part: undefined }; } };
+    if (!toys) play.opened(canDraw());
+    const every = setInterval(() => { const g = game(), seen = !toys && document.visibilityState === "visible"; play.loading(g.ready, seen); play.tick(g.part, seen); }, 1000), send = () => { if (document.visibilityState === "hidden") play.send(); }, off = () => play.send();
+    document.addEventListener("visibilitychange", send);
+    window.addEventListener("pagehide", off);
+    return () => { clearInterval(every); document.removeEventListener("visibilitychange", send); window.removeEventListener("pagehide", off); play.send(); };
+  }, [play, toys]);
   useEffect(() => {
     if (toys) return;
     setPlaying(true);
@@ -111,12 +131,13 @@ function Game() {
   }, [toys]);
   useLayoutEffect(() => {
     window.honeyHost = {
-      link: honeyLink(), beat: toBeat(search), done: pay, leave: () => go(toys ? HONEY_PATH : "/", { replace: toys }),
+      link: honeyLink(), beat: toBeat(search), done: (r) => { if (r.game === "story") play.once(r.won ? "won" : "lost"); return pay(r); }, leave: () => go(toys ? HONEY_PATH : "/", { replace: toys }),
       get wanted() { return wanted(); }, wantToy, tellMe,
-      toys: () => new Promise<void>((back) => { closed.current = back; go(TOYS_PATH + search); }),
+      count: (what) => { if (what === "share" || what === "stuck") play.once(what); else if (what === "light") play.lighter(); },
+      toys: () => new Promise<void>((back) => { play.once("want"); closed.current = back; go(TOYS_PATH + search); }),
     };
     return () => { delete window.honeyHost; };
-  }, [search, go, toys]);
+  }, [search, go, toys, play]);
   return (
     <>
       {playing && <iframe ref={frame} src={HONEY_GAME} title="Honey Trap" allow="autoplay; web-share; clipboard-write" tabIndex={toys ? -1 : 0} aria-hidden={toys} onLoad={() => { if (!toys) frame.current?.contentWindow?.focus(); }} className="honey__game" />}

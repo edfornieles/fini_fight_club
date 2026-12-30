@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { newSpecials } from "../../game/run/newSpecials";
 import type { Fini } from "../../game/run/roster";
+import { countHoney } from "../../lib/honeyCount";
 import { HONEY_PATH, PAIR, PAIR_NAMES, pairHere, readyPicture, sendHoney } from "../../lib/honeyTrap";
 import { useVisitors, type Visitor } from "../../state/visitors";
 import { lastDay, left } from "../../state/visitorWords";
@@ -55,7 +56,7 @@ function PairBanner({ visitor }: { visitor: Visitor }) {
         <p className="special__line">He makes the best chips in the world. She's been sent to get them.</p>
         <p><i>Two limited editions. </i>In packs until {lastDay(visitor)}. <span>Play their game and win Stars.</span></p>
         <div className="special__all">
-          <Link className="fb-button special__do" to={HONEY_PATH}>Play Honey Trap <small>16+</small></Link>
+          <Link className="fb-button special__do" to={HONEY_PATH} onClick={() => countHoney("press")}>Play Honey Trap <small>16+</small></Link>
           <Link className="fb-button special__do" to="/collection#next-pack">Open a pack</Link>
           <button type="button" className="fb-button special__do" onClick={() => void sendHoney().then(say)}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7" /></svg>

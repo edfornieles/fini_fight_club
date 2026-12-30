@@ -1,5 +1,6 @@
 /** Honey Trap and the two who star in it: January's double special. The banner, the Collection and the game's page all go by this file. */
 import type { Visitor } from "../state/visitors";
+import { countHoney } from "./honeyCount";
 import { countOnce } from "./visits";
 
 export const ALIBOO = 11820, JENBOO = 11821, PAIR = [ALIBOO, JENBOO] as const, PAIR_NAMES = "Aliboo and Jenboo";
@@ -38,6 +39,7 @@ export async function sendHoney(): Promise<string> {
     else if (navigator.share) await navigator.share({ text: WORDS, url });
     else await navigator.clipboard.writeText(url);
     void countOnce("link");
+    countHoney("share");
     return "share" in navigator ? "" : "Link copied";
   } catch (e) {
     return (e as Error)?.name === "AbortError" ? "" : url; // closed the sheet, or copying isn't allowed: then show the link

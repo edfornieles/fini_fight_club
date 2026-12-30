@@ -10,7 +10,7 @@ function VisitSwitch() {
   return (
     <label className="policy-switch">
       <input type="checkbox" checked={on} onChange={(e) => { setCounted(e.target.checked); setOn(isCounted()); }} />
-      Count my visits from this browser
+      Count my visits and plays from this browser
     </label>
   );
 }
@@ -67,6 +67,11 @@ export function PrivacyPage() {
         <p>We keep the email address you leave on the home page, and when you left it, to send you one email when the app is out. You don't need an account. We only use it for that, and we delete the list afterwards. Email <HelpEmail /> to be taken off sooner.</p>
       </PolicySection>
 
+      <PolicySection title="Counting Honey Trap">
+        <p>We want to know how many people play Honey Trap, how far they get and for how long. Your browser tells us to add to a daily total when you press Play, open the game, start, reach a new part, finish, share it, or look at the soft toys. About once a minute, it also adds the time the game was on your screen. It says whether you're on a phone or a computer, how long the game took to load, and if your device couldn't show it or needed lighter pictures.</p>
+        <p>None of it says who you are, and we can't tell which plays are yours. Your device keeps a note that you've played, so we count you as one person. The switch above turns this off too.</p>
+      </PolicySection>
+
       <PolicySection title="If you vote for a soft toy">
         <p>At the end of Honey Trap you can say which soft toy you'd like us to make. We only add one to a count, without knowing who voted. Your browser remembers what you picked, so it counts once.</p>
         <p>You can also leave your email address, but you don't have to. We keep it with the toy you picked and when you left it, to send you one email if the toys go on sale. We only use it for that. We delete the list after that email, or if we decide not to make them. Email <HelpEmail /> to be taken off sooner.</p>
@@ -88,7 +93,7 @@ export function PrivacyPage() {
       <PolicySection title="Who helps us run Finiboo">
         <p>These services handle information so the site can work. Like any website you visit, they can see your IP address.</p>
         <ul>
-          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app or a soft toy, the soft toy votes, the games and 3D things people send us, and the visit and app totals, in Ireland.</li>
+          <li><b>Supabase</b> stores accounts, the emails of people waiting for the app or a soft toy, the soft toy votes, the Honey Trap totals, the games and 3D things people send us, and the visit and app totals, in Ireland.</li>
           <li><b>Google</b> handles Google login and provides our fonts and some 3D software.</li>
           <li><b>Vercel</b> and <b>Cloudflare</b> deliver the website and its pictures.</li>
           <li><b>Finiliar's own server</b> provides details about each Finiboo.</li>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Fini } from "../../game/run/roster";
 import type { Visitor as Dates } from "../../state/visitors";
+import { countHoney } from "../../lib/honeyCount";
 import { HONEY_PATH } from "../../lib/honeyTrap";
 import { SignInDialog } from "../SignInDialog";
 import { lastDay, left } from "../../state/visitorWords";
@@ -55,7 +56,7 @@ export function PairVisitor({ visitor, finis, have, signed }: { visitor: Dates; 
         {!!missing.length && !signed && <p>You need to be logged in to find them.</p>}
         <div className="visitor__do">
           {!!missing.length && <button type="button" className="fb-button" onClick={toPack}>Open a pack</button>}
-          <Link className="fb-button fb-button--light" to={HONEY_PATH}>Play Honey Trap (16+)</Link>
+          <Link className="fb-button fb-button--light" to={HONEY_PATH} onClick={() => countHoney("press")}>Play Honey Trap (16+)</Link>
           {!!missing.length && !signed && <button type="button" className="fb-button fb-button--light" onClick={() => setSigning(true)}>Log in</button>}
         </div>
       </div>

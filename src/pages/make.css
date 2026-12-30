@@ -110,3 +110,4 @@
   .make__look { padding: 44px 20px 64px; }
   .make__judge { grid-template-columns: minmax(0, 1fr); }
 }
+.make__look h3 { margin: 28px 0 8px; font-size: 22px; font-weight: 700; }
