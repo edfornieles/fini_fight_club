@@ -25,10 +25,16 @@ scene.add(sky, key, rim);
 let W = 1, H = 1, sharp = new URLSearchParams(location.search).has("fast") ? .3 : window.FILM ? 4 : 2; const pad = { top: 90, bottom: 190 }, cam = { pos: v([0, 1.5, 6]), look: v([0, 1, 0]), off: 0, shot: null, t: 0, cut: true };
 export function size() { W = innerWidth; H = innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio, sharp)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
 addEventListener("resize", size); size();
+let big = 1024;
+/** How fine the shadows are: what the place asks for, less on lighter phones. */
+export function shade(want = big) { big = want; const m = Math.min(want, [2048, 1024, 1024, 512][level.n]); if (key.shadow.mapSize.x === m) return; key.shadow.mapSize.set(m, m); key.shadow.map?.dispose(); key.shadow.map = null; gl.shadowMap.needsUpdate = true; }
 /** Phones that struggle get a simpler picture instead of a slow one: 0 is everything, 3 is the lightest. */
-export function tier(n) { level.n = Math.max(level.must || 0, Math.min(3, n)); sharp = [2, 1.5, 1.15, 1][level.n]; lush.lite.value = level.n > 1 ? 1 : 0; const m = level.n > 1 ? 512 : 1024; if (key.shadow.mapSize.x !== m) { key.shadow.mapSize.set(m, m); key.shadow.map?.dispose(); key.shadow.map = null; } gl.shadowMap.autoUpdate = level.n < 2; gl.shadowMap.needsUpdate = true; size(); return level.n; }
+export function tier(n) { level.n = Math.max(level.must || 0, Math.min(3, n)); sharp = [2, 1.5, 1.15, 1][level.n]; lush.lite.value = level.n > 1 ? 1 : 0; shade(); gl.shadowMap.autoUpdate = level.n < 2; gl.shadowMap.needsUpdate = true; size(); return level.n; }
 let turn = 0;
 /** Draws something once, out of sight, so it doesn't stutter the first time it's seen. */
+export const send = (t) => gl.initTexture(t);
+/** One picture of things as they stand, with nothing moved. */
+export const once = () => { for (const n in cast) if (cast[n].body.visible) cast[n].update(0); if (look.paint) paint(gl, scene, camera, 0); else gl.render(scene, camera); };
 export const warm = (o) => gl.compile(o, camera, scene);
 /** look: the middle of the picture. from: which way the camera stands. w, h: how much must fit. push: slowly closer. */
 export function shot(s, { glide = false, top = 90, bottom = 190 } = {}) { cam.shot = s; cam.t = 0; cam.cut = !glide; pad.top = top; pad.bottom = bottom; }

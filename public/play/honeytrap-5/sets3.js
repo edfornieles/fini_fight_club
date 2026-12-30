@@ -1,5 +1,5 @@
 // Chapters 3 and 4 and the endings: the penthouse, the meeting point, the car, the dark desk, the boardroom, the hearing, the little flat.
-import { T, std, own, gold, add, paper, shine, scene, rooms, sky, key, rim } from "./stage.js";
+import { T, std, own, gold, add, paper, shine, scene, rooms, sky, key, rim, shade } from "./stage.js";
 import * as L from "./lush.js";
 export const box = (w, h, d, r = .06, b = .03) => { const s = new T.Shape(), a = w / 2 - b, c = h / 2 - b; r = Math.min(r, a, c); s.moveTo(-a + r, -c); s.lineTo(a - r, -c); s.quadraticCurveTo(a, -c, a, -c + r); s.lineTo(a, c - r); s.quadraticCurveTo(a, c, a - r, c); s.lineTo(-a + r, c); s.quadraticCurveTo(-a, c, -a, c - r); s.lineTo(-a, -c + r); s.quadraticCurveTo(-a, -c, -a + r, -c); const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, d - 2 * b), bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 8 }); g.translate(0, 0, -d / 2 + b); return g; };
 const F = "Fam, sans-serif", glow = (c, o = {}) => new T.MeshBasicMaterial({ color: c, ...o });
@@ -15,7 +15,7 @@ const glassWall = (S, z, n, w, h, G = gold(), file = "view-morning.jpg", o = {})
 const MOOD = {
   pent: ["#e6dcff", .85, "#ffcf98", 1.75, 1.6, "#d9a0a8"], pentgame: ["#e6dcff", .8, "#ffd6a8", 1.6, 1.2, "#7a4a86"], meet: ["#c9d2ff", 1.2, "#ffd9b8", 1.9, 3.0, "#25336b"], car: ["#b9c2ff", .95, "#ffcf9c", 1.7, 3.2, "#1a2350"], desk: ["#a99cff", .6, "#ffcf8a", .5, 2.0, "#120a24"],
   board: ["#e6dcff", .85, "#ffd2a0", 1.75, 1.7, "#cf97a6"], hear: ["#ffe9d6", 1.15, "#ffe0b0", 2.6, 2.6, "#4a2236"], flat: ["#a9b2ff", .85, "#ffd09a", 1.3, 2.6, "#1b1f4a"], out: ["#e6dcff", .95, "#ffd6a6", 1.85, 1.5, "#d9a0a8"], news: ["#e6dcff", .9, "#ffe0c0", 1.7, 2, "#3a1a5c"] };
-export function place(name, mood = name) { for (const k in rooms) rooms[k].visible = k === name; const m = MOOD[mood]; sky.color.set(m[0]); sky.groundColor.set("#4a2c4e"); sky.intensity = m[1]; key.color.set(m[2]); key.intensity = m[3]; rim.intensity = m[4]; scene.background.set(m[5]); scene.fog = new T.Fog(m[5], 14, 60); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.mapSize.set(2048, 2048); key.shadow.camera.far = 20; }
+export function place(name, mood = name) { for (const k in rooms) rooms[k].visible = k === name; const m = MOOD[mood]; sky.color.set(m[0]); sky.groundColor.set("#4a2c4e"); sky.intensity = m[1]; key.color.set(m[2]); key.intensity = m[3]; rim.intensity = m[4]; scene.background.set(m[5]); scene.fog = new T.Fog(m[5], 14, 60); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); key.shadow.camera.updateProjectionMatrix(); shade(2048); key.shadow.camera.far = 20; }
 
 // ---- the penthouse
 export const bed = new T.Group(), sofa = new T.Group(), tv = new T.Group();
