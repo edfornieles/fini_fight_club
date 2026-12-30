@@ -1,6 +1,8 @@
 // The Share button on the last card, and talking to the website when the game runs inside it (window.parent.honeyHost).
 import { SHARE } from "./names.js";
 export const host = (() => { try { return window.parent !== window && window.parent.honeyHost || null; } catch { return null; } })();
+/** One more for the website's daily totals. Nothing about who. */
+export const count = (what) => { try { host?.count?.(what); } catch {} };
 /** Tells the website a game has ended. Shows the Stars it paid, if it paid any. */
 export async function report(game, won, chips) { if (!host?.done) return; try { const n = await host.done({ game, won: !!won, chips: Number(chips) || 0 }); if (n > 0) { const e = document.createElement("div"); e.id = "paid"; e.textContent = `+${n} Stars`; document.body.append(e); setTimeout(() => e.remove(), 2600); } } catch {} }
 const pic = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = new URL(src, import.meta.url).href; });
@@ -21,5 +23,5 @@ export function shares(button, note, won, chips) {
   const what = parcel(won, chips), word = button.querySelector("span"); let file = null; frontPage(won).then((f) => { file = f; button.dataset.ready = "1"; }).catch(() => {});
   const phone = matchMedia("(pointer:coarse)").matches && !!navigator.share;
   const copy = async () => { let copied = true; try { await navigator.clipboard.writeText(`${what.text} ${what.url}`); } catch { const t = document.createElement("textarea"); t.value = `${what.text} ${what.url}`; document.body.append(t); t.select(); try { copied = document.execCommand("copy"); } catch { copied = false; } t.remove(); } if (file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); } note.textContent = copied ? (file ? "Link copied and picture saved" : "Link copied") : what.url; word.textContent = copied ? "Copied" : "Share"; setTimeout(() => { word.textContent = "Share"; }, 2400); };
-  button.addEventListener("click", async () => { if (!phone) return copy(); try { const all = file && navigator.canShare?.({ files: [file] }) ? { ...what, files: [file] } : what; await navigator.share(all); } catch (e) { if (e?.name !== "AbortError") await copy(); } });
+  button.addEventListener("click", async () => { count("share"); if (!phone) return copy(); try { const all = file && navigator.canShare?.({ files: [file] }) ? { ...what, files: [file] } : what; await navigator.share(all); } catch (e) { if (e?.name !== "AbortError") await copy(); } });
 }

@@ -1,13 +1,13 @@
 // The two haircuts. Hers is a real Finiboo's black bob; his is made here, lock by lock, salt and pepper.
-import { T, std, own } from "./stage.js";
+import { T, std, own } from "./stage.js"; import { json } from "./get.js";
 const fixTo = (f, m) => { f.body.updateMatrixWorld(true); f.body.add(m); m.updateMatrixWorld(true); f.bone("Head").attach(m); return m; };
 export async function bob(f, fit = {}) {
-  const d = await (await fetch(new URL("who/bob.json", import.meta.url))).json(), g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(d.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(d.n, 3)); g.setIndex(d.i);
+  const d = await json("who/bob.json"), g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(d.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(d.n, 3)); g.setIndex(d.i);
   const m = new T.Mesh(g, own(std("#17141d", { roughness: .5, metalness: .05, side: T.DoubleSide }))); m.castShadow = true; m.scale.set(...(fit.s ?? [1, 1.02, 1.09])); m.position.set(...(fit.p ?? [0, -.02, .035])); return fixTo(f, m);
 }
 /** Every lock grows out of his real head: hair.json holds 9 numbers a lock (direction, place, which way is out), measured on the model. */
 export async function saltAndPepper(f) {
-  const D = await (await fetch(new URL("who/hair.json", import.meta.url))).json(), G = new T.Group(), s = new T.SphereGeometry(1, 12, 10), p = s.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > 0 ? 1 - y * .72 : 1; p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k * .55 + y * y * .1); } s.computeVertexNormals();
+  const D = await json("who/hair.json"), G = new T.Group(), s = new T.SphereGeometry(1, 12, 10), p = s.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > 0 ? 1 - y * .72 : 1; p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k * .55 + y * y * .1); } s.computeVertexNormals();
   let r = 11; const R = () => (r = (r * 16807) % 2147483647) / 2147483647, n = D.s.length / 9, m = new T.InstancedMesh(s, own(std("#fff", { roughness: .62 })), n), M = new T.Matrix4(), v = new T.Vector3(), at = new T.Vector3(), Z = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), col = new T.Color();
   for (let i = 0; i < n; i++) {
     v.fromArray(D.s, i * 9); at.fromArray(D.s, i * 9 + 3); Z.fromArray(D.s, i * 9 + 6); const top = Math.min(1, Math.max(0, (v.y - .35) / .35)), fringe = v.z > .15;

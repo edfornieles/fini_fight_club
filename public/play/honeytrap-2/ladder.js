@@ -59,7 +59,7 @@ export async function ladder(ctx, { level = "normal", seed = (Math.random() * 1e
   }
   let puff = 0, drift = 0, packed = false;
   always((dt) => {
-    if (packed) return; clock += dt; if (live) { sim.step(dt); hear(); } const y = sim.you, f = clamp(Math.floor((y.r - 1) / PER), 0, 5), near = Math.floor(sim.low / STEP) - 1, far = Math.ceil((sim.low + SEE + 2.4) / STEP);
+    if (packed) return; clock += dt; if (live) { for (let left = dt; left > 1e-6 && !sim.over; left -= 1 / 60) sim.step(Math.min(left, 1 / 60)); hear(); } const y = sim.you, f = clamp(Math.floor((y.r - 1) / PER), 0, 5), near = Math.floor(sim.low / STEP) - 1, far = Math.ceil((sim.low + SEE + 2.4) / STEP);
     for (const r of [...rows.keys()]) if (r < near || r > far) rowOut(r); for (let r = Math.max(0, near); r <= Math.min(TOP, far); r++) if (!rows.has(r)) rowIn(r);
     k.root.position.y = -sim.low; k.storeys.forEach((g, i) => { const b = i * HIGH - .9 - sim.low; g.visible = b > -HIGH - 3 && b < SEE + 5; }); k.pave.visible = sim.low < 1; k.top.visible = sim.low > TOP * STEP - 14;
     for (const [r, all] of rows) for (const o of all) { const h = Y(r * STEP); if (o.ledge) o.ledge.position.set(o.x, h, 0); if (o.spring) { const s = squashOf(o, dt, y, r); o.spring.position.set(o.x, h, .08); o.spring.scale.set(1 + s * .3, 1 - s * .45, 1 + s * .2); } if (o.chip) { if (!o.l.chip) { give(o.chip); o.chip = null; } else { o.chip.position.set(o.x + (o.who ? .42 : 0), h + .62 + Math.sin(clock * 4 + r) * .06, .34); o.chip.rotation.set(1.25, 0, clock * 2 + r); } } if (o.who) { const b = cast[o.who].body; b.position.set(o.x, h, .04); b.rotation.y = clamp((y.x - o.x) * .25, -.5, .5); } }

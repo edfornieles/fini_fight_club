@@ -1,5 +1,5 @@
 // The living, painted parts of a place: leaves and blossom that move in a breeze, clouds, petals, dust, fireflies, curtains and beams of light.
-import { T, std, add, paper, shine, scene } from "./stage.js";
+import { T, std, add, paper, shine, scene } from "./stage.js"; import { level } from "./paint.js";
 export const air = { t: { value: 0 }, wind: { value: 1 } };
 /** Call once a frame. A gust now and then moves everything together. */
 let gust = 0; export const breathe = (dt) => { gust *= 1 - Math.min(1, dt * .9); air.wind.value += (1 + gust - air.wind.value) * Math.min(1, dt * 3); air.t.value += dt * (.7 + .3 * air.wind.value); }, puffOfWind = (k = 1.6) => { gust = Math.max(gust, k); };
@@ -30,7 +30,7 @@ vec3 k = fract(p / span); vA = smoothstep(0., .1, k.y) * smoothstep(1., .88, k.y
 vA *= smoothstep(.35, 1.1, -v.z); gl_PointSize = clamp(size * s * ${petal ? ".085" : kind === "fly" ? ".16" : ".045"} * projectionMatrix[1][1] * tall * .5 / -v.z, 1., 90.); }`,
     fragmentShader: `uniform vec3 col; uniform float power; varying vec4 vD; varying float vA, vT;
 void main() { vec2 q = gl_PointCoord - .5; ${petal ? "float a = vD.x * 6.28 + vT * (.5 + vD.y * 1.4) * (vD.z > .5 ? 1. : -1.); q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q; float flip = .35 + .65 * abs(cos(vT * (1. + vD.w * 1.6) + vD.y * 20.)); q.y /= flip; float w = length(vec2(q.x * 1.15, q.y * 1.9 - q.x * q.x * 1.2)) ; float o = smoothstep(.47, .40, w); if (o < .02) discard; vec3 c = col * mix(.72, 1.22, smoothstep(-.3, .3, q.x + q.y)) * mix(vec3(1.), vec3(1.08, .9, .95), vD.z); gl_FragColor = vec4(c, o * vA * power);" : `float w = length(q) * 2.; float o = ${kind === "fly" ? "smoothstep(1., 0., w); o = o * o * .55 + smoothstep(.22, .1, w); o *= .25 + .75 * pow(.5 + .5 * sin(vT * (1.2 + vD.x) + vD.y * 40.), 2.)" : "pow(smoothstep(1., 0., w), 1.6) * (.35 + .65 * pow(.5 + .5 * sin(vT * (.7 + vD.x * 1.6) + vD.y * 50.), 3.))"}; gl_FragColor = vec4(col, o * vA * power);`} }` });
-  const o = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = (gl) => { m.uniforms.tall.value = gl.getRenderTarget()?.height ?? gl.domElement.height; }; o.power = m.uniforms.power; S.add(o); return o;
+  const o = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = (gl) => { m.uniforms.tall.value = gl.getRenderTarget()?.height ?? gl.domElement.height; g.setDrawRange(0, level.n > 2 ? 0 : level.n > 1 ? n >> 1 : n); }; o.power = m.uniforms.power; S.add(o); return o;
 }
 // ---- light
 const soft = paper(64, 256, (c) => { const d = c.createImageData(64, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++) { const u = x / 63 * 2 - 1, v = y / 255, a = Math.pow(1 - u * u, 1.6) * Math.min(1, v * 7) * Math.pow(1 - v, 1.25), i = (y * 64 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = a * 255; } c.putImageData(d, 0, 0); });

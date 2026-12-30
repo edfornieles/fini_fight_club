@@ -46,7 +46,7 @@ export async function whack(ctx, { level = "normal", pace = 1, seed = (Math.rand
   const dir = V3(0, 0, 0), foot = V3(0, 0, 0), tip = V3(0, 0, 0), wait = V3(0, 0, 0), looks = {}, look = (f) => { const k = JSON.stringify(f); if (looks.f !== k) { looks.f = k; cast[HIM].face(f); } }, act = (m) => { if (looks.m !== m) { looks.m = m; cast[HIM].play(m, { fade: .12 }); } };
   him.rotation.x = -.36; him.scale.setScalar(1.12);
   always((dt) => {
-    swing.t += dt; mood = Math.max(0, mood - dt); bad = Math.max(0, bad - dt); shake = Math.max(0, shake - dt * 2.6); if (live) { sim.step(dt); hear(); }
+    swing.t += dt; mood = Math.max(0, mood - dt); bad = Math.max(0, bad - dt); shake = Math.max(0, shake - dt * 2.6); if (live) { for (let left = dt; left > 1e-6 && !sim.over; left -= 1 / 60) sim.step(Math.min(left, 1 / 60)); hear(); }
     shot.look[0] = calm ? 0 : Math.sin(sim.t * 70) * .045 * shake; shot.look[1] = .42 + (calm ? 0 : Math.cos(sim.t * 61) * .035 * shake);
     up.forEach((u, i) => { if (!u) return; u.t += dt; const h = sim.holes[i], k = Math.min(1, u.t / .16), pops = k < 1 ? soft(k) * 1.08 : 1 + .08 * Math.max(0, 1 - (u.t - .16) / .14), left = h ? h.long - h.t : 1; u.o.position.y = .04 - (1 - pops) * u.c.h * u.s; u.o.rotation.z = (i % 3 - 1) * -.05 + Math.sin(u.t * (left < .45 ? 34 : 7)) * (left < .45 ? .07 : .035); });
     // Where he stands, and where the mallet is. Its handle grows to reach, because it's that kind of mallet.

@@ -1,7 +1,7 @@
 // Everything you see in 3D: the restaurant, the office, the vault, the pots, the camera.
 import * as T from "three";
 import { loadFiniboo, lighten } from "./finiboo.js";
-import { paint, lush } from "./paint.js";
+import { paint, lush, level, broke } from "./paint.js";
 
 const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .75, ...o }), gold = (o = {}) => std("#e7b64a", { metalness: .55, roughness: .35, ...o });
 /** Marks something as part of a Finiboo, so the painted look inks it like one. */
@@ -14,8 +14,9 @@ const shine = (rgb, a, size) => { const s = new T.Sprite(new T.SpriteMaterial({ 
 const v = (a) => new T.Vector3(...a), ease = (x) => 1 - (1 - x) ** 3;
 
 // ---- the picture and the camera
-const canvas = document.querySelector("canvas"), gl = new T.WebGLRenderer({ canvas, antialias: true });
-gl.localClippingEnabled = true; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15;
+// With a lot of tabs open a phone can say no to 3D the first time, so it's asked again, more modestly.
+const canvas = document.querySelector("canvas"); let gl = null; for (let go = 0; !gl; go++) { try { gl = new T.WebGLRenderer({ canvas, antialias: !go }); } catch (e) { if (go === 3) throw e; await new Promise((yes) => setTimeout(yes, 350)); } }
+gl.localClippingEnabled = true; gl.debug.onShaderError = (c, p, a, b) => { console.warn("shader", c.getProgramInfoLog(p), c.getShaderInfoLog(a), c.getShaderInfoLog(b)); broke("shader"); }; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15;
 export const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .05, 60);
 scene.background = new T.Color("#1c0a18");
 const sky = new T.HemisphereLight("#ffe3ea", "#5a2140", 1.5), key = new T.DirectionalLight("#ffe2bd", 2.6), rim = new T.DirectionalLight("#ff7fb0", 1.6);
@@ -24,8 +25,9 @@ scene.add(sky, key, rim);
 let W = 1, H = 1, sharp = new URLSearchParams(location.search).has("fast") ? .3 : window.FILM ? 4 : 2; const pad = { top: 90, bottom: 190 }, cam = { pos: v([0, 1.5, 6]), look: v([0, 1, 0]), off: 0, shot: null, t: 0, cut: true };
 export function size() { W = innerWidth; H = innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio, sharp)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
 addEventListener("resize", size); size();
-/** Phones that struggle get a slightly softer picture instead of a slow one. */
-export function softer() { if (sharp > 1) { sharp = sharp > 1.5 ? 1.5 : sharp > 1.25 ? 1.25 : 1; size(); } else lush.lite.value = 1; return sharp; }
+/** Phones that struggle get a simpler picture instead of a slow one: 0 is everything, 3 is the lightest. */
+export function tier(n) { level.n = Math.max(level.must || 0, Math.min(3, n)); sharp = [2, 1.5, 1.15, 1][level.n]; lush.lite.value = level.n > 1 ? 1 : 0; const m = level.n > 1 ? 512 : 1024; if (key.shadow.mapSize.x !== m) { key.shadow.mapSize.set(m, m); key.shadow.map?.dispose(); key.shadow.map = null; } gl.shadowMap.autoUpdate = level.n < 2; gl.shadowMap.needsUpdate = true; size(); return level.n; }
+let turn = 0;
 /** Draws something once, out of sight, so it doesn't stutter the first time it's seen. */
 export const warm = (o) => gl.compile(o, camera, scene);
 /** look: the middle of the picture. from: which way the camera stands. w, h: how much must fit. push: slowly closer. */
@@ -183,6 +185,6 @@ export function frame(dt) {
   time += dt; for (const n in cast) if (cast[n].body.visible) cast[n].update(dt * pace.v);
   each.fn?.(dt, time); each.air?.(dt, time); for (const p of pots) p.update(dt); hold(); homeLight(dt);
   if (flame) flame.scale.set(1, 1.9 + Math.sin(time * 9) * .12, 1);
-  film(dt); if (look.skip) return; if (look.paint) paint(gl, scene, camera, dt); else gl.render(scene, camera);
+  film(dt); if (look.skip) return; if (level.n > 1 && ++turn % (level.n > 2 ? 3 : 2) === 0) gl.shadowMap.needsUpdate = true; if (look.paint) paint(gl, scene, camera, dt); else gl.render(scene, camera);
 }
 export { T, ease, sky, key, rim, std, gold, add, paper, shine, lighten };
