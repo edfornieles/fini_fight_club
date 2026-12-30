@@ -7,7 +7,7 @@ export const ALIBOO = 11820, JENBOO = 11821, PAIR = [ALIBOO, JENBOO] as const, P
 /** The game's address, for people. The link that gets sent is made from it, so this is the one place to change it. */
 export const HONEY_PATH = "/honeytrap";
 /** The game itself, brought in by scripts/honeytrap/bring.mjs. Browsers keep its films and pictures for a year, so a changed game needs a new folder. */
-export const HONEY_GAME = "/play/honeytrap-7/index.html";
+export const HONEY_GAME = "/play/honeytrap-8/index.html";
 /** The two as soft toys: a bigger look, and somewhere to leave an email. Brought in the same way, with "toys" after the folder. */
 export const TOYS_PATH = "/honeytrap/toys", HONEY_TOYS = "/play/honeytrap-toys-1/index.html";
 export const honeyLink = () => location.origin + HONEY_PATH;
