@@ -1,6 +1,8 @@
 // The Share button on the last card, and talking to the website when the game runs inside it (window.parent.honeyHost).
 import { SHARE } from "./names.js";
 export const host = (() => { try { return window.parent !== window && window.parent.honeyHost || null; } catch { return null; } })();
+/** Starts again from the top. Inside the website it's the whole page that starts again, so a newer version of the game is found if there is one. */
+export const afresh = () => { try { if (host) { window.parent.location.reload(); return; } } catch {} location.reload(); };
 /** One more for the website's daily totals. Nothing about who. */
 export const count = (what) => { try { host?.count?.(what); } catch {} };
 /** Tells the website a game has ended. Shows the Stars it paid, if it paid any. */

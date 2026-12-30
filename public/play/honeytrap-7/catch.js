@@ -3,7 +3,7 @@ import * as S from "./stage.js";
 import * as P from "./sets.js";
 import * as Q from "./sets2.js";
 import * as A from "./sound.js";
-import { glb } from "./finiboo.js";
+import { person } from "./finiboo.js";
 import * as L from "./lush.js";
 import { lush } from "./paint.js";
 import { Crowd, LONG, LAST, YOU_Z, EDGE, HALF } from "./crowd.js";
@@ -17,7 +17,7 @@ const armShape = {};
 async function herArm(d) {
   const side = d < 0 ? "L" : "R", flip = d < 0 ? "R" : "L"; // seen from behind her eyes, left is left
   const kept = armShape[side] ??= await (async () => {
-    const g = (await glb("who/spy.json")).scene; g.updateMatrixWorld(true); let m; g.traverse((o) => { if (o.isSkinnedMesh && o.material.name !== "faceMesh") m = o; }); const names = m.skeleton.bones.map((b) => b.name), G = m.geometry, A1 = G.attributes, ids = ["UpperArm_", "ForeArm_", "Hand_"].map((n) => names.indexOf("Fin_Bone_" + n + flip)), n = A1.position.count, w = new Float32Array(n); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (ids.includes(A1.skinIndex.getComponent(i, k))) w[i] += A1.skinWeight.getComponent(i, k);
+    const g = (await person("spy")).scene; g.updateMatrixWorld(true); let m; g.traverse((o) => { if (o.isSkinnedMesh && o.material.name !== "faceMesh") m = o; }); const names = m.skeleton.bones.map((b) => b.name), G = m.geometry, A1 = G.attributes, ids = ["UpperArm_", "ForeArm_", "Hand_"].map((n) => names.indexOf("Fin_Bone_" + n + flip)), n = A1.position.count, w = new Float32Array(n); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (ids.includes(A1.skinIndex.getComponent(i, k))) w[i] += A1.skinWeight.getComponent(i, k);
     const at = (q) => g.getObjectByName("Fin_Bone_" + q + flip).getWorldPosition(new T.Vector3()), s = at("UpperArm_"), h = at("Hand_"), turn = new T.Quaternion().setFromUnitVectors(h.clone().sub(s).normalize(), new T.Vector3(0, 0, 1)), P1 = [], U = [], I = [], map = new Map(), v = new T.Vector3(), idx = G.index; let long = 0;
     for (let t = 0; t < idx.count; t += 3) { const tri = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)]; if (tri.some((i) => w[i] < .4)) continue; for (const i of tri) { if (!map.has(i)) { map.set(i, P1.length / 3); v.fromBufferAttribute(A1.position, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld).sub(s).applyQuaternion(turn); long = Math.max(long, v.z); P1.push(v.x, v.y, v.z); U.push(A1.uv.getX(i), A1.uv.getY(i)); } I.push(map.get(i)); } }
     const b = new T.BufferGeometry(); b.setAttribute("position", new T.Float32BufferAttribute(P1, 3)); b.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); b.setIndex(I); b.computeVertexNormals(); return { b, long, map: m.material.map };

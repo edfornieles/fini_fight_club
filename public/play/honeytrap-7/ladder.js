@@ -30,9 +30,11 @@ export const warm = () => { build(); };
 const take = (kind, from) => { const o = kit.free[kind].pop() ?? from.clone(); o.visible = true; o.kind = kind; S.scene.add(o); return o; }, give = (o) => { o.removeFromParent(); kit.free[o.kind].push(o); };
 const where = (i) => ["ledge", "balcony", "ledge", "cooler", "balcony"][(i * 7 + 3) % 5];
 
+/** Where the next go starts: the first row of the floor he was on, or 0 for the pavement. */
+const keep = (r) => { const f = Math.min(5, Math.floor((r - 1) / PER)); return f > 0 ? f * PER + 1 : 0; };
 /** Plays until he's at the top or in the bin. Gives back { won, floor, hurt, t }. */
-export async function ladder(ctx, { level = "normal", seed = (Math.random() * 1e9) | 0, coach = true, first = true } = {}) {
-  const k = build(); stageSet(); const sim = new Climb({ seed, level }), him = cast[HIM].body, low = Math.min(120, innerHeight * .13), shot = cam([0, SEE / 2 - .25, 0], [.1, -.1, 1], 4.45, { tall: SEE - .3, push: 0, low }); A.tune("chase"); A.hush(1.05); him.scale.setScalar(SIZE); at(HIM, 0, .12, 0, "custom_breathe", { eyes: "own", mouth: "flat", brows: "angry" }); him.scale.setScalar(SIZE);
+export async function ladder(ctx, { level = "normal", seed = (Math.random() * 1e9) | 0, coach = true, first = true, from = 0 } = {}) {
+  const k = build(); stageSet(); const sim = new Climb({ seed, level, from }), him = cast[HIM].body, low = Math.min(120, innerHeight * .13), shot = cam([0, SEE / 2 - .25, 0], [.1, -.1, 1], 4.45, { tall: SEE - .3, push: 0, low }); A.tune("chase"); A.hush(1.05); him.scale.setScalar(SIZE); at(HIM, 0, .12, 0, "custom_breathe", { eyes: "own", mouth: "flat", brows: "angry" }); him.scale.setScalar(SIZE);
   show("hud", `<div class=row><span id=lead></span><span id=clock></span></div><div class="bar pips">${"<i></i>".repeat(NEED)}</div><p id=cue></p>`); const pips = [...document.querySelectorAll("#hud .pips i")]; $("tags").hidden = false; $("tags").innerHTML = "";
   const spot = V3(0, 0, 0), seat = (x, y, z = .1) => { spot.set(x, y, z).project(S.camera); return [(spot.x + 1) / 2 * innerWidth, (1 - spot.y) / 2 * innerHeight]; };
   const pop = (text, x, y, cls = "") => { if ($("tags").childElementCount > 8) return; const e = document.createElement("span"), [a, b] = seat(x, y); e.className = "tag pop " + cls; e.textContent = text; $("tags").append(e); const w = e.offsetWidth / 2 + 10; e.style.left = clamp(a, w, innerWidth - w) + "px"; e.style.top = clamp(b, 128, innerHeight - 90) + "px"; setTimeout(() => e.remove(), 1000); };
@@ -83,7 +85,7 @@ export async function ladder(ctx, { level = "normal", seed = (Math.random() * 1e
     if (sim.won) { cast[HIM].face({ eyes: "wide", mouth: "open", brows: "angry" }); act("happy_jump"); over(.3, (q) => { him.position.y = Y(TOP * STEP) + Math.sin(q * PI) * .4; him.position.z = .12 - .4 * q; him.scale.setScalar(SIZE * (1 - .15 * q)); }); await rest(ctx, .28, false); A.sfx.clink(); A.sfx.boom(); $("white").className = "on"; await rest(ctx, .12, false); }
     else { A.tune(""); A.sfx.away(); cast[HIM].face({ eyes: "wide", mouth: "open", brows: "worried" }); act("custom_slip"); const y0 = him.position.y; pop("Oh no.", him.position.x, 2.2, "big bad"); over(.75, (q) => { him.position.y = y0 + .6 * Math.sin(Math.min(1, q * 2) * PI / 2) - 5 * q * q; him.rotation.z = q * 5; }); await rest(ctx, .7, false); $("white").className = "on"; await rest(ctx, .1, false); }
   } finally { packed = true; off(); for (const r of [...rows.keys()]) rowOut(r); for (const q of falling.values()) { q.o.removeFromParent(); q.e.remove(); } k.stripes.forEach((s) => s.removeFromParent()); him.looks = null; k.root.visible = false; $("tags").innerHTML = ""; $("cue") && ($("cue").dataset.coach = ""); }
-  $("hud").hidden = true; return { won: sim.won, floor: Math.min(30, Math.floor(sim.you.r * 30 / TOP) + 1), hurt: sim.hurt, t: sim.t };
+  $("hud").hidden = true; return { won: sim.won, floor: Math.min(30, Math.floor(sim.you.r * 30 / TOP) + 1), hurt: sim.hurt, t: sim.t, from: Math.max(from, keep(sim.you.r)), where: NAMES[Math.floor(Math.max(from, keep(sim.you.r)) / PER)] };
 }
 function stageSet() { const k = build(); if (!S.rooms.tower) { const g = S.rooms.tower = new T.Group(); g.visible = false; S.scene.add(g); L.view(g, "view-morning.jpg", { cx: 0, w: 24, top: 15, h: 20, z: -14, x0: -22, x1: 22, more: 1, color: "#d2bcc8" }); L.motes(g, "petal", 34, [-3, 3, 0, 8, -.2, 1.4], { color: "#ffa9c4", seed: 99 }); g.add(k.root); } set("tower", { mood: "out", key: [-3, 8, 6] }); k.root.visible = true; }
 

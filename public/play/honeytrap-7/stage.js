@@ -8,7 +8,7 @@ const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .75
 export const own = (m) => { m.defines = { ...m.defines, OWN: "" }; return m; };
 const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
 /** A picture drawn with code. It's drawn the first time something that wears it is seen, and its canvas goes once the graphics chip has it. */
-const paper = (w, h, draw) => { let c = null; const t = new T.CanvasTexture(null); t.colorSpace = T.SRGBColorSpace; Object.defineProperty(t.source, "data", { get() { if (!c) { c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); } return c; }, set(v) { c = v; } }); return lighten(t); };
+const paper = (w, h, draw) => { let c = null; const t = new T.CanvasTexture(null); t.colorSpace = T.SRGBColorSpace; Object.defineProperty(t.source, "data", { get() { if (!c) { c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); } return c; }, set(v) { c = v; } }); t.again = () => { c = null; lighten(t); }; return lighten(t); };
 const glowDot = (rgb, a) => paper(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, `rgba(${rgb},${a})`); r.addColorStop(.3, `rgba(${rgb},${a * .4})`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 const shine = (rgb, a, size) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowDot(rgb, a), blending: T.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); return s; };
 const v = (a) => new T.Vector3(...a), ease = (x) => 1 - (1 - x) ** 3;
@@ -33,6 +33,14 @@ export function tier(n) { level.n = Math.max(level.must || 0, Math.min(3, n)); s
 let turn = 0;
 /** Draws something once, out of sight, so it doesn't stutter the first time it's seen. */
 export const send = (t) => gl.initTexture(t);
+/** Between chapters: takes pictures and shapes off the graphics chip, because phones close a page that holds too much. Anything wanted again goes back by itself the next time it's seen.
+ *  all: even what's on the stage now, for when a film covers it. */
+const intact = (i) => i && (i instanceof HTMLImageElement ? i.complete && i.naturalWidth : i.width > 0), SLOTS = ["map", "emissiveMap", "alphaMap", "normalMap", "roughnessMap", "metalnessMap", "aoMap"];
+export function free(all = false) {
+  const inUse = new Set(), pics = new Set(), forms = new Set(), go = (o, on) => { on &&= o.visible; if (o.geometry) (on && !all ? inUse : forms).add(o.geometry); for (const m of o.material ? [o.material].flat() : []) for (const k of SLOTS) if (m[k]?.isTexture) (on && !all ? inUse : pics).add(m[k]); for (const c of o.children) go(c, on); };
+  for (const n in cast) if (all || !cast[n].body.visible) cast[n].rest?.(); go(scene, true);
+  for (const g of forms) if (!inUse.has(g)) g.dispose(); for (const t of pics) { if (inUse.has(t)) continue; if (t.again && !t.keep) { t.dispose(); t.again(); } else if (intact(t.image)) t.dispose(); }
+}
 /** One picture of things as they stand, with nothing moved. */
 export const once = () => { for (const n in cast) if (cast[n].body.visible) cast[n].update(0); if (look.paint) paint(gl, scene, camera, 0); else gl.render(scene, camera); };
 export const warm = (o) => gl.compile(o, camera, scene);

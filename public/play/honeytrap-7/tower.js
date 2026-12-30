@@ -1,10 +1,12 @@
 // The rules of The Corporate Ladder: two ledges on every row, and you jump to the left one or the right one. No pictures in here, so it can be played thousands of times in a test.
 export const STEP = 1.35, PER = 8, FLOORS = 6, TOP = PER * FLOORS, COLS = [-1.4, 0, 1.4], NEED = 5, FLY = 4, SEE = 7.2;
-const LEVEL = { easy: { from: .42, to: .74, block: .34, fall: 3.4, warn: 1.15, down: 1 }, normal: { from: .5, to: .84, block: .4, fall: 2.8, warn: 1, down: 1 }, hard: { from: .65, to: 1.2, block: .5, fall: 2.2, warn: .85, down: 1 } };
+// Somebody who hardly ever plays games should get to the top in a try or two: each fall makes it kinder, and he keeps the floor he got to.
+const LEVEL = { gentle: { from: .14, to: .24, block: .16, fall: 6.5, warn: 1.6, down: 0 }, easy: { from: .2, to: .36, block: .24, fall: 5, warn: 1.4, down: 1 }, normal: { from: .3, to: .52, block: .32, fall: 3.8, warn: 1.2, down: 1 }, hard: { from: .65, to: 1.2, block: .5, fall: 2.2, warn: .85, down: 1 } };
 export const JUMP = .24, FALL = 7;
 /** Rows are counted from 0, the pavement. what: "" safe, "guard" somebody is in the way, "spring" throws you up two rows. chip: worth catching. */
 export class Climb {
-  constructor({ seed = 1, level = "normal" } = {}) {
+  /** from: the row he starts on, the first one of the floor he got to last time. */
+  constructor({ seed = 1, level = "normal", from = 0 } = {}) {
     Object.assign(this, { t: 0, over: false, won: false, said: [], L: LEVEL[level] ?? LEVEL.normal, s: (seed % 2147483646) + 1, low: -1.7, chips: 0, got: 0, hurt: 0, drops: [], nextDrop: 5, started: false, n: 0 });
     for (let i = 0; i < 5; i++) this.rnd(); this.rows = [[{ c: 1, what: "" }]]; let last = 0;
     for (let r = 1; r < TOP; r++) { const pair = [[0, 1], [1, 2], [0, 2]][Math.floor(this.rnd() * 3)], floor = Math.floor((r - 1) / PER), a = { c: pair[0], what: "" }, b = { c: pair[1], what: "" }, bad = this.rnd() < .5 ? a : b, good = bad === a ? b : a;
@@ -12,7 +14,7 @@ export class Climb {
       if (r > 2 && last < 3 && this.rnd() < this.L.block + .12 * r / TOP) { bad.what = "guard"; last++; } else last = 0;
       if (floor === 2 && !bad.what && this.rnd() < .55 && r < TOP - 3) good.what = "spring";
       const p = this.rnd(); if (p < (floor === 4 ? .8 : .42)) (bad.what || this.rnd() < .6 ? good : bad).chip = true; this.rows.push([a, b]); }
-    this.rows.push([{ c: 1, what: "window" }]); this.you = { r: 0, side: 0, x: 0, y: 0, stun: 0, jump: 0, fly: 0, from: null, to: null };
+    this.rows.push([{ c: 1, what: "window" }]); this.you = { r: 0, side: 0, x: 0, y: 0, stun: 0, jump: 0, fly: 0, from: null, to: null }; if (from > 0) { const y = this.you, R = this.rows[from]; for (const l of R) { l.what = ""; l.chip = false; } Object.assign(y, { r: from, x: COLS[R[0].c], y: from * STEP }); this.low = y.y - 1.7; }
   }
   rnd() { this.s = (this.s * 16807) % 2147483647; return this.s / 2147483647; }
   say(what, more = {}) { this.said.push({ what, ...more }); }

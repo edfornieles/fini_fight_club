@@ -4,9 +4,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
 import * as Get from "./get.js";
+import { MeshoptDecoder } from "./addons/libs/meshopt_decoder_reference.js";
 
 const HERE = new URL(".", import.meta.url).href, kept = new Map();
-const loader = new GLTFLoader().register((p) => { p.textureLoader = new TextureLoader(); return { name: "plain-pictures" }; });
+const loader = new GLTFLoader().register((p) => { p.textureLoader = new TextureLoader(); return { name: "plain-pictures" }; }).setMeshoptDecoder(MeshoptDecoder);
+/** on: everybody comes in a lighter copy (who/light), for slow lines and older phones. */
+export const slim = { on: false };
+export const person = (id) => slim.on ? glb(`who/light/${id}.json`).catch(() => glb(`who/${id}.json`)) : glb(`who/${id}.json`);
 const once = (key, get) => { if (!kept.has(key)) kept.set(key, get().catch((e) => { kept.delete(key); throw e; })); return kept.get(key); };
 /** The 3D files are kept as text inside .json, because the page's host won't hand out .glb files to everyone. */
 export const glb = (path) => once(path, async () => {
@@ -78,7 +82,7 @@ const drop = (m) => { m.dispose(); m.image.width = m.image.height = 0; };
 const CHEEKS = [[114, 332], [410, 332]];
 
 export async function loadFiniboo(id) {
-  await eyesOn; const body = clone((await glb(`who/${id}.json`)).scene), mixer = new AnimationMixer(body), actions = {};
+  await eyesOn; const body = clone((await person(id)).scene), mixer = new AnimationMixer(body), actions = {};
   let mesh = null, own = null, now = null, turn = 0, shown = "", parts = {}, glow = 0, want = 0, blink = 1 + Math.random() * 3, shut = false; const maps = new Map();
   body.traverse((o) => {
     if (!o.isMesh) return;
