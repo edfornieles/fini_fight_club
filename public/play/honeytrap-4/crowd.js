@@ -1,6 +1,6 @@
 // The rules of Catch His Eye, with no pictures in them, so they can be played thousands of times in a test.
 // He stands at the back of the room. You stand at the front, looking at him over everyone's heads. x is left and right, z is near and far.
-export const LEVELS = { easy: { eager: .3, block: .2, rude: .1, pull: .55 }, normal: { eager: .5, block: .4, rude: .2, pull: 1.1 }, hard: { eager: .75, block: .6, rude: .34, pull: 1.2 } };
+export const LEVELS = { easy: { eager: .3, block: .2, rude: .1, pull: .55 }, normal: { eager: .42, block: .32, rude: .14, pull: .85 }, hard: { eager: .75, block: .6, rude: .34, pull: 1.2 } };
 export const LONG = 30, HALF = .2, WIDE = .44, LAST = 5, PUSH = .3, YOU_Z = 3, EDGE = 1.55, BEAT = .62;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), away = (a, b) => Math.abs(a - b);
 export function random(seed) { let s = (seed % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
