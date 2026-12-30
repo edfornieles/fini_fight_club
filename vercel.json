@@ -62,6 +62,34 @@
       "destination": "/api/share?page=:page"
     },
     {
+      "source": "/honeytrap",
+      "destination": "/pages/honeytrap.html"
+    },
+    {
+      "source": "/sulk",
+      "destination": "/pages/sulk.html"
+    },
+    {
+      "source": "/run",
+      "destination": "/pages/run.html"
+    },
+    {
+      "source": "/race",
+      "destination": "/pages/race.html"
+    },
+    {
+      "source": "/make",
+      "destination": "/pages/make.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/pages/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/pages/terms.html"
+    },
+    {
       "source": "/fini-assets/:path*",
       "destination": "https://pub-af40a5ba16d9438ab2141f56ff0bbcfe.r2.dev/raw/temp_fini_upload/:path*"
     },
