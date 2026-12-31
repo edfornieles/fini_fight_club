@@ -142,5 +142,59 @@
    "Robot dinosaur tariff lawsuit: only one source read",
    "Spanish price and tax stories: no line good enough"
   ]
+ },
+ {
+  "day": "2026-12-31",
+  "kept": [
+   {
+    "id": "samepay",
+    "headline": "New York's minimum wage was meant to rise every year. It's frozen for January 2027",
+    "sources": [
+     "https://governor.ny.gov/new-york-state-minimum-wage-2027",
+     "https://abc7ny.com/story/ny-minimum-wage-frozen-nj-ct-workers-get-raises/20204793/"
+    ],
+    "dropped": [
+     "new year, same pay",
+     "my raise is in another state",
+     "happy new freeze",
+     "the only thing going up is me",
+     "resolution: be paid"
+    ]
+   },
+   {
+    "id": "aidothis",
+    "headline": "Meta's AI chief said sorry for how he talked about humans at a private event, where he said AI would be better at building businesses",
+    "sources": [
+     "https://www.spokesman.com/stories/2026/dec/30/meta-ai-chief-apologizes-for-totally-dumb-remarks-/",
+     "https://www.euronews.com/2026/12/30/metas-ai-chief-apologises-for-offensive-remarks-at-private-event"
+    ],
+    "dropped": [
+     "obsolete and thriving",
+     "better at business, worse at parties",
+     "human error (proud of it)",
+     "replace me. I dare you"
+    ]
+   },
+   {
+    "id": "unreachable",
+    "headline": "Less screen time is a record New Year's wish in Germany: 45% want it, and more among the young",
+    "sources": [
+     "https://www.t-online.de/leben/aktuelles/id_101594198/stress-familie-gesundheit-das-sind-die-haeufigsten-vorsaetze-fuer-2027.html",
+     "https://www.newsworm.de/news/new-years-resolutions-2027-less-stress-tops-the-list-in-germany"
+    ],
+    "dropped": [
+     "new year, no phone, who dis",
+     "seen it. not sorry",
+     "log off, comrade",
+     "resolution: less. of everything"
+    ]
+   }
+  ],
+  "passed": [
+   "Gucci owner's boss on milking top clients: the word has a sexual meaning too",
+   "Man parachuting off Pisa: a private person",
+   "Family bot buying five bunches of bananas: one source, private people",
+   "US strikes on Cuba: victims"
+  ]
  }
 ]
