@@ -5,17 +5,24 @@ import { createRoot } from "react-dom/client";
 import { useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
-  type AnimationAction, type AnimationClip, AnimationMixer, CanvasTexture, Color, DataTexture, DepthTexture, DoubleSide, type Group, HalfFloatType, type Material, type Mesh, MeshBasicMaterial, MeshNormalMaterial, MeshToonMaterial, NearestFilter, NoToneMapping,
-  type Object3D, OrthographicCamera, type PerspectiveCamera, PlaneGeometry, Mesh as ThreeMesh, Quaternion, RedFormat, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3, Matrix4, BufferGeometry, Float32BufferAttribute, Shape, CylinderGeometry, type SkinnedMesh, WebGLRenderTarget, type DirectionalLight, type HemisphereLight, type Texture, LinearFilter, PCFSoftShadowMap, ExtrudeGeometry, RepeatWrapping,
-} from "three";
+  BoxGeometry, type AnimationAction, type AnimationClip, AnimationMixer, CanvasTexture, Color, DataTexture, DepthTexture, DoubleSide, type Group, HalfFloatType, type Material, type Mesh, MeshBasicMaterial, MeshNormalMaterial, MeshToonMaterial, NearestFilter, NoToneMapping,
+  type Object3D, OrthographicCamera, type PerspectiveCamera, PlaneGeometry, Mesh as ThreeMesh, Quaternion, RedFormat, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3, Matrix4, BufferGeometry, Float32BufferAttribute, Shape, CylinderGeometry, type SkinnedMesh, WebGLRenderTarget, type DirectionalLight, type HemisphereLight, type Texture, LinearFilter, PCFSoftShadowMap, LinearMipmapLinearFilter, ExtrudeGeometry, RepeatWrapping,
+  TorusGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FiniModel } from "../../../src/components/three/FiniModel";
 import { applyExpression, type FaceExpression } from "../../../src/lib/finiFaceMood";
+import { TWO } from "./shots2";
+import { LETTERS } from "./shots3";
+import { LETTERS2 } from "./shots4";
 import { FACE_EXPRESSIONS } from "../../../src/lib/faceExpressions";
 import { CAST, type Part, type Place, type Prop, SHOTS as STORY, type Thing, type V3, type Who } from "./shots";
 
-const SHOTS = STORY;
-const NIGHT = new Set<Place>(["tower", "dinner", "study"]);
+const SHOTS = location.search.includes("ep=4") ? LETTERS2 : location.search.includes("ep=3") ? LETTERS : location.search.includes("ep=2") ? TWO : STORY;
+/** With ?solid on the address: the same story as soft, rounded 3D, without ink or paint. */
+const SOLID = location.search.includes("solid");
+/** ?look=clay: modelling clay on a small set. ?look=anime: thin lines on flat colour, in front of a watercolour. */
+const LOOK = new URLSearchParams(location.search).get("look") ?? "", CLAY = LOOK === "clay", ANIME = LOOK === "anime";
+const NIGHT = new Set<Place>(["tower", "dinner", "study", "kitchen"]);
 
 /** What the masked one wears is made here; see Actor. */
 const now = { shot: 0, t: 0 }, shot = () => SHOTS[now.shot];
@@ -23,31 +30,74 @@ const ease = (a: number, b: number, t: number) => { const u = Math.min(1, Math.m
 const mix = (a: V3, b: V3 | undefined, u: number): V3 => (b ? [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u] : a);
 
 // ---- The paint: two flat tones
-const steps = (() => { const n = 128, d = new Uint8Array(n), up = (a: number, b: number, x: number) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; d[i] = 255 * (0.3 + 0.2 * up(-0.7, 0, x) + 0.32 * up(0.02, 0.1, x) + 0.18 * up(0.45, 0.95, x)); } const t = new DataTexture(d, n, 1, RedFormat); t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return t; })();
+const steps = (() => { const n = 128, d = new Uint8Array(n), up = (a: number, b: number, x: number) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; d[i] = CLAY ? 255 * (0.16 + 0.84 * up(-0.35, 1.0, x)) : ANIME ? 255 * (0.42 + 0.5 * up(0.0, 0.09, x) + 0.08 * up(0.5, 0.95, x)) : SOLID ? 255 * (0.34 + 0.66 * up(-0.55, 1.15, x)) : 255 * (0.3 + 0.2 * up(-0.7, 0, x) + 0.32 * up(0.02, 0.1, x) + 0.18 * up(0.45, 0.95, x)); } const t = new DataTexture(d, n, 1, RedFormat); t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return t; })();
 /** Light that creeps round the edge, and a soft shine on top: this is what makes a drawing feel round. */
 const glow = { value: new Color("#ffffff") };
 const ROUND = `#include <opaque_fragment>
   vec3 nn = normalize(normal), vv = normalize(vViewPosition); float edge = pow(1. - clamp(dot(nn, vv), 0., 1.), 2.6), up1 = smoothstep(-.2, .9, nn.y + nn.x * .35);
-  gl_FragColor.rgb += (gl_FragColor.rgb * .7 + .1) * glowing * smoothstep(.28, .5, edge) * up1;`;
+  gl_FragColor.rgb += (gl_FragColor.rgb * .7 + .1) * glowing * smoothstep(.28, .5, edge) * up1 * ${LOOK ? "float(OWN)" : "1."};`;
 /** Turns a green blazer midnight blue, and its badge gold. */
 const DYE = `
     { vec3 q = diffuseColor.rgb; float leaf = smoothstep(1.25, 1.7, q.g / (max(q.r, q.b) + .004)), badge = smoothstep(1.5, 2.2, min(q.g, q.b) / (q.r + .004)) * (1. - leaf); q = mix(q, vec3(.055, .07, .34) * (.35 + 1.9 * q.g), leaf); diffuseColor.rgb = mix(q, vec3(1., .62, .08), badge); }`;
-const DYED = new Set<Who>(["rival", "rivalB", "rivalC"]);
-function flat(color: Color | string, map: Texture | null = null, bump = 1.08, lift = 1, dye = false) {
+/** Dents, tool marks and fingerprints; and sun that comes through a window with leaves outside it. */
+const sunny = { value: 0 }, boil = { value: 0 };
+const HAND = `
+  varying vec3 vRest, vWorldP; uniform float sunny, boil;
+  float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float clayed(vec3 p) {
+    float big = n3(p * 5.) * .02 + n3(p * 11. + boil) * .012, strokes = smoothstep(.45, .8, n3(p * vec3(9., 30., 9.) + n3(p * 6.) * 3.)) * .005, grain = n3(p * 60.) * .0016;
+    vec3 c = floor(p * 3.3), f = fract(p * 3.3) - .5 - (vec3(h3(c + 3.), h3(c + 5.), h3(c + 9.)) - .5) * .3; float d = length(f), print = h3(c + 1.) > .45 ? (1. - smoothstep(.2, .34, d)) * (sin(length(f * vec3(1., 1.5, 1.)) * 95.) * .0011 - .009 * (1. - d * 3.)) : 0.;
+    return big + strokes + grain + print;
+  }
+  vec3 pressed(vec3 at, vec3 n, float h) { vec3 sx = dFdx(at), sy = dFdy(at), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(det) * n - g); }
+  float window1(vec3 p, vec3 l) {
+    if (sunny > 1.5) { vec3 q = p + l * 5.; return mix(1., smoothstep(.36, .5, n3(vec3(q.xz * .9, 1. + boil * .02)) * .6 + n3(vec3(q.xz * 3., 4.)) * .4), .7); }
+    if (p.x < -2.72) return .1;
+    float far = clamp((-2.75 - p.x) / min(l.x, -.05), 0., 30.); vec3 q = p + l * far; float s = .05 + .012 * far, z = mod(q.z + .35, 2.7), y = q.y - 1.0;
+    float pane = smoothstep(0., s, z) * smoothstep(2.2 + s, 2.2, z) * smoothstep(0., s, y) * (1. - smoothstep(s * .3, s, .06 - abs(z - 1.1) + s * .3)) * (1. - smoothstep(s * .3, s, .06 - abs(mod(y, 1.5) - .75) + s * .3));
+    float leaf = smoothstep(.38, .52, n3(vec3(q.yz * 1.7, 1. + boil * .02)) * .6 + n3(vec3(q.yz * 5.5, 4.)) * .4);
+    return pane * mix(1., leaf, .75);
+  }\n`;
+const LIT = CLAY || ANIME ? `
+  { vec3 toSun = inverseTransformDirection(directionalLights[0].direction, viewMatrix); float w1 = mix(1., ${CLAY ? ".34 + .85" : ".36 + .98"} * window1(vWorldP, toSun), min(sunny, 1.) * (own > .5 ? .4 : 1.)); reflectedLight.directDiffuse *= w1;
+  ${CLAY ? "vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition)); reflectedLight.directDiffuse += vec3(1., .93, .82) * (pow(max(dot(normal, hv), 0.), 18.) * .10 + pow(max(dot(normal, hv), 0.), 90.) * .10) * w1;" : ""} }` : "";
+function handmade(s: { uniforms: Record<string, { value: unknown }>; vertexShader: string; fragmentShader: string }) {
+  if (!CLAY && !ANIME) return;
+  s.uniforms.sunny = sunny; s.uniforms.boil = boil;
+  s.vertexShader = "varying vec3 vRest, vWorldP;\n" + s.vertexShader.replace("#include <project_vertex>", `
+    #ifdef USE_SKINNING
+    vRest = position;
+    #else
+    vRest = position + floor(modelMatrix[3].xyz * 2.);
+    #endif
+    vWorldP = (modelMatrix * vec4(transformed, 1.)).xyz;
+    #ifndef USE_SKINNING
+    { vec3 q = vWorldP * 5.; transformed += objectNormal * (sin(q.x + 1.3 * q.y) * sin(q.y * 1.7 + q.z) * sin(q.z * 1.1 + q.x * .6)) * ${CLAY ? ".022" : ".01"}; }
+    #endif
+    #include <project_vertex>`);
+  s.fragmentShader = HAND + s.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+    float own = float(OWN); ${CLAY ? "normal = pressed(-vViewPosition, normal, clayed(vRest) * (own > .5 ? .5 : 1.15));" : "if (own < .5) { float wash = n3(vWorldP * 2.3) * .5 + n3(vWorldP * 7.) * .3 + n3(vWorldP * 21.) * .2; diffuseColor.rgb *= mix(vec3(.80, .72, .84), vec3(1.14, 1.1, 1.0), smoothstep(.25, .75, wash)); }"}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + LIT);
+}
+/** Softer, sunnier colours for the places. */
+const WARM: Record<string, string> = { "#ffd98f": "#f6dc9c", "#e8875a": "#e39a6c", "#27a59b": "#5d9a72", "#2bb3a4": "#6aa67a", "#e85d4a": "#c96a4c", "#ffc13b": "#e3b45a", "#7a4fc0": "#7d6a9a", "#4b2a86": "#6b4a3c", "#ff9c7a": "#eeb184", "#ffb98a": "#f3c595", "#e8604c": "#d2694a", "#b56ac0": "#c08a68", "#2a1a50": "#4a3634" };
+const DYED = new Set<Who>(["rival"]);
+function flat(color: Color | string, map: Texture | null = null, bump = 1.08, lift = 1, dye = false, skin = false) {
   const m = new MeshToonMaterial({ color, map, gradientMap: steps });
+  m.defines = { ...m.defines, OWN: bump === 1.12 || skin ? 1 : 0 };
   m.onBeforeCompile = (s) => {
-    s.uniforms.glowing = glow;
+    s.uniforms.glowing = glow; handmade(s);
     s.fragmentShader = "uniform vec3 glowing;\n" + s.fragmentShader.replace("#include <opaque_fragment>", ROUND).replace("#include <map_fragment>", `#include <map_fragment>
     float grey = dot(diffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor.rgb = pow(clamp(mix(vec3(grey), diffuseColor.rgb, ${bump.toFixed(2)}), 0., 1.), vec3(${lift.toFixed(2)}));${dye ? DYE : ""}`);
   };
-  m.customProgramCacheKey = () => `${bump} ${lift} ${dye}`;
+  m.customProgramCacheKey = () => `${bump} ${lift} ${dye} ${skin}`;
   return m;
 }
 /** Fur comes out of the model files deeper than the characters really look: this lifts it to their own colour. */
-function fur(m: Material) { const f = flat("#fff", null, 1.12, 0.66, m.userData.dye); m.onBeforeCompile = f.onBeforeCompile; m.customProgramCacheKey = f.customProgramCacheKey; m.needsUpdate = true; }
+function fur(m: Material) { const f = flat("#fff", null, 1.12, 0.66, m.userData.dye); m.defines = { ...m.defines, OWN: 1 }; m.onBeforeCompile = f.onBeforeCompile; m.customProgramCacheKey = f.customProgramCacheKey; m.needsUpdate = true; }
 /** Every painted thing gets a number, so that ink runs where one thing meets another. */
 let count = 0; const ids = new WeakMap<Object3D, MeshBasicMaterial>();
-const idOf = (o: Object3D) => { let m = ids.get(o); if (!m) { count++; m = new MeshBasicMaterial({ color: new Color(((count * 37) % 200 + 40) / 255, ((count * 83) % 200 + 40) / 255, ((count * 131) % 200 + 40) / 255), side: DoubleSide, toneMapped: false }); ids.set(o, m); } return m; };
+const idOf = (o: Object3D) => { let m = ids.get(o); if (!m) { count++; let own = false; for (let q: Object3D | null = o; q; q = q.parent) own ||= !!q.userData.own; m = new MeshBasicMaterial({ color: new Color(((count * 37) % 200 + 40) / 255, ((count * 83) % 200 + 40) / 255, (LOOK ? (own ? 255 : (count * 131) % 180 + 20) : (count * 131) % 200 + 40) / 255), side: DoubleSide, toneMapped: false }); ids.set(o, m); } return m; };
 
 // ---- Moving bones, as in ../season/film.tsx
 const a = new Vector3(), b = new Vector3(), turn = new Quaternion(), world = new Quaternion(), above = new Quaternion(), none = new Quaternion(), spin = new Quaternion();
@@ -66,6 +116,7 @@ function lean(bone: Object3D, axis: V3, by: number) {
 // ---- The disguise, in a character's own measure: 1 is as tall as they are.
 const CLOAK = new CylinderGeometry(0.235, 0.38, 0.42, 48, 10, true, 0.05, Math.PI * 2 - 0.1).translate(0, 0.27, 0), STILL = CLOAK.attributes.position.array.slice();
 const CLOTH = Object.assign(flat("#3b2bb0"), { side: DoubleSide });
+const GOWN = new CylinderGeometry(0.2, 0.36, 0.42, 48, 6, true, 0.55, Math.PI * 2 - 1.1).translate(0, 0.265, -0.01), BLACK = Object.assign(flat("#2b2440"), { side: DoubleSide });
 /** The wind comes from behind them and over the roof. */
 function billow(m: Mesh, t: number) {
   const p = m.geometry.attributes.position;
@@ -88,6 +139,22 @@ function join(r: Object3D) {
   for (let i = 0; i < p.count; i += 3) some.push(new Vector3().fromBufferAttribute(p, i));
   r.traverse((o) => { const m = o as Mesh; if (!m.isMesh || m === f) return; const q = m.geometry.attributes.position; let near = 0; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); if (some.some((s) => s.distanceToSquared(v) < 0.0009)) near++; } if (near > best) { best = near; ids.set(f, idOf(m)); coat = m; } });
   fur(f.material as Material); if (coat) fur(coat.material as Material);
+}
+/** Round glasses on the front of the head, with arms back to the ears. */
+function spectacles(r: Object3D, kit: Group) {
+  const f = plate(r), p = f.geometry.attributes.position, uv = f.geometry.attributes.uv, front: Vector3[] = [], band = FACE_EXPRESSIONS.bands.eyes, rim = flat("#2a1a30"), glass = new MeshBasicMaterial({ color: "#dff4ff", transparent: true, opacity: 0.1, depthWrite: false });
+  let eyes = 0, much = 0;
+  for (let i = 0; i < p.count; i++) { const v = new Vector3().fromBufferAttribute(p, i), k = Math.exp(-(((uv.getY(i) * 512 - (band[1] + band[3] / 2)) / 14) ** 2)); front.push(v); eyes += v.y * k; much += k; }
+  eyes /= much;
+  const across = (x: number) => { let s = 0, w = 0; for (const v of front) { const k = Math.exp(-((v.x - x) ** 2 + (v.y - eyes) ** 2) / 0.0022); s += v.z * k; w += k; } return w > 1e-9 ? s / w : 0.2; };
+  const put = (geo: BufferGeometry, mat: Material, at: V3, turn: V3 = [0, 0, 0]) => { const m = new ThreeMesh(geo, mat); m.position.set(...at); m.rotation.set(...turn); m.frustumCulled = false; kit.add(m); };
+  const x = 0.186, z = across(x) + 0.075, out = Math.atan2(across(0.1) - across(0.27), 0.17), mid = across(0) + 0.085;
+  for (const k of [-1, 1]) {
+    put(new TorusGeometry(0.118, 0.016, 12, 40), rim, [k * x, eyes, z], [0, k * out * 0.8, 0]); put(new CylinderGeometry(0.112, 0.112, 0.004, 32), glass, [k * x, eyes, z], [Math.PI / 2, 0, -k * out * 0.8]);
+    put(new CylinderGeometry(0.013, 0.013, 0.34, 8), rim, [k * 0.345, eyes + 0.02, z - 0.2], [Math.PI / 2, 0, k * 0.22]);
+  }
+  put(new CylinderGeometry(0.015, 0.015, 0.15, 8), rim, [0, eyes + 0.03, Math.max(mid, z + 0.01)], [0, 0, Math.PI / 2]);
+  return new Matrix4().copy(f.skeleton.boneInverses[f.skeleton.bones.findIndex((b) => b.name === "Fin_Bone_Head")]).multiply(f.bindMatrix);
 }
 /** Lays a mask on the front of the head and sets a hat on it, in the pose the model was made in. Gives back where that is from the head bone. */
 function dress(r: Object3D, kit: Group) {
@@ -147,7 +214,7 @@ function Actor({ who }: { who: Who }) {
       r.traverse((o) => {
         const m = o as Mesh; if (!m.isMesh) return;
         m.frustumCulled = false; m.castShadow = true;
-        const paint = (x: Material) => { const c = x as MeshToonMaterial; return Object.assign(flat(c.color ?? "#fff", c.map ?? null, 1.08, 1, DYED.has(who)), { userData: { dye: DYED.has(who) }, name: x.name, transparent: x.transparent, alphaTest: x.transparent ? 0.4 : x.alphaTest, side: x.side }); };
+        const paint = (x: Material) => { const c = x as MeshToonMaterial; return Object.assign(flat(c.color ?? "#fff", c.map ?? null, 1.08, 1, DYED.has(who), true), { userData: { dye: DYED.has(who) }, name: x.name, transparent: x.transparent, alphaTest: x.transparent ? 0.4 : x.alphaTest, side: x.side }); };
         m.material = Array.isArray(m.material) ? m.material.map(paint) : paint(m.material);
       });
       if (who === "bongo") unpack(r);
@@ -155,6 +222,7 @@ function Actor({ who }: { who: Who }) {
     }
     const bent = (r.userData.bent ??= new Map()) as Map<Object3D, Quaternion>, keep = (o: Object3D) => { bent.set(o, o.quaternion.clone()); return o; };
     bent.forEach((q, o) => o.quaternion.copy(q)); bent.clear();
+    if (who.startsWith("head") && !rest.current && r.getObjectByName("Fin_Bone_Head")) rest.current = spectacles(r, kit.current!);
     if (who === "scout" && !rest.current && r.getObjectByName("Fin_Bone_Head")) { rest.current = dress(r, kit.current!); cloak.current!.scale.setScalar(kit.current!.userData.tall); }
     const { mixer, moves } = player.current, go = p.go ?? [0, s.long];
     for (const n of names) { const m = moves[n]; m.weight = n === (p.clip ?? IDLE) ? 1 : 0; m.time = ((p.from ?? 0) + t * (p.speed ?? 1)) % m.getClip().duration; }
@@ -163,7 +231,7 @@ function Actor({ who }: { who: Who }) {
     const spot = mix(p.at, p.to, p.clip ? t / s.long : u), way0 = p.turnTo ? p.turn + (p.turnTo[0] - p.turn) * ease(p.turnTo[1], p.turnTo[2], t) : p.turn;
     g.current!.position.set(spot[0], spot[1] + (p.hop ?? 0) * Math.sin(Math.PI * u), spot[2]);
     g.current!.rotation.set(p.lean ?? 0, way0, (p.tip ?? 0) + (p.sway ?? 0) * Math.sin(t * 5), "YXZ");
-    g.current!.scale.set(1, says ? 1.025 : 1, 1);
+    g.current!.scale.set(1, says ? 1.025 : 1, 1).multiplyScalar(p.tall ?? 1);
     g.current!.updateMatrixWorld(true);
     const head = r.getObjectByName("Fin_Bone_Head"), cos = Math.cos(way0), sin = Math.sin(way0);
     if (head) {
@@ -185,7 +253,7 @@ function Actor({ who }: { who: Who }) {
     held.current!.children.forEach((c) => { c.visible = c.name === has?.it; });
     if (has) { held.current!.position.copy(g.current!.worldToLocal(HANDS[who]![has.side].clone())); held.current!.rotation.set(...(has.turn ?? [0, 0, 0]) as V3); held.current!.scale.setScalar(has.big ?? 1); }
     if (kit.current && rest.current && head) {
-      kit.current.visible = cloak.current!.visible = !!p.masked; kit.current.children.forEach((c, i) => { c.visible = i < 2 || t < (p.hatless ?? 99); });
+      if (cloak.current) { kit.current.visible = cloak.current.visible = !!p.masked; kit.current.children.forEach((c, i) => { c.visible = i < 2 || t < (p.hatless ?? 99); }); }
       head.updateWorldMatrix(true, false);
       kit.current.matrix.copy(g.current!.matrixWorld).invert().multiply(head.matrixWorld).multiply(rest.current); kit.current.matrixWorldNeedsUpdate = true;
       if (p.masked) billow(cloak.current!, went());
@@ -196,9 +264,9 @@ function Actor({ who }: { who: Who }) {
     const key = `${f.eyes}.${f.mouth}.${f.brows}`;
     if (r.userData.shown !== key && applyExpression(r, f)) { r.userData.shown = key; plate(r).material = Object.assign(plate(r).material as Material, { }); fur(plate(r).material as Material); }
   });
-  return <group ref={g}><FiniModel tokenId={CAST[who]} mood="happy" clip="fin_happy_idle" timeScale={0} compact rigRef={rig} />
-    <group ref={held}>{(["hat", "daisy", "mask", "envelope", "sandwich", "tray", "phone", "frame", "purse"] as const).map((k) => { const It = THINGS[k]; return <group key={k} name={k} visible={false}><It /></group>; })}</group>
-    {who === "scout" && <><mesh ref={cloak} geometry={CLOAK} material={CLOTH} castShadow frustumCulled={false} /><group ref={kit} matrixAutoUpdate={false} /></>}</group>;
+  return <group ref={g} userData={{ own: true }}><FiniModel tokenId={CAST[who]} mood="happy" clip="fin_happy_idle" timeScale={0} compact rigRef={rig} />
+    <group ref={held}>{(["hat", "daisy", "mask", "envelope", "sandwich", "tray", "phone", "frame", "purse", "key", "letter", "ink", "coin", "quill"] as const).map((k) => { const It = THINGS[k]; return <group key={k} name={k} visible={false}><It /></group>; })}</group>
+    {who === "scout" && <><mesh ref={cloak} geometry={CLOAK} material={CLOTH} castShadow frustumCulled={false} /><group ref={kit} matrixAutoUpdate={false} /></>}{who.startsWith("head") && <><group ref={kit} matrixAutoUpdate={false} />{who === "head" && <mesh geometry={GOWN} material={BLACK} scale={1.45} castShadow frustumCulled={false} />}</>}</group>;
 }
 
 // ---- Places, all of them solid
@@ -223,10 +291,27 @@ const windows = (wall: string, seed: number) => picture(512, 1024, (g, r) => {
   for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const on = r() > 0.45, q = x * 128 + 34 + (r() - 0.5) * 12, w = y * 128 + 26 + (r() - 0.5) * 12; g.fillStyle = on ? (r() > 0.3 ? "#ffd766" : "#ff9f5a") : "#1a1048"; g.beginPath(); g.moveTo(q + 3, w + 76); g.lineTo(q, w + 14); g.quadraticCurveTo(q + 30, w - 14, q + 60, w + 10); g.lineTo(q + 58, w + 78); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 7; g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(q + 30, w); g.lineTo(q + 31, w + 76); g.moveTo(q, w + 40); g.lineTo(q + 60, w + 38); g.stroke(); }
 });
 const HOUSES = ["#4a2f9e", "#6a35a8", "#35268a", "#7d3f9a"].map((c, i) => flat("#fff", windows(c, i * 31 + 5))), ROOFS = ["#c23a6a", "#2f5fb0", "#8a2f8a", "#e0605a"].map((c) => flat("#fff", gouache(c)));
-const m = (c: string) => { let t = mats.get(c); if (!t) mats.set(c, (t = flat("#fff", gouache(c)))); return t; }, mats = new Map<string, MeshToonMaterial>();
+const m = (c: string) => { let t = mats.get(c); if (!t) mats.set(c, (t = LOOK ? flat(WARM[c] ?? c) : SOLID ? flat(c) : flat("#fff", gouache(c)))); return t; }, mats = new Map<string, MeshToonMaterial>();
+/** A soft box with points all over it, so that it can be a little lumpy. */
+function lump(size: V3, r: number) {
+  const list = size.map((l) => { const n = Math.min(12, Math.max(1, Math.ceil((l - 2 * r) / 0.3))), h = l / 2, o = [-h, -h + r * 0.3, -h + r]; for (let i = 1; i < n; i++) o.push(-h + r + (l - 2 * r) * i / n); return [...o, h - r, h - r * 0.3, h]; });
+  const seg = list.map((o) => o.length - 1), g = new BoxGeometry(1, 1, 1, seg[0], seg[1], seg[2]), p = g.attributes.position, nm = g.attributes.normal, v = new Vector3(), q = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const at = [p.getX(i), p.getY(i), p.getZ(i)].map((x, k) => list[k][Math.round((x + 0.5) * seg[k])]); v.set(at[0], at[1], at[2]); q.set(...at.map((x, k) => Math.min(size[k] / 2 - r, Math.max(r - size[k] / 2, x))) as V3);
+    v.sub(q).normalize(); nm.setXYZ(i, v.x, v.y, v.z); p.setXYZ(i, q.x + v.x * r, q.y + v.y * r, q.z + v.z * r);
+  }
+  return g;
+}
+const OUTSIDE = picture(512, 512, (g, r) => {
+  const k = g.createLinearGradient(0, 0, 0, 512); k.addColorStop(0, "#6fb6e8"); k.addColorStop(1, "#fbe6bd"); g.fillStyle = k; g.fillRect(0, 0, 512, 512);
+  const blob = (c: string, x: number, y: number, s: number, n: number, a1: number) => { g.fillStyle = c; for (let i = 0; i < n; i++) { g.globalAlpha = a1; g.beginPath(); g.ellipse(x + (r() - 0.5) * s * 2, y + (r() - 0.5) * s * 0.7, s * (0.15 + r() * 0.28), s * (0.12 + r() * 0.2), 0, 0, 7); g.fill(); } g.globalAlpha = 1; };
+  blob("#fffaf0", 330, 150, 130, 34, 0.5); blob("#fff3dc", 120, 230, 90, 22, 0.5); blob("#4f7f4a", 60, 400, 130, 60, 0.6); blob("#86a853", 110, 380, 120, 50, 0.5); blob("#d9c06a", 90, 350, 100, 26, 0.45); blob("#5f8f50", 440, 470, 110, 40, 0.6);
+});
+/** Soft light hanging in the air. */
+const RAY = picture(256, 256, (g) => { const d = g.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const u = x / 255, v = y / 255, i = (y * 256 + x) * 4; d.data[i] = 255; d.data[i + 1] = 236; d.data[i + 2] = 190; d.data[i + 3] = 255 * Math.sin(Math.PI * u) ** 2 * (0.65 + 0.35 * Math.sin(u * 19)) * Math.sin(Math.PI * v) ** 0.7; } g.putImageData(d, 0, 0); });
 /** A box with soft corners, the way a hand draws one. */
 const soft = new Map<string, BufferGeometry>();
-const rounded = (w: number, h: number, d: number, r: number) => { const k = [w, h, d, r].map((x) => x.toFixed(3)).join(); let g = soft.get(k); if (!g) { r = Math.min(r, w / 2.05, h / 2.05, d / 2.05); g = new RoundedBoxGeometry(w, h, d, 3, r); soft.set(k, g); } return g; };
+const rounded = (w: number, h: number, d: number, r: number) => { const k = [w, h, d, r].map((x) => x.toFixed(3)).join(); let g = soft.get(k); if (!g) { r = Math.min(CLAY ? r * 1.7 : r, w / 2.05, h / 2.05, d / 2.05); g = LOOK ? lump([w, h, d], r) : new RoundedBoxGeometry(w, h, d, 3, r); soft.set(k, g); } return g; };
 const Box = ({ at, size, c, turn = [0, 0, 0], glow, r = 0.04, quiet }: { at: V3; size: V3; c: string; turn?: V3; glow?: boolean; r?: number; quiet?: boolean }) => { const mt = useMemo(() => (glow ? new MeshBasicMaterial({ color: c, toneMapped: false }) : m(c)), [c, glow]); return <mesh position={at} rotation={turn} geometry={rounded(...size, r)} material={mt} castShadow={!glow && !quiet} receiveShadow={!glow} />; };
 const Tube = ({ at, r1, r2, h, c, turn = [0, 0, 0], n = 24, glow }: { at: V3; r1: number; r2: number; h: number; c: string; turn?: V3; n?: number; glow?: boolean }) => { const mt = useMemo(() => (glow ? new MeshBasicMaterial({ color: c, toneMapped: false }) : m(c)), [c, glow]); return <mesh position={at} rotation={turn} material={mt} castShadow={!glow} receiveShadow={!glow}><cylinderGeometry args={[r1, r2, h, n]} /></mesh>; };
 const Ball = ({ at, r, c, flatness = 1 }: { at: V3; r: number; c: string; flatness?: number }) => <mesh position={at} scale={[1, flatness, 1]} material={m(c)} castShadow receiveShadow><sphereGeometry args={[r, 32, 20]} /></mesh>;
@@ -290,18 +375,19 @@ function Hall() {
         : <><Box at={[s * 0.4, 0.2 + l.h / 2, 0]} size={[0.07, l.h - 0.16, 0.8]} c={l.c} r={0.03} />{[0, 1, 2].map((k) => <Box key={k} at={[s * 0.44, l.h - 0.12 - k * 0.13, 0]} size={[0.03, 0.045, 0.44]} c="#2a1a50" r={0.012} />)}<Box at={[s * 0.47, 1.12, 0.26]} size={[0.09, 0.24, 0.08]} c="#fff0c4" r={0.03} />{l.kind === 0 && <Box at={[s * 0.44, 1.35, -0.12]} size={[0.02, 0.3, 0.24]} c="#fff0c4" turn={[0.2, 0, 0]} r={0.008} />}</>}
     </group>; })}
     {Array.from({ length: 12 }, (_, i) => 4 - i * 3).map((z, i) => <group key={z} position={[bend(z), 0, z]}>
-      {[-1, 1].map((s) => <group key={s} position={[s * 3.05, 3.35, -1.5]} rotation-z={s * -0.07}><Box at={[0, 0, 0]} size={[0.3, 2.4, 3.05]} c={s > 0 ? "#ff9c7a" : "#ffb98a"} r={0.05} quiet />{i % 2 === 0 && s < 0 ? <><Box at={[0.14, 0.05, 0]} size={[0.14, 1.5, 1.9]} c="#4b2a86" r={0.06} /><Box at={[0.2, 0.05, 0]} size={[0.06, 1.25, 1.65]} c="#bfeaff" glow /><Box at={[0.24, 0.05, 0]} size={[0.06, 1.3, 0.09]} c="#4b2a86" /><Box at={[0.24, 0.05, 0]} size={[0.06, 0.09, 1.7]} c="#4b2a86" /></> : i % 2 === 0 ? <Box at={[-0.18, 0, 0]} size={[0.05, 1.2, 1.5]} c={["#ffc13b", "#27a59b", "#7a4fc0"][(i / 2) % 3]} turn={[0.06, 0, 0]} r={0.02} /> : null}</group>)}
+      {[-1, 1].map((s) => <group key={s} position={[s * 3.05, 3.35, -1.5]} rotation-z={s * -0.07}><Box at={[0, 0, 0]} size={[0.3, 2.4, 3.05]} c={s > 0 ? "#ff9c7a" : "#ffb98a"} r={0.05} quiet />{i % 2 === 0 && s < 0 ? <><Box at={[0.14, 0.05, 0]} size={[0.14, 1.5, 1.9]} c="#4b2a86" r={0.06} />{LOOK ? <mesh position={[0.235, 0.05, 0]} rotation-y={Math.PI / 2}><planeGeometry args={[1.65, 1.25]} /><meshBasicMaterial map={OUTSIDE} toneMapped={false} /></mesh> : <Box at={[0.2, 0.05, 0]} size={[0.06, 1.25, 1.65]} c="#bfeaff" glow />}<Box at={[0.24, 0.05, 0]} size={[0.06, 1.3, 0.09]} c="#4b2a86" /><Box at={[0.24, 0.05, 0]} size={[0.06, 0.09, 1.7]} c="#4b2a86" /></> : i % 2 === 0 ? <Box at={[-0.18, 0, 0]} size={[0.05, 1.2, 1.5]} c={["#ffc13b", "#27a59b", "#7a4fc0"][(i / 2) % 3]} turn={[0.06, 0, 0]} r={0.02} /> : null}</group>)}
       {/* Ribs, like the inside of something alive. */}
       {[-1, 1].map((s) => <Box key={s} at={[s * 2.72, 3.4, 0]} size={[0.42, 2.6, 0.34]} c="#e8604c" turn={[0, 0, s * 0.12]} r={0.12} quiet />)}<Box at={[0, 4.72, 0]} size={[5.9, 0.42, 0.4]} c="#e8604c" r={0.14} quiet /><Box at={[0, 4.95, -1.5]} size={[6.4, 0.2, 3.05]} c="#b56ac0" r={0.05} quiet />
+      {LOOK && [-1, 1].map((s) => <Box key={s} at={[s * 2.95, 4.62, -1.5]} size={[0.75, 0.62, 3.2]} c="#e8604c" r={0.06} quiet />)}
       <group position={[0, 0, -1.4]} rotation-z={Math.sin(i * 2.3) * 0.1}><Tube at={[0, 4.55, 0]} r1={0.025} r2={0.025} h={0.8} c="#2a1a50" n={8} /><Tube at={[0, 4.12, 0]} r1={0.14} r2={0.5} h={0.34} c="#27a59b" /><Ball3 /></group>
     </group>)}
-    <group ref={beams}>{[1.2, -4.8, -10.8].map((z) => <mesh key={z} position={[bend(z) - 0.6, 1.9, z - 1.4]} rotation-z={-0.72} userData={{ sky: true, clear: true }}><boxGeometry args={[0.02, 5.4, 1.5]} /><meshBasicMaterial color="#fff2b0" transparent opacity={0.1} depthWrite={false} side={DoubleSide} toneMapped={false} /></mesh>)}</group>
+    <group ref={beams}>{[1.2, -4.8, -10.8].map((z) => <mesh key={z} position={[bend(z) - 0.6, 1.9, z - 1.4]} rotation-z={-0.72} userData={{ sky: true, clear: true }}>{LOOK ? <planeGeometry args={[1.7, 6.2]} /> : <boxGeometry args={[0.02, 5.4, 1.5]} />}<meshBasicMaterial key={LOOK} map={LOOK ? RAY : null} color={LOOK ? "#fff" : "#fff2b0"} transparent opacity={LOOK ? 0.17 : 0.1} depthWrite={false} side={DoubleSide} toneMapped={false} /></mesh>)}</group>
     {/* The way out, full of light. */}
     <group position={[bend(-31), 0, -31]}><Box at={[0, 2.4, 0]} size={[7, 5, 0.3]} c="#ffb98a" /><Box at={[0, 1.7, 0.2]} size={[3, 3.4, 0.2]} c="#4b2a86" r={0.08} /><Box at={[0, 1.7, 0.32]} size={[2.6, 3, 0.1]} c="#fff6cc" glow /></group>
   </>);
 }
 const Ball3 = () => <mesh position={[0, 3.93, 0]} material={LAMP}><sphereGeometry args={[0.2, 18, 12]} /></mesh>;
-const pane = (c: string, x: number, y: number, z: number, w = 1.5, h = 2.3) => <group key={x} position={[x, y, z]}><Box at={[0, 0, 0]} size={[w + 0.3, h + 0.3, 0.16]} c="#4b2a86" r={0.1} /><Box at={[0, 0, 0.08]} size={[w, h, 0.06]} c={c} glow /><Box at={[0, 0, 0.13]} size={[0.09, h, 0.06]} c="#4b2a86" /><Box at={[0, 0.2, 0.13]} size={[w, 0.09, 0.06]} c="#4b2a86" /></group>;
+const pane = (c: string, x: number, y: number, z: number, w = 1.5, h = 2.3) => <group key={x} position={[x, y, z]}><Box at={[0, 0, 0]} size={[w + 0.3, h + 0.3, 0.16]} c="#4b2a86" r={0.1} />{LOOK && c === "#bfeaff" ? <mesh position={[0, 0, 0.115]}><planeGeometry args={[w, h]} /><meshBasicMaterial map={OUTSIDE} toneMapped={false} /></mesh> : <Box at={[0, 0, 0.08]} size={[w, h, 0.06]} c={c} glow />}<Box at={[0, 0, 0.13]} size={[0.09, h, 0.06]} c="#4b2a86" /><Box at={[0, 0.2, 0.13]} size={[w, 0.09, 0.06]} c="#4b2a86" /></group>;
 const planks = (c: string, d: string, z = 0) => <>{Array.from({ length: 13 }, (_, i) => <Box key={i} at={[(i - 6) * 0.86, -0.1, z]} size={[0.84, 0.2, 14]} c={i % 2 ? c : d} r={0.02} turn={[0, (i % 3 - 1) * 0.006, 0]} />)}</>;
 const Candle = ({ at }: { at: V3 }) => <group position={at}><Tube at={[0, 0.02, 0]} r1={0.1} r2={0.13} h={0.05} c="#ffc93c" /><Tube at={[0, 0.16, 0]} r1={0.035} r2={0.04} h={0.26} c="#fff0c4" n={12} /><mesh position={[0, 0.35, 0]} scale={[0.7, 1.5, 0.7]} material={LAMP}><sphereGeometry args={[0.05, 12, 10]} /></mesh></group>;
 /** Long tables, tall windows, flags. By night: candles and a gold cloth. */
@@ -318,12 +404,24 @@ function Dining({ night }: { night?: boolean }) {
   </>);
 }
 const Desk = ({ at, turn = 0 }: { at: V3; turn?: number }) => <group position={at} rotation-y={turn}><Box at={[0, 0.52, 0]} size={[0.98, 0.1, 0.55]} c="#ffc13b" r={0.05} /><Box at={[0, 0.4, 0]} size={[0.86, 0.14, 0.44]} c="#b35a3a" />{[-0.4, 0.4].map((x) => <Box key={x} at={[x, 0.2, 0]} size={[0.08, 0.42, 0.4]} c="#4b2a86" />)}</group>;
-function Class() {
+function Class({ late }: { late?: boolean }) {
   return (<>
     {planks("#d9905e", "#f2c07c")}<Box at={[0, 2.6, -3.6]} size={[10, 5.6, 0.3]} c="#7fc8b4" /><Box at={[0, 0.5, -3.4]} size={[10, 1, 0.12]} c="#e8604c" r={0.05} />
     <group position={[-0.1, 2.15, -3.38]} rotation-z={-0.025}><Box at={[0, 0, 0]} size={[3.7, 1.9, 0.12]} c="#b35a3a" r={0.08} /><Box at={[0, 0, 0.06]} size={[3.4, 1.62, 0.06]} c="#27584f" r={0.03} />{[0.42, 0.15, -0.14].map((y, i) => <Box key={y} at={[-0.5 + i * 0.12, y, 0.1]} size={[1.7 - i * 0.35, 0.045, 0.02]} c="#fff0c4" r={0.01} turn={[0, 0, 0.02 * (i - 1)]} />)}</group>
-    {pane("#fff2b0", 2.95, 2.4, -3.35, 1.1, 2)}{pane("#fff2b0", -3.05, 2.4, -3.35, 1.1, 2)}
+    {pane(late ? "#2b3f86" : "#fff2b0", 2.95, 2.4, -3.35, 1.1, 2)}{pane(late ? "#2b3f86" : "#fff2b0", -3.05, 2.4, -3.35, 1.1, 2)}
     <Desk at={[0.1, 0, -0.42]} turn={0.04} /><Desk at={[-1.3, 0, -0.3]} turn={-0.06} /><Desk at={[1.5, 0, -0.5]} turn={0.08} /><Desk at={[-1.5, 0, -2]} /><Desk at={[1.5, 0, -2]} />
+    <Desk at={[-0.4, 0, 0.32]} turn={0.05} />
+  </>);
+}
+/** A small kitchen at night: one window, a stove, a shelf of pans. */
+function Kitchen() {
+  return (<>
+    {planks("#a8603f", "#bd7650")}<Box at={[0, 2.6, -2.5]} size={[9, 5.6, 0.3]} c="#d99a5b" /><Box at={[0, 0.62, -2.3]} size={[9, 1.24, 0.12]} c="#9a5a3e" r={0.05} /><Box at={[0, 1.26, -2.24]} size={[9, 0.09, 0.2]} c="#7a4030" r={0.03} />
+    {pane("#2b3f86", -0.35, 2.25, -2.28, 1.0, 1.25)}<Box at={[-0.35, 2.25, -2.16]} size={[0.07, 1.25, 0.05]} c="#4b2a86" /><Box at={[-0.35, 2.25, -2.16]} size={[1.0, 0.07, 0.05]} c="#4b2a86" /><mesh position={[-0.1, 2.55, -2.17]} material={LAMP}><sphereGeometry args={[0.1, 18, 12]} /></mesh>
+    {[-1, 1].map((k) => <Box key={k} at={[-0.35 + k * 0.62, 2.2, -2.1]} size={[0.3, 1.6, 0.07]} c="#c8503f" r={0.06} turn={[0, 0, k * 0.05]} />)}
+    <group position={[1.35, 0, -1.85]}><Box at={[0, 0.48, 0]} size={[1.0, 0.96, 0.7]} c="#6a7fa8" r={0.06} /><Box at={[0, 0.98, 0]} size={[1.08, 0.08, 0.76]} c="#3b3f66" r={0.03} /><Box at={[0, 0.45, 0.36]} size={[0.62, 0.42, 0.04]} c="#ff9a3c" glow /><Tube at={[-0.2, 1.16, 0]} r1={0.2} r2={0.17} h={0.28} c="#e8604c" /><Box at={[-0.2, 1.32, 0]} size={[0.44, 0.04, 0.4]} c="#8a3a34" r={0.02} /></group>
+    <group position={[1.3, 2.25, -2.15]} rotation-z={-0.03}><Box at={[0, 0, 0]} size={[1.3, 0.08, 0.34]} c="#7a4030" />{[["#7fc8b4", -0.42], ["#ffc13b", -0.08], ["#e8604c", 0.28]].map(([c, x]) => <Tube key={c} at={[x as number, 0.17, 0]} r1={0.11} r2={0.09} h={0.24} c={c as string} />)}</group>
+    <group position={[-1.75, 1.5, -2.2]} rotation-z={0.06}><Box at={[0, 0.6, 0]} size={[0.62, 0.75, 0.05]} c="#7a4030" /><Box at={[0, 0.6, 0.03]} size={[0.5, 0.62, 0.03]} c="#ffe6c0" /><group position={[0, 0.58, 0.07]} scale={0.9}><Solid geo={HEART} c="#e8604c" /></group></group>
     <Desk at={[-0.4, 0, 0.32]} turn={0.05} />
   </>);
 }
@@ -345,12 +443,19 @@ function Show() {
   useFrame(() => { const t = tints[now.shot]; if (t) { (g.current!.children[0] as Mesh).material = t.sky; (g.current!.children[1] as Mesh).material = t.floor; } });
   return <group ref={g}><mesh position={[0, 1.4, -5]} userData={{ sky: true }}><planeGeometry args={[14, 14]} /></mesh><mesh position={[0, -0.1, -1]} geometry={rounded(12, 0.2, 9, 0.05)} receiveShadow /></group>;
 }
+/** Blossom drifting past. */
+function Petals() {
+  const g = useRef<Group>(null), { camera } = useThree(), all = useMemo(() => { const r = chance(5); return Array.from({ length: 16 }, () => [r(), r(), r(), r()]); }, []);
+  useFrame(() => { const day = !NIGHT.has(shot().place); g.current!.visible = day; if (!day) return; const t = went(), look = shot().look; g.current!.position.set((camera.position.x + look[0]) / 2, look[1], (camera.position.z + look[2]) / 2);
+    g.current!.children.forEach((c, i) => { const [x, y, z, k] = all[i], f = (y - t * (0.05 + k * 0.05) + 9) % 1; c.position.set(((x + t * 0.06 + Math.sin(t * 1.3 + k * 9) * 0.03) % 1 - 0.5) * 3.4, (f - 0.5) * 3, (z - 1) * 2.2 - 0.9); c.rotation.set(t * (1 + k) + k * 9, t * 1.4 + x * 9, k * 6); }); });
+  return <group ref={g}>{all.map((a1, i) => <mesh key={i} userData={{ sky: true, clear: true }} scale={[0.045, 0.028, 1]}><circleGeometry args={[1, 10]} /><meshBasicMaterial color={i % 3 ? "#ffc9c4" : "#ffe6d8"} side={DoubleSide} transparent opacity={0.85} toneMapped={false} /></mesh>)}</group>;
+}
 function Rain() {
   const g = useRef<Group>(null), drops = useMemo(() => { const r = chance(5); return Array.from({ length: 110 }, () => [r() * 5 - 2.5, r(), r() * 1.6 - 1.2]); }, []);
   useFrame(() => { const s = shot(); g.current!.visible = !!s.rain; g.current!.position.set(s.look[0], s.look[1] - 2.2, s.look[2] + (s.place === "tower" ? 1.4 : 0)); g.current!.children.forEach((d, i) => { const [x, y, z] = drops[i]; d.position.set(x, 5 - ((y * 5 + now.t * 7) % 5), z); }); });
   return <group ref={g}>{drops.map((_, i) => <mesh key={i} rotation-z={0.12} userData={{ sky: true }}><boxGeometry args={[0.014, 0.3, 0.014]} /><meshBasicMaterial color="#d6ecff" transparent opacity={0.75} toneMapped={false} /></mesh>)}</group>;
 }
-const SETS: Record<Place, () => React.JSX.Element> = { tower: () => <Tower />, hall: () => <Hall />, dining: () => <Dining />, dinner: () => <Dining night />, class: () => <Class />, study: () => <Class />, gates: () => <Gates />, show: () => <Show /> };
+const SETS: Record<Place, () => React.JSX.Element> = { tower: () => <Tower />, hall: () => <Hall />, dining: () => <Dining />, dinner: () => <Dining night />, class: () => <Class />, study: () => <Class late />, kitchen: () => <Kitchen />, gates: () => <Gates />, show: () => <Show /> };
 function Sets() {
   const refs = useRef<Partial<Record<Place, Group | null>>>({});
   useFrame(() => { for (const k in refs.current) refs.current[k as Place]!.visible = shot().place === k; });
@@ -359,6 +464,7 @@ function Sets() {
 const Badge = ({ map, size }: { map: Texture; size: number }) => <mesh userData={{ sky: true, clear: true }}><planeGeometry args={[size, size]} /><meshBasicMaterial map={map} transparent alphaTest={0.4} toneMapped={false} /></mesh>;
 const thick = (s: Shape, depth: number, bevel: number, curve = 0) => { const g = new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 20 }), p = g.attributes.position; g.translate(0, 0, -depth / 2); for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - curve * p.getX(i) ** 2); g.computeVertexNormals(); return g; };
 const LOOSE = (() => { const s = new Shape(), n = 40; for (let i = 0; i <= n; i++) { const x = -0.3 + 0.6 * i / n; s[i ? "lineTo" : "moveTo"](x, 0.1 + 0.025 * Math.cos(x * 18)); } for (let i = n; i >= 0; i--) { const x = -0.3 + 0.6 * i / n; s.lineTo(x, -0.1 - 0.02 * Math.cos(x * 18) + (Math.abs(x) < 0.06 ? 0.05 : 0)); } for (const k of [-1, 1]) { const h = new Shape(); h.absellipse(k * 0.145, 0, 0.062, 0.052, 0, Math.PI * 2, true, 0); s.holes.push(h); } return thick(s, 0.02, 0.012, 1.2); })();
+const BLOT = (() => { const s = new Shape(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, r = 0.13 + 0.022 * Math.sin(a * 3 + 1) + 0.014 * Math.sin(a * 7) + 0.07 * Math.exp(-Math.pow((a - 4.9) / 0.16, 2)); i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return thick(s, 0.02, 0.01); })();
 const HEART = (() => { const s = new Shape(); s.moveTo(0, -0.14); s.bezierCurveTo(-0.24, 0.03, -0.12, 0.2, 0, 0.08); s.bezierCurveTo(0.12, 0.2, 0.24, 0.03, 0, -0.14); return thick(s, 0.05, 0.035); })();
 const Solid = ({ geo, c, at }: { geo: BufferGeometry; c: string; at?: V3 }) => { const x = useMemo(() => Object.assign(flat(c), { side: DoubleSide, emissive: new Color(c), emissiveIntensity: 0.22 }), [c]); return <mesh geometry={geo} material={x} position={at} castShadow receiveShadow />; };
 const THINGS: Record<Thing, () => React.JSX.Element> = {
@@ -366,6 +472,16 @@ const THINGS: Record<Thing, () => React.JSX.Element> = {
   hat: () => <group position={[0, 0.02, 0.24]}><Tube at={[0, 0, 0]} r1={0.33} r2={0.36} h={0.045} c="#2c208c" n={48} /><Tube at={[0, 0.14, 0]} r1={0.17} r2={0.215} h={0.27} c="#3b2bb0" n={40} /><Tube at={[0, 0.05, 0]} r1={0.212} r2={0.222} h={0.06} c="#ffd25e" n={40} /></group>,
   // The stem runs through the paw; the flower nods over it.
   daisy: () => <group><Tube at={[0, 0.02, 0]} r1={0.02} r2={0.024} h={0.52} c="#3f9a4f" n={12} /><mesh position={[0.07, -0.1, 0]} rotation-z={-0.9} scale={[0.45, 1, 0.2]} material={m("#4fb35c")} castShadow><sphereGeometry args={[0.1, 14, 10]} /></mesh><group position={[0, 0.29, 0.01]} rotation-x={0.5}>{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <mesh key={i} position={[Math.cos(i * 0.785) * 0.105, Math.sin(i * 0.785) * 0.105, Math.sin(i * 2.1) * 0.012]} rotation-z={i * 0.785} scale={[1.25, 0.72, 0.34]} material={m("#fffaf0")} castShadow><sphereGeometry args={[0.062, 16, 12]} /></mesh>)}<mesh position-z={0.025} scale={[1, 1, 0.7]} material={m("#ffc13b")}><sphereGeometry args={[0.066, 18, 14]} /></mesh></group></group>,
+  drop: () => <group><Ball at={[0, 0, 0]} r={0.03} c="#1c1420" /><mesh position={[0, 0.035, 0]} material={m("#1c1420")}><coneGeometry args={[0.022, 0.06, 12]} /></mesh></group>,
+  sheet: () => <group position={[0, 0.14, 0.06]}><Box at={[0, 0, 0]} size={[0.4, 0.5, 0.014]} c="#fff6e4" r={0.006} /><group position={[0.13, -0.18, 0.012]} scale={0.3}><Solid geo={HEART} c="#ff9ab4" /></group></group>,
+  tear: () => <group><Ball at={[0, 0, 0]} r={0.035} c="#8fd3ff" /><mesh position={[0, 0.04, 0]} material={m("#8fd3ff")}><coneGeometry args={[0.026, 0.07, 12]} /></mesh></group>,
+  wet: () => <group position={[0, 0.14, 0.06]}><Box at={[0, 0, 0]} size={[0.4, 0.5, 0.014]} c="#fff6e4" r={0.006} />{[0.17, 0.11, 0.05, -0.01, -0.07].map((y, i) => <Box key={y} at={[-0.02 - (i === 4 ? 0.06 : 0), y, 0.01]} size={[i === 4 ? 0.16 : 0.28, 0.014, 0.008]} c="#2b2a8c" turn={[0, 0, 0.03 * (i % 2 ? 1 : -1)]} r={0.003} />)}<group position={[0.09, -0.16, 0.012]} scale={0.38}><Solid geo={HEART} c="#ff3f74" /></group><group position={[-0.04, 0.03, 0.012]} scale={0.62}><Solid geo={BLOT} c="#5a64c8" /></group></group>,
+  letter: () => <group position={[0, 0.14, 0.06]}><Box at={[0, 0, 0]} size={[0.4, 0.5, 0.014]} c="#fff6e4" r={0.006} />{[0.17, 0.11, 0.05, -0.01, -0.07].map((y, i) => <Box key={y} at={[-0.02 - (i === 4 ? 0.06 : 0), y, 0.01]} size={[i === 4 ? 0.16 : 0.28, 0.014, 0.008]} c="#2b2a8c" turn={[0, 0, 0.03 * (i % 2 ? 1 : -1)]} r={0.003} />)}<group position={[0.09, -0.16, 0.012]} scale={0.38}><Solid geo={HEART} c="#ff3f74" /></group></group>,
+  ink: () => <group>{([[0, 0.02, 0.03, 0.078], [0.03, -0.055, 0.045, 0.026], [-0.035, -0.04, 0.05, 0.03]] as const).map(([x, y, z, r], i) => <Ball key={i} at={[x, y, z]} r={r} c="#23207a" />)}</group>,
+  coin: () => <group position={[0, 0.1, 0.05]}><Tube at={[0, 0, 0]} r1={0.09} r2={0.09} h={0.03} c="#ffc93c" turn={[Math.PI / 2, 0, 0]} n={32} /><Tube at={[0, 0, 0.012]} r1={0.06} r2={0.06} h={0.02} c="#e3a52a" turn={[Math.PI / 2, 0, 0]} n={32} /></group>,
+  quill: () => <group rotation-z={0.25}><Tube at={[0, 0.2, 0]} r1={0.008} r2={0.012} h={0.5} c="#fff6e4" n={8} /><mesh position={[0.02, 0.32, 0]} rotation-z={-0.08} scale={[0.28, 1, 0.08]} material={m("#bfe0ff")}><sphereGeometry args={[0.2, 18, 12]} /></mesh></group>,
+  inkwell: () => <group><Tube at={[0, 0.06, 0]} r1={0.07} r2={0.09} h={0.12} c="#3a4a9a" /><Tube at={[0, 0.125, 0]} r1={0.05} r2={0.05} h={0.02} c="#23207a" /></group>,
+  jar: () => <group><Tube at={[0, 0.02, 0]} r1={0.16} r2={0.16} h={0.03} c="#9fd0e8" n={32} />{[[-0.05, 0.05, 0.03], [0.06, 0.05, -0.02], [0.0, 0.08, 0.05]].map(([x, y, z], i) => <Tube key={i} at={[x, y, z]} r1={0.065} r2={0.065} h={0.022} c="#ffc93c" turn={[0.15 * i, 0, 0.1]} />)}<mesh position={[0, 0.19, 0]} userData={{ sky: true, clear: true }}><cylinderGeometry args={[0.16, 0.16, 0.34, 32, 1, true]} /><meshBasicMaterial color="#e8f8ff" transparent opacity={0.16} side={DoubleSide} depthWrite={false} toneMapped={false} /></mesh><mesh position={[0, 0.36, 0]} rotation-x={Math.PI / 2} material={m("#9fd0e8")}><torusGeometry args={[0.16, 0.014, 10, 36]} /></mesh></group>,
   petal: () => <mesh scale={[1.3, 0.75, 0.28]} material={m("#fffaf0")} castShadow><sphereGeometry args={[0.066, 14, 10]} /></mesh>,
   mask: () => <Solid geo={LOOSE} c="#3a2a9a" at={[0.24, 0, 0]} />,
   envelope: () => <group position={[0, 0.06, 0.08]}><Box at={[0, 0, 0]} size={[0.5, 0.34, 0.04]} c="#ffc93c" r={0.02} /><Box at={[-0.12, 0.05, 0.03]} size={[0.3, 0.02, 0.015]} c="#a8681c" turn={[0, 0, -0.6]} r={0.007} /><Box at={[0.12, 0.05, 0.03]} size={[0.3, 0.02, 0.015]} c="#a8681c" turn={[0, 0, 0.6]} r={0.007} /><Ball at={[0, -0.03, 0.04]} r={0.045} c="#c23a3a" /></group>,
@@ -380,6 +496,7 @@ const THINGS: Record<Thing, () => React.JSX.Element> = {
   purse: () => <group position={[0, 0.02, 0.08]}><Ball at={[0, 0, 0]} r={0.16} c="#a8602f" flatness={0.9} /><Tube at={[0, 0.16, 0]} r1={0.1} r2={0.06} h={0.08} c="#8a4a2a" />{[[-0.05, 0.22, 0], [0.05, 0.23, 0.02], [0, 0.26, -0.02]].map(([x, y, z], i) => <Tube key={i} at={[x, y, z]} r1={0.06} r2={0.06} h={0.02} c="#ffc93c" turn={[1.2, 0, i - 1]} />)}</group>,
   snack: () => <group><Ball at={[0, 0.02, 0]} r={0.16} c="#e8604c" /><Tube at={[0, 0.2, 0]} r1={0.014} r2={0.02} h={0.1} c="#4b2a26" n={8} /><mesh position={[0.07, 0.22, 0]} rotation-z={-0.7} scale={[0.5, 1, 0.3]} material={m("#4fb35c")}><sphereGeometry args={[0.07, 12, 8]} /></mesh></group>,
   paper: () => <group>{[-1, 1].map((s) => <group key={s} position={[s * 0.32, -0.1, 0]} rotation-z={s * -0.42}><Box at={[0, 0, 0]} size={[0.74, 0.03, 0.75]} c="#fff6e4" r={0.012} glow />{[0, 1, 2, 3].map((i) => <Box key={i} at={[0, 0, 0.379]} size={[0.6 - i * 0.1, 0.01, 0.01]} c="#4b2a86" r={0.004} />)}</group>)}</group>,
+  key: () => <group rotation-z={0.5} position={[0, 0.1, 0.05]}><mesh position={[0, 0.27, 0]} material={m("#ffc93c")} castShadow><torusGeometry args={[0.12, 0.035, 12, 28]} /></mesh><Tube at={[0, -0.06, 0]} r1={0.033} r2={0.033} h={0.44} c="#ffc93c" n={14} /><Box at={[0.08, -0.22, 0]} size={[0.14, 0.05, 0.05]} c="#ffc93c" r={0.012} /><Box at={[0.07, -0.13, 0]} size={[0.11, 0.05, 0.05]} c="#ffc93c" r={0.012} /></group>,
   step: () => <Box at={[0, 0, 0]} size={[4.4, 0.3, 0.95]} c="#e8604c" r={0.05} />,
   glint: () => <Badge map={STAR} size={0.36} />,
   heart: () => <Solid geo={HEART} c="#ff3f74" />,
@@ -399,9 +516,10 @@ function Props() {
 function Lights() {
   const sky = useRef<HemisphereLight>(null), key = useRef<DirectionalLight>(null);
   useFrame(() => {
-    const s = shot(), k = key.current!, night = NIGHT.has(s.place), l = s.look, [x, y, z] = s.sun ?? [-3.5, 6, 3.5];
+    const s = shot(), k = key.current!, night = NIGHT.has(s.place), l = s.look, [x, y, z] = s.sun ?? (LOOK ? [-4, 6.6, 3.4] : [-3.5, 6, 3.5]);
     sky.current!.color.set(night ? "#8a80ff" : "#ffe9d0"); sky.current!.groundColor.set(night ? "#5a2f9a" : "#c06a90"); sky.current!.intensity = night ? 0.9 : 0.95;
     k.color.set(night ? "#ffe6b0" : "#fff0cc"); k.intensity = night ? 2.3 : 2.5; k.target.position.set(l[0], l[1], l[2]); k.target.updateMatrixWorld(); k.position.set(l[0] + x * 1.5, l[1] + y * 1.5, l[2] + z * 1.5); glow.value.set(night ? "#ffd27a" : "#fff0c0");
+    if (LOOK) { glow.value.multiplyScalar(CLAY ? 0.12 : 0.35); sunny.value = s.place === "hall" ? 1 : night ? 0 : 2; boil.value = CLAY ? Math.floor(now.t * 6) * 0.35 : now.t; if (!night) { sky.current!.color.set(CLAY ? "#ffe2c4" : "#f0d4e4"); sky.current!.groundColor.set(CLAY ? "#b06a58" : "#c98a90"); sky.current!.intensity = CLAY ? 1.35 : 1.75; k.color.set("#ffe0a8"); k.intensity = CLAY ? 3.6 : 3.1; } else if (s.place === "study" || s.place === "kitchen") { sky.current!.color.set("#6f7fd0"); sky.current!.groundColor.set("#5a3a70"); sky.current!.intensity = 0.95; k.color.set("#ffb765"); k.intensity = 2.5; } }
   });
   return <><hemisphereLight ref={sky} /><directionalLight ref={key} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.001} shadow-normalBias={0.09}><orthographicCamera attach="shadow-camera" args={[-5, 5, 5, -5, 0.1, 40]} /></directionalLight></>;
 }
@@ -428,26 +546,87 @@ float pen(vec2 p, float wide) {
 void main() {
   vec2 page = vUv * vec2(1., 1.7778); float d = far1(vUv);
   // A hand is never quite steady, and presses harder in some places than others.
+  #ifdef SOLID
+  vec2 shake = vec2(0.);
+  #else
   vec2 shake = vec2(cloud(page * 9. + seed * 1.7) - .5, cloud(page * 9. + 40. + seed * 2.3) - .5) * dot1 * thick * 2.6;
+  #endif
   float press = .45 + 1.25 * cloud(page * 6. + 11. + seed * .3), close = clamp(4.2 / d, .16, 1.5), wide = thick * close * press;
+  #ifdef SOLID
+  float ink = 0.;
+  #else
   float ink = smoothstep(1.6, 4.6, pen(vUv + shake, max(wide, thick * .16)));
+  #endif
   // Colour is laid on separately and doesn't quite meet the line.
+  #ifdef SOLID
+  vec3 c = vec3(0.); for (int i = 0; i < 4; i++) c += texture2D(paint, vUv + (vec2(mod(float(i), 2.), floor(float(i) / 2.)) - .5) * dot1 * .5).rgb * .25;
+  #else
   vec2 off = shake * .8 + dot1 * thick * vec2(.35, -.25); vec3 c = texture2D(paint, vUv + off).rgb;
+  #endif
   // Corners and gaps are darker.
   float shut = 0.; float reach = clamp(.42 / d, .004, .09);
   for (int i = 0; i < 16; i++) { float k = float(i) * 2.399963 + rnd(floor(vUv / dot1 / 3.)) * 6.; vec2 o = vec2(cos(k), sin(k) * .5625) * reach * sqrt((float(i) + .5) / 16.); float e = d - far1(vUv + o); shut += smoothstep(.02, .14, e) * (1. - smoothstep(.35, .9, e)); }
-  shut = smoothstep(.18, .75, shut / 16.); vec3 shade = mix(vec3(.42, .26, .55), vec3(.32, .25, .75), night); c *= mix(vec3(1.), shade, shut * .8);
+  shut = smoothstep(.18, .75, shut / 16.);
+  #ifdef SOLID
+  shut *= .45;
+  #endif
+  vec3 shade = mix(vec3(.42, .26, .55), vec3(.32, .25, .75), night); c *= mix(vec3(1.), shade, shut * .8);
   // Brush hatching where it is dark, following the slope of the thing.
   float light = dot(c, vec3(.3, .59, .11)); vec3 nn = texture2D(normal, vUv).xyz * 2. - 1.; float lean = .8 + nn.x * .55; vec2 along = mat2(cos(lean), -sin(lean), sin(lean), cos(lean)) * page * 95.;
   float hatch = smoothstep(.52, .64, sin(along.y + cloud(page * 14. + seed) * 3.5) * .5 + .5) * smoothstep(.3, .55, cloud(along * vec2(.05, .35))); bool solid = texture2D(number, vUv).rgb != vec3(0.);
+  #ifndef SOLID
   if (solid && d < 14.) c *= 1. - hatch * .24 * smoothstep(.17, .05, light) - hatch * .22 * shut;
+  #endif
   // The far away is paler and bluer.
   vec3 air = mix(vec3(1., .72, .42), vec3(.32, .13, .52), night); if (solid) c = mix(c, air, (1. - exp(-max(0., d - 7.) * mix(.028, .013, night))) * .82);
   // Gouache: the brush leaves streaks and the paper shows through.
+  #ifndef SOLID
   c *= .9 + .22 * cloud(page * vec2(26., 9.)); c += (cloud(page * 170.) - .5) * .05 * (light + .15);
+  #endif
   c = mix(c, vec3(.018, .007, .05), ink * (.96 - .2 * smoothstep(8., 40., d)));
   c = mix(c, vec3(1., .93, .7), flash);
   c *= 1. - .3 * pow(length(vUv - .5) * 1.25, 3.);
+  gl_FragColor = vec4(c, 1.);
+  #include <colorspace_fragment>
+}`;
+const HEAD = INKING.slice(0, INKING.indexOf("void main()"));
+const FINISH = HEAD + `
+vec3 mist(vec2 p, float lod) { vec3 c = vec3(0.); for (int i = 0; i < 12; i++) { float k = float(i) * 2.39996; c += min(textureLod(paint, p + vec2(cos(k), sin(k) * .5625) * sqrt((float(i) + .5) / 12.) * .0011 * exp2(lod), lod).rgb, vec3(1.6)); } return c / 12.; }
+/** Paint in dabs: takes the calmest of four corners round a point. */
+vec3 dab(vec2 p, float wide) {
+  vec3 best = vec3(0.); float low = 1e9;
+  for (int q = 0; q < 4; q++) { vec2 s = vec2(q == 0 || q == 3 ? 1. : -1., q < 2 ? 1. : -1.); vec3 m1 = vec3(0.), m2 = vec3(0.); for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec3 c = texture2D(paint, p + s * vec2(float(i), float(j)) * dot1 * wide).rgb; m1 += c; m2 += c * c; } m1 /= 16.; vec3 v = abs(m2 / 16. - m1 * m1); float e = v.r + v.g + v.b; if (e < low) { low = e; best = m1; } }
+  return best;
+}
+bool mine(vec2 p) { return texture2D(number, p).b > .98; }
+void main() {
+  vec2 page = vUv * vec2(1., 1.7778); float d = far1(vUv); bool own = mine(vUv); vec4 id = texture2D(number, vUv);
+  vec3 c = vec3(0.); for (int i = 0; i < 4; i++) c += texture2D(paint, vUv + (vec2(mod(float(i), 2.), floor(float(i) / 2.)) - .5) * dot1).rgb * .25;
+  float shut = 0., reach = clamp(.5 / d, .004, .11);
+  for (int i = 0; i < 24; i++) { float k = float(i) * 2.399963 + rnd(floor(vUv / dot1 / 2.)) * 6.; vec2 o = vec2(cos(k), sin(k) * .5625) * reach * sqrt((float(i) + .5) / 24.); float e = d - far1(vUv + o); shut += smoothstep(.015, .12, e) * (1. - smoothstep(.35, .9, e)); }
+  shut = smoothstep(.12, .8, shut / 24.);
+  #ifdef CLAY
+  float blur = smoothstep(4.6, 13., d) * 4.6 * thick;
+  if (!own && blur > .3) { vec3 b1 = vec3(0.); float w = 0.; for (int i = 0; i < 40; i++) { float k = float(i) * 2.399963; vec2 q = vUv + vec2(cos(k), sin(k)) * dot1 * sqrt((float(i) + .5) / 40.) * blur; float ok = far1(q) > 4.4 ? 1. : 0.; b1 += min(texture2D(paint, q).rgb, vec3(3.)) * ok; w += ok; } if (w > 0.) c = b1 / w; }
+  c *= mix(vec3(1.), vec3(.5, .27, .24), shut * .85);
+  if (id.rgb != vec3(0.)) c = mix(c, vec3(1., .74, .46), (1. - exp(-max(0., d - 5.) * .026)) * .75);
+  #else
+  float wob = cloud(page * 30.) - .5;
+  if (!own) c = dab(vUv + wob * dot1 * thick * 1.2, thick * .32 * clamp(5. / d, .45, 1.3));
+  c *= mix(vec3(1.), vec3(.66, .5, .66), shut * (own ? .3 : .75));
+  // Watercolour: pigment gathers in some places and thins in others, on rough paper.
+  if (!own) { float wet = cloud(page * 5. + 3.), edge = smoothstep(.0, .05, abs(cloud(page * 7. + 9.) - .5)); c *= mix(vec3(.93, .87, .95), vec3(1.08, 1.05, 1.), wet) * (.95 + .05 * edge); c *= .97 + .06 * cloud(page * 150.); }
+  if (id.rgb != vec3(0.)) c = mix(c, vec3(1., .76, .46), (1. - exp(-max(0., d - 5.) * .032)) * .8);
+  vec2 shake = (vec2(cloud(page * 12. + seed), cloud(page * 12. + 30. + seed)) - .5) * dot1 * thick * .6;
+  float line = smoothstep(1.4, 4., pen(vUv + shake, thick * (own ? .42 : .30) * clamp(5. / d, .3, 1.15)));
+  c = mix(c, c * c * vec3(.30, .16, .20) + vec3(.035, .012, .02), line * (own ? .95 : .7 * exp(-max(0., d - 4.) * .07)));
+  #endif
+  // Bright places spill over.
+  vec3 spill = max(mist(vUv, 4.) - .62, 0.) * .35 + max(mist(vUv, 6.) - .5, 0.) * .4; c += spill * vec3(1., .85, .62);
+  c *= mix(vec3(1.05, .98, .94), vec3(1.), smoothstep(0., .8, vUv.y)); 
+  c = mix(c, vec3(1., .93, .7), flash);
+  c *= 1. - .34 * pow(length(vUv - .5) * 1.25, 3.);
+  c = (c - .012) * 1.03; c = max(c, 0.) / (1. + max(vec3(0.), c - .8) * .55); c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, own ? .92 : .84);
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
@@ -455,8 +634,8 @@ function Film() {
   const { camera, advance, gl, scene, size } = useThree();
   const kit = useMemo(() => {
     const w = size.width * 2, h = size.height * 2, make = (type?: typeof HalfFloatType) => new WebGLRenderTarget(w, h, type ? { type } : { minFilter: NearestFilter, magFilter: NearestFilter });
-    const paint = make(HalfFloatType), number = make(), normal = make(); paint.samples = 0; number.depthTexture = new DepthTexture(w, h);
-    const mat = new ShaderMaterial({ vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: INKING, depthTest: false, uniforms: { paint: { value: paint.texture }, number: { value: number.texture }, normal: { value: normal.texture }, depth: { value: number.depthTexture }, dot1: { value: new Vector2(1 / w, 1 / h) }, near: { value: 0.05 }, far: { value: 200 }, thick: { value: 1 }, seed: { value: 0 }, night: { value: 0 }, flash: { value: 0 } } });
+    const paint = make(HalfFloatType), number = make(), normal = make(); paint.samples = 0; if (LOOK) { paint.texture.generateMipmaps = true; paint.texture.minFilter = LinearMipmapLinearFilter; paint.texture.magFilter = LinearFilter; } number.depthTexture = new DepthTexture(w, h);
+    const mat = new ShaderMaterial({ vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: LOOK ? FINISH : INKING, defines: CLAY ? { CLAY: "" } : SOLID ? { SOLID: "" } : {}, depthTest: false, uniforms: { paint: { value: paint.texture }, number: { value: number.texture }, normal: { value: normal.texture }, depth: { value: number.depthTexture }, dot1: { value: new Vector2(1 / w, 1 / h) }, near: { value: 0.05 }, far: { value: 200 }, thick: { value: 1 }, seed: { value: 0 }, night: { value: 0 }, flash: { value: 0 } } });
     const s = new Scene(); s.add(new ThreeMesh(new PlaneGeometry(2, 2), mat));
     return { paint, number, normal, mat, s, cam: new OrthographicCamera(), way: new MeshNormalMaterial() };
   }, [size.width, size.height]);
@@ -491,7 +670,7 @@ function Everyone() {
 }
 createRoot(document.getElementById("root")!).render(
   <Canvas shadows="basic" flat frameloop="never" dpr={1} gl={{ preserveDrawingBuffer: true, antialias: false }} camera={{ fov: 40, near: 0.05, far: 200 }} scene={{ background: new Color("#2b1a5c") }}>
-    <Lights /><Sets /><Props /><Rain />
+    <Lights /><Sets /><Props /><Rain />{ANIME && <Petals />}
     <Suspense fallback={null}><Everyone /></Suspense>
     <Film />
   </Canvas>,
