@@ -1,4 +1,5 @@
 # The stickers to film. Changing this file films them (see README.md). Names that start with c- are actors: no white edge.
-samepay
-aidothis
-unreachable
+mustbenice
+pdera
+seemonday
+letitring

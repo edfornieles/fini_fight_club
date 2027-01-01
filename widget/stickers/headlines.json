@@ -196,5 +196,72 @@
    "Family bot buying five bunches of bananas: one source, private people",
    "US strikes on Cuba: victims"
   ]
+ },
+ {
+  "day": "2027-01-01",
+  "kept": [
+   {
+    "id": "mustbenice",
+    "headline": "The world's 500 richest people added $617 billion in 2026, their fourth good year in a row",
+    "sources": [
+     "https://www.bloomberg.com/news/articles/2026-12-31/world-s-richest-people-added-617-billion-to-their-collective-wealth-in-2026?sref=eo0IIyEe",
+     "https://www.japantimes.co.jp/business/2027/01/01/economy/world-richest-got-richer-2026/"
+    ],
+    "dropped": [
+     "their year. our turn",
+     "sharing is caring, billionaires",
+     "thinking of you (and your taxes)",
+     "you owe me a billion"
+    ]
+   },
+   {
+    "id": "pdera",
+    "headline": "The 1931 films of Dracula and Frankenstein, and a Mickey Mouse cartoon with Pluto, now belong to everyone in the US",
+    "sources": [
+     "https://www.popsci.com/technology/dracula-frankenstein-enter-public-domain-2027/",
+     "https://www.ksl.com/article/51655253/these-notable-works-are-entering-the-public-domain-in-2027"
+    ],
+    "dropped": [
+     "I belong to everyone now",
+     "copyright expired. I'm free",
+     "95 years old and thriving",
+     "abolish property. start with this"
+    ]
+   },
+   {
+    "id": "seemonday",
+    "headline": "Brazil's New Year lottery is drawn today: R$1 billion, and a 1 in 50 million chance",
+    "sources": [
+     "https://timesbrasil.com.br/brasil/mega-da-virada-por-que-o-sorteio-sera-em-1o-de-janeiro/",
+     "https://oantagonista.com.br/ladooa/entretenimento/mega-da-virada-de-r-1-bilhao-deixa-de-ser-sorteada-no-ultimo-dia-do-ano-e-o-resultado-agora-so-sai-na-manha-de-1o-de-janeiro/"
+    ],
+    "dropped": [
+     "1 in 50 million is still a chance",
+     "if I win, naps for all",
+     "my pension plan is luck",
+     "still working class"
+    ]
+   },
+   {
+    "id": "letitring",
+    "headline": "For over 40 minutes, a Spanish New Year's Eve show couldn't get anyone to pick up the phone and win €100,000",
+    "sources": [
+     "https://www.eldiario.es/vertele/noticias/campanadas-2026-2027-pedroche-chicote-caos-sorteo-atresmedia-alegato-politico-rtve-migrantes-silvia-abril-manuel-carrasco-jesus-vazquez_1_13768889.html",
+     "https://www.hola.com/actualidad/20261231943931/cristina-pedroche-alberto-chicote-campanadas-sorteo-100000-euros/"
+    ],
+    "dropped": [
+     "unknown number? never",
+     "could be €100,000. still no",
+     "text me like a normal person",
+     "everything is under control"
+    ]
+   }
+  ],
+  "passed": [
+   "A writer accused of using AI: a private person who denies it",
+   "The viral New Year joke about Russia: about executions",
+   "Crypto and named fortunes: real people",
+   "Smoke grenades in peanut butter at an airport: weapons"
+  ]
  }
 ]
