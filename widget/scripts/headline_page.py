@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent.parent / "stickers"
 days = json.loads((HERE / "headlines.json").read_text())
 days.sort(key=lambda d: d["day"], reverse=True)
 shown = [d for d in days if d["day"] in sys.argv[2:]] or days[:1]
-bold = {s["id"]: s for s in json.loads((HERE / "bold.json").read_text())}
+bold = {s["id"]: s for f in ("events", "bold") for s in json.loads((HERE / f"{f}.json").read_text())}
 
 
 def picture(name: str) -> str:

@@ -377,6 +377,17 @@ const hatOnPlate = () => group([0, 0.4, 0.56], m(lathe([[0, -0.13], [0.2, -0.13]
 const sparkler = () => group([-0.08, 0.05, 0.08], m(rod(0.016, 0.5), "#8a7fa0", [0, 0.2, 0]), Object.assign(group([0, 0.5, 0], m(ball(0.05), flat("#fff3b0")), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return m(soft(0.04, i % 2 ? 0.13 : 0.2, 0.035, 0.016), skin(i % 2 ? "#ff8a1f" : "#ffc21a", 0.3, 0.7), [Math.sin(a) * 0.16, Math.cos(a) * 0.16, 0], [0, 0, -a]); })), { name: "fizz" }));
 /** The same hat, worn. */
 const topHat = () => group([0.05, 0, 0.06], m(rod(0.27, 0.03), skin("#3b3350", 0.5, 0.2)), m(rod(0.175, 0.32), skin("#3b3350", 0.5, 0.2), [0, 0.17, 0]), m(rod(0.18, 0.07), skin("#ff3f5e", 0.4, 0.3), [0, 0.06, 0]));
+/** A king's gold crown, with a jewel on every other point. */
+const kingsCrown = () => group([0.04, 0.02, 0.06], m(lathe([[0.19, -0.05], [0.215, -0.05], [0.235, 0.09], [0.21, 0.09]]), GOLD), m(rod(0.19, 0.06), skin("#c2185b", 0.7, 0.25), [0, 0.02, 0]),
+  ...Array.from({ length: 8 }, (_, i) => { const t = (i / 8) * Math.PI * 2, x = Math.sin(t), z = Math.cos(t); return group([x * 0.222, 0.08, z * 0.222], m(new ConeGeometry(0.075, 0.17, 20), GOLD, [0, 0.06, 0], [0, 0, 0], [1, 1, 0.5]).rotateY(t), m(ball(0.032), skin(["#ff3f6e", "#37b6ff"][i % 2], 0.2, 0.35), [0, 0.15, 0]), m(ball(0.026), skin(["#37b6ff", "#ff3f6e"][i % 2], 0.2, 0.35), [x * 0.008, -0.055, z * 0.008])); }));
+/** The ring of sweet bread for Three Kings' Day, with its candied fruit, tipped up so you can see it. */
+const rosca = () => {
+  const g = group([0, 0.38, 0.56], m(ring(0.19, 0.085), skin("#dd9a4e", 0.6, 0.2)),
+    ...Array.from({ length: 9 }, (_, i) => { const t = (i / 9) * Math.PI * 2; return m(soft(0.05, 0.13, 0.03, 0.014), skin(["#ff3f5e", "#35b56a", "#ffce3a"][i % 3], 0.3, 0.3), [Math.sin(t) * 0.19, Math.cos(t) * 0.19, 0.083], [0, 0, -t]); }),
+    ...Array.from({ length: 18 }, (_, i) => { const t = (i / 18) * Math.PI * 2 + 0.17, r = i % 2 ? 0.16 : 0.225; return m(ball(0.012), "#ffffff", [Math.sin(t) * r, Math.cos(t) * r, 0.08]); }));
+  g.rotation.x = -0.25;
+  return g;
+};
 const broom = () => group([0, 0.1, 0.05], m(rod(0.02, 0.95), WOOD, [0, 0.05, 0]), m(rod(0.05, 0.05), skin("#ff5f9e", 0.4, 0.3), [0, -0.4, 0]), m(lathe([[0, 0], [0.06, 0], [0.16, -0.24], [0, -0.24]]), skin("#ffce3a", 0.7, 0.25), [0, -0.42, 0], [0, 0, 0], [1.2, 1, 0.6]));
 /** The washing-up, done. */
 const dishes = () => group([0, 0.34, 0.56], ...[0, 1, 2, 3].map((i) => m(lathe([[0, 0], [0.13, 0], [0.26, 0.045], [0.25, 0.06], [0.12, 0.02], [0, 0.02]]), skin(["#5cc3ff", "#ffffff", "#ff8fb4", "#ffffff"][i], 0.25, 0.25), [i % 2 ? 0.01 : -0.01, i * 0.052, 0])), m(lathe([[0, 0], [0.06, 0], [0.085, 0.05], [0.09, 0.15], [0.075, 0.15], [0.07, 0.06], [0, 0.03]]), skin("#ffce3a", 0.3, 0.3), [0, 0.2, 0]));
@@ -474,6 +485,8 @@ const P = {
   cuba: { on: "chest", make: heartForCuba, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.03); } },
   sparkler: { on: "right", make: sparkler, tick: (o, u) => { o.rotation.z = 0.2 + wobble(u, 2) * 0.14; const f = o.getObjectByName("fizz")!; f.rotation.z = u * Math.PI * 2; f.scale.setScalar(1 + wobble(u, 4) * 0.12); } },
   tophat: { on: "head", make: topHat, above: -0.04 },
+  crown: { on: "head", make: kingsCrown, above: 0 },
+  rosca: { on: "chest", make: rosca, left: [0.25, 0, 0], right: [-0.25, 0, 0], tick: (o, u) => { o.rotation.z = wobble(u) * 0.05; } },
   broom: { on: "right", make: broom, tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.28; } },
   dishes: { on: "chest", make: dishes, left: [0.24, 0.02, 0], right: [-0.24, 0.02, 0], tick: (o, u) => { o.rotation.z = wobble(u, 2) * 0.04; } },
   heart: { on: "chest", make: redHeart, left: [0.23, -0.03, 0], right: [-0.23, -0.03, 0], tick: (o, u) => { o.scale.setScalar(1 + wobble(u * 2) * 0.04); } },

@@ -263,5 +263,49 @@
    "Crypto and named fortunes: real people",
    "Smoke grenades in peanut butter at an airport: weapons"
   ]
+ },
+ {
+  "day": "2027-01-02",
+  "kept": [
+   {
+    "id": "reyes",
+    "headline": "Three Kings' Day is this Wednesday, 6 January. The plain greeting, for everyone",
+    "sources": [
+     "https://www.nmas.com.mx/tendencias/frases-dia-de-reyes-magos-lista-35-mensajes-cortos-bonitos-compartir-hoy-6-de-enero-2026/",
+     "https://okdiario.com/navidad/feliz-dia-reyes-magos-gifs-frases-imagenes-videos-enviar-whatsapp-10251429"
+    ],
+    "dropped": []
+   },
+   {
+    "id": "reyesya",
+    "headline": "For Tuesday night, when nobody can sleep",
+    "sources": [
+     "https://www.nmas.com.mx/tendencias/frases-dia-de-reyes-magos-lista-35-mensajes-cortos-bonitos-compartir-hoy-6-de-enero-2026/",
+     "https://okdiario.com/navidad/feliz-dia-reyes-magos-gifs-frases-imagenes-videos-enviar-whatsapp-10251429"
+    ],
+    "dropped": []
+   },
+   {
+    "id": "reyesbien",
+    "headline": "For anyone asking the Kings for presents",
+    "sources": [
+     "https://www.nmas.com.mx/tendencias/frases-dia-de-reyes-magos-lista-35-mensajes-cortos-bonitos-compartir-hoy-6-de-enero-2026/",
+     "https://okdiario.com/navidad/feliz-dia-reyes-magos-gifs-frases-imagenes-videos-enviar-whatsapp-10251429"
+    ],
+    "dropped": []
+   },
+   {
+    "id": "reyesrosca",
+    "headline": "In Mexico, whoever finds the little figure in the bread buys everyone tamales",
+    "sources": [
+     "https://www.nmas.com.mx/tendencias/frases-dia-de-reyes-magos-lista-35-mensajes-cortos-bonitos-compartir-hoy-6-de-enero-2026/",
+     "https://okdiario.com/navidad/feliz-dia-reyes-magos-gifs-frases-imagenes-videos-enviar-whatsapp-10251429"
+    ],
+    "dropped": []
+   }
+  ],
+  "passed": [
+   "No headline run: seven stickers were waiting for ed. These are for an event, not a headline"
+  ]
  }
 ]
