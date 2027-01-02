@@ -40,7 +40,7 @@ for k in [k for d in shown for k in d["kept"]]:
 <div class="ask"><button data-v="yes" aria-pressed="false">Yes</button><button data-v="no" aria-pressed="false">No</button></div></div></article>''')
 
 MONTHS = "January February March April May June July August September October November December".split()
-date = " and ".join(f'{int(d["day"][8:])} {MONTHS[int(d["day"][5:7]) - 1]}' for d in shown)
+date = " and ".join((", ").join(f'{int(d["day"][8:])} {MONTHS[int(d["day"][5:7]) - 1]}' for d in shown).rsplit(", ", 1))
 first = shown[-1]["day"]  # the oldest day names the saved answers, so ed's earlier ticks stay
 page = (HERE / "headlines.html").read_text()
 for mark, text in {"%DATE%": date, "%ROWS%": "\n".join(rows), "%DAY%": first, "%NAMES%": json.dumps(names)}.items():
